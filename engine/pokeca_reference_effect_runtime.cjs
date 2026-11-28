@@ -504,6 +504,7 @@ function selectedAttachmentUnits(card,energy,plan){
  const units=energyUnits({...card,energyCards:[energy]});
  return plan.type?units.filter(types=>types.includes(plan.type)).length:units.length;
 }
+function darkChainTargets(p){return p.bench.filter(c=>record(c)?.facts.types.includes('悪')&&record(c).name!=='モモワロウex');}
 function requests(g,actor,card,effect){
  const p=player(g,actor),o=opponent(g,actor),m=effect.plan?.mechanic,out=[];
  const add=(key,kind,candidates,min,max,extra={})=>out.push({key,kind,min,max,candidates:copy(candidates),...extra});
@@ -773,6 +774,7 @@ function requests(g,actor,card,effect){
   if(p.bench.length)out.at(-1).dependencies=[{kind:'countWhenSelected',key:'mode',value:'switch',count:1}];
  }
  if(m==='ABILITY_SWITCH_OWN')cardRequest('ownBench',effect.plan.selfBenchOnly?p.bench.filter(c=>id(c)===id(card)):p.bench,1,1);
+ if(m==='ABILITY_DARK_CHAIN_SWITCH')cardRequest('ownBench',darkChainTargets(p),1,1);
  if(['ABILITY_SEARCH_TYPED_EVOLUTION','TRAINER_SEARCH_TERA'].includes(m)){
   const pool=p.deck.filter(c=>typedEvolutionOrTera(c,effect.plan));
   deckRequest('cards',pool,0,Math.min(effect.plan.limit,pool.length));
@@ -932,6 +934,10 @@ function abilityCheck(g,actor,card,a,action){
  }
  if(m==='MASS_PRIZE_DRAW')assert(p.deck.length>0,'ABILITY_DRAW_DECK_EMPTY');
  if(m==='ABILITY_SWITCH_OWN'){assert(p.bench.length>0,'NO_OWN_BENCH');if(a.plan.selfBenchOnly)assert(zone==='BENCH'&&p.bench.some(c=>id(c)===id(card)),'BENCH_SOURCE_REQUIRED');}
+ if(m==='ABILITY_DARK_CHAIN_SWITCH'){
+  assert(!p.turnLimits?.abilityNames?.[a.plan.sharedUseName],'DARK_CHAIN_ALREADY_USED');
+  assert(p.active&&darkChainTargets(p).length>0,'NO_DARK_CHAIN_TARGET');
+ }
  if(m==='ABILITY_COIN_FORCE_SWITCH')assert(opponent(g,actor).bench.length>0,'NO_OPPONENT_BENCH');
  if(m==='ABILITY_EVOLVE_FORCE_SWITCH')assert(opponent(g,actor).bench.some(c=>!a.plan.maxRemainingHp||(c.hp-(c.damage||0)>0&&c.hp-(c.damage||0)<=a.plan.maxRemainingHp)),'NO_OPPONENT_BENCH');
  if(m==='DECK_ORDER_SELECT')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
@@ -1989,6 +1995,14 @@ function applyPlan(g,actor,card,effect,action){
   case 'HAND_LIMIT_DRAW_ATTACK':if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));draw(g,p,Math.max(0,plan.limit-p.hand.length));break;
   case 'HAND_LIMIT_DRAW_ABILITY':draw(g,p,Math.max(0,plan.limit-p.hand.length));break;
   case 'ABILITY_SWITCH_OWN':chooseBenchSwitch(g,actor,p,ids('ownBench')[0]);break;
+  case 'ABILITY_DARK_CHAIN_SWITCH':{
+   const target=darkChainTargets(p).find(c=>id(c)===ids('ownBench')[0]);
+   assert(target&&p.active&&!p.turnLimits?.abilityNames?.[plan.sharedUseName],'DARK_CHAIN_TARGET_OR_USAGE_INVALID');
+   chooseBenchSwitch(g,actor,p,id(target));
+   p.active.statusCondition='POISONED';event(g,actor,'STATUS_CONDITION',{status:'POISONED',targetInstanceId:id(p.active)});
+   p.turnLimits.abilityNames||={};p.turnLimits.abilityNames[plan.sharedUseName]=true;
+   break;
+  }
   case 'ABILITY_SEARCH_TYPED_EVOLUTION':case 'TRAINER_SEARCH_TERA':searchSelectedDeck(g,actor,p,ids('cards'));break;
   case 'TRAINER_TEAM_DAMAGE_REDUCTION':
    p.referenceTeamDamageReductions=(p.referenceTeamDamageReductions||[]).filter(x=>x.turn===g.turnNumber+1);

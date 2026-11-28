@@ -209,6 +209,13 @@ function fixtureResources(manifest,deckIndex,source,e){
  // Reserve a real registered physical print for each counted zone before
  // allocating the test match; never manufacture counters or card identities.
  // Reserve the actual printed Energy type before prize/hand allocation.
+ if(m==='ABILITY_DARK_CHAIN_SWITCH'){
+  const eligible=reserve(r=>mon(r,'悪',0)&&r.name!=='モモワロウex'&&!r.abilities.length,'bench');
+  const excluded=reserve(r=>mon(r,null,0)&&!r.facts.types.includes('悪')&&!r.abilities.length,'bench');
+  const next=reserve(r=>mon(r,'悪',0)&&r.name!=='モモワロウex'&&!r.abilities.length,'bench');
+  if(!eligible||!next||!excluded||!ensure(deckIndex,source,2))requirements.darkChainBlocked='NO_DARK_CHAIN_PROOF_RESOURCES';
+  else requirements.push({side:0,zone:'bench',printId:source.officialCardId});
+ }
  if(m==='MASS_ATTACHED_ENERGY_MOVE'&&plan.type){
   const side=plan.source.startsWith('opponent')?1:0,index=side===0?deckIndex:1-deckIndex;
   const energy=pick(r=>isBasicEnergy(r)&&typeOf(r)===plan.type,index);
@@ -1473,6 +1480,7 @@ function prepare(r, e, kind) {
   }
   const fixtureRequirements=fixtureResources(manifest,locations[0].deck,r,e);
   if(fixtureRequirements.teamBoostBlocked)return {blocked:fixtureRequirements.teamBoostBlocked};
+  if(fixtureRequirements.darkChainBlocked)return {blocked:fixtureRequirements.darkChainBlocked};
   const row = {
     fixtureRequirements,
     cardName: r.deckName,
@@ -3586,6 +3594,30 @@ function verifyCase(t, e) {
     const closed=JSON.parse(JSON.stringify(before));closed.referenceActionSequence++;
     const late=port(closed);assert.equal(late.dispatch('you',action).ok,false);assert.equal(JSON.stringify(late.getSnapshot()),JSON.stringify(closed));
     assert.equal(p.dispatch('you',action).ok,false);assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+  }
+  if(e.plan.mechanic==='ABILITY_DARK_CHAIN_SWITCH'){
+    const action=t.action||o.action,own=before.players[0],resolved=after.players[0];
+    const eligible=c=>{const print=E.getReferenceEffectRecord(c);return print.facts.types.includes('悪')&&print.name!=='モモワロウex';};
+    const target=own.bench.find(c=>c.id===action.selections.ownBench[0]);
+    assert(target&&eligible(target));assert.equal(resolved.active.id,target.id);assert.equal(resolved.active.statusCondition,'POISONED');
+    assert(resolved.bench.some(c=>c.id===own.active.id));
+    assert.equal(resolved.turnLimits.abilityNames[e.plan.sharedUseName],true);
+    const excluded=own.bench.filter(c=>!eligible(c));
+    const second=[resolved.active,...resolved.bench].find(c=>c.id!==t.sourceId&&E.getReferenceEffectRecord(c).name==='モモワロウex');
+    const next=resolved.bench.find(eligible);
+    if(!excluded.some(c=>!E.getReferenceEffectRecord(c).facts.types.includes('悪'))||!second||!next)return {status:'BLOCKED',reason:'NO_DARK_CHAIN_SHARED_LIMIT_PROOF'};
+    for(const c of [...excluded,before.players[1].active]){
+      const replay=port(before);assert.equal(replay.dispatch('you',{...action,selections:{ownBench:[c.id]}}).ok,false);assert.deepEqual(replay.getSnapshot(),before);
+    }
+    const secondEffect=E.getReferenceEffectRecord(second).abilities.find(a=>a.plan?.mechanic==='ABILITY_DARK_CHAIN_SWITCH');
+    assert(secondEffect);
+    const again={type:'use_ability',sourceInstanceId:second.id,abilityId:secondEffect.effectId,selections:{ownBench:[next.id]}};
+    const replay=port(after);assert.equal(replay.dispatch('you',again).ok,false);assert.deepEqual(replay.getSnapshot(),after);
+    const independent=structuredClone(after);delete independent.players[0].turnLimits.abilityNames[e.plan.sharedUseName];
+    const control=port(independent);assert(control.dispatch('you',again).ok);
+    assert.equal(control.getSnapshot().players[0].active.id,next.id);
+    assert.deepEqual(S.identities(before),S.identities(after));
+    assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),after);
   }
   if(e.plan.mechanic==="ABILITY_SWITCH_OWN"){
     const action=t.action||o.action,own=before.players[0],resolved=after.players[0];
