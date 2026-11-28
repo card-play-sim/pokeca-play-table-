@@ -473,6 +473,9 @@ function exactEnergyEffectSelection(card,plan,chosen,units=selectedAttachmentUni
  const target=Math.min(plan.count,total),supplied=picked.reduce((n,c)=>n+units(card,c,plan),0);
  return supplied>=target&&picked.every(c=>supplied-units(card,c,plan)<target);
 }
+function limitedRouteTargets(p,plan){return field(p).filter(c=>!plan.teraTarget||record(c).facts.teraBenchProtection===true);}
+function limitedRoutePool(deck,group){return deck.filter(c=>basicEnergy(c)&&(!group.type||c.energyType===group.type));}
+function limitedRouteMax(pool,group){return Math.min(group.limit,group.distinct?new Set(pool.map(c=>c.energyType)).size:pool.length);}
 function requests(g,actor,card,effect){
  const p=player(g,actor),o=opponent(g,actor),m=effect.plan?.mechanic,out=[];
  const add=(key,kind,candidates,min,max,extra={})=>out.push({key,kind,min,max,candidates:copy(candidates),...extra});
@@ -702,6 +705,18 @@ function requests(g,actor,card,effect){
   const candidates=p.deck.filter(c=>c.kind==='pokemon'&&[0,1,2].includes(record(c).facts.stage));
   deckRequest('cards',candidates,0,new Set(candidates.map(c=>record(c).facts.stage)).size);
   out.at(-1).constraints=[{kind:'distinct',field:'stage',error:'DECK_SEARCH_DUPLICATE_STAGE'}];
+ }
+ if(m==='ATTACK_LIMITED_TYPE_ENERGY_ROUTE'){
+  const plan=effect.plan,targets=limitedRouteTargets(p,plan);
+  for(const [i,group] of plan.groups.entries()){
+   const pool=targets.length?limitedRoutePool(p.deck,group):[],max=limitedRouteMax(pool,group),key='routeEnergy'+i;
+   deckRequest(key,pool,0,max);
+   if(group.distinct)out.at(-1).constraints=[{kind:'distinct',field:'energyType',error:'ROUTE_DISTINCT_ENERGY_TYPES'}];
+   for(let j=0;j<max;j++){
+    cardRequest('routeTarget'+i+'_'+j,targets,0,Math.min(1,targets.length));
+    out.at(-1).dependencies=[{kind:'countFromSelection',key,threshold:j+1,count:1}];
+   }
+  }
  }
  if(m==='MASS_ENERGY_ROUTE'){
   const plan=effect.plan,targets=massRouteTargets(p,card,plan),pool=targets.length?massRouteEnergy(p,plan):[],max=Math.min(plan.limit,pool.length,plan.oneEach?targets.length:Infinity),min=plan.zone==='deck'?0:plan.allHolders?max:Math.min(1,max);
@@ -1401,6 +1416,26 @@ function applyPlan(g,actor,card,effect,action){
      default:throw Error('UNKNOWN_SEQUENCE_STEP');
     }
    }
+   break;
+  }
+  case 'ATTACK_LIMITED_TYPE_ENERGY_ROUTE':{
+   const targets=limitedRouteTargets(p,plan),seen=new Set(),routes=[];
+   for(const [i,group] of plan.groups.entries()){
+    const pool=limitedRoutePool(p.deck,group),chosen=ids('routeEnergy'+i);
+    assert(chosen.length<=limitedRouteMax(pool,group),'ROUTE_ENERGY_LIMIT');
+    const types=new Set();
+    for(const [j,ident] of chosen.entries()){
+     const energy=pool.find(c=>id(c)===ident),target=targets.find(c=>id(c)===ids('routeTarget'+i+'_'+j)[0]);
+     assert(energy&&target&&!seen.has(ident)&&(!group.distinct||!types.has(energy.energyType)),'INVALID_LIMITED_ENERGY_ROUTE');
+     seen.add(ident);types.add(energy.energyType);routes.push({energy,target});
+    }
+   }
+   for(const {energy,target} of routes){
+    const index=p.deck.findIndex(c=>id(c)===id(energy));assert(index>=0,'LIMITED_ENERGY_ROUTE_CHANGED');
+    target.energyCards.push(p.deck.splice(index,1)[0]);
+    event(g,actor,'ATTACH_ENERGY',{energyId:id(energy),targetInstanceId:id(target),fromZone:'deck'});
+   }
+   event(g,actor,'SEARCH_DECK',{selectedCount:routes.length,destination:'attached',privateTo:actor});shuffle(g,p);
    break;
   }
   case 'MASS_ENERGY_ROUTE':{

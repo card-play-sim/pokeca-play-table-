@@ -497,6 +497,18 @@ function fixtureResources(manifest,deckIndex,source,e){
    if(plan.oneEach&&first)reserve(r=>valid(r)&&r.officialCardId!==first.officialCardId,'bench');
   }
  }
+ if(m==='ATTACK_LIMITED_TYPE_ENERGY_ROUTE'){
+  const types=plan.groups[0].distinct?['草','雷','水']:plan.groups.map(g=>g.type);
+  for(const type of types){
+   const count=plan.groups[0].distinct?2:plan.groups.find(g=>g.type===type).limit;
+   for(let i=0;i<count;i++)if(!reserve(r=>isBasicEnergy(r)&&typeOf(r)===type,'deck'))
+    return Object.assign(requirements,{boardBonusBlocked:'NO_LIMITED_ROUTE_ENERGY_RESOURCE'});
+  }
+  if(plan.teraTarget&&!reserve(r=>mon(r,null,0)&&r.facts.teraBenchProtection===true,'bench'))
+   return Object.assign(requirements,{boardBonusBlocked:'NO_TERA_TARGET_RESOURCE'});
+  if(!plan.teraTarget&&!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench'))
+   return Object.assign(requirements,{boardBonusBlocked:'NO_ROUTE_BENCH_RESOURCE'});
+ }
  if(m==='MASS_ENERGY_ROUTE'&&plan.requiresTera)reserveTera('active');
  if(m==='MASS_ENERGY_ROUTE'&&plan.origin==='activeEntry')reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand');
  if(m==='SUPPORTER_MEGA_HEAL_RETURN_ENERGY')reserve(r=>mon(r,null,0)&&String(r.rulesText).includes('メガシンカexがきぜつしたとき'),'active');
@@ -1486,6 +1498,15 @@ function prepare(r, e, kind) {
       holder.energyCards.push(side.deck.splice(index,1)[0]);
     }
     if(!holder.energyCards.some(eligible))return {blocked:'NO_MOVE_ENERGY_FIXTURE'};
+  }
+  if(m==='ATTACK_LIMITED_TYPE_ENERGY_ROUTE'){
+    const own=frame.game.players[0],plan=e.plan,targets=[own.active,...own.bench].filter(c=>!plan.teraTarget||E.getReferenceEffectRecord(c).facts.teraBenchProtection===true);
+    if(!targets.length)return {blocked:'NO_LIMITED_ROUTE_TARGET'};
+    for(const group of plan.groups){
+     const pool=own.deck.filter(c=>c.kind==='energy'&&!c.isSpecial&&(!group.type||c.energyType===group.type));
+     if((group.distinct?new Set(pool.map(c=>c.energyType)).size:pool.length)<group.limit)return {blocked:'NO_LIMITED_ROUTE_FULL_COUNT'};
+     if(group.distinct&&!pool.some((c,i)=>pool.slice(i+1).some(x=>x.energyType===c.energyType)))return {blocked:'NO_DUPLICATE_TYPE_NEGATIVE'};
+    }
   }
   if(m==='MASS_ENERGY_ROUTE'){
     if(e.plan.requiresTera&&fixtureRequirements.teraChain){
@@ -2795,6 +2816,42 @@ function verifyCase(t, e) {
     assert.deepEqual(S.identities(before),S.identities(after));
     if(plan.optional){const skip=port(before);assert(skip.dispatch('you',{...action,selections:{energy:[],moveTo0:[]}}).ok);assert(!skip.getSnapshot().history.slice(before.history.length).some(x=>x.details?.command==='MOVE_ENERGY'&&!x.details.reference));}
     if(action.type==='attack_turn'&&Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
+  }
+  if(e.plan.mechanic==='ATTACK_LIMITED_TYPE_ENERGY_ROUTE'){
+    const plan=e.plan,action=t.action||o.action,own=before.players[0],targets=[own.active,...own.bench].filter(c=>!plan.teraTarget||E.getReferenceEffectRecord(c).facts.teraBenchProtection===true);
+    const picks={},empty={},bad=[];
+    for(const [i,group] of plan.groups.entries()){
+     const key='routeEnergy'+i,pool=own.deck.filter(c=>c.kind==='energy'&&!c.isSpecial&&(!group.type||c.energyType===group.type));
+     const chosen=pool.filter((c,j)=>!group.distinct||pool.findIndex(x=>x.energyType===c.energyType)===j).slice(0,group.limit);
+     assert.equal(chosen.length,group.limit);picks[key]=chosen.map(c=>c.id);empty[key]=[];
+     for(let j=0;j<group.limit;j++){picks['routeTarget'+i+'_'+j]=[targets[j%targets.length].id];empty['routeTarget'+i+'_'+j]=[];}
+     bad.push({key,value:[chosen[0].id,chosen[0].id]});
+     const wrong=own.deck.find(c=>c.kind!=='energy'||c.isSpecial||group.type&&c.energyType!==group.type);
+     if(wrong)bad.push({key,value:[wrong.id,...chosen.slice(1).map(c=>c.id)]});
+     if(group.distinct){
+      const duplicate=pool.find((c,j)=>pool.slice(0,j).some(x=>x.energyType===c.energyType));
+      assert(duplicate);const first=pool.find(c=>c.energyType===duplicate.energyType);
+      bad.push({key,value:[first.id,duplicate.id,...chosen.filter(c=>c.energyType!==first.energyType).slice(0,group.limit-2).map(c=>c.id)]});
+     }
+     if(plan.teraTarget)bad.push({key:'routeTarget'+i+'_0',value:[own.active.id]});
+    }
+    for(const selections of [picks,empty]){
+     const replay=port(before);assert(replay.dispatch('you',{...action,selections}).ok);
+     const end=replay.getSnapshot(),side=end.players[0],events=end.history.slice(before.history.length).map(h=>h.details);
+     const chosen=plan.groups.flatMap((g,i)=>selections['routeEnergy'+i]);
+     for(const [i,g] of plan.groups.entries())for(const [j,id] of selections['routeEnergy'+i].entries()){
+      const target=selections['routeTarget'+i+'_'+j][0];assert([side.active,...side.bench].find(c=>c?.id===target)?.energyCards.some(c=>c.id===id));
+      assert(events.some(ev=>ev?.command==='ATTACH_ENERGY'&&ev.energyId===id&&ev.targetInstanceId===target));
+     }
+     assert.deepEqual(side.deck.map(c=>c.id).sort(),own.deck.filter(c=>!chosen.includes(c.id)).map(c=>c.id).sort());
+     assert.equal(events.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,1);
+     assert.equal(side.normalEnergyAttached,own.normalEnergyAttached);
+     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+     assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    }
+    for(const {key,value} of bad){
+     const replay=port(before);assert.equal(replay.dispatch('you',{...action,selections:{...picks,[key]:value}}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
+    }
   }
   if(e.plan.mechanic==='MASS_ENERGY_ROUTE'){
     const plan=e.plan,action=t.action||o.action,own=before.players[0],resolved=after.players[0],energy=action.selections.energy;
