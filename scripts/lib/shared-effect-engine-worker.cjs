@@ -1587,6 +1587,15 @@ function prepare(r, e, kind) {
     if(!eligible.length)return {blocked:'NO_SCOPE_HEAL_FIXTURE'};
     for(const mon of eligible)mon.damage=Math.min(mon.hp-10,plan.amount==='all'?30:plan.amount+10);
   }
+  if(m==='TRAINER_COIN_ENERGY'){
+    const own=frame.game.players[0];
+    if(!own.deck.some(c=>c.kind==='energy'&&!c.isSpecial)){
+     const i=own.hand.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
+     if(i<0)return {blocked:'NO_COIN_BASIC_ENERGY_FIXTURE'};
+     own.deck.push(own.hand.splice(i,1)[0]);
+    }
+    if(!own.deck.some(c=>c.kind!=='energy')||!own.bench.length)return {blocked:'NO_COIN_ENERGY_NEGATIVE_FIXTURE'};
+  }
   if(m==='TRAINER_POKEMON_EXCHANGE'){
     const own=frame.game.players[0];
     while(own.hand.filter(c=>c.kind==='pokemon').length<2){const i=own.deck.findIndex(c=>c.kind==='pokemon');if(i<0)return {blocked:'NO_EXCHANGE_HAND_POKEMON'};own.hand.push(own.deck.splice(i,1)[0]);}
@@ -2534,6 +2543,32 @@ function verifyCase(t, e) {
     assert(next.discard.some(c=>c.id===t.sourceId)&&next.turnLimits.supporterUsed);
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
     const save=p.getResumeSnapshot();assert(p.restoreSession(save).ok);assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+  }
+  if(e.plan.mechanic==='TRAINER_COIN_ENERGY'){
+    const action=t.action||o.action,own=before.players[0],energies=own.deck.filter(c=>c.kind==='energy'&&!c.isSpecial),targets=[own.active,...own.bench],seen=new Set();
+    for(const seed of [3,0,682,686]){
+      const initial={...before,referenceRngState:seed},replay=port(initial);assert(replay.dispatch('you',action).ok);
+      const state=replay.getSnapshot(),flips=state.history.slice(before.history.length).filter(ev=>ev.details?.command==='COIN_FLIP'&&typeof ev.details.heads==='boolean'&&!ev.details.reference);
+      assert.equal(flips.length,2);seen.add(flips.map(ev=>Number(ev.details.heads)).join(''));
+      if(!flips.every(ev=>ev.details.heads)){
+        assert(!state.pendingReferenceChoice);assert.deepEqual(Array.from(state.players[0].deck,c=>c.id),Array.from(own.deck,c=>c.id));
+        assert(!state.history.slice(before.history.length).some(ev=>['ATTACH_ENERGY','SHUFFLE_DECK'].includes(ev.details?.command)&&!ev.details.reference));continue;
+      }
+      assert.equal(state.pendingReferenceChoice?.kind,'TRAINER_COIN_ENERGY');
+      assert.deepEqual(Array.from(state.pendingReferenceChoice.options),[...Array.from(energies,c=>c.id),null]);assert.equal(replay.getView('ai').pendingReferenceChoice.options,undefined);
+      const invalid=own.deck.find(c=>c.kind!=='energy');assert(invalid);assert.equal(replay.dispatch('you',{type:'resolve_reference_choice',deckCardId:invalid.id}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+      const skip=port(state);assert(skip.dispatch('you',{type:'resolve_reference_choice',deckCardId:null}).ok);assert(!skip.getSnapshot().pendingReferenceChoice);assert.deepEqual(Array.from(S.identities(initial)),Array.from(S.identities(skip.getSnapshot())));
+      for(const target of targets){
+        const next=port(state),chosen=energies[0].id;assert(next.dispatch('you',{type:'resolve_reference_choice',deckCardId:chosen}).ok);
+        const pending=next.getSnapshot();assert.deepEqual(Array.from(pending.pendingReferenceChoice.options),Array.from(targets,c=>c.id));
+        const save=next.getResumeSnapshot();assert(next.restoreSession(save).ok);assert.equal(JSON.stringify(next.getSnapshot()),JSON.stringify(pending));
+        assert.equal(next.dispatch('you',{type:'resolve_reference_choice',targetInstanceId:before.players[1].active.id}).ok,false);
+        assert(next.dispatch('you',{type:'resolve_reference_choice',targetInstanceId:target.id}).ok);const end=next.getSnapshot(),side=end.players[0];assert(!end.pendingReferenceChoice);
+        assert([side.active,...side.bench].find(c=>c.id===target.id).energyCards.some(c=>c.id===chosen));assert(!side.deck.some(c=>c.id===chosen));assert.equal(side.normalEnergyAttached,own.normalEnergyAttached);
+        assert.equal(end.history.slice(state.history.length).filter(ev=>ev.details?.command==='SHUFFLE_DECK'&&!ev.details.reference).length,1);assert.deepEqual(Array.from(S.identities(initial)),Array.from(S.identities(end)));
+      }
+    }
+    assert.equal(seen.size,4);
   }
   if(e.plan.mechanic==='TRAINER_POKEMON_EXCHANGE'){
     const action=t.action||o.action,own=before.players[0],pool=own.hand.filter(c=>c.kind==='pokemon');

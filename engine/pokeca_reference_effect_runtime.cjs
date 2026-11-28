@@ -1010,6 +1010,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='DECK_POKEMON_SEARCH')return {...action,deckCardId:value};
  if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
  if(choice.kind==='TRAINER_HAND_TRIM')return {...action,handCardId:value};
+ if(choice.kind==='TRAINER_COIN_ENERGY')return choice.energyId===null?{...action,deckCardId:value}:{...action,targetInstanceId:value};
  return {...action,benchInstanceId:value};
 }
 function preflight(g,actor,action){
@@ -1074,6 +1075,7 @@ function preflight(g,actor,action){
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
    if(action.type==='play_stadium')assert(card.kind==='stadium'&&g.stadiumPlayedTurn!==g.turnNumber&&g.stadium?.name!==card.name,'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
+   if(m==='TRAINER_COIN_ENERGY')assert(p.deck.length>0&&field(p).length>0,'NO_ENERGY_SEARCH');
    if(m==='TRAINER_POKEMON_EXCHANGE')assert(p.hand.some(c=>c.kind==='pokemon'),'NO_POKEMON_TO_EXCHANGE');
    if(m==='TRAINER_HAND_TRIM')assert(o.hand.length>r.mainPlan.limit||r.mainPlan.both&&p.hand.length-1>r.mainPlan.limit,'NO_HAND_TRIM_TARGET');
    if(m==='SUPPORTER_DISCARD_ONE_DRAW_TO_SIX')
@@ -1538,6 +1540,11 @@ function applyPlan(g,actor,card,effect,action){
     assert(Number.isInteger(count)&&count>=0,'INVALID_COUNTER_GRAMMAR_QUANTITY');
     if(count)counters(g,actor,mon,count,{attack:true});
    }
+   break;
+  }
+  case 'TRAINER_COIN_ENERGY':{
+   const first=coin(g,actor),second=coin(g,actor);
+   if(first&&second)g.pendingReferenceChoice=coinEnergyChoice(p,id(card));
    break;
   }
   case 'TRAINER_POKEMON_EXCHANGE':{
@@ -2388,6 +2395,11 @@ function applyPlan(g,actor,card,effect,action){
  }
  emit(g,actor,plan,{sourceOfficialCardId:record(card).officialCardId,effectId:effect.effectId||record(card).officialCardId});
 }
+function coinEnergyChoice(p,sourceId,energyId=null){
+ if(energyId===null){const options=p.deck.filter(basicEnergy).map(id);return {kind:'TRAINER_COIN_ENERGY',playerId:p.id,sourceId,energyId:null,options:[...options,null]};}
+ assert(p.deck.some(c=>id(c)===energyId&&basicEnergy(c)),'COIN_ENERGY_CHANGED');
+ return {kind:'TRAINER_COIN_ENERGY',playerId:p.id,sourceId,energyId,options:field(p).map(id)};
+}
 function pokemonExchangeChoice(p,sourceId,returned,picked){
  const options=p.deck.filter(c=>c.kind==='pokemon').map(id);
  return picked.length<returned.length&&options.length?{kind:'DECK_POKEMON_SEARCH',playerId:p.id,exchange:true,sourceId,returned:[...returned],picked:[...picked],options:[...options,null]}:null;
@@ -2438,6 +2450,23 @@ function execute(g,actor,action){
    return {referenceEffect:true,adoptedPrint:false};
   }
   else if(choice.kind==='DECK_POKEMON_SEARCH')finishCoinPokemonSearch(g,p,action.deckCardId,choice);
+  else if(choice.kind==='TRAINER_COIN_ENERGY'){
+   const source=p.discard.find(c=>id(c)===choice.sourceId);
+   assert(record(source)?.mainPlan?.mechanic==='TRAINER_COIN_ENERGY','COIN_ENERGY_SOURCE_CHANGED');
+   if(choice.energyId===null&&action.deckCardId!==null){
+    g.pendingReferenceChoice=coinEnergyChoice(p,choice.sourceId,action.deckCardId);
+    return {referenceEffect:true,adoptedPrint:false};
+   }
+   if(choice.energyId!==null){
+    const target=field(p).find(c=>id(c)===action.targetInstanceId),i=p.deck.findIndex(c=>id(c)===choice.energyId&&basicEnergy(c));
+    assert(target&&i>=0,'COIN_ENERGY_TARGET_CHANGED');
+    target.energyCards.push(p.deck.splice(i,1)[0]);
+    event(g,actor,'ATTACH_ENERGY',{energyId:choice.energyId,targetInstanceId:id(target),fromZone:'deck'});
+   }
+   delete g.pendingReferenceChoice;
+   event(g,actor,'SEARCH_DECK',{selectedCount:choice.energyId===null?0:1,destination:'attached',privateTo:actor});shuffle(g,p);refresh(g);
+   return {referenceEffect:true,adoptedPrint:false};
+  }
   else if(choice.kind==='TRAINER_HAND_TRIM'){
    const owner=player(g,choice.sourceActor),source=owner.discard.find(c=>id(c)===choice.sourceId),plan=record(source)?.mainPlan;
    assert(plan?.mechanic==='TRAINER_HAND_TRIM'&&p.hand.length>plan.limit,'HAND_TRIM_SOURCE_CHANGED');
@@ -2646,6 +2675,11 @@ function validateGame(g){
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');
  const choice=g.pendingReferenceChoice;
+ if(choice?.kind==='TRAINER_COIN_ENERGY'){
+  const owner=player(g,choice.playerId),source=owner.discard.find(c=>id(c)===choice.sourceId);
+  const flips=g.history.filter(e=>e.turnNumber===g.turnNumber&&e.player===choice.playerId&&e.details?.command==='COIN_FLIP'&&typeof e.details.heads==='boolean'&&!e.details.reference).slice(-2);
+  assert(choice.playerId===g.turnPlayer&&record(source)?.mainPlan?.mechanic==='TRAINER_COIN_ENERGY'&&flips.length===2&&flips.every(e=>e.details.heads)&&JSON.stringify(choice)===JSON.stringify(coinEnergyChoice(owner,choice.sourceId,choice.energyId)),'INVALID_COIN_ENERGY_STATE');
+ }
  if(choice?.kind==='TRAINER_HAND_TRIM'){
   const owner=player(g,choice.sourceActor),source=owner.discard.find(c=>id(c)===choice.sourceId),plan=record(source)?.mainPlan;
   assert(choice.sourceActor===g.turnPlayer&&plan?.mechanic==='TRAINER_HAND_TRIM'&&JSON.stringify(choice)===JSON.stringify(handTrimChoice(g,choice.sourceActor,choice.sourceId,plan)),'INVALID_TRAINER_HAND_TRIM_STATE');
@@ -2688,7 +2722,7 @@ function validateGame(g){
 function projectView(view,viewer){
  if(!view.referenceEffectValidation)return view;
  const choice=view.pendingReferenceChoice;
- if(['DECK_POKEMON_SEARCH','TRAINER_HAND_TRIM'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
+ if(['DECK_POKEMON_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players)if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(x=>x?true:null);
  for(const e of view.history){
   if(e.details?.privateTo&&e.details.privateTo!==viewer)e.details={command:e.details.command,privateTo:e.details.privateTo,redacted:true};
