@@ -433,6 +433,9 @@ function additionalAttackPlan(entry,text){
  if(sonic&&printed==='0')return {mechanic:'ATTACK_RETURN_ENERGY_SPREAD',commands:['RETURN_TO_DECK','SHUFFLE_DECK','DAMAGE'],scope:'opponent',count:null,amount:Number(sonic[1]),optional:false,sharedWording:true};
  if(base===null||printed.endsWith('+'))return null;
  const deal=base?['DAMAGE']:[];
+ const ownBenchReturn=text.match(/^自分のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、(山札にもどして切る|手札にもどす)。$/);
+ if(ownBenchReturn&&printed==='0')return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:[ownBenchReturn[1].startsWith('山札')?'RETURN_TO_DECK':'RETURN_TO_HAND',...(ownBenchReturn[1].startsWith('山札')?['SHUFFLE_DECK']:[])],side:'own',zone:ownBenchReturn[1].startsWith('山札')?'deck':'hand',coin:false,sharedWording:true};
+ if(printed==='0'&&text==='コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、相手の山札にもどして切る。')return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:['COIN_FLIP','RETURN_TO_DECK','SHUFFLE_DECK'],side:'opponent',zone:'deck',coin:true,sharedWording:true};
  const typePair=text.match(/^自分の山札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」と「基本\[([草炎水雷超闘悪鋼])\]エネルギー」をそれぞれ([1-4])枚まで選び、自分のポケモンに好きなようにつける。そして山札を切る。$/);
  if(typePair&&typePair[1]!==typePair[2]&&printed==='0')return {mechanic:'ATTACK_LIMITED_TYPE_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],groups:[{type:typePair[1],limit:Number(typePair[3])},{type:typePair[2],limit:Number(typePair[3])}],teraTarget:false,sharedWording:true};
  const distinctTera=text.match(/^自分の山札から、それぞれちがうタイプの基本エネルギーを([2-8])枚まで選び、自分の「テラスタル」のポケモンに好きなようにつける。そして山札を切る。$/);

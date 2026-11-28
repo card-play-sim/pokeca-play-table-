@@ -753,6 +753,7 @@ function requests(g,actor,card,effect){
  if(m==='ABILITY_EVOLVE_MULTI_COUNTERS'){
   const count=Math.min(effect.plan.count,opp.length);cardRequest('target',opp,count,count);
  }
+ if(m==='ATTACK_BENCH_STACK_RETURN'&&!effect.plan.coin){const n=Math.min(1,p.bench.length);cardRequest('returnBench',p.bench,n,n);}
  if(m==='ATTACK_OPTIONAL_RETURN_POKEMON')add('mode','CARD',[{id:'stay',name:'場に残す'},{id:'return',name:'手札にもどす'}],1,1);
  if(m==='MASS_COUNTER_GRAMMAR'){
   const plan=effect.plan;
@@ -2063,6 +2064,15 @@ function applyPlan(g,actor,card,effect,action){
    }
    break;
   }
+  case 'ATTACK_BENCH_STACK_RETURN':{
+   if(plan.coin){
+    if(coin(g,actor)&&o.bench.length)g.pendingReferenceChoice={kind:'ATTACK_COIN_BENCH_RETURN',playerId:actor,sourceId:id(card),effectId:effect.effectId,options:o.bench.map(id)};
+   }else if(p.bench.length){
+    const target=p.bench.find(c=>id(c)===ids('returnBench')[0]);assert(target,'RETURN_BENCH_TARGET_CHANGED');
+    returnStack(g,p,target,plan.zone);if(plan.zone==='deck')shuffle(g,p);
+   }
+   break;
+  }
   case 'ATTACK_SELF_STACK_DISCARD':
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    returnStack(g,p,card,'discard');
@@ -2343,6 +2353,12 @@ function execute(g,actor,action){
   else if(g.pendingReferenceChoice.kind==='PROMOTE'){
    promoteReferenceBench(g,p,p.bench.findIndex(c=>id(c)===action.benchInstanceId));
   }
+  else if(choice.kind==='ATTACK_COIN_BENCH_RETURN'){
+   const other=opponent(g,actor),target=other.bench.find(c=>id(c)===action.benchInstanceId);
+   assert(target&&id(p.active)===choice.sourceId,'COIN_BENCH_RETURN_TARGET_CHANGED');
+   // Protection prevents attack effects; it does not invalidate the selection.
+   if(target.referenceProtection?.opponentTurn!==g.turnNumber){returnStack(g,other,target,'deck');shuffle(g,other);}
+  }
   else if(choice.kind==='DECK_POKEMON_SEARCH'){
    if(choice.searchMode){if(!finishCoinAttackSearch(g,p,choice,action.deckCardId)){refresh(g);return {referenceEffect:true,adoptedPrint:false};}}
    else finishCoinPokemonSearch(g,p,action.deckCardId);
@@ -2540,6 +2556,13 @@ function validateGame(g){
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');
  const choice=g.pendingReferenceChoice;
+ if(choice?.kind==='ATTACK_COIN_BENCH_RETURN'){
+  const owner=player(g,choice.playerId),source=owner.active,other=opponent(g,choice.playerId);
+  const attack=g.history.findLast(h=>h.type==='attack'&&h.player===owner.id&&h.turnNumber===g.turnNumber);
+  const plan=record(source)?.attacks.find(a=>a.effectId===choice.effectId)?.plan;
+  const rolls=g.history.slice(0,g.history.lastIndexOf(attack)).filter(h=>h.player===owner.id&&h.turnNumber===g.turnNumber&&h.details?.command==='COIN_FLIP'&&typeof h.details.heads==='boolean');
+  assert(plan?.mechanic==='ATTACK_BENCH_STACK_RETURN'&&plan.coin&&attack?.details?.effectId===choice.effectId&&id(source)===choice.sourceId&&choice.playerId===g.turnPlayer&&g.referenceAttackTurnPending===choice.playerId&&rolls.at(-1)?.details.heads===true&&other.bench.length>0&&JSON.stringify(choice.options)===JSON.stringify(other.bench.map(id)),'INVALID_COIN_BENCH_RETURN_STATE');
+ }
  if(choice?.kind==='DECK_POKEMON_SEARCH'){
   const owner=player(g,choice.playerId);
   const options=choice.searchMode?coinDeckOptions(owner,choice):owner.deck.filter(card=>card.kind==='pokemon').map(id);

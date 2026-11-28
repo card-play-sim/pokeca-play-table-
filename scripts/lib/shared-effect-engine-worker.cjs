@@ -359,6 +359,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(plan.metric==='opponentExVCount')reserve(r=>mon(r,null,0)&&/ex$|V(?:MAX|STAR|-UNION)?$/.test(r.name),'bench',1);
  }
  if(m==='ATTACK_MOVE_BENCH_COUNTERS'&&plan.team)reserve(r=>mon(r,null,0)&&r.name.startsWith(plan.team+'の'),'bench');
+ if(m==='ATTACK_BENCH_STACK_RETURN'){
+  const side=plan.coin?1:0;
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',side)||!reserve(r=>isBasicEnergy(r),'deck',side))return Object.assign(requirements,{boardBonusBlocked:'NO_BENCH_STACK_RETURN_RESOURCES'});
+ }
  if(m==='ATTACK_RETURN_ENERGY_SPREAD'&&plan.optional)reserve(r=>mon(r,null,0),'bench',1);
  if(m==='ATTACK_RECYCLE_BASIC_ENERGY'){
   reserve(r=>isBasicEnergy(r)&&typeOf(r)===plan.type,'discard');
@@ -2148,6 +2152,12 @@ function prepare(r, e, kind) {
       g.stadium=zone.splice(zone.findIndex(eligible),1)[0];g.stadiumOwner=own.id;
     }
   }
+  if(m==='ATTACK_BENCH_STACK_RETURN'){
+    const side=frame.game.players[e.plan.coin?1:0],target=side.bench[0];
+    if(!target)return {blocked:'NO_BENCH_RETURN_TARGET'};
+    if(!target.energyCards.length){const i=side.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);if(i<0)return {blocked:'NO_BENCH_RETURN_ATTACHMENT'};target.energyCards.push(side.deck.splice(i,1)[0]);}
+    target.energies=target.energyCards.map(c=>c.energyType);
+  }
   if(m==='ATTACK_RETURN_ENERGY_SPREAD'){
     const own=frame.game.players[0],other=frame.game.players[1],plan=e.plan;
     if(plan.optional&&(!other.bench.length||own.active.energyCards.length<plan.count))return {blocked:'NO_RETURN_ENERGY_SPREAD_FIXTURE'};
@@ -2649,6 +2659,42 @@ function verifyCase(t, e) {
     assert.equal(after.players[1].prizes,defendingSide.prizes);
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
+  }
+  if(e.plan.mechanic==='ATTACK_BENCH_STACK_RETURN'){
+    const plan=e.plan,action=t.action||o.action,owner=before.players[plan.coin?1:0],target=owner.bench[0];
+    if(!target||!target.energyCards.length)return {status:'BLOCKED',reason:'NO_BENCH_RETURN_ATTACHMENT_PROOF'};
+    const stack=[target,...(target.evolutionCards||[]),...target.energyCards,...(target.tools||[])].map(c=>c.id);
+    for(const [seed,heads] of plan.coin?[[0,true],[682,false]]:[[0,true]]){
+      const start=structuredClone(before);start.referenceRngState=seed;
+      const replay=port(start),chosen=plan.coin?action:{...action,selections:{...action.selections,returnBench:[target.id]}};
+      assert(replay.dispatch('you',chosen).ok);
+      if(plan.coin){
+        const mid=replay.getSnapshot(),rolls=mid.history.slice(start.history.length).filter(h=>h.details?.command==='COIN_FLIP'&&typeof h.details.heads==='boolean');
+        assert.equal(rolls.length,1);assert.equal(rolls[0].details.heads,heads);
+        if(heads){
+          assert.equal(mid.pendingReferenceChoice?.kind,'ATTACK_COIN_BENCH_RETURN');
+          assert.deepEqual(Array.from(mid.pendingReferenceChoice.options),Array.from(owner.bench,c=>c.id));
+          assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(mid));
+          for(const [actor,ident] of [['ai',target.id],['you',owner.active.id]]){const invalid=port(mid);assert.equal(invalid.dispatch(actor,{type:'resolve_reference_choice',benchInstanceId:ident}).ok,false);assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(mid));}
+          assert(replay.dispatch('you',{type:'resolve_reference_choice',benchInstanceId:target.id}).ok);
+        }else assert(!mid.pendingReferenceChoice);
+      }
+      const end=replay.getSnapshot(),side=end.players[plan.coin?1:0],events=end.history.slice(start.history.length).map(x=>x.details);
+      if(heads){
+        assert(stack.every(id=>side[plan.zone].some(c=>c.id===id)));
+        assert(!side.bench.some(c=>c.id===target.id));
+        assert(events.some(ev=>ev?.command===(plan.zone==='deck'?'RETURN_TO_DECK':'RETURN_TO_HAND')&&stack.every(id=>ev.cardIds.includes(id))));
+      }else assert(side.bench.some(c=>c.id===target.id));
+      assert.equal(events.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,heads&&plan.zone==='deck'?1:0);
+      assert.equal(side.prizes,owner.prizes);assert.equal(end.players[plan.coin?0:1].prizes,before.players[plan.coin?0:1].prizes);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    }
+    if(!plan.coin){
+      for(const returnBench of [[],[owner.active.id],[target.id,target.id]]){
+        const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,returnBench}}).ok,false);assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
+      }
+    }
   }
   if(e.plan.mechanic==='ATTACK_RETURN_SELF_DECK'){
     const action=t.action||o.action,source=before.players[0].active;
