@@ -421,6 +421,12 @@ function additionalAttackPlan(entry,text){
   const match=recycleEnergy||recycleCounters;
   return {mechanic:'ATTACK_RECYCLE_BASIC_ENERGY',commands:['REVEAL',recycleEnergy?'DAMAGE':'PLACE_DAMAGE_COUNTERS','RETURN_TO_DECK','SHUFFLE_DECK'],type:match[1],unit:Number(match[2]),counters:Boolean(recycleCounters),sharedWording:true};
  }
+ const costBonus=text.match(/^のぞむなら、このポケモンについている\[([草炎水雷超闘悪鋼])\]エネルギーを([1-9])個トラッシュし、([1-9]\d{0,2})ダメージ追加。$/);
+ if(costBonus&&base!==null&&printed.endsWith('+'))return {mechanic:'ATTACK_DISCARD_ENERGY_EFFECT',commands:['DISCARD','DAMAGE'],type:costBonus[1],count:Number(costBonus[2]),optional:true,base,bonus:Number(costBonus[3]),sharedWording:true};
+ const costStatus=text.match(/^(のぞむなら、)?このポケモンについている(?:\[([草炎水雷超闘悪鋼])\])?エネルギーを([1-9])個トラッシュし、相手のバトルポケモンをマヒにする。$/);
+ if(costStatus&&/^\d+$/.test(printed))return {mechanic:'ATTACK_DISCARD_ENERGY_EFFECT',commands:[...(base?['DAMAGE']:[]),'DISCARD','STATUS_CONDITION'],type:costStatus[2]||null,count:Number(costStatus[3]),optional:!!costStatus[1],base,status:'PARALYZED',sharedWording:true};
+ const costReduce=text.match(/^このポケモンについているエネルギーを([1-9])個選び、トラッシュする。次の相手の番、このポケモンが受けるワザのダメージは「-([1-9]\d{0,2})」される。$/);
+ if(costReduce&&/^\d+$/.test(printed))return {mechanic:'ATTACK_DISCARD_ENERGY_EFFECT',commands:[...(base?['DAMAGE']:[]),'DISCARD','ADD_STATE'],type:null,count:Number(costReduce[1]),optional:false,base,reduction:Number(costReduce[2]),sharedWording:true};
  const pump=text.match(/^のぞむなら、このポケモンについているエネルギーを([1-9])個選び、山札にもどして切る。その場合、相手のベンチポケモン1匹にも、([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(pump&&base>0&&/^\d+$/.test(printed))return {mechanic:'ATTACK_RETURN_ENERGY_SPREAD',commands:['DAMAGE','RETURN_TO_DECK','SHUFFLE_DECK'],scope:'opponentBench',count:Number(pump[1]),amount:Number(pump[2]),optional:true,sharedWording:true};
  const sonic=text.match(/^このポケモンについているエネルギーをすべて山札にもどして切(?:る。|り、)相手のポケモン1匹に、([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);

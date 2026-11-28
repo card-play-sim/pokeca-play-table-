@@ -463,6 +463,16 @@ function selectedAttachmentUnits(card,energy,plan){
  const units=energyUnits({...card,energyCards:[energy]});
  return plan.type?units.filter(types=>types.includes(plan.type)).length:units.length;
 }
+function exactEnergyEffectSelection(card,plan,chosen,units=selectedAttachmentUnits){
+ const eligible=(card.energyCards||[]).filter(c=>units(card,c,plan)>0),total=eligible.reduce((n,c)=>n+units(card,c,plan),0);
+ if(!Array.isArray(chosen)||new Set(chosen).size!==chosen.length)return false;
+ if(plan.optional&&!chosen.length)return true;
+ if(plan.optional&&total<plan.count)return false;
+ const picked=chosen.map(i=>eligible.find(c=>id(c)===i));
+ if(picked.some(c=>!c))return false;
+ const target=Math.min(plan.count,total),supplied=picked.reduce((n,c)=>n+units(card,c,plan),0);
+ return supplied>=target&&picked.every(c=>supplied-units(card,c,plan)<target);
+}
 function requests(g,actor,card,effect){
  const p=player(g,actor),o=opponent(g,actor),m=effect.plan?.mechanic,out=[];
  const add=(key,kind,candidates,min,max,extra={})=>out.push({key,kind,min,max,candidates:copy(candidates),...extra});
@@ -519,6 +529,11 @@ function requests(g,actor,card,effect){
  }
  if(m==='ATTACK_DAMAGE_MOVE_ENERGY'&&p.bench.length){cardRequest('energy',card.energyCards||[],1,1);cardRequest('attachTo',p.bench,1,1);}
  if(m==='DISCARD_ONE_SELF_ENERGY_ATTACK')cardRequest('energy',card.energyCards||[],1,1);
+ if(m==='ATTACK_DISCARD_ENERGY_EFFECT'){
+  const plan=effect.plan,eligible=(card.energyCards||[]).filter(c=>selectedAttachmentUnits(card,c,plan)>0);
+  const possible=!plan.optional||eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0)>=plan.count;
+  cardRequest('energy',possible?eligible:[],plan.optional?0:Math.min(1,eligible.length),possible?Math.min(plan.count,eligible.length):0);
+ }
  if(['ATTACK_DISCARD_MULTIPLE_SELF_ENERGY','ATTACK_RETURN_SELF_ENERGY'].includes(m)||m==='ATTACK_SPREAD_DAMAGE'&&Number.isInteger(effect.plan.discardAttached)){
   // Printed Energy "個" can be supplied by one physical multi-unit Energy card.
   const eligible=(card.energyCards||[]).filter(energy=>
@@ -824,6 +839,7 @@ function verifyRequests(g,actor,card,effect,action){
   assert(bench.length===(mode==='switch'?1:0),'SUPPORTER_MODE_TARGET_MISMATCH');
  }
  const m=effect.plan.mechanic,p=player(g,actor),cards=selected(action,'cards').map(i=>p.deck.find(c=>id(c)===i));
+ if(m==='ATTACK_DISCARD_ENERGY_EFFECT')assert(exactEnergyEffectSelection(card,effect.plan,selected(action,'energy')),'INVALID_ENERGY_EFFECT_SELECTION');
  if(m==='ATTACK_RETURN_ENERGY_SPREAD'){
   const plan=effect.plan,other=opponent(g,actor),picked=selected(action,'energy'),targets=selected(action,'returnTarget');
   if(plan.optional){
@@ -1894,6 +1910,22 @@ function applyPlan(g,actor,card,effect,action){
    if(action.targetIds?.length)damage(g,actor,target(),plan.benchDamage,{bench:true});
    break;
   case 'ATTACK_IGNORE_DAMAGE_RULES':damage(g,actor,o.active,Number(effect.damage)||0,plan);break;
+  case 'ATTACK_DISCARD_ENERGY_EFFECT':{
+   const chosen=ids('energy'),defender=o.active,applied=!plan.optional||chosen.length>0;
+   assert(exactEnergyEffectSelection(card,plan,chosen),'INVALID_ENERGY_EFFECT_SELECTION');
+   if(plan.bonus!==undefined){
+    if(chosen.length)discardSelectedAttachment(g,actor,p,[card],chosen);
+    damage(g,actor,defender,plan.base+(applied?plan.bonus:0));
+   }else{
+    if(plan.base>0)damage(g,actor,defender,plan.base);
+    if(chosen.length)discardSelectedAttachment(g,actor,p,[card],chosen);
+    if(applied&&plan.status&&defender.referenceProtection?.opponentTurn!==g.turnNumber){
+     defender.statusCondition=plan.status;event(g,actor,'STATUS_CONDITION',{status:plan.status,targetInstanceId:id(defender)});
+    }
+    if(applied&&plan.reduction)card.referenceDamageReduction={turn:g.turnNumber+1,amount:plan.reduction};
+   }
+   break;
+  }
   case 'ATTACK_OPTIONAL_ENERGY_BONUS':{
    const chosen=plan.all?(ids('mode')[0]==='bonus'?(card.energyCards||[]).map(id):[]):ids('energy');
    const moved=[];
@@ -2413,6 +2445,12 @@ function completeAction(g,actor,option){
   }
  }
  if(m==='TRAINER_SWITCH_OR_EX_V_BOOST'&&action.selections.mode[0]==='boost')action.selections.ownBench=[];
+ if(m==='ATTACK_DISCARD_ENERGY_EFFECT'){
+  const plan=effect.plan,entries=(card.energyCards||[]).map(c=>({c,units:selectedAttachmentUnits(card,c,plan)})).filter(x=>x.units>0).sort((a,b)=>b.units-a.units);
+  const chosen=[];let supplied=0;
+  for(const {c,units} of entries){if(supplied>=plan.count)break;chosen.push(id(c));supplied+=units;}
+  action.selections||={};action.selections.energy=plan.optional&&supplied<plan.count?[]:chosen;
+ }
  if(['ATTACK_DISCARD_MULTIPLE_SELF_ENERGY','ATTACK_RETURN_SELF_ENERGY'].includes(m)||m==='ATTACK_SPREAD_DAMAGE'&&Number.isInteger(effect.plan.discardAttached)){
   const entries=(card.energyCards||[]).map((energy,index)=>({
     energy,index,units:selectedAttachmentUnits(card,energy,effect.plan)

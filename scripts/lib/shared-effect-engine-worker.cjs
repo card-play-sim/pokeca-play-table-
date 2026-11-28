@@ -314,6 +314,7 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(plan.metric==='opponentBench')reserve(r=>mon(r,null,0),'bench',1);
  }
  if(m==='ATTACK_OPTIONAL_ENERGY_BONUS'&&plan.type)reserveEnergy(plan.type,Math.max(1,kindAttackCost(e,plan.type)+1));
+ if(m==='ATTACK_DISCARD_ENERGY_EFFECT'&&plan.type)reserveEnergy(plan.type,Math.max(plan.count,kindAttackCost(e,plan.type))+1);
  if(m==='ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'&&plan.type)reserveEnergy(plan.type,Math.min(12,kindAttackCost(e,plan.type)+plan.count));
  if(m==='MASS_ENERGY_COUNT_DISCARD'&&plan.type)
   reserveEnergy(plan.type,Math.min(12,kindAttackCost(e,plan.type)+2));
@@ -1526,6 +1527,17 @@ function prepare(r, e, kind) {
       if(index>=0&&own.deck.length){const saved=own.prizeCards[index];own.prizeCards[index]=own.deck.shift();own[plan.zone].push(saved);}
     }
     if(!own[plan.zone].some(eligible))return {blocked:'NO_MASS_TRANSFER_FIXTURE'};
+  }
+  if(m==='ATTACK_DISCARD_ENERGY_EFFECT'){
+    const own=frame.game.players[0],plan=e.plan,attached=own.active.energyCards;
+    for(const c of [...attached])if(c.isSpecial){attached.splice(attached.indexOf(c),1);own.deck.push(c);}
+    const eligible=c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type);
+    while(attached.filter(eligible).length<plan.count){
+      const i=own.deck.findIndex(eligible);if(i<0)return {blocked:'NO_ENERGY_EFFECT_FIXTURE'};
+      attached.push(own.deck.splice(i,1)[0]);
+    }
+    if(!exactBasicAttackPayment(attached,e.cost||[]))return {blocked:'NO_ENERGY_EFFECT_PAYMENT'};
+    own.active.energies=attached.map(c=>c.energyType);
   }
   if(m==='ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'&&e.plan.type){
     const own=frame.game.players[0],plan=e.plan,attached=own.active.energyCards;
@@ -5615,6 +5627,27 @@ function verifyCase(t, e) {
       assert.deepEqual(skipped.players[0].deck,before.players[0].deck);
       assert(!skipped.history.slice(before.history.length).some(entry=>entry.details?.command==='SEARCH_DECK'&&!entry.details.reference));
     }
+  }
+  if(e.plan.mechanic==='ATTACK_DISCARD_ENERGY_EFFECT'){
+    const plan=e.plan,action=t.action||o.action,source=attackingSide.active,defender=defendingSide.active;
+    const eligible=source.energyCards.filter(c=>!c.isSpecial&&(!plan.type||c.energyType===plan.type));
+    if(eligible.length<plan.count)return {status:'BLOCKED',reason:'NO_ENERGY_EFFECT_PROOF'};
+    const chosen=eligible.slice(0,plan.count).map(c=>c.id),make=energy=>({...action,selections:{...action.selections,energy}});
+    for(const take of plan.optional?[false,true]:[true]){
+      const replay=port(before),picked=take?chosen:[];
+      assert(replay.dispatch('you',make(picked)).ok);
+      const end=replay.getSnapshot(),side=end.players[0],events=end.history.slice(before.history.length).map(x=>x.details);
+      verifyPrintedAttack(before,end,e,plan.base+(take?(plan.bonus||0):0));
+      assert(picked.every(id=>side.discard.some(c=>c.id===id)));
+      assert.deepEqual(Array.from(side.active.energyCards,c=>c.id),Array.from(source.energyCards.filter(c=>!picked.includes(c.id)),c=>c.id));
+      if(plan.status)assert.equal(events.some(ev=>ev?.command==='STATUS_CONDITION'&&ev.status===plan.status&&ev.targetInstanceId===defender.id),take);
+      if(plan.reduction)assert.equal(side.active.referenceDamageReduction?.turn,before.turnNumber+1),assert.equal(side.active.referenceDamageReduction?.amount,plan.reduction);
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    }
+    const invalid=[chosen.slice(0,-1),[chosen[0],chosen[0]],[defender.id,...chosen.slice(1)]];
+    if(eligible.length>plan.count)invalid.push([...chosen,eligible[plan.count].id]);
+    for(const energy of invalid){if(plan.optional&&!energy.length)continue;const replay=port(before);assert.equal(replay.dispatch('you',make(energy)).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));}
   }
   if(e.plan.mechanic==="ATTACK_DISCARD_MULTIPLE_SELF_ENERGY"){
     const source=before.players[0].active,chosen=(t.action||o.action).selections.energy||[];
