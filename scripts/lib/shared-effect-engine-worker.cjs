@@ -2662,6 +2662,49 @@ function verifyCase(t, e) {
   const after = p.getSnapshot();
   const [attackingSide, defendingSide] = before.players;
   const effectEvents = after.history.slice(before.history.length).map(event => event.details);
+  if(e.plan.mechanic==='ABILITY_COIN_FORCE_SWITCH'){
+    const action=t.action||o.action,op=before.players[1];
+    if(!op.bench.length)return {status:'BLOCKED',reason:'NO_COIN_SWITCH_BENCH'};
+    for(const [seed,heads] of [[0,true],[682,false]]){
+      const start={...before,referenceRngState:seed},replay=port(start);
+      assert(replay.dispatch('you',action).ok);
+      const flipped=replay.getSnapshot(),steps=flipped.history.slice(start.history.length).map(ev=>ev.details);
+      assert.equal(steps.filter(x=>x?.command==='COIN_FLIP'&&!x.reference).length,1);
+      assert(steps.some(x=>x?.command==='COIN_FLIP'&&x.heads===heads));
+      assert.equal(flipped.players[1].active.id,op.active.id);
+      assert(!steps.some(x=>x?.command==='SELECT_BENCH_SWITCH'));
+      if(heads){
+        const choice=flipped.pendingReferenceChoice;
+        assert.equal(choice?.kind,'ABILITY_COIN_FORCE_SWITCH');assert.equal(choice.playerId,'you');
+        assert.deepEqual(choice.options,op.bench.map(c=>c.id));
+        const saved=replay.getResumeSnapshot();assert(replay.restoreSession(saved).ok);assert.deepEqual(replay.getSnapshot(),flipped);
+        const legal=E.getLegalActions(flipped,'you').actions;
+        assert(legal.every(a=>a.type==='resolve_reference_choice'));
+        for(const candidate of op.bench){
+          const branch=port(flipped),selection={type:'resolve_reference_choice',benchInstanceId:candidate.id};
+          assert(legal.some(a=>a.type===selection.type&&a.benchInstanceId===candidate.id));
+          assert.equal(branch.dispatch('ai',selection).ok,false);
+          assert.equal(branch.dispatch('you',{...selection,benchInstanceId:op.active.id}).ok,false);
+          assert.equal(branch.dispatch('you',{...selection,benchInstanceId:before.players[0].active.id}).ok,false);
+          assert.equal(branch.dispatch('you',{type:'end_turn'}).ok,false);
+          assert.deepEqual(branch.getSnapshot(),flipped);
+          assert(branch.dispatch('you',selection).ok);
+          const result=branch.getSnapshot(),target=result.players[1].active;
+          assert.equal(target.id,candidate.id);assert(result.players[1].bench.some(c=>c.id===op.active.id));assert(!result.pendingReferenceChoice);
+          const print=E.getReferenceEffectRecord(candidate);
+          if(e.plan.confuse&&!print.abilities.some(a=>a.plan?.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'))assert.equal(target.statusCondition,'CONFUSED');
+          if(!e.plan.confuse)assert.equal(target.statusCondition,candidate.statusCondition);
+          assert.equal(branch.dispatch('you',action).ok,false);
+          assert.deepEqual(S.identities(start),S.identities(result));
+          assert(branch.restoreSession(branch.getResumeSnapshot()).ok);assert.deepEqual(branch.getSnapshot(),result);
+        }
+      }else{
+        assert(!flipped.pendingReferenceChoice);assert.deepEqual(flipped.players[1],op);
+        assert.equal(replay.dispatch('you',action).ok,false);
+      }
+      assert.deepEqual(S.identities(start),S.identities(flipped));
+    }
+  }
   if (e.plan.mechanic === "SWITCH_SELF_ATTACK" && e.plan.optional) {
     const action = t.action || o.action;
     const target = before.players[0].bench[0];

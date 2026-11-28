@@ -1055,6 +1055,8 @@ function plan(entry,kind){
  if(kind==='MAIN'&&['item','supporter'].includes(entry.category)&&match&&Number.isSafeInteger(Number(match[1])))return {mechanic:'DRAW_CARDS',commands:['DRAW'],amount:Number(match[1])};
  match=generic.match(/^自分のポケモン1匹のHPを「([1-9][0-9]*)」回復する。$/);
  if(kind==='MAIN'&&['item','supporter'].includes(entry.category)&&match&&Number.isSafeInteger(Number(match[1])))return {mechanic:'HEAL_DAMAGE',commands:['HEAL'],amount:Number(match[1])};
+ const coinAbilitySwitch=generic.match(/^自分の番に1回使える。コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。(その後、新しく出てきたポケモンをこんらんにする。)?$/);
+ if(kind==='ABILITY'&&coinAbilitySwitch)return {mechanic:'ABILITY_COIN_FORCE_SWITCH',commands:['COIN_FLIP','FORCE_SWITCH',...(coinAbilitySwitch[1]?['STATUS_CONDITION']:[])],confuse:Boolean(coinAbilitySwitch[1]),sharedWording:true};
  if(kind==='MAIN'&&['item','supporter'].includes(entry.category)&&generic==='コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。')return {mechanic:'COIN_FORCE_SWITCH',commands:['COIN_FLIP','FORCE_SWITCH']};
  // A Supporter that first discards one other physical hand card draws as many
  // cards as the opponent currently has Benched Pokemon. Exact official text only.
