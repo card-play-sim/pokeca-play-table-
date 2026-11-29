@@ -1,20 +1,31 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_8977B39541ED1DCD:655c194ecc6936ee0feb125aa0d50d86dc5b01e27039816e1ac909dd7d17e0b3",
   "taskFingerprint": "655c194ecc6936ee0feb125aa0d50d86dc5b01e27039816e1ac909dd7d17e0b3",
-  "executionFingerprint": "3fb1dc7877948ba9cf564696de168023c5d5a2fb33fff4215b27fd613684ebaf",
-  "attemptId": "6fa0be69-5e39-4f6b-9703-0f0acf42357d",
-  "status": "BLOCKED",
+  "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
+  "attemptId": "940357ea-e5a2-4a5a-a096-2345be732934",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50673:attack:まいあがる:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_RETURN_SELF_DECK",
+        "commands": [
+          "DAMAGE",
+          "RETURN_TO_DECK",
+          "SHUFFLE_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "6472ba5aa19fdfceb36917ca233da9f27781dffaf0317213ce89491109fe7456"
+  "checksum": "644ba74ec21963916f4b7d960f25d10920237153742ecff22134fd5b18036ca9"
 }

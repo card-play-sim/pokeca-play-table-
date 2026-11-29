@@ -61,34 +61,6 @@
       "effectSlots": 7
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_28681DC345DB16A3CDF4",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47880",
-        "48273",
-        "48468",
-        "49371",
-        "50423",
-        "50462",
-        "50844"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47880.json",
-        "data/effect-extensions/evidence/48273.json",
-        "data/effect-extensions/evidence/48468.json",
-        "data/effect-extensions/evidence/49371.json",
-        "data/effect-extensions/evidence/50423.json",
-        "data/effect-extensions/evidence/50462.json",
-        "data/effect-extensions/evidence/50844.json"
-      ],
-      "printCount": 7,
-      "effectSlots": 7
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_29F4B5325B3A8AECF93B",
       "category": "pokemon",
       "effectKind": "attack",
@@ -176,30 +148,6 @@
       "effectSlots": 6
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_1B95BC86425248B9F43E",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "このカードは、相手のサイドの残り枚数が2枚のときにしか使えない。\n\nこの番、自分の「テラスタル」のポケモンが使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを1枚多くとる。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "46039",
-        "46174",
-        "46180",
-        "46837",
-        "49438"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/46039.json",
-        "data/effect-extensions/evidence/46174.json",
-        "data/effect-extensions/evidence/46180.json",
-        "data/effect-extensions/evidence/46837.json",
-        "data/effect-extensions/evidence/49438.json"
-      ],
-      "printCount": 5,
-      "effectSlots": 5
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_43C993E0AEABC574AFD4",
       "category": "pokemon",
       "effectKind": "ability",
@@ -243,30 +191,6 @@
         "data/effect-extensions/evidence/46727.json",
         "data/effect-extensions/evidence/48596.json",
         "data/effect-extensions/evidence/49026.json"
-      ],
-      "printCount": 5,
-      "effectSlots": 5
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_CB499D687ACBA009485E",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "このカードは、相手のサイドの残り枚数が2枚以下のときにしか使えない。\n \n 自分の場のポケモンを1匹選ぶ。次の相手の番、そのポケモンは相手の「ポケモンex」からワザのダメージや効果を受けない。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47855",
-        "48470",
-        "48476",
-        "48691",
-        "49413"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47855.json",
-        "data/effect-extensions/evidence/48470.json",
-        "data/effect-extensions/evidence/48476.json",
-        "data/effect-extensions/evidence/48691.json",
-        "data/effect-extensions/evidence/49413.json"
       ],
       "printCount": 5,
       "effectSlots": 5
@@ -417,28 +341,6 @@
       "effectSlots": 4
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_05C5FF6BE8161F063791",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "「おたがいのプレイヤーは、それぞれサイドを1枚とる。」をのぞむか、相手にたずねる。相手がのぞむなら、おたがいのプレイヤーは、それぞれサイドを1枚とる。のぞまないなら、自分は山札を4枚引く。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47794",
-        "48442",
-        "48447",
-        "49442"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47794.json",
-        "data/effect-extensions/evidence/48442.json",
-        "data/effect-extensions/evidence/48447.json",
-        "data/effect-extensions/evidence/49442.json"
-      ],
-      "printCount": 4,
-      "effectSlots": 4
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0DF7EED7D38AF2DFCBB2",
       "category": "pokemon",
       "effectKind": "ability",
@@ -524,32 +426,6 @@
         "data/effect-extensions/evidence/46786.json",
         "data/effect-extensions/evidence/49281.json",
         "data/effect-extensions/evidence/50023.json"
-      ],
-      "printCount": 4,
-      "effectSlots": 4
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_2737D1941E70AF70B613",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "相手のバトルポケモンをどくにする。このどくでのせるダメカンの数は8個になる。",
-      "printedDamage": "100",
-      "energyCost": [
-        "悪",
-        "悪",
-        "無色"
-      ],
-      "officialCardIds": [
-        "47456",
-        "47520",
-        "47530",
-        "49153"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47456.json",
-        "data/effect-extensions/evidence/47520.json",
-        "data/effect-extensions/evidence/47530.json",
-        "data/effect-extensions/evidence/49153.json"
       ],
       "printCount": 4,
       "effectSlots": 4
@@ -641,28 +517,6 @@
         "data/effect-extensions/evidence/46644.json",
         "data/effect-extensions/evidence/46654.json",
         "data/effect-extensions/evidence/48901.json"
-      ],
-      "printCount": 4,
-      "effectSlots": 4
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_84774AD86E58F0430EEB",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "このカードは、前の相手の番に、自分の「ロケット団のポケモン」がきぜつしていなければ使えない。\n\nおたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分は5枚、相手は3枚、山札を引く。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47485",
-        "47524",
-        "48699",
-        "49448"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47485.json",
-        "data/effect-extensions/evidence/47524.json",
-        "data/effect-extensions/evidence/48699.json",
-        "data/effect-extensions/evidence/49448.json"
       ],
       "printCount": 4,
       "effectSlots": 4
@@ -783,28 +637,6 @@
       "effectSlots": 4
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B631C3A3FC8E7987225E",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "自分のトラッシュから、名前に「オーガポン」とつく「ポケモンex」を1枚選び、自分の場の、名前に「オーガポン」とつく「ポケモンex」1匹と入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたポケモンはトラッシュする。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45842",
-        "45781",
-        "46798",
-        "49357"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45842.json",
-        "data/effect-extensions/evidence/45781.json",
-        "data/effect-extensions/evidence/46798.json",
-        "data/effect-extensions/evidence/49357.json"
-      ],
-      "printCount": 4,
-      "effectSlots": 4
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_D72FD9591844E20DC8BF",
       "category": "pokemon",
       "effectKind": "attack",
@@ -826,28 +658,6 @@
         "data/effect-extensions/evidence/46730.json",
         "data/effect-extensions/evidence/47133.json",
         "data/effect-extensions/evidence/49015.json"
-      ],
-      "printCount": 4,
-      "effectSlots": 4
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_D786D95F1EE6C6DCD2EF",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "自分の場のポケモン1匹から進化するカード（特性を持つポケモンをのぞく）を、自分の山札から1枚選び、そのポケモンにのせて進化させる。そして山札を切る。（対戦準備で出したポケモンや、この番出したばかりのポケモンにも使える。）",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45285",
-        "45563",
-        "45568",
-        "49430"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45285.json",
-        "data/effect-extensions/evidence/45563.json",
-        "data/effect-extensions/evidence/45568.json",
-        "data/effect-extensions/evidence/49430.json"
       ],
       "printCount": 4,
       "effectSlots": 4
@@ -1099,29 +909,6 @@
       "effectSlots": 3
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_3E7CFCA49887609C8900",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "相手のバトルポケモンをどくにする。このどくでのせるダメカンの数は16個になる。",
-      "printedDamage": "0",
-      "energyCost": [
-        "水",
-        "悪"
-      ],
-      "officialCardIds": [
-        "50147",
-        "50201",
-        "50215"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50147.json",
-        "data/effect-extensions/evidence/50201.json",
-        "data/effect-extensions/evidence/50215.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_3F5272ED9BC351EE5178",
       "category": "pokemon",
       "effectKind": "attack",
@@ -1141,26 +928,6 @@
         "data/effect-extensions/evidence/48053.json",
         "data/effect-extensions/evidence/47681.json",
         "data/effect-extensions/evidence/49184.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_44290D478463FBC863D6",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の場に[炎]タイプの「メガシンカex」がいるなら、自分の番に何回でも使える。自分の手札から「基本[炎]エネルギー」を1枚選び、ベンチの[炎]ポケモンにつける。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48358",
-        "48501",
-        "48517"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48358.json",
-        "data/effect-extensions/evidence/48501.json",
-        "data/effect-extensions/evidence/48517.json"
       ],
       "printCount": 3,
       "effectSlots": 3
@@ -1527,30 +1294,6 @@
       "effectSlots": 3
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_F4FF5B2DCD86AB870A88",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "このポケモンの特殊状態を、すべて回復する。",
-      "printedDamage": "160",
-      "energyCost": [
-        "無色",
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "47405",
-        "47515",
-        "48787"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47405.json",
-        "data/effect-extensions/evidence/47515.json",
-        "data/effect-extensions/evidence/48787.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_F7A612AB26882CDF3B61",
       "category": "pokemon",
       "effectKind": "ability",
@@ -1707,24 +1450,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0E929875F34AE068073E",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "自分の山札を上から7枚見て、その中から[悪]ポケモンを1枚選び、ベンチに出す。残りのカードはすべてウラにして切り、山札の下にもどす。（最初の自分の番には使えない。）",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48416",
-        "48511"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48416.json",
-        "data/effect-extensions/evidence/48511.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0EC866766BCAA7F8DC07",
       "category": "pokemon",
       "effectKind": "ability",
@@ -1738,27 +1463,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/46415.json",
         "data/effect-extensions/evidence/49206.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_107ACD0B5E5C8DC62FFC",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "次の相手の番、このポケモンは進化ポケモンからワザのダメージを受けない。",
-      "printedDamage": "50",
-      "energyCost": [
-        "雷",
-        "雷"
-      ],
-      "officialCardIds": [
-        "50242",
-        "50306"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50242.json",
-        "data/effect-extensions/evidence/50306.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -1781,82 +1485,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/46421.json",
         "data/effect-extensions/evidence/46648.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_11A9F8651E12D9209D22",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "このカードは、自分の場に「Nのヒヒダルマ」「Nのゾロアークex」「Nのバイバニラ」「Nのギギギアル」「Nのレシラム」「Nのゼクロム」がいなければ使えない。\n\nこの番、自分の「Nのポケモン」が使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを3枚多くとる。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48695",
-        "49981"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48695.json",
-        "data/effect-extensions/evidence/49981.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_1455C3107F8691DE3942",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "次の相手の番、このポケモンは「40」以下のワザのダメージを受けない。",
-      "printedDamage": "0",
-      "energyCost": [
-        "闘"
-      ],
-      "officialCardIds": [
-        "47665",
-        "48037"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47665.json",
-        "data/effect-extensions/evidence/48037.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_156670C75BD2BD6AB7CC",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "自分のポケモン1匹のHPを「150」回復する。\n\nこのカードは、トラッシュにあるかぎり、手札に加えられず、山札にもどせない。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45930",
-        "49377"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45930.json",
-        "data/effect-extensions/evidence/49377.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_18F990DFE9A2A3E31059",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、相手の山札にもどして切る。",
-      "printedDamage": "0",
-      "energyCost": [
-        "超"
-      ],
-      "officialCardIds": [
-        "45897",
-        "46729"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45897.json",
-        "data/effect-extensions/evidence/46729.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2012,28 +1640,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/47452.json",
         "data/effect-extensions/evidence/49149.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_3F03D9E0C49DE44E3312",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "このポケモンと、ついているすべてのカードを、トラッシュする。",
-      "printedDamage": "250",
-      "energyCost": [
-        "鋼",
-        "鋼",
-        "鋼"
-      ],
-      "officialCardIds": [
-        "45890",
-        "46055"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45890.json",
-        "data/effect-extensions/evidence/46055.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2457,24 +2063,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_7A91D668C63B517F2358",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "自分の手札からポケモンを1枚選び、そのポケモンの名前を相手に伝えてから、ウラにして置く。相手はそのポケモンのHPを答える。ウラにしたポケモンをオモテにして、正解なら、相手は山札を4枚引く。不正解なら、自分は山札を4枚引く。その後、置いたカードを自分の手札にもどす。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45401",
-        "47114"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45401.json",
-        "data/effect-extensions/evidence/47114.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_7F67200B316B9E23169E",
       "category": "pokemon",
       "effectKind": "ability",
@@ -2626,24 +2214,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_9FE39904FCA90859FD06",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に1回使える。自分の山札から「基本[悪]エネルギー」を1枚選び、ベンチの[悪]ポケモンにつける。そして山札を切る。その後、つけたポケモンにダメカンを2個のせる。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48397",
-        "48495"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48397.json",
-        "data/effect-extensions/evidence/48495.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_A155678E4CA7F05CD10B",
       "category": "pokemon",
       "effectKind": "ability",
@@ -2677,24 +2247,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45627.json",
         "data/effect-extensions/evidence/49283.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_A5E05BA9C661C1D9CF5E",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "自分の進化している[超]ポケモンを1匹選び、「進化カード」を好きなだけはがして退化させる。はがしたカードは、手札にもどす。［退化したポケモンは、その番に進化できない。］",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47853",
-        "49348"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47853.json",
-        "data/effect-extensions/evidence/49348.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2915,24 +2467,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_C09209C9D2AB4D0B8862",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "コインを2回投げ、すべてオモテなら、自分の山札から基本エネルギーを1枚選び、自分のポケモンにつける。そして山札を切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47615",
-        "49353"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47615.json",
-        "data/effect-extensions/evidence/49353.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_C34C14BB5B18D1451634",
       "category": "pokemon",
       "effectKind": "attack",
@@ -2954,27 +2488,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_CC1E83387553462F124D",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "相手の場のポケモンについている「ポケモンのどうぐ」を2枚まで選び、トラッシュする。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "45205",
-        "45525"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45205.json",
-        "data/effect-extensions/evidence/45525.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_CC891C5863E99A5C4959",
       "category": "pokemon",
       "effectKind": "attack",
@@ -2988,27 +2501,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/50392.json",
         "data/effect-extensions/evidence/50527.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_D06B74CE53762043E9CC",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、山札にもどして切る。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "45741",
-        "45848"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45741.json",
-        "data/effect-extensions/evidence/45848.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -3109,26 +2601,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/47597.json",
         "data/effect-extensions/evidence/47966.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_DBC6BE38093DE3E6089C",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、手札にもどす。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色"
-      ],
-      "officialCardIds": [
-        "47656",
-        "48029"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47656.json",
-        "data/effect-extensions/evidence/48029.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -3489,24 +2961,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_F61DDBFEC5F6A597E4FB",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンにエネルギーがついているなら、自分の番に1回使える。自分の山札から進化ポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48647",
-        "50838"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48647.json",
-        "data/effect-extensions/evidence/50838.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_F76BFD05A0806F69BD57",
       "category": "pokemon",
       "effectKind": "attack",
@@ -3560,26 +3014,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/47630.json",
         "data/effect-extensions/evidence/48005.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_FBC968BD0A2DD6C7F58B",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の山札を上から1枚見て、もとにもどす。のぞむなら、そのカードをトラッシュする。",
-      "printedDamage": "0",
-      "energyCost": [
-        "炎"
-      ],
-      "officialCardIds": [
-        "47551",
-        "47924"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47551.json",
-        "data/effect-extensions/evidence/47924.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -3666,22 +3100,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45774.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_082406E87445ACDB97DB",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "「変化の書」は、2枚同時にしか使えない。（効果は、2枚で1回はたらく。）\n\n自分のトラッシュからたねポケモンを1枚選び、自分の場のたねポケモン1匹と入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたポケモンはトラッシュする。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "50158"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50158.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -3991,25 +3409,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_17F1AC0AAEC71C39EF66",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "のぞむなら、相手のバトルポケモンについているエネルギーを2個選び、相手の山札にもどして切る。",
-      "printedDamage": "90",
-      "energyCost": [
-        "草",
-        "闘"
-      ],
-      "officialCardIds": [
-        "50919"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50919.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_1816A27959B1EB0110A2",
       "category": "pokemon",
       "effectKind": "attack",
@@ -4041,24 +3440,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45169.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_1B25B203FCE75D277AD1",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "のぞむなら、相手のバトルポケモンについているエネルギーを1個選び、相手の手札にもどす。",
-      "printedDamage": "20",
-      "energyCost": [
-        "水"
-      ],
-      "officialCardIds": [
-        "47028"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47028.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -4589,24 +3970,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_30D7A5CD8962C9DA82C4",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "次の相手の番、このポケモンは「60」以下のワザのダメージを受けない。",
-      "printedDamage": "0",
-      "energyCost": [
-        "草"
-      ],
-      "officialCardIds": [
-        "47010"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47010.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_30E82E230880EF9C86D6",
       "category": "pokemon",
       "effectKind": "attack",
@@ -4767,24 +4130,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/46005.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_3C02CA294403FD6ED651",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "このポケモンの特殊状態を、すべて回復する。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色"
-      ],
-      "officialCardIds": [
-        "50652"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50652.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -4957,22 +4302,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45980.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_53199B2872F53745F43D",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "自分のサイドを数えたあと、すべてウラにして切り、山札の下にもどす。その後、もどした枚数ぶん、山札を上からサイドとして置く。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47098"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47098.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -5339,25 +4668,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_69008384673AFB957194",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "相手のバトルポケモンをどくにする。このどくでのせるダメカンの数は2個になる。",
-      "printedDamage": "120",
-      "energyCost": [
-        "悪",
-        "無色"
-      ],
-      "officialCardIds": [
-        "45904"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45904.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_69F231DCA278E8676897",
       "category": "pokemon",
       "effectKind": "attack",
@@ -5409,25 +4719,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45241.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_6ABE96E0B6BBF81AEF6C",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "のぞむなら、相手のバトルポケモンについているエネルギーを2個選び、相手の手札にもどす。",
-      "printedDamage": "70",
-      "energyCost": [
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "45276"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45276.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -5707,24 +4998,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_805704EB80E1E389A1E8",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の山札を上から1枚見て、もとにもどす。のぞむなら、そのカードをトラッシュする。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色"
-      ],
-      "officialCardIds": [
-        "47059"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47059.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_807314DCACC28979A6B9",
       "category": "pokemon",
       "effectKind": "attack",
@@ -5740,24 +5013,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/50369.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_809EF7FB775964D2670C",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "相手のバトルポケモンをどくにする。このどくでのせるダメカンの数は4個になる。",
-      "printedDamage": "0",
-      "energyCost": [
-        "悪"
-      ],
-      "officialCardIds": [
-        "50383"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50383.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -5828,22 +5083,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/49335.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_879E913B9D3E53FEBFC0",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "相手の山札を上から5枚オモテにして、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。残りのカードは山札にもどして切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45782"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45782.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -6260,22 +5499,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45769.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_9B7D511D6F8F1F7C0389",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "ウラになっている相手のサイド1枚と、相手の手札からオモテを見ないで1枚選び、それぞれオモテを見る。のぞむなら、選んだカードを相手に入れ替えさせる。（対戦が終わるまで、そのサイドはオモテのまま。）",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47480"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47480.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -6990,22 +6213,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_CFE00909DFB0CC129351",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "自分のバトルポケモンのHPを「20」回復し、特殊状態も1つ回復する。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "49704"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/49704.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_D0969BFE13857B71EEB5",
       "category": "pokemon",
       "effectKind": "ability",
@@ -7055,22 +6262,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45978.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_D2343254018FFD1A9EB3",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "このカードは、前の相手の番に、自分の「メガシンカex」がきぜつしていなければ使えない。\n\n自分の山札から基本エネルギーを2枚まで選び、自分の「メガシンカex」1匹につける。そして山札を切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "50475"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50475.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -7665,26 +6856,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_F03C6397ACDE1CFA0989",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "のぞむなら、相手のバトルポケモンについているエネルギーを2個選び、相手の手札にもどす。",
-      "printedDamage": "70",
-      "energyCost": [
-        "水",
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "46482"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/46482.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_F09967BA7F5CF205A76B",
       "category": "pokemon",
       "effectKind": "attack",
@@ -7963,5 +7134,5 @@
       "effectSlots": 1
     }
   ],
-  "unfinishedPrints": 789
+  "unfinishedPrints": 662
 }
