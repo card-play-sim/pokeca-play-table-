@@ -327,6 +327,19 @@ function isMegaEvolutionEx(card){
  // as facts.prizeCount=3; its rulesText is deliberately an empty array.
  return !!r&&r.category==='pokemon'&&r.facts.rulePokemon&&r.facts.prizeCount===3&&r.name.startsWith('メガ')&&r.name.endsWith('ex');
 }
+function topTypedBenchPool(p,plan){return p.deck.slice(0,plan.limit).filter(c=>c.kind==='pokemon'&&record(c)?.facts.types?.includes(plan.type));}
+function resolveTopTypedBench(g,actor,p,plan,chosen){
+ assert(g.turnNumber>2&&p.bench.length<5&&p.deck.length>0,'TOP_TYPED_BENCH_NOT_ALLOWED');
+ const top=p.deck.slice(0,plan.limit),pool=topTypedBenchPool(p,plan);
+ assert(chosen.length===Math.min(1,pool.length)&&chosen.every(ident=>pool.some(c=>id(c)===ident)),'TOP_TYPED_BENCH_SELECTION_CHANGED');
+ if(chosen.length)bench(g,p,pool.find(c=>id(c)===chosen[0]),false);
+ const count=top.length-chosen.length,remaining=p.deck.splice(0,count);
+ for(let i=remaining.length-1;i>0;i--){const j=g.referenceEffectPreview?i:Math.floor(referenceRandom(g)*(i+1));[remaining[i],remaining[j]]=[remaining[j],remaining[i]];}
+ p.deck.push(...remaining);
+ event(g,actor,'SEARCH_DECK',{selectedCount:chosen.length,inspectedCount:top.length,privateTo:actor});
+ if(chosen.length)event(g,actor,'BENCH_FROM_ZONE',{cardIds:chosen,fromZone:'deck'});
+ event(g,actor,'RETURN_TO_DECK',{position:'bottom',count:remaining.length,shuffled:true});
+}
 function attackSearchCandidate(c,plan){
  const r=record(c),typed=c.kind==='pokemon'&&r?.facts.types?.includes(plan.type);
  if(plan.mechanic==='SEARCH_BASIC_TO_BENCH_ATTACK')return c.kind==='pokemon'&&r?.facts.basic&&(!plan.type||typed)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.nameExact||r.name===plan.nameExact);
@@ -536,6 +549,7 @@ function requests(g,actor,card,effect){
   cardRequest(key,list,min,max);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
+ if(m==='TRAINER_TOP_TYPED_BENCH'){const pool=topTypedBenchPool(p,effect.plan),count=Math.min(1,pool.length);deckRequest('cards',pool,count,count,{limit:effect.plan.limit});}
  if(m==='TRAINER_HP_QUIZ')cardRequest('quizCard',p.hand.filter(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp)),1,1);
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
  if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
@@ -1077,6 +1091,7 @@ function preflight(g,actor,action){
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
    if(action.type==='play_stadium')assert(card.kind==='stadium'&&g.stadiumPlayedTurn!==g.turnNumber&&g.stadium?.name!==card.name,'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
+   if(m==='TRAINER_TOP_TYPED_BENCH')assert(g.turnNumber>2&&p.deck.length>0&&p.bench.length<5,'TOP_TYPED_BENCH_NOT_ALLOWED');
    if(m==='TRAINER_HP_QUIZ')assert(p.hand.some(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp))&&(p.deck.length||o.deck.length),'NO_HP_QUIZ_TARGET_OR_DRAW');
    if(m==='TRAINER_COIN_ENERGY')assert(p.deck.length>0&&field(p).length>0,'NO_ENERGY_SEARCH');
    if(m==='TRAINER_POKEMON_EXCHANGE')assert(p.hand.some(c=>c.kind==='pokemon'),'NO_POKEMON_TO_EXCHANGE');
@@ -1545,6 +1560,7 @@ function applyPlan(g,actor,card,effect,action){
    }
    break;
   }
+  case 'TRAINER_TOP_TYPED_BENCH':resolveTopTypedBench(g,actor,p,plan,ids('cards'));break;
   case 'TRAINER_HP_QUIZ':{
    const selected=ids('quizCard');assert(selected.length===1,'HP_QUIZ_SELECTION');
    g.pendingReferenceChoice=hpQuizChoice(g,actor,id(card),selected[0]);
