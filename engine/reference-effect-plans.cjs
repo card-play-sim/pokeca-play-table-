@@ -726,6 +726,7 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&teamHp)return {mechanic:'PASSIVE_TEAM_MAX_HP',commands:['MODIFY_MAX_HP'],amount:Number(teamHp[1]),sharedWording:true};
  const selfCounterBoost=generic.match(/^自分の番に1回使える。このポケモンにダメカンを([1-9]\d?)個のせる。その場合、この番、このポケモンが使うワザの、相手のバトルポケモンへのダメージは「\+([1-9]\d{0,2})」される。$/);
  if(kind==='ABILITY'&&selfCounterBoost)return {mechanic:'MASS_EFFECT_SEQUENCE',commands:['PLACE_DAMAGE_COUNTERS','MODIFY_DAMAGE'],steps:[{op:'selfCounterBoost',count:Number(selfCounterBoost[1]),amount:Number(selfCounterBoost[2])}],origin:null,activeOnly:false,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるなら、自分の番に1回使える。このポケモンと、ついているすべてのカードを、自分の山札にもどして切る。')return {mechanic:'RUN_AWAY_DRAW',commands:['RETURN_TO_DECK','SHUFFLE_DECK'],noDraw:true,activeOnly:true,sharedWording:true};
  const damagedBoost=generic.match(/^このポケモンにダメカンが([1-9][0-9]?)個以上のっているなら、このポケモンが使うワザの、相手のバトルポケモンへのダメージは「\+([1-9][0-9]{0,2})」される。$/);
  if(kind==='ABILITY'&&damagedBoost)return {mechanic:'PASSIVE_CONDITIONAL_DAMAGE',commands:['MODIFY_DAMAGE'],mode:'selfCounters',threshold:Number(damagedBoost[1]),amount:Number(damagedBoost[2]),sharedWording:true};
  const opponentPrizeBoost=generic.match(/^このポケモンが使うワザの、相手のバトルポケモンへのダメージは、相手がすでにとったサイド1枚につき「\+([1-9][0-9]{0,2})」される。$/);

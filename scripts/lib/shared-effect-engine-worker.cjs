@@ -559,6 +559,9 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(e.proofConditionalRetreat==='benchAura')reserve(r=>mon(r,null,0)&&r.facts.retreatCost>0&&!r.abilities.length,'bench');
  if(m==='MASS_HEAL_OWN'&&plan.requiresAttachedType)reserveEnergy(plan.requiresAttachedType,5);
+ if(m==='RUN_AWAY_DRAW'&&plan.noDraw){
+  if(!reserve(r=>isBasicEnergy(r)&&typeOf(r)==='超','deck')||!reserve(r=>r.category==='tool'&&r.mainPlan?.mechanic==='CIRCULATOR','deck'))return Object.assign(requirements,{teamBoostBlocked:'NO_RETURN_STACK_PHYSICAL_ATTACHMENTS'});
+ }
  if(e.proofSpecialHp&&!reserve(r=>r.category==='energy'&&r.mainPlan?.mechanic==='IGNITION','deck'))return Object.assign(requirements,{teamBoostBlocked:'NO_SPECIAL_HP_ENERGY_RESOURCE'});
  if(e.proofHpThreshold){
   const plan=e.proofHpThreshold,energy=pick(r=>isBasicEnergy(r)&&typeOf(r)===plan.type);
@@ -1825,6 +1828,16 @@ function prepare(r, e, kind) {
     }
     if(!holder.energyCards.some(eligible))return {blocked:'NO_MOVE_ENERGY_FIXTURE'};
   }
+  if(m==='RUN_AWAY_DRAW'&&e.plan.noDraw){
+    const own=frame.game.players[0],mon=own.active;
+    if(mon.id!==frame.sourceId||!own.bench.length)return {blocked:'NO_RETURN_STACK_ACTIVE_FIXTURE'};
+    for(const [key,predicate] of [['energyCards',c=>c.kind==='energy'&&!c.isSpecial&&c.energyType==='超'],['tools',c=>c.kind==='tool'&&E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='CIRCULATOR']]){
+      if(mon[key]?.some(predicate))continue;
+      const zone=[own.deck,own.hand].find(z=>z.some(predicate));if(!zone)return {blocked:'NO_RETURN_STACK_PHYSICAL_ATTACHMENT'};
+      mon[key]||=[];mon[key].push(zone.splice(zone.findIndex(predicate),1)[0]);
+    }
+    mon.energies=mon.energyCards.map(c=>c.energyType);
+  }
   if(m==='MASS_ENERGY_ROUTE'){
     if(e.plan.requiresTera&&fixtureRequirements.teraChain){
       const tera=evolveTeraFixture(port(frame.game),fixtureRequirements.teraChain);
@@ -2824,6 +2837,23 @@ function verifyCase(t, e) {
   const after = p.getSnapshot();
   const [attackingSide, defendingSide] = before.players;
   const effectEvents = after.history.slice(before.history.length).map(event => event.details);
+  if(e.plan.mechanic==='RUN_AWAY_DRAW'&&e.plan.noDraw){
+    const action=t.action||o.action,own=before.players[0],resolved=after.players[0],holder=own.active;
+    assert.equal(holder.id,t.sourceId);assert(holder.energyCards.length&&holder.tools.length);
+    const returned=[holder.id,...holder.energyCards.map(c=>c.id),...holder.tools.map(c=>c.id),...(holder.evolutionCards||[]).map(c=>c.id)];
+    assert.deepEqual(Array.from(resolved.hand,c=>c.id),Array.from(own.hand,c=>c.id));
+    assert.deepEqual(Array.from(resolved.deck,c=>c.id).sort(),[...Array.from(own.deck,c=>c.id),...returned].sort());
+    assert.equal(resolved.prizes,own.prizes);assert.equal(after.players[1].prizes,before.players[1].prizes);
+    assert(effectEvents.some(ev=>ev?.command==='RETURN_TO_DECK'&&returned.every(id=>ev.cardIds?.includes(id))));
+    assert(effectEvents.some(ev=>ev?.command==='SHUFFLE_DECK'));
+    if(own.bench.length===1)assert.equal(resolved.active.id,own.bench[0].id);else assert.equal(after.pendingReferenceChoice?.kind,'PROMOTE');
+    const benchOnly=structuredClone(before),side=benchOnly.players[0];[side.active,side.bench[0]]=[side.bench[0],side.active];
+    const denied=port(benchOnly),deniedStart=denied.getSnapshot();assert(!denied.dispatch('you',action).ok);assert.deepEqual(denied.getSnapshot(),deniedStart);
+    const alone=structuredClone(before),a=alone.players[0];
+    for(const mon of a.bench){if(mon.evolutionCards?.length||mon.energyCards?.length||mon.tools?.length)return {status:'BLOCKED',reason:'NO_RETURN_STACK_EMPTY_BENCH_FIXTURE'};const bare={...mon};for(const key of ['cardId','damage','energyCards','energies','tools','evolutionCards','enteredTurn','evolvedTurn','statusCondition','statusConditionInfo','entryWindow'])delete bare[key];a.hand.push(bare);}a.bench=[];
+    const last=port(alone);assert(last.dispatch('you',action).ok);const end=last.getSnapshot();assert.equal(end.status,'finished');assert.equal(end.winner,'ai');assert.deepEqual(Array.from(S.identities(alone)),Array.from(S.identities(end)));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));assert(p.restoreSession(p.getResumeSnapshot()).ok);
+  }
   if(e.plan.mechanic==='REPELLENT'&&t.kind==='ability'){
     const action=t.action||o.action,op=before.players[1],choice=after.pendingReferenceChoice;
     assert.equal(choice?.kind,'SWITCH');assert.equal(choice.playerId,'ai');
