@@ -2969,6 +2969,42 @@ function verifyCase(t, e) {
       const saved=replay.getResumeSnapshot();assert(replay.restoreSession(saved).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
     }
   }
+  if(e.plan.mechanic==='TRAINER_PRIZE_AGREEMENT'){
+    const act=t.action||o.action,resolve=value=>({type:'resolve_reference_choice',agreementChoice:value});
+    // Official FAQ: simultaneous last prizes draw; refusal with an empty deck is legal.
+    for(const [a,b,accept] of [[1,1,true],[1,2,true],[2,1,true],[1,1,false],[2,2,false]]){
+      const start=structuredClone(before),[own,other]=start.players;
+      for(const [side,count] of [[own,a],[other,b]]){
+        assert(side.prizeCards.length>=count,'AGREEMENT_TERMINAL_FIXTURE');
+        const slots=side.prizeSlots||side.prizeCards.map(c=>c.id);
+        side.hand.push(...side.prizeCards.splice(0,side.prizeCards.length-count));
+        const remain=new Set(side.prizeCards.map(c=>c.id));
+        side.prizeSlots=Array.from({length:6},(_,i)=>remain.has(slots[i])?slots[i]:null);
+        side.prizes=count;
+      }
+      if(!accept)own.hand.push(...own.deck.splice(0));
+      const replay=port(start);assert(replay.dispatch(own.id,act).ok,'AGREEMENT_TERMINAL_PLAY');
+      let state=replay.getSnapshot();assert.equal(state.status,'active');
+      assert(replay.dispatch(other.id,resolve(accept?'accept':'decline')).ok);
+      if(accept){
+        for(const side of [own,other]){
+          state=replay.getSnapshot();
+          assert.equal(state.status,'active','AGREEMENT_PREMATURE_FINISH');
+          assert.deepEqual(Array.from(state.players,p=>p.prizes),[a,b],'AGREEMENT_PREMATURE_PRIZE');
+          const choice=state.pendingReferenceChoice;assert.equal(choice.playerId,side.id);
+          const snapshot=replay.getResumeSnapshot();assert(replay.restoreSession(snapshot).ok);
+          const slot=choice.options[0];assert(replay.dispatch(side.id,resolve(slot)).ok);
+        }
+      }
+      const end=replay.getSnapshot();
+      assert(!end.pendingReferenceChoice);
+      assert.deepEqual(Array.from(end.players,p=>p.prizes),[a-(accept?1:0),b-(accept?1:0)]);
+      if(accept){assert.equal(end.status,'finished');assert.equal(end.winner,a===1&&b===1?null:a===1?own.id:other.id);}
+      else{assert.equal(end.status,'active');assert.equal(end.players[0].deck.length,0);assert.equal(end.players[0].hand.length,own.hand.length-1);}
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      const snapshot=replay.getResumeSnapshot();assert(replay.restoreSession(snapshot).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    }
+  }
   if(e.plan.mechanic==='TRAINER_HP_QUIZ'){
     const action=t.action||o.action,[own,other]=before.players,target=own.hand.find(c=>c.kind==='pokemon'),r=E.getReferenceEffectRecord(target);
     const act={...action,selections:{quizCard:[target.id]}};
