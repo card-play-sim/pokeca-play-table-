@@ -1191,6 +1191,7 @@ function boardBonusApplies(g,p,o,plan){
   case 'opponentPrizesExact':return o.prizes===plan.threshold;
   case 'ownDeckAtMost':return p.deck.length<=plan.threshold;
   case 'allDamagedBench':return p.bench.length>0&&p.bench.every(c=>c.damage>0);
+  case 'ownFieldEnergyThreshold':return field(p).reduce((n,c)=>n+energyUnits(c).length,0)>=plan.threshold;
   case 'ownFieldTypedThreshold':return field(p).reduce((n,c)=>n+energyUnits(c).filter(u=>u.includes(plan.type)).length,0)>=plan.threshold;
   case 'ownActiveTypedThreshold':return energyUnits(p.active).filter(u=>u.includes(plan.type)).length>=plan.threshold;
   case 'discardBasicThreshold':return p.discard.filter(c=>basicEnergy(c)&&c.energyType===plan.type).length>=plan.threshold;
@@ -3161,8 +3162,10 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'ATTACK_COIN_DISCARD_DEFENDER_ENERGY':
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    if((m!=='ATTACK_COIN_DISCARD_DEFENDER_ENERGY'||coin(g,actor))&&
-      (o.active.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,o.active))&&!energyAttackEffectGuard(g,actor,o.active))
+      (o.active.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,o.active))&&!energyAttackEffectGuard(g,actor,o.active)){
+    if(plan.status)applySpecialStatus(g,actor,o.active,plan.status,{attack:true});
     discardSelectedAttachment(g,actor,o,[o.active],ids('energy'),{pokemonEffect:true});
+   }
    break;
   case 'ATTACK_HEAL_OWN_TARGET':
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
@@ -3279,7 +3282,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'MASS_BOARD_BONUS':{
    const applies=boardBonusApplies(g,p,o,plan)&&(!plan.optional||ids('stadiumBonus').length>0);
    if(applies&&plan.discardStadium&&plan.optional)discardCurrentStadium(g,actor);
-   damage(g,actor,o.active,plan.base+(applies?plan.bonus:0));
+   damage(g,actor,o.active,plan.base+(applies?plan.bonus:0),{skipWeakness:plan.skipWeakness});
    if(applies&&plan.discardStadium&&!plan.optional)discardCurrentStadium(g,actor);
    break;
   }

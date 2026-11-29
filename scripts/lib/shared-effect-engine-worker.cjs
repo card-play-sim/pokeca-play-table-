@@ -775,7 +775,17 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(plan.predicate==='ownBenchedNames')for(const name of plan.names)reserve(r=>mon(r,null,0)&&r.name===name,'bench');
   if(plan.predicate==='stadium')reserve(r=>r.category==='stadium'&&r.mainPlan?.mechanic==='JAMMING','deck');
  }
+ if(m==='ATTACK_COIN_DISCARD_DEFENDER_ENERGY'&&plan.status){
+  const defender=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&r.facts.hp>Number(e.damage)*2,'active',1);
+  if(!defender||!reserveEnergy(null,3,1-deckIndex))return Object.assign(requirements,{boardBonusBlocked:'NO_COIN_STATUS_DISCARD_FIXTURE'});
+ }
  if(m==='MASS_BOARD_BONUS'){
+  if(plan.predicate==='ownFieldEnergyThreshold'){
+   const type=e.cost.find(t=>t!=='無色')||null;
+   const defender=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&r.facts.weakness?.types.some(t=>source.facts.types.includes(t))&&r.facts.hp>plan.base+plan.bonus,'active',1);
+   const bench=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.every(a=>a.plan),'bench');
+   if(!defender||!bench||!reserveEnergy(type,plan.threshold+2))return Object.assign(requirements,{boardBonusBlocked:'NO_UNTYPED_THRESHOLD_WEAKNESS_RESOURCE'});
+  }
   if(plan.predicate==='healedThisTurn')reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='HEAL_DAMAGE','hand');
   if(plan.predicate==='becameActive')reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand');
   if(plan.predicate==='sharedFieldType'){
@@ -2588,6 +2598,18 @@ function prepare(r, e, kind) {
     if(plan.predicate==='ownPrizesExact'||plan.predicate==='opponentPrizesExact'){
       const side=plan.predicate==='ownPrizesExact'?own:other;
       while(side.prizes>plan.threshold){side.prizes--;side.hand.push(side.prizeCards.pop());}
+    }
+    if(plan.predicate==='ownFieldEnergyThreshold'){
+      if(!own.bench.length||e.cost.length>=plan.threshold)return {blocked:'NO_UNTYPED_THRESHOLD_BOUNDARY_FIXTURE'};
+      if(!payExactFixtureAttack(own,own.active,e))return {blocked:'NO_UNTYPED_THRESHOLD_PAYMENT'};
+      for(const mon of own.bench){own.deck.push(...mon.energyCards.splice(0));mon.energies=[];}
+      const holder=own.bench[0],eligible=c=>c.kind==='energy'&&!c.isSpecial;
+      while(own.active.energyCards.length+holder.energyCards.length<plan.threshold){
+        const zone=[own.deck,own.hand,own.discard].find(z=>z.some(eligible));
+        if(!zone)return {blocked:'NO_UNTYPED_THRESHOLD_EXTRA_ENERGY'};
+        holder.energyCards.push(zone.splice(zone.findIndex(eligible),1)[0]);
+      }
+      holder.energies=holder.energyCards.map(c=>c.energyType);
     }
     if(['ownFieldTypedThreshold','ownActiveTypedThreshold','discardBasicThreshold'].includes(plan.predicate)){
       const eligible=c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type;
@@ -5547,6 +5569,7 @@ function verifyCase(t, e) {
         case 'ownDeckAtMost':return own.deck.length<=plan.threshold;
         case 'ownPrizesExact':return own.prizes===plan.threshold;
         case 'opponentPrizesExact':return other.prizes===plan.threshold;
+        case 'ownFieldEnergyThreshold':return [own.active,...own.bench].reduce((n,c)=>n+c.energyCards.filter(e=>!e.isSpecial).length,0)>=plan.threshold;
         case 'ownFieldTypedThreshold':return [own.active,...own.bench].reduce((n,c)=>n+c.energyCards.filter(e=>!e.isSpecial&&e.energyType===plan.type).length,0)>=plan.threshold;
         case 'ownActiveTypedThreshold':return own.active.energyCards.filter(e=>!e.isSpecial&&e.energyType===plan.type).length>=plan.threshold;
         case 'discardBasicThreshold':return own.discard.filter(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type).length>=plan.threshold;
@@ -5617,6 +5640,25 @@ function verifyCase(t, e) {
         const side=plan.predicate==='ownPrizesExact'?own:other;
         if(side.prizes>1){side.prizes--;side.hand.push(side.prizeCards.pop());}
         else if(side.hand.length){side.prizes++;side.prizeCards.push(side.hand.pop());}
+        break;
+      }
+      case 'ownFieldEnergyThreshold':{
+        const holders=[own.active,...own.bench];
+        if(holders.some(c=>c.energyCards.some(e=>e.isSpecial)))return {status:'BLOCKED',reason:'NO_BASIC_UNTYPED_THRESHOLD_PROOF'};
+        assert.equal(holders.reduce((n,c)=>n+c.energyCards.length,0),plan.threshold);
+        assert(rec(other.active).facts.weakness?.types.some(t=>rec(own.active).facts.types.includes(t)));
+        const holder=own.bench.find(c=>c.energyCards.length);
+        if(!holder)return {status:'BLOCKED',reason:'NO_BENCH_THRESHOLD_ENERGY'};
+        own.deck.push(holder.energyCards.pop());holder.energies=holder.energyCards.map(c=>c.energyType);
+        assert.equal(holders.reduce((n,c)=>n+c.energyCards.length,0),plan.threshold-1);
+        const upper=structuredClone(before),upperOwn=upper.players[0],upperHolder=upperOwn.bench.find(c=>c.id===holder.id);
+        const zone=[upperOwn.deck,upperOwn.hand,upperOwn.discard].find(z=>z.some(c=>c.kind==='energy'&&!c.isSpecial));
+        if(!zone)return {status:'BLOCKED',reason:'NO_UPPER_UNTYPED_THRESHOLD_ENERGY'};
+        upperHolder.energyCards.push(zone.splice(zone.findIndex(c=>c.kind==='energy'&&!c.isSpecial),1)[0]);upperHolder.energies=upperHolder.energyCards.map(c=>c.energyType);
+        const trial=port(upper);assert(trial.dispatch('you',action).ok);
+        const end=trial.getSnapshot();verifyPrintedAttack(upper,end,e,plan.base+plan.bonus);
+        assert.deepEqual(Array.from(S.identities(upper)),Array.from(S.identities(end)));
+        assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.equal(JSON.stringify(trial.getSnapshot()),JSON.stringify(end));
         break;
       }
       case 'ownFieldTypedThreshold':case 'ownActiveTypedThreshold':{
@@ -8687,6 +8729,29 @@ function verifyCase(t, e) {
     const discarded=effectEvents.some(ev=>ev?.command==="DISCARD"&&ev.fromZone==="attached"&&ev.cardIds?.includes(chosen[0]));
     assert.equal(discarded,flips[0].heads&&before.players[1].active.referenceProtection?.opponentTurn!==before.turnNumber);
     if(discarded)assert(after.players[1].discard.some(c=>c.id===chosen[0]));
+    if(e.plan.status){
+      const action=t.action||o.action,holder=before.players[1].active;
+      for(const mode of ['heads','tails','shield','noEnergy']){
+        const state=structuredClone(before),other=state.players[1],target=other.active;
+        state.referenceRngState=mode==='tails'?0x80000000:0;
+        if(mode==='shield')target.referenceProtection={opponentTurn:state.turnNumber};
+        if(mode==='noEnergy'){other.deck.push(...target.energyCards.splice(0));target.energies=[];}
+        const trial=port(state),move=mode==='noEnergy'?{...action,selections:{...action.selections,energy:[]}}:action;
+        assert(trial.dispatch('you',move).ok);
+        const end=trial.getSnapshot(),events=end.history.slice(state.history.length).map(h=>h.details);
+        const coin=events.findIndex(ev=>ev?.command==='COIN_FLIP'&&typeof ev.heads==='boolean');
+        const status=events.findIndex(ev=>ev?.command==='STATUS_CONDITION'&&ev.targetInstanceId===holder.id&&ev.status===e.plan.status&&!ev.prevented);
+        const discard=events.findIndex(ev=>ev?.command==='DISCARD'&&ev.fromZone==='attached'&&ev.cardIds?.includes(chosen[0]));
+        assert(coin>=0);assert.equal(events[coin].heads,mode!=='tails');
+        assert.equal(status>coin,mode==='heads'||mode==='noEnergy');
+        assert.equal(discard>=0,mode==='heads');
+        if(mode==='heads'){assert(discard>status);assert(end.players[1].discard.some(c=>c.id===chosen[0]));}
+        if(mode==='tails'||mode==='shield')assert(end.players[1].active.energyCards.some(c=>c.id===chosen[0]));
+        if(mode!=='shield')verifyPrintedAttack(state,end,e,Number(e.damage));
+        assert.deepEqual(Array.from(S.identities(state)),Array.from(S.identities(end)));
+        assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.equal(JSON.stringify(trial.getSnapshot()),JSON.stringify(end));
+      }
+    }
     // A printed no-damage attack performs its effect without a DAMAGE event.
     // Require the actual attack event and no positive damage to the defender.
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));

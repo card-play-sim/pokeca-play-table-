@@ -233,6 +233,8 @@ function additionalAttackPlan(entry,text){
  const recoilBonus=text.match(/^のぞむなら、([1-9]\d{0,2})ダメージ追加。その場合、このポケモンにも([1-9]\d{0,2})ダメージ。$/);
  if(recoilBonus&&base!==null&&printed.endsWith('+'))
   return {mechanic:'ATTACK_OPTIONAL_RECOIL_BONUS',commands:['DAMAGE'],base,bonus:Number(recoilBonus[1]),recoil:Number(recoilBonus[2])};
+ const fieldEnergyWeakness=text.match(/^自分の場にエネルギーが([1-9]\d?)個以上あるなら、([1-9]\d{0,2})ダメージ追加。このワザのダメージは弱点を計算しない。$/);
+ if(fieldEnergyWeakness&&base!==null&&printed.endsWith('+'))return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'ownFieldEnergyThreshold',threshold:Number(fieldEnergyWeakness[1]),base,bonus:Number(fieldEnergyWeakness[2]),skipWeakness:true,sharedWording:true};
  // Exact printed board predicates. Unknown clauses never fall back to damage only.
  if(base!==null&&printed.endsWith('+')){
   const boardBonus=text.match(/^(.+)、([1-9]\d{0,2})ダメージ追加。$/);
@@ -583,6 +585,8 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'ATTACK_SWITCH_THEN_DAMAGE',commands:['FORCE_SWITCH','DAMAGE'],amount:Number(switchedDamage[1])};
  // The official coin result determines whether the selected physical Energy
  // is discarded. Always roll through match-owned deterministic RNG.
+ if(text==='コインを1回投げオモテなら、相手のバトルポケモンをマヒにする。さらに、そのポケモンについているエネルギーを1個選び、トラッシュする。'&&base!==null&&/^\d+$/.test(printed))
+  return {mechanic:'ATTACK_COIN_DISCARD_DEFENDER_ENERGY',commands:[...deal,'COIN_FLIP','STATUS_CONDITION','DISCARD'],specialOnly:false,status:'PARALYZED',sharedWording:true};
  const coinDiscard=text.match(/^コインを1回投げオモテなら、相手のバトルポケモンについている(特殊)?エネルギーを1個選び、トラッシュする。$/);
  if(coinDiscard&&base!==null&&!printed.endsWith('+'))
   return {mechanic:'ATTACK_COIN_DISCARD_DEFENDER_ENERGY',commands:[...deal,'COIN_FLIP','DISCARD'],specialOnly:Boolean(coinDiscard[1])};
