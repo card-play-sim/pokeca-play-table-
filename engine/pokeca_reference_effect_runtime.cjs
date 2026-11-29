@@ -249,7 +249,7 @@ function maxHpBonus(g,card){
  const fieldHp=(plan?.mechanic==='STADIUM_STAGE_HP'&&record(card).facts.stage===plan.stage?plan.amount:0)+namedStadiumHpBonus(plan,record(card).name);
  const owner=find(g,id(card))?.player;
  const dynamic=owner?enabledAbilities(g,card).filter(a=>a.plan.mechanic==='PASSIVE_DYNAMIC_MAX_HP').reduce((sum,a)=>{
-  const p=a.plan,n=p.mode==='opponentPrizes'?6-opponent(g,owner.id).prizes:energyUnits(card).filter(u=>u.includes(p.type)).length;
+  const p=a.plan,n=p.mode==='opponentPrizes'?6-opponent(g,owner.id).prizes:p.mode==='specialAttached'?Number((card.energyCards||[]).some(c=>c.kind==='energy'&&c.isSpecial)):energyUnits(card).filter(u=>u.includes(p.type)).length;
   return sum+p.amount*(p.mode==='energyThreshold'?Number(n>=p.threshold):n);
  },0):0;
  const teamHp=owner?teamMaxHpBonus(g,owner):0;
@@ -538,6 +538,10 @@ function unconnectedAutomatic(g){
  for(const {card} of inPlay(g))for(const a of record(card)?.abilities||[])if(!a.plan&&/いるかぎり|ダメージを受けたとき/.test(a.text)&&abilityEnabled(g,card,a))return blocked(card,a,'UNCONNECTED_AUTOMATIC_ABILITY');
  return null;
 }
+function opponentRetreatIncrease(g,p){
+ if(!p.active)return 0;
+ return field(opponent(g,p.id)).flatMap(c=>enabledAbilities(g,c)).filter(a=>a.plan.mechanic==='PASSIVE_OPPONENT_RETREAT_INCREASE'&&(!a.plan.evolvedOnly||record(p.active).facts.stage>0)).reduce((sum,a)=>sum+a.plan.amount,0);
+}
 function conditionalRetreat(g,p,c){
  const own=enabledAbilities(g,c).some(a=>a.plan.mechanic==='PASSIVE_CONDITIONAL_RETREAT'&&a.plan.mode==='opponentEx');
  const free=own&&field(opponent(g,p.id)).some(x=>record(x).name.endsWith('ex'));
@@ -561,7 +565,7 @@ function refresh(g){
    if(energyUnits(c).some(unit=>unit.some(type=>freeTypes.has(type))))c.retreatCost=0;
   }
   for(const c of field(p))c.retreatCost=conditionalRetreat(g,p,c);
-  if(p.active)p.active.retreatCost+=field(opponent(g,p.id)).flatMap(c=>enabledAbilities(g,c)).filter(a=>a.plan.mechanic==='PASSIVE_OPPONENT_RETREAT_INCREASE').reduce((sum,a)=>sum+a.plan.amount,0);
+  if(p.active)p.active.retreatCost+=opponentRetreatIncrease(g,p);
   if(p.active&&toolEnabled(g))p.active.retreatCost+=g.players.flatMap(side=>side.active?.tools||[]).reduce((sum,t)=>{const p=record(t)?.mainPlan;return sum+(p?.mechanic==='TOOL_BOTH_ACTIVE_RETREAT_INCREASE'?p.amount:0);},0);
   // Continuous retreat modifiers are recomputed after each action.
   if(toolEnabled(g))for(const c of field(p)){
@@ -768,7 +772,7 @@ function hitRetaliations(g,side,mon,attacker,value){
  if(value<=0)return [];
  const out=[];
  for(const holder of field(side))for(const a of enabledAbilities(g,holder)){
-  const p=a.plan;if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION')continue;
+  const p=a.plan;if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION'||p.activeOnly&&side.active!==mon)continue;
   if(p.mode==='team'){if(side.active!==mon||!record(mon).facts.types.includes(p.type))continue;}
   else {if(holder!==mon||p.mode!=='energy'&&side.active!==mon)continue;if(p.mode==='knockout'&&mon.damage<mon.hp)continue;}
   const count=p.mode==='energy'?energyUnits(mon).filter(u=>u.includes(p.type)).length*p.counterCount:p.counterCount;
@@ -971,7 +975,7 @@ function requirePlan(card,effect){if(!connected(effect?.plan))stop(card,effect);
 function poisonRetreatLocked(g,p,card){
  return p.referencePoisonRetreatLock?.turn===g.turnNumber&&hasSpecialCondition(card,'POISONED');
 }
-function activeTrainerLocked(g,actor,category='item'){const holder=opponent(g,actor).active;return !!holder&&enabledAbilities(g,holder).some(a=>a.plan.mechanic==='PASSIVE_ACTIVE_TRAINER_LOCK'&&(category==='item'||category==='tool'&&!a.plan.itemsOnly));}
+function activeTrainerLocked(g,actor,category='item'){const holder=opponent(g,actor).active;return !!holder&&enabledAbilities(g,holder).some(a=>a.plan.mechanic==='PASSIVE_ACTIVE_TRAINER_LOCK'&&(a.plan.stadiumOnly?category==='stadium':category==='item'||category==='tool'&&!a.plan.itemsOnly));}
 function itemLocked(g,actor){return activeTrainerLocked(g,actor)||!!g.referenceItemLock?.some(x=>x.playerId===actor&&x.turnNumber===g.turnNumber);}
 function handCostMatches(c,plan){return plan.type?basicEnergy(c)&&c.energyType===plan.type:record(c)?.name===plan.costName;}
 function canHealOrClearStatus(card){return card.damage>0||specialConditions(card).length>0;}
@@ -1942,7 +1946,7 @@ function abilityCheck(g,actor,card,a,action){
   assert(!p.turnLimits?.abilityNames?.[a.plan.sharedUseName],'DARK_CHAIN_ALREADY_USED');
   assert(p.active&&darkChainTargets(p).length>0,'NO_DARK_CHAIN_TARGET');
  }
- if(m==='ABILITY_COIN_FORCE_SWITCH')assert(opponent(g,actor).bench.length>0,'NO_OPPONENT_BENCH');
+ if(['ABILITY_COIN_FORCE_SWITCH','REPELLENT'].includes(m))assert(opponent(g,actor).bench.length>0,'NO_OPPONENT_BENCH');
  if(m==='ABILITY_EVOLVE_FORCE_SWITCH')assert(opponent(g,actor).bench.some(c=>!a.plan.maxRemainingHp||(c.hp-(c.damage||0)>0&&c.hp-(c.damage||0)<=a.plan.maxRemainingHp)),'NO_OPPONENT_BENCH');
  if(m==='DECK_ORDER_SELECT')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
  if(m==='ABILITY_SEARCH_TYPED_EVOLUTION')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
@@ -2244,7 +2248,7 @@ function preflight(g,actor,action){
    if(action.type==='attach_tool')assert(!activeTrainerLocked(g,actor,'tool')&&card.kind==='tool'&&field(p).some(c=>id(c)===action.targetInstanceId&&!(c.tools||[]).length),'TOOL_ATTACHMENT_NOT_ALLOWED');
    if(action.type==='play_item')assert(card.cardType==='ITEM'&&!itemLocked(g,actor),'ITEM_NOT_ALLOWED');
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
-   if(action.type==='play_stadium')assert(stadiumPlacementAllowed(g,card,r.mainPlan,record(g.stadium)?.name),'STADIUM_NOT_ALLOWED');
+   if(action.type==='play_stadium')assert(!activeTrainerLocked(g,actor,'stadium')&&stadiumPlacementAllowed(g,card,r.mainPlan,record(g.stadium)?.name),'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
    if(m==='TRAINER_PRIZE_AGREEMENT'){assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');prizeLayout(p);prizeLayout(o);}
    if(m==='TRAINER_PRIZE_HAND_SWAP'){assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');assert(hiddenPrizeOptions(o).length||o.hand.length,'NO_PRIZE_OR_HAND_TO_INSPECT');}
@@ -3023,6 +3027,14 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    for(const mon of field(o)){
     const count=allocation[id(mon)]||0;
     if(count)damage(g,actor,mon,count*plan.unit,{bench:mon!==o.active,skipWeakness:true,skipResistance:true});
+   }
+   break;
+  }
+  case 'ATTACK_MULTI_STATUS':{
+   const target=o.active;
+   damage(g,actor,target,Number(effect.damage)||0);
+   for(const status of plan.statuses){
+    if(applySpecialStatus(g,actor,target,status,{attack:true})&&orientationConditions.includes(status))delete target.statusConditionInfo;
    }
    break;
   }
