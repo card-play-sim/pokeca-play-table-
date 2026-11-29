@@ -581,7 +581,19 @@ async def main():
      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
     if m=='PASSIVE_DYNAMIC_MAX_HP':
      source=before['players'][0]['active'];plan=f['e']['plan']
-     count=6-len(before['players'][1]['prizeCards']) if plan['mode']=='opponentPrizes' else sum(1 for energy in source['energyCards'] if not energy.get('isSpecial') and energy.get('energyType')==plan['type'])
+     if plan['mode']=='opponentPrizes':
+      count=6-len(before['players'][1]['prizeCards'])
+     elif plan['mode']=='specialAttached':
+      special={energy['id'] for energy in source['energyCards'] if energy['kind']=='energy' and energy.get('isSpecial')}
+      assert special
+      count=1
+      current=after['players'][0]['active']
+      assert current['id']==source['id']
+      retained={energy['id'] for energy in current['energyCards'] if energy['kind']=='energy' and energy.get('isSpecial')}
+      assert retained<=special
+      assert current['hp']==r['facts']['hp']+plan['amount']*bool(retained)
+     else:
+      count=sum(1 for energy in source['energyCards'] if not energy.get('isSpecial') and energy.get('energyType')==plan['type'])
      assert count>0
      if plan['mode']=='energyThreshold':assert count>=plan['threshold']
      bonus=plan['amount']*(int(count>=plan['threshold']) if plan['mode']=='energyThreshold' else count)
