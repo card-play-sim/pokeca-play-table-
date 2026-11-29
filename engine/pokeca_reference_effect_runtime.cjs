@@ -1531,7 +1531,7 @@ function applyPlan(g,actor,card,effect,action){
     const protectedTarget=step.side==='opponent'&&action.type==='attack_turn'&&(defender.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,defender));
     switch(step.op){
      case 'discardOwnHand':moveChosen(g,p,'hand',ids('sequenceDiscard'),'discard',false);break;
-     case 'blindDiscardOpponent':if(!protectedTarget)resolveBlindHand(g,actor,o,ids('sequenceBlind'),'discard');break;
+     case 'blindDiscardOpponent':if(!(step.side==='opponent'&&action.type==='attack_turn'&&defender.referenceProtection?.opponentTurn===g.turnNumber))resolveBlindHand(g,actor,o,ids('sequenceBlind'),'discard');break;
      case 'draw':draw(g,p,step.amount);break;
      case 'drawIfHand':if(p.hand.length>=step.threshold)draw(g,p,step.amount);break;
      case 'revealHand':event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});break;
