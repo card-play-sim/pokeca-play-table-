@@ -711,7 +711,10 @@ async def main():
     if m=='ATTACK_DAMAGE_REDUCTION':
      state=after['players'][0]['active']['referenceDamageReduction']
      assert state=={'turn':before['turnNumber']+1,'amount':f['e']['plan']['amount']}
-    if m=='RECOIL_DAMAGE':assert after['players'][0]['active']['damage']==before['players'][0]['active']['damage']+f['e']['plan']['amount']
+    if m=='RECOIL_DAMAGE':
+     plan=f['e']['plan'];initial=before['players'][0]['active']['damage']
+     recoil=initial//10*plan['perCounter'] if 'perCounter' in plan else plan['amount']
+     assert after['players'][0]['active']['damage']==initial+recoil
     if m=='HEAL_SELF_ATTACK':assert after['players'][0]['active']['damage']==max(0,before['players'][0]['active']['damage']-f['e']['plan']['amount'])
     if m in ('ABILITY_DISCARD_DRAW','ABILITY_ATTACH_SELF_DRAW'):
      plan=f['e']['plan']
