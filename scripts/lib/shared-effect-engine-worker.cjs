@@ -2971,12 +2971,17 @@ function prepare(r, e, kind) {
     if (!attached) return {blocked:"NO_ATTACHED_TOOL_FIXTURE_RESOURCE"};
   }
   if (["RECOIL_DAMAGE", "HEAL_SELF_ATTACK", "COIN_UNTIL_TAILS_MILL", "COIN_UNTIL_TAILS_DAMAGE", "FIXED_COIN_HITS", "VANILLA_DAMAGE", "ATTACK_UNDAMAGED_BONUS", "ATTACK_ATTACHED_TOOL_COUNT", "BENCH_COUNT_DAMAGE", "FULL_BENCH_REQUIRED_DAMAGE", "SELF_COUNTER_DAMAGE", "COIN_BONUS_DAMAGE", "DISCARD_ONE_SELF_ENERGY_ATTACK", "ATTACK_SPLASH_DAMAGE", "ATTACK_DISCARD_OPPONENT_DECK_TOP", "ATTACK_DISCARD_HAND_DRAW", "ATTACK_IGNORE_DAMAGE_RULES", "ANY_DAMAGE"].includes(m)) {
-    const p = frame.game.players[0];
-    for (const energy of [...p.active.energyCards])
-      if (energy.isSpecial) {
-        p.active.energyCards.splice(p.active.energyCards.indexOf(energy), 1);
-        p.deck.push(energy);
-      }
+    const p = frame.game.players[0], active=p.active;
+    const special=active.energyCards.filter(energy=>energy.isSpecial);
+    for(const energy of special){
+      active.energyCards.splice(active.energyCards.indexOf(energy),1);
+      p.deck.push(energy);
+    }
+    if(special.length){
+      active.energies=active.energyCards.map(c=>c.energyType);
+      const bonus=r.abilities.filter(a=>a.plan?.mechanic==='PASSIVE_DYNAMIC_MAX_HP'&&a.plan.mode==='specialAttached').reduce((sum,a)=>sum+a.plan.amount,0);
+      if(bonus&&active.hp===r.facts.hp+bonus)active.hp=r.facts.hp;
+    }
   }
   if(m==='ATTACK_COIN_DECK_SELECT'){
     const eligible=c=>e.plan.mode==='hand'||c.kind==='energy'&&!c.isSpecial&&(!e.plan.type||c.energyType===e.plan.type);
