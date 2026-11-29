@@ -956,7 +956,7 @@ function finishDeclaredAttack(g,actor,card,effect,action,{skipConfusion=false,re
   finally{retryReplay.delete(g);delete g.referencePrizeBonusAttackActor;}
  }
  resolveSelfAttackRecycle(g,actor,recycle,historyStart);
- g.history.push({turnNumber:g.turnNumber,player:actor,type:'attack',details:{effectId:effect.effectId,referenceOfficialCardId}});
+ g.history.push({turnNumber:g.turnNumber,player:actor,type:'attack',details:{effectId:effect.effectId,referenceOfficialCardId,attackName:effect.name,attackerInstanceId:id(card)}});
  refresh(g);finishAttack(g,actor);
 }
 function beginRetryAttack(g,actor,card,effect,action){
@@ -1198,6 +1198,8 @@ function discardCurrentStadium(g,actor){
 function boardBonusApplies(g,p,o,plan){
  const facts=record(o.active).facts;
  switch(plan.predicate){
+  case 'previousOwnNamedAttack':return g.history.some(e=>e.type==='attack'&&e.player===p.id&&e.turnNumber===g.turnNumber-2&&e.details?.attackerInstanceId===id(p.active)&&e.details.attackName===plan.name);
+  case 'ownCounterThreshold':return p.active.damage>=plan.threshold*10;
   case 'healedThisTurn':return g.history.some(e=>e.turnNumber===g.turnNumber&&e.details?.command==='HEAL'&&e.details.targetInstanceId===id(p.active)&&e.details.amount>0);
   case 'evolvedFromThisTurn':return p.active.evolvedTurn===g.turnNumber&&(p.active.evolutionCards?.at(-2)?.validationReference?.officialName||p.active.validationBase?.validationReference?.officialName)===plan.name;
   case 'becameActive':return enteredActiveThisTurn(g,p,p.active);

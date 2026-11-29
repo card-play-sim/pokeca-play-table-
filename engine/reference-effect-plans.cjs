@@ -237,6 +237,10 @@ function additionalAttackPlan(entry,text){
  if(fieldEnergyWeakness&&base!==null&&printed.endsWith('+'))return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'ownFieldEnergyThreshold',threshold:Number(fieldEnergyWeakness[1]),base,bonus:Number(fieldEnergyWeakness[2]),skipWeakness:true,sharedWording:true};
  // Exact printed board predicates. Unknown clauses never fall back to damage only.
  if(base!==null&&printed.endsWith('+')){
+  const priorAttack=text.match(/^前の自分の番に?、このポケモンが「([^「」]{1,40})」を使っていたなら、([1-9]\d{0,2})ダメージ追加。$/);
+  if(priorAttack)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'previousOwnNamedAttack',name:priorAttack[1],base,bonus:Number(priorAttack[2]),sharedWording:true};
+  const ownCounters=text.match(/^このポケモンにダメカンが([1-9]\d?)個以上のっているなら、([1-9]\d{0,2})ダメージ追加。このワザのダメージは弱点を計算しない。$/);
+  if(ownCounters)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'ownCounterThreshold',threshold:Number(ownCounters[1]),base,bonus:Number(ownCounters[2]),skipWeakness:true,sharedWording:true};
   const boardBonus=text.match(/^(.+)、([1-9]\d{0,2})ダメージ追加。$/);
   if(boardBonus){
    const clause=boardBonus[1],bonus=Number(boardBonus[2]);
