@@ -1125,6 +1125,7 @@ function massTransferCandidate(c,plan){
  if(plan.zone==='discard'&&['hand','deck'].includes(plan.destination)&&!discardReturnAllowed(c))return false;
  const r=record(c);
  if(plan.category==='pokemonOrBasicEnergy')return basicEnergy(c)?(!plan.energyType||c.energyType===plan.energyType):r?.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
+ if(plan.names&&!plan.names.includes(r?.name))return false;
  if(plan.nameExact&&r?.name!==plan.nameExact)return false;
  if(plan.retreatCost!==undefined&&r?.facts?.retreatCost!==plan.retreatCost)return false;
  if(plan.maxHp!==undefined&&!(r?.facts?.hp<=plan.maxHp))return false;
@@ -1702,7 +1703,7 @@ function requests(g,actor,card,effect){
   const plan=effect.plan,pool=transferWindow(p,plan).filter(c=>massTransferCandidate(c,plan));
   if(plan.discardCost)cardRequest('discardCost',p.hand.filter(c=>id(c)!==id(card)),plan.discardCost,plan.discardCost);
   const group=c=>plan.distinctBy==='category'?record(c).category:c.energyType;
-  const max=Math.min(plan.limit,plan.distinctBy?new Set(pool.map(group)).size:pool.length);
+  const max=Math.min(plan.limit,plan.destination==='bench'?benchLimit(g,p)-p.bench.length:plan.limit,plan.distinctBy?new Set(pool.map(group)).size:pool.length);
   if(plan.zone==='deck')deckRequest('cards',pool,0,max,plan.windowCount?{limit:plan.windowCount,bottom:plan.windowBottom}:undefined);
   else cardRequest('cards',pool,Math.min(1,max),max);
   if(plan.distinctBy){
@@ -1956,6 +1957,7 @@ function abilityCheck(g,actor,card,a,action){
   assert(massRouteTargets(p,card,a.plan).length&&(a.plan.zone==='deck'?p.deck.length>0:massRouteEnergy(p,a.plan).length>0),'NO_MASS_ENERGY_ROUTE');
  }
  if(m==='MASS_ZONE_TRANSFER'){
+  assert(a.plan.destination!=='bench'||p.bench.length<benchLimit(g,p),'BENCH_FULL');
   assert(!a.plan.emptyHand||p.hand.length===0,'SEARCH_EMPTY_HAND_REQUIRED');
   assert(!a.plan.requiresAttachedEnergy||energyUnits(card).length>0,'SEARCH_SOURCE_ENERGY_REQUIRED');
   assert(!a.plan.firstOwnTurn||g.turnNumber<=2,'SEARCH_FIRST_OWN_TURN_REQUIRED');
@@ -2861,7 +2863,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     for(const ident of cost)p.discard.push(p.hand.splice(p.hand.findIndex(c=>id(c)===ident),1)[0]);
     event(g,actor,'DISCARD',{cardIds:cost,fromZone:'hand'});
    }
-   if(plan.zone==='deck')searchSelectedDeck(g,actor,p,ids('cards'),{destination:plan.destination==='discard'?'discard':'hand',reveal:!plan.privateSearch});
+   if(plan.zone==='deck')searchSelectedDeck(g,actor,p,ids('cards'),{destination:plan.destination,reveal:!plan.privateSearch});
    else {moveChosen(g,p,'discard',ids('cards'),plan.destination);if(plan.destination==='deck')shuffle(g,p);}
    if(plan.sharedSearchName){p.turnLimits.abilityNames||={};p.turnLimits.abilityNames[plan.sharedSearchName]=true;}
    break;

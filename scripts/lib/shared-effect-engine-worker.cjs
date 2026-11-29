@@ -87,6 +87,7 @@ function massTransferCandidate(c,plan){
  if(!recoveryRecordAllowed(r,plan))return false;
  if(plan.maxHp!==undefined&&!(r?.facts?.hp<=plan.maxHp))return false;
  if(plan.category==='pokemonOrBasicEnergy')return c.kind==='energy'&&!c.isSpecial?(!plan.energyType||c.energyType===plan.energyType):r?.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
+ if(plan.names&&!plan.names.includes(r?.name))return false;
  if(plan.nameExact&&r?.name!==plan.nameExact)return false;
  if(plan.retreatCost!==undefined&&r?.facts?.retreatCost!==plan.retreatCost)return false;
  if(plan.resistanceType&&!r?.facts?.resistance?.types?.includes(plan.resistanceType))return false;
@@ -601,6 +602,7 @@ function fixtureResources(manifest,deckIndex,source,e){
   const filter=r=>{
    if(!recoveryRecordAllowed(r,plan))return false;
    if(plan.category==='pokemonOrBasicEnergy')return isBasicEnergy(r)?(!plan.energyType||typeOf(r)===plan.energyType):r.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
+   if(plan.names&&!plan.names.includes(r.name))return false;
    if(plan.nameExact&&r.name!==plan.nameExact)return false;
    if(plan.maxHp!==undefined&&!(r.facts?.hp<=plan.maxHp))return false;
    if(plan.retreatCost!==undefined&&r.facts.retreatCost!==plan.retreatCost)return false;
@@ -615,7 +617,15 @@ function fixtureResources(manifest,deckIndex,source,e){
     (plan.stage==null||plan.stage==='evolved'&&r.facts.stage>0||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
   };
   let target;
-  if(plan.category==='categorySet'){
+  if(plan.names){
+   for(const name of plan.names){
+    const chosen=source.name===name?source:pick(r=>filter(r)&&r.name===name);
+    if(!chosen||!ensure(deckIndex,chosen,chosen.officialCardId===source.officialCardId?2:1))
+     return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_BENCH_SEARCH_TARGET:'+name});
+    requirements.push({side:0,zone:plan.zone,printId:chosen.officialCardId});
+    target||=chosen;
+   }
+  }else if(plan.category==='categorySet'){
    for(const category of plan.categories){const chosen=reserve(r=>r.category===category&&filter(r),plan.zone);if(!target)target=chosen;}
   }else if(plan.distinctBy==='energyType'){
    const types=plan.energyTypes||['草','炎','水','雷','超','闘','悪','鋼'];
@@ -4442,7 +4452,7 @@ function verifyCase(t, e) {
       assert.deepEqual(Array.from(side.bench,c=>c.id),Array.from(start.players[1].bench.filter(c=>!picked.some(p=>p.id===c.id)),c=>c.id));
       assert.equal(side.active.id,start.players[1].active.id);
       assert.equal(events.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,picked.length?1:0);
-      assert.deepEqual(end.players.map(p=>p.prizes),start.players.map(p=>p.prizes));
+      assert.deepEqual(Array.from(end.players,p=>p.prizes),Array.from(start.players,p=>p.prizes));
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
     };
     const replay=port(before);assert(replay.dispatch('you',chosen).ok);exact(before,replay.getSnapshot(),targets);
@@ -5149,6 +5159,23 @@ function verifyCase(t, e) {
       }
     }
     assert(ids.every(id=>resolved[plan.destination].some(c=>c.id===id)&&!resolved[plan.zone].some(c=>c.id===id)));
+    if(plan.destination==='bench'){
+      assert.equal(resolved.bench.length,own.bench.length+ids.length);
+      assert(effectEvents.some(ev=>ev?.command==='SEARCH_DECK'&&ev.destination==='bench'&&ev.selectedCount===ids.length));
+      assert.equal(effectEvents.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,1);
+      for(const name of plan.names){
+        const target=own.deck.find(c=>E.getReferenceEffectRecord(c)?.name===name);
+        assert(target,'NAMED_BENCH_SEARCH_FIXTURE_MISSING:'+name);
+        const replay=port(before);assert(replay.dispatch('you',{...action,selections:{cards:[target.id]}}).ok);
+        const end=replay.getSnapshot();assert(end.players[0].bench.some(c=>c.id===target.id&&c.enteredTurn===before.turnNumber));
+        assert.deepEqual(S.identities(before),S.identities(end));
+        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+        assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+      }
+      const invalid=own.deck.find(c=>!massTransferCandidate(c,plan));assert(invalid);
+      const denied=port(before);assert.equal(denied.dispatch('you',{...action,selections:{cards:[invalid.id]}}).ok,false);
+      assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
+    }
     if(plan.destination==='discard'&&plan.zone==='deck'){
       assert.deepEqual(Array.from(resolved.hand,c=>c.id),Array.from(own.hand,c=>c.id));
       assert.deepEqual(Array.from(resolved.discard,c=>c.id).sort(),[...Array.from(own.discard,c=>c.id),...ids].sort());
