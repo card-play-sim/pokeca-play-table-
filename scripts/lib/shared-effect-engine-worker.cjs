@@ -477,6 +477,15 @@ function fixtureResources(manifest,deckIndex,source,e){
   }else target=reserve(filter,plan.zone);
   if(target?.category==='energy'&&kindAttackCost(e,typeOf(target))>0)reserveEnergy(typeOf(target),kindAttackCost(e,typeOf(target))+1);
  }
+ if(plan.previousKnockoutType){
+  const qualifies=r=>r.category==='pokemon'&&(plan.previousKnockoutType==='rocket'?r.name.startsWith('ロケット団の'):verifiedMegaRecord(r));
+  if(!reserve(qualifies,'discard'))return Object.assign(requirements,{teamBoostBlocked:'NO_TYPED_KO_PRINT_FIXTURE'});
+  if(plan.previousKnockoutType==='mega'){
+   const target=reserve(r=>qualifies(r)&&r.facts.basic,'active');
+   if(!target)return Object.assign(requirements,{teamBoostBlocked:'NO_MEGA_ENERGY_TARGET_FIXTURE'});
+   reserve(isBasicEnergy,'deck');reserve(isBasicEnergy,'deck');
+  }
+ }
  if(m==='TRAINER_OGERPON_SWAP'){
   const mask=r=>mon(r,null,0)&&r.facts.rulePokemon&&r.name.includes('オーガポン')&&r.name.endsWith('ex');
   const active=reserve(mask,'active');
@@ -1503,6 +1512,17 @@ function prepare(r, e, kind) {
     const other=frame.game.players[1];if(![other.active,...other.bench].some(c=>c.energyCards.length)){
       const i=other.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);if(i<0)return {blocked:'NO_RETURN_ENERGY_FIXTURE'};other.active.energyCards.push(other.deck.splice(i,1)[0]);
     }
+  }
+  if(e.plan.previousKnockoutType){
+    const g=frame.game,[own,other]=g.players,type=e.plan.previousKnockoutType;
+    const eligible=c=>{const r=E.getReferenceEffectRecord(c);return r.category==='pokemon'&&(type==='rocket'?r.name.startsWith('ロケット団の'):verifiedMegaRecord(r));};
+    const fallen=own.discard.find(eligible);
+    if(!fallen)return {blocked:'NO_TYPED_KO_PRINT_FIXTURE'};
+    // A fixture receipt covers condition selection only; the live Core KO
+    // annotation must additionally be proven by the integration owner.
+    g.history.push({turnNumber:g.turnNumber-1,player:other.id,type:'knockout',details:{targetPlayerId:own.id,cardId:fallen.id,referenceKnockoutInstanceId:fallen.id,referenceKnockoutPrintId:E.getReferenceEffectRecord(fallen).officialCardId}});
+    if(type==='mega'&&(!verifiedMegaRecord(E.getReferenceEffectRecord(own.active))||own.deck.filter(c=>c.kind==='energy'&&!c.isSpecial).length<2))return {blocked:'NO_MEGA_ENERGY_ROUTE_FIXTURE'};
+    if(type==='rocket'&&(own.deck.length+own.hand.length<6||other.deck.length+other.hand.length<3))return {blocked:'NO_TYPED_KO_RESET_DRAW_FIXTURE'};
   }
   if(e.plan.previousKnockout){
     const g=frame.game;
@@ -2610,6 +2630,33 @@ function verifyCase(t, e) {
       }
     }
     assert.equal(seen.size,4);
+  }
+  if(e.plan.previousKnockoutType){
+    const action=t.action||o.action,[own,other]=before.players,receipt=before.history.find(e=>e.type==='knockout'&&e.details?.referenceKnockoutPrintId);
+    assert(receipt,'NO_TYPED_KO_RECEIPT');
+    for(const variant of ['missing','generic','old','opponent','wrongType']){
+      const start=structuredClone(before),e=start.history.find(e=>e.type==='knockout'&&e.details?.referenceKnockoutPrintId);
+      if(variant==='missing')start.history.splice(start.history.indexOf(e),1);
+      if(variant==='generic'){delete e.details.referenceKnockoutPrintId;delete e.details.referenceKnockoutInstanceId;}
+      if(variant==='old')e.turnNumber-=2;
+      if(variant==='opponent')e.details.targetPlayerId=other.id;
+      if(variant==='wrongType'){const wrong=[own.active,...own.bench,...own.deck].find(c=>{const r=E.getReferenceEffectRecord(c);return r.category==='pokemon'&&(!r.name.startsWith('ロケット団の')&&!verifiedMegaRecord(r));});if(!wrong)return {status:'BLOCKED',reason:'NO_TYPED_KO_NEGATIVE_PRINT'};e.details.referenceKnockoutPrintId=E.getReferenceEffectRecord(wrong).officialCardId;}
+      const replay=port(start),saved=replay.getSnapshot();assert.equal(replay.dispatch('you',action).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(saved));
+    }
+    if(e.plan.mechanic==='TRAINER_TYPED_KO_RESET'){
+      assert.equal(after.players[0].hand.length,5);assert.equal(after.players[1].hand.length,3);
+      for(const [i,side] of [own,other].entries()){
+        const expected=[...side.deck,...side.hand.filter(c=>c.id!==t.sourceId)].map(c=>c.id).sort(),next=after.players[i];
+        assert.deepEqual([...Array.from(next.deck,c=>c.id),...Array.from(next.hand,c=>c.id)].sort(),expected);
+      }
+      assert.equal(after.history.slice(before.history.length).filter(ev=>ev.details?.command==='SHUFFLE_DECK'&&!ev.details.reference).length,2);
+    }else{
+      const energy=own.deck.filter(c=>c.kind==='energy'&&!c.isSpecial).slice(0,2).map(c=>c.id),replay=port(before);
+      assert(replay.dispatch('you',{...action,selections:{energy,attachTo0:[own.active.id]}}).ok);
+      const end=replay.getSnapshot();assert(energy.every(id=>end.players[0].active.energyCards.some(c=>c.id===id)));assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+    }
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    const replay=port(after);assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(after));
   }
   if(e.plan.mechanic==='TRAINER_OGERPON_SWAP'){
     const action=t.action||o.action,own=before.players[0],old=own.active,incoming=own.discard.find(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.name===E.getReferenceEffectRecord(old).name);
