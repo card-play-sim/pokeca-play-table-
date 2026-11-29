@@ -279,6 +279,12 @@ function additionalAttackPlan(entry,text){
  if(basicMove&&/^\d+$/.test(printed))
   return {mechanic:'ATTACK_BASIC_ENERGY_MOVE',commands:['DAMAGE','MOVE_ENERGY'],sharedWording:true};
  // A strict compositional grammar: mill scope, physical-card filter and printed multiplier.
+ const bottomReveal=text.match(/^自分の山札を下から([1-9]\d?)枚オモテにして、その中にある、ワザ「([^「」]{1,40})」を持つポケモンの枚数×([1-9]\d{0,2})ダメージ。オモテにしたポケモンは山札にもどして切る。残りのカードはトラッシュする。$/);
+ if(bottomReveal&&printed===bottomReveal[3]+'×')return {mechanic:'ATTACK_BOTTOM_REVEAL_COUNT',commands:['REVEAL','DAMAGE','RETURN_TO_DECK','SHUFFLE_DECK','DISCARD'],limit:Number(bottomReveal[1]),name:bottomReveal[2],unit:Number(bottomReveal[3]),sharedWording:true};
+ const handTypes=text.match(/^自分の手札からポケモンを好きなだけ相手に見せて、見せたポケモンのタイプの数×([1-9]\d{0,2})ダメージ。$/);
+ const handNamed=text.match(/^自分の手札から((?:「[^「」]{1,40}」){2,5})を好きなだけ相手に見せて、その枚数×([1-9]\d{0,2})ダメージ。$/);
+ if(handTypes&&printed===handTypes[1]+'×')return {mechanic:'ATTACK_HAND_REVEAL_COUNT',commands:['REVEAL','DAMAGE'],mode:'types',unit:Number(handTypes[1]),sharedWording:true};
+ if(handNamed&&printed===handNamed[2]+'×')return {mechanic:'ATTACK_HAND_REVEAL_COUNT',commands:['REVEAL','DAMAGE'],mode:'names',names:[...handNamed[1].matchAll(/「([^「」]+)」/g)].map(m=>m[1]),unit:Number(handNamed[2]),sharedWording:true};
  const millCount=text.match(/^(自分の山札を上から([1-9]\d?)枚|おたがいの山札を上から1枚ずつ)トラッシュし、その中にある(エネルギー|トレーナーズ|「基本\[([草炎水雷超闘悪鋼])\]エネルギー」|「([^「」]{1,40})のポケモン」)の枚数×([1-9]\d{0,2})ダメージ(追加)?。$/);
  if(millCount&&(millCount[7]?base!==null&&printed.endsWith('+'):printed===millCount[6]+'×'))
   return {mechanic:'MASS_MILL_COUNT_DAMAGE',commands:['DISCARD','DAMAGE'],scope:millCount[2]?'own':'both',limit:millCount[2]?Number(millCount[2]):1,filter:millCount[4]?'typedBasic':millCount[5]?'teamPokemon':millCount[3]==='トレーナーズ'?'trainer':'energy',type:millCount[4]||null,team:millCount[5]||null,unit:Number(millCount[6]),base:millCount[7]?base:0,sharedWording:true};

@@ -372,6 +372,24 @@ function fixtureResources(manifest,deckIndex,source,e){
   reserve(r=>r.mainPlan?.mechanic==='IGNITION','deck',1);
   if(plan.tools)reserve(r=>r.category==='tool','deck',1);
  }
+ if(m==='ATTACK_BOTTOM_REVEAL_COUNT'){
+  const match=r=>r.category==='pokemon'&&r.attacks.some(a=>a.name===plan.name);
+  if(!reserve(match,'deck')){
+   if(!match(source)||!ensure(deckIndex,source,2))return Object.assign(requirements,{boardBonusBlocked:'NO_NAMED_BOTTOM_REVEAL_RESOURCE'});
+   requirements.push({side:0,zone:'deck',printId:source.officialCardId});
+  }
+  if(!reserve(r=>r.category==='pokemon'&&!match(r),'deck')||!reserve(r=>r.category!=='pokemon'&&r.category!=='energy','deck'))
+   return Object.assign(requirements,{boardBonusBlocked:'NO_BOTTOM_REVEAL_NEGATIVE_RESOURCE'});
+ }
+ if(m==='ATTACK_HAND_REVEAL_COUNT'){
+  const eligible=r=>r.category==='pokemon'&&(plan.mode==='types'||plan.names.includes(r.name));
+  const first=reserve(eligible,'hand');
+  if(!first)return Object.assign(requirements,{boardBonusBlocked:'NO_HAND_REVEAL_RESOURCE'});
+  if(plan.mode==='types'){
+   if(!reserve(r=>eligible(r)&&r.facts.types.some(t=>!first.facts.types.includes(t)),'hand')||!reserve(r=>eligible(r)&&r.facts.types.join(',')===first.facts.types.join(','),'hand'))
+    return Object.assign(requirements,{boardBonusBlocked:'NO_HAND_REVEAL_DISTINCT_TYPE_RESOURCE'});
+  }else if(!reserve(eligible,'hand'))return Object.assign(requirements,{boardBonusBlocked:'NO_SECOND_NAMED_HAND_RESOURCE'});
+ }
  if(m==='MASS_MILL_COUNT_DAMAGE'){
   const filter=r=>plan.filter==='typedBasic'?isBasicEnergy(r)&&typeOf(r)===plan.type:plan.filter==='energy'?r.category==='energy':plan.filter==='trainer'?['item','supporter','tool','stadium'].includes(r.category):r.category==='pokemon'&&r.name.startsWith(plan.team+'の');
   const chosen=reserve(filter,'deck');
@@ -2219,7 +2237,25 @@ function prepare(r, e, kind) {
     if(e.plan.heal)own.active.damage=Math.min(e.plan.heal,own.active.hp-10);
     for(const energy of [...own.active.energyCards])if(energy.isSpecial){own.active.energyCards.splice(own.active.energyCards.indexOf(energy),1);own.deck.push(energy);}
   }
-  if(m==='MASS_MILL_COUNT_DAMAGE'){
+  if(m==='ATTACK_BOTTOM_REVEAL_COUNT'){
+    const own=frame.game.players[0],plan=e.plan,match=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c).attacks.some(a=>a.name===plan.name);
+    const chosen=[own.deck.find(match),own.deck.find(c=>c.kind==='pokemon'&&!match(c)),own.deck.find(c=>c.kind!=='pokemon')];
+    if(chosen.some(c=>!c)||own.deck.length<plan.limit)return {blocked:'NO_MIXED_BOTTOM_REVEAL_FIXTURE'};
+    own.deck=[...own.deck.filter(c=>!chosen.includes(c)),...chosen];
+    const specials=own.active.energyCards.filter(c=>c.isSpecial);
+    own.active.energyCards=own.active.energyCards.filter(c=>!c.isSpecial);own.deck.unshift(...specials);
+    if(!exactBasicAttackPayment(own.active.energyCards,e.cost||[]))return {blocked:'NO_BOTTOM_REVEAL_BASIC_PAYMENT'};
+ }
+ if(m==='ATTACK_HAND_REVEAL_COUNT'){
+    const own=frame.game.players[0],plan=e.plan,eligible=c=>c.kind==='pokemon'&&(plan.mode==='types'||plan.names.includes(E.getReferenceEffectRecord(c).name));
+    const pool=own.hand.filter(eligible);
+    if(pool.length<2)return {blocked:'NO_HAND_REVEAL_COUNT_FIXTURE'};
+    if(plan.mode==='types'&&(new Set(pool.flatMap(c=>E.getReferenceEffectRecord(c).facts.types)).size<2||!pool.some((c,i)=>pool.slice(i+1).some(x=>JSON.stringify(E.getReferenceEffectRecord(x).facts.types)===JSON.stringify(E.getReferenceEffectRecord(c).facts.types)))))return {blocked:'NO_HAND_TYPE_COUNT_BOUNDARIES'};
+    const specials=own.active.energyCards.filter(c=>c.isSpecial);
+    own.active.energyCards=own.active.energyCards.filter(c=>!c.isSpecial);own.deck.push(...specials);
+    if(!exactBasicAttackPayment(own.active.energyCards,e.cost||[]))return {blocked:'NO_HAND_REVEAL_BASIC_PAYMENT'};
+ }
+ if(m==='MASS_MILL_COUNT_DAMAGE'){
     const plan=e.plan,own=frame.game.players[0];
     const filter=c=>plan.filter==='typedBasic'?c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type:plan.filter==='energy'?c.kind==='energy':plan.filter==='trainer'?['item','supporter','tool','stadium'].includes(E.getReferenceEffectRecord(c)?.category):c.kind==='pokemon'&&E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の');
     for(const side of plan.scope==='both'?frame.game.players:[own]){
@@ -4670,6 +4706,40 @@ function verifyCase(t, e) {
     assert(effectEvents.some(event => event?.command === "SHUFFLE_DECK"));
     assert(effectEvents.some(event => event?.command === "RETURN_TO_DECK" &&
       JSON.stringify(event.cardIds) === JSON.stringify(attackingSide.hand.map(card => card.id))));
+  }
+  if(e.plan.mechanic==='ATTACK_BOTTOM_REVEAL_COUNT'){
+    const plan=e.plan,own=before.players[0],side=after.players[0],window=own.deck.slice(-plan.limit),pokemon=window.filter(c=>c.kind==='pokemon'),rest=window.filter(c=>c.kind!=='pokemon');
+    const matches=pokemon.filter(c=>E.getReferenceEffectRecord(c).attacks.some(a=>a.name===plan.name));
+    assert(matches.length>0&&pokemon.length>matches.length&&rest.length>0);
+    verifyPrintedAttack(before,after,e,matches.length*plan.unit);
+    assert.deepEqual(side.deck.map(c=>c.id).sort(),own.deck.filter(c=>!rest.includes(c)).map(c=>c.id).sort());
+    assert(rest.every(c=>side.discard.some(x=>x.id===c.id)));
+    assert(effectEvents.some(ev=>ev?.command==='REVEAL'&&ev.position==='bottom'&&JSON.stringify(ev.cardIds)===JSON.stringify(window.map(c=>c.id))));
+    assert.equal(effectEvents.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,1);
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
+  }
+  if(e.plan.mechanic==='ATTACK_HAND_REVEAL_COUNT'){
+    const plan=e.plan,action=t.action||o.action,own=before.players[0],eligible=c=>c.kind==='pokemon'&&(plan.mode==='types'||plan.names.includes(E.getReferenceEffectRecord(c).name));
+    const pool=own.hand.filter(eligible),make=cards=>({...action,selections:{...action.selections,revealCards:cards.map(c=>c.id)}});
+    const cases=[[],pool.slice(0,1),pool];
+    if(plan.mode==='types'){
+     const pair=pool.find(c=>pool.some(x=>x!==c&&JSON.stringify(E.getReferenceEffectRecord(x).facts.types)===JSON.stringify(E.getReferenceEffectRecord(c).facts.types)));
+     assert(pair);cases.push([pair,pool.find(x=>x!==pair&&JSON.stringify(E.getReferenceEffectRecord(x).facts.types)===JSON.stringify(E.getReferenceEffectRecord(pair).facts.types))]);
+    }
+    for(const chosen of cases){
+     const replay=port(before);assert(replay.dispatch('you',make(chosen)).ok);
+     const end=replay.getSnapshot(),events=end.history.slice(before.history.length).map(h=>h.details),count=plan.mode==='types'?new Set(chosen.flatMap(c=>E.getReferenceEffectRecord(c).facts.types)).size:chosen.length;
+     if(count)verifyPrintedAttack(before,end,e,count*plan.unit);
+     else assert(!events.some(ev=>ev?.command==='DAMAGE'&&!ev.reference&&ev.targetInstanceId===before.players[1].active.id&&ev.amount>0));
+     if(chosen.length)assert(events.some(ev=>ev?.command==='REVEAL'&&ev.fromZone==='hand'&&JSON.stringify(ev.cardIds)===JSON.stringify(chosen.map(c=>c.id))));
+     assert.deepEqual(end.players[0].hand.map(c=>c.id),own.hand.map(c=>c.id));
+     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+     assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
+    }
+    for(const cards of [[pool[0],pool[0]],[own.active],...own.hand.filter(c=>!eligible(c)).slice(0,1).map(c=>[c])]){
+     const replay=port(before);assert.equal(replay.dispatch('you',make(cards)).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
+    }
   }
   if(e.plan.mechanic==='MASS_MILL_COUNT_DAMAGE'){
     const plan=e.plan,filter=c=>plan.filter==='typedBasic'?c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type:plan.filter==='energy'?c.kind==='energy':plan.filter==='trainer'?['item','supporter','tool','stadium'].includes(E.getReferenceEffectRecord(c)?.category):c.kind==='pokemon'&&E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の');

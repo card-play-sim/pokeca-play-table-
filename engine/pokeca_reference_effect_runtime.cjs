@@ -476,6 +476,12 @@ function exactEnergyEffectSelection(card,plan,chosen,units=selectedAttachmentUni
 function limitedRouteTargets(p,plan){return field(p).filter(c=>!plan.teraTarget||record(c).facts.teraBenchProtection===true);}
 function limitedRoutePool(deck,group){return deck.filter(c=>basicEnergy(c)&&(!group.type||c.energyType===group.type));}
 function limitedRouteMax(pool,group){return Math.min(group.limit,group.distinct?new Set(pool.map(c=>c.energyType)).size:pool.length);}
+function handRevealCountCandidate(c,plan){return c.kind==='pokemon'&&(plan.mode==='types'||plan.names.includes(record(c).name));}
+function revealCount(candidates,plan){return plan.mode==='types'?new Set(candidates.flatMap(c=>record(c).facts.types)).size:candidates.length;}
+function bottomRevealGroups(deck,plan){
+ const window=deck.slice(-plan.limit),pokemon=window.filter(c=>c.kind==='pokemon');
+ return {window,pokemon,rest:window.filter(c=>c.kind!=='pokemon'),count:pokemon.filter(c=>record(c).attacks.some(a=>a.name===plan.name)).length};
+}
 function requests(g,actor,card,effect){
  const p=player(g,actor),o=opponent(g,actor),m=effect.plan?.mechanic,out=[];
  const add=(key,kind,candidates,min,max,extra={})=>out.push({key,kind,min,max,candidates:copy(candidates),...extra});
@@ -753,6 +759,7 @@ function requests(g,actor,card,effect){
  if(m==='ABILITY_EVOLVE_MULTI_COUNTERS'){
   const count=Math.min(effect.plan.count,opp.length);cardRequest('target',opp,count,count);
  }
+ if(m==='ATTACK_HAND_REVEAL_COUNT'){const pool=p.hand.filter(c=>handRevealCountCandidate(c,effect.plan));cardRequest('revealCards',pool,0,pool.length);}
  if(m==='ATTACK_BENCH_STACK_RETURN'&&!effect.plan.coin){const n=Math.min(1,p.bench.length);cardRequest('returnBench',p.bench,n,n);}
  if(m==='ATTACK_OPTIONAL_RETURN_POKEMON')add('mode','CARD',[{id:'stay',name:'場に残す'},{id:'return',name:'手札にもどす'}],1,1);
  if(m==='MASS_COUNTER_GRAMMAR'){
@@ -1776,6 +1783,24 @@ function applyPlan(g,actor,card,effect,action){
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    resetHand(g,p,plan.amount);
    break;
+  case 'ATTACK_HAND_REVEAL_COUNT':{
+   const selected=ids('revealCards'),cards=selected.map(ident=>p.hand.find(c=>id(c)===ident&&handRevealCountCandidate(c,plan)));
+   assert(cards.every(Boolean)&&new Set(selected).size===selected.length,'INVALID_HAND_REVEAL_SELECTION');
+   if(cards.length)event(g,actor,'REVEAL',{cardIds:cards.map(id),fromZone:'hand'});
+   damage(g,actor,o.active,revealCount(cards,plan)*plan.unit);break;
+  }
+  case 'ATTACK_BOTTOM_REVEAL_COUNT':{
+   const groups=bottomRevealGroups(p.deck,plan);
+   event(g,actor,'REVEAL',{cardIds:groups.window.map(id),fromZone:'deck',position:'bottom'});
+   damage(g,actor,o.active,groups.count*plan.unit);
+   p.deck.splice(p.deck.length-groups.window.length,groups.window.length);
+   p.deck.push(...groups.pokemon);
+   if(groups.pokemon.length)event(g,actor,'RETURN_TO_DECK',{cardIds:groups.pokemon.map(id),fromZone:'deck'});
+   shuffle(g,p);
+   p.discard.push(...groups.rest);
+   if(groups.rest.length)event(g,actor,'DISCARD',{cardIds:groups.rest.map(id),fromZone:'deck',playerId:p.id});
+   break;
+  }
   case 'MASS_MILL_COUNT_DAMAGE':{
    let count=0;
    for(const side of plan.scope==='both'?[p,o]:[p]){
