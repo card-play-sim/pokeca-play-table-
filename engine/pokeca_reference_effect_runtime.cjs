@@ -142,6 +142,28 @@ function prizeLayout(p){
  return slots;
 }
 function prizePlacementOptions(p){return prizeLayout(p).flatMap((x,i)=>x?[{id:'prize-slot-'+i,name:'サイド '+(i+1),label:'サイド '+(i+1)}]:[]);}
+function agreementChoice(g,actor,sourceId,stage='ask',firstSlot=null){
+ const owner=player(g,actor),other=opponent(g,actor),source=owner.discard.find(c=>id(c)===sourceId);
+ assert(record(source)?.mainPlan?.mechanic==='TRAINER_PRIZE_AGREEMENT'&&owner.turnLimits?.supporterUsed&&g.turnPlayer===actor&&g.status==='active','PRIZE_AGREEMENT_SOURCE');
+ assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');
+ const ownSlots=prizePlacementOptions(owner).map(id),otherSlots=prizePlacementOptions(other).map(id);
+ assert(['ask','first','second'].includes(stage)&& (stage==='second'?ownSlots.includes(firstSlot):firstSlot===null),'PRIZE_AGREEMENT_STAGE');
+ return {kind:'TRAINER_PRIZE_AGREEMENT',playerId:stage==='first'?actor:other.id,sourceActor:actor,sourceId,stage,firstSlot,options:stage==='ask'?['accept','decline']:stage==='first'?ownSlots:otherSlots};
+}
+function agreementTake(g,owner,other,firstSlot,secondSlot){
+ const picks=[[owner,firstSlot],[other,secondSlot]].map(([p,key])=>{
+  const slots=prizeLayout(p),options=prizePlacementOptions(p).map(id);
+  assert(options.includes(key),'PRIZE_AGREEMENT_SLOT');
+  const slot=Number(key.slice('prize-slot-'.length)),ident=slots[slot],index=p.prizeCards.findIndex(c=>id(c)===ident);
+  assert(index>=0,'PRIZE_AGREEMENT_CARD');return {p,slots,slot,index};
+ });
+ for(const {p,slots,slot,index} of picks){
+  p.prizeSlots=slots.slice();p.prizeSlots[slot]=null;
+  const c=p.prizeCards.splice(index,1)[0];p.hand.push(c);p.prizes=p.prizeCards.length;
+  event(g,p.id,'ADD_TO_HAND',{mechanic:'TRAINER_PRIZE_AGREEMENT',fromZone:'prize',count:1,slot,cardIds:[id(c)],privateTo:p.id});
+ }
+ if(owner.prizes===0||other.prizes===0){g.status='finished';g.winner=owner.prizes===0&&other.prizes===0?null:owner.prizes===0?owner.id:other.id;}
+}
 function resetPrizes(g,p,order){
  const slots=prizeLayout(p),options=prizePlacementOptions(p).map(id),count=options.length;
  assert(!g.pendingPrizeSelection&&Array.isArray(order)&&order.length===count&&new Set(order).size===count&&order.every(x=>options.includes(x)),'PRIZE_PLACEMENT_ORDER_INVALID');
@@ -1253,6 +1275,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='DECK_POKEMON_SEARCH')return {...action,deckCardId:value};
  if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
  if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH')return {...action,deckCardId:value};
+ if(choice.kind==='TRAINER_PRIZE_AGREEMENT')return {...action,agreementChoice:value};
  if(choice.kind==='TRAINER_HP_QUIZ')return {...action,answerHp:value};
  if(choice.kind==='TRAINER_HAND_TRIM')return {...action,handCardId:value};
  if(choice.kind==='TRAINER_COIN_ENERGY')return choice.energyId===null?{...action,deckCardId:value}:{...action,targetInstanceId:value};
@@ -1320,6 +1343,7 @@ function preflight(g,actor,action){
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
    if(action.type==='play_stadium')assert(card.kind==='stadium'&&g.stadiumPlayedTurn!==g.turnNumber&&g.stadium?.name!==card.name,'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
+   if(m==='TRAINER_PRIZE_AGREEMENT'){assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');prizeLayout(p);prizeLayout(o);}
    if(m==='TRAINER_RESET_PRIZES'){assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');prizeLayout(p);}
    if(m==='TRAINER_ATTACK_PRIZE_BONUS')assert(trainerPrizeCondition(p,o,r.mainPlan),'TRAINER_PRIZE_CONDITION');
    if(m==='TRAINER_STAGE_CHANGE')assert(trainerStageTargets(g,p,r.mainPlan.mode).length>0,'NO_STAGE_CHANGE_TARGET');
@@ -1806,6 +1830,7 @@ function applyPlan(g,actor,card,effect,action){
    for(const side of [p,o]){const cards=side.hand.splice(0);side.deck.push(...cards);event(g,side.id,'RETURN_TO_DECK',{cardIds:cards.map(id),bottomOnly:false});shuffle(g,side);}
    draw(g,p,plan.amount);draw(g,o,plan.opponentAmount);break;
   }
+  case 'TRAINER_PRIZE_AGREEMENT':g.pendingReferenceChoice=agreementChoice(g,actor,id(card));event(g,actor,'ADD_STATE',{mechanic:m,sourceId:id(card),stage:'ask'});break;
   case 'TRAINER_RESET_PRIZES':resetPrizes(g,p,ids('prizeOrder'));break;
   case 'TRAINER_ATTACK_PRIZE_BONUS':{
    assert(trainerPrizeCondition(p,o,plan),'TRAINER_PRIZE_CONDITION');
@@ -2776,6 +2801,16 @@ function execute(g,actor,action){
    else{finishOpponentTopBench(g,actor,next);refresh(g);referenceCoreStep(g,actor,'resolveKnockouts');}
    return {referenceEffect:true,adoptedPrint:false};
   }
+  else if(choice.kind==='TRAINER_PRIZE_AGREEMENT'){
+   const verified=agreementChoice(g,choice.sourceActor,choice.sourceId,choice.stage,choice.firstSlot);
+   const value=action.agreementChoice;assert(JSON.stringify(verified)===JSON.stringify(choice)&&verified.options.includes(value),'INVALID_PRIZE_AGREEMENT');
+   const owner=player(g,choice.sourceActor),other=opponent(g,choice.sourceActor);
+   if(choice.stage==='ask'&&value==='decline'){delete g.pendingReferenceChoice;if(owner.deck.length)draw(g,owner,4);}
+   else if(choice.stage==='ask'){g.pendingReferenceChoice=agreementChoice(g,owner.id,choice.sourceId,'first');event(g,owner.id,'ADD_STATE',{mechanic:choice.kind,sourceId:choice.sourceId,stage:'first'});}
+   else if(choice.stage==='first'){g.pendingReferenceChoice=agreementChoice(g,owner.id,choice.sourceId,'second',value);event(g,owner.id,'ADD_STATE',{mechanic:choice.kind,sourceId:choice.sourceId,stage:'second',firstSlot:value});}
+   else{agreementTake(g,owner,other,choice.firstSlot,value);delete g.pendingReferenceChoice;}
+   return {referenceEffect:true,adoptedPrint:false};
+  }
   else if(choice.kind==='TRAINER_HP_QUIZ'){
    const verified=hpQuizChoice(g,choice.sourceActor,choice.sourceId,choice.quizCardId);
    assert(JSON.stringify(verified)===JSON.stringify(choice)&&verified.options.includes(action.answerHp),'INVALID_HP_QUIZ_ANSWER');
@@ -3002,6 +3037,10 @@ function validateGame(g){
   const reveal=history.findLast(e=>e.details.command==='REVEAL')?.details.cards,picked=history.filter(e=>e.details.command==='ADD_STATE').map(e=>e.details.picked);
   assert(choice.playerId===g.turnPlayer&&choice.options.length>1&&JSON.stringify(reveal)===JSON.stringify(choice.revealed)&&JSON.stringify(picked)===JSON.stringify(choice.picked)&&JSON.stringify(choice)===JSON.stringify(opponentTopBenchChoice(g,choice.playerId,choice.sourceId,picked)),'INVALID_OPPONENT_TOP_BENCH_STATE');
  }
+ if(choice?.kind==='TRAINER_PRIZE_AGREEMENT'){
+  const receipt=g.history.findLast(e=>e.turnNumber===g.turnNumber&&e.player===choice.sourceActor&&e.details?.mechanic===choice.kind&&e.details.sourceId===choice.sourceId&&e.details.stage);
+  assert(receipt?.details.stage===choice.stage&&(receipt.details.firstSlot??null)===choice.firstSlot&&JSON.stringify(choice)===JSON.stringify(agreementChoice(g,choice.sourceActor,choice.sourceId,choice.stage,choice.firstSlot)),'INVALID_PRIZE_AGREEMENT_STATE');
+ }
  if(choice?.kind==='TRAINER_HP_QUIZ'){
   const owner=player(g,choice.sourceActor),receipt=g.history.findLast(e=>e.turnNumber===g.turnNumber&&e.player===choice.sourceActor&&e.details?.mechanic==='TRAINER_HP_QUIZ'&&e.details?.command==='ADD_STATE'&&e.details?.sourceId===choice.sourceId);
   assert(choice.sourceActor===g.turnPlayer&&owner.turnLimits?.supporterUsed&&receipt?.details.quizCardId===choice.quizCardId&&JSON.stringify(choice)===JSON.stringify(hpQuizChoice(g,choice.sourceActor,choice.sourceId,choice.quizCardId)),'INVALID_HP_QUIZ_STATE');
@@ -3053,6 +3092,7 @@ function validateGame(g){
 function projectView(view,viewer){
  if(!view.referenceEffectValidation)return view;
  const choice=view.pendingReferenceChoice;
+ if(choice?.kind==='TRAINER_PRIZE_AGREEMENT')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,stage:choice.stage,...(choice.playerId===viewer?{options:choice.options}:{})};
  if(choice?.kind==='TRAINER_HP_QUIZ')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,name:choice.name,...(choice.playerId===viewer?{options:choice.options}:{})};
  if(['DECK_POKEMON_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players)if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(x=>x?true:null);

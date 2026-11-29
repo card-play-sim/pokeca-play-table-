@@ -2911,6 +2911,32 @@ function verifyCase(t, e) {
     const empty=port(negative);assert(empty.dispatch('you',{...action,selections:{cards:[]}}).ok);const result=empty.getSnapshot();assert.equal(result.players[0].bench.length,side.bench.length);
     assert.deepEqual(Array.from(result.players[0].deck.slice(0,side.deck.length-limit),c=>c.id),Array.from(side.deck.slice(limit),c=>c.id));assert.deepEqual(Array.from(S.identities(negative)),Array.from(S.identities(result)));
   }
+  if(e.plan.mechanic==='TRAINER_PRIZE_AGREEMENT'){
+    const act=t.action||o.action,[own,other]=before.players,resolve=value=>({type:'resolve_reference_choice',agreementChoice:value});
+    for(const accepted of [false,true]){
+      const replay=port(before);assert(replay.dispatch(own.id,act).ok);
+      let state=replay.getSnapshot();assert.equal(state.pendingReferenceChoice.stage,'ask');assert.equal(state.pendingReferenceChoice.playerId,other.id);
+      assert.equal(replay.getView(own.id).pendingReferenceChoice.options,undefined);
+      assert.equal(replay.dispatch(own.id,resolve('accept')).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+      assert(replay.dispatch(other.id,resolve(accepted?'accept':'decline')).ok);
+      const chosen=[];
+      if(accepted)for(const side of [own,other]){
+        state=replay.getSnapshot();const choice=state.pendingReferenceChoice;assert.equal(choice.playerId,side.id);
+        const slot=choice.options.at(-1);chosen.push(slot);
+        const saved=replay.getResumeSnapshot();assert(replay.restoreSession(saved).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+        assert.equal(replay.dispatch(side.id,resolve('prize-slot-99')).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+        assert(replay.dispatch(side.id,resolve(slot)).ok);
+      }
+      const end=replay.getSnapshot();assert(!end.pendingReferenceChoice);
+      for(const [i,side] of [own,other].entries()){
+        const next=end.players[i];assert.equal(next.prizes,side.prizes-(accepted?1:0));
+        if(accepted){const slot=Number(chosen[i].slice('prize-slot-'.length)),ident=(side.prizeSlots||side.prizeCards.map(c=>c.id))[slot];assert(next.hand.some(c=>c.id===ident));assert(!next.prizeCards.some(c=>c.id===ident));assert.equal(next.prizeSlots[slot],null);}
+        else{assert.equal(next.deck.length,side.deck.length-(i===0?Math.min(4,side.deck.length):0));}
+      }
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+      const saved=replay.getResumeSnapshot();assert(replay.restoreSession(saved).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    }
+  }
   if(e.plan.mechanic==='TRAINER_HP_QUIZ'){
     const action=t.action||o.action,[own,other]=before.players,target=own.hand.find(c=>c.kind==='pokemon'),r=E.getReferenceEffectRecord(target);
     const act={...action,selections:{quizCard:[target.id]}};
