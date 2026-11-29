@@ -1,4 +1,4 @@
-# Existing full batch replay of staged 91-print work and teams 01–03 after release #299.
+# Replay the existing full batch after exact evolution-only healing and poison repairs.
 name: Issue122 next full battle batch with cumulative new common mechanics
 on:
   push:
@@ -81,10 +81,11 @@ jobs:
           export POKECA_INTAKE_LOCAL_CANDIDATE=1
           export POKECA_BROWSER_SHARD_COUNT=4
           if [ "$GITHUB_REF_NAME" != parallel/05-integration ]; then export POKECA_BROWSER_SLOTS_ONLY=1; fi
+          POKECA_INTAKE_FIXTURE_MODE=prepare python tests/test_control_013_browser.py
           pids=()
           mkdir -p artifacts
           for shard in 0 1 2 3; do
-            POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="all-remaining-$shard" python tests/test_control_013_browser.py > "artifacts/all-remaining-shard-$shard.log" 2>&1 &
+            POKECA_INTAKE_FIXTURE_MODE=reuse POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="all-remaining-$shard" python tests/test_control_013_browser.py > "artifacts/all-remaining-shard-$shard.log" 2>&1 &
             pids+=("$!")
           done
           rv=0

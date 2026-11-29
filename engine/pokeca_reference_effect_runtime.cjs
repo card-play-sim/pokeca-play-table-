@@ -168,6 +168,7 @@ function statusGuard(g,card){
 // Keep the legacy scalar as a compatibility projection; additional conditions are persisted only when needed.
 const specialConditionOrder=['POISONED','BURNED','ASLEEP','PARALYZED','CONFUSED'];
 const orientationConditions=['ASLEEP','PARALYZED','CONFUSED'];
+const specialConditionNames={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'};
 function specialConditions(card){
  const values=[card?.statusCondition,...(Array.isArray(card?.referenceExtraStatuses)?card.referenceExtraStatuses:[])].filter(x=>specialConditionOrder.includes(x));
  return specialConditionOrder.filter(x=>values.includes(x));
@@ -181,17 +182,22 @@ function writeSpecialConditions(card,values){
  card.statusCondition=primary;
  const extra=list.filter(x=>x!==primary);
  if(extra.length)card.referenceExtraStatuses=extra;else delete card.referenceExtraStatuses;
+ if(!list.includes('POISONED'))delete card.referencePoisonCounters;
 }
-function addSpecialCondition(card,status){
+function addSpecialCondition(card,status,poisonCounters=1){
  assert(specialConditionOrder.includes(status),'INVALID_SPECIAL_CONDITION');
  const previous=specialConditions(card);
  writeSpecialConditions(card,[...previous.filter(x=>!orientationConditions.includes(status)||!orientationConditions.includes(x)),status]);
+ // A new poison replaces the previous poison's counter count (official rule guide E-16).
+ if(status==='POISONED'){
+  if(poisonCounters>1)card.referencePoisonCounters=poisonCounters;else delete card.referencePoisonCounters;
+ }
 }
 function removeSpecialCondition(card,status){writeSpecialConditions(card,specialConditions(card).filter(x=>x!==status));}
-function clearSpecialConditions(card){card.statusCondition=null;delete card.statusConditionInfo;delete card.referenceExtraStatuses;}
+function clearSpecialConditions(card){card.statusCondition=null;delete card.statusConditionInfo;delete card.referenceExtraStatuses;delete card.referencePoisonCounters;}
 function applySpecialStatus(g,actor,card,status,details={}){
  if(fossilStatusImmune(card)||statusGuard(g,card)||details.attack===true&&(energyAttackEffectGuard(g,actor,card)||opponentPokemonEffectBlocked(g,actor,card))){event(g,actor,'STATUS_CONDITION',{...details,status,targetInstanceId:id(card),prevented:true});return false;}
- addSpecialCondition(card,status);event(g,actor,'STATUS_CONDITION',{...details,status,targetInstanceId:id(card)});return true;
+ addSpecialCondition(card,status,details.poisonCounters);event(g,actor,'STATUS_CONDITION',{...details,status,targetInstanceId:id(card)});return true;
 }
 // A standard orientation status can replace a modified orientation effect.
 function trainerActiveStatusChanges(card,plan){
@@ -562,7 +568,7 @@ function refresh(g){
   }
  }
 }
-function reduced(card){if(card?.referenceFossilBase)return copy(card.referenceFossilBase);const out=copy(card);if(out.evolutionCards?.length){const base=out.validationBase;assert(base,'EVOLUTION_BASE_METADATA_MISSING');Object.assign(out,copy(base));}for(const k of ['damage','energies','energyCards','tools','evolutionCards','statusCondition','statusConditionInfo','referenceExtraStatuses','referenceExAttackProtection','referenceProtection','referenceBasicDamageProtection','referenceNextCoinGate','referenceNextHitRetaliation','referenceCannotAttackTurn','referenceNamedAttackLock','referenceNamedNextDamageBoost','referenceCannotRetreatTurn','referenceDamageReduction','referenceOutgoingDamagePenalty','referenceAttackLockUntilSwitch','enteredTurn','evolvedTurn','entryWindow','referenceEvolutionWindow','referenceActiveEntryWindow','referenceActiveEntryTurn','referenceNoWeaknessTurn','validationBase'])delete out[k];return out;}
+function reduced(card){if(card?.referenceFossilBase)return copy(card.referenceFossilBase);const out=copy(card);if(out.evolutionCards?.length){const base=out.validationBase;assert(base,'EVOLUTION_BASE_METADATA_MISSING');Object.assign(out,copy(base));}for(const k of ['damage','energies','energyCards','tools','evolutionCards','statusCondition','statusConditionInfo','referenceExtraStatuses','referencePoisonCounters','referenceExAttackProtection','referenceProtection','referenceBasicDamageProtection','referenceNextCoinGate','referenceNextHitRetaliation','referenceCannotAttackTurn','referenceNamedAttackLock','referenceNamedNextDamageBoost','referenceCannotRetreatTurn','referenceDamageReduction','referenceOutgoingDamagePenalty','referenceAttackLockUntilSwitch','enteredTurn','evolvedTurn','entryWindow','referenceEvolutionWindow','referenceActiveEntryWindow','referenceActiveEntryTurn','referenceNoWeaknessTurn','validationBase'])delete out[k];return out;}
 function returnStack(g,p,mon,zone){
  const stack=[reduced(mon),...(mon.evolutionCards||[]).map(reduced),...(mon.energyCards||[]),...(mon.tools||[])];
  if(p.active===mon)p.active=null;else p.bench.splice(p.bench.indexOf(mon),1);
@@ -1069,7 +1075,7 @@ function massRouteHolderEligible(c,plan){
 }
 function massRouteEnergyEligible(c,plan){return basicEnergy(c)&&(!plan.type||c.energyType===plan.type)&&(!plan.energyTypes||plan.energyTypes.includes(c.energyType));}
 function massRouteTargets(p,card,plan){
- return (plan.target==='self'?[card]:plan.target==='bench'?p.bench:field(p)).filter(c=>c&&massRouteHolderEligible(c,plan));
+ return (plan.target==='self'?[card]:plan.target==='bench'?p.bench:field(p)).filter(c=>c&&massRouteHolderEligible(c,plan)&&(plan.target!=='mega'||isMegaEvolutionEx(c)));
 }
 function discardBenchCandidate(c,plan){
  const print=record(c);
@@ -1731,7 +1737,13 @@ function requests(g,actor,card,effect){
  }
  if(m==='SUPPORTER_ORDERED_BOTTOM_DRAW')cardRequest('cards',p.hand.filter(c=>id(c)!==id(card)),effect.plan.count,effect.plan.count);
  if(m==='RECYCLE_BASIC_ENERGY')cardRequest('cards',p.discard.filter(basicEnergy),1,Math.min(effect.plan.amount,p.discard.filter(basicEnergy).length));
- if(m==='HEAL_AND_CLEAR_STATUS')cardRequest('cards',healStatusTargets(p,effect.plan),1,1);
+ if(m==='HEAL_AND_CLEAR_STATUS'){
+  cardRequest('cards',healStatusTargets(p,effect.plan),1,1);
+  if(effect.plan.oneStatus){
+   const statuses=specialConditions(p.active);
+   if(statuses.length>1)add('status','CARD',statuses.map(status=>({id:status,name:specialConditionNames[status]})),1,1);
+  }
+ }
  if(m==='RECOVER_NON_RULE_AND_ENERGY'){const pool=p.discard.filter(nonRuleRecovery);cardRequest('cards',pool,1,Math.min(effect.plan.amount,pool.length));}
  if(m==='HEAL_LOW_HP_FULL')cardRequest('cards',own.filter(c=>lowHpHeal(c,effect.plan)),1,1);
  if(m==='ATTACK_PRIZE_BONUS_DISCARD'){const pool=card.energyCards||[];const count=Math.min(1,pool.length);cardRequest('energy',pool,count,count);}
@@ -3325,7 +3337,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(m==='HEAL_SELF_ATTACK')heal(g,actor,card,plan.amount);
    if(m==='ATTACK_HEAL_TEAM')for(const own of field(p))heal(g,actor,own,plan.amount);
    if(m==='ATTACK_APPLY_STATUS'&&o.active===mon&&!opponentPokemonEffectBlocked(g,actor,mon)&&(!plan.defenderType||record(mon).facts.types.includes(plan.defenderType))){
-    applySpecialStatus(g,actor,mon,plan.status,{attack:true});
+    applySpecialStatus(g,actor,mon,plan.status,{attack:true,...(plan.poisonCounters?{poisonCounters:plan.poisonCounters}:{})});
    }
    if(m==='ATTACK_DRAW')draw(g,p,plan.draw);
    if(m==='ATTACK_DISCARD_STADIUM'&&g.stadium&&(!plan.optional||ids('stadiumDiscard').length>0)){
@@ -3794,7 +3806,13 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    const target=find(g,ids('cards')[0]).card;
    assert(healStatusTargets(p,plan).includes(target),'INVALID_HEAL_STATUS_TARGET');
    heal(g,actor,target,plan.amount);
-   if(target.statusCondition){
+   const statuses=specialConditions(target);
+   if(plan.oneStatus&&statuses.length){
+    const status=statuses.length===1?statuses[0]:ids('status')[0];
+    assert(statuses.includes(status),'HEAL_STATUS_SELECTION_CHANGED');
+    removeSpecialCondition(target,status);
+    event(g,actor,'STATUS_CONDITION',{targetInstanceId:id(target),status,cleared:true,remainingConditions:specialConditions(target)});
+   }else if(statuses.length){
     const previous=target.statusCondition;
     clearSpecialConditions(target);
     event(g,actor,'STATUS_CONDITION',{targetInstanceId:id(target),status:null,previous});
@@ -4161,7 +4179,7 @@ function afterAction(g,before,actor,action){
   const c=find(g,action.targetInstanceId)?.card;if(c){clearSpecialConditions(c);c.referenceEvolutionWindow=g.referenceActionSequence;c.validationBase||=reduced(current(find(before,action.targetInstanceId).card));for(const k of ['referenceProtection','referenceExAttackProtection','referenceBasicDamageProtection','referenceNextCoinGate','referenceNextHitRetaliation','referenceCannotAttackTurn','referenceNamedAttackLock','referenceNamedNextDamageBoost','referenceCannotRetreatTurn','referenceDamageReduction','referenceOutgoingDamagePenalty','referenceAttackLockUntilSwitch','referenceNoWeaknessTurn'])delete c[k];}
  }
  retainEvolutionConfusion(g,before);
- for(const p of g.players)for(const c of p.bench)if(c.referenceExtraStatuses)clearSpecialConditions(c);
+ for(const p of g.players)for(const c of p.bench)if(c.referenceExtraStatuses||c.referencePoisonCounters)clearSpecialConditions(c);
  if(record(before.stadium)?.mainPlan?.mechanic==='STADIUM_ZERO_AREA')g.referenceZeroOwner=before.stadiumOwner;
  if(stadium(g)==='STADIUM_ZERO_AREA')g.referenceZeroOwner=g.stadiumOwner;
  if(g.status==='active')queueZeroDiscard(g);
@@ -4214,7 +4232,7 @@ function completeReferenceTurn(g,actor){
     event(g,p.id,'STATUS_CONDITION',{targetInstanceId:id(mon),status,cleared:true,remainingConditions:specialConditions(mon),sourceType:'RULE'});
    };
    if(hasSpecialCondition(mon,'POISONED')){
-    const n=1+(plan?.mechanic==='STADIUM_POISON_BOOST'&&!record(mon).facts.types.includes(plan.exceptType)?plan.amount:0);
+    const n=(mon.referencePoisonCounters||1)+(plan?.mechanic==='STADIUM_POISON_BOOST'&&!record(mon).facts.types.includes(plan.exceptType)?plan.amount:0);
     counters(n,'POKEMON_CHECKUP_POISON');
    }
    if(hasSpecialCondition(mon,'BURNED')){
@@ -4522,7 +4540,7 @@ function validateGame(g){
   assert(choice.playerId===g.turnPlayer&&options.length>0&&JSON.stringify(choice.options)===JSON.stringify([...options,null]),
    'INVALID_DECK_POKEMON_SEARCH_STATE');
  }
- for(const c of nested){if(c.referenceExtraStatuses!==undefined){const list=c.referenceExtraStatuses,all=specialConditions(c);assert(g.players.some(p=>p.active===c)&&Array.isArray(list)&&list.length>0&&list.every(x=>specialConditionOrder.includes(x)&&x!==c.statusCondition)&&new Set(list).size===list.length&&all.length===list.length+1&&all.filter(x=>orientationConditions.includes(x)).length<=1&&c.statusCondition===(all.find(x=>orientationConditions.includes(x))||all.find(x=>x==='BURNED')||all[0]),'INVALID_MULTIPLE_SPECIAL_STATUS');}const r=record(c);assert(r,'REFERENCE_SOURCE_REQUIRED');assert(c.officialCardId==null&&c.catalogCardId==null,'REFERENCE_ADOPTION_FORBIDDEN');}
+ for(const c of nested){if(c.referencePoisonCounters!==undefined){assert(g.players.some(p=>p.active===c)&&hasSpecialCondition(c,'POISONED')&&Number.isInteger(c.referencePoisonCounters)&&c.referencePoisonCounters>1&&c.referencePoisonCounters<=99,'INVALID_POISON_COUNTERS');}if(c.referenceExtraStatuses!==undefined){const list=c.referenceExtraStatuses,all=specialConditions(c);assert(g.players.some(p=>p.active===c)&&Array.isArray(list)&&list.length>0&&list.every(x=>specialConditionOrder.includes(x)&&x!==c.statusCondition)&&new Set(list).size===list.length&&all.length===list.length+1&&all.filter(x=>orientationConditions.includes(x)).length<=1&&c.statusCondition===(all.find(x=>orientationConditions.includes(x))||all.find(x=>x==='BURNED')||all[0]),'INVALID_MULTIPLE_SPECIAL_STATUS');}const r=record(c);assert(r,'REFERENCE_SOURCE_REQUIRED');assert(c.officialCardId==null&&c.catalogCardId==null,'REFERENCE_ADOPTION_FORBIDDEN');}
  for(const {card} of inPlay(g)){
   const r=record(card);
   if(card.referenceFossilBase){
@@ -4563,7 +4581,7 @@ function statuses(g){
  const out=[];
  for(const {player:p,card} of inPlay(g)){
   const r=record(card),add=(suffix,label,effect,duration)=>out.push({id:'reference-'+id(card)+'-'+suffix,short:label,label,scope:'POKEMON',targetInstanceId:id(card),playerId:p.id,sourceCard:r.name,sourceEffect:effect,start:'公式参照版の効果解決時',duration,removal:'ベンチへの移動・進化・期限終了など、エンジンの条件に従う',condition:'参照ID '+r.officialCardId,description:label});
-  if(card.referenceExtraStatuses)for(const status of card.referenceExtraStatuses)add('special-'+status,({POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'})[status],'特殊状態','特殊状態の解除まで');
+  if(card.referenceExtraStatuses)for(const status of card.referenceExtraStatuses)add('special-'+status,specialConditionNames[status],'特殊状態','特殊状態の解除まで');
   if(card.referenceExAttackProtection&&g.turnNumber<=card.referenceExAttackProtection.opponentTurn)add('ex-attack-protection','ポケモンexのワザのダメージ・効果を受けない','アセロラのいたずら','次の相手の番の終わりまで');
   if(card.referenceProtection&&g.turnNumber<=card.referenceProtection.opponentTurn)add('protection','ワザのダメージ・効果を受けない','あなをほる','次の相手の番の終わりまで');
   if(card.referenceBasicDamageProtection&&g.turnNumber<=card.referenceBasicDamageProtection.turn)add('basic-protection',card.referenceBasicDamageProtection.evolvedOnly?'進化ポケモンのワザのダメージを受けない':Number.isInteger(card.referenceBasicDamageProtection.threshold)?card.referenceBasicDamageProtection.threshold+'以下のワザのダメージを受けない':card.referenceBasicDamageProtection.allAttackers?'ワザのダメージを受けない':card.referenceBasicDamageProtection.exceptType?card.referenceBasicDamageProtection.exceptType+'以外のたねポケモンのワザのダメージを受けない':'たねポケモンのワザのダメージを受けない','前の番のワザ','次の相手の番の終わりまで');

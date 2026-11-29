@@ -1343,6 +1343,9 @@ function plan(entry,kind){
   const status={'マヒ':'PARALYZED','やけど':'BURNED','どく':'POISONED','ねむり':'ASLEEP','こんらん':'CONFUSED'}[typedStatus[2]];
   return {mechanic:'ATTACK_APPLY_STATUS',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'STATUS_CONDITION'],status,defenderType:typedStatus[1],sharedWording:true};
  }
+ const modifiedPoison=generic.match(/^相手のバトルポケモンをどくにする。このどくでのせるダメカンの数は([1-9][0-9]?)個になる。$/);
+ if(kind==='ATTACK'&&printedAmount&&modifiedPoison&&Number(modifiedPoison[1])>1)
+  return {mechanic:'ATTACK_APPLY_STATUS',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'STATUS_CONDITION'],status:'POISONED',poisonCounters:Number(modifiedPoison[1]),sharedWording:true};
  const directStatus=generic.match(/^相手のバトルポケモンを(やけど|どく|ねむり|こんらん)にする。$/);
  if(kind==='ATTACK'&&printedAmount&&directStatus){
   const status={'やけど':'BURNED','どく':'POISONED','ねむり':'ASLEEP','こんらん':'CONFUSED'}[directStatus[1]];

@@ -337,6 +337,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   reserveEnergy(plan.type,2,1-deckIndex);
   reserve(r=>isBasicEnergy(r)&&typeOf(r)!==plan.type,'deck',1);
  }
+ if(m==='ATTACK_APPLY_STATUS'&&plan.poisonCounters){
+  const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1)+plan.poisonCounters*10;
+  if(!reserve(survives,'active',1))return Object.assign(requirements,{boardBonusBlocked:'NO_MODIFIED_POISON_TARGET'});
+ }
  if(m==='ATTACK_APPLY_STATUS'&&plan.defenderType){
   const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1);
   reserve(r=>survives(r)&&r.facts.types.includes(plan.defenderType),'active',1);
@@ -1038,7 +1042,7 @@ function prepare(r, e, kind) {
     }else{
       const pp=port(g),end=E.getLegalActions(g,'you').actions.find(a=>a.type==='end_turn');
       if(!end||!pp.dispatch('you',end).ok)return {blocked:'TRAINER_LOCK_END_TURN'};
-      const snapshot=pp.getSnapshot(),op=snapshot.players[1],item=op.hand.find(c=>c.cardType==='ITEM'),tool=op.hand.find(c=>c.kind==='tool');
+      const snapshot=pp.getSnapshot(),op=snapshot.players[1],item=op.hand.find(c=>E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='SWITCH'),tool=op.hand.find(c=>E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='CIRCULATOR');
       if(!item||!tool||op.active.tools?.length)return {blocked:'NO_TRAINER_LOCK_HAND_FIXTURE'};
       const actions=[{type:'play_item',cardId:item.id},{type:'attach_tool',cardId:tool.id,targetInstanceId:op.active.id}];
       for(const action of (e.plan.itemsOnly?actions.slice(0,1):actions)){assert.equal(pp.dispatch('ai',action).ok,false);assert.equal(JSON.stringify(pp.getSnapshot()),JSON.stringify(snapshot));}
@@ -3712,6 +3716,25 @@ function verifyCase(t, e) {
     assert(prior&&now&&next.discard.some(c=>c.id===t.sourceId));
     assert.equal(now.damage,Math.max(0,prior.damage-e.plan.amount));
     if(e.plan.oneStatus){assert.equal(target,own.active.id);assert(!now.statusCondition);if(own.bench.length){const denied=port(before);assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,cards:[own.bench[0].id]}}).ok,false);assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));}}
+    if(e.plan.oneStatus){
+      const setup=structuredClone(before),mon=setup.players[0].active;
+      mon.statusCondition='CONFUSED';mon.referenceExtraStatuses=['POISONED'];
+      for(const status of ['POISONED','CONFUSED']){
+        const remaining=status==='POISONED'?'CONFUSED':'POISONED',replay=port(setup),start=replay.getSnapshot();
+        for(const invalid of [[],['ASLEEP'],[status,remaining]]){
+          assert.equal(replay.dispatch('you',{...action,selections:{...action.selections,status:invalid}}).ok,false);
+          assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(start));
+        }
+        assert(replay.dispatch('you',{...action,selections:{...action.selections,status:[status]}}).ok);
+        const end=replay.getSnapshot(),after=end.players[0].active;
+        assert.equal(after.statusCondition,remaining);
+        assert.equal(after.referenceExtraStatuses,undefined);
+        assert.equal(after.damage,Math.max(0,mon.damage-e.plan.amount));
+        assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+        assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+      }
+    }
     if(e.plan.discardRecoveryForbidden){
       const physical=next.discard.find(c=>c.id===t.sourceId),r=E.getReferenceEffectRecord(physical);
       for(const destination of ['deck','hand']){const plan={category:'any',zone:'discard',destination};assert(!massTransferCandidate(physical,plan));assert(!recoveryRecordAllowed(r,plan));}
@@ -4679,7 +4702,10 @@ function verifyCase(t, e) {
      assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
     }
     if(plan.multi&&energy.length>=2){
-     const eligible=[own.active,...own.bench].filter(c=>(plan.target!=='bench'||own.bench.includes(c))&&(!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType))&&(!plan.team||E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の')));
+     const requests=o?.selectionRequests||o?.requests||[];
+     const pool=requests.find(request=>request.key==='attachTo0')?.candidates||[];
+     const eligible=pool.map(c=>[own.active,...own.bench].find(mon=>mon.id===c.id));
+     assert(eligible.every(Boolean),'MASS_ROUTE_REQUEST_TARGET_MISSING');
      if(eligible.length>=2){
       const replay=port(before),selections={...action.selections,attachTo0:[eligible[0].id],attachTo1:[eligible[1].id]};
       assert(replay.dispatch("you",{...action,selections}).ok);
@@ -7948,6 +7974,26 @@ function verifyCase(t, e) {
     }else{
       assert.equal(cleared.length,0);
       assert([target.statusCondition,...(target.referenceExtraStatuses||[])].includes(status),'ATTACK_STATUS_MUST_PERSIST');
+    }
+    if(status==='POISONED'){
+      const poison=events.filter(ev=>isTarget(ev,'PLACE_DAMAGE_COUNTERS')&&ev.details.mechanic==='POKEMON_CHECKUP_POISON');
+      const amount=e.plan.poisonCounters||1, stadium=E.getReferenceEffectRecord(before.stadium)?.mainPlan, defender=E.getReferenceEffectRecord(before.players[1].active);
+      const bonus=stadium?.mechanic==='STADIUM_POISON_BOOST'&&!defender.facts.types.includes(stadium.exceptType)?stadium.amount:0;
+      assert.equal(poison.length,1);
+      assert(events.indexOf(poison[0])>applied&&poison[0].details.sourceType==='RULE');
+      assert.equal(poison[0].details.counterCount,amount+bonus);
+      assert.equal(target.referencePoisonCounters,e.plan.poisonCounters);
+      if(e.plan.poisonCounters){
+        const start=structuredClone(before),defender=start.players[1].active;
+        defender.statusCondition='POISONED';
+        defender.referencePoisonCounters=amount===2?3:2;
+        const replay=port(start);assert(replay.dispatch('you',t.action||o.action).ok);
+        const end=replay.getSnapshot();
+        assert.equal(end.players[1].active.referencePoisonCounters,amount);
+        assert.equal(end.history.slice(start.history.length).find(ev=>isTarget(ev,'PLACE_DAMAGE_COUNTERS')&&ev.details.mechanic==='POKEMON_CHECKUP_POISON').details.counterCount,amount+bonus);
+        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+        assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+      }
     }
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
     if(e.plan.defenderType){
