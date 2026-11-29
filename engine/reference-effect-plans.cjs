@@ -75,6 +75,11 @@ function additionalAttackPlan(entry,text){
  const coinPlan=(flips,base,extra={})=>({mechanic:'MASS_COIN_OUTCOME',commands:['COIN_FLIP','DAMAGE',...(extra.status?['STATUS_CONDITION']:[]),...(extra.heal?['HEAL']:[]),...(extra.mill?['DISCARD']:[]),...(extra.lock||extra.protect?['ADD_STATE']:[])],flips,base,...extra,sharedWording:true});
  const discardCounter=text.match(/^自分のトラッシュに、特性「([^「」]{1,40})」を持つポケモンが([1-9]\d?)枚以上あるなら、相手のポケモン全員に、それぞれダメカンを([1-9]\d?)個のせる。$/);
  if(printed==='0'&&discardCounter)return {mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'all',amount:Number(discardCounter[3]),activeOnly:false,predicate:'discardAbilityThreshold',name:discardCounter[1],threshold:Number(discardCounter[2]),sharedWording:true};
+ const statusBenchCounters=text.match(/^相手のバトルポケモンが特殊状態なら、相手のベンチポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);
+ if(/^\d+$/.test(printed)&&statusBenchCounters)return {mechanic:'MASS_PLACE_COUNTERS',commands:[...(Number(printed)>0?['DAMAGE']:[]),'PLACE_DAMAGE_COUNTERS'],target:'benchChoice',amount:Number(statusBenchCounters[1]),predicate:'opponentActiveStatus',activeOnly:false,sharedWording:true};
+ const incomingBoost=text.match(/^(次の相手の番、このワザを受けたポケモンは、にげられない。)?次の自分の番、このワザを受けたポケモンが受けるワザのダメージは「\+([1-9]\d{0,2})」される。$/);
+ const selfIncomingBoost=text.match(/^次の相手の番、このポケモンが受けるワザのダメージは「\+([1-9]\d{0,2})」される。$/);
+ if(/^\d+$/.test(printed)&&(incomingBoost||selfIncomingBoost))return {mechanic:'ATTACK_NEXT_INCOMING_BOOST',commands:[...(Number(printed)>0?['DAMAGE']:[]),'ADD_STATE'],side:incomingBoost?'opponent':'own',amount:Number(incomingBoost?incomingBoost[2]:selfIncomingBoost[1]),retreatLock:Boolean(incomingBoost?.[1]),sharedWording:true};
  // Direct knockout effects are not attack damage.
  if(printed==='0'){
   const chosenCounters=text.match(/^ダメカンが([1-9]\d?)個のっている相手のポケモンを1匹選び、きぜつさせる。$/);
@@ -184,6 +189,17 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'CONTEXT_ATTACK_BONUS',commands:['DAMAGE'],predicate,base,bonus:Number(bonus),
    ...(type?{type}:{threshold:Number(prizes||hand||stage||extraEnergy)})};
  }
+ const handCost=text.match(/^自分の手札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を([1-9])枚(?:選び、)?トラッシュする。(?:([1-9])枚)?トラッシュできないなら、このワザは失敗。$/);
+ if(base>0&&/^\d+$/.test(printed)&&handCost&&((handCost[3]===undefined&&handCost[2]==='1')||handCost[2]===handCost[3]))
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'requiredBasicHand',commands:['DISCARD','DAMAGE'],type:handCost[1],count:Number(handCost[2]),base,sharedWording:true};
+ const optionalHand=text.match(/^のぞむなら、自分の手札をすべてトラッシュする。トラッシュした場合、([1-9]\d{0,2})ダメージ追加。$/);
+ if(base!==null&&printed.endsWith('+')&&optionalHand)
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'optionalAllHand',commands:['DISCARD','DAMAGE'],base,bonus:Number(optionalHand[1]),sharedWording:true};
+ if(printed==='0'&&text==='自分の手札を好きなだけ選び、トラッシュする。')
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'anyHand',commands:['DISCARD'],base:0,sharedWording:true};
+ const optionalMill=text.match(/^のぞむなら、自分の山札を上から([1-9]\d?)枚までトラッシュし、その枚数×([1-9]\d{0,2})ダメージ追加。$/);
+ if(base!==null&&printed.endsWith('+')&&optionalMill)
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'optionalDeckTop',commands:['DISCARD','DAMAGE'],base,limit:Number(optionalMill[1]),unit:Number(optionalMill[2]),sharedWording:true};
  if(base>0&&/^\d+$/.test(printed)){
   const guard=text.match(/^(.+)、このワザは失敗。(?:(このワザのダメージは、?弱点・抵抗力を計算しない。))?$/);
   if(guard){
@@ -457,6 +473,7 @@ function additionalAttackPlan(entry,text){
  if(returnDefenderEnergy&&/^\d+$/.test(printed))return {mechanic:'ATTACK_RETURN_DEFENDER_ENERGY',commands:[...deal,returnDefenderEnergy[2].startsWith('手札')?'RETURN_TO_HAND':'RETURN_TO_DECK',...(returnDefenderEnergy[2].startsWith('山札')?['SHUFFLE_DECK']:[])],count:Number(returnDefenderEnergy[1]),zone:returnDefenderEnergy[2].startsWith('手札')?'hand':'deck',sharedWording:true};
  const chooseTools=text.match(/^相手の場のポケモンについている「ポケモンのどうぐ」を([1-5])枚まで選び、トラッシュする。$/);
  if(chooseTools&&/^\d+$/.test(printed))return {mechanic:'ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS',commands:[...deal,'DISCARD'],limit:Number(chooseTools[1]),sharedWording:true};
+ if(printed==='0'&&entry.name==='エンジェライト'&&text==='相手のベンチポケモンを2匹選び、そのポケモンと、ついているすべてのカードを、山札にもどして切る。前の自分の番に、自分のポケモンが「エンジェライト」を使っていたなら、このワザは使えない。')return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:['RETURN_TO_DECK','SHUFFLE_DECK'],side:'opponent',zone:'deck',coin:false,count:2,previousNamedAttack:'エンジェライト',sharedWording:true};
  const ownBenchReturn=text.match(/^自分のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、(山札にもどして切る|手札にもどす)。$/);
  if(ownBenchReturn&&printed==='0')return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:[ownBenchReturn[1].startsWith('山札')?'RETURN_TO_DECK':'RETURN_TO_HAND',...(ownBenchReturn[1].startsWith('山札')?['SHUFFLE_DECK']:[])],side:'own',zone:ownBenchReturn[1].startsWith('山札')?'deck':'hand',coin:false,sharedWording:true};
  if(printed==='0'&&text==='コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、相手の山札にもどして切る。')return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:['COIN_FLIP','RETURN_TO_DECK','SHUFFLE_DECK'],side:'opponent',zone:'deck',coin:true,sharedWording:true};
