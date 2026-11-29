@@ -6085,7 +6085,31 @@ function verifyCase(t, e) {
     assert(target&&target.energyCards.length&&target.tools.length);
     const replay=port(before);assert(replay.dispatch('you',{...action,selections:{cards:[target.id]}}).ok);const end=replay.getSnapshot(),next=end.players[0],stack=[target,...(target.evolutionCards||[]),...target.tools,...target.energyCards];
     assert(stack.every(c=>next[q.destination].some(x=>x.id===c.id)));assert(!next.bench.some(c=>c.id===target.id));assert.equal(next.active.id,own.active.id);
+    const checkBare=(side,ident)=>{
+      const card=side[q.destination].find(c=>c.id===ident);assert(card,'RETURN_STACK_BARE_MISSING');
+      for(const key of ['damage','energies','energyCards','tools','evolutionCards','statusCondition','statusConditionInfo','enteredTurn','evolvedTurn','entryWindow','referenceActiveEntryWindow','referenceEvolutionWindow','referenceExAttackProtection','validationBase'])
+        assert.equal(Object.prototype.hasOwnProperty.call(card,key),false,'RETURN_STACK_STALE_'+key);
+    };
+    checkBare(next,target.id);
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+    // Reuse the existing legal typed target as Active, retaining all physical cards.
+    const activeStart=structuredClone(before),side=activeStart.players[0],index=side.bench.findIndex(c=>c.id===target.id);
+    [side.active,side.bench[index]]=[side.bench[index],side.active];
+    side.active.statusCondition='CONFUSED';
+    const replacement=side.bench[index].id,activeReplay=port(activeStart);
+    assert(activeReplay.dispatch('you',{...action,selections:{cards:[target.id]}}).ok,'RETURN_ACTIVE_STACK');
+    let activeEnd=activeReplay.getSnapshot();
+    if(activeEnd.pendingReferenceChoice?.kind==='PROMOTE'){
+      assert(activeEnd.pendingReferenceChoice.options.includes(replacement));
+      assert(activeReplay.dispatch('you',{type:'resolve_reference_choice',benchInstanceId:replacement}).ok,'RETURN_STACK_PROMOTE');
+      activeEnd=activeReplay.getSnapshot();
+    }
+    assert.equal(activeEnd.players[0].active.id,replacement);
+    assert.equal(activeEnd.status,'active');assert(!activeEnd.pendingReferenceChoice);
+    checkBare(activeEnd.players[0],target.id);
+    assert(stack.every(c=>activeEnd.players[0][q.destination].some(x=>x.id===c.id)));
+    assert.deepEqual(Array.from(S.identities(activeStart)),Array.from(S.identities(activeEnd)));
+    const activeSave=activeReplay.getResumeSnapshot();assert(activeReplay.restoreSession(activeSave).ok);assert.equal(JSON.stringify(activeReplay.getSnapshot()),JSON.stringify(activeEnd));
     const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{cards:[before.players[1].active.id]}}).ok,false);assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
   }
   if(e.plan.mechanic==='TRAINER_SCOPED_ATTACK_BOOST'){
