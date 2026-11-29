@@ -3430,10 +3430,30 @@ function completeReferenceTurn(g,actor){
   const plan=record(g.stadium)?.mainPlan;
   let changed=false;
   for(const p of g.players){
-   const mon=p.active;if(!mon||!hasSpecialCondition(mon,'POISONED')||statusGuard(g,mon))continue;
-   const n=1+(plan?.mechanic==='STADIUM_POISON_BOOST'&&!record(mon).facts.types.includes(plan.exceptType)?plan.amount:0);
-   mon.damage=(mon.damage||0)+n*10;changed=true;
-   event(g,p.id,'PLACE_DAMAGE_COUNTERS',{targetInstanceId:id(mon),counterCount:n,sourceType:'RULE',mechanic:'POKEMON_CHECKUP_POISON'});
+   const mon=p.active;if(!mon||!mon.statusCondition||statusGuard(g,mon))continue;
+   const counters=(n,mechanic)=>{
+    mon.damage=(mon.damage||0)+n*10;changed=true;
+    event(g,p.id,'PLACE_DAMAGE_COUNTERS',{targetInstanceId:id(mon),counterCount:n,sourceType:'RULE',mechanic});
+   };
+   // Checkup coin flips are rules, not attack rolls; never consume a Retry Badge replay.
+   const checkCoin=status=>{
+    const heads=g.referenceEffectPreview?false:rawCoin(g);
+    event(g,p.id,'CHECKUP_COIN_FLIP',{heads,status,targetInstanceId:id(mon),sourceType:'RULE'});return heads;
+   };
+   const recover=status=>{
+    removeSpecialCondition(mon,status);
+    event(g,p.id,'STATUS_CONDITION',{targetInstanceId:id(mon),status,cleared:true,remainingConditions:specialConditions(mon),sourceType:'RULE'});
+   };
+   if(hasSpecialCondition(mon,'POISONED')){
+    const n=1+(plan?.mechanic==='STADIUM_POISON_BOOST'&&!record(mon).facts.types.includes(plan.exceptType)?plan.amount:0);
+    counters(n,'POKEMON_CHECKUP_POISON');
+   }
+   if(hasSpecialCondition(mon,'BURNED')){
+    counters(2,'POKEMON_CHECKUP_BURN');
+    if(checkCoin('BURNED'))recover('BURNED');
+   }
+   if(hasSpecialCondition(mon,'ASLEEP')&&checkCoin('ASLEEP'))recover('ASLEEP');
+   if(hasSpecialCondition(mon,'PARALYZED')&&p.id===actor)recover('PARALYZED');
   }
   if(changed)functions().Core.resolveKnockouts(g,actor);
  }
