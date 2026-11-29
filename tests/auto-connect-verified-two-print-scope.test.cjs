@@ -281,8 +281,37 @@ for (const record of [
   }
 ]) priorPublicRecords.set(String(record.officialCardId),record);
 for(const [id,row] of priorPublicRecords) assert.deepEqual(connected.get(id),row,'Prior public print changed: '+id);
-const priorSupersedes = row => (String(row.id)==='46452'&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'||['45962','50930'].includes(String(row.id))&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE')&&priorPublicRecords.has(String(row.id));
-const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...laterIds])];
+// Run 46250249745 (independent audit 46251921022) verified the prior #300 public batch.
+const compiledDigest=record=>require('node:crypto').createHash('sha256').update(JSON.stringify(record)).digest('hex');
+const previousBatchBlockers=new Map([
+  ["50673",{"reason":"ENGINE_EXECUTION_FAILED","hash":"371b41521d1aecb263479909ecf5fefd419d233059eaee4ba308d057e46462c0"}],
+  ["46267",{"reason":"ENGINE_EXECUTION_FAILED","hash":"f1aeaeb5367f1d5f572f428df41120ec1d0210566c0cd02e01cf426c44c64760"}],
+  ["46702",{"reason":"ENGINE_EXECUTION_FAILED","hash":"4f139f31e63db86aaf2e9b920adf7e2169d83a85a679c278aa5c2d6aa9b6255d"}],
+  ["49685",{"reason":"ENGINE_EXECUTION_FAILED","hash":"3274675f6100f269a689df04d9ff4b421d92589510bb4bd8b8e3207a54fa6a44"}],
+  ["50065",{"reason":"ENGINE_EXECUTION_FAILED","hash":"e4565986ec4b7aa486cf885370c0724f2e4fa5e5d45336a3a21cbd9b8a178ad9"}],
+  ["50127",{"reason":"EXECUTION_EVIDENCE_INCOMPLETE","hash":"ad8ba67c979e016706d6f17a705c1c7be5f4a4803de645c1fc7037d5ca45e23b"}],
+  ["50238",{"reason":"ENGINE_EXECUTION_FAILED","hash":"80633696e3094db1374b004c3cf557c0ffd42dbb07a2c5cb12bf699720839c97"}],
+  ["50305",{"reason":"ENGINE_EXECUTION_FAILED","hash":"12b3fabf3e593af110ef276c842ab07cbf00c9d64badc595dbf96f80d8fe7677"}],
+  ["50394",{"reason":"EXECUTION_EVIDENCE_INCOMPLETE","hash":"835bc72155898bb6780070e6048203a37376fb7aa4e7a28659129f5460e94c2d"}],
+  ["50528",{"reason":"EXECUTION_EVIDENCE_INCOMPLETE","hash":"cbf9e6e25d5123caad8d4243a413a7e89717aa1a0dee2bf7fb205fb7fd1dc291"}],
+  ["47453",{"reason":"EXECUTION_EVIDENCE_INCOMPLETE","hash":"f964a5851491bb11fa3c8ed6b08a3e9064e3ba48b6aa283b5f32c2fd9001cf8a"}],
+  ["48350",{"reason":"ENGINE_EXECUTION_FAILED","hash":"a12ed840d1e1010adebc901a2b5b3a3f936fdefbed428ed80e5ff3153eb58815"}],
+  ["49150",{"reason":"EXECUTION_EVIDENCE_INCOMPLETE","hash":"5a15a5ae0e69e5aa1175a856d9638c18f3a09668d25eac8ddffd69cc833acdfd"}],
+  ["47127",{"reason":"ENGINE_EXECUTION_FAILED","hash":"976e79e5b8e17ded1c6d6bac1c080c9d7dc7ef96dc0c4e3974580a5584f6f7a9"}],
+  ["48878",{"reason":"ENGINE_EXECUTION_FAILED","hash":"4c13b4de441175f3d7098e1bdd5709781fbd9b1168e8d692baf1aabd055e931f"}],
+  ["49250",{"reason":"ENGINE_EXECUTION_FAILED","hash":"ccc76c4d429b797732f99f4f31cd19c9a43803f18d1829b6cb70c38d9fa9c832"}],
+  ["50064",{"reason":"ENGINE_EXECUTION_FAILED","hash":"a1001a4bed4c341f015db9a91f29b1ed3c4d63c4992ec37bdc06015b85148226"}],
+  ["50080",{"reason":"ENGINE_EXECUTION_FAILED","hash":"6e54e41c213b281132f5c2f04014264c6a951ea8d06ffade5a4099c5b0d4f4c9"}],
+  ["50084",{"reason":"ENGINE_EXECUTION_FAILED","hash":"0d5e498bff83aa668dde85d682d691b4005d3dbd78020f6fffc0f3d6d70b899b"}],
+  ["49679",{"reason":"ENGINE_EXECUTION_FAILED","hash":"3bd861f481876745b19932d1d69da3cfc4c6e7e2041c33f2a28b15ff31a597b2"}],
+]);
+for(const [id,entry] of previousBatchBlockers){
+  assert(connected.has(id),'Prior published print missing: '+id);
+  assert.equal(compiledDigest(connected.get(id)),entry.hash,'Prior published print changed: '+id);
+}
+const priorBatchSupersedes=row=>previousBatchBlockers.get(String(row.id))?.reason===row.reason;
+const priorSupersedes = row => priorBatchSupersedes(row)||(String(row.id)==='46452'&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'||['45962','50930'].includes(String(row.id))&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE')&&priorPublicRecords.has(String(row.id));
+const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...laterIds])];
 assert(ids.length > 0, 'Candidate batch must contain verified scoped prints');
 assert.equal(new Set(ids).size, ids.length, 'Duplicate candidate official print IDs');
 const withheld = new Set(checkpoint.blockers.map(row => String(row.id)));
@@ -1602,13 +1631,32 @@ function repairedExactEngineFailure(row) {
   assert.deepEqual(connected.get(id),exactReexecutedRecords.get(id),'Re-executed exact print changed: '+id);
   return true;
 }
+// The exact 85-print release is derived from the complete slots in run 46267470998
+// and re-executed on its isolated scope in run 46268855367.
+const currentEngineRepairDigests=new Map([
+  ["45755","e14ec0d943d26e3a82c744ba345969761c91253a8f10df4708f90f8eabcfaee2"],
+  ["45852","8539860a253ffea33fb7fac4fb6753552f22bbe240c290b5adaf48fffc13ea07"],
+  ["46751","b9dfc010d6c56d422b8cffac2cfedfc40857793687c0b870c8382be39879f586"],
+  ["50113","f13138e161bac46f166766d4ed8a452773e282c94831e14306836ad9d5cfc0f5"],
+  ["50187","94fbb2ecdd162f58f14268ae9e4c446e62997727409f2848c0c05c85df95d1a6"],
+  ["50225","b52a49841669522e5a4622abfd6381ca0113d57256c4e2f47320f87a3e47b5af"],
+  ["49142","a44daa573218942676289b2975c4245be73e26789bb8b5c8b545dc50a20bf878"],
+]);
+function repairedCurrentEngineFailure(row){
+  const id=String(row.id),hash=currentEngineRepairDigests.get(id);
+  if(row.reason!=='ENGINE_EXECUTION_FAILED'||!hash||next.baseCommit!=='53849009cb9e1e9899f35b59a8b6b7aee5275e79'||
+    !laterIds.has(id)||!atomicLedger.entries.some(e=>String(e.officialCardId)===id&&e.state==='QUALIFIED_PREPUBLICATION'))return false;
+  assert(connected.has(id),'Exact re-executed print missing: '+id);
+  assert.equal(compiledDigest(connected.get(id)),hash,'Exact re-executed print changed: '+id);
+  return true;
+}
 for (const row of checkpoint.blockers) {
   assert(blockedReasons.has(row.reason), 'Unknown blocker reason: '+row.reason);
   if(laterIds.has(String(row.id))) {
     // The exact Retry Badge re-execution in run 46207562236 passed after the
     // coin-event evidence correction. Retain all other hard-blocker exclusions.
     const repairedRetryBadge=String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'&&next.baseCommit==='47a1fff07182ae67dc133963201b85b8d12b291c'&&require('../reports/official-effect-continuation/atomic-battle-connection.json').entries.some(e=>String(e.officialCardId)==='50293'&&e.state==='QUALIFIED_PREPUBLICATION')&&connected.get('50293')?.mainPlan?.mechanic==='TOOL_RETRY_BADGE';
-    assert(row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||row.reason==='DEFERRED_EXACT_TARGET_SCOPE'||repairedRetryBadge||repairedExactEngineFailure(row),'Earlier hard blocker cannot be superseded: '+row.id);
+    assert(row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||row.reason==='DEFERRED_EXACT_TARGET_SCOPE'||repairedRetryBadge||repairedExactEngineFailure(row)||repairedCurrentEngineFailure(row),'Earlier hard blocker cannot be superseded: '+row.id);
     assert(!next.blockers.some(b=>String(b.id)===String(row.id)),'Later candidate is still blocked: '+row.id);
   } else if (!priorSupersedes(row)) assert(!connected.has(String(row.id)), 'Withheld candidate must stay out of the release: '+row.id);
 }
