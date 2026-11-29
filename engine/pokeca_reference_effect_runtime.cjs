@@ -944,6 +944,8 @@ function validRetryGroup(results,spec){
  return Array.isArray(results)&&results.every(v=>typeof v==='boolean')&&(spec.untilTails?results.length>=1&&results.length<=1000&&results.at(-1)===false&&results.slice(0,-1).every(Boolean):results.length===spec.count);
 }
 function finishDeclaredAttack(g,actor,card,effect,action,{skipConfusion=false,results=null,failedConfusion=false}={}){
+ // Resolution can evolve the attacker in place. Keep the declared print.
+ const referenceOfficialCardId=effect.toolSourceOfficialCardId||record(card).officialCardId;
  const recycle=selfAttackRecycleCandidates(card),historyStart=g.history.length;
  delete g.referencePrizeBonusCandidate;
  if(failedConfusion){counters(g,actor,card,3);event(g,actor,'CONFUSION_ATTACK_FAILED',{targetInstanceId:id(card)});}
@@ -954,7 +956,7 @@ function finishDeclaredAttack(g,actor,card,effect,action,{skipConfusion=false,re
   finally{retryReplay.delete(g);delete g.referencePrizeBonusAttackActor;}
  }
  resolveSelfAttackRecycle(g,actor,recycle,historyStart);
- g.history.push({turnNumber:g.turnNumber,player:actor,type:'attack',details:{effectId:effect.effectId,referenceOfficialCardId:effect.toolSourceOfficialCardId||record(card).officialCardId}});
+ g.history.push({turnNumber:g.turnNumber,player:actor,type:'attack',details:{effectId:effect.effectId,referenceOfficialCardId}});
  refresh(g);finishAttack(g,actor);
 }
 function beginRetryAttack(g,actor,card,effect,action){

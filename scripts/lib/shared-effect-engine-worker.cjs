@@ -3851,6 +3851,7 @@ function verifyCase(t, e) {
     const events=after.history.slice(before.history.length);
     const evolutionEvent=events.findIndex(ev=>ev.details?.command==='EVOLVE'&&ev.details.cardId===child.id&&ev.details.targetInstanceId===source.id);
     assert(evolutionEvent>=0);
+    assert(events.some(ev=>ev.type==='attack'&&ev.details?.effectId===e.effectId&&ev.details.referenceOfficialCardId===E.getReferenceEffectRecord(source).officialCardId),'ATTACK_HISTORY_MUST_KEEP_DECLARED_PRINT');
     // A completed attack turn expires Ignition Energy independently of evolution.
     const expired=Array.from(source.energyCards||[]).filter(c=>after.turnNumber>before.turnNumber&&E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='IGNITION');
     for(const energy of expired){
