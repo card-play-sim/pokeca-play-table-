@@ -511,7 +511,7 @@ function fixtureResources(manifest,deckIndex,source,e){
    }
   }
  }
- if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&plan.predicate==='evolvedFromThisTurn')&&!source.facts.basic){
+ if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&plan.predicate==='evolvedFromThisTurn'||e.proofCounterBoost)&&!source.facts.basic){
   for(const line of evolutionLines(source,legal)){
    if(!tryReserveChain(manifest.decks[deckIndex],reservedPrints,deckIndex,line.slice(0,-1),(i,r)=>ensure(i,r,requiredCopies(requirements,0,r.officialCardId))))continue;
    requirements.evolvedSourceChain=line.map(x=>x.officialCardId);
@@ -1129,7 +1129,7 @@ function prepare(r, e, kind) {
   if(kind==='ability'&&m==='MASS_EFFECT_SEQUENCE'&&e.plan.steps.some(s=>s.op==='selfCounterBoost')){
     const step=e.plan.steps.find(s=>s.op==='selfCounterBoost'),index=r.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_NAMED_NEXT_TURN_LOCK'&&Number(a.damage)>0);
     if(index<0)return {blocked:'NO_COUNTER_BOOST_ATTACK_TRIGGER'};
-    const attack={...r.attacks[index],effectIndex:index},t=prepare(r,attack,'attack');if(t.blocked)return t;
+    const attack={...r.attacks[index],effectIndex:index,proofCounterBoost:true},t=prepare(r,attack,'attack');if(t.blocked)return t;
     const g=t.port.getSnapshot(),mon=g.players[0].active;
     if(E.getReferenceEffectRecord(mon)?.officialCardId!==r.officialCardId||mon.hp-mon.damage<=step.count*10||r.facts.stage>0&&!mon.evolutionCards?.length)return {blocked:'NO_COUNTER_BOOST_SAFE_EVOLVED_FIXTURE'};
     return {...t,kind:'ability',sourceId:mon.id,option:undefined,action:undefined,trigger:undefined,boostAttack:attack};
@@ -3525,7 +3525,7 @@ function prepare(r, e, kind) {
     if(m==='SEARCH_BASIC_TO_BENCH_ATTACK'&&own.bench.length>=5)return {blocked:"NO_BENCH_SEARCH_SPACE"};
     if(!own.deck.some(c=>batchSearchCandidate(c,e.plan)))return {blocked:"NO_EXACT_SEARCH_FIXTURE_RESOURCE"};
   }
-  if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&e.plan.predicate==='evolvedFromThisTurn')&&!r.facts.basic){
+  if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&e.plan.predicate==='evolvedFromThisTurn'||e.proofCounterBoost)&&!r.facts.basic){
     const chain=fixtureRequirements.evolvedSourceChain;
     if(!chain)return {blocked:'NO_EVOLVED_SOURCE_FULL_LINE'};
     const own=frame.game.players[0],child=own.active;
@@ -4739,7 +4739,7 @@ function verifyCase(t, e) {
       if(step.op==='itemLock')assert(after.referenceItemLock.some(x=>x.playerId==='ai'&&x.turnNumber===before.turnNumber+1));
       if(step.op==='selfCounterBoost'){
         assert(next&&source&&next.damage===source.damage+step.count*10);
-        assert.deepEqual(next.referenceNamedNextDamageBoost,{turn:before.turnNumber,attackName:null,amount:step.amount});
+        assert.deepEqual({...next.referenceNamedNextDamageBoost},{turn:before.turnNumber,attackName:null,amount:step.amount});
         assert(effectEvents.some(ev=>ev?.command==='PLACE_DAMAGE_COUNTERS'&&ev.targetInstanceId===source.id));
         assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
         const once=port(after);assert.equal(once.dispatch('you',action).ok,false);assert.deepEqual(once.getSnapshot(),after);
@@ -5732,7 +5732,7 @@ function verifyCase(t, e) {
         case 'evolvedFromThisTurn':return own.active.evolvedTurn===g.turnNumber&&(own.active.evolutionCards?.at(-2)?.validationReference?.officialName||own.active.validationBase?.validationReference?.officialName)===plan.name;
         case 'becameActive':return g.history.some(h=>h.turnNumber===g.turnNumber&&h.player===own.id&&h.details?.command==='SWITCH'&&h.details.activeInstanceId===own.active.id);
         case 'sharedFieldType':return [own.active,...own.bench].some(a=>[other.active,...other.bench].some(b=>rec(a).facts.types.some(type=>rec(b).facts.types.includes(type))));
-        case 'ownNamedEnergy':return own.active.energyCards.some(c=>c.name===plan.name);
+        case 'ownNamedEnergy':return own.active.energyCards.some(c=>rec(c)?.category==='energy'&&rec(c).name===plan.name);
         case 'ownBenchNamedEnergy':return own.bench.some(mon=>mon.energyCards.some(c=>rec(c)?.category==='energy'&&rec(c).name===plan.name));
         case 'opponentRetreatZero':return other.active.retreatCost===0;
         case 'opponentRetreatAtLeast':return other.active.retreatCost>=plan.threshold;
@@ -5795,7 +5795,9 @@ function verifyCase(t, e) {
       case 'evolvedFromThisTurn':own.active.evolvedTurn--;break;
       case 'becameActive':start.history.find(h=>h.details?.command==='SWITCH'&&h.details.activeInstanceId===own.active.id).turnNumber--;break;
       case 'stadiumPresent':own.deck.push(start.stadium);start.stadium=null;start.stadiumOwner=null;break;
-      case 'ownNamedEnergy':for(const c of [...own.active.energyCards])if(c.name===plan.name)own.deck.push(own.active.energyCards.splice(own.active.energyCards.indexOf(c),1)[0]);break;
+      case 'ownNamedEnergy':
+        for(const c of [...own.active.energyCards])if(rec(c)?.category==='energy'&&rec(c).name===plan.name)own.deck.push(own.active.energyCards.splice(own.active.energyCards.indexOf(c),1)[0]);
+        own.active.energies=own.active.energyCards.map(c=>c.energyType);break;
       case 'sharedFieldType':{
         const i=other.bench.findIndex(c=>rec(c).facts.types.every(type=>!rec(own.active).facts.types.includes(type)));
         if(i<0)return {status:'BLOCKED',reason:'NO_NEGATIVE_SHARED_TYPE_FIXTURE'};

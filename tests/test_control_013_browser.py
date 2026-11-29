@@ -1020,6 +1020,13 @@ async def main():
      new=next(c for c in [after['players'][0]['active'],*after['players'][0]['bench']] if c['id']==ident)
      assert old['damage']>0 and new['damage']==0 and not new['energyCards']
      assert {c['id'] for c in old['energyCards']}<={c['id'] for c in after['players'][0]['hand']}
+    if m=='MASS_EFFECT_SEQUENCE':
+     boost=next((step for step in f['e']['plan'].get('steps',[]) if step['op']=='selfCounterBoost'),None)
+     if boost:
+      old=before['players'][0]['active'];new=after['players'][0]['active']
+      assert old['id']==f['sourceId']==new['id'] and new['damage']==old['damage']+10*boost['count']
+      assert new['referenceNamedNextDamageBoost']=={'turn':before['turnNumber'],'attackName':None,'amount':boost['amount']}
+      assert any(ev.get('details',{}).get('command')=='PLACE_DAMAGE_COUNTERS' and ev['details'].get('targetInstanceId')==old['id'] for ev in events)
     if m=='MASS_ZONE_TRANSFER':
      plan=f['e']['plan'];picked=set(option['action']['selections']['cards'])
      if plan.get('onlyHandCard') or plan.get('emptyHand'):
