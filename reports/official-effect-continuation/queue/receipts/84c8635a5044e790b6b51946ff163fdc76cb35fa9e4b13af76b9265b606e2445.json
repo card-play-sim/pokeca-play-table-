@@ -1,20 +1,30 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_682FF858A3A29765:51e69da6520e3eca3030b5c8a39f034fff88b1f1bc3ed6bcaf740cc68c946d12",
   "taskFingerprint": "51e69da6520e3eca3030b5c8a39f034fff88b1f1bc3ed6bcaf740cc68c946d12",
-  "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
-  "attemptId": "69804ecb-37a5-42ff-9d23-b72f7fe041f4",
-  "status": "BLOCKED",
+  "executionFingerprint": "eef5d996411bdfb0038b4653c11bea215985b796e139ec3529f7bb182a715a73",
+  "attemptId": "010acd2c-2f3d-45fb-98cc-d8dc548be0a5",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "46126:attack:パージストライク:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_ZONE_DISCARD_DAMAGE",
+        "commands": [
+          "DISCARD",
+          "DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "3d632d3b368dd02cad2270622cb097c9227d99b25b889d98e462cd310055ff9f"
+  "checksum": "44826d047e266bfc4b42ae2b9af31aab92c760530ad21c23f5185c7b2e01a066"
 }
