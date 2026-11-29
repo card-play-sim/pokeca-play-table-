@@ -1167,6 +1167,9 @@ function prepare(r, e, kind) {
     const line=record=>{
       if(record.facts.basic)return [record];
       const parents=[...records.values()].filter(c=>c.category==='pokemon'&&c.name===record.facts.evolvesFrom&&c.facts.stage===record.facts.stage-1&&c.attacks.length&&c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan));
+      // Where the proof attacker is also a legal parent, use its exact print
+      // on both sides instead of asking the manifest for two competing prints.
+      if(effectImmunity)parents.sort((a,b)=>Number(b.officialCardId===attacker.officialCardId)-Number(a.officialCardId===attacker.officialCardId));
       for(const parent of parents){const previous=line(parent);if(previous)return [...previous,record];}
       const fossil=record.facts.stage===1?[...records.values()].find(c=>c.category==='item'&&c.name===record.facts.evolvesFrom&&c.mainPlan?.mechanic==='TRAINER_FOSSIL_BASIC'):null;
       return fossil?[fossil,record]:null;
@@ -4006,7 +4009,7 @@ function verifyCase(t, e) {
     if(!plan.bottom)assert(chosen.every(id=>!resolved.hand.some(c=>c.id===id)));
     const sourceDeck=[...own.deck,...(plan.bottom?chosen.map(id=>own.hand.find(c=>c.id===id)):[])];
     const drawn=sourceDeck.slice(0,plan.bottom?Math.max(0,plan.limit-own.hand.length+count):plan.amount).map(c=>c.id);
-    assert.deepEqual(resolved.deck.map(c=>c.id),sourceDeck.slice(drawn.length).map(c=>c.id));
+    assert.deepEqual(Array.from(resolved.deck,c=>c.id),Array.from(sourceDeck.slice(drawn.length),c=>c.id));
     assert(drawn.every(id=>resolved.hand.some(c=>c.id===id)));
     assert.equal(resolved.hand.length,own.hand.length-count+drawn.length);
     if(costKey==="discard"&&!plan.bottom)assert(chosen.every(id=>resolved.discard.some(c=>c.id===id)));

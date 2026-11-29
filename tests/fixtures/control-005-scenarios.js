@@ -109,7 +109,7 @@
   for(const side of g.players)for(const c of [side.active,...side.bench].filter(Boolean)){
    for(const a of record(c).abilities.filter(a=>a.plan?.mechanic==='PASSIVE_DYNAMIC_MAX_HP')){
     const plan=a.plan,opponent=g.players.find(p=>p.id!==side.id);
-    const n=plan.mode==='opponentPrizes'?6-opponent.prizeCards.length:c.energyCards.filter(e=>!e.isSpecial&&e.energyType===plan.type).length;
+    const n=plan.mode==='opponentPrizes'?6-opponent.prizeCards.length:plan.mode==='specialAttached'?Number(c.energyCards.some(e=>e.kind==='energy'&&e.isSpecial)):c.energyCards.filter(e=>!e.isSpecial&&e.energyType===plan.type).length;
     c.hp+=plan.amount*(plan.mode==='energyThreshold'?Number(n>=plan.threshold):n);
    }
    // The HP state on load must reflect both printed continuous abilities.
