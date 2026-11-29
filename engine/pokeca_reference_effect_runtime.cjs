@@ -408,9 +408,22 @@ function isMegaEvolutionEx(card){
  return !!r&&r.category==='pokemon'&&r.facts.rulePokemon&&r.facts.prizeCount===3&&r.name.startsWith('メガ')&&r.name.endsWith('ex');
 }
 function ogerponCandidate(c){const r=c?.kind==='pokemon'&&record(c);return !!r&&r.facts.basic&&r.facts.rulePokemon&&r.name.includes('オーガポン')&&r.name.endsWith('ex');}
-function swapOgerpon(g,actor,p,fieldId,discardId){
+function swapBasicCandidate(c,plan){
+ if(!plan?.anyBasic)return ogerponCandidate(c);
+ return c?.kind==='pokemon'&&!c.referenceFossilBase&&!c.evolutionCards?.length&&record(c)?.facts.basic===true;
+}
+function swapPairPool(p,card,plan){
+ return plan.pairRequired?p.hand.filter(c=>id(c)!==id(card)&&record(c)?.name===record(card)?.name&&record(c)?.mainPlan?.pairRequired===true):[];
+}
+function discardRecoveryAllowed(c,plan){
+ return !(plan.zone==='discard'&&['deck','hand'].includes(plan.destination)&&record(c)?.mainPlan?.discardRecoveryForbidden);
+}
+function healStatusTargets(p,plan){
+ return (plan.activeOnly?[p.active]:field(p)).filter(c=>c&&canHealOrClearStatus(c));
+}
+function swapOgerpon(g,actor,p,fieldId,discardId,plan){
  const old=field(p).find(c=>id(c)===fieldId),index=p.discard.findIndex(c=>id(c)===discardId),incoming=p.discard[index];
- assert(ogerponCandidate(old)&&ogerponCandidate(incoming)&&!old.evolutionCards?.length&&fieldId!==discardId,'OGERPON_SWAP_TARGET');
+ assert(swapBasicCandidate(old,plan)&&swapBasicCandidate(incoming,plan)&&!old.evolutionCards?.length&&fieldId!==discardId,'OGERPON_SWAP_TARGET');
  const oldRecord=record(old),newRecord=record(incoming),uses=p.turnLimits?.abilityUses||{},names=p.turnLimits?.referenceSwapAbilityNames||{};
  const inherited=[...new Set([...(names[fieldId]||[]),...oldRecord.abilities.filter(a=>uses[fieldId+':'+a.effectId]).map(a=>a.name)])];
  const stateKeys=new Set(['damage','energies','energyCards','tools','enteredTurn','evolvedTurn','entryWindow','statusCondition','statusConditionInfo','evolutionCards']);
@@ -505,6 +518,7 @@ function typedSplitRecovery(p,plan){
  return {pokemon:p.discard.filter(c=>c.kind==='pokemon'&&record(c).facts.types.includes(plan.type)),energy:p.discard.filter(c=>basicEnergy(c)&&c.energyType===plan.type)};
 }
 function massTransferCandidate(c,plan){
+ if(!discardRecoveryAllowed(c,plan))return false;
  const r=record(c);
  if(plan.category==='pokemonOrBasicEnergy')return basicEnergy(c)?(!plan.energyType||c.energyType===plan.energyType):r?.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
  if(plan.nameExact&&r?.name!==plan.nameExact)return false;
@@ -741,7 +755,7 @@ function requests(g,actor,card,effect){
   }
  }
  if(m==='TRAINER_EX_ATTACK_PROTECTION')cardRequest('cards',own,1,1);
- if(m==='TRAINER_OGERPON_SWAP'){cardRequest('swapTarget',own.filter(ogerponCandidate),1,1);cardRequest('swapDiscard',p.discard.filter(ogerponCandidate),1,1);}
+ if(m==='TRAINER_OGERPON_SWAP'){const plan=effect.plan;if(plan.pairRequired)cardRequest('swapPair',swapPairPool(p,card,plan),1,1);cardRequest('swapTarget',own.filter(c=>swapBasicCandidate(c,plan)),1,1);cardRequest('swapDiscard',p.discard.filter(c=>swapBasicCandidate(c,plan)),1,1);}
  if(m==='TRAINER_HP_QUIZ')cardRequest('quizCard',p.hand.filter(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp)),1,1);
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
  if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
@@ -1039,7 +1053,7 @@ function requests(g,actor,card,effect){
  }
  if(m==='SUPPORTER_ORDERED_BOTTOM_DRAW')cardRequest('cards',p.hand.filter(c=>id(c)!==id(card)),effect.plan.count,effect.plan.count);
  if(m==='RECYCLE_BASIC_ENERGY')cardRequest('cards',p.discard.filter(basicEnergy),1,Math.min(effect.plan.amount,p.discard.filter(basicEnergy).length));
- if(m==='HEAL_AND_CLEAR_STATUS')cardRequest('cards',own.filter(canHealOrClearStatus),1,1);
+ if(m==='HEAL_AND_CLEAR_STATUS')cardRequest('cards',healStatusTargets(p,effect.plan),1,1);
  if(m==='RECOVER_NON_RULE_AND_ENERGY'){const pool=p.discard.filter(nonRuleRecovery);cardRequest('cards',pool,1,Math.min(effect.plan.amount,pool.length));}
  if(m==='HEAL_LOW_HP_FULL')cardRequest('cards',own.filter(c=>lowHpHeal(c,effect.plan)),1,1);
  if(m==='ATTACK_PRIZE_BONUS_DISCARD'){const pool=card.energyCards||[];const count=Math.min(1,pool.length);cardRequest('energy',pool,count,count);}
@@ -1287,7 +1301,7 @@ function preflight(g,actor,action){
    if(m==='TRAINER_ATTACK_PRIZE_BONUS')assert(trainerPrizeCondition(p,o,r.mainPlan),'TRAINER_PRIZE_CONDITION');
    if(m==='TRAINER_STAGE_CHANGE')assert(trainerStageTargets(g,p,r.mainPlan.mode).length>0,'NO_STAGE_CHANGE_TARGET');
    if(m==='TRAINER_EX_ATTACK_PROTECTION')assert(o.prizes<=2&&field(p).length>0,'OPPONENT_PRIZES_MUST_BE_TWO_OR_LESS');
-   if(m==='TRAINER_OGERPON_SWAP')assert(field(p).some(ogerponCandidate)&&p.discard.some(ogerponCandidate),'OGERPON_SWAP_NOT_ALLOWED');
+   if(m==='TRAINER_OGERPON_SWAP'){const plan=r.mainPlan;assert(field(p).some(c=>swapBasicCandidate(c,plan))&&p.discard.some(c=>swapBasicCandidate(c,plan)),'OGERPON_SWAP_NOT_ALLOWED');if(plan.pairRequired)assert(swapPairPool(p,card,plan).length>0,'SWAP_PAIR_REQUIRED');}
    if(m==='TRAINER_OPPONENT_TOP_BENCH')assert(o.deck.length>0&&o.bench.length<5,'OPPONENT_TOP_BENCH_NOT_ALLOWED');
    if(m==='TRAINER_TOP_TYPED_BENCH')assert(g.turnNumber>2&&p.deck.length>0&&p.bench.length<5,'TOP_TYPED_BENCH_NOT_ALLOWED');
    if(m==='TRAINER_HP_QUIZ')assert(p.hand.some(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp))&&(p.deck.length||o.deck.length),'NO_HP_QUIZ_TARGET_OR_DRAW');
@@ -1352,7 +1366,7 @@ function preflight(g,actor,action){
    if(m==='SUPPORTER_NON_RULE_DISCARD_DRAW')assert(p.deck.length>0&&p.hand.some(c=>c.kind==='pokemon'&&!record(c).facts.rulePokemon),'NO_NON_RULE_DRAW_COST');
    if(m==='DISCARD_ONE_DRAW_OPP_BENCH')assert(p.hand.some(c=>id(c)!==id(card)),'SUPPORTER_DISCARD_COST_REQUIRED');
    if(m==='HEAL_ACTIVE_DAMAGE'){assert(p.active&&(p.active.damage||0)>0,'NO_DAMAGED_ACTIVE_POKEMON');assert(!r.mainPlan.minimumEnergy||energyUnits(p.active).length>=r.mainPlan.minimumEnergy,'ACTIVE_ENERGY_MINIMUM_REQUIRED');}
-   if(m==='HEAL_AND_CLEAR_STATUS')assert(field(p).some(canHealOrClearStatus),'NO_HEAL_OR_STATUS_TARGET');
+   if(m==='HEAL_AND_CLEAR_STATUS')assert(healStatusTargets(p,r.mainPlan).length>0,'NO_HEAL_OR_STATUS_TARGET');
    if(m==='RECYCLE_BASIC_ENERGY')assert(p.discard.some(basicEnergy),'NO_RECOVERABLE_BASIC_ENERGY');
    if(['DISCARD_DECK_TOP','SEARCH_MEGA_EVOLUTION_EX','COIN_SEARCH_POKEMON'].includes(m))assert(p.deck.length>0,'NO_DECK_SEARCH_POSSIBLE');
    if(['TRAINER_TOP_SELECT_DISCARD','TRAINER_TOP_TYPED_SEARCH','TRAINER_TOP_POKEMON_TRAINER'].includes(m))assert(p.deck.length>0,'TOP_SEARCH_DECK_EMPTY');
@@ -1377,7 +1391,7 @@ function onBench(g,p,card,fromHand){
  if(stadium(g)==='RUINS'&&record(card).facts.basic&&!record(card).facts.types.includes('悪'))counters(g,p.id,card,2,{sourceType:'STADIUM'});
 }
 function moveChosen(g,p,zone,ids,destination,reveal=true){
- const moved=[];for(const ident of ids){const i=p[zone].findIndex(c=>id(c)===ident);assert(i>=0,'SELECTED_CARD_MISSING');const c=p[zone].splice(i,1)[0];p[destination].push(c);moved.push(c);}
+ const moved=[];for(const ident of ids){const i=p[zone].findIndex(c=>id(c)===ident);assert(i>=0,'SELECTED_CARD_MISSING');assert(discardRecoveryAllowed(p[zone][i],{zone,destination}),'DISCARD_RECOVERY_FORBIDDEN');const c=p[zone].splice(i,1)[0];p[destination].push(c);moved.push(c);}
  if(reveal)event(g,p.id,'REVEAL',{cardIds:ids,toPlayer:opponent(g,p.id).id});event(g,p.id,destination==='hand'?'ADD_TO_HAND':destination==='discard'?'DISCARD':'RETURN_TO_DECK',{cardIds:ids,fromZone:zone,...(!reveal?{privateTo:p.id}:{})});return moved;
 }
 function discardHandAndDraw(g,actor,p,amount){
@@ -1777,7 +1791,10 @@ function applyPlan(g,actor,card,effect,action){
    trainerStageChange(g,p,targets[i],plan.mode,ids('stageCard'+i)[0]);break;
   }
   case 'TRAINER_EX_ATTACK_PROTECTION':protectFromExAttack(g,actor,field(p).find(c=>id(c)===ids('cards')[0]));break;
-  case 'TRAINER_OGERPON_SWAP':swapOgerpon(g,actor,p,ids('swapTarget')[0],ids('swapDiscard')[0]);break;
+  case 'TRAINER_OGERPON_SWAP':{
+   if(plan.pairRequired){const pair=swapPairPool(p,card,plan);assert(ids('swapPair').length===1&&pair.some(c=>id(c)===ids('swapPair')[0]),'SWAP_PAIR_INVALID');moveChosen(g,p,'hand',ids('swapPair'),'discard',false);}
+   swapOgerpon(g,actor,p,ids('swapTarget')[0],ids('swapDiscard')[0],plan);break;
+  }
   case 'TRAINER_OPPONENT_TOP_BENCH':{
    const choice=opponentTopBenchChoice(g,actor,id(card));
    event(g,actor,'REVEAL',{mechanic:m,sourceId:id(card),cards:choice.revealed,fromZone:'deck',targetPlayerId:o.id});
@@ -2523,6 +2540,7 @@ function applyPlan(g,actor,card,effect,action){
   case 'RECOVER_BASIC_ENERGY':moveChosen(g,p,'discard',ids('cards'),'hand');break;
   case 'HEAL_AND_CLEAR_STATUS':{
    const target=find(g,ids('cards')[0]).card;
+   assert(healStatusTargets(p,plan).includes(target),'INVALID_HEAL_STATUS_TARGET');
    heal(g,actor,target,plan.amount);
    if(target.statusCondition){
     const previous=target.statusCondition;
