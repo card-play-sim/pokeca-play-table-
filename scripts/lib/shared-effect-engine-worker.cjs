@@ -382,6 +382,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='MASS_ENERGY_COUNT_DISCARD'&&plan.type)
   reserveEnergy(plan.type,Math.min(12,kindAttackCost(e,plan.type)+2));
  if(m==='SCALED_ATTACK_DAMAGE'){
+  if(plan.metric==='opponentHandEnergyCount')reserve(r=>r.category==='energy','hand',1);
   if(plan.metric==='opponentHandTrainerCount')reserve(r=>['item','supporter','tool','stadium'].includes(r.category),'hand',1);
   if(plan.metric==='ownDiscardNamedAttack'){
    const reserved=reserve(r=>r.category==='pokemon'&&r.attacks.some(a=>a.name===plan.name),'discard');
@@ -1106,6 +1107,11 @@ function evolveTeraFixture(pp,chain,requireTera=true,side=0,zone='bench',targetI
  assert(targets(pp.getSnapshot()).some(c=>c?.id===base.id&&E.getReferenceEffectRecord(c).officialCardId===chain.at(-1)&&(!requireTera||E.getReferenceEffectRecord(c).facts.teraBenchProtection===true)));
  assert.equal(pp.getSnapshot().turnPlayer,'you');
  return {port:pp};
+}
+function opponentHandCountFilter(metric){
+  if(metric==='opponentHandEnergyCount')return card=>card.kind==='energy';
+  if(metric==='opponentHandTrainerCount')return card=>['item','supporter','tool','stadium'].includes(E.getReferenceEffectRecord(card)?.category);
+  return null;
 }
 function prepare(r, e, kind) {
   const idx = e.effectIndex ?? 0,
@@ -3331,12 +3337,11 @@ function prepare(r, e, kind) {
       frame.game=evolved.port.getSnapshot();
     }
     const [own, opponent] = frame.game.players;
-    if(e.plan.metric==='opponentHandTrainerCount'){
-      const trainer=c=>['item','supporter','tool','stadium'].includes(E.getReferenceEffectRecord(c)?.category);
-      if(!opponent.hand.some(trainer)){
-        const i=opponent.deck.findIndex(trainer);if(i>=0)opponent.hand.push(opponent.deck.splice(i,1)[0]);
-      }
-      if(!opponent.hand.some(trainer))return {blocked:'NO_HAND_TRAINER_COUNT_FIXTURE'};
+    const handFilter=opponentHandCountFilter(e.plan.metric);
+    if(handFilter&&!opponent.hand.some(handFilter)){
+      const index=opponent.deck.findIndex(handFilter);
+      if(index<0)return {blocked:'NO_POSITIVE_HAND_COUNT_FIXTURE'};
+      opponent.hand.push(opponent.deck.splice(index,1)[0]);
     }
     if(e.plan.metric==="ownTeamEnergy"&&own.bench.length){
       const index=own.active.energyCards.findIndex(energy=>!energy.isSpecial&&[e.plan.type,e.plan.secondType].includes(energy.energyType)
@@ -7006,7 +7011,8 @@ function verifyCase(t, e) {
       ownCounters: attackingSide.active.damage / 10,
       ownHand: attackingSide.hand.length,
       opponentHand: defendingSide.hand.length,
-      opponentHandTrainerCount:defendingSide.hand.filter(c=>['item','supporter','tool','stadium'].includes(E.getReferenceEffectRecord(c)?.category)).length,
+      opponentHandEnergyCount:defendingSide.hand.filter(opponentHandCountFilter('opponentHandEnergyCount')).length,
+      opponentHandTrainerCount:defendingSide.hand.filter(opponentHandCountFilter('opponentHandTrainerCount')).length,
       ownPrizesTaken: 6-attackingSide.prizes,
       ownBasicCount: [attackingSide.active,...attackingSide.bench].filter(c=>E.getReferenceEffectRecord(c).facts.basic).length,
       opponentBasicCount: [defendingSide.active,...defendingSide.bench].filter(c=>E.getReferenceEffectRecord(c).facts.basic).length,
@@ -7112,11 +7118,12 @@ function verifyCase(t, e) {
     if(['ownDiscardNamedCard','ownDiscardSupporterContains','ownNamedOrExCount','bothNameContainsCount','ownBenchNamedCount','ownBenchTypedCounters','opponentDiscardBasic','opponentDiscardItem','opponentExVCount','ownDamagedCount','opponentAbilityCount','ownNamedAttackCount','ownTeamNameCount','ownDiscardTypedPokemon','ownDiscardNamedAttack'].includes(e.plan.metric)&&metrics[e.plan.metric]===0)
       return {status:'BLOCKED',reason:'NO_POSITIVE_PUBLIC_COUNT_FIXTURE'};
     assert(Number.isFinite(metrics[e.plan.metric]),"MISSING_BOARD_COUNT_METRIC");
-    if(e.plan.metric==='opponentHandTrainerCount'){
-      assert(metrics.opponentHandTrainerCount>0);
+    const handFilter=opponentHandCountFilter(e.plan.metric);
+    if(handFilter){
+      assert(metrics[e.plan.metric]>0);
       assert(effectEvents.some(ev=>ev?.command==='REVEAL'&&ev.privateTo==='you'&&ev.fromZone==='hand'&&JSON.stringify(ev.cardIds)===JSON.stringify(defendingSide.hand.map(c=>c.id))));
-      const zero=JSON.parse(JSON.stringify(before)),other=zero.players[1],trainer=c=>['item','supporter','tool','stadium'].includes(E.getReferenceEffectRecord(c)?.category);
-      other.deck.push(...other.hand.filter(trainer));other.hand=other.hand.filter(c=>!trainer(c));
+      const zero=JSON.parse(JSON.stringify(before)),other=zero.players[1];
+      other.deck.push(...other.hand.filter(handFilter));other.hand=other.hand.filter(c=>!handFilter(c));
       assert.deepEqual(S.identities(before),S.identities(zero));
       const replay=port(zero);assert(replay.dispatch('you',t.action||o.action).ok);
       verifyPrintedAttack(zero,replay.getSnapshot(),e,0);

@@ -2528,6 +2528,7 @@ function attackMetric(plan,own,other){
  if(plan.metric==='ownCounters')return (own.active.damage||0)/10;
  if(plan.metric==='ownHand')return own.hand.length;
  if(plan.metric==='opponentHand')return other.hand.length;
+ if(plan.metric==='opponentHandEnergyCount')return other.hand.filter(c=>c.kind==='energy').length;
  if(plan.metric==='opponentHandTrainerCount')return other.hand.filter(c=>['item','supporter','tool','stadium'].includes(record(c)?.category)).length;
  if(plan.metric==='ownPrizesTaken')return 6-own.prizes;
  if(plan.metric==='ownBasicCount')return field(own).filter(c=>record(c).facts.basic).length;
@@ -3318,7 +3319,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   }
   case 'SCALED_ATTACK_DAMAGE':
-   if(plan.metric==='opponentHandTrainerCount')event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
+   if(['opponentHandEnergyCount','opponentHandTrainerCount'].includes(plan.metric))event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
    damage(g,actor,o.active,Math.max(0,plan.base+(plan.subtract?-1:1)*plan.unit*attackMetric(plan,p,o)),{skipWeakness:plan.skipWeakness===true,skipResistance:plan.skipResistance===true});
    break;
   case 'ATTACK_RESET_HAND':
