@@ -1222,6 +1222,8 @@ function plan(entry,kind){
  const poisonedTool=generic.match(/^このカードをつけているどくのポケモンが使うワザの、相手のバトルポケモンへのダメージは「\+([1-9]\d{0,2})」される。$/);
  if(kind==='MAIN'&&entry.category==='tool'&&poisonedTool)
   return {mechanic:'TOOL_STATUS_ATTACK_BOOST',commands:['MODIFY_DAMAGE'],holderStatus:'POISONED',amount:Number(poisonedTool[1]),sharedWording:true};
+ const selfKnockoutCounters=kind==='ABILITY'&&generic.match(/^自分の番に1回使えて、使ったなら、このポケモンをきぜつさせる。相手のポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);
+ if(selfKnockoutCounters)return {mechanic:'MASS_PLACE_COUNTERS',commands:['ADD_STATE','PLACE_DAMAGE_COUNTERS'],target:'choice',amount:Number(selfKnockoutCounters[1]),selfKnockout:true,sharedWording:true};
  const prizeDiscount=generic.match(/^自分のサイドの残り枚数が、相手のサイドの残り枚数より多いなら、このカードをつけているポケモンがワザを使うためのエネルギーは、\[無色\]エネルギー([1-9])個ぶん少なくなる。$/);
  if(kind==='MAIN'&&entry.category==='tool'&&prizeDiscount)
   return {mechanic:'TOOL_PRIZE_COST_DISCOUNT',commands:['MODIFY_ATTACK_COST'],amount:Number(prizeDiscount[1]),sharedWording:true};

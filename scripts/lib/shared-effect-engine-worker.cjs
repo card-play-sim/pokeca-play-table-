@@ -5772,6 +5772,22 @@ function verifyCase(t, e) {
     const own=before.players[0],all=[own.active,...own.bench,other.active,...other.bench];
     const ids=plan.target==='all'?[other.active,...other.bench].map(c=>c.id):plan.target==='active'?[other.active.id]:plan.target==='damagedOpponent'?[other.active,...other.bench].filter(c=>c.damage>0).map(c=>c.id):plan.target==='bothAbility'?all.filter(c=>E.getReferenceEffectRecord(c).abilities.length>0).map(c=>c.id):action.selections.target;
     if(!ids.length)return {status:'BLOCKED',reason:'NO_SCOPED_COUNTER_POSITIVE_FIXTURE'};
+    if(plan.selfKnockout){
+      const holder=[own.active,...own.bench].find(c=>c.id===t.sourceId);
+      assert(holder&&holder.damage<holder.hp);
+      const markIndex=effectEvents.findIndex(ev=>ev?.command==='ADD_STATE'&&ev.targetInstanceId===holder.id&&ev.directKnockout);
+      const counterIndex=effectEvents.findIndex(ev=>ev?.command==='PLACE_DAMAGE_COUNTERS'&&ev.targetInstanceId===ids[0]&&ev.counterCount===plan.amount&&!ev.prevented);
+      assert(markIndex>=0&&counterIndex>markIndex);
+      const changes=after.history.slice(before.history.length);
+      assert(changes.some(ev=>ev.type==='knockout'&&ev.details?.targetPlayerId===own.id&&ev.details.cardId===holder.id));
+      assert(!effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===holder.id));
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+      const invalid=port(before);
+      assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,target:[holder.id]}}).ok,false);
+      assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+    }
     if(plan.predicate==='discardAbilityThreshold'){
       const eligible=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.abilities.some(a=>a.name===plan.name);
       if(own.discard.filter(eligible).length<plan.threshold)return {status:'BLOCKED',reason:'NO_DISCARD_ABILITY_THRESHOLD_RESOURCE'};

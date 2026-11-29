@@ -3011,6 +3011,10 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(action.type==='attack_turn'&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    if(!statusApplies)break;
    const targets=plan.target==='active'?[o.active]:plan.target==='damagedOpponent'?field(o).filter(c=>c.damage>0):plan.target==='bothAbility'?[...field(p),...field(o)].filter(c=>record(c).abilities.length>0):field(o).filter(c=>plan.target==='all'||ids('target').includes(id(c)));
+   if(plan.selfKnockout){
+    card.damage=Math.max(card.damage||0,card.hp);
+    event(g,actor,'ADD_STATE',{targetInstanceId:id(card),mechanic:m,directKnockout:true});
+   }
    for(const mon of targets)counters(g,actor,mon,plan.amount,{attack:action.type==='attack_turn'});
    break;
   }
