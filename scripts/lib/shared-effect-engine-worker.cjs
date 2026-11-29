@@ -5424,6 +5424,25 @@ function verifyCase(t, e) {
     assert.equal(current.retreatCost,Math.max(0,previous.retreatCost-e.plan.amount),
       'TOOL_RETREAT_DISCOUNT_INCORRECT');
   }
+  if(e.plan.mechanic==='TRAINER_RESET_PRIZES'){
+    const action=t.action||o.action,own=before.players[0],count=own.prizes,slots=own.prizeSlots||own.prizeCards.map(c=>c.id);
+    const order=Array.from(action.selections.prizeOrder),check=(state,placement)=>{
+      const p=state.players[0],nextIds=Array.from(p.prizeCards,c=>c.id),deckIds=Array.from(p.deck,c=>c.id),oldDeck=Array.from(own.deck,c=>c.id);
+      assert.equal(p.prizes,count);assert.equal(nextIds.length,count);assert.equal(deckIds.length,oldDeck.length);
+      assert.deepEqual(nextIds.slice(0,Math.min(count,oldDeck.length)),oldDeck.slice(0,count));
+      assert.deepEqual(deckIds.slice(0,Math.max(0,oldDeck.length-count)),oldDeck.slice(count));
+      assert.deepEqual([...nextIds,...deckIds].sort(),[...oldDeck,...Array.from(own.prizeCards,c=>c.id)].sort());
+      placement.forEach((key,i)=>assert.equal(p.prizeSlots[Number(key.slice('prize-slot-'.length))],nextIds[i]));
+      assert.deepEqual(Array.from(p.prizeSlots,x=>x===null),Array.from(slots,x=>x===null));
+      assert(p.discard.some(c=>c.id===t.sourceId));assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(state)));
+      const restored=port(state);assert(restored.restoreSession(restored.getResumeSnapshot()).ok);assert.equal(JSON.stringify(restored.getSnapshot()),JSON.stringify(state));
+    };
+    check(after,order);
+    const reverse=port(before),reversed=[...order].reverse();assert(reverse.dispatch('you',{...action,selections:{prizeOrder:reversed}}).ok);check(reverse.getSnapshot(),reversed);
+    for(const invalid of [[],[...order.slice(0,-1),'prize-slot-99'],[...order,'prize-slot-0']]){
+      const denied=port(before);assert.equal(denied.dispatch('you',{...action,selections:{prizeOrder:invalid}}).ok,false);assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
+    }
+  }
   if(e.plan.mechanic==='TRAINER_TOP_ORDER_OR_BOTTOM'){
     const action=t.action||o.action,own=before.players[0],count=Math.min(own.deck.length,e.plan.count),top=Array.from(own.deck.slice(0,count),c=>c.id),rest=Array.from(own.deck.slice(count),c=>c.id);
     const ordered=[...top].reverse(),a=port(before);assert(a.dispatch('you',{...action,selections:{mode:['top'],cards:ordered}}).ok);assert.deepEqual(Array.from(a.getSnapshot().players[0].deck,c=>c.id),[...ordered,...rest]);

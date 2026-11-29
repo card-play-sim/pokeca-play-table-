@@ -134,6 +134,27 @@ function referenceRandom(g){
  g.referenceRngState=(Math.imul(g.referenceRngState,1664525)+1013904223)>>>0;
  return g.referenceRngState/4294967296;
 }
+function prizeLayout(p){
+ const cards=p.prizeCards;
+ assert(Array.isArray(cards)&&cards.length>0&&cards.length<=6&&p.prizes===cards.length,'PRIZE_LAYOUT_COUNT');
+ const ids=cards.map(id),slots=p.prizeSlots??ids;
+ assert(new Set(ids).size===ids.length&&ids.every(Boolean)&&Array.isArray(slots)&&slots.length<=6&&slots.filter(Boolean).length===ids.length&&new Set(slots.filter(Boolean)).size===ids.length&&slots.every(x=>x===null||ids.includes(x)),'PRIZE_LAYOUT_INVALID');
+ return slots;
+}
+function prizePlacementOptions(p){return prizeLayout(p).flatMap((x,i)=>x?[{id:'prize-slot-'+i,name:'サイド '+(i+1),label:'サイド '+(i+1)}]:[]);}
+function resetPrizes(g,p,order){
+ const slots=prizeLayout(p),options=prizePlacementOptions(p).map(id),count=options.length;
+ assert(!g.pendingPrizeSelection&&Array.isArray(order)&&order.length===count&&new Set(order).size===count&&order.every(x=>options.includes(x)),'PRIZE_PLACEMENT_ORDER_INVALID');
+ const returned=p.prizeCards.slice();
+ for(let i=returned.length-1;i>0;i--){const j=g.referenceEffectPreview?i:Math.floor(referenceRandom(g)*(i+1));[returned[i],returned[j]]=[returned[j],returned[i]];}
+ p.deck.push(...returned);
+ p.prizeCards=p.deck.splice(0,count);
+ p.prizeSlots=slots.map(()=>null);
+ order.forEach((key,i)=>{p.prizeSlots[Number(key.slice('prize-slot-'.length))]=id(p.prizeCards[i]);});
+ p.prizes=count;
+ event(g,p.id,'RETURN_TO_DECK',{mechanic:'TRAINER_RESET_PRIZES',fromZone:'prize',position:'bottom',count,faceDown:true});
+ event(g,p.id,'ADD_STATE',{mechanic:'TRAINER_RESET_PRIZES',zone:'prize',count,faceDown:true});
+}
 function shuffle(g,p){
  if(g.referenceEffectPreview){event(g,p.id,'SHUFFLE_DECK');return;}
  for(let i=p.deck.length-1;i>0;i--){const n=referenceRandom(g);assert(n>=0&&n<1,'INVALID_RNG');const j=Math.floor(n*(i+1));[p.deck[i],p.deck[j]]=[p.deck[j],p.deck[i]];}
@@ -744,6 +765,7 @@ function requests(g,actor,card,effect){
   cardRequest(key,list,min,max);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
+ if(m==='TRAINER_RESET_PRIZES'){const pool=prizePlacementOptions(p);add('prizeOrder','CARD',pool,pool.length,pool.length);}
  if(m==='TRAINER_TOP_TYPED_BENCH'){const pool=topTypedBenchPool(p,effect.plan),count=Math.min(1,pool.length);deckRequest('cards',pool,count,count,{limit:effect.plan.limit});}
  if(m==='TRAINER_STAGE_CHANGE'){
   const mode=effect.plan.mode,targets=trainerStageTargets(g,p,mode);
@@ -1298,6 +1320,7 @@ function preflight(g,actor,action){
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
    if(action.type==='play_stadium')assert(card.kind==='stadium'&&g.stadiumPlayedTurn!==g.turnNumber&&g.stadium?.name!==card.name,'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
+   if(m==='TRAINER_RESET_PRIZES'){assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');prizeLayout(p);}
    if(m==='TRAINER_ATTACK_PRIZE_BONUS')assert(trainerPrizeCondition(p,o,r.mainPlan),'TRAINER_PRIZE_CONDITION');
    if(m==='TRAINER_STAGE_CHANGE')assert(trainerStageTargets(g,p,r.mainPlan.mode).length>0,'NO_STAGE_CHANGE_TARGET');
    if(m==='TRAINER_EX_ATTACK_PROTECTION')assert(o.prizes<=2&&field(p).length>0,'OPPONENT_PRIZES_MUST_BE_TWO_OR_LESS');
@@ -1783,6 +1806,7 @@ function applyPlan(g,actor,card,effect,action){
    for(const side of [p,o]){const cards=side.hand.splice(0);side.deck.push(...cards);event(g,side.id,'RETURN_TO_DECK',{cardIds:cards.map(id),bottomOnly:false});shuffle(g,side);}
    draw(g,p,plan.amount);draw(g,o,plan.opponentAmount);break;
   }
+  case 'TRAINER_RESET_PRIZES':resetPrizes(g,p,ids('prizeOrder'));break;
   case 'TRAINER_ATTACK_PRIZE_BONUS':{
    assert(trainerPrizeCondition(p,o,plan),'TRAINER_PRIZE_CONDITION');
    p.referenceAttackPrizeBonus={turn:g.turnNumber,scope:plan.scope,amount:plan.amount,teamPrefix:plan.teamPrefix||null,sourceOfficialCardId:record(card).officialCardId};break;
