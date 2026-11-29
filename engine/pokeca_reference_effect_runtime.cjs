@@ -146,6 +146,32 @@ function publicPrizeCard(c){
  const r=record(c);assert(r,'PRIZE_FACEUP_RECORD');
  return {name:r.name,officialCardId:r.officialCardId};
 }
+// Reconstruct public prize knowledge from physical receipts, not saved display fields.
+function validateFaceUpPrizes(g,p){
+ const expected=new Map(),present=new Map((p.prizeCards||[]).map(c=>[id(c),c]));
+ for(const e of g.history){
+  const d=e.details;
+  if(!d||d.reference)continue;
+  if(d.mechanic==='TRAINER_RESET_PRIZES'&&d.command==='ADD_STATE'&&e.player===p.id){expected.clear();continue;}
+  if(d.mechanic!=='TRAINER_PRIZE_HAND_SWAP'||d.prizeOwnerId!==p.id)continue;
+  if(d.command==='REVEAL'&&d.zone==='prize'||d.command==='ADD_STATE'&&d.swapped===true){
+   assert(typeof d.prizeInstanceId==='string'&&Number.isInteger(d.slot)&&d.slot>=0&&d.slot<6&&d.card&&typeof d.card.name==='string'&&typeof d.card.officialCardId==='string','INVALID_FACEUP_RECEIPT');
+   if(d.swapped===true){assert(typeof d.previousPrizeInstanceId==='string'&&expected.has(d.previousPrizeInstanceId),'INVALID_FACEUP_SWAP_RECEIPT');expected.delete(d.previousPrizeInstanceId);}
+   expected.set(d.prizeInstanceId,{slot:d.slot,card:d.card});
+  }
+ }
+ for(const key of expected.keys())if(!present.has(key))expected.delete(key);
+ const actual=p.referenceFaceUpPrizes;
+ assert(actual===undefined||actual&&typeof actual==='object'&&!Array.isArray(actual),'INVALID_FACEUP_MAP');
+ const keys=Object.keys(actual||{});
+ assert(keys.length===expected.size&&keys.every(key=>expected.has(key)),'INVALID_FACEUP_KEYS');
+ if(!expected.size)return;
+ const slots=prizeLayout(p);
+ for(const [key,value] of expected){
+  const official=publicPrizeCard(present.get(key));
+  assert(slots[value.slot]===key&&JSON.stringify(value.card)===JSON.stringify(official)&&JSON.stringify(actual[key])===JSON.stringify(official),'INVALID_FACEUP_CONTENT');
+ }
+}
 function hiddenPrizeOptions(p){const slots=prizeLayout(p);return prizePlacementOptions(p).filter(c=>!p.referenceFaceUpPrizes?.[slots[Number(c.id.slice('prize-slot-'.length))]]);}
 function blindPrizeHandOptions(p){return p.hand.map((_,i)=>({id:'hand-slot-'+i,name:'手札 '+(i+1)}));}
 function pruneFaceUpPrizes(p){
@@ -167,7 +193,7 @@ function inspectPrizeAndHand(g,actor,o,sourceId,prizeKeys,handKeys){
  let prize=null,hand=null;
  if(slot!==null){
   prize=o.prizeCards.find(c=>id(c)===slots[slot]);o.prizeSlots=slots.slice();o.referenceFaceUpPrizes||={};o.referenceFaceUpPrizes[id(prize)]=publicPrizeCard(prize);
-  event(g,actor,'REVEAL',{mechanic:'TRAINER_PRIZE_HAND_SWAP',sourceId,zone:'prize',slot,card:publicPrizeCard(prize)});
+  event(g,actor,'REVEAL',{mechanic:'TRAINER_PRIZE_HAND_SWAP',sourceId,zone:'prize',slot,card:publicPrizeCard(prize),prizeOwnerId:o.id,prizeInstanceId:id(prize)});
  }
  if(handKeys.length){
   const hidden=o.hand.slice();for(let i=hidden.length-1;i>0;i--){const j=g.referenceEffectPreview?i:Math.floor(referenceRandom(g)*(i+1));[hidden[i],hidden[j]]=[hidden[j],hidden[i]];}
@@ -186,7 +212,7 @@ function finishPrizeSwap(g,actor,choice,value){
  if(value==='swap'){
   const prize=o.prizeCards[pi],hand=o.hand[hi];o.prizeCards[pi]=hand;o.hand[hi]=prize;o.prizeSlots[slot]=id(hand);
   delete o.referenceFaceUpPrizes[prizeId];o.referenceFaceUpPrizes[id(hand)]=publicPrizeCard(hand);
-  event(g,actor,'ADD_STATE',{mechanic:'TRAINER_PRIZE_HAND_SWAP',slot,card:publicPrizeCard(hand),swapped:true});
+  event(g,actor,'ADD_STATE',{mechanic:'TRAINER_PRIZE_HAND_SWAP',slot,card:publicPrizeCard(hand),swapped:true,prizeOwnerId:o.id,prizeInstanceId:id(hand),previousPrizeInstanceId:prizeId});
  }
  delete g.pendingReferenceChoice;
 }
@@ -3085,6 +3111,7 @@ function validateGame(g){
  const nested=cards.flatMap(c=>[c,...(c.evolutionCards||[]),...(c.energyCards||[]),...(c.tools||[])]);
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');
+ for(const p of g.players)validateFaceUpPrizes(g,p);
  const choice=g.pendingReferenceChoice;
  if(choice?.kind==='TRAINER_OPPONENT_TOP_BENCH'){
   const history=g.history.filter(e=>e.turnNumber===g.turnNumber&&e.player===choice.playerId&&e.details?.mechanic===choice.kind&&e.details.sourceId===choice.sourceId);
@@ -3156,6 +3183,7 @@ function projectView(view,viewer){
  if(['DECK_POKEMON_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players){if(p.prizeSlots){if(p.referenceFaceUpPrizes)p.faceUpPrizes=p.prizeSlots.map(x=>x?p.referenceFaceUpPrizes[x]||null:null);p.prizeSlots=p.prizeSlots.map(x=>x?true:null);}delete p.referenceFaceUpPrizes;}
  for(const e of view.history){
+  if(e.details?.mechanic==='TRAINER_PRIZE_HAND_SWAP'){delete e.details.prizeInstanceId;delete e.details.previousPrizeInstanceId;}
   if(e.details?.privateTo&&e.details.privateTo!==viewer)e.details={command:e.details.command,privateTo:e.details.privateTo,redacted:true};
   if(e.type==='draw'&&e.details?.playerId!==viewer)e.details={playerId:e.details?.playerId,count:e.details?.count,redacted:true};
  }

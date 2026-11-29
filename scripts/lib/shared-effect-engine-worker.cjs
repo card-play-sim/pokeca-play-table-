@@ -2920,6 +2920,7 @@ function verifyCase(t, e) {
       const p=state.players[1],slot=choice.prizeSlot,prizeId=p.prizeSlots[slot],handId=choice.handId;
       assert(p.referenceFaceUpPrizes[prizeId]);assert.equal(replay.getView(other.id).pendingReferenceChoice.hand,undefined);
       assert(replay.getView(own.id).players[1].faceUpPrizes[slot]);
+      for(const viewer of [own.id,other.id])assert(!replay.getView(viewer).history.some(ev=>ev.details?.prizeInstanceId||ev.details?.previousPrizeInstanceId),'FACEUP_RECEIPT_PHYSICAL_ID_LEAK');
       const saved=replay.getResumeSnapshot();assert(replay.restoreSession(saved).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
       assert.equal(replay.dispatch(other.id,{type:'resolve_reference_choice',prizeSwap:value}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
       assert(replay.dispatch(own.id,{type:'resolve_reference_choice',prizeSwap:value}).ok);
@@ -2928,6 +2929,13 @@ function verifyCase(t, e) {
       assert(next.referenceFaceUpPrizes[next.prizeSlots[slot]]);
       assert(next.hand.some(c=>c.id===(value==='swap'?prizeId:handId)));assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
       const again=port(end);assert(again.restoreSession(again.getResumeSnapshot()).ok);assert.equal(JSON.stringify(again.getSnapshot()),JSON.stringify(end));
+      const mutations=[
+       g=>delete g.players[1].referenceFaceUpPrizes,
+       g=>{g.players[1].referenceFaceUpPrizes[g.players[1].prizeSlots[slot]].name='不正';},
+       g=>{g.players[1].referenceFaceUpPrizes['unknown']={name:'unknown',officialCardId:'unknown'};},
+       g=>{const receipt=g.history.find(ev=>ev.details?.mechanic==='TRAINER_PRIZE_HAND_SWAP'&&ev.details?.prizeInstanceId);delete receipt.details.prizeInstanceId;}
+      ];
+      for(const mutate of mutations){const bad=structuredClone(end);mutate(bad);assert.throws(()=>port(bad),/FACEUP|INVALID|PRIZE/);}
     }
   }
   if(e.plan.mechanic==='TRAINER_PRIZE_AGREEMENT'){
