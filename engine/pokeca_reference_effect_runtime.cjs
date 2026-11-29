@@ -327,6 +327,19 @@ function isMegaEvolutionEx(card){
  // as facts.prizeCount=3; its rulesText is deliberately an empty array.
  return !!r&&r.category==='pokemon'&&r.facts.rulePokemon&&r.facts.prizeCount===3&&r.name.startsWith('メガ')&&r.name.endsWith('ex');
 }
+function opponentTopBenchChoice(g,actor,sourceId,picked=[]){
+ const p=player(g,actor),o=opponent(g,actor),source=p.discard.find(c=>id(c)===sourceId),plan=record(source)?.mainPlan;
+ assert(plan?.mechanic==='TRAINER_OPPONENT_TOP_BENCH','OPPONENT_TOP_BENCH_SOURCE');
+ const top=o.deck.slice(0,plan.limit),eligible=top.filter(c=>c.kind==='pokemon'&&record(c)?.facts.basic).map(id);
+ assert(Array.isArray(picked)&&new Set(picked).size===picked.length&&picked.length<=5-o.bench.length&&picked.every(x=>eligible.includes(x)),'OPPONENT_TOP_BENCH_PICKED');
+ const options=picked.length<5-o.bench.length?eligible.filter(x=>!picked.includes(x)):[];
+ return {kind:'TRAINER_OPPONENT_TOP_BENCH',playerId:actor,sourceId,picked:[...picked],revealed:top.map(c=>({id:id(c),name:record(c).name,officialCardId:record(c).officialCardId,basic:c.kind==='pokemon'&&record(c).facts.basic===true})),options:[...options,null]};
+}
+function finishOpponentTopBench(g,actor,choice){
+ const o=opponent(g,actor);
+ for(const ident of choice.picked){const target=o.deck.find(c=>id(c)===ident);assert(target,'OPPONENT_TOP_BENCH_TARGET');bench(g,o,target,false);event(g,actor,'BENCH_FROM_ZONE',{cardIds:[ident],fromZone:'deck',targetPlayerId:o.id});}
+ delete g.pendingReferenceChoice;shuffle(g,o);
+}
 function topTypedBenchPool(p,plan){return p.deck.slice(0,plan.limit).filter(c=>c.kind==='pokemon'&&record(c)?.facts.types?.includes(plan.type));}
 function resolveTopTypedBench(g,actor,p,plan,chosen){
  assert(g.turnNumber>2&&p.bench.length<5&&p.deck.length>0,'TOP_TYPED_BENCH_NOT_ALLOWED');
@@ -1024,6 +1037,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='CIRCULATOR')return {...action,...value};
  if(choice.kind==='DECK_POKEMON_SEARCH')return {...action,deckCardId:value};
  if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
+ if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH')return {...action,deckCardId:value};
  if(choice.kind==='TRAINER_HP_QUIZ')return {...action,answerHp:value};
  if(choice.kind==='TRAINER_HAND_TRIM')return {...action,handCardId:value};
  if(choice.kind==='TRAINER_COIN_ENERGY')return choice.energyId===null?{...action,deckCardId:value}:{...action,targetInstanceId:value};
@@ -1091,6 +1105,7 @@ function preflight(g,actor,action){
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
    if(action.type==='play_stadium')assert(card.kind==='stadium'&&g.stadiumPlayedTurn!==g.turnNumber&&g.stadium?.name!==card.name,'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
+   if(m==='TRAINER_OPPONENT_TOP_BENCH')assert(o.deck.length>0&&o.bench.length<5,'OPPONENT_TOP_BENCH_NOT_ALLOWED');
    if(m==='TRAINER_TOP_TYPED_BENCH')assert(g.turnNumber>2&&p.deck.length>0&&p.bench.length<5,'TOP_TYPED_BENCH_NOT_ALLOWED');
    if(m==='TRAINER_HP_QUIZ')assert(p.hand.some(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp))&&(p.deck.length||o.deck.length),'NO_HP_QUIZ_TARGET_OR_DRAW');
    if(m==='TRAINER_COIN_ENERGY')assert(p.deck.length>0&&field(p).length>0,'NO_ENERGY_SEARCH');
@@ -1558,6 +1573,12 @@ function applyPlan(g,actor,card,effect,action){
     assert(Number.isInteger(count)&&count>=0,'INVALID_COUNTER_GRAMMAR_QUANTITY');
     if(count)counters(g,actor,mon,count,{attack:true});
    }
+   break;
+  }
+  case 'TRAINER_OPPONENT_TOP_BENCH':{
+   const choice=opponentTopBenchChoice(g,actor,id(card));
+   event(g,actor,'REVEAL',{mechanic:m,sourceId:id(card),cards:choice.revealed,fromZone:'deck',targetPlayerId:o.id});
+   if(choice.options.length>1)g.pendingReferenceChoice=choice;else finishOpponentTopBench(g,actor,choice);
    break;
   }
   case 'TRAINER_TOP_TYPED_BENCH':resolveTopTypedBench(g,actor,p,plan,ids('cards'));break;
@@ -2498,6 +2519,15 @@ function execute(g,actor,action){
    event(g,actor,'SEARCH_DECK',{selectedCount:choice.energyId===null?0:1,destination:'attached',privateTo:actor});shuffle(g,p);refresh(g);
    return {referenceEffect:true,adoptedPrint:false};
   }
+  else if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH'){
+   const verified=opponentTopBenchChoice(g,actor,choice.sourceId,choice.picked),target=action.deckCardId;
+   assert(JSON.stringify(choice)===JSON.stringify(verified)&&verified.options.includes(target),'OPPONENT_TOP_BENCH_SELECTION_CHANGED');
+   const next=opponentTopBenchChoice(g,actor,choice.sourceId,target===null?choice.picked:[...choice.picked,target]);
+   if(target!==null)event(g,actor,'ADD_STATE',{mechanic:choice.kind,sourceId:choice.sourceId,picked:target});
+   if(target!==null&&next.options.length>1)g.pendingReferenceChoice=next;
+   else{finishOpponentTopBench(g,actor,next);refresh(g);functions().Core.resolveKnockouts(g,actor);}
+   return {referenceEffect:true,adoptedPrint:false};
+  }
   else if(choice.kind==='TRAINER_HP_QUIZ'){
    const verified=hpQuizChoice(g,choice.sourceActor,choice.sourceId,choice.quizCardId);
    assert(JSON.stringify(verified)===JSON.stringify(choice)&&verified.options.includes(action.answerHp),'INVALID_HP_QUIZ_ANSWER');
@@ -2715,6 +2745,11 @@ function validateGame(g){
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');
  const choice=g.pendingReferenceChoice;
+ if(choice?.kind==='TRAINER_OPPONENT_TOP_BENCH'){
+  const history=g.history.filter(e=>e.turnNumber===g.turnNumber&&e.player===choice.playerId&&e.details?.mechanic===choice.kind&&e.details.sourceId===choice.sourceId);
+  const reveal=history.findLast(e=>e.details.command==='REVEAL')?.details.cards,picked=history.filter(e=>e.details.command==='ADD_STATE').map(e=>e.details.picked);
+  assert(choice.playerId===g.turnPlayer&&choice.options.length>1&&JSON.stringify(reveal)===JSON.stringify(choice.revealed)&&JSON.stringify(picked)===JSON.stringify(choice.picked)&&JSON.stringify(choice)===JSON.stringify(opponentTopBenchChoice(g,choice.playerId,choice.sourceId,picked)),'INVALID_OPPONENT_TOP_BENCH_STATE');
+ }
  if(choice?.kind==='TRAINER_HP_QUIZ'){
   const owner=player(g,choice.sourceActor),receipt=g.history.findLast(e=>e.turnNumber===g.turnNumber&&e.player===choice.sourceActor&&e.details?.mechanic==='TRAINER_HP_QUIZ'&&e.details?.command==='ADD_STATE'&&e.details?.sourceId===choice.sourceId);
   assert(choice.sourceActor===g.turnPlayer&&owner.turnLimits?.supporterUsed&&receipt?.details.quizCardId===choice.quizCardId&&JSON.stringify(choice)===JSON.stringify(hpQuizChoice(g,choice.sourceActor,choice.sourceId,choice.quizCardId)),'INVALID_HP_QUIZ_STATE');

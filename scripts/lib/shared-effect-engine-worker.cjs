@@ -477,6 +477,9 @@ function fixtureResources(manifest,deckIndex,source,e){
   }else target=reserve(filter,plan.zone);
   if(target?.category==='energy'&&kindAttackCost(e,typeOf(target))>0)reserveEnergy(typeOf(target),kindAttackCost(e,typeOf(target))+1);
  }
+ if(m==='TRAINER_OPPONENT_TOP_BENCH'){
+  for(let i=0;i<3;i++)if(!reserve(r=>mon(r,null,0),'deck',1))return Object.assign(requirements,{teamBoostBlocked:'NO_OPPONENT_TOP_BENCH_FIXTURE'});
+ }
  if(m==='TRAINER_TOP_TYPED_BENCH'){
   if(!reserve(r=>mon(r,plan.type,'evolved'),'deck')||!reserve(r=>mon(r,plan.type,0),'deck'))return Object.assign(requirements,{teamBoostBlocked:'NO_TOP_TYPED_BENCH_EXACT_FIXTURE'});
  }
@@ -1599,6 +1602,13 @@ function prepare(r, e, kind) {
     }
     if(!own.deck.some(c=>c.kind!=='energy')||!own.bench.length)return {blocked:'NO_COIN_ENERGY_NEGATIVE_FIXTURE'};
   }
+  if(m==='TRAINER_OPPONENT_TOP_BENCH'){
+    const other=frame.game.players[1],basic=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic;
+    const pool=other.deck.filter(basic);
+    if(other.bench.length>3||pool.length<3||other.deck.length<6)return {blocked:'NO_OPPONENT_TOP_BENCH_RESOURCES'};
+    for(const c of pool.slice(0,3))other.deck.splice(other.deck.indexOf(c),1);
+    other.deck.unshift(...pool.slice(0,2));other.deck.push(pool[2]);
+  }
   if(m==='TRAINER_TOP_TYPED_BENCH'){
     const own=frame.game.players[0],typed=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.types.includes(e.plan.type);
     if(own.bench.length>=5||own.deck.length<=e.plan.limit)return {blocked:'NO_TOP_TYPED_BENCH_SPACE'};
@@ -2585,6 +2595,28 @@ function verifyCase(t, e) {
       }
     }
     assert.equal(seen.size,4);
+  }
+  if(e.plan.mechanic==='TRAINER_OPPONENT_TOP_BENCH'){
+    const action=t.action||o.action,[own,other]=before.players,top=other.deck.slice(0,5),eligible=top.filter(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c).facts.basic),outside=other.deck.slice(5).find(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c).facts.basic);
+    assert(eligible.length>=2&&outside,'NO_OPPONENT_TOP_BENCH_BOUNDARY');
+    for(const count of [0,1,2]){
+      const replay=port(before);assert(replay.dispatch('you',action).ok);let state=replay.getSnapshot(),choice=state.pendingReferenceChoice;
+      assert(choice?.kind==='TRAINER_OPPONENT_TOP_BENCH');assert.deepEqual(Array.from(choice.revealed,c=>c.id),Array.from(top,c=>c.id));
+      const invalid={type:'resolve_reference_choice',deckCardId:outside.id};assert.equal(replay.dispatch('you',invalid).ok,false);assert.equal(replay.dispatch('ai',{...invalid,deckCardId:eligible[0].id}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+      const picked=[];
+      for(const c of eligible.slice(0,count)){
+        const resolve={type:'resolve_reference_choice',deckCardId:c.id};
+        assert(E.getLegalActions(state,'you').actions.some(a=>a.type===resolve.type&&a.deckCardId===c.id));
+        assert(replay.dispatch('you',resolve).ok);picked.push(c.id);state=replay.getSnapshot();
+        if(state.pendingReferenceChoice){assert.deepEqual(Array.from(state.players[1].deck,c=>c.id),Array.from(other.deck,c=>c.id));const save=replay.getResumeSnapshot();assert(replay.restoreSession(save).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));}
+      }
+      if(state.pendingReferenceChoice)assert(replay.dispatch('you',{type:'resolve_reference_choice',deckCardId:null}).ok);
+      const end=replay.getSnapshot();assert(!end.pendingReferenceChoice);assert.equal(end.turnPlayer,before.turnPlayer);
+      assert(picked.every(id=>end.players[1].bench.some(c=>c.id===id&&c.enteredTurn===before.turnNumber)));
+      assert.deepEqual(Array.from(end.players[1].deck,c=>c.id).sort(),Array.from(other.deck.filter(c=>!picked.includes(c.id)),c=>c.id).sort());
+      assert.equal(end.history.slice(before.history.length).filter(ev=>ev.details?.command==='SHUFFLE_DECK'&&!ev.details.reference).length,1);
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+    }
   }
   if(e.plan.mechanic==='TRAINER_TOP_TYPED_BENCH'){
     const action=t.action||o.action,own=before.players[0],limit=e.plan.limit,typed=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.types.includes(e.plan.type);

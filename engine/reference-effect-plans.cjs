@@ -678,6 +678,7 @@ function plan(entry,kind){
  const generic=text.normalize('NFKC');
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==="自分の手札からポケモンを1枚選び、そのポケモンの名前を相手に伝えてから、ウラにして置く。相手はそのポケモンのHPを答える。ウラにしたポケモンをオモテにして、正解なら、相手は山札を4枚引く。不正解なら、自分は山札を4枚引く。その後、置いたカードを自分の手札にもどす。")return {mechanic:'TRAINER_HP_QUIZ',commands:['REVEAL','DRAW'],sharedWording:true};
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==="自分の山札を上から7枚見て、その中から[悪]ポケモンを1枚選び、ベンチに出す。残りのカードはすべてウラにして切り、山札の下にもどす。(最初の自分の番には使えない。)")return {mechanic:'TRAINER_TOP_TYPED_BENCH',commands:['SEARCH_DECK','BENCH_FROM_ZONE','RETURN_TO_DECK'],type:'悪',limit:7,sharedWording:true};
+ if(kind==='MAIN'&&entry.category==='item'&&generic==="相手の山札を上から5枚オモテにして、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。残りのカードは山札にもどして切る。")return {mechanic:'TRAINER_OPPONENT_TOP_BENCH',commands:['REVEAL','BENCH_FROM_ZONE','SHUFFLE_DECK'],limit:5,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==='おたがいのバトルポケモン([悪]ポケモンをのぞく)を、それぞれこんらんにする。')return {mechanic:'TRAINER_BOTH_ACTIVE_CONFUSE',commands:['STATUS_CONDITION'],exceptType:'悪',sharedWording:true};
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==='自分の山札を4枚引く。このカードを使った番の終わりに、自分の手札が5枚以上あるなら、自分の手札をすべてトラッシュする。')return {mechanic:'TRAINER_DRAW_END_DISCARD',commands:['DRAW','ADD_STATE','DISCARD'],amount:4,threshold:5,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==='次の相手の番、相手のどくのポケモンは、にげられない。(新しくどくにしたポケモンもふくむ。)')return {mechanic:'TRAINER_POISON_RETREAT_LOCK',commands:['ADD_STATE'],sharedWording:true};
