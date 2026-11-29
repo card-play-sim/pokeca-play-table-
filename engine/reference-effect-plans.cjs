@@ -888,6 +888,8 @@ function plan(entry,kind){
  const twoChoice=generic.replace(/\s+/g,'');
  if(kind==='MAIN'&&entry.category==='supporter'&&twoChoice==='このカードは、2つの効果から1つを選んで使う。◆自分のバトルポケモンをベンチポケモンと入れ替える。◆この番、自分のポケモンが使うワザの、相手のバトル場の「ポケモンex・V」へのダメージは「+30」される。')
   return {mechanic:'TRAINER_SWITCH_OR_EX_V_BOOST',commands:['SWITCH','MODIFY_DAMAGE'],amount:30,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがベンチにいて、自分の場に「メガシンカex」がいるなら、自分の番に1回使える。このポケモンをバトルポケモンと入れ替える。')
+  return {mechanic:'ABILITY_SWITCH_OWN',commands:['SWITCH'],selfBenchOnly:true,requiresOwnMega:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがベンチにいるなら、自分の番に1回使える。このポケモンをバトルポケモンと入れ替える。')
   return {mechanic:'ABILITY_SWITCH_OWN',commands:['SWITCH'],selfBenchOnly:true,sharedWording:true};
  const evolveLowHpSwitch=generic.match(/^自分の番に、このカードを手札から出して進化させたとき、1回使える。相手のベンチの残りHPが「([1-9]\d{0,2})」以下のポケモンを1匹選び、バトルポケモンと入れ替える。$/);

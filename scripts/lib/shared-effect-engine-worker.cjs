@@ -506,9 +506,10 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='MASS_ENERGY_ROUTE'&&plan.origin==='activeEntry')reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand');
  if(m==='SUPPORTER_MEGA_HEAL_RETURN_ENERGY')reserve(r=>mon(r,null,0)&&String(r.rulesText).includes('メガシンカexがきぜつしたとき'),'active');
  if(m==='MASS_HEAL_SCOPE'&&plan.type)reserve(r=>mon(r,plan.type,0),plan.scope==='active'&&source.category!=='pokemon'?'active':'bench');
- const megaType=['MASS_HEAL_OWN','MASS_ENERGY_ROUTE'].includes(m)?plan.requiresMegaType:e.proofConditionalDamage?.mode==='megaType'?e.proofConditionalDamage.type:null;
+ if(m==='ABILITY_SWITCH_OWN'&&plan.requiresOwnMega&&!reserve(r=>mon(r,null,0)&&!verifiedMegaRecord(r),'bench'))return Object.assign(requirements,{teamBoostBlocked:'NO_NON_MEGA_SWITCH_FIXTURE'});
+ const megaType=m==='ABILITY_SWITCH_OWN'&&plan.requiresOwnMega?'*':['MASS_HEAL_OWN','MASS_ENERGY_ROUTE'].includes(m)?plan.requiresMegaType:e.proofConditionalDamage?.mode==='megaType'?e.proofConditionalDamage.type:null;
  if(megaType){
-  const exact=r=>verifiedMegaRecord(r)&&r.facts.types.includes(megaType);
+  const exact=r=>verifiedMegaRecord(r)&&(megaType==='*'||r.facts.types.includes(megaType));
   // Prefer a real basic Mega ex; otherwise reserve and legally evolve its
   // full printed evolutionary line, without forging a field card.
   const basic=reserve(r=>exact(r)&&r.facts.basic,'bench');
@@ -2700,9 +2701,19 @@ function prepare(r, e, kind) {
     const own=frame.game.players[0];
     if(own.active?.id===frame.sourceId){
       if(!own.bench.length)return {blocked:'NO_SELF_SWITCH_BENCH_FIXTURE'};
-      [own.active,own.bench[0]]=[own.bench[0],own.active];
+      const index=e.plan.requiresOwnMega?own.bench.findIndex(c=>!verifiedMegaRecord(E.getReferenceEffectRecord(c))):0;
+      if(index<0)return {blocked:'NO_NON_MEGA_SWITCH_ACTIVE_FIXTURE'};
+      [own.active,own.bench[index]]=[own.bench[index],own.active];
     }
     if(!own.bench.some(c=>c.id===frame.sourceId))return {blocked:'NO_SELF_SWITCH_SOURCE'};
+    if(e.plan.requiresOwnMega){
+      if(verifiedMegaRecord(E.getReferenceEffectRecord(own.active))){
+        const index=own.bench.findIndex(c=>c.id!==frame.sourceId&&!verifiedMegaRecord(E.getReferenceEffectRecord(c)));
+        if(index<0)return {blocked:'NO_NON_MEGA_SWITCH_ACTIVE_FIXTURE'};
+        [own.active,own.bench[index]]=[own.bench[index],own.active];
+      }
+      if(!own.bench.some(c=>verifiedMegaRecord(E.getReferenceEffectRecord(c))))return {blocked:'NO_OWN_MEGA_SWITCH_FIXTURE'};
+    }
   }
   if(kind==='ability'&&e.plan.origin==='activeEntry'){
     const own=frame.game.players[0];
@@ -3918,6 +3929,17 @@ function verifyCase(t, e) {
   if(e.plan.mechanic==="ABILITY_SWITCH_OWN"){
     const action=t.action||o.action,own=before.players[0],resolved=after.players[0];
     assert.equal(resolved.active.id,action.selections.ownBench[0]);
+    if(e.plan.requiresOwnMega){
+      const without=structuredClone(before),side=without.players[0];
+      assert(!verifiedMegaRecord(E.getReferenceEffectRecord(side.active)));
+      const holders=side.bench.filter(c=>verifiedMegaRecord(E.getReferenceEffectRecord(c)));assert(holders.length);
+      for(const c of holders)moveMegaFixtureToHand(side,c);
+      assert.deepEqual(Array.from(S.identities(without)),Array.from(S.identities(before)));
+      const denied=port(without),initial=denied.getSnapshot();assert.equal(denied.dispatch('you',action).ok,false);
+      assert.deepEqual(denied.getSnapshot(),initial);
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+    }
     if(e.plan.selfBenchOnly){
       assert.equal(resolved.active.id,t.sourceId);
       assert(own.bench.some(c=>c.id===t.sourceId));
