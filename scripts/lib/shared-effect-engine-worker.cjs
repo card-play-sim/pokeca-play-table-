@@ -492,7 +492,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='TRAINER_OGERPON_SWAP'){
   const mask=r=>mon(r,null,0)&&(plan.anyBasic||r.facts.rulePokemon&&r.name.includes('オーガポン')&&r.name.endsWith('ex'));
   const active=reserve(mask,'active');
-  if(!active||!reserve(r=>mask(r)&&r.name===active.name,'discard'))return Object.assign(requirements,{teamBoostBlocked:'NO_OGERPON_SWAP_FIXTURE'});
+  if(!active||!reserve(r=>mask(r)&&r.facts.hp>20&&(plan.pairRequired?r.name!==active.name:r.name===active.name),'discard'))return Object.assign(requirements,{teamBoostBlocked:'NO_OGERPON_SWAP_FIXTURE'});
   if(plan.pairRequired){if(!ensure(deckIndex,source,2))return Object.assign(requirements,{teamBoostBlocked:'NO_SWAP_PAIR_FIXTURE'});requirements.push({side:0,zone:'hand',printId:source.officialCardId});}
   reserve(isBasicEnergy,'deck');
  }
@@ -2847,14 +2847,15 @@ function verifyCase(t, e) {
     const replay=port(after);assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(after));
   }
   if(e.plan.mechanic==='TRAINER_OGERPON_SWAP'){
-    const action=t.action||o.action,own=before.players[0],old=own.active,incoming=own.discard.find(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.name===E.getReferenceEffectRecord(old).name);
-    assert(incoming,'NO_OGERPON_SAME_NAME_FIXTURE');
+    const action=t.action||o.action,own=before.players[0],old=own.active,oldRecord=E.getReferenceEffectRecord(old);
+    const incoming=own.discard.find(c=>{const r=c.kind==='pokemon'&&E.getReferenceEffectRecord(c);return r?.facts.basic&&r.facts.hp>old.damage&&(e.plan.pairRequired?r.name!==oldRecord.name:r.name===oldRecord.name);});
+    assert(incoming,e.plan.pairRequired?'NO_BASIC_DIFFERENT_NAME_FIXTURE':'NO_OGERPON_SAME_NAME_FIXTURE');
     const pair=e.plan.pairRequired?own.hand.find(c=>c.id!==t.sourceId&&E.getReferenceEffectRecord(c)?.mainPlan?.pairRequired):null;
     if(e.plan.pairRequired)assert(pair,'NO_PHYSICAL_PAIR_PROOF');
     const act={...action,selections:{...(pair?{swapPair:[pair.id]}:{}),swapTarget:[old.id],swapDiscard:[incoming.id]}},replay=port(before);
     if(pair){for(const bad of [[],[t.sourceId],[pair.id,pair.id]]){assert.equal(replay.dispatch('you',{...act,selections:{...act.selections,swapPair:bad}}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));}}
     for(const bad of [{swapTarget:[before.players[1].active.id],swapDiscard:[incoming.id]},{swapTarget:[old.id],swapDiscard:[old.id]}]){
-      assert.equal(replay.dispatch('you',{...act,selections:bad}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
+      assert.equal(replay.dispatch('you',{...act,selections:{...act.selections,...bad}}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
     }
     assert(replay.dispatch('you',act).ok);const end=replay.getSnapshot(),p=end.players[0],swapped=p.active;
     if(pair){assert(p.discard.some(c=>c.id===pair.id)&&p.discard.some(c=>c.id===t.sourceId));assert(!p.hand.some(c=>c.id===pair.id));}
@@ -2862,7 +2863,11 @@ function verifyCase(t, e) {
     assert.deepEqual(JSON.parse(JSON.stringify(swapped.referenceProtection)),JSON.parse(JSON.stringify(old.referenceProtection)));
     assert.deepEqual(Array.from(swapped.energyCards,c=>c.id),Array.from(old.energyCards,c=>c.id));assert.deepEqual(Array.from(swapped.tools||[],c=>c.id),Array.from(old.tools||[],c=>c.id));
     const out=p.discard.find(c=>c.id===old.id);assert(out&&!out.energyCards?.length&&!out.tools?.length&&!out.statusCondition&&!out.referenceProtection);
-    const ability=E.getReferenceEffectRecord(swapped).abilities[0];if(ability)assert(p.turnLimits.abilityUses[swapped.id+':'+ability.effectId]);
+    const newRecord=E.getReferenceEffectRecord(swapped),oldUses=own.turnLimits.abilityUses||{},newUses=p.turnLimits.abilityUses||{};
+    const usedNames=new Set([...(own.turnLimits.referenceSwapAbilityNames?.[old.id]||[]),...oldRecord.abilities.filter(a=>oldUses[old.id+':'+a.effectId]).map(a=>a.name)]);
+    for(const ability of newRecord.abilities)assert.equal(!!newUses[swapped.id+':'+ability.effectId],usedNames.has(ability.name),'SWAP_ABILITY_NAME_INHERITANCE');
+    assert(!Object.keys(newUses).some(k=>k.startsWith(old.id+':')),'SWAP_OLD_ABILITY_ID_RETAINED');
+    if(e.plan.pairRequired)assert.notEqual(newRecord.name,oldRecord.name,'SWAP_DIFFERENT_NAME_NOT_TESTED');
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));assert.equal(p.bench.length,own.bench.length);
     const save=replay.getResumeSnapshot();assert(replay.restoreSession(save).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
   }
