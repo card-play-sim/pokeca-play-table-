@@ -1349,6 +1349,16 @@ function plan(entry,kind){
   const status={'マヒ':'PARALYZED','やけど':'BURNED','どく':'POISONED','ねむり':'ASLEEP','こんらん':'CONFUSED'}[typedStatus[2]];
   return {mechanic:'ATTACK_APPLY_STATUS',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'STATUS_CONDITION'],status,defenderType:typedStatus[1],sharedWording:true};
  }
+ // Exact compound attacks, sharing the existing multi-status engine.
+ if(kind==='ATTACK'&&printedAmount){
+  const commands=[...(Number(entry.damage)>0?['DAMAGE']:[])];
+  if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとマヒにする。ウラなら、相手のバトルポケモンをこんらんにする。')
+   return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'COIN_FLIP','STATUS_CONDITION'],statuses:['POISONED','PARALYZED'],coin:true,tailsStatuses:['CONFUSED'],sharedWording:true};
+  if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとこんらんにする。')
+   return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'COIN_FLIP','STATUS_CONDITION'],statuses:['POISONED','CONFUSED'],coin:true,tailsStatuses:[],sharedWording:true};
+  if(generic==='相手のバトルポケモンをどくとやけどにする。このポケモンをベンチポケモンと入れ替える。')
+   return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'STATUS_CONDITION','SWITCH'],statuses:['POISONED','BURNED'],switchSelf:true,sharedWording:true};
+ }
  const multiStatus=generic.match(/^相手のバトルポケモンを(どく|やけど|こんらん|マヒ|ねむり)と(どく|やけど|こんらん|マヒ|ねむり)(?:と(どく|やけど|こんらん|マヒ|ねむり))?にする。$/);
  if(kind==='ATTACK'&&printedAmount&&multiStatus){
   const names=multiStatus.slice(1).filter(Boolean),orientation=names.filter(n=>['こんらん','マヒ','ねむり'].includes(n));

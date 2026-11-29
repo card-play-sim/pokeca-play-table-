@@ -339,9 +339,11 @@ function fixtureResources(manifest,deckIndex,source,e){
   reserve(r=>isBasicEnergy(r)&&typeOf(r)!==plan.type,'deck',1);
  }
  if(m==='ATTACK_MULTI_STATUS'){
-  const counters=(plan.statuses.includes('POISONED')?10:0)+(plan.statuses.includes('BURNED')?20:0);
+  const maxCounters=statuses=>(statuses.includes('POISONED')?10:0)+(statuses.includes('BURNED')?20:0);
+  const counters=Math.max(maxCounters(plan.statuses),maxCounters(plan.tailsStatuses||[]));
   const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Math.max(0,Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1))+counters;
   if(!reserve(survives,'active',1))return Object.assign(requirements,{boardBonusBlocked:'NO_MULTI_STATUS_SURVIVING_TARGET'});
+  if(plan.switchSelf&&!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',0))return Object.assign(requirements,{boardBonusBlocked:'NO_MULTI_STATUS_SWITCH_FIXTURE'});
  }
  if(m==='ATTACK_APPLY_STATUS'&&plan.poisonCounters){
   const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1)+plan.poisonCounters*10;
@@ -8012,7 +8014,10 @@ function verifyCase(t, e) {
     if(target?.id!==targetId)return {status:'BLOCKED',reason:'NO_MULTI_STATUS_SURVIVING_TARGET'};
     const events=after.history.slice(before.history.length),forTarget=(ev,cmd)=>ev.details?.targetInstanceId===targetId&&ev.details.command===cmd;
     const active=[target.statusCondition,...(target.referenceExtraStatuses||[])];
-    for(const status of e.plan.statuses){
+    const attackFlips=events.filter(ev=>ev.details?.command==='COIN_FLIP'&&typeof ev.details.heads==='boolean');
+    if(e.plan.coin)assert.equal(attackFlips.length,1,'MULTI_STATUS_ATTACK_COIN_REQUIRED');
+    const expected=e.plan.coin&&!attackFlips[0].details.heads?e.plan.tailsStatuses:e.plan.statuses;
+    for(const status of expected){
       const applied=events.findIndex(ev=>forTarget(ev,'STATUS_CONDITION')&&ev.details.status===status&&!ev.details.prevented&&!ev.details.cleared&&!ev.details.reference);
       assert(applied>=0,'MULTI_STATUS_APPLIED');
       const flip=events.findIndex(ev=>forTarget(ev,'CHECKUP_COIN_FLIP')&&ev.details.status===status&&ev.details.sourceType==='RULE');
@@ -8033,10 +8038,35 @@ function verifyCase(t, e) {
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
     assert.deepEqual(S.identities(before),S.identities(after));
     assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
+    const action=t.action||o.action,allStatuses=[...new Set([...e.plan.statuses,...(e.plan.tailsStatuses||[])])];
+    const appliedStatuses=evs=>evs.filter(ev=>forTarget(ev,'STATUS_CONDITION')&&allStatuses.includes(ev.details.status)&&!ev.details.prevented&&!ev.details.cleared&&!ev.details.reference).map(ev=>ev.details.status);
+    assert.deepEqual(appliedStatuses(events),expected);
+    if(e.plan.coin){
+      for(const [seed,heads] of [[0,true],[682,false]]){
+        const start={...structuredClone(before),referenceRngState:seed},replay=port(start);
+        assert(replay.dispatch('you',action).ok);
+        const end=replay.getSnapshot(),evs=end.history.slice(start.history.length),flips=evs.filter(ev=>ev.details?.command==='COIN_FLIP'&&typeof ev.details.heads==='boolean');
+        assert.equal(flips.length,1);assert.equal(flips[0].details.heads,heads);
+        const expectedStatuses=heads?e.plan.statuses:e.plan.tailsStatuses;
+        assert.deepEqual(appliedStatuses(evs),expectedStatuses);
+        if(Number(e.damage)>0)verifyPrintedAttack(start,end,e,Number(e.damage));
+        assert.deepEqual(S.identities(start),S.identities(end));
+        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
+      }
+    }
+    if(e.plan.switchSelf){
+      const bench=before.players[0].bench,selected=action.targetIds?.[0];
+      assert(bench.some(c=>c.id===selected),'MULTI_STATUS_OWN_BENCH_SELECTION_REQUIRED');
+      assert.equal(after.players[0].active.id,selected);
+      assert(after.players[0].bench.some(c=>c.id===before.players[0].active.id));
+      const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,targetIds:[targetId]}).ok,false);
+      assert.deepEqual(invalid.getSnapshot(),before);
+    }
     const denied=structuredClone(before);denied.players[1].active.referenceProtection={opponentTurn:denied.turnNumber};
-    const replay=port(denied);assert(replay.dispatch('you',t.action||o.action).ok);
+    const replay=port(denied);assert(replay.dispatch('you',action).ok);
     const end=replay.getSnapshot(),newEvents=end.history.slice(denied.history.length);
-    assert(!newEvents.some(ev=>forTarget(ev,'STATUS_CONDITION')&&e.plan.statuses.includes(ev.details.status)&&!ev.details.prevented&&!ev.details.cleared&&!ev.details.reference));
+    assert.equal(appliedStatuses(newEvents).length,0);
+    if(e.plan.switchSelf)assert.equal(end.players[0].active.id,action.targetIds[0]);
   }
   if (e.plan.mechanic === "ATTACK_APPLY_STATUS") {
     const events=after.history.slice(before.history.length);
