@@ -363,6 +363,9 @@ function isMegaEvolutionEx(card){
  // as facts.prizeCount=3; its rulesText is deliberately an empty array.
  return !!r&&r.category==='pokemon'&&r.facts.rulePokemon&&r.facts.prizeCount===3&&r.name.startsWith('メガ')&&r.name.endsWith('ex');
 }
+function discardBenchEligible(c,plan){
+ const r=record(c);return c.kind==='pokemon'&&r?.facts.basic&&(!plan.name||r.name===plan.name)&&(plan.maxHp===undefined||r.facts.hp<=plan.maxHp);
+}
 function attackSearchCandidate(c,plan){
  const r=record(c),typed=c.kind==='pokemon'&&r?.facts.types?.includes(plan.type);
  if(plan.mechanic==='SEARCH_BASIC_TO_BENCH_ATTACK')return c.kind==='pokemon'&&r?.facts.basic&&(!plan.type||typed)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.nameExact||r.name===plan.nameExact);
@@ -671,8 +674,9 @@ function requests(g,actor,card,effect){
   add('allocation','COUNTERS',o.bench.map(c=>({id:id(c),name:c.name,damage:c.damage||0,hp:c.hp})),count,count);
  }
  if(m==='ATTACK_NAMED_DISCARD_BENCH'){
-  const candidates=p.discard.filter(c=>c.kind==='pokemon'&&record(c)?.facts.basic&&record(c).name===effect.plan.name);
-  cardRequest('cards',candidates,0,Math.min(effect.plan.limit,5-p.bench.length,candidates.length));
+  const candidates=p.discard.filter(c=>discardBenchEligible(c,effect.plan));
+  const count=Math.min(effect.plan.limit,5-p.bench.length,candidates.length);
+  cardRequest('cards',candidates,effect.plan.required?count:0,count);
  }
  if(m==='SEARCH_BASIC_TO_BENCH_ATTACK'){
   const candidates=p.deck.filter(c=>attackSearchCandidate(c,effect.plan));
@@ -983,7 +987,9 @@ function abilityCheck(g,actor,card,a,action){
   assert(!plan.sharedUseName||!p.turnLimits?.abilityNames?.[plan.sharedUseName],'SHARED_TYPED_DRAW_ALREADY_USED');
   assert(p.deck.length>0&&(plan.amount||p.hand.length-(plan.zone==='hand'?1:0)<plan.limit),'TYPED_DRAW_NOT_AVAILABLE');
  }
- if(m==='ABILITY_DISCARD_DRAW')assert(p.hand.length>=a.plan.cost&&p.deck.length>0,'ABILITY_DISCARD_DRAW_UNAVAILABLE');
+ if(m==='ATTACK_NAMED_DISCARD_BENCH'&&a.plan.required)assert(p.bench.length<5&&p.discard.some(c=>discardBenchEligible(c,a.plan)),'NO_DISCARD_BENCH_TARGET');
+ if(m==='COIN_SEARCH_POKEMON')assert(p.deck.length>0,'NO_DECK_SEARCH_POSSIBLE');
+ if(m==='ABILITY_DISCARD_DRAW')assert(p.hand.length>=a.plan.cost&&p.deck.length>0&&(!a.plan.bottom||p.hand.length-a.plan.cost<a.plan.limit),'ABILITY_DISCARD_DRAW_UNAVAILABLE');
  if(m==='ABILITY_ATTACH_SELF_DRAW')assert(p.hand.some(c=>basicEnergy(c)&&c.energyType===a.plan.type),'ABILITY_TYPED_ENERGY_REQUIRED');
  if(m==='ABILITY_HEAL_SELF')assert((card.damage||0)>0,'ABILITY_HEAL_UNAVAILABLE');
  if(m==='DASH')assert(p.active===card&&!p.turnLimits?.abilityNames?.DASH,'DASH_ACTIVE_AND_SHARED_LIMIT');
@@ -1352,9 +1358,9 @@ function applyPlan(g,actor,card,effect,action){
   case 'ATTACK_NAMED_DISCARD_BENCH':{
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    const chosen=ids('cards');
-   assert(chosen.length<=Math.min(plan.limit,5-p.bench.length)&&new Set(chosen).size===chosen.length,'DISCARD_BENCH_SELECTION');
+   assert((!plan.required||chosen.length===1)&&chosen.length<=Math.min(plan.limit,5-p.bench.length)&&new Set(chosen).size===chosen.length,'DISCARD_BENCH_SELECTION');
    for(const ident of chosen){
-    const index=p.discard.findIndex(c=>id(c)===ident&&c.kind==='pokemon'&&record(c)?.facts.basic&&record(c).name===plan.name);
+    const index=p.discard.findIndex(c=>id(c)===ident&&discardBenchEligible(c,plan));
     assert(index>=0,'DISCARD_BENCH_WRONG_PRINT');
     const mon=p.discard.splice(index,1)[0];
     Object.assign(mon,{cardId:id(mon),damage:0,energies:[],energyCards:[],tools:[],enteredTurn:g.turnNumber});
@@ -2070,10 +2076,10 @@ function applyPlan(g,actor,card,effect,action){
    for(const ident of chosen){
     const index=p.hand.findIndex(c=>id(c)===ident);
     assert(index>=0,'ABILITY_DISCARD_COST_CHANGED');
-    p.discard.push(p.hand.splice(index,1)[0]);
+    (plan.bottom?p.deck:p.discard).push(p.hand.splice(index,1)[0]);
    }
-   event(g,actor,'DISCARD',{cardIds:chosen,fromZone:'hand',sourceInstanceId:id(card)});
-   draw(g,p,plan.amount);break;
+   event(g,actor,plan.bottom?'RETURN_TO_DECK':'DISCARD',{cardIds:chosen,fromZone:'hand',sourceInstanceId:id(card),...(plan.bottom?{position:'bottom',privateTo:actor}:{})});
+   draw(g,p,plan.bottom?Math.max(0,plan.limit-p.hand.length):plan.amount);break;
   }
   case 'ABILITY_ATTACH_SELF_DRAW':{
    const index=p.hand.findIndex(c=>id(c)===ids('energy')[0]&&basicEnergy(c)&&c.energyType===plan.type);

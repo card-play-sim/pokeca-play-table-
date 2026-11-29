@@ -377,7 +377,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
 
  if(m==='ATTACK_NAMED_DISCARD_BENCH'){
-  const target=pick(r=>mon(r,null,0)&&r.name===plan.name);
+  const target=pick(r=>mon(r,null,0)&&(!plan.name||r.name===plan.name)&&(plan.maxHp===undefined||r.facts.hp<=plan.maxHp));
   if(target){
    for(let n=plan.limit;n>0;n--)if(ensure(deckIndex,target,n)){
     for(let i=0;i<n;i++)requirements.push({side:0,zone:'discard',printId:target.officialCardId});
@@ -2087,8 +2087,14 @@ function prepare(r, e, kind) {
   }
   if(m==='ABILITY_DISCARD_DRAW'){
     const own=frame.game.players[0];
-    while(own.hand.length<e.plan.cost&&own.deck.length>e.plan.amount)own.hand.push(own.deck.shift());
+    if(e.plan.bottom){while(own.hand.length>e.plan.limit)own.deck.unshift(own.hand.pop());}
+    while(own.hand.length<e.plan.cost&&own.deck.length>(e.plan.amount||0))own.hand.push(own.deck.shift());
     if(own.hand.length<e.plan.cost||!own.deck.length)return {blocked:'NO_ABILITY_COST_FIXTURE'};
+  }
+  if(m==='COIN_SEARCH_POKEMON'&&kind==='ability'){
+    frame.game.referenceRngState=0;
+    const own=frame.game.players[0];
+    if(!own.deck.some(c=>c.kind==='pokemon')||!own.deck.some(c=>c.kind!=='pokemon'))return {blocked:'NO_COIN_POKEMON_SEARCH_FIXTURE'};
   }
   if(m==='SUPPORTER_ORDERED_BOTTOM_DRAW'){
     const own=frame.game.players[0];
@@ -2528,7 +2534,7 @@ function prepare(r, e, kind) {
   }
   if(m==='ATTACK_NAMED_DISCARD_BENCH'){
     const own=frame.game.players[0],plan=e.plan;
-    if(own.bench.length>=5||!own.discard.some(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&E.getReferenceEffectRecord(c).name===plan.name))return {blocked:'NO_NAMED_DISCARD_BENCH_FIXTURE'};
+    if(own.bench.length>=5||!own.discard.some(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(!plan.name||E.getReferenceEffectRecord(c).name===plan.name)&&(plan.maxHp===undefined||E.getReferenceEffectRecord(c).facts.hp<=plan.maxHp)))return {blocked:'NO_NAMED_DISCARD_BENCH_FIXTURE'};
   }
   if(e.plan.batchSearch){
     const own=frame.game.players[0];
@@ -3906,12 +3912,14 @@ function verifyCase(t, e) {
     const count=plan.mechanic==="ABILITY_DISCARD_DRAW"?plan.cost:1;
     assert.equal(chosen.length,count);
     assert(chosen.every(id=>own.hand.some(c=>c.id===id)));
-    assert(chosen.every(id=>!resolved.hand.some(c=>c.id===id)));
-    const drawn=own.deck.slice(0,plan.amount).map(c=>c.id);
-    assert.deepEqual(resolved.deck.map(c=>c.id),own.deck.slice(drawn.length).map(c=>c.id));
+    if(!plan.bottom)assert(chosen.every(id=>!resolved.hand.some(c=>c.id===id)));
+    const sourceDeck=[...own.deck,...(plan.bottom?chosen.map(id=>own.hand.find(c=>c.id===id)):[])];
+    const drawn=sourceDeck.slice(0,plan.bottom?Math.max(0,plan.limit-own.hand.length+count):plan.amount).map(c=>c.id);
+    assert.deepEqual(resolved.deck.map(c=>c.id),sourceDeck.slice(drawn.length).map(c=>c.id));
     assert(drawn.every(id=>resolved.hand.some(c=>c.id===id)));
     assert.equal(resolved.hand.length,own.hand.length-count+drawn.length);
-    if(costKey==="discard")assert(chosen.every(id=>resolved.discard.some(c=>c.id===id)));
+    if(costKey==="discard"&&!plan.bottom)assert(chosen.every(id=>resolved.discard.some(c=>c.id===id)));
+    else if(plan.bottom){assert(chosen.every(id=>resolved.deck.some(c=>c.id===id)||drawn.includes(id)));assert(effectEvents.some(ev=>ev?.command==='RETURN_TO_DECK'&&ev.position==='bottom'&&ev.cardIds.includes(chosen[0])));assert(!effectEvents.some(ev=>ev?.command==='SHUFFLE_DECK'));}
     else {
       const source=[resolved.active,...resolved.bench].find(c=>c?.id===t.sourceId);
       assert(own.hand.some(c=>c.id===chosen[0]&&c.kind==="energy"&&!c.isSpecial&&c.energyType===plan.type));
@@ -4607,7 +4615,8 @@ function verifyCase(t, e) {
     const choice = after.pendingReferenceChoice;
     assert.equal(choice?.kind, "DECK_POKEMON_SEARCH");
     assert.equal(choice.playerId, "you");
-    assert(after.players[0].discard.some(card => card.id === t.sourceId));
+    if(t.kind==='ability')assert([after.players[0].active,...after.players[0].bench].some(c=>c.id===t.sourceId));
+    else assert(after.players[0].discard.some(card => card.id === t.sourceId));
     assert.equal(p.getView("ai").pendingReferenceChoice.options, undefined);
     const saved = p.getResumeSnapshot();
     assert(p.restoreSession(saved).ok);
@@ -5708,7 +5717,7 @@ function verifyCase(t, e) {
   }
   if(e.plan.mechanic==='ATTACK_NAMED_DISCARD_BENCH'){
     const action=t.action||o.action,own=before.players[0],chosen=action.selections.cards,plan=e.plan;
-    const eligible=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&E.getReferenceEffectRecord(c).name===plan.name;
+    const eligible=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(!plan.name||E.getReferenceEffectRecord(c).name===plan.name)&&(plan.maxHp===undefined||E.getReferenceEffectRecord(c).facts.hp<=plan.maxHp);
     assert(chosen.length>0&&chosen.length<=Math.min(plan.limit,5-own.bench.length));
     assert(chosen.every(id=>own.discard.some(c=>c.id===id&&eligible(c))));
     assert(chosen.every(id=>after.players[0].bench.some(c=>c.id===id&&c.enteredTurn===before.turnNumber)&&!after.players[0].discard.some(c=>c.id===id)));
@@ -5719,8 +5728,9 @@ function verifyCase(t, e) {
       assert.equal(replay.dispatch('you',{...action,selections:{cards}}).ok,false);
       assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
     }
-    assert(replay.dispatch('you',{...action,selections:{cards:[]}}).ok);
+    assert.equal(replay.dispatch('you',{...action,selections:{cards:[]}}).ok,!plan.required);
     assert.deepEqual(Array.from(S.identities(replay.getSnapshot())),Array.from(S.identities(before)));
+    if(plan.required){assert.equal(after.turnPlayer,before.turnPlayer);assert.equal(after.players[1].active.damage,before.players[1].active.damage);assert(!port(after).dispatch('you',action).ok);const noTarget=structuredClone(before),side=noTarget.players[0];side.deck.push(...side.discard.filter(eligible));side.discard=side.discard.filter(c=>!eligible(c));const denied=port(noTarget),start=denied.getSnapshot();assert(!denied.dispatch('you',action).ok);assert.deepEqual(denied.getSnapshot(),start);assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));assert(p.restoreSession(p.getResumeSnapshot()).ok);}
   }
   if (e.plan.mechanic === "SEARCH_BASIC_TO_BENCH_ATTACK") {
     const action = t.action || o.action;

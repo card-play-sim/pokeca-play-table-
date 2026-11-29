@@ -959,6 +959,9 @@ function plan(entry,kind){
  const filteredPokemon=generic.match(/^自分の手札からポケモン\(「ルールを持つポケモン」をのぞく\)を([2-9])枚までトラッシュし、その枚数×([1-9])枚ぶん、山札を引く。$/);
  if(kind==='MAIN'&&entry.category==='supporter'&&filteredPokemon)
   return {mechanic:'SUPPORTER_NON_RULE_DISCARD_DRAW',commands:['DISCARD','DRAW'],limit:Number(filteredPokemon[1]),unit:Number(filteredPokemon[2]),sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンがバトル場にいるなら、自分の番に1回使える。自分のトラッシュから、HPが「70」以下のたねポケモンを1枚選び、ベンチに出す。")return {mechanic:'ATTACK_NAMED_DISCARD_BENCH',commands:['BENCH_FROM_ZONE'],limit:1,maxHp:70,activeOnly:true,required:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==="自分の番に、自分の手札を1枚山札の下にもどすなら、1回使える。自分の手札が5枚になるように、山札を引く。")return {mechanic:'ABILITY_DISCARD_DRAW',commands:['RETURN_TO_DECK','DRAW'],cost:1,bottom:true,limit:5,sharedWording:true};
+ if(kind==='ABILITY'&&generic==="自分の番に1回使える。コインを1回投げオモテなら、自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。")return {mechanic:'COIN_SEARCH_POKEMON',commands:['COIN_FLIP','SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'],sharedWording:true};
  const discardDrawAbility=generic.match(/^自分の番に、自分の手札を([1-9])枚トラッシュするなら、1回使える。自分の山札を([1-9])枚引く。$/);
  if(kind==='ABILITY'&&discardDrawAbility)
   return {mechanic:'ABILITY_DISCARD_DRAW',commands:['DISCARD','DRAW'],cost:Number(discardDrawAbility[1]),amount:Number(discardDrawAbility[2]),sharedWording:true};
