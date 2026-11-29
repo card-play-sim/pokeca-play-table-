@@ -1418,6 +1418,12 @@ function applyPlan(g,actor,card,effect,action){
      case 'reduce':card.referenceDamageReduction={turn:g.turnNumber+1,amount:step.amount};break;
      case 'discardAttached':discardSelectedAttachment(g,actor,p,[card],card.energyCards.map(id));break;
      case 'itemLock':g.referenceItemLock||=[];g.referenceItemLock.push({playerId:o.id,turnNumber:g.turnNumber+1});break;
+     case 'selfCounterBoost':{
+      const before=card.damage||0;
+      counters(g,actor,card,step.count);
+      if((card.damage||0)-before===step.count*10){card.referenceNamedNextDamageBoost={turn:g.turnNumber,attackName:null,amount:step.amount};event(g,actor,'MODIFY_DAMAGE',{targetInstanceId:id(card),amount:step.amount,turn:g.turnNumber});}
+      break;
+     }
      case 'noWeakness':card.referenceNoWeaknessTurn=g.turnNumber+1;break;
      default:throw Error('UNKNOWN_SEQUENCE_STEP');
     }

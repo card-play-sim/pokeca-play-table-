@@ -694,6 +694,14 @@ function evolveTeraFixture(pp,chain,requireTera=true,side=0,zone='bench',targetI
 function prepare(r, e, kind) {
   const idx = e.effectIndex ?? 0,
     m = e.plan.mechanic;
+  if(kind==='ability'&&m==='MASS_EFFECT_SEQUENCE'&&e.plan.steps.some(s=>s.op==='selfCounterBoost')){
+    const step=e.plan.steps.find(s=>s.op==='selfCounterBoost'),index=r.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_NAMED_NEXT_TURN_LOCK'&&Number(a.damage)>0);
+    if(index<0)return {blocked:'NO_COUNTER_BOOST_ATTACK_TRIGGER'};
+    const attack={...r.attacks[index],effectIndex:index},t=prepare(r,attack,'attack');if(t.blocked)return t;
+    const g=t.port.getSnapshot(),mon=g.players[0].active;
+    if(E.getReferenceEffectRecord(mon)?.officialCardId!==r.officialCardId||mon.hp-mon.damage<=step.count*10||r.facts.stage>0&&!mon.evolutionCards?.length)return {blocked:'NO_COUNTER_BOOST_SAFE_EVOLVED_FIXTURE'};
+    return {...t,kind:'ability',sourceId:mon.id,option:undefined,action:undefined,trigger:undefined,boostAttack:attack};
+  }
   if(m==='PASSIVE_TEAM_MAX_HP'||m==='PASSIVE_ACTIVE_TRAINER_LOCK'){
     const index=r.attacks.findIndex(a=>a.plan);
     if(index<0)return {blocked:'NO_PASSIVE_HP_LOCK_TRIGGER'};
@@ -2950,6 +2958,22 @@ function verifyCase(t, e) {
       if(step.op==='reduce')assert.deepEqual(next.referenceDamageReduction,{turn:before.turnNumber+1,amount:step.amount});
       if(step.op==='discardAttached')assert(source.energyCards.every(c=>resolved.discard.some(x=>x.id===c.id)));
       if(step.op==='itemLock')assert(after.referenceItemLock.some(x=>x.playerId==='ai'&&x.turnNumber===before.turnNumber+1));
+      if(step.op==='selfCounterBoost'){
+        assert(next&&source&&next.damage===source.damage+step.count*10);
+        assert.deepEqual(next.referenceNamedNextDamageBoost,{turn:before.turnNumber,attackName:null,amount:step.amount});
+        assert(effectEvents.some(ev=>ev?.command==='PLACE_DAMAGE_COUNTERS'&&ev.targetInstanceId===source.id));
+        assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+        const once=port(after);assert.equal(once.dispatch('you',action).ok,false);assert.deepEqual(once.getSnapshot(),after);
+        assert(once.restoreSession(once.getResumeSnapshot()).ok);
+        if(!t.boostAttack||resolved.active.id!==source.id)return {status:'BLOCKED',reason:'NO_COUNTER_BOOST_ATTACK_PROOF'};
+        const base=structuredClone(after);delete base.players[0].active.referenceNamedNextDamageBoost;
+        const normal=port(base),boosted=port(after);
+        for(const [pp,amount] of [[normal,Number(t.boostAttack.damage)],[boosted,Number(t.boostAttack.damage)+step.amount]]){
+          const start=pp.getSnapshot(),opt=pp.getPokemonActions('you',source.id).find(x=>x.kind==='attack'&&x.action.attackIndex===t.boostAttack.effectIndex&&(x.ok??x.enabled));
+          if(!opt)return {status:'BLOCKED',reason:'NO_LEGAL_COUNTER_BOOST_ATTACK'};
+          assert(pp.dispatch('you',opt.action).ok);verifyPrintedAttack(start,pp.getSnapshot(),t.boostAttack,amount);assert(pp.restoreSession(pp.getResumeSnapshot()).ok);
+        }
+      }
       if(step.op==='noWeakness')assert.equal(next.referenceNoWeaknessTurn,before.turnNumber+1);
     }
     if(plan.steps.some(s=>s.op==='drawIfHand')){
