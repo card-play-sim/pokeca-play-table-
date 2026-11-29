@@ -3692,6 +3692,12 @@ function prepare(r, e, kind) {
       if(frame.game.turnNumber<=2&&mode==='skip')return {blocked:'NO_LEGAL_CANDY_TURN'};
     }
   }
+  if(m==='PASSIVE_CHECKUP_SLEEP_HEAL'){
+    const holder=frame.game.players[0].active;
+    holder.damage=Math.min(80,holder.hp-10);holder.statusCondition='ASLEEP';
+    frame.game.referenceRngState=682;
+    return checkupTurnFixture(port(frame.game),frame.sourceId);
+  }
   const p = port(frame.game);
   if(m==='PASSIVE_CHECKUP_COUNTERS')return checkupTurnFixture(p,frame.sourceId);
   if(kind==='ability'&&e.plan.origin==='bench'){
@@ -3813,9 +3819,35 @@ function verifyCheckupCounters(t,e){
  }
  return {status:'SUCCEEDED',checks:['LEGAL_ACTION_OR_PASSIVE_GUARD','INVALID_ACTION_ROLLBACK','AI_UI_LEGAL_PARITY','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE']};
 }
+function verifyCheckupSleepHeal(t,e){
+ const start=t.port.getSnapshot(),holder=start.players[0].active;
+ assert(holder.id===t.sourceId&&holder.statusCondition==='ASLEEP'&&holder.damage>0);
+ for(const [status,seed,wantHeal] of [['ASLEEP',682,true],['ASLEEP',0,false],[null,682,false]]){
+  const before=structuredClone(start);
+  before.players[0].active.statusCondition=status;before.referenceRngState=seed;
+  const p=port(before),action=t.option.action;
+  const invalid={type:'use_ability',sourceInstanceId:holder.id,abilityId:e.effectId};
+  assert.equal(p.dispatch('you',invalid).ok,false);assert.equal(p.dispatch('ai',action).ok,false);
+  assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(before));
+  assert(E.getLegalActions(before,'you').actions.some(a=>a.type==='end_turn')&&p.dispatch('you',action).ok);
+  const end=p.getSnapshot(),actual=end.players[0].active;
+  assert.equal(actual.id,holder.id);assert.equal(actual.damage,wantHeal?0:holder.damage);
+  assert.equal(actual.statusCondition,wantHeal?'ASLEEP':null);
+  const events=end.history.slice(before.history.length);
+  const flips=events.filter(ev=>ev.details?.command==='CHECKUP_COIN_FLIP'&&ev.details.targetInstanceId===holder.id);
+  assert.equal(flips.length,status?1:0);
+  if(status)assert.equal(flips[0].details.heads,!wantHeal);
+  assert.equal(events.filter(ev=>ev.details?.effectId===e.effectId&&ev.details.amount===holder.damage).length,wantHeal?1:0);
+  assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+  assert(p.restoreSession(p.getResumeSnapshot()).ok);
+  assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(end));
+ }
+ return {status:'SUCCEEDED',checks:['LEGAL_ACTION_OR_PASSIVE_GUARD','INVALID_ACTION_ROLLBACK','AI_UI_LEGAL_PARITY','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE']};
+}
 function verifyCase(t, e) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
   if(e.plan.mechanic==='PASSIVE_CHECKUP_COUNTERS')return verifyCheckupCounters(t,e);
+  if(e.plan.mechanic==='PASSIVE_CHECKUP_SLEEP_HEAL')return verifyCheckupSleepHeal(t,e);
   const p = t.port,
     before = p.getSnapshot();
   let o = t.option;

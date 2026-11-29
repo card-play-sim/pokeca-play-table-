@@ -224,7 +224,7 @@ async def main():
     ai=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions');assert option['action'] in ai
     hand_ability=(kind=='ability' and
                   any(card['id']==ident for card in before['players'][0]['hand']))
-    if m=='PASSIVE_CHECKUP_COUNTERS':
+    if m in ('PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL'):
      await page.locator('#end-turn').tap()
     elif hand_ability:
      await page.locator(f'#self-hand [data-card-id="{ident}"]').tap()
@@ -289,6 +289,12 @@ async def main():
                 for ev in after['history'])
      assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' for ev in after['history'])
     events=after['history'][len(before.get('history',[])):]
+    if m=='PASSIVE_CHECKUP_SLEEP_HEAL':
+     old=before['players'][0]['active'];new=after['players'][0]['active']
+     assert old['id']==ident==new['id'] and old['statusCondition']==new['statusCondition']=='ASLEEP'
+     assert old['damage']>0 and new['damage']==0
+     assert any(ev.get('details',{}).get('command')=='CHECKUP_COIN_FLIP' and ev['details'].get('heads') is False and ev['details'].get('targetInstanceId')==ident for ev in events)
+     assert any(ev.get('details',{}).get('effectId')==f['e']['effectId'] and ev['details'].get('amount')==old['damage'] and ev['details'].get('sourceOfficialCardId')==r['officialCardId'] for ev in events)
     if m=='PASSIVE_CHECKUP_COUNTERS':
      plan=f['e']['plan']
      own,other=before['players']
