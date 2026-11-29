@@ -1248,6 +1248,8 @@ function attackMetric(plan,own,other){
  if(plan.metric==='opponentDiscardItem')return other.discard.filter(c=>record(c)?.category==='item').length;
  if(plan.metric==='opponentExVCount')return field(other).filter(c=>/ex$|V(?:MAX|STAR|-UNION)?$/.test(record(c).name)).length;
  if(plan.metric==='ownDamagedCount')return field(own).filter(c=>c.damage>0).length;
+ if(plan.metric==='ownDamagedNameContains')return field(own).filter(c=>c.damage>0&&record(c).name.includes(plan.name)).length;
+ if(plan.metric==='ownBenchMaxHpCount')return own.bench.filter(c=>c.hp===plan.hp).length;
  if(plan.metric==='opponentAbilityCount')return field(other).filter(c=>record(c).abilities.length>0).length;
  if(plan.metric==='ownNamedAttackCount')return field(own).filter(c=>record(c).attacks.some(a=>a.name===plan.name)).length;
  if(plan.metric==='ownTeamNameCount')return field(own).filter(c=>record(c).name.startsWith(plan.name+'の')).length;
@@ -1348,7 +1350,8 @@ function applyPlan(g,actor,card,effect,action){
   }
   case 'ATTACK_COIN_DECK_SELECT':{
    let heads=0;
-   while(coin(g,actor))assert(++heads<1000,'COIN_SEQUENCE_LIMIT_SAFE_STOP');
+   if(plan.single)heads=coin(g,actor)?1:0;
+   else while(coin(g,actor))assert(++heads<1000,'COIN_SEQUENCE_LIMIT_SAFE_STOP');
    if(heads===0)return;
    const choice={kind:'DECK_POKEMON_SEARCH',playerId:actor,searchMode:plan.mode,energyType:plan.type,sourceId:id(card),limit:heads,remaining:heads,picked:[]};
    const options=coinDeckOptions(p,choice);
@@ -2657,8 +2660,11 @@ function validateGame(g){
    const events=g.history.filter(h=>h.turnNumber===g.turnNumber&&h.player===owner.id);
    const attackIndex=events.lastIndexOf(attackEvent);
    const rolls=events.slice(0,attackIndex).filter(h=>h.details?.command==='COIN_FLIP'&&typeof h.details.heads==='boolean');
-   const last=rolls.slice(-(choice.limit+1));
-   assert(last.length===choice.limit+1&&last.slice(0,-1).every(h=>h.details.heads)&&last.at(-1).details.heads===false,'INVALID_COIN_DECK_PROOF');
+   if(plan.single)assert(choice.limit===1&&rolls.at(-1)?.details.heads===true,'INVALID_COIN_DECK_PROOF');
+   else {
+    const last=rolls.slice(-(choice.limit+1));
+    assert(last.length===choice.limit+1&&last.slice(0,-1).every(h=>h.details.heads)&&last.at(-1).details.heads===false,'INVALID_COIN_DECK_PROOF');
+   }
    const destination=choice.searchMode==='hand'?owner.hand:source.energyCards;
    assert(choice.picked.every(ident=>destination.some(c=>id(c)===ident)),'INVALID_COIN_DECK_PICKED');
   }
