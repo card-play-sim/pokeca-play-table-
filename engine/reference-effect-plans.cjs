@@ -1025,6 +1025,10 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&generic==="自分の手札と相手の手札が同じ枚数なら、このポケモンが使うワザの、相手のバトルポケモンへのダメージは「+80」される。")return {mechanic:'PASSIVE_CONDITIONAL_DAMAGE',commands:['MODIFY_DAMAGE'],mode:'handCountsEqual',amount:80,sharedWording:true};
  if(kind==='ABILITY'&&generic==="自分の手札と相手の手札が同じ枚数なら、このポケモンが「パニックハウル」を使うためのエネルギーは、すべてなくなる。")return {mechanic:'PASSIVE_CONTEXT_COST_DISCOUNT',commands:['MODIFY_ATTACK_COST'],mode:'handCountsEqual',attackName:'パニックハウル',sharedWording:true};
  if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札からベンチに出したとき、1回使える。場に出ているスタジアムをトラッシュする。")return {mechanic:'ABILITY_ENTRY_DISCARD_STADIUM',commands:['DISCARD'],origin:'bench',requiresStadium:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、ポケモンチェックのたび、相手のたねポケモン全員に、それぞれダメカンを2個のせる。')
+  return {mechanic:'PASSIVE_CHECKUP_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'opponentBasic',activeOnly:true,amount:2,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、ポケモンチェックのたび、おたがいの特性を持つポケモン(「ユキメノコ」をのぞく)全員に、それぞれダメカンを1個のせる。')
+  return {mechanic:'PASSIVE_CHECKUP_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'bothWithAbility',exceptName:'ユキメノコ',activeOnly:false,amount:1,sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンは、相手のワザや特性の効果を受けない。")return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],sharedWording:true};
  const megaRoute=generic.match(/^自分の場に\[([草炎水雷超闘悪鋼竜無色])\]タイプの「メガシンカex」がいるなら、自分の番に何回でも使える。自分の手札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を1枚選び、ベンチの\[([草炎水雷超闘悪鋼竜無色])\]ポケモンにつける。$/);
  if(kind==='ABILITY'&&megaRoute)return {mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'hand',type:megaRoute[2],limit:1,target:'bench',holderType:megaRoute[3],team:null,multi:false,heal:null,repeated:true,requiresMegaType:megaRoute[1],sharedWording:true};

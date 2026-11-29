@@ -7,7 +7,7 @@ const records=new Map(fullCatalog.records.map(r=>[r.officialCardId,r]));
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
 const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
 const unresolved=new Set();
-const passive=new Set(['PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+const passive=new Set(['PASSIVE_CHECKUP_COUNTERS','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
 const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
 function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
 function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
@@ -4349,6 +4349,27 @@ function requestEndTurn(g,actor){
  }
  completeReferenceTurn(g,actor);
 }
+function applyCheckupAbilities(g){
+ let changed=false;
+ for(const owner of g.players)for(const holder of field(owner))for(const ability of enabledAbilities(g,holder)){
+  const plan=ability.plan;
+  if(plan.mechanic!=='PASSIVE_CHECKUP_COUNTERS'||plan.activeOnly&&owner.active!==holder)continue;
+  const affected=plan.target==='opponentBasic'
+   ? field(opponent(g,owner.id)).filter(mon=>record(mon).facts.basic)
+   : g.players.flatMap(field).filter(mon=>{
+     const target=record(mon);
+     return target.name!==plan.exceptName&&target.abilities.some(a=>abilityEnabled(g,mon,a));
+    });
+  for(const mon of affected){
+   const before=mon.damage;
+   counters(g,owner.id,mon,plan.amount);
+   if(mon.damage===before)continue;
+   changed=true;
+   event(g,owner.id,'ADD_STATE',{mechanic:plan.mechanic,effectId:ability.effectId,sourceOfficialCardId:record(holder).officialCardId,sourceInstanceId:id(holder),targetInstanceId:id(mon),counterCount:plan.amount});
+  }
+ }
+ return changed;
+}
 function completeReferenceTurn(g,actor){
  // Checkup is a rule, not an attack or Stadium damage. Apply counters to both
  // active Pokémon before resolving any knockout. Dark Pokémon take normal poison.
@@ -4382,7 +4403,7 @@ function completeReferenceTurn(g,actor){
    if(hasSpecialCondition(mon,'ASLEEP')&&checkCoin('ASLEEP'))recover('ASLEEP');
    if(hasSpecialCondition(mon,'PARALYZED')&&p.id===actor)recover('PARALYZED');
   }
-  if(changed)functions().Core.resolveKnockouts(g,actor);
+  if(applyCheckupAbilities(g)||changed)functions().Core.resolveKnockouts(g,actor);
  }
  if(g.status==='finished'){delete g.referenceCheckupTurn;delete g.referenceAttackTurnPending;return;}
  if(g.pendingReferenceChoice||g.pendingPrizeSelection||queueZeroDiscard(g)){g.referenceAttackTurnPending=actor;return;}

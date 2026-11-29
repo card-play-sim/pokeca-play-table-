@@ -251,6 +251,11 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(ensure(index,energy,cost+count))
    for(let i=0;i<count;i++)requirements.push({side,zone:'deck',printId:energy.officialCardId});
  }
+ if(m==='PASSIVE_CHECKUP_COUNTERS'){
+  const eligible=r=>mon(r,null,0)&&(plan.target==='opponentBasic'||r.name!==plan.exceptName&&r.abilities.length>0);
+  if(!reserve(eligible,'active',1)||!reserve(eligible,'bench',1)||plan.target==='bothWithAbility'&&!reserve(eligible,'bench',0))
+   return Object.assign(requirements,{teamBoostBlocked:'NO_EXACT_CHECKUP_COUNTER_RECIPIENTS'});
+ }
  if(m==='STADIUM_NAMED_UPGRADE_HP'){
   const prior=reserve(r=>r.category==='stadium'&&r.name===plan.replaces&&r.mainPlan,'hand');
   if(!prior)return Object.assign(requirements,{teamBoostBlocked:'NO_UPGRADE_PREDECESSOR_STADIUM'});
@@ -511,7 +516,7 @@ function fixtureResources(manifest,deckIndex,source,e){
    }
   }
  }
- if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&plan.predicate==='evolvedFromThisTurn'||e.proofCounterBoost)&&!source.facts.basic){
+ if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&plan.predicate==='evolvedFromThisTurn'||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS')&&!source.facts.basic){
   for(const line of evolutionLines(source,legal)){
    if(!tryReserveChain(manifest.decks[deckIndex],reservedPrints,deckIndex,line.slice(0,-1),(i,r)=>ensure(i,r,requiredCopies(requirements,0,r.officialCardId))))continue;
    requirements.evolvedSourceChain=line.map(x=>x.officialCardId);
@@ -1122,6 +1127,10 @@ function opponentHandCountFilter(metric){
   if(metric==='opponentHandEnergyCount')return card=>card.kind==='energy';
   if(metric==='opponentHandTrainerCount')return card=>['item','supporter','tool','stadium'].includes(E.getReferenceEffectRecord(card)?.category);
   return null;
+}
+function checkupTurnFixture(p,sourceId){
+ const action=E.getLegalActions(p.getSnapshot(),'you').actions.find(a=>a.type==='end_turn');
+ return action?{port:p,sourceId,kind:'ability',option:{ok:true,action}}:{blocked:'NO_LEGAL_CHECKUP_TURN'};
 }
 function prepare(r, e, kind) {
   const idx = e.effectIndex ?? 0,
@@ -3530,7 +3539,7 @@ function prepare(r, e, kind) {
     if(m==='SEARCH_BASIC_TO_BENCH_ATTACK'&&own.bench.length>=5)return {blocked:"NO_BENCH_SEARCH_SPACE"};
     if(!own.deck.some(c=>batchSearchCandidate(c,e.plan)))return {blocked:"NO_EXACT_SEARCH_FIXTURE_RESOURCE"};
   }
-  if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&e.plan.predicate==='evolvedFromThisTurn'||e.proofCounterBoost)&&!r.facts.basic){
+  if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||m==='MASS_BOARD_BONUS'&&e.plan.predicate==='evolvedFromThisTurn'||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS')&&!r.facts.basic){
     const chain=fixtureRequirements.evolvedSourceChain;
     if(!chain)return {blocked:'NO_EVOLVED_SOURCE_FULL_LINE'};
     const own=frame.game.players[0],child=own.active;
@@ -3560,7 +3569,7 @@ function prepare(r, e, kind) {
       }
     }
     assert.deepEqual(Array.from(S.identities(pp.getSnapshot())),initial);
-    return {port:pp,sourceId:base.id,kind};
+    return m==='PASSIVE_CHECKUP_COUNTERS'?checkupTurnFixture(pp,base.id):{port:pp,sourceId:base.id,kind};
   }
   if(m==='MASS_EFFECT_SEQUENCE'||e.plan.origin==='evolve'){
     const own=frame.game.players[0];
@@ -3684,6 +3693,7 @@ function prepare(r, e, kind) {
     }
   }
   const p = port(frame.game);
+  if(m==='PASSIVE_CHECKUP_COUNTERS')return checkupTurnFixture(p,frame.sourceId);
   if(kind==='ability'&&e.plan.origin==='bench'){
     if(!p.dispatch('you',{type:'bench_basic',cardId:frame.sourceId}).ok)return {blocked:'BENCH_ENTRY_FIXTURE_ACTION_REJECTED'};
     // The real entry action opens the window. A subsequent harmless action
@@ -3759,8 +3769,53 @@ function effectOption(t, e) {
   }
   return p.getHandOptions("you", t.sourceId).find(o => o.ok);
 }
+function verifyCheckupCounters(t,e){
+ const p=t.port,start=p.getSnapshot(),plan=e.plan,owner=start.players[0];
+ const holder=owner.active,print=E.getReferenceEffectRecord(holder);
+ assert.equal(holder.id,t.sourceId);assert(print.abilities.some(a=>a.effectId===e.effectId));
+ const field=side=>[side.active,...side.bench];
+ const wanted=plan.target==='opponentBasic'
+  ?field(start.players[1]).filter(c=>E.getReferenceEffectRecord(c).facts.basic)
+  :start.players.flatMap(field).filter(c=>{const r=E.getReferenceEffectRecord(c);return r.name!==plan.exceptName&&r.abilities.length;});
+ assert(wanted.length>=2&&wanted.every(c=>c.hp-c.damage>plan.amount*10));
+ const auditTurn=(from,side,end)=>{
+  const rows=end.history.slice(from.history.length).filter(ev=>ev.details?.mechanic===plan.mechanic&&ev.details.effectId===e.effectId&&ev.details.sourceInstanceId===holder.id);
+  assert.deepEqual(Array.from(rows,ev=>ev.details.targetInstanceId).sort(),Array.from(wanted,c=>c.id).sort());
+  assert(rows.every(ev=>ev.player===owner.id&&ev.details.counterCount===plan.amount&&ev.details.sourceOfficialCardId===print.officialCardId));
+  for(const card of from.players.flatMap(field)){
+   const changed=end.players.flatMap(field).find(c=>c.id===card.id);
+   assert(changed,'CHECKUP_FIXTURE_MOVED_TARGET');
+   assert.equal(changed.damage-card.damage,wanted.some(c=>c.id===card.id)?plan.amount*10:0);
+  }
+  assert.equal(end.turnNumber,from.turnNumber+1);
+  assert.notEqual(end.turnPlayer,side);
+  assert.deepEqual(Array.from(S.identities(from)),Array.from(S.identities(end)));
+ };
+ const invalid={type:'use_ability',sourceInstanceId:holder.id,abilityId:e.effectId};
+ assert.equal(p.dispatch('you',invalid).ok,false);
+ assert.equal(p.dispatch('ai',t.option.action).ok,false);
+ assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(start));
+ for(const side of ['you','ai']){
+  const before=p.getSnapshot(),action=E.getLegalActions(before,side).actions.find(a=>a.type==='end_turn');
+  assert(action&&p.canDispatch(side,action)&&p.dispatch(side,action).ok);
+  const end=p.getSnapshot();auditTurn(before,side,end);
+  assert(p.restoreSession(p.getResumeSnapshot()).ok);
+  assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(end));
+ }
+ if(plan.activeOnly){
+  const benched=structuredClone(start),own=benched.players[0];
+  [own.active,own.bench[0]]=[own.bench[0],own.active];
+  const negative=port(benched);
+  assert(negative.dispatch('you',t.option.action).ok);
+  const end=negative.getSnapshot();
+  assert(!end.history.slice(benched.history.length).some(ev=>ev.details?.effectId===e.effectId));
+  assert.deepEqual(Array.from(S.identities(benched)),Array.from(S.identities(end)));
+ }
+ return {status:'SUCCEEDED',checks:['LEGAL_ACTION_OR_PASSIVE_GUARD','INVALID_ACTION_ROLLBACK','AI_UI_LEGAL_PARITY','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE']};
+}
 function verifyCase(t, e) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  if(e.plan.mechanic==='PASSIVE_CHECKUP_COUNTERS')return verifyCheckupCounters(t,e);
   const p = t.port,
     before = p.getSnapshot();
   let o = t.option;

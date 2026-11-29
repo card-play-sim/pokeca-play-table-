@@ -224,7 +224,9 @@ async def main():
     ai=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions');assert option['action'] in ai
     hand_ability=(kind=='ability' and
                   any(card['id']==ident for card in before['players'][0]['hand']))
-    if hand_ability:
+    if m=='PASSIVE_CHECKUP_COUNTERS':
+     await page.locator('#end-turn').tap()
+    elif hand_ability:
      await page.locator(f'#self-hand [data-card-id="{ident}"]').tap()
      await page.locator('#hand-actions [data-action-type="use_ability"]').filter(has_text=option['label']).tap()
     elif kind in ('attack','ability'):
@@ -287,6 +289,17 @@ async def main():
                 for ev in after['history'])
      assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' for ev in after['history'])
     events=after['history'][len(before.get('history',[])):]
+    if m=='PASSIVE_CHECKUP_COUNTERS':
+     plan=f['e']['plan']
+     own,other=before['players']
+     assert own['active']['id']==ident
+     candidates=[other['active'],*other['bench']] if plan['target']=='opponentBasic' else [own['active'],*own['bench'],other['active'],*other['bench']]
+     wanted=set(await page.evaluate("(a)=>a.cards.filter(card=>{const r=Pokeca.getReferenceEffectRecord(card);return a.plan.target==='opponentBasic'?r.facts.basic:r.name!==a.plan.exceptName&&r.abilities.length>0;}).map(card=>card.id)",{'cards':candidates,'plan':plan}))
+     applied=[ev['details'] for ev in events if ev.get('details',{}).get('mechanic')==m and ev['details'].get('effectId')==f['e']['effectId']]
+     assert len(wanted)>=2 and len(applied)==len(wanted) and {row['targetInstanceId'] for row in applied}==wanted
+     assert all(row['counterCount']==plan['amount'] and row['sourceInstanceId']==ident and row['sourceOfficialCardId']==r['officialCardId'] for row in applied)
+     resolved={card['id']:card for side in after['players'] for card in [side['active'],*side['bench']]}
+     assert all(resolved[card['id']]['damage']==card['damage']+(10*plan['amount'] if card['id'] in wanted else 0) for card in candidates)
     if f.get('sharedAttackEvents') is not None:
      assert f['sharedAttackEvents'] and all(event in events for event in f['sharedAttackEvents'])
     if m=='ATTACK_DISABLE_SELECTED_MOVE':
