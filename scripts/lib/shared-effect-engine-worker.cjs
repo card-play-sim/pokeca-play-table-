@@ -330,6 +330,7 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!reserve(plain,'active',1)||!reserve(plain,'bench',1))return Object.assign(requirements,{boardBonusBlocked:'NO_REPEAT_TARGET_DAMAGE_FIXTURE'});
  }
  if(m==='ATTACK_SPREAD_DAMAGE'&&(plan.filter==='ex'||plan.filter==='exV')){
+  if(plan.activeNormalDamage)reserve(r=>mon(r,null,0)&&r.name.endsWith('ex')&&!r.facts.teraBenchProtection&&!r.abilities.length,'active',1);
   reserve(r=>mon(r,null,0)&&r.name.endsWith('ex')&&!r.facts.teraBenchProtection&&!r.abilities.length,'bench',1);
   reserve(r=>mon(r,null,0)&&!r.facts.rulePokemon&&!r.abilities.length,'bench',1);
  }
@@ -337,8 +338,13 @@ function fixtureResources(manifest,deckIndex,source,e){
   reserveEnergy(plan.type,2,1-deckIndex);
   reserve(r=>isBasicEnergy(r)&&typeOf(r)!==plan.type,'deck',1);
  }
- if(m==='ATTACK_APPLY_STATUS'&&plan.poisonCounters){
-  const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1)+plan.poisonCounters*10;
+ if(m==='ATTACK_MULTI_STATUS'){
+  const counters=(plan.statuses.includes('POISONED')?10:0)+(plan.statuses.includes('BURNED')?20:0);
+  const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Math.max(0,Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1))+counters;
+  if(!reserve(survives,'active',1))return Object.assign(requirements,{boardBonusBlocked:'NO_MULTI_STATUS_SURVIVING_TARGET'});
+ }
+ if(m==='ATTACK_APPLY_STATUS'&&(plan.poisonCounters||plan.statuses)){
+  const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1)+(plan.poisonCounters||1)*10;
   if(!reserve(survives,'active',1))return Object.assign(requirements,{boardBonusBlocked:'NO_MODIFIED_POISON_TARGET'});
  }
  if(m==='ATTACK_APPLY_STATUS'&&plan.defenderType){
@@ -487,7 +493,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
 
  if(m==='ATTACK_NAMED_DISCARD_BENCH'){
-  const target=pick(r=>mon(r,null,0)&&(plan.basicAny===true||r.name===plan.name));
+  const target=pick(r=>mon(r,null,0)&&(plan.basicAny===true||r.name===plan.name||(!plan.name&&plan.maxHp!==undefined))&&(plan.maxHp===undefined||r.facts.hp<=plan.maxHp));
   if(target){
    for(let n=plan.limit;n>0;n--)if(ensure(deckIndex,target,n)){
     for(let i=0;i<n;i++)requirements.push({side:0,zone:'discard',printId:target.officialCardId});
@@ -524,6 +530,7 @@ function fixtureResources(manifest,deckIndex,source,e){
      }
     }
    }
+   return !!basic||!!requirements.teraChain;
   }
  if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'){
   if(plan.filter==='itemTool'){
@@ -669,7 +676,7 @@ function fixtureResources(manifest,deckIndex,source,e){
    for(let i=0;i<count;i++)if(!reserve(r=>isBasicEnergy(r)&&typeOf(r)===type,'deck'))
     return Object.assign(requirements,{boardBonusBlocked:'NO_LIMITED_ROUTE_ENERGY_RESOURCE'});
   }
-  if(plan.teraTarget&&!reserve(r=>mon(r,null,0)&&r.facts.teraBenchProtection===true,'bench'))
+  if(plan.teraTarget&&(!reserveTera('bench')||!reserve(r=>mon(r,null,0)&&!r.facts.teraBenchProtection&&!r.abilities.length,'bench')))
    return Object.assign(requirements,{boardBonusBlocked:'NO_TERA_TARGET_RESOURCE'});
   if(!plan.teraTarget&&!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench'))
    return Object.assign(requirements,{boardBonusBlocked:'NO_ROUTE_BENCH_RESOURCE'});
@@ -709,7 +716,13 @@ function fixtureResources(manifest,deckIndex,source,e){
    if(!reserved)return Object.assign(requirements,{teamBoostBlocked:'NO_VERIFIED_TYPED_MEGA_EVOLUTION_LINE'});
   }
  }
- if(e.proofTrainerLock){reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand',1);reserve(r=>r.category==='tool'&&r.mainPlan?.mechanic==='CIRCULATOR','hand',1);}
+ if(e.proofTrainerLock){reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand',1);reserve(r=>r.category==='tool'&&r.mainPlan?.mechanic==='CIRCULATOR','hand',1);if(e.proofStadiumLock)reserve(r=>r.category==='stadium'&&r.mainPlan&&r.mainPlan.mechanic!=='SUPPRESS_RULE_ABILITIES','hand',1);}
+ if(e.proofRetreatEvolved){
+  const target=legal.find(r=>mon(r,null,1)&&!r.abilities.length&&r.facts.retreatCost>0&&legal.some(b=>mon(b,null,0)&&!b.abilities.length&&b.name===r.facts.evolvesFrom));
+  const base=target&&legal.find(b=>mon(b,null,0)&&!b.abilities.length&&b.name===target.facts.evolvesFrom);
+  if(!base||!ensure(1-deckIndex,base)||!ensure(1-deckIndex,target))requirements.retreatEvolvedBlocked='NO_RETREAT_EVOLVED_RESOURCE';
+  else{requirements.push({side:1,zone:'active',printId:base.officialCardId},{side:1,zone:'hand',printId:target.officialCardId});requirements.retreatEvolvedChain=[base.officialCardId,target.officialCardId];}
+ }
  if(e.proofAbilityEnergy){
   const energy=pick(r=>isBasicEnergy(r)&&typeOf(r)===e.proofAbilityEnergy);
   if(!ensure(deckIndex,energy,1))return Object.assign(requirements,{teamBoostBlocked:'NO_ABILITY_ENERGY_DECK_RESOURCE'});
@@ -729,6 +742,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(e.proofConditionalRetreat==='benchAura')reserve(r=>mon(r,null,0)&&r.facts.retreatCost>0&&!r.abilities.length,'bench');
  if(m==='MASS_HEAL_OWN'&&plan.requiresAttachedType)reserveEnergy(plan.requiresAttachedType,5);
+ if(e.proofSpecialHp&&!reserve(r=>r.category==='energy'&&r.mainPlan?.mechanic==='IGNITION','deck'))return Object.assign(requirements,{teamBoostBlocked:'NO_SPECIAL_HP_ENERGY_RESOURCE'});
  if(e.proofHpThreshold){
   const plan=e.proofHpThreshold,energy=pick(r=>isBasicEnergy(r)&&typeOf(r)===plan.type);
   // Reserve only the physically needed cards, not thirteen copies in a deck
@@ -967,9 +981,14 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(['ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m))reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench');
  if(m==='ATTACK_SELECTED_ENERGY_DAMAGE'){
-  const valid=r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.length>0&&r.attacks.every(a=>a.plan);
+  const valid=r=>mon(r,null,0)&&!r.abilities.length&&!r.facts.teraBenchProtection&&r.attacks.length>0&&r.attacks.every(a=>a.plan);
   if(!reserve(valid,'active',1)||!reserve(valid,'bench',1))return Object.assign(requirements,{selectedDamageBlocked:'NO_SELECTED_DAMAGE_TARGETS'});
-  if(plan.unit&&plan.type)reserveEnergy(plan.type,Math.min(12,kindAttackCost(e,plan.type)+2));
+  if(plan.unit){
+   const type=plan.type||source.facts.types.find(t=>['草','炎','水','雷','超','闘','悪','鋼'].includes(t))||'超';
+   const exact=r=>isBasicEnergy(r)&&typeOf(r)===type;
+   if(!ensureAttackCost(source,deckIndex,e)||!reserve(exact,'deck')||!reserve(exact,'deck')||!reserveEnergy(type,kindAttackCost(e,type)+2))
+    return Object.assign(requirements,{selectedDamageBlocked:'NO_SELECTED_DAMAGE_ENERGY_RESOURCES'});
+  }
  }
  if(['ATTACK_COIN_PER_TARGET','ATTACK_NAMED_STADIUM_SPREAD'].includes(m)){
   const valid=r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.length>0&&r.attacks.every(a=>a.plan);
@@ -1032,7 +1051,7 @@ function prepare(r, e, kind) {
   if(m==='PASSIVE_TEAM_MAX_HP'||m==='PASSIVE_ACTIVE_TRAINER_LOCK'){
     const index=r.attacks.findIndex(a=>a.plan);
     if(index<0)return {blocked:'NO_PASSIVE_HP_LOCK_TRIGGER'};
-    const trigger={...r.attacks[index],effectIndex:index,proofTrainerLock:m==='PASSIVE_ACTIVE_TRAINER_LOCK'},t=prepare(r,trigger,'attack');
+    const trigger={...r.attacks[index],effectIndex:index,proofTrainerLock:m==='PASSIVE_ACTIVE_TRAINER_LOCK',proofStadiumLock:!!e.plan.stadiumOnly},t=prepare(r,trigger,'attack');
     if(t.blocked)return t;
     const g=t.port.getSnapshot(),[own,other]=g.players;
     if(E.getReferenceEffectRecord(own.active)?.officialCardId!==r.officialCardId||!own.bench.length)return {blocked:'NO_PASSIVE_HP_LOCK_SOURCE'};
@@ -1045,6 +1064,20 @@ function prepare(r, e, kind) {
       const snapshot=pp.getSnapshot(),op=snapshot.players[1],item=op.hand.find(c=>E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='SWITCH'),tool=op.hand.find(c=>E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='CIRCULATOR');
       if(!item||!tool||op.active.tools?.length)return {blocked:'NO_TRAINER_LOCK_HAND_FIXTURE'};
       const actions=[{type:'play_item',cardId:item.id},{type:'attach_tool',cardId:tool.id,targetInstanceId:op.active.id}];
+      if(e.plan.stadiumOnly){
+        const stadium=op.hand.find(c=>c.kind==='stadium'&&c.name!==snapshot.stadium?.name);
+        if(!stadium||!op.bench.length)return {blocked:'NO_STADIUM_LOCK_FIXTURE'};
+        const play={type:'play_stadium',cardId:stadium.id};
+        assert(!E.getLegalActions(snapshot,'ai').actions.some(a=>a.type==='play_stadium'&&a.cardId===stadium.id));
+        assert.equal(pp.dispatch('ai',play).ok,false);assert.equal(JSON.stringify(pp.getSnapshot()),JSON.stringify(snapshot));
+        const itemAllowed=port(snapshot);assert(itemAllowed.dispatch('ai',{...actions[0],selections:{bench:[op.bench[0].id]}}).ok);
+        const toolAllowed=port(snapshot);assert(toolAllowed.dispatch('ai',actions[1]).ok);
+        const moved=structuredClone(snapshot),side=moved.players[0];[side.active,side.bench[0]]=[side.bench[0],side.active];
+        const unlocked=port(moved);assert(unlocked.dispatch('ai',play).ok);assert.equal(unlocked.getSnapshot().stadium.id,stadium.id);
+        assert.deepEqual(Array.from(S.identities(snapshot)),Array.from(S.identities(unlocked.getSnapshot())));
+        assert(unlocked.restoreSession(unlocked.getResumeSnapshot()).ok);
+        return {...t,trigger};
+      }
       for(const action of (e.plan.itemsOnly?actions.slice(0,1):actions)){assert.equal(pp.dispatch('ai',action).ok,false);assert.equal(JSON.stringify(pp.getSnapshot()),JSON.stringify(snapshot));}
       if(e.plan.itemsOnly){const allowed=port(snapshot);assert(allowed.dispatch('ai',actions[1]).ok);assert(allowed.getSnapshot().players[1].active.tools.some(c=>c.id===tool.id));assert.deepEqual(Array.from(S.identities(snapshot)),Array.from(S.identities(allowed.getSnapshot())));assert(allowed.restoreSession(allowed.getResumeSnapshot()).ok);}
       const without=structuredClone(snapshot),side=without.players[0];[side.active,side.bench[0]]=[side.bench[0],side.active];
@@ -1127,17 +1160,25 @@ function prepare(r, e, kind) {
   if(m==='PASSIVE_OPPONENT_RETREAT_INCREASE'){
     const attackIndex=r.attacks.findIndex(a=>a.plan?.mechanic==='SCALED_ATTACK_DAMAGE'&&a.plan.metric==='opponentRetreat');
     if(attackIndex<0)return {blocked:'NO_RETREAT_INCREASE_TRIGGER'};
-    const trigger={...r.attacks[attackIndex],effectIndex:attackIndex},t=prepare(r,trigger,'attack');
+    const trigger={...r.attacks[attackIndex],effectIndex:attackIndex,proofRetreatEvolved:!!e.plan.evolvedOnly},t=prepare(r,trigger,'attack');
     if(t.blocked)return t;
     const start=t.port.getSnapshot(),[own,other]=start.players,holder=own.active;
     if(!holder||E.getReferenceEffectRecord(holder).officialCardId!==r.officialCardId||!other.active||!other.bench.length||!own.bench.length)return {blocked:'NO_RETREAT_INCREASE_FIXTURE'};
-    if(other.active.tools?.length)return {blocked:'RETREAT_INCREASE_CONFOUNDED'};
+    if(other.active.tools?.length||e.plan.evolvedOnly&&!(E.getReferenceEffectRecord(other.active).facts.stage>0))return {blocked:'RETREAT_INCREASE_CONFOUNDED'};
+    if(e.plan.evolvedOnly){
+      const base=t.retreatBasicSnapshot;
+      if(!base)return {blocked:'NO_RETREAT_BASIC_NEGATIVE_FIXTURE'};
+      assert(E.getReferenceEffectRecord(base.players[1].active).facts.basic);
+      assert.equal(base.players[1].active.retreatCost,E.getReferenceEffectRecord(base.players[1].active).facts.retreatCost);
+      assert.deepEqual(Array.from(S.identities(base)),Array.from(S.identities(start)));
+      assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);assert.deepEqual(t.port.getSnapshot(),start);
+    }
     // Other printed abilities are allowed only if the exact cost and removal checks below pass.
     if(other.active.retreatCost!==E.getReferenceEffectRecord(other.active).facts.retreatCost+e.plan.amount)return {blocked:'RETREAT_INCREASE_CONFOUNDED'};
     assert.equal(other.active.retreatCost,E.getReferenceEffectRecord(other.active).facts.retreatCost+e.plan.amount);
     // The opposing side may also contain the same aura. Check the other active cost independently rather than assuming an unmodified mirror fixture.
     const opposingAuras=[other.active,...other.bench].filter(Boolean).flatMap(c=>E.getReferenceEffectRecord(c).abilities.filter(a=>a.plan?.mechanic==='PASSIVE_OPPONENT_RETREAT_INCREASE'));
-    const opposingIncrease=opposingAuras.reduce((sum,a)=>sum+a.plan.amount,0);
+    const opposingIncrease=opposingAuras.filter(a=>!a.plan.evolvedOnly||r.facts.stage>0).reduce((sum,a)=>sum+a.plan.amount,0);
     assert.equal(holder.retreatCost,r.facts.retreatCost+opposingIncrease);
     for(const c of other.bench)assert.equal(c.retreatCost,E.getReferenceEffectRecord(c).facts.retreatCost);
     const removed=JSON.parse(JSON.stringify(start)),ours=removed.players[0],mon=ours.active;
@@ -1153,7 +1194,7 @@ function prepare(r, e, kind) {
   if(m==='PASSIVE_DYNAMIC_MAX_HP'){
     const index=r.attacks.findIndex(a=>a.plan);
     if(index<0)return {blocked:'NO_DYNAMIC_HP_ATTACK_TRIGGER'};
-    const trigger={...r.attacks[index],effectIndex:index,...(e.plan.mode==='energyThreshold'?{proofHpThreshold:e.plan}:{})},t=prepare(r,trigger,'attack');
+    const trigger={...r.attacks[index],effectIndex:index,...(e.plan.mode==='energyThreshold'?{proofHpThreshold:e.plan}:e.plan.mode==='specialAttached'?{proofSpecialHp:true}:{})},t=prepare(r,trigger,'attack');
     if(t.blocked)return t;
     const game=t.port.getSnapshot(),[own,other]=game.players,mon=own.active,plan=e.plan;
     assert.equal(E.getReferenceEffectRecord(mon)?.officialCardId,r.officialCardId);
@@ -1162,6 +1203,14 @@ function prepare(r, e, kind) {
     if(plan.mode==='opponentPrizes'){
       if(other.prizeCards.length!==6)return {blocked:'NO_FULL_PRIZE_FIXTURE'};
       other.hand.push(...other.prizeCards.splice(0,2));other.prizes=other.prizeCards.length;
+    }else if(plan.mode==='specialAttached'){
+      if(!mon.energyCards.some(c=>c.kind==='energy'&&c.isSpecial)){
+        const zone=[own.deck,own.hand].find(cards=>cards.some(c=>c.kind==='energy'&&c.isSpecial));
+        if(!zone)return {blocked:'NO_PHYSICAL_SPECIAL_HP_ENERGY'};
+        mon.energyCards.push(zone.splice(zone.findIndex(c=>c.kind==='energy'&&c.isSpecial),1)[0]);
+      }
+      for(const c of zown.active.energyCards.filter(c=>c.kind==='energy'&&c.isSpecial))zown.deck.push(zown.active.energyCards.splice(zown.active.energyCards.indexOf(c),1)[0]);
+      mon.energies=mon.energyCards.map(c=>c.energyType);zown.active.energies=zown.active.energyCards.map(c=>c.energyType);
     }else{
       // Move real typed cards between zones; never synthesize energy counts.
       zown.deck.push(...zown.active.energyCards.splice(0));
@@ -1175,9 +1224,9 @@ function prepare(r, e, kind) {
       }
       mon.energies=mon.energyCards.map(c=>c.energyType);
     }
-    const n=plan.mode==='opponentPrizes'?6-other.prizeCards.length:mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
+    const n=plan.mode==='opponentPrizes'?6-other.prizeCards.length:plan.mode==='specialAttached'?Number(mon.energyCards.some(c=>c.kind==='energy'&&c.isSpecial)):mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
     zown.active.hp=r.facts.hp;
-    if(plan.mode!=='opponentPrizes')zown.active.energies=[];
+    if(plan.mode!=='opponentPrizes'&&plan.mode!=='specialAttached')zown.active.energies=[];
     const bonus=plan.amount*(plan.mode==='energyThreshold'?Number(n>=plan.threshold):n);
     mon.hp=r.facts.hp+bonus;
     const empty=port(zero).getSnapshot(),changed=port(game),before=changed.getSnapshot();
@@ -1247,7 +1296,7 @@ function prepare(r, e, kind) {
     const game=t.port.getSnapshot(),own=game.players[0],mon=own.active;
     if(E.getReferenceEffectRecord(mon)?.officialCardId!==r.officialCardId||!own.bench.length||!r.facts.retreatCost)return {blocked:'NO_EXACT_RETREAT_CONTEXT_FIXTURE'};
     const empty=structuredClone(game),side=empty.players[0],holder=side.active;
-    const physical=holder.energyCards.splice(0);side.deck.push(...physical);
+    const physical=holder.energyCards.splice(0);side.deck.push(...physical);holder.energies=[];
     const zero=port(empty),start=zero.getSnapshot();
     const self=m==='PASSIVE_EMPTY_ENERGY_RETREAT';
     assert.equal(start.players[0].active.retreatCost,self?0:r.facts.retreatCost);
@@ -1444,7 +1493,7 @@ function prepare(r, e, kind) {
     other.active.referenceProtection={opponentTurn:g.turnNumber};
     return {...t,port:port(g),trigger};
   }
-  if(m==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'||m==='PASSIVE_ENERGY_TEAM_REDUCTION'||m==='PASSIVE_ACTIVE_HIT_RETALIATION'||m==='PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION'&&e.plan.condition||m==='PASSIVE_TYPED_ATTACK_IMMUNITY'&&e.plan.attacker==='basicEx'){
+  if(m==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'||m==='PASSIVE_ENERGY_TEAM_REDUCTION'||m==='PASSIVE_OPPONENT_ATTACK_REDUCTION'||m==='PASSIVE_ACTIVE_HIT_RETALIATION'||m==='PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION'&&e.plan.condition||m==='PASSIVE_TYPED_ATTACK_IMMUNITY'&&e.plan.attacker==='basicEx'){
     const effectImmunity=m==='PASSIVE_OPPONENT_EFFECT_IMMUNITY';
     const basicEx=m==='PASSIVE_TYPED_ATTACK_IMMUNITY';
     const candidates=basicEx?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.name.endsWith('ex')!==Boolean(e.proofNonEx)&&c.officialCardId!==r.officialCardId&&c.attacks?.length&&c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan)&&c.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2)):[];
@@ -1452,11 +1501,17 @@ function prepare(r, e, kind) {
     const counterAttacker=effectImmunity&&!proofDamageOnly?records.get('50224'):null;
     const counterIndex=counterAttacker?.attacks.findIndex(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.target==='active'&&a.plan.amount===1&&!(Number(a.damage)>0));
     const immunityAttacks=effectImmunity?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.officialCardId!==r.officialCardId&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).filter(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)<r.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色')):[];
+    const auraReduction=m==='PASSIVE_ENERGY_TEAM_REDUCTION'&&!e.plan.type;
+    const outgoingReduction=m==='PASSIVE_OPPONENT_ATTACK_REDUCTION';
+    const auraTarget=auraReduction?(e.plan.requiresAnotherName?r:[...records.values()].find(c=>c.category==='pokemon'&&c.facts.basic&&c.officialCardId!==r.officialCardId&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&(!e.plan.team||c.name.startsWith(e.plan.team+'の'))&&(!e.plan.targetType||c.facts.types.includes(e.plan.targetType)))):null;
+    if(auraReduction&&!auraTarget)return {blocked:'NO_AURA_REDUCTION_RECIPIENT'};
+    const proofTool=outgoingReduction&&e.plan.requiresAttackerTool?[...records.values()].find(c=>c.category==='tool'&&c.mainPlan?.mechanic==='CIRCULATOR'):null;
+    if(outgoingReduction&&e.plan.requiresAttackerTool&&!proofTool)return {blocked:'NO_OUTGOING_REDUCTION_TOOL'};
     const typedReduction=m==='PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION'&&e.plan.condition==='attackerTypes';
     const proofType=e.proofAttackType||e.plan.attackerTypes?.[0];
-    const typedFixtures=typedReduction?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.name!==r.name&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))&&(e.proofWrongType?!c.facts.types.some(t=>e.plan.attackerTypes.includes(t)):c.facts.types.includes(proofType))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).filter(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>e.plan.amount&&Number(a.damage)<r.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色')):[];
-    if(typedReduction&&!typedFixtures.length)return {blocked:'NO_TYPED_REDUCTION_ATTACK_FIXTURE'};
-    const attacker=typedReduction?typedFixtures[0].c:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.c:counterAttacker):basicEx?candidates.sort((a,b)=>String(a.officialCardId).localeCompare(String(b.officialCardId)))[0]:records.get('45152'),attackIndex=typedReduction?typedFixtures[0].i:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.i:counterIndex):attacker?.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(!basicEx||Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2));
+    const typedFixtures=(typedReduction||auraReduction||outgoingReduction)?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.name!==r.name&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))&&(!typedReduction||(e.proofWrongType?!c.facts.types.some(t=>e.plan.attackerTypes.includes(t)):c.facts.types.includes(proofType)))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).filter(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>(auraReduction?0:e.plan.amount)&&Number(a.damage)<(auraTarget?.facts.hp||r.facts.hp)&&a.cost.length>0&&a.cost.every(t=>t==='無色')):[];
+    if((typedReduction||auraReduction||outgoingReduction)&&!typedFixtures.length)return {blocked:'NO_TYPED_REDUCTION_ATTACK_FIXTURE'};
+    const attacker=(typedReduction||auraReduction||outgoingReduction)?typedFixtures[0].c:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.c:counterAttacker):basicEx?candidates.sort((a,b)=>String(a.officialCardId).localeCompare(String(b.officialCardId)))[0]:records.get('45152'),attackIndex=(typedReduction||auraReduction||outgoingReduction)?typedFixtures[0].i:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.i:counterIndex):attacker?.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(!basicEx||Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2));
     if(basicEx&&(!attacker?.facts.basic||attacker.name.endsWith('ex')===Boolean(e.proofNonEx)))return {blocked:'NO_EXACT_BASIC_EX_ATTACKER'};
     if(!(attackIndex>=0))return {blocked:'NO_RETALIATION_ATTACK_FIXTURE'};
     const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
@@ -1473,9 +1528,18 @@ function prepare(r, e, kind) {
     const plain=[...records.values()].find(c=>c.category==='pokemon'&&c.facts?.basic&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!chain.some(x=>x.name===c.name)&&c.name!==attacker.name);
     const swap=fossilRoot?[...records.values()].find(c=>c.category==='item'&&c.mainPlan?.mechanic==='SWITCH'):null;
     if(fossilRoot&&(!plain||!swap))return {blocked:'NO_FOSSIL_LEGAL_SWITCH_RESOURCE'};
-    const resources=[...chain,...(basicEx||effectImmunity||typedReduction?[attacker]:[]),...(fossilRoot?[plain,swap]:[])];
+    const resources=[...chain,...(basicEx||effectImmunity||typedReduction||auraReduction||outgoingReduction?[attacker]:[]),...(fossilRoot?[plain,swap]:[]),...(auraTarget?[auraTarget]:[]),...(proofTool?[proofTool]:[])];
     const manifest=require("../../tests/fixtures/control-009-extension-manifest.cjs")(fixed,[...new Map(resources.map(c=>[c.officialCardId,c])).values()],{catalog:[...records.values()]});
     const requirements=chain.length>1?(fossilRoot?[{side:1,zone:'active',printId:plain.officialCardId},{side:1,zone:'hand',printId:swap.officialCardId},...chain.map(c=>({side:1,zone:'hand',printId:c.officialCardId}))]:[{side:1,zone:'active',printId:chain[0].officialCardId},...chain.slice(1).map(c=>({side:1,zone:'hand',printId:c.officialCardId}))]):[];
+    if(auraTarget){
+      if(auraTarget.officialCardId===r.officialCardId){
+        const cards=manifest.decks[1].cards,entry=cards.find(c=>String(c.referenceOfficialCardId)===String(r.officialCardId));
+        if(!entry)return {blocked:'NO_AURA_PARTNER_PRINT_IN_DECK'};
+        if(entry.count<2){const donor=cards.find(c=>c.count>0&&['item','supporter','goods','support'].includes(c.category));if(!donor)return {blocked:'NO_AURA_PARTNER_DECK_DONOR'};donor.count--;entry.count++;manifest.decks[1].cards=cards.filter(c=>c.count>0);}
+      }
+      requirements.push({side:1,zone:'bench',printId:auraTarget.officialCardId});
+    }
+    if(proofTool)requirements.push({side:0,zone:'hand',printId:proofTool.officialCardId});
     const frame=S.create(E,manifest,{cardName:attacker.deckName,category:'pokemon',officialCardId:attacker.officialCardId,kind:'attack',index:attackIndex,plan:trigger.plan,cost:trigger.cost,locations:[{deck:0}],defenderOfficialCardId:(fossilRoot?plain:chain[0]).officialCardId,fixtureRequirements:requirements});
     if(frame.blocked)return frame;
     let game=frame.game;
@@ -1542,6 +1606,23 @@ function prepare(r, e, kind) {
         while(mon.energyCards.filter(eligible).length<2){const zone=[side.deck,side.hand].find(z=>z.some(eligible));if(!zone)return {blocked:'NO_RETALIATION_TYPED_ENERGY'};mon.energyCards.push(zone.splice(zone.findIndex(eligible),1)[0]);}
         if(mon.energyCards.some(c=>c.isSpecial))return {blocked:'RETALIATION_SPECIAL_ENERGY_CONFOUND'};
       }
+    }
+    if(auraReduction||outgoingReduction){
+      const [own,other]=game.players;
+      for(const c of [...own.active.energyCards])if(c.isSpecial)own.deck.push(own.active.energyCards.splice(own.active.energyCards.indexOf(c),1)[0]);
+      const holder=other.active;
+      if(auraReduction){
+        const i=other.bench.findIndex(c=>E.getReferenceEffectRecord(c)?.officialCardId===auraTarget.officialCardId);
+        if(i<0)return {blocked:'NO_AURA_REDUCTION_BENCH_RECIPIENT'};
+        [other.active,other.bench[i]]=[other.bench[i],holder];
+      }
+      if(proofTool){
+        const tool=own.hand.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===proofTool.officialCardId);
+        if(!tool||own.active.tools?.length)return {blocked:'NO_OUTGOING_REDUCTION_TOOL_FIXTURE'};
+        const attached=port(game);if(!attached.dispatch('you',{type:'attach_tool',cardId:tool.id,targetInstanceId:own.active.id}).ok)return {blocked:'OUTGOING_REDUCTION_LEGAL_TOOL_ATTACH_FAILED'};
+        game=attached.getSnapshot();
+      }
+      return {port:port(game),sourceId:frame.sourceId,kind:'attack',trigger,auraHolderId:holder.id};
     }
     if(m==='PASSIVE_ENERGY_TEAM_REDUCTION'){
       const [own,other]=game.players,mon=other.active;
@@ -1857,6 +1938,7 @@ function prepare(r, e, kind) {
   if(fixtureRequirements.darkChainBlocked)return {blocked:fixtureRequirements.darkChainBlocked};
   if(fixtureRequirements.healDiscardBlocked)return {blocked:fixtureRequirements.healDiscardBlocked};
   if(fixtureRequirements.entryMoveBlocked)return {blocked:fixtureRequirements.entryMoveBlocked};
+  if(fixtureRequirements.retreatEvolvedBlocked)return {blocked:fixtureRequirements.retreatEvolvedBlocked};
   const row = {
     fixtureRequirements,
     cardName: r.deckName,
@@ -1896,6 +1978,12 @@ function prepare(r, e, kind) {
     assert.equal(frame.game.stadium.id,prior.id);
     assert.equal(frame.game.turnNumber,before.turnNumber);
     assert.equal(frame.game.stadiumPlayedTurn,before.turnNumber);
+  }
+  if(fixtureRequirements.retreatEvolvedChain){
+    const pp=port(frame.game),initial=structuredClone(pp.getSnapshot());
+    const evolved=evolveTeraFixture(pp,fixtureRequirements.retreatEvolvedChain,false,1,'active');
+    if(evolved.blocked)return evolved;
+    frame.retreatBasicSnapshot=initial;frame.game=evolved.port.getSnapshot();
   }
   if(fixtureRequirements.megaTypeChain){
     const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.megaTypeChain,false,0,'bench');
@@ -2109,6 +2197,11 @@ function prepare(r, e, kind) {
     if(!holder.energyCards.some(eligible))return {blocked:'NO_MOVE_ENERGY_FIXTURE'};
   }
   if(m==='ATTACK_LIMITED_TYPE_ENERGY_ROUTE'){
+    if(e.plan.teraTarget&&fixtureRequirements.teraChain){
+      const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.teraChain);
+      if(evolved.blocked)return evolved;
+      frame.game=evolved.port.getSnapshot();
+    }
     const own=frame.game.players[0],plan=e.plan,targets=[own.active,...own.bench].filter(c=>!plan.teraTarget||E.getReferenceEffectRecord(c).facts.teraBenchProtection===true);
     if(!targets.length)return {blocked:'NO_LIMITED_ROUTE_TARGET'};
     for(const group of plan.groups){
@@ -2629,8 +2722,14 @@ function prepare(r, e, kind) {
   }
   if(m==='ABILITY_DISCARD_DRAW'){
     const own=frame.game.players[0];
-    while(own.hand.length<e.plan.cost&&own.deck.length>e.plan.amount)own.hand.push(own.deck.shift());
+    if(e.plan.bottom){while(own.hand.length>e.plan.limit)own.deck.unshift(own.hand.pop());}
+    while(own.hand.length<e.plan.cost&&own.deck.length>(e.plan.amount||0))own.hand.push(own.deck.shift());
     if(own.hand.length<e.plan.cost||!own.deck.length)return {blocked:'NO_ABILITY_COST_FIXTURE'};
+  }
+  if(m==='COIN_SEARCH_POKEMON'&&kind==='ability'){
+    frame.game.referenceRngState=0;
+    const own=frame.game.players[0];
+    if(!own.deck.some(c=>c.kind==='pokemon')||!own.deck.some(c=>c.kind!=='pokemon'))return {blocked:'NO_COIN_POKEMON_SEARCH_FIXTURE'};
   }
   if(m==='SUPPORTER_ORDERED_BOTTOM_DRAW'){
     const own=frame.game.players[0];
@@ -2823,8 +2922,13 @@ function prepare(r, e, kind) {
     for (const card of candidates.slice(0, e.plan.limit))
       player.deck.push(attached.splice(attached.indexOf(card), 1)[0]);
   }
+  if(m==='ATTACK_KO_PROTECT'){
+    const other=frame.game.players[1];
+    if(!other.bench.length||other.active.hp<=10)return {blocked:'NO_KO_PROTECTION_FIXTURE'};
+    other.active.damage=other.active.hp-10;
+  }
   if(m==='ATTACK_SELF_STATUS_CLEAR')frame.game.players[0].active.statusCondition='POISONED';
-  if (m === "SELF_COUNTER_DAMAGE") frame.game.players[0].active.damage = 20;
+  if (m === "SELF_COUNTER_DAMAGE"||m==='RECOIL_DAMAGE'&&e.plan.perCounter!==undefined) frame.game.players[0].active.damage = 20;
   if (m === "HEAL_SELF_ATTACK")
     frame.game.players[0].active.damage = Math.min(
       40,
@@ -2967,12 +3071,24 @@ function prepare(r, e, kind) {
   }
   if(m==='ATTACK_SELECTED_ENERGY_DAMAGE'){
     const own=frame.game.players[0],other=frame.game.players[1],plan=e.plan;
-    if(!other.bench.length||[other.active,...other.bench].some(c=>E.getReferenceEffectRecord(c).abilities.length))return {blocked:'NO_SELECTED_DAMAGE_FIXTURE'};
+    const plain=c=>{const r=E.getReferenceEffectRecord(c);return !!r&&!r.abilities.length&&!r.facts.teraBenchProtection;};
+    const bench=other.bench.findIndex(plain);
+    if(!plain(other.active)||bench<0)return {blocked:'NO_SELECTED_DAMAGE_FIXTURE'};
+    [other.bench[0],other.bench[bench]]=[other.bench[bench],other.bench[0]];
     if(plan.unit){
+      const attached=own.active.energyCards;
+      for(const card of [...attached])if(card.isSpecial)own.deck.push(attached.splice(attached.indexOf(card),1)[0]);
+      const payment=exactBasicAttackPayment([...attached,...own.deck,...own.hand],e.cost||[]);
+      if(!payment)return {blocked:'NO_PLAIN_SELECTED_DAMAGE_PAYMENT'};
+      for(const card of payment)if(!attached.includes(card)){
+        const source=[own.deck,own.hand].find(zone=>zone.includes(card));
+        attached.push(source.splice(source.indexOf(card),1)[0]);
+      }
       const eligible=c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type);
-      const zone=[own.deck,own.hand].find(z=>z.some(eligible));
-      if(!zone)return {blocked:'NO_EXTRA_ENERGY_DAMAGE_FIXTURE'};
-      own.active.energyCards.push(zone.splice(zone.findIndex(eligible),1)[0]);
+      const extra=own.deck.findIndex(eligible);
+      if(extra<0)return {blocked:'NO_EXTRA_ENERGY_DAMAGE_FIXTURE'};
+      attached.push(own.deck.splice(extra,1)[0]);
+      own.active.energies=attached.map(c=>c.energyType);
     }
   }
   if(['ATTACK_COIN_PER_TARGET','ATTACK_NAMED_STADIUM_SPREAD'].includes(m)){
@@ -3290,7 +3406,7 @@ function prepare(r, e, kind) {
   }
   if(m==='ATTACK_NAMED_DISCARD_BENCH'){
     const own=frame.game.players[0],plan=e.plan;
-    if(own.bench.length>=5||!own.discard.some(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(plan.basicAny===true||E.getReferenceEffectRecord(c).name===plan.name)))return {blocked:'NO_NAMED_DISCARD_BENCH_FIXTURE'};
+    if(own.bench.length>=5||!own.discard.some(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(plan.basicAny===true||E.getReferenceEffectRecord(c).name===plan.name||(!plan.name&&plan.maxHp!==undefined))&&(plan.maxHp===undefined||E.getReferenceEffectRecord(c).facts.hp<=plan.maxHp)))return {blocked:'NO_NAMED_DISCARD_BENCH_FIXTURE'};
   }
   if(e.plan.batchSearch){
     const own=frame.game.players[0];
@@ -3468,7 +3584,7 @@ function prepare(r, e, kind) {
     };
   if (m === "BENCH_NON_RULE_PROTECTION")
     return { port: p, sourceId: frame.sourceId, kind, passive: true };
-  return { port: p, sourceId: frame.sourceId, kind, ...(e.proofTeamBoost?{boostBasePhysical}:{}) };
+  return { port: p, sourceId: frame.sourceId, kind, ...(e.proofTeamBoost?{boostBasePhysical}:{}), ...(frame.retreatBasicSnapshot?{retreatBasicSnapshot:frame.retreatBasicSnapshot}:{}) };
 }
 function verifyPrintedAttack(before, after, effect, amount, reduction = 0) {
   const [own, opponent] = before.players;
@@ -4215,6 +4331,24 @@ function verifyCase(t, e) {
       assert.deepEqual(S.identities(end),S.identities(before));
     }
   }
+  if(e.plan.mechanic==='REPELLENT'&&t.kind==='ability'){
+    const action=t.action||o.action,op=before.players[1],choice=after.pendingReferenceChoice;
+    assert.equal(choice?.kind,'SWITCH');assert.equal(choice.playerId,'ai');
+    assert.equal(after.players[1].active.id,op.active.id);assert.deepEqual(Array.from(choice.options),Array.from(op.bench,c=>c.id));
+    assert(!port(after).dispatch('you',action).ok);
+    for(const target of op.bench){
+      const retry=port(after),selection={type:'resolve_reference_choice',benchInstanceId:target.id};
+      assert(E.getLegalActions(after,'ai').actions.some(a=>a.type===selection.type&&a.benchInstanceId===target.id));
+      assert.equal(retry.dispatch('you',selection).ok,false);assert.equal(retry.dispatch('ai',{...selection,benchInstanceId:op.active.id}).ok,false);
+      assert.deepEqual(retry.getSnapshot(),after);assert(retry.dispatch('ai',selection).ok);
+      const end=retry.getSnapshot();assert.equal(end.players[1].active.id,target.id);assert(end.players[1].bench.some(c=>c.id===op.active.id));assert(!end.pendingReferenceChoice);
+      assert.equal(retry.dispatch('you',action).ok,false);assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+      assert(retry.restoreSession(retry.getResumeSnapshot()).ok);assert.deepEqual(retry.getSnapshot(),end);
+    }
+    const noBench=structuredClone(before),side=noBench.players[1];
+    for(const mon of side.bench){if(mon.evolutionCards?.length||mon.energyCards?.length||mon.tools?.length)return {status:'BLOCKED',reason:'NO_EMPTY_BENCH_NEGATIVE_FIXTURE'};const bare={...mon};for(const key of ['cardId','damage','energies','energyCards','tools','enteredTurn','statusCondition','statusConditionInfo','entryWindow','referenceActiveEntryWindow','referenceActiveEntryTurn'])delete bare[key];side.hand.push(bare);}
+    side.bench=[];const denied=port(noBench),start=denied.getSnapshot();assert.equal(denied.dispatch('you',action).ok,false);assert.deepEqual(denied.getSnapshot(),start);
+  }
   if(e.plan.mechanic==='ABILITY_COIN_FORCE_SWITCH'){
     const action=t.action||o.action,op=before.players[1];
     if(!op.bench.length)return {status:'BLOCKED',reason:'NO_COIN_SWITCH_BENCH'};
@@ -4431,6 +4565,11 @@ function verifyCase(t, e) {
       const used=port(after);
       assert.equal(used.dispatch('you',action).ok,false,'ACTIVE_STATUS_ABILITY_ONCE_PER_TURN');
     }
+    if(plan.origin==='evolve'&&plan.steps.length===1&&plan.steps[0].op==='status'){
+      assert.equal(after.players[1].active.statusCondition,plan.steps[0].status);
+      assert(!port(after).dispatch('you',action).ok);
+      assert.equal(source.referenceEvolutionWindow,before.referenceActionSequence);
+    }
     if(['bench','evolve'].includes(plan.origin)){
       const closed=JSON.parse(JSON.stringify(before));closed.referenceActionSequence++;
       const replay=port(closed);assert.equal(replay.dispatch('you',action).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(closed));
@@ -4509,7 +4648,11 @@ function verifyCase(t, e) {
       assert(duplicate);const first=pool.find(c=>c.energyType===duplicate.energyType);
       bad.push({key,value:[first.id,duplicate.id,...chosen.filter(c=>c.energyType!==first.energyType).slice(0,group.limit-2).map(c=>c.id)]});
      }
-     if(plan.teraTarget)bad.push({key:'routeTarget'+i+'_0',value:[own.active.id]});
+     if(plan.teraTarget){
+      const wrongTarget=[own.active,...own.bench].find(c=>!targets.some(target=>target.id===c.id));
+      if(!wrongTarget)return {status:'BLOCKED',reason:'NO_NON_TERA_ROUTE_TARGET_PROOF'};
+      bad.push({key:'routeTarget'+i+'_0',value:[wrongTarget.id]});
+     }
     }
     for(const selections of [picks,empty]){
      const replay=port(before);assert(replay.dispatch('you',{...action,selections}).ok);
@@ -5662,12 +5805,14 @@ function verifyCase(t, e) {
     const count=plan.mechanic==="ABILITY_DISCARD_DRAW"?plan.cost:1;
     assert.equal(chosen.length,count);
     assert(chosen.every(id=>own.hand.some(c=>c.id===id)));
-    assert(chosen.every(id=>!resolved.hand.some(c=>c.id===id)));
-    const drawn=own.deck.slice(0,plan.amount).map(c=>c.id);
-    assert.deepEqual(resolved.deck.map(c=>c.id),own.deck.slice(drawn.length).map(c=>c.id));
+    if(!plan.bottom)assert(chosen.every(id=>!resolved.hand.some(c=>c.id===id)));
+    const sourceDeck=[...own.deck,...(plan.bottom?chosen.map(id=>own.hand.find(c=>c.id===id)):[])];
+    const drawn=sourceDeck.slice(0,plan.bottom?Math.max(0,plan.limit-own.hand.length+count):plan.amount).map(c=>c.id);
+    assert.deepEqual(resolved.deck.map(c=>c.id),sourceDeck.slice(drawn.length).map(c=>c.id));
     assert(drawn.every(id=>resolved.hand.some(c=>c.id===id)));
     assert.equal(resolved.hand.length,own.hand.length-count+drawn.length);
-    if(costKey==="discard")assert(chosen.every(id=>resolved.discard.some(c=>c.id===id)));
+    if(costKey==="discard"&&!plan.bottom)assert(chosen.every(id=>resolved.discard.some(c=>c.id===id)));
+    else if(plan.bottom){assert(chosen.every(id=>resolved.deck.some(c=>c.id===id)||drawn.includes(id)));assert(effectEvents.some(ev=>ev?.command==='RETURN_TO_DECK'&&ev.position==='bottom'&&ev.cardIds.includes(chosen[0])));assert(!effectEvents.some(ev=>ev?.command==='SHUFFLE_DECK'));}
     else {
       const source=[resolved.active,...resolved.bench].find(c=>c?.id===t.sourceId);
       assert(own.hand.some(c=>c.id===chosen[0]&&c.kind==="energy"&&!c.isSpecial&&c.energyType===plan.type));
@@ -5871,7 +6016,11 @@ function verifyCase(t, e) {
     if(plan.filter||plan.metric||plan.scope==='bothBench'){
       const expected=plan.metric==='opponentPrizesTaken'?plan.amount*(6-defendingSide.prizes):plan.amount;
       assert(chosen.every(id=>targets.some(c=>c.id===id)));
-      assert(chosen.every(id=>effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&ev.amount===expected)));
+      if(plan.activeNormalDamage){
+        if(!chosen.includes(defendingSide.active.id))return {status:'BLOCKED',reason:'NO_ACTIVE_EX_SPREAD_FIXTURE'};
+        verifyPrintedAttack(before,after,e,expected);
+      }
+      assert(chosen.filter(id=>!plan.activeNormalDamage||id!==defendingSide.active.id).every(id=>effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&ev.amount===expected)));
       const notChosen=pool.filter(c=>!chosen.includes(c.id)&&!(Number(e.damage)>0&&c.id===defendingSide.active.id));
       assert(notChosen.every(c=>!effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===c.id&&ev.amount>0)));
       if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
@@ -5886,6 +6035,17 @@ function verifyCase(t, e) {
     assert(chosen.length>0);
     assert(chosen.every(id=>effectEvents.some(step=>step?.command==="DAMAGE"&&step.targetInstanceId===id
       &&(!plan.ignoreDefense||step.amount===plan.amount))));
+    if(plan.recoil){
+      if(!defendingSide.bench.length)return {status:'BLOCKED',reason:'NO_SPREAD_RECOIL_BENCH_FIXTURE'};
+      assert.deepEqual(Array.from(chosen),[defendingSide.active,...defendingSide.bench].map(c=>c.id));
+      verifyPrintedAttack(before,after,e,plan.amount);
+      for(const mon of defendingSide.bench)assert(effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===mon.id&&ev.amount===plan.amount));
+      const hits=effectEvents.filter(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===attackingSide.active.id&&!ev.reference);
+      assert.equal(hits.length,1);assert.equal(hits[0].amount,plan.recoil);
+      assert(chosen.every(id=>effectEvents.some((ev,i)=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&i<effectEvents.indexOf(hits[0]))));
+      assert.deepEqual(S.identities(before),S.identities(after));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
+    }
     if(plan.counterUnit){
       assert.deepEqual(Array.from(chosen),[defendingSide.active.id]);
       assert(defendingSide.active.damage>0);
@@ -6404,10 +6564,23 @@ function verifyCase(t, e) {
       const replay=port(before);assert(replay.dispatch('you',{...action,targetIds:[target.id]}).ok);
       const end=replay.getSnapshot(),events=end.history.slice(before.history.length).map(x=>x.details);
       const hits=events.filter(ev=>ev?.command==='DAMAGE'&&pool.some(c=>c.id===ev.targetInstanceId));
-      assert.deepEqual(hits.map(ev=>ev.targetInstanceId),[target.id]);
+      assert.deepEqual(Array.from(hits,ev=>ev.targetInstanceId),[target.id]);
       if(target===other.active)verifyPrintedAttack(before,end,e,amount);
       else assert.equal(hits[0].amount,amount);
       assert.deepEqual(S.identities(before),S.identities(end));
+    }
+    if(q.unit){
+      const variant=structuredClone(before),side=variant.players[0];
+      const index=side.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&(!q.type||c.energyType===q.type));
+      if(index<0)return {status:'BLOCKED',reason:'NO_SECOND_SELECTED_DAMAGE_ENERGY'};
+      side.active.energyCards.push(side.deck.splice(index,1)[0]);
+      const replay=port(variant),start=replay.getSnapshot();
+      assert(replay.dispatch('you',{...action,targetIds:[other.active.id]}).ok);
+      const end=replay.getSnapshot();
+      verifyPrintedAttack(start,end,e,amount+q.unit);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
     }
     const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,targetIds:[own.active.id]}).ok,false);assert.deepEqual(invalid.getSnapshot(),before);
   }
@@ -6499,6 +6672,26 @@ function verifyCase(t, e) {
       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
       assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
     }
+  }
+  if(e.plan.mechanic==='ATTACK_KO_PROTECT'){
+    const action=t.action||o.action,sourceId=attackingSide.active.id,targetId=defendingSide.active.id;
+    const eventFor=state=>state.history.slice(before.history.length).filter(h=>h.details?.command==='ADD_STATE'&&!h.details.reference&&h.details.mechanic==='ATTACK_KO_PROTECT');
+    const proof=eventFor(after);
+    assert.equal(proof.length,1);
+    assert.equal(proof[0].details.targetInstanceId,sourceId);
+    assert.equal(proof[0].details.knockoutTargetInstanceId,targetId);
+    assert.equal(proof[0].details.opponentTurn,before.turnNumber+1);
+    assert(after.history.slice(before.history.length).some(h=>h.type==='knockout'&&h.details?.targetPlayerId===defendingSide.id));
+    assert(after.players[0].active?.id===sourceId&&after.players[0].active.referenceProtection?.opponentTurn===before.turnNumber+1);
+    const negative=structuredClone(before),other=negative.players[1].active;
+    other.damage=0;other.referenceProtection={opponentTurn:negative.turnNumber};
+    const denied=port(negative);assert(denied.dispatch('you',action).ok);
+    const end=denied.getSnapshot();assert.equal(eventFor(end).length,0);
+    assert(!end.players[0].active?.referenceProtection);
+    assert(!end.history.slice(negative.history.length).some(h=>h.type==='knockout'&&h.details?.targetPlayerId===defendingSide.id));
+    assert.deepEqual(S.identities(before),S.identities(after));
+    assert(denied.restoreSession(denied.getResumeSnapshot()).ok);assert.deepEqual(denied.getSnapshot(),end);
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
   }
   if (e.plan.mechanic === "SCALED_ATTACK_DAMAGE") {
     const count = cards => cards.flatMap(card => card.energyCards).filter(energy =>
@@ -6770,7 +6963,8 @@ function verifyCase(t, e) {
     const choice = after.pendingReferenceChoice;
     assert.equal(choice?.kind, "DECK_POKEMON_SEARCH");
     assert.equal(choice.playerId, "you");
-    assert(after.players[0].discard.some(card => card.id === t.sourceId));
+    if(t.kind==='ability')assert([after.players[0].active,...after.players[0].bench].some(c=>c.id===t.sourceId));
+    else assert(after.players[0].discard.some(card => card.id === t.sourceId));
     assert.equal(p.getView("ai").pendingReferenceChoice.options, undefined);
     const saved = p.getResumeSnapshot();
     assert(p.restoreSession(saved).ok);
@@ -6966,7 +7160,7 @@ function verifyCase(t, e) {
   if(e.plan.mechanic==='PASSIVE_DYNAMIC_MAX_HP'){
     const mon=before.players[0].active,print=E.getReferenceEffectRecord(mon),plan=e.plan;
     assert(print.abilities.some(a=>a.effectId===e.effectId));
-    const n=plan.mode==='opponentPrizes'?6-before.players[1].prizeCards.length:mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
+    const n=plan.mode==='opponentPrizes'?6-before.players[1].prizeCards.length:plan.mode==='specialAttached'?Number(mon.energyCards.some(c=>c.kind==='energy'&&c.isSpecial)):mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
     assert(n>0);assert.equal(mon.hp,print.facts.hp+plan.amount*(plan.mode==='energyThreshold'?Number(n>=plan.threshold):n));
     const bad=port(before);assert.equal(bad.dispatch('you',{type:'use_ability',sourceInstanceId:mon.id,abilityId:e.effectId}).ok,false);
     assert.deepEqual(bad.getSnapshot(),before);
@@ -7243,7 +7437,32 @@ function verifyCase(t, e) {
     assert(!next.history.slice(injured.history.length).some(ev=>ev.details?.mechanic==='PASSIVE_FULL_HP_SURVIVAL'));
     assert.deepEqual(S.identities(injured),S.identities(next));
   }
-  if(e.plan.mechanic==='PASSIVE_ENERGY_TEAM_REDUCTION'){
+  if(e.plan.mechanic==='PASSIVE_OPPONENT_ATTACK_REDUCTION'||e.plan.mechanic==='PASSIVE_ENERGY_TEAM_REDUCTION'&&!e.plan.type){
+    const plan=e.plan,action=t.action||o.action,baseline=structuredClone(before),[attacking,defending]=baseline.players,printed=Number(t.trigger.damage),outgoing=plan.mechanic==='PASSIVE_OPPONENT_ATTACK_REDUCTION';
+    const holder=[before.players[1].active,...before.players[1].bench].find(c=>c.id===t.auraHolderId);
+    assert(holder&&E.getReferenceEffectRecord(holder).abilities.some(a=>a.effectId===e.effectId));
+    if(outgoing){
+      verifyPrintedAttack(before,after,t.trigger,Math.max(0,printed-plan.amount));
+      if(plan.requiresAttackerTool){
+        assert(attacking.active.tools.length>0);attacking.hand.push(...attacking.active.tools.splice(0));
+        const bench=structuredClone(before),side=bench.players[1],i=side.bench.findIndex(c=>!E.getReferenceEffectRecord(c).abilities.length);
+        if(i<0)return {status:'BLOCKED',reason:'NO_OUTGOING_REDUCTION_BENCH_PROOF'};
+        [side.active,side.bench[i]]=[side.bench[i],side.active];
+        const replay=port(bench),start=replay.getSnapshot();assert(replay.dispatch('you',action).ok);verifyPrintedAttack(start,replay.getSnapshot(),t.trigger,Math.max(0,printed-plan.amount));
+      }else{
+        assert(defending.active.id===holder.id);const i=defending.bench.findIndex(c=>!E.getReferenceEffectRecord(c).abilities.length);
+        if(i<0)return {status:'BLOCKED',reason:'NO_OUTGOING_REDUCTION_INACTIVE_PROOF'};
+        [defending.active,defending.bench[i]]=[defending.bench[i],defending.active];
+      }
+    }else{
+      assert(before.players[1].bench.some(c=>c.id===holder.id));
+      verifyPrintedAttack(before,after,t.trigger,printed,plan.amount);
+      const moved=defending.bench.find(c=>c.id===holder.id);assert(moved);moveMegaFixtureToHand(defending,moved);
+    }
+    const retry=port(baseline),start=retry.getSnapshot();assert(retry.dispatch('you',action).ok);verifyPrintedAttack(start,retry.getSnapshot(),t.trigger,printed);
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(start)));assert(retry.restoreSession(retry.getResumeSnapshot()).ok);
+  }
+  if(e.plan.mechanic==='PASSIVE_ENERGY_TEAM_REDUCTION'&&e.plan.type){
     const plan=e.plan,action=t.action||o.action,baseline=structuredClone(before),side=baseline.players[1],mon=side.active;
     assert(E.getReferenceEffectRecord(mon).abilities.some(a=>a.effectId===e.effectId));
     const typed=mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type);assert(typed.length);
@@ -7639,6 +7858,11 @@ function verifyCase(t, e) {
     }
     const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,cards:chosen.slice(1)}}).ok,false);
     assert.equal(JSON.stringify(B.canonical(invalid.getSnapshot())),JSON.stringify(B.canonical(before)));
+    if(!plan.search&&original.length>count){
+      const outside=port(before),picks=[...chosen.slice(0,-1),original[count]];
+      assert.equal(outside.dispatch('you',{...action,selections:{...action.selections,cards:picks}}).ok,false);
+      assert.deepEqual(B.canonical(outside.getSnapshot()),B.canonical(before));
+    }
     assert.deepEqual(S.identities(before),S.identities(after));
   }
   if(e.plan.mechanic==='SUPPORTER_ORDERED_BOTTOM_DRAW'){
@@ -7867,6 +8091,20 @@ function verifyCase(t, e) {
       assert.deepEqual(replay.getSnapshot(), end);
     }
   }
+  if(e.plan.mechanic==='RECOIL_DAMAGE'&&e.plan.perCounter!==undefined){
+    for(const initial of [0,20,40]){
+      const start=structuredClone(before),source=start.players[0].active;
+      if(initial>=source.hp)return {status:'BLOCKED',reason:'NO_COUNTER_RECOIL_HP_FIXTURE'};
+      source.damage=initial;
+      const replay=port(start);assert(replay.dispatch('you',t.action||o.action).ok);
+      const end=replay.getSnapshot(),hits=end.history.slice(start.history.length).filter(ev=>ev.details?.command==='DAMAGE'&&!ev.details.reference&&ev.details.targetInstanceId===source.id);
+      assert.equal(hits.length,initial?1:0);
+      if(initial)assert.equal(hits[0].details.amount,initial/10*e.plan.perCounter);
+      verifyPrintedAttack(start,end,e,Number(e.damage));
+      assert.deepEqual(S.identities(start),S.identities(end));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
+    }
+  }
   if (e.plan.mechanic === "SELF_COUNTER_DAMAGE") {
     const base = e.damage.endsWith("+") ? Number.parseInt(e.damage, 10) : 0;
     const perCounter = Number(e.text.normalize("NFKC").match(/×(\d+)ダメージ/)[1]);
@@ -7942,7 +8180,52 @@ function verifyCase(t, e) {
     }
   }
 
-  if (e.plan.mechanic === "ATTACK_APPLY_STATUS") {
+  if(e.plan.mechanic==='ATTACK_APPLY_STATUS'&&e.plan.statuses){
+    const events=after.history.slice(before.history.length).map(ev=>ev.details),attacker=before.players[0].active,target=before.players[1].active;
+    const recoil=events.find(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===attacker.id&&ev.amount===e.plan.selfDamage);
+    const statuses=e.plan.statuses.map(status=>events.find(ev=>ev?.command==='STATUS_CONDITION'&&ev.targetInstanceId===target.id&&ev.status===status&&!ev.reference&&!ev.prevented));
+    assert(recoil&&statuses.every(Boolean));
+    assert(statuses.every(ev=>events.indexOf(recoil)<events.indexOf(ev)));
+    const poison=events.find(ev=>ev?.mechanic==='POKEMON_CHECKUP_POISON'&&ev.targetInstanceId===target.id);
+    assert(poison&&poison.counterCount===1&&events.indexOf(poison)>events.indexOf(statuses.at(-1)));
+    assert.deepEqual([after.players[1].active.statusCondition,...(after.players[1].active.referenceExtraStatuses||[])],['PARALYZED','POISONED']);
+    verifyPrintedAttack(before,after,e,Number(e.damage));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);
+    assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+  }
+  if(e.plan.mechanic==='ATTACK_MULTI_STATUS'){
+    const targetId=before.players[1].active.id,target=after.players[1].active;
+    if(target?.id!==targetId)return {status:'BLOCKED',reason:'NO_MULTI_STATUS_SURVIVING_TARGET'};
+    const events=after.history.slice(before.history.length),forTarget=(ev,cmd)=>ev.details?.targetInstanceId===targetId&&ev.details.command===cmd;
+    const active=[target.statusCondition,...(target.referenceExtraStatuses||[])];
+    for(const status of e.plan.statuses){
+      const applied=events.findIndex(ev=>forTarget(ev,'STATUS_CONDITION')&&ev.details.status===status&&!ev.details.prevented&&!ev.details.cleared&&!ev.details.reference);
+      assert(applied>=0,'MULTI_STATUS_APPLIED');
+      const flip=events.findIndex(ev=>forTarget(ev,'CHECKUP_COIN_FLIP')&&ev.details.status===status&&ev.details.sourceType==='RULE');
+      if(['BURNED','ASLEEP'].includes(status)){
+        assert(flip>applied);assert.equal(active.includes(status),!events[flip].details.heads);
+        const cleared=events.findIndex(ev=>forTarget(ev,'STATUS_CONDITION')&&ev.details.status===status&&ev.details.cleared===true&&ev.details.sourceType==='RULE');
+        assert.equal(cleared>flip,events[flip].details.heads);
+      }else assert(active.includes(status));
+      if(['POISONED','BURNED'].includes(status)){
+        const mechanic=status==='POISONED'?'POKEMON_CHECKUP_POISON':'POKEMON_CHECKUP_BURN';
+        const idx=events.findIndex(ev=>forTarget(ev,'PLACE_DAMAGE_COUNTERS')&&ev.details.mechanic===mechanic&&ev.details.sourceType==='RULE');
+        assert(idx>applied);
+        const stadium=E.getReferenceEffectRecord(before.stadium)?.mainPlan,defender=E.getReferenceEffectRecord(before.players[1].active);
+        const bonus=status==='POISONED'&&stadium?.mechanic==='STADIUM_POISON_BOOST'&&!defender.facts.types.includes(stadium.exceptType)?stadium.amount:0;
+        assert.equal(events[idx].details.counterCount,(status==='POISONED'?1:2)+bonus);
+      }
+    }
+    if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
+    assert.deepEqual(S.identities(before),S.identities(after));
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
+    const denied=structuredClone(before);denied.players[1].active.referenceProtection={opponentTurn:denied.turnNumber};
+    const replay=port(denied);assert(replay.dispatch('you',t.action||o.action).ok);
+    const end=replay.getSnapshot(),newEvents=end.history.slice(denied.history.length);
+    assert(!newEvents.some(ev=>forTarget(ev,'STATUS_CONDITION')&&e.plan.statuses.includes(ev.details.status)&&!ev.details.prevented&&!ev.details.cleared&&!ev.details.reference));
+  }
+  if (e.plan.mechanic === "ATTACK_APPLY_STATUS"&&!e.plan.statuses) {
     const events=after.history.slice(before.history.length);
     const status=e.plan.status, targetId=before.players[1].active.id;
     const isTarget=(ev,command)=>ev.details?.command===command&&ev.details.targetInstanceId===targetId;
@@ -8065,7 +8348,22 @@ function verifyCase(t, e) {
     assert(count > 0, "ATTACHED_TOOL_COUNT_FIXTURE_NEEDS_TOOL");
     verifyPrintedAttack(before, after, e, count * e.plan.unit);
   }
-  if (e.plan.mechanic === "ATTACK_STATUS_BONUS_DAMAGE") {
+  if(e.plan.mechanic==='ATTACK_STATUS_BONUS_DAMAGE'&&e.plan.statusUnit){
+    const action=t.action||o.action;
+    for(const [primary,extra] of [[null,[]],['POISONED',[]],['CONFUSED',['POISONED']],['CONFUSED',['POISONED','BURNED']]]){
+      const start=structuredClone(before),target=start.players[1].active;
+      target.statusCondition=primary;
+      if(extra.length)target.referenceExtraStatuses=extra;else delete target.referenceExtraStatuses;
+      const replay=port(start);
+      assert(replay.dispatch('you',action).ok);
+      const end=replay.getSnapshot();
+      verifyPrintedAttack(start,end,e,e.plan.base+((primary?1:0)+extra.length)*e.plan.statusUnit);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    }
+  }
+  if (e.plan.mechanic === "ATTACK_STATUS_BONUS_DAMAGE"&&!e.plan.statusUnit) {
     verifyPrintedAttack(before,after,e,e.plan.base+
       (before.players[1].active.statusCondition?e.plan.bonus:0));
   }
@@ -8153,7 +8451,7 @@ function verifyCase(t, e) {
   }
   if(e.plan.mechanic==='ATTACK_NAMED_DISCARD_BENCH'){
     const action=t.action||o.action,own=before.players[0],chosen=action.selections.cards,plan=e.plan;
-    const eligible=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(plan.basicAny===true||E.getReferenceEffectRecord(c).name===plan.name);
+    const eligible=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(plan.basicAny===true||E.getReferenceEffectRecord(c).name===plan.name||(!plan.name&&plan.maxHp!==undefined))&&(plan.maxHp===undefined||E.getReferenceEffectRecord(c).facts.hp<=plan.maxHp);
     assert(chosen.length>0&&chosen.length<=Math.min(plan.limit,5-own.bench.length));
     assert(chosen.every(id=>own.discard.some(c=>c.id===id&&eligible(c))));
     assert(chosen.every(id=>after.players[0].bench.some(c=>c.id===id&&c.enteredTurn===before.turnNumber)&&!after.players[0].discard.some(c=>c.id===id)));
@@ -8164,8 +8462,9 @@ function verifyCase(t, e) {
       assert.equal(replay.dispatch('you',{...action,selections:{cards}}).ok,false);
       assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
     }
-    assert(replay.dispatch('you',{...action,selections:{cards:[]}}).ok);
+    assert.equal(replay.dispatch('you',{...action,selections:{cards:[]}}).ok,!plan.required);
     assert.deepEqual(Array.from(S.identities(replay.getSnapshot())),Array.from(S.identities(before)));
+    if(plan.required){assert.equal(after.turnPlayer,before.turnPlayer);assert.equal(after.players[1].active.damage,before.players[1].active.damage);assert(!port(after).dispatch('you',action).ok);const noTarget=structuredClone(before),side=noTarget.players[0];side.deck.push(...side.discard.filter(eligible));side.discard=side.discard.filter(c=>!eligible(c));const denied=port(noTarget),start=denied.getSnapshot();assert(!denied.dispatch('you',action).ok);assert.deepEqual(denied.getSnapshot(),start);assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));assert(p.restoreSession(p.getResumeSnapshot()).ok);}
   }
   if (e.plan.mechanic === "SEARCH_BASIC_TO_BENCH_ATTACK") {
     const action = t.action || o.action;
