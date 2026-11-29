@@ -482,6 +482,10 @@ function bottomRevealGroups(deck,plan){
  const window=deck.slice(-plan.limit),pokemon=window.filter(c=>c.kind==='pokemon');
  return {window,pokemon,rest:window.filter(c=>c.kind!=='pokemon'),count:pokemon.filter(c=>record(c).attacks.some(a=>a.name===plan.name)).length};
 }
+function validDefenderEnergyReturn(card,plan,chosen){
+ return Array.isArray(chosen)&&(!chosen.length||exactEnergyEffectSelection(card,{...plan,optional:false},chosen));
+}
+function opponentToolPool(owner){return field(owner).flatMap(c=>c.tools||[]);}
 function requests(g,actor,card,effect){
  const p=player(g,actor),o=opponent(g,actor),m=effect.plan?.mechanic,out=[];
  const add=(key,kind,candidates,min,max,extra={})=>out.push({key,kind,min,max,candidates:copy(candidates),...extra});
@@ -538,6 +542,11 @@ function requests(g,actor,card,effect){
  }
  if(m==='ATTACK_DAMAGE_MOVE_ENERGY'&&p.bench.length){cardRequest('energy',card.energyCards||[],1,1);cardRequest('attachTo',p.bench,1,1);}
  if(m==='DISCARD_ONE_SELF_ENERGY_ATTACK')cardRequest('energy',card.energyCards||[],1,1);
+ if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
+  const pool=(o.active.energyCards||[]).filter(c=>selectedAttachmentUnits(o.active,c,effect.plan)>0);
+  cardRequest('energy',pool,0,Math.min(effect.plan.count,pool.length));
+ }
+ if(m==='ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS'){const pool=opponentToolPool(o);cardRequest('tools',pool,0,Math.min(effect.plan.limit,pool.length));}
  if(m==='ATTACK_DISCARD_ENERGY_EFFECT'){
   const plan=effect.plan,eligible=(card.energyCards||[]).filter(c=>selectedAttachmentUnits(card,c,plan)>0);
   const possible=!plan.optional||eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0)>=plan.count;
@@ -863,6 +872,7 @@ function verifyRequests(g,actor,card,effect,action){
  }
  const m=effect.plan.mechanic,p=player(g,actor),cards=selected(action,'cards').map(i=>p.deck.find(c=>id(c)===i));
  if(m==='ATTACK_DISCARD_ENERGY_EFFECT')assert(exactEnergyEffectSelection(card,effect.plan,selected(action,'energy')),'INVALID_ENERGY_EFFECT_SELECTION');
+ if(m==='ATTACK_RETURN_DEFENDER_ENERGY')assert(validDefenderEnergyReturn(opponent(g,actor).active,effect.plan,selected(action,'energy')),'INVALID_DEFENDER_ENERGY_RETURN');
  if(m==='ATTACK_RETURN_ENERGY_SPREAD'){
   const plan=effect.plan,other=opponent(g,actor),picked=selected(action,'energy'),targets=selected(action,'returnTarget');
   if(plan.optional){
@@ -2112,6 +2122,31 @@ function applyPlan(g,actor,card,effect,action){
     damage(g,actor,o.active,plan.amount);
    }
    break;
+  case 'ATTACK_RETURN_DEFENDER_ENERGY':{
+   const target=o.active,chosen=ids('energy');
+   assert(validDefenderEnergyReturn(target,plan,chosen),'INVALID_DEFENDER_ENERGY_RETURN');
+   if(Number(effect.damage)>0)damage(g,actor,target,Number(effect.damage));
+   if(chosen.length&&target.referenceProtection?.opponentTurn!==g.turnNumber){
+    const moved=[];
+    for(const ident of chosen){const i=target.energyCards.findIndex(c=>id(c)===ident);assert(i>=0,'DEFENDER_ENERGY_RETURN_CHANGED');moved.push(target.energyCards.splice(i,1)[0]);}
+    o[plan.zone].push(...moved);
+    event(g,actor,plan.zone==='hand'?'RETURN_TO_HAND':'RETURN_TO_DECK',{cardIds:chosen,fromZone:'attached',sourceInstanceId:id(target),playerId:o.id});
+    if(plan.zone==='deck')shuffle(g,o);
+   }
+   break;
+  }
+  case 'ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS':{
+   const chosen=ids('tools');
+   assert(chosen.length<=plan.limit&&new Set(chosen).size===chosen.length&&chosen.every(ident=>opponentToolPool(o).some(c=>id(c)===ident)),'INVALID_TOOL_DISCARD_SELECTION');
+   if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+   for(const ident of chosen){
+    const target=field(o).find(c=>(c.tools||[]).some(tool=>id(tool)===ident));assert(target,'TOOL_DISCARD_TARGET_CHANGED');
+    if(target.referenceProtection?.opponentTurn===g.turnNumber)continue;
+    o.discard.push(target.tools.splice(target.tools.findIndex(tool=>id(tool)===ident),1)[0]);
+    event(g,actor,'DISCARD',{cardIds:[ident],fromZone:'attached',sourceInstanceId:id(target),playerId:o.id});
+   }
+   break;
+  }
   case 'ATTACK_RETURN_SELF_ENERGY':
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    for(const ident of ids('energy')){
@@ -2521,6 +2556,12 @@ function completeAction(g,actor,option){
   }
  }
  if(m==='TRAINER_SWITCH_OR_EX_V_BOOST'&&action.selections.mode[0]==='boost')action.selections.ownBench=[];
+ if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
+  const target=opponent(g,actor).active,plan=effect.plan,entries=(target.energyCards||[]).map(c=>({c,units:selectedAttachmentUnits(target,c,plan)})).filter(x=>x.units>0).sort((a,b)=>b.units-a.units);
+  const chosen=[];let supplied=0;
+  for(const {c,units} of entries){if(supplied>=plan.count)break;chosen.push(id(c));supplied+=units;}
+  action.selections||={};action.selections.energy=chosen;
+ }
  if(m==='ATTACK_DISCARD_ENERGY_EFFECT'){
   const plan=effect.plan,entries=(card.energyCards||[]).map(c=>({c,units:selectedAttachmentUnits(card,c,plan)})).filter(x=>x.units>0).sort((a,b)=>b.units-a.units);
   const chosen=[];let supplied=0;

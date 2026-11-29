@@ -368,6 +368,15 @@ function fixtureResources(manifest,deckIndex,source,e){
   reserve(r=>isBasicEnergy(r)&&typeOf(r)===plan.type,'discard');
   reserveEnergy(plan.type,kindAttackCost(e,plan.type)+2);
  }
+ if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
+  const defender=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage)*2,'active',1);
+  if(!defender||!reserveEnergy(null,plan.count+1,1-deckIndex))return Object.assign(requirements,{boardBonusBlocked:'NO_DEFENDER_RETURN_RESOURCE'});
+  for(let i=0;i<plan.count+1;i++)if(!reserve(r=>isBasicEnergy(r),'deck',1))return Object.assign(requirements,{boardBonusBlocked:'NO_DEFENDER_RETURN_ENERGIES'});
+ }
+ if(m==='ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS'){
+  for(let i=0;i<2;i++)if(!reserve(r=>r.category==='tool','deck',1))return Object.assign(requirements,{boardBonusBlocked:'NO_SELECTED_TOOL_RESOURCE'});
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',1))return Object.assign(requirements,{boardBonusBlocked:'NO_SELECTED_TOOL_BENCH'});
+ }
  if(m==='ATTACK_DISCARD_OPPONENT_ATTACHMENTS'){
   reserve(r=>r.mainPlan?.mechanic==='IGNITION','deck',1);
   if(plan.tools)reserve(r=>r.category==='tool','deck',1);
@@ -2187,6 +2196,22 @@ function prepare(r, e, kind) {
       const zone=[own.deck,own.hand].find(cards=>cards.some(energy));
       if(!zone)return {blocked:'NO_RECYCLABLE_TYPED_ENERGY'};
       own.discard.push(zone.splice(zone.findIndex(energy),1)[0]);
+    }
+  }
+  if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
+    const other=frame.game.players[1],own=frame.game.players[0],target=other.active;
+    for(const c of [...target.energyCards])if(c.isSpecial){target.energyCards.splice(target.energyCards.indexOf(c),1);other.deck.push(c);}
+    while(target.energyCards.length<e.plan.count+1){const i=other.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);if(i<0)return {blocked:'NO_DEFENDER_RETURN_FIXTURE'};target.energyCards.push(other.deck.splice(i,1)[0]);}
+    target.energies=target.energyCards.map(c=>c.energyType);
+    const special=own.active.energyCards.filter(c=>c.isSpecial);own.active.energyCards=own.active.energyCards.filter(c=>!c.isSpecial);own.deck.push(...special);
+    if(!exactBasicAttackPayment(own.active.energyCards,e.cost||[]))return {blocked:'NO_DEFENDER_RETURN_PAYMENT'};
+  }
+  if(m==='ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS'){
+    const other=frame.game.players[1];
+    if(!other.bench.length)return {blocked:'NO_TOOL_DISCARD_BENCH'};
+    for(const target of [other.active,other.bench[0]])if(!target.tools.length){
+      const i=other.deck.findIndex(c=>E.getReferenceEffectRecord(c)?.category==='tool');
+      if(i<0)return {blocked:'NO_SELECTED_TOOL_FIXTURE'};target.tools.push(other.deck.splice(i,1)[0]);
     }
   }
   if(m==='ATTACK_DISCARD_OPPONENT_ATTACHMENTS'){
@@ -4132,6 +4157,40 @@ function verifyCase(t, e) {
       assert.equal(invalid.dispatch('you',bad).ok,false);
       assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
     }else verifyPrintedAttack(before,after,e,chosen.length*plan.unit);
+  }
+  if(e.plan.mechanic==='ATTACK_RETURN_DEFENDER_ENERGY'){
+    const plan=e.plan,action=t.action||o.action,target=before.players[1].active,pool=target.energyCards.filter(c=>!c.isSpecial),picked=pool.slice(0,plan.count).map(c=>c.id);
+    assert.equal(picked.length,plan.count);assert(pool.length>plan.count);
+    const make=energy=>({...action,selections:{...action.selections,energy}});
+    for(const chosen of [[],picked]){
+      const replay=port(before);assert(replay.dispatch('you',make(chosen)).ok);
+      const end=replay.getSnapshot(),side=end.players[1];
+      verifyPrintedAttack(before,end,e,Number(e.damage));
+      assert(chosen.every(id=>side[plan.zone].some(c=>c.id===id)));
+      assert.deepEqual(side.active.energyCards.map(c=>c.id),target.energyCards.filter(c=>!chosen.includes(c.id)).map(c=>c.id));
+      const events=end.history.slice(before.history.length).map(h=>h.details);
+      assert.equal(events.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,chosen.length&&plan.zone==='deck'?1:0);
+      assert.deepEqual(S.identities(before),S.identities(end));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
+    }
+    for(const energy of [[picked[0],picked[0]],[target.id],pool.map(c=>c.id),...(plan.count>1?[[picked[0]]]:[])]){
+      const replay=port(before);assert.equal(replay.dispatch('you',make(energy)).ok,false);assert.deepEqual(replay.getSnapshot(),before);
+    }
+  }
+  if(e.plan.mechanic==='ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS'){
+    const action=t.action||o.action,owner=before.players[1],pool=[owner.active,...owner.bench].flatMap(c=>c.tools);
+    assert(pool.length>=2);
+    const make=tools=>({...action,selections:{...action.selections,tools}});
+    for(const chosen of [[],[pool[0].id],pool.slice(0,2).map(c=>c.id)]){
+      const replay=port(before);assert(replay.dispatch('you',make(chosen)).ok);
+      const end=replay.getSnapshot(),side=end.players[1];
+      assert(chosen.every(id=>side.discard.some(c=>c.id===id)));
+      assert.deepEqual([side.active,...side.bench].flatMap(c=>c.tools.map(x=>x.id)).sort(),pool.filter(c=>!chosen.includes(c.id)).map(c=>c.id).sort());
+      assert.deepEqual(S.identities(before),S.identities(end));assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
+    }
+    for(const tools of [[pool[0].id,pool[0].id],[owner.active.id]]){
+      const replay=port(before);assert.equal(replay.dispatch('you',make(tools)).ok,false);assert.deepEqual(replay.getSnapshot(),before);
+    }
   }
   if(e.plan.mechanic==='ATTACK_DISCARD_OPPONENT_ATTACHMENTS'){
     const targets=[defendingSide.active,...defendingSide.bench];

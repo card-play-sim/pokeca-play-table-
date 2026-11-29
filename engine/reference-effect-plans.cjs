@@ -439,6 +439,10 @@ function additionalAttackPlan(entry,text){
  if(sonic&&printed==='0')return {mechanic:'ATTACK_RETURN_ENERGY_SPREAD',commands:['RETURN_TO_DECK','SHUFFLE_DECK','DAMAGE'],scope:'opponent',count:null,amount:Number(sonic[1]),optional:false,sharedWording:true};
  if(base===null||printed.endsWith('+'))return null;
  const deal=base?['DAMAGE']:[];
+ const returnDefenderEnergy=text.match(/^のぞむなら、相手のバトルポケモンについているエネルギーを([1-9])個選び、相手の(手札にもどす|山札にもどして切る)。$/);
+ if(returnDefenderEnergy&&/^\d+$/.test(printed))return {mechanic:'ATTACK_RETURN_DEFENDER_ENERGY',commands:[...deal,returnDefenderEnergy[2].startsWith('手札')?'RETURN_TO_HAND':'RETURN_TO_DECK',...(returnDefenderEnergy[2].startsWith('山札')?['SHUFFLE_DECK']:[])],count:Number(returnDefenderEnergy[1]),zone:returnDefenderEnergy[2].startsWith('手札')?'hand':'deck',sharedWording:true};
+ const chooseTools=text.match(/^相手の場のポケモンについている「ポケモンのどうぐ」を([1-5])枚まで選び、トラッシュする。$/);
+ if(chooseTools&&/^\d+$/.test(printed))return {mechanic:'ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS',commands:[...deal,'DISCARD'],limit:Number(chooseTools[1]),sharedWording:true};
  const ownBenchReturn=text.match(/^自分のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、(山札にもどして切る|手札にもどす)。$/);
  if(ownBenchReturn&&printed==='0')return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:[ownBenchReturn[1].startsWith('山札')?'RETURN_TO_DECK':'RETURN_TO_HAND',...(ownBenchReturn[1].startsWith('山札')?['SHUFFLE_DECK']:[])],side:'own',zone:ownBenchReturn[1].startsWith('山札')?'deck':'hand',coin:false,sharedWording:true};
  if(printed==='0'&&text==='コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、そのポケモンと、ついているすべてのカードを、相手の山札にもどして切る。')return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:['COIN_FLIP','RETURN_TO_DECK','SHUFFLE_DECK'],side:'opponent',zone:'deck',coin:true,sharedWording:true};
