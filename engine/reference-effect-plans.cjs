@@ -866,6 +866,7 @@ function plan(entry,kind){
   const pearl=generic.match(/^このカードをつけている「([^「」]+)のポケモン」が、相手のポケモンからワザのダメージを受けてきぜつしたとき、とられるサイドは([1-9])枚少なくなる。$/);
   if(pearl)return {mechanic:'TOOL_TEAM_KO_PRIZE_REDUCTION',commands:['ADD_STATE'],team:pearl[1],amount:Number(pearl[2]),sharedWording:true};
  }
+ if(kind==='MAIN'&&entry.category==='item'&&generic==='相手のバトルポケモンをやけどとこんらんにする。')return {mechanic:'TRAINER_OPPONENT_ACTIVE_STATUSES',commands:['STATUS_CONDITION'],statuses:['BURNED','CONFUSED'],sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==='おたがいのバトルポケモン([悪]ポケモンをのぞく)を、それぞれこんらんにする。')return {mechanic:'TRAINER_BOTH_ACTIVE_CONFUSE',commands:['STATUS_CONDITION'],exceptType:'悪',sharedWording:true};
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==='自分の山札を4枚引く。このカードを使った番の終わりに、自分の手札が5枚以上あるなら、自分の手札をすべてトラッシュする。')return {mechanic:'TRAINER_DRAW_END_DISCARD',commands:['DRAW','ADD_STATE','DISCARD'],amount:4,threshold:5,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==='次の相手の番、相手のどくのポケモンは、にげられない。(新しくどくにしたポケモンもふくむ。)')return {mechanic:'TRAINER_POISON_RETREAT_LOCK',commands:['ADD_STATE'],sharedWording:true};

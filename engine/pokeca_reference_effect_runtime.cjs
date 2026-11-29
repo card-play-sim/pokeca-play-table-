@@ -193,6 +193,16 @@ function applySpecialStatus(g,actor,card,status,details={}){
  if(fossilStatusImmune(card)||statusGuard(g,card)||details.attack===true&&(energyAttackEffectGuard(g,actor,card)||opponentPokemonEffectBlocked(g,actor,card))){event(g,actor,'STATUS_CONDITION',{...details,status,targetInstanceId:id(card),prevented:true});return false;}
  addSpecialCondition(card,status);event(g,actor,'STATUS_CONDITION',{...details,status,targetInstanceId:id(card)});return true;
 }
+// A standard orientation status can replace a modified orientation effect.
+function trainerActiveStatusChanges(card,plan){
+ return !!card&&!fossilStatusImmune(card)&&plan.statuses.some(status=>!hasSpecialCondition(card,status)||orientationConditions.includes(status)&&card.statusConditionInfo!=null);
+}
+function applyTrainerActiveStatuses(g,actor,card,plan){
+ assert(trainerActiveStatusChanges(card,plan),'NO_NEW_ACTIVE_SPECIAL_CONDITION');
+ for(const status of plan.statuses){
+  if(applySpecialStatus(g,actor,card,status)&&orientationConditions.includes(status))delete card.statusConditionInfo;
+ }
+}
 function benchCounterGuard(g,actor,card,sourceType='POKEMON'){
  const target=find(g,id(card));
  return stadium(g)==='STADIUM_BENCH_COUNTER_GUARD'&&sourceType==='POKEMON'&&!!target&&target.player.id!==actor&&target.player.bench.includes(card);
@@ -1817,6 +1827,7 @@ function preflight(g,actor,action){
     fieldDiscardSelection(g,p,o,card,r.mainPlan,action);
    }
    if(m==='TRAINER_DISCARD_SPECIAL_ENERGY')assert(field(o).some(c=>(c.energyCards||[]).some(e=>r.mainPlan.anyEnergy||e.isSpecial)),'NO_OPPONENT_ENERGY_TARGET');
+   if(m==='TRAINER_OPPONENT_ACTIVE_STATUSES')assert(trainerActiveStatusChanges(o.active,r.mainPlan),'NO_NEW_ACTIVE_SPECIAL_CONDITION');
    if(m==='TRAINER_BOTH_ACTIVE_CONFUSE')assert(trainerConfusionTargets(p,o,r.mainPlan).length>0,'NO_ELIGIBLE_ACTIVE_CONFUSION_TARGET');
    if(m==='TRAINER_SWITCH_BOTH')assert(o.bench.length>0,'NO_OPPONENT_BENCH');
    if(m==='SUPPORTER_ROCKET_SWITCH_BOTH')assert(record(p.active).name.startsWith('ロケット団の')&&p.bench.some(c=>record(c).name.startsWith('ロケット団の')),'ROCKET_SWITCH_REQUIREMENT');
@@ -2987,6 +2998,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'ACTIVE_TOP_SUPPORTER_SEARCH':case 'ACTIVE_TOP_ENERGY_SEARCH':case 'RECON':case 'TOP_SUPPORTER_SEARCH':inspectDeckTopToHand(g,p,topDeckEffects[m],ids('cards'));break;
   case 'RUN_AWAY_DRAW':draw(g,p,3);returnStack(g,p,card,'deck');shuffle(g,p);break;
   case 'MEOWTH_ENTRY':searchSelectedDeck(g,actor,p,ids('cards'));p.turnLimits.abilityNames||={};p.turnLimits.abilityNames.MEOWTH_ENTRY=true;break;
+  case 'TRAINER_OPPONENT_ACTIVE_STATUSES':applyTrainerActiveStatuses(g,actor,o.active,plan);break;
   case 'TRAINER_BOTH_ACTIVE_CONFUSE':{
    const targets=trainerConfusionTargets(p,o,plan);
    assert(targets.length>0,'NO_ELIGIBLE_ACTIVE_CONFUSION_TARGET');

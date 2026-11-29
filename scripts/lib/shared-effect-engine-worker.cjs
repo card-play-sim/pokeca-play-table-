@@ -3347,6 +3347,37 @@ function verifyCase(t, e) {
     assert.equal(invalid.dispatch("you",{...action,selections:{energy:["unknown-attached-energy"]}}).ok,false);
     assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
   }
+  if(e.plan.mechanic==='TRAINER_OPPONENT_ACTIVE_STATUSES'){
+    const action=t.action||o.action;
+    const cases=[
+      {primary:null,extra:[],ok:true},
+      {primary:'BURNED',extra:[],ok:true},
+      {primary:'CONFUSED',extra:[],ok:true},
+      {primary:'ASLEEP',extra:[],ok:true},
+      {primary:'PARALYZED',extra:[],ok:true},
+      {primary:'POISONED',extra:[],ok:true},
+      {primary:'CONFUSED',extra:['BURNED'],ok:false},
+      {primary:'ASLEEP',extra:['POISONED','BURNED'],ok:true}
+    ];
+    for(const test of cases){
+      const start=structuredClone(before),target=start.players[1].active;
+      target.statusCondition=test.primary;delete target.statusConditionInfo;delete target.referenceExtraStatuses;
+      if(test.extra.length)target.referenceExtraStatuses=test.extra.slice();
+      const replay=port(start),snapshot=replay.getSnapshot();
+      assert.equal(replay.canDispatch('you',action),test.ok);
+      const result=replay.dispatch('you',action);assert.equal(result.ok,test.ok);
+      const end=replay.getSnapshot();
+      if(!test.ok){assert.deepEqual(end,snapshot);continue;}
+      const next=end.players[1].active;
+      assert.equal(next.id,target.id);assert.equal(next.damage,target.damage);
+      assert.equal(next.statusCondition,'CONFUSED');
+      assert.deepEqual(Array.from(next.referenceExtraStatuses||[]),test.primary==='POISONED'||test.extra.includes('POISONED')?['POISONED','BURNED']:['BURNED']);
+      assert.equal(next.statusConditionInfo,undefined);
+      assert(end.players[0].discard.some(c=>c.id===t.sourceId),'TRAINER_STATUS_CARD_NOT_CONSUMED');
+      assert.deepEqual(S.identities(snapshot),S.identities(end));
+      assert.deepEqual(port(structuredClone(end)).getSnapshot(),end);
+    }
+  }
   if(e.plan.mechanic==='TRAINER_BOTH_ACTIVE_CONFUSE'){
     const action=t.action||o.action,q=e.plan;
     for(const mask of [0,1,2,3]){
