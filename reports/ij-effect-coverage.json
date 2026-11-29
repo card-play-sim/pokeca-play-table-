@@ -10,8 +10,8 @@
     },
     "J": {
       "total": 870,
-      "connected": 677,
-      "missing": 193
+      "connected": 678,
+      "missing": 192
     }
   },
   "counts": {
@@ -23,9 +23,9 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 676,
+      "CONNECTED_UNTESTED": 677,
       "MECHANIC_REQUIRED": 27,
-      "ENGINE_CONNECTION_REQUIRED": 165,
+      "ENGINE_CONNECTION_REQUIRED": 164,
       "EXECUTION_PASS": 1,
       "EVIDENCE_UNVERIFIED": 1
     }
@@ -17381,8 +17381,7 @@
       "name": "リトライバッジ",
       "mark": "J",
       "category": "tool",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50293.json"
     },
     {
@@ -21063,9 +21062,9 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1495,
-        "MECHANIC_REQUIRED": 357,
-        "ENGINE_CONNECTION_REQUIRED": 12
+        "ENGINE_CONNECTED": 1497,
+        "MECHANIC_REQUIRED": 356,
+        "ENGINE_CONNECTION_REQUIRED": 11
       },
       "I": {
         "total": 1702,
@@ -21076,9 +21075,9 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 676,
+        "ENGINE_CONNECTED": 677,
         "MECHANIC_REQUIRED": 165,
-        "ENGINE_CONNECTION_REQUIRED": 24,
+        "ENGINE_CONNECTION_REQUIRED": 23,
         "EVIDENCE_UNVERIFIED": 4
       },
       "basicEnergyException": {
@@ -21087,7 +21086,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4224,
-    "unconnected": 849
+    "engineConnected": 4227,
+    "unconnected": 846
   }
 }

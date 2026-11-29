@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "registryHash": "cc07cc5f948238c287c6958af3f9f4297fd48b1376c0901d63d7c0b4df6877d0",
-  "classifiedRegistryHash": "cc07cc5f948238c287c6958af3f9f4297fd48b1376c0901d63d7c0b4df6877d0",
+  "registryHash": "aea6d5540b5c6f36fc29710a740d14c98355574b7871de279ae2c2ee552020fc",
+  "classifiedRegistryHash": "aea6d5540b5c6f36fc29710a740d14c98355574b7871de279ae2c2ee552020fc",
   "fullReplayDeferred": false,
   "source": "OFFICIAL_SAVED_HTML_HASH_AND_EXISTING_COMPILER",
   "referenceOnly": true,
@@ -24,12 +24,12 @@
       "compiled": 262,
       "notImplemented": 37,
       "blocked": 0,
-      "executionVerifiedPrints": 38
+      "executionVerifiedPrints": 39
     },
     "tool": {
       "prints": 100,
-      "compiled": 95,
-      "notImplemented": 5,
+      "compiled": 96,
+      "notImplemented": 4,
       "blocked": 0,
       "executionVerifiedPrints": 10
     },
@@ -2737,21 +2737,6 @@
       "officialCardId": "46432",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46441",
-      "name": "ワザマシン フローライト",
-      "category": "tool",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードをつけているポケモンは、このカードに書かれているワザを使える。［ワザを使うためのエネルギーは必要。］ ポケモンについているこのカードは、自分の番の終わりにトラッシュする。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46441.json",
-        "sha256": "18ef4e2b348134181318097f7954244e3b1aff7927f12ac39a5aff7df4d7cec5",
-        "htmlSha256": "18ef4e2b348134181318097f7954244e3b1aff7927f12ac39a5aff7df4d7cec5",
-        "textSha256": "7f08948e128bcd1e06aea349291e63c55c50e5d0c79133ded153e1362bd01142"
-      }
     },
     {
       "officialCardId": "46482",
@@ -5596,7 +5581,7 @@
       },
       {
         "reason": "UNSUPPORTED_EFFECT_PATTERN",
-        "count": 97
+        "count": 96
       },
       {
         "reason": "OUTSIDE_HIJ_MECHANIC_SCOPE",
@@ -5611,17 +5596,17 @@
   "queue": {
     "processed": 0,
     "stopped": false,
-    "executionFingerprint": "a7630d0f30a02647411fae7380d8d5bf96c7a4907afef81606381877d63a1ba5",
+    "executionFingerprint": "06bc09c58857fd5059127860d008c5af986d73d6689ade60127df4aed26bb871",
     "staleSuccesses": 0,
     "inputBlocked": 0,
-    "seq": 253545,
+    "seq": 255873,
     "totalJobs": 776,
     "counts": {
       "PENDING": 0,
       "RUNNING": 0,
-      "SUCCEEDED": 466,
+      "SUCCEEDED": 467,
       "FAILED": 0,
-      "BLOCKED": 310
+      "BLOCKED": 309
     },
     "categories": {
       "pokemon": {
@@ -5641,9 +5626,9 @@
       "item": {
         "PENDING": 0,
         "RUNNING": 0,
-        "SUCCEEDED": 26,
+        "SUCCEEDED": 27,
         "FAILED": 0,
-        "BLOCKED": 7
+        "BLOCKED": 6
       },
       "stadium": {
         "PENDING": 0,

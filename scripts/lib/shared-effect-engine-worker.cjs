@@ -5674,7 +5674,7 @@ function verifyCase(t, e) {
       const resolved=replay.getSnapshot(),expected=decision==='retry'?replacement:initial;
       assert(!resolved.pendingReferenceChoice);
       const events=resolved.history.slice(pending.history.length);
-      assert.deepEqual(Array.from(events.filter(ev=>ev.player==='you'&&ev.details?.command==='COIN_FLIP'),ev=>ev.details.heads),expected);
+      assert.deepEqual(Array.from(events.filter(ev=>ev.player==='you'&&ev.details?.command==='COIN_FLIP'&&ev.details?.reference!==true),ev=>ev.details.heads),expected);
       verifyPrintedAttack(start,resolved,attack,(plan.base||0)+count(expected)*plan.unit);
       assert.equal(resolved.players[0].referenceRetryTurn===start.turnNumber,decision==='retry');
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(resolved)));
