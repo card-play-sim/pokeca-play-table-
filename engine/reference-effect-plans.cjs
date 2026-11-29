@@ -899,6 +899,8 @@ function plan(entry,kind){
   return {mechanic:'ABILITY_EVOLVE_FORCE_SWITCH',commands:['FORCE_SWITCH'],origin:'evolve',sharedWording:true};
  if(kind==='ABILITY'&&generic==="自分の番に1回使える。自分のベンチの[悪]ポケモン(「モモワロウex」をのぞく)を1匹選び、バトルポケモンと入れ替える。その後、新しいバトルポケモンをどくにする。この番、すでに別の「しはいのくさり」を使っていたなら、この特性は使えない。"&&entry.name==='しはいのくさり')
   return {mechanic:'ABILITY_DARK_CHAIN_SWITCH',commands:['SWITCH','STATUS_CONDITION'],sharedUseName:'しはいのくさり',sharedWording:true};
+ if(kind==='ABILITY'&&generic==='自分の番に1回使える。自分のバトルポケモンをベンチポケモンと入れ替える。その後、相手は相手自身のバトルポケモンをベンチポケモンと入れ替える。')
+  return {mechanic:'ABILITY_SWITCH_OWN',commands:['SWITCH','FORCE_SWITCH'],opponentChoosesAfter:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='自分の番に1回使える。自分のバトルポケモンをベンチポケモンと入れ替える。')
   return {mechanic:'ABILITY_SWITCH_OWN',commands:['SWITCH'],sharedWording:true};
  const typedEvolution=generic.match(/^自分の番に1回使える。自分の山札から\[([草炎水雷超闘悪鋼竜無色])\]タイプの進化ポケモンを(1枚|[2-9]枚まで)選び、相手に見せて、手札に加える。そして山札を切る。$/);

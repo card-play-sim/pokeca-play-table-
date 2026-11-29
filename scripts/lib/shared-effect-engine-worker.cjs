@@ -3949,6 +3949,22 @@ function verifyCase(t, e) {
       assert.deepEqual(B.canonical(JSON.parse(JSON.stringify(denied.getSnapshot()))),B.canonical(active),'SELF_SWITCH_REJECTION_MUST_NOT_MUTATE_STATE');
     }
     assert(resolved.bench.some(c=>c.id===own.active.id));
+    if(e.plan.opponentChoosesAfter){
+      const op=before.players[1],choice=after.pendingReferenceChoice;
+      assert(op.bench.length>0,'NO_OPPONENT_SWITCH_PROOF_FIXTURE');
+      assert.equal(choice?.kind,'SWITCH');assert.equal(choice.playerId,'ai');
+      assert.equal(after.players[1].active.id,op.active.id);
+      assert.deepEqual(Array.from(choice.options),Array.from(op.bench,c=>c.id));
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+      const replay=port(after);assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      const empty=structuredClone(before),side=empty.players[1];
+      for(const c of [...side.bench])moveMegaFixtureToHand(side,c);
+      assert.deepEqual(Array.from(S.identities(empty)),Array.from(S.identities(before)));
+      const solo=port(empty);assert(solo.dispatch('you',action).ok);
+      assert.equal(solo.getSnapshot().players[0].active.id,action.selections.ownBench[0]);
+      assert.equal(solo.getSnapshot().players[1].active.id,op.active.id);
+      assert(!solo.getSnapshot().pendingReferenceChoice);
+    }
     assert.equal(p.dispatch("you",action).ok,false);
     assert.deepEqual(p.getSnapshot(),after);
     const none=JSON.parse(JSON.stringify(before));none.players[0].deck.push(...none.players[0].bench.splice(0));
