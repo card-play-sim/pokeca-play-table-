@@ -1578,7 +1578,7 @@ function requests(g,actor,card,effect){
    add('targetIds','POKEMON',opp.map(c=>({instanceId:id(c),name:c.name})),count,count);
  }
  if(m==='ATTACK_SPREAD_DAMAGE'&&effect.plan.count!==null){
-  const targets=spreadTargets(effect.plan,p,o);
+  const targets=spreadTargets(g,effect,p,o);
   const count=Math.min(effect.plan.count,targets.length);
   add('targetIds','POKEMON',targets.map(mon=>({instanceId:id(mon),name:mon.name})),count,count);
  }
@@ -2605,7 +2605,10 @@ function contextBonus(g,effect,own,other){
 function counterMoveSources(own,plan){
  return own.bench.filter(c=>c.damage>0&&(!plan.team||record(c).name.startsWith(plan.team+'の')));
 }
-function spreadTargets(plan,own,other){
+function spreadTargets(g,effect,own,other){
+ const plan=effect.plan;
+ if(plan.discardStadiumAfterSpread&&!g.stadium)return [];
+ if(plan.extraEnergy&&!pays(own.active,[...cost(g,own.active,effect),...Array(plan.extraEnergy).fill('無色')]))return [];
  if(plan.ownDeckLimit!==undefined&&own.deck.length>plan.ownDeckLimit)return [];
  const pool=plan.scope==='bothExceptAttacker'?[...own.bench,...field(other)]:plan.scope==='ownBench'?own.bench:plan.scope==='bothBench'?[...own.bench,...other.bench]:plan.scope==='opponentBench'?other.bench:field(other);
  return pool.filter(mon=>{
@@ -3119,12 +3122,14 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     const chosen=plan.discardAttached==='all'?(card.energyCards||[]).map(id):ids('energy');
     discardSelectedAttachment(g,actor,p,[card],chosen);
    }
-   const targets=spreadTargets(plan,p,o);
+   const targets=spreadTargets(g,effect,p,o);
    const amount=plan.prizeUnit===undefined?plan.amount:(6-o.prizes)*plan.prizeUnit;
    for(const mon of targets)
     if(plan.count===null||action.targetIds?.includes(id(mon)))damage(g,actor,mon,plan.counterUnit?mon.damage/10*plan.counterUnit:amount,
       {bench:mon!==o.active,ignore:plan.ignoreDefense,skipWeakness:plan.ignoreDefense||plan.skipWeakness,skipResistance:plan.ignoreDefense||plan.skipResistance});
-   if(plan.activeStatus)applySpecialStatus(g,actor,o.active,plan.activeStatus,{attack:true});
+   if(plan.discardStadiumAfterSpread&&g.stadium)discardCurrentStadium(g,actor);
+   if(plan.activeStatus&&o.active.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,o.active))
+    applySpecialStatus(g,actor,o.active,plan.activeStatus,{attack:true});
    if(plan.recoil)command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
    break;
   }

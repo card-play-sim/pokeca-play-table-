@@ -564,6 +564,10 @@ function additionalAttackPlan(entry,text){
  if(printed==='0'&&damagedFieldSpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'bothExceptAttacker',filter:'damaged',count:null,amount:Number(damagedFieldSpread[1]),sharedWording:true};
  if(printed==='0'&&specialEnergySpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponent',filter:'specialEnergy',count:Number(specialEnergySpread[1]),amount:Number(specialEnergySpread[2]),sharedWording:true};
  if(/^\d+$/.test(printed)&&base>0&&lowDeckSpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponentBench',ownDeckLimit:Number(lowDeckSpread[1]),count:Number(lowDeckSpread[2]),amount:Number(lowDeckSpread[3]),sharedWording:true};
+ const stadiumDiscardSpread=text.match(/^場にスタジアムが出ているなら、相手のベンチポケモン全員にも、それぞれ([1-9]\d{0,2})ダメージを与え、そのスタジアムをトラッシュする。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ const extraEnergySpread=text.match(/^このワザを使うためのエネルギーより、([1-6])個多くエネルギーがついているなら、相手のベンチポケモン([1-5])匹にも、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ if(/^\d+$/.test(printed)&&base>0&&stadiumDiscardSpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE','DISCARD'],scope:'opponentBench',discardStadiumAfterSpread:true,count:null,amount:Number(stadiumDiscardSpread[1]),sharedWording:true};
+ if(/^\d+$/.test(printed)&&base>0&&extraEnergySpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponentBench',extraEnergy:Number(extraEnergySpread[1]),count:Number(extraEnergySpread[2]),amount:Number(extraEnergySpread[3]),sharedWording:true};
  const spread=text.match(/^(相手のポケモン|相手のベンチポケモン|自分のベンチポケモン)(全員|[1-5]匹)(に|にも)、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(spread&&((spread[3]==='にも')===(base>0))&&!(spread[1]==='相手のポケモン'&&(base||spread[2]==='1匹')))
   return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:spread[1]==='相手のポケモン'?'opponent':spread[1].startsWith('自分')?'ownBench':'opponentBench',
