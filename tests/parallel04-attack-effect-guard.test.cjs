@@ -22,8 +22,8 @@ function verify(compile,rt,rows){
   x.applySpecialStatus(g,"you",d,"CONFUSED",{attack:true});eq(d.statusCondition,guard?"ASLEEP":"CONFUSED");
   x.counters(g,"you",d,2,{attack:true});eq(d.damage,guard?20:40);x.counters(g,"you",d,1);eq(d.damage,guard?30:50);
   a.damage=30;const prior=d.damage;x.moveDamageCounters(g,"you",a,d,2,{attack:true});eq(a.damage,10);eq(d.damage,guard?prior:prior+20);
-  x.applySpecialStatus(g,"you",d,"POISONED");eq(d.statusCondition,"POISONED");
-  d.energyCards=[];eq(x.energyAttackEffectGuard(g,"you",d),false);x.applySpecialStatus(g,"you",d,"PARALYZED",{attack:true});eq(d.statusCondition,"PARALYZED");
+  x.applySpecialStatus(g,"you",d,"POISONED");eq(d.statusCondition,guard?"ASLEEP":"CONFUSED");eq(JSON.stringify(d.referenceExtraStatuses),JSON.stringify(["POISONED"]));
+  d.energyCards=[];eq(x.energyAttackEffectGuard(g,"you",d),false);x.applySpecialStatus(g,"you",d,"PARALYZED",{attack:true});eq(d.statusCondition,"PARALYZED");eq(JSON.stringify(d.referenceExtraStatuses),JSON.stringify(["POISONED"]));
  }
  return n;
 }
