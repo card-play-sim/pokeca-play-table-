@@ -558,6 +558,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(e.proofConditionalRetreat==='benchAura')reserve(r=>mon(r,null,0)&&r.facts.retreatCost>0&&!r.abilities.length,'bench');
  if(m==='MASS_HEAL_OWN'&&plan.requiresAttachedType)reserveEnergy(plan.requiresAttachedType,5);
+ if(e.proofSpecialHp&&!reserve(r=>r.category==='energy'&&r.mainPlan?.mechanic==='IGNITION','deck'))return Object.assign(requirements,{teamBoostBlocked:'NO_SPECIAL_HP_ENERGY_RESOURCE'});
  if(e.proofHpThreshold){
   const plan=e.proofHpThreshold,energy=pick(r=>isBasicEnergy(r)&&typeOf(r)===plan.type);
   // Reserve only the physically needed cards, not thirteen copies in a deck
@@ -839,7 +840,7 @@ function prepare(r, e, kind) {
   if(m==='PASSIVE_DYNAMIC_MAX_HP'){
     const index=r.attacks.findIndex(a=>a.plan);
     if(index<0)return {blocked:'NO_DYNAMIC_HP_ATTACK_TRIGGER'};
-    const trigger={...r.attacks[index],effectIndex:index,...(e.plan.mode==='energyThreshold'?{proofHpThreshold:e.plan}:{})},t=prepare(r,trigger,'attack');
+    const trigger={...r.attacks[index],effectIndex:index,...(e.plan.mode==='energyThreshold'?{proofHpThreshold:e.plan}:e.plan.mode==='specialAttached'?{proofSpecialHp:true}:{})},t=prepare(r,trigger,'attack');
     if(t.blocked)return t;
     const game=t.port.getSnapshot(),[own,other]=game.players,mon=own.active,plan=e.plan;
     assert.equal(E.getReferenceEffectRecord(mon)?.officialCardId,r.officialCardId);
@@ -848,6 +849,14 @@ function prepare(r, e, kind) {
     if(plan.mode==='opponentPrizes'){
       if(other.prizeCards.length!==6)return {blocked:'NO_FULL_PRIZE_FIXTURE'};
       other.hand.push(...other.prizeCards.splice(0,2));other.prizes=other.prizeCards.length;
+    }else if(plan.mode==='specialAttached'){
+      if(!mon.energyCards.some(c=>c.kind==='energy'&&c.isSpecial)){
+        const zone=[own.deck,own.hand].find(cards=>cards.some(c=>c.kind==='energy'&&c.isSpecial));
+        if(!zone)return {blocked:'NO_PHYSICAL_SPECIAL_HP_ENERGY'};
+        mon.energyCards.push(zone.splice(zone.findIndex(c=>c.kind==='energy'&&c.isSpecial),1)[0]);
+      }
+      for(const c of zown.active.energyCards.filter(c=>c.kind==='energy'&&c.isSpecial))zown.deck.push(zown.active.energyCards.splice(zown.active.energyCards.indexOf(c),1)[0]);
+      mon.energies=mon.energyCards.map(c=>c.energyType);zown.active.energies=zown.active.energyCards.map(c=>c.energyType);
     }else{
       // Move real typed cards between zones; never synthesize energy counts.
       zown.deck.push(...zown.active.energyCards.splice(0));
@@ -861,9 +870,9 @@ function prepare(r, e, kind) {
       }
       mon.energies=mon.energyCards.map(c=>c.energyType);
     }
-    const n=plan.mode==='opponentPrizes'?6-other.prizeCards.length:mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
+    const n=plan.mode==='opponentPrizes'?6-other.prizeCards.length:plan.mode==='specialAttached'?Number(mon.energyCards.some(c=>c.kind==='energy'&&c.isSpecial)):mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
     zown.active.hp=r.facts.hp;
-    if(plan.mode!=='opponentPrizes')zown.active.energies=[];
+    if(plan.mode!=='opponentPrizes'&&plan.mode!=='specialAttached')zown.active.energies=[];
     const bonus=plan.amount*(plan.mode==='energyThreshold'?Number(n>=plan.threshold):n);
     mon.hp=r.facts.hp+bonus;
     const empty=port(zero).getSnapshot(),changed=port(game),before=changed.getSnapshot();
@@ -4870,7 +4879,7 @@ function verifyCase(t, e) {
   if(e.plan.mechanic==='PASSIVE_DYNAMIC_MAX_HP'){
     const mon=before.players[0].active,print=E.getReferenceEffectRecord(mon),plan=e.plan;
     assert(print.abilities.some(a=>a.effectId===e.effectId));
-    const n=plan.mode==='opponentPrizes'?6-before.players[1].prizeCards.length:mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
+    const n=plan.mode==='opponentPrizes'?6-before.players[1].prizeCards.length:plan.mode==='specialAttached'?Number(mon.energyCards.some(c=>c.kind==='energy'&&c.isSpecial)):mon.energyCards.filter(c=>!c.isSpecial&&c.energyType===plan.type).length;
     assert(n>0);assert.equal(mon.hp,print.facts.hp+plan.amount*(plan.mode==='energyThreshold'?Number(n>=plan.threshold):n));
     const bad=port(before);assert.equal(bad.dispatch('you',{type:'use_ability',sourceInstanceId:mon.id,abilityId:e.effectId}).ok,false);
     assert.deepEqual(bad.getSnapshot(),before);

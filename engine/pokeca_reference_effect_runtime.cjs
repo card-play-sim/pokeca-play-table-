@@ -97,7 +97,7 @@ function maxHpBonus(g,card){
  const fieldHp=plan?.mechanic==='STADIUM_STAGE_HP'&&record(card).facts.stage===plan.stage?plan.amount:0;
  const owner=find(g,id(card))?.player;
  const dynamic=owner?enabledAbilities(g,card).filter(a=>a.plan.mechanic==='PASSIVE_DYNAMIC_MAX_HP').reduce((sum,a)=>{
-  const p=a.plan,n=p.mode==='opponentPrizes'?6-opponent(g,owner.id).prizes:energyUnits(card).filter(u=>u.includes(p.type)).length;
+  const p=a.plan,n=p.mode==='opponentPrizes'?6-opponent(g,owner.id).prizes:p.mode==='specialAttached'?Number((card.energyCards||[]).some(c=>c.kind==='energy'&&c.isSpecial)):energyUnits(card).filter(u=>u.includes(p.type)).length;
   return sum+p.amount*(p.mode==='energyThreshold'?Number(n>=p.threshold):n);
  },0):0;
  const teamHp=owner?teamMaxHpBonus(g,owner):0;
