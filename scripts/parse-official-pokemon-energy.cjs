@@ -8,6 +8,11 @@ function text(s){
  assert(!/<[^>]+>/.test(s),'UNSUPPORTED_INLINE_MARKUP');return s.replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,'').trim();
 }
 function label(s){assert(!/<[^>]*>/.test(s),'UNSUPPORTED_NAME_MARKUP');return s.replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim();}
+// These official evolution panels combine two verified branches in one row.
+const parallelFamilies=[
+ {final:['アゲハント','ドクケイル'],middle:['カラサリス','マユルド'],base:'ケムッソ'},
+ {final:['ヌメルゴン','ヒスイ ヌメルゴン'],middle:['ヌメイル','ヒスイ ヌメイル'],base:'ヌメラ'},
+];
 function linkedPredecessor(chain,stage,name){
  const start=/<div class="evolution (?:ev_on|ev_off|evbox)">/g;
  const rows=[...chain.matchAll(start)];
@@ -25,12 +30,27 @@ function linkedPredecessor(chain,stage,name){
  if(parsed.includes(null))return null;
  const selected=parsed.flatMap((row,index)=>row.filter(link=>link[1]==='ev_on').map(link=>({index,name:label(link[2])})));
  if(selected.length!==1||selected[0].name!==name)return null;
+ if(stage===2&&parsed.length===3&&selected[0].index===0){
+  const [final,middle,base]=parsed;
+  const family=parallelFamilies.find(f=>f.final.includes(name));
+  const names=row=>row.map(link=>label(link[2])).join('・');
+  if(family&&names(final)===family.final.join('・')&&names(middle)===family.middle.join('・')
+     &&names(base)===family.base&&final.every(link=>!link[3])
+     &&[...middle,...base].every(link=>link[1]==='ev_off'&&link[3]==='off'))
+   return family.middle[family.final.indexOf(name)];
+ }
+ if(stage===2&&parallelFamilies.some(f=>f.final.includes(name)))return null;
  const earlier=parsed.slice(selected[0].index+1).map(row=>row.filter(link=>link[3]==='off')).filter(row=>row.length);
  return earlier.length===stage&&earlier.every(row=>row.length===1)?label(earlier[0][0][2]):null;
 }
 function predecessor(right,stage,name){
  if(stage===0)return null;
  const evolution=right.match(/<h2[^>]*>進化<\/h2>([\s\S]*?)\n\s*<\/div>\s*<\/div>\s*<div class="clear">/)?.[1]||'';
+ if(stage===2&&parallelFamilies.some(f=>f.final.includes(name))&&evolution.includes('evolution evbox')){
+  const verified=linkedPredecessor(evolution,stage,name);
+  assert(verified,'UNSUPPORTED_EVOLUTION_CHAIN');
+  return verified;
+ }
  const linkedRows=[...evolution.matchAll(/<div class="evolution (ev_on|ev_off)">\s*<a\b[^>]*>([^<]+)<\/a>\s*(<div class="arrow_(on|off)"><\/div>)?\s*<\/div>/g)];
  // An unlinked row above the current Pokémon is an evolution, not its predecessor.
  // Use the official arrow-marked chain only when all three rows have this exact layout.

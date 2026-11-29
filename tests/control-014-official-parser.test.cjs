@@ -62,6 +62,25 @@ for (const [id, expectedPredecessor, prizes] of [
     assert.throws(() => parse(changed), /UNSUPPORTED_POKEMON_RULE_SECTION/);
   }
 }
+// Match both verified branches in the official boxed two-stage panel.
+for (const [id, predecessor] of [
+  ["50150", "ヌメイル"],
+  ["48528", "カラサリス"],
+  ["49954", "カラサリス"],
+  ["48530", "マユルド"],
+  ["49955", "マユルド"],
+]) {
+  const {html, htmlSha256, url} = JSON.parse(fs.readFileSync("data/effect-extensions/evidence/" + id + ".json"));
+  assert.equal(crypto.createHash("sha256").update(html).digest("hex"), htmlSha256);
+  assert(url.endsWith("/card/" + id));
+  const {facts} = parse(html);
+  assert.equal(facts.stage, 2, id);
+  assert.equal(facts.evolvesFrom, predecessor, id);
+  const marker = ">" + predecessor + '</a><div class="arrow_off"></div>';
+  const malformed = html.replace(marker, ">" + predecessor + "</a>");
+  assert.notEqual(malformed, html, id);
+  assert.throws(() => parse(malformed), /UNSUPPORTED_EVOLUTION_CHAIN/, id);
+}
 // A highlighted stage-1 row can have a BREAK row plus multiple boxed
 // alternate final evolutions ABOVE it. The official arrow immediately below
 // the current stage identifies its actual predecessor; never guess by count.
