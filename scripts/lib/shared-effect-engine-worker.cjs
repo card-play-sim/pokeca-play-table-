@@ -1091,7 +1091,11 @@ function prepare(r, e, kind) {
     const counterAttacker=effectImmunity&&!proofDamageOnly?records.get('50224'):null;
     const counterIndex=counterAttacker?.attacks.findIndex(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.target==='active'&&a.plan.amount===1&&!(Number(a.damage)>0));
     const immunityAttacks=effectImmunity?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.officialCardId!==r.officialCardId&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).filter(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)<r.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色')):[];
-    const attacker=effectImmunity?(proofDamageOnly?immunityAttacks[0]?.c:counterAttacker):basicEx?candidates.sort((a,b)=>String(a.officialCardId).localeCompare(String(b.officialCardId)))[0]:records.get('45152'),attackIndex=effectImmunity?(proofDamageOnly?immunityAttacks[0]?.i:counterIndex):attacker?.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(!basicEx||Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2));
+    const typedReduction=m==='PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION'&&e.plan.condition==='attackerTypes';
+    const proofType=e.proofAttackType||e.plan.attackerTypes?.[0];
+    const typedFixtures=typedReduction?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.name!==r.name&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))&&(e.proofWrongType?!c.facts.types.some(t=>e.plan.attackerTypes.includes(t)):c.facts.types.includes(proofType))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).filter(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>e.plan.amount&&Number(a.damage)<r.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色')):[];
+    if(typedReduction&&!typedFixtures.length)return {blocked:'NO_TYPED_REDUCTION_ATTACK_FIXTURE'};
+    const attacker=typedReduction?typedFixtures[0].c:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.c:counterAttacker):basicEx?candidates.sort((a,b)=>String(a.officialCardId).localeCompare(String(b.officialCardId)))[0]:records.get('45152'),attackIndex=typedReduction?typedFixtures[0].i:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.i:counterIndex):attacker?.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(!basicEx||Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2));
     if(basicEx&&(!attacker?.facts.basic||attacker.name.endsWith('ex')===Boolean(e.proofNonEx)))return {blocked:'NO_EXACT_BASIC_EX_ATTACKER'};
     if(!(attackIndex>=0))return {blocked:'NO_RETALIATION_ATTACK_FIXTURE'};
     const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
@@ -1108,7 +1112,7 @@ function prepare(r, e, kind) {
     const plain=[...records.values()].find(c=>c.category==='pokemon'&&c.facts?.basic&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!chain.some(x=>x.name===c.name)&&c.name!==attacker.name);
     const swap=fossilRoot?[...records.values()].find(c=>c.category==='item'&&c.mainPlan?.mechanic==='SWITCH'):null;
     if(fossilRoot&&(!plain||!swap))return {blocked:'NO_FOSSIL_LEGAL_SWITCH_RESOURCE'};
-    const resources=[...chain,...(basicEx||effectImmunity?[attacker]:[]),...(fossilRoot?[plain,swap]:[])];
+    const resources=[...chain,...(basicEx||effectImmunity||typedReduction?[attacker]:[]),...(fossilRoot?[plain,swap]:[])];
     const manifest=require("../../tests/fixtures/control-009-extension-manifest.cjs")(fixed,[...new Map(resources.map(c=>[c.officialCardId,c])).values()],{catalog:[...records.values()]});
     const requirements=chain.length>1?(fossilRoot?[{side:1,zone:'active',printId:plain.officialCardId},{side:1,zone:'hand',printId:swap.officialCardId},...chain.map(c=>({side:1,zone:'hand',printId:c.officialCardId}))]:[{side:1,zone:'active',printId:chain[0].officialCardId},...chain.slice(1).map(c=>({side:1,zone:'hand',printId:c.officialCardId}))]):[];
     const frame=S.create(E,manifest,{cardName:attacker.deckName,category:'pokemon',officialCardId:attacker.officialCardId,kind:'attack',index:attackIndex,plan:trigger.plan,cost:trigger.cost,locations:[{deck:0}],defenderOfficialCardId:(fossilRoot?plain:chain[0]).officialCardId,fixtureRequirements:requirements});
@@ -4929,7 +4933,24 @@ function verifyCase(t, e) {
     const defender = E.getReferenceEffectRecord(before.players[1].active);
     assert(defender.abilities.some(ability => ability.effectId === e.effectId));
     verifyPrintedAttack(before, after, t.trigger, Number(t.trigger.damage), e.plan.amount);
-    if(e.plan.condition){
+    if(e.plan.condition==='attackerTypes'){
+      const types=e.plan.attackerTypes,source=E.getReferenceEffectRecord(before.players[0].active);
+      assert(types.some(t=>source.facts.types.includes(t)));
+      assert(before.players[1].active.evolutionCards?.length===defender.facts.stage);
+      for(const proof of [...types.slice(1).map(proofAttackType=>({proofAttackType})),{proofWrongType:true}]){
+        const replay=prepare(defender,{...e,...proof},'ability');
+        if(replay.blocked)return {status:'BLOCKED',reason:replay.blocked};
+        const start=replay.port.getSnapshot(),record=E.getReferenceEffectRecord(start.players[0].active);
+        assert(proof.proofWrongType?!types.some(t=>record.facts.types.includes(t)):record.facts.types.includes(proof.proofAttackType));
+        const option=effectOption(replay,e);
+        assert(option&&(option.ok??option.enabled));assert(replay.port.dispatch('you',option.action).ok);
+        const result=replay.port.getSnapshot();
+        verifyPrintedAttack(start,result,replay.trigger,Number(replay.trigger.damage),proof.proofWrongType?0:e.plan.amount);
+        assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(result)));
+        assert(replay.port.restoreSession(replay.port.getResumeSnapshot()).ok);
+        assert.equal(JSON.stringify(replay.port.getSnapshot()),JSON.stringify(result));
+      }
+    }else if(e.plan.condition){
       const start=JSON.parse(JSON.stringify(before)),side=start.players[1],mon=side.active;
       if(e.plan.condition==='hasEnergy'){
         assert(mon.energyCards.length>0);side.deck.push(...mon.energyCards.splice(0));mon.energies=[];
