@@ -883,6 +883,9 @@ function plan(entry,kind){
  const evolveEnergy=generic.match(/^自分の番に、このカードを手札から出して進化させたとき、1回使える。自分のトラッシュから「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を([1-9])枚まで選び、自分の\[([草炎水雷超闘悪鋼竜無色])\]ポケモンに好きなようにつける。$/);
  if(kind==='ABILITY'&&evolveEnergy)
   return {mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'discard',type:evolveEnergy[1],limit:Number(evolveEnergy[2]),target:'own',holderType:evolveEnergy[3],team:null,multi:true,heal:null,origin:'evolve',sharedWording:true};
+ const basicDiscardBench=generic.match(/^自分のトラッシュからたねポケモンを([1-5])枚まで選び、ベンチに出す。$/);
+ if(kind==='ATTACK'&&basicDiscardBench&&/^\d+$/.test(String(entry.damage||'0')))
+  return {mechanic:'ATTACK_NAMED_DISCARD_BENCH',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'BENCH_FROM_ZONE'],basicAny:true,limit:Number(basicDiscardBench[1]),sharedWording:true};
  const discardBench=generic.match(/^自分のトラッシュから「([^「」]+)」を([1-5])枚まで選び、ベンチに出す。$/);
  if(kind==='ATTACK'&&discardBench&&/^\d+$/.test(String(entry.damage||'0')))
   return {mechanic:'ATTACK_NAMED_DISCARD_BENCH',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'BENCH_FROM_ZONE'],name:discardBench[1],limit:Number(discardBench[2]),sharedWording:true};

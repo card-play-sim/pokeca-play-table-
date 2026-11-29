@@ -334,6 +334,10 @@ function typedEvolutionOrTera(c,plan){
 function massRouteTargets(p,card,plan){
  return (plan.target==='self'?[card]:plan.target==='bench'?p.bench:field(p)).filter(c=>c&&(!plan.holderType||record(c).facts.types.includes(plan.holderType))&&(!plan.team||record(c).name.startsWith(plan.team+'の')));
 }
+function discardBenchCandidate(c,plan){
+ const print=record(c);
+ return c.kind==='pokemon'&&print?.facts.basic===true&&(plan.basicAny===true||print.name===plan.name);
+}
 function massRouteEnergy(p,plan){
  return p[plan.zone].filter(c=>basicEnergy(c)&&(!plan.type||c.energyType===plan.type));
 }
@@ -657,7 +661,7 @@ function requests(g,actor,card,effect){
   add('allocation','COUNTERS',o.bench.map(c=>({id:id(c),name:c.name,damage:c.damage||0,hp:c.hp})),count,count);
  }
  if(m==='ATTACK_NAMED_DISCARD_BENCH'){
-  const candidates=p.discard.filter(c=>c.kind==='pokemon'&&record(c)?.facts.basic&&record(c).name===effect.plan.name);
+  const candidates=p.discard.filter(c=>discardBenchCandidate(c,effect.plan));
   cardRequest('cards',candidates,0,Math.min(effect.plan.limit,5-p.bench.length,candidates.length));
  }
  if(m==='SEARCH_BASIC_TO_BENCH_ATTACK'){
@@ -1380,11 +1384,12 @@ function applyPlan(g,actor,card,effect,action){
    break;
   }
   case 'ATTACK_NAMED_DISCARD_BENCH':{
-   if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    const chosen=ids('cards');
    assert(chosen.length<=Math.min(plan.limit,5-p.bench.length)&&new Set(chosen).size===chosen.length,'DISCARD_BENCH_SELECTION');
+   assert(chosen.every(ident=>p.discard.some(c=>id(c)===ident&&discardBenchCandidate(c,plan))),'DISCARD_BENCH_WRONG_PRINT');
+   if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    for(const ident of chosen){
-    const index=p.discard.findIndex(c=>id(c)===ident&&c.kind==='pokemon'&&record(c)?.facts.basic&&record(c).name===plan.name);
+    const index=p.discard.findIndex(c=>id(c)===ident&&discardBenchCandidate(c,plan));
     assert(index>=0,'DISCARD_BENCH_WRONG_PRINT');
     const mon=p.discard.splice(index,1)[0];
     Object.assign(mon,{cardId:id(mon),damage:0,energies:[],energyCards:[],tools:[],enteredTurn:g.turnNumber});
