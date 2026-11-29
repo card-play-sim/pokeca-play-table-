@@ -439,6 +439,12 @@ function additionalAttackPlan(entry,text){
  if(sonic&&printed==='0')return {mechanic:'ATTACK_RETURN_ENERGY_SPREAD',commands:['RETURN_TO_DECK','SHUFFLE_DECK','DAMAGE'],scope:'opponent',count:null,amount:Number(sonic[1]),optional:false,sharedWording:true};
  if(base===null||printed.endsWith('+'))return null;
  const deal=base?['DAMAGE']:[];
+ if(/^\d+$/.test(printed)&&text==='次の相手の番、このポケモンは進化ポケモンからワザのダメージを受けない。')
+  return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],evolvedOnly:true,sharedWording:true};
+ const damageLimit=text.match(/^次の相手の番、このポケモンは「([1-9]\d{0,2})」以下のワザのダメージを受けない。$/);
+ if(damageLimit&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],threshold:Number(damageLimit[1]),sharedWording:true};
+ if(printed==='0'&&text==='自分の山札を上から1枚見て、もとにもどす。のぞむなら、そのカードをトラッシュする。')
+  return {mechanic:'ATTACK_PEEK_OPTIONAL_DISCARD',commands:['SEARCH_DECK','DISCARD'],limit:1,sharedWording:true};
  const returnDefenderEnergy=text.match(/^のぞむなら、相手のバトルポケモンについているエネルギーを([1-9])個選び、相手の(手札にもどす|山札にもどして切る)。$/);
  if(returnDefenderEnergy&&/^\d+$/.test(printed))return {mechanic:'ATTACK_RETURN_DEFENDER_ENERGY',commands:[...deal,returnDefenderEnergy[2].startsWith('手札')?'RETURN_TO_HAND':'RETURN_TO_DECK',...(returnDefenderEnergy[2].startsWith('山札')?['SHUFFLE_DECK']:[])],count:Number(returnDefenderEnergy[1]),zone:returnDefenderEnergy[2].startsWith('手札')?'hand':'deck',sharedWording:true};
  const chooseTools=text.match(/^相手の場のポケモンについている「ポケモンのどうぐ」を([1-5])枚まで選び、トラッシュする。$/);
