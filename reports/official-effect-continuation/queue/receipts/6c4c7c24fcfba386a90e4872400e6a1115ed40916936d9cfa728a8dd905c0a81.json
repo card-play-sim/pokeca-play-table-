@@ -1,25 +1,44 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_653C94069C79F5AD:477c4c8573cf9c917630bfa727424b9fc3e2eccd5d4513c85cebf73fda3ceed1",
   "taskFingerprint": "477c4c8573cf9c917630bfa727424b9fc3e2eccd5d4513c85cebf73fda3ceed1",
-  "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
-  "attemptId": "67e6e169-7bcd-4c91-914e-1597ce450d70",
-  "status": "BLOCKED",
+  "executionFingerprint": "eef5d996411bdfb0038b4653c11bea215985b796e139ec3529f7bb182a715a73",
+  "attemptId": "c66189ff-e0b8-4229-bcfa-c812b83690c1",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "46020:ability:カーリーウォール:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ENERGY_TEAM_REDUCTION",
+        "commands": [
+          "PREVENT_DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46794:ability:カーリーウォール:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ENERGY_TEAM_REDUCTION",
+        "commands": [
+          "PREVENT_DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "bd503f92f9ae321f7e2d31075260688e720c3ac10d6dd0412508681d422db24e"
+  "checksum": "c06f8fd4026e50f8782659e7bfd5ba972e30b1646e0b4eaafaa30dceeb07d225"
 }

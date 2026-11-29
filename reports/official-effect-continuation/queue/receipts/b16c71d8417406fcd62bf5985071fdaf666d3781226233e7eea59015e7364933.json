@@ -1,30 +1,62 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_2DEA05DEBA3E3B3C:be2da253c668f96137961f84f2acf8bb049fb0955c1a5c2417dfa7384f910562",
   "taskFingerprint": "be2da253c668f96137961f84f2acf8bb049fb0955c1a5c2417dfa7384f910562",
-  "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
-  "attemptId": "025dd91b-f32e-4d4d-9694-dd355ca6827c",
-  "status": "BLOCKED",
+  "executionFingerprint": "eef5d996411bdfb0038b4653c11bea215985b796e139ec3529f7bb182a715a73",
+  "attemptId": "7d8a497b-93ae-4358-ba94-2332d81b3893",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45755:ability:アドレナパワー:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_CONDITIONAL_DAMAGE",
+        "commands": [
+          "MODIFY_MAX_HP",
+          "MODIFY_DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "45852:ability:アドレナパワー:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_CONDITIONAL_DAMAGE",
+        "commands": [
+          "MODIFY_MAX_HP",
+          "MODIFY_DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46751:ability:アドレナパワー:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_CONDITIONAL_DAMAGE",
+        "commands": [
+          "MODIFY_MAX_HP",
+          "MODIFY_DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "0cc136ae5568b981c1612a4b1226ae33c41f51e06c81c43c44e631d767cf2962"
+  "checksum": "8a1634557f1499f68142efa800e002ba9dfc5aeb030ed11124b55068febf8b7c"
 }

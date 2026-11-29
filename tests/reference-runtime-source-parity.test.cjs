@@ -20,7 +20,7 @@ const contract=[
  "'PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION'",
 
  "if(bench&&!record(mon).facts.rulePokemon&&field(other).some",
- "if(m==='SWITCH_SELF_ATTACK'){",
+ "if(m==='SWITCH_SELF_ATTACK'||m==='ATTACK_MULTI_STATUS'&&effect.plan.switchSelf){",
  "const bench=p.bench.filter(c=>!effect.plan.type||record(c).facts.types.includes(effect.plan.type));",
  "add('targetIds','POKEMON',bench.map(c=>({instanceId:id(c),name:c.name})),effect.plan.optional?0:Math.min(1,bench.length),Math.min(1,bench.length));",
  "if(['ACTIVE_AND_BENCH_DAMAGE','ATTACK_SPLASH_DAMAGE'].includes(m))add('targetIds'",

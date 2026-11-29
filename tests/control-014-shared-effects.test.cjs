@@ -102,8 +102,12 @@ for (const r of catalog.records) {
     const after = p.getSnapshot();
     assert.deepEqual(S.identities(after), S.identities(before));
     const own = after.players[0].active;
-    if (e.plan.mechanic === "RECOIL_DAMAGE" && own?.id === t.sourceId)
-      assert.equal(own.damage, before.players[0].active.damage + e.plan.amount);
+    if (e.plan.mechanic === "RECOIL_DAMAGE" && own?.id === t.sourceId) {
+      const prior = before.players[0].active.damage || 0;
+      const recoil = e.plan.perCounter === undefined ? e.plan.amount : prior / 10 * e.plan.perCounter;
+      assert(Number.isFinite(recoil) && recoil >= 0);
+      assert.equal(own.damage, prior + recoil);
+    }
     if (e.plan.mechanic === "HEAL_SELF_ATTACK")
       assert.equal(
         own.damage,
