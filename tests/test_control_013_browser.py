@@ -1041,10 +1041,27 @@ async def main():
      plan=f['e']['plan'];chosen=option['action'].get('selections',{}).get('cards',[])
      old=[before['players'][0]['active'],*before['players'][0]['bench']]
      new={c['id']:c for c in [after['players'][0]['active'],*after['players'][0]['bench']]}
-     assert any(c['damage']>new[c['id']]['damage'] for c in old if c['id'] in new and (not chosen or c['id'] in chosen))
-     if plan['amount']=='all':
-      targets=chosen if plan['target']=='choice' else ([old[0]['id']] if plan['target']=='active' else [c['id'] for c in old])
-      assert targets and all(new[ident]['damage']==0 for ident in targets)
+     printed=await page.evaluate("cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c).facts)",old)
+     healed={}
+     for index,(card,facts) in enumerate(zip(old,printed,strict=True)):
+      ident=card['id']
+      in_scope=(plan['target']!='active' or index==0) and (plan['target']!='choice' or ident in chosen)
+      in_scope=in_scope and (not plan.get('evolvedOnly') or facts['stage']>0) and (not plan.get('type') or plan['type'] in facts['types'])
+      damage=card['damage']
+      amount=(damage if plan['amount']=='all' else min(damage,plan['amount'])) if in_scope else 0
+      assert new[ident]['damage']==damage-amount
+      if amount:healed[ident]=amount
+     assert healed
+     actual={ev['details']['targetInstanceId']:ev['details']['amount'] for ev in events if ev.get('details',{}).get('command')=='HEAL' and ev['details'].get('amount',0)>0}
+     assert actual==healed
+     if plan.get('discardHealedEnergy'):
+      discard={c['id'] for c in after['players'][0]['discard']}
+      for card in old:
+       energies=[c['id'] for c in card['energyCards']]
+       left=[c['id'] for c in new[card['id']]['energyCards']]
+       if card['id'] in healed:
+        assert not left and set(energies)<=discard
+       else:assert left==energies
      if plan.get('origin')=='evolve':
       source=next(c for c in old if c['id']==option['action']['sourceInstanceId'])
       assert source['evolutionCards'] and source['referenceEvolutionWindow']==before['referenceActionSequence']
