@@ -2065,6 +2065,11 @@ function prepare(r, e, kind) {
     for (const card of candidates.slice(0, e.plan.limit))
       player.deck.push(attached.splice(attached.indexOf(card), 1)[0]);
   }
+  if(m==='ATTACK_KO_PROTECT'){
+    const other=frame.game.players[1];
+    if(!other.bench.length||other.active.hp<=10)return {blocked:'NO_KO_PROTECTION_FIXTURE'};
+    other.active.damage=other.active.hp-10;
+  }
   if(m==='ATTACK_SELF_STATUS_CLEAR')frame.game.players[0].active.statusCondition='POISONED';
   if (m === "SELF_COUNTER_DAMAGE"||m==='RECOIL_DAMAGE'&&e.plan.perCounter!==undefined) frame.game.players[0].active.damage = 20;
   if (m === "HEAL_SELF_ATTACK")
@@ -4717,6 +4722,26 @@ function verifyCase(t, e) {
       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
       assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
     }
+  }
+  if(e.plan.mechanic==='ATTACK_KO_PROTECT'){
+    const action=t.action||o.action,sourceId=attackingSide.active.id,targetId=defendingSide.active.id;
+    const eventFor=state=>state.history.slice(before.history.length).filter(h=>h.details?.command==='ADD_STATE'&&!h.details.reference&&h.details.mechanic==='ATTACK_KO_PROTECT');
+    const proof=eventFor(after);
+    assert.equal(proof.length,1);
+    assert.equal(proof[0].details.targetInstanceId,sourceId);
+    assert.equal(proof[0].details.knockoutTargetInstanceId,targetId);
+    assert.equal(proof[0].details.opponentTurn,before.turnNumber+1);
+    assert(after.history.slice(before.history.length).some(h=>h.type==='knockout'&&h.details?.targetPlayerId===defendingSide.id));
+    assert(after.players[0].active?.id===sourceId&&after.players[0].active.referenceProtection?.opponentTurn===before.turnNumber+1);
+    const negative=structuredClone(before),other=negative.players[1].active;
+    other.damage=0;other.referenceProtection={opponentTurn:negative.turnNumber};
+    const denied=port(negative);assert(denied.dispatch('you',action).ok);
+    const end=denied.getSnapshot();assert.equal(eventFor(end).length,0);
+    assert(!end.players[0].active?.referenceProtection);
+    assert(!end.history.slice(negative.history.length).some(h=>h.type==='knockout'&&h.details?.targetPlayerId===defendingSide.id));
+    assert.deepEqual(S.identities(before),S.identities(after));
+    assert(denied.restoreSession(denied.getResumeSnapshot()).ok);assert.deepEqual(denied.getSnapshot(),end);
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
   }
   if (e.plan.mechanic === "SCALED_ATTACK_DAMAGE") {
     const count = cards => cards.flatMap(card => card.energyCards).filter(energy =>

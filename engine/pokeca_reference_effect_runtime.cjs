@@ -1610,6 +1610,15 @@ function applyPlan(g,actor,card,effect,action){
    }
    break;
   }
+  case 'ATTACK_KO_PROTECT':{
+   const defender=o.active,prior=defender.damage||0;
+   const actual=damage(g,actor,defender,Number(effect.damage));
+   if(actual>0&&prior<defender.hp&&defender.damage>=defender.hp){
+    card.referenceProtection={opponentTurn:g.turnNumber+1};
+    event(g,actor,'ADD_STATE',{mechanic:m,targetInstanceId:id(card),knockoutTargetInstanceId:id(defender),opponentTurn:g.turnNumber+1});
+   }
+   break;
+  }
   case 'ATTACK_SPREAD_DAMAGE':{
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    if(plan.discardAttached!==undefined){
