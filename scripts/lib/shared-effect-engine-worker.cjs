@@ -8066,7 +8066,7 @@ function verifyCase(t, e) {
     assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
     const action=t.action||o.action,allStatuses=[...new Set([...e.plan.statuses,...(e.plan.tailsStatuses||[])])];
     const appliedStatuses=evs=>evs.filter(ev=>forTarget(ev,'STATUS_CONDITION')&&allStatuses.includes(ev.details.status)&&!ev.details.prevented&&!ev.details.cleared&&!ev.details.reference).map(ev=>ev.details.status);
-    assert.deepEqual(appliedStatuses(events),expected);
+    assert.deepEqual(Array.from(appliedStatuses(events)),Array.from(expected));
     if(e.plan.coin){
       for(const [seed,heads] of [[0,true],[682,false]]){
         const start={...structuredClone(before),referenceRngState:seed},replay=port(start);
@@ -8074,7 +8074,7 @@ function verifyCase(t, e) {
         const end=replay.getSnapshot(),evs=end.history.slice(start.history.length),flips=evs.filter(ev=>ev.details?.command==='COIN_FLIP'&&typeof ev.details.heads==='boolean');
         assert.equal(flips.length,1);assert.equal(flips[0].details.heads,heads);
         const expectedStatuses=heads?e.plan.statuses:e.plan.tailsStatuses;
-        assert.deepEqual(appliedStatuses(evs),expectedStatuses);
+        assert.deepEqual(Array.from(appliedStatuses(evs)),Array.from(expectedStatuses));
         if(Number(e.damage)>0)verifyPrintedAttack(start,end,e,Number(e.damage));
         assert.deepEqual(S.identities(start),S.identities(end));
         assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
@@ -8092,7 +8092,14 @@ function verifyCase(t, e) {
     const replay=port(denied);assert(replay.dispatch('you',action).ok);
     const end=replay.getSnapshot(),newEvents=end.history.slice(denied.history.length);
     assert.equal(appliedStatuses(newEvents).length,0);
+    const deniedFlips=newEvents.filter(ev=>ev.details?.command==='COIN_FLIP'&&typeof ev.details.heads==='boolean');
+    if(e.plan.coin)assert.equal(deniedFlips.length,1);
+    const deniedExpected=e.plan.coin&&!deniedFlips[0].details.heads?e.plan.tailsStatuses:e.plan.statuses;
+    const prevented=newEvents.filter(ev=>forTarget(ev,'STATUS_CONDITION')&&ev.details.prevented===true&&!ev.details.reference).map(ev=>ev.details.status);
+    assert.deepEqual(Array.from(prevented),Array.from(deniedExpected),'PROTECTED_STATUS_EFFECTS_MUST_BE_REJECTED');
     if(e.plan.switchSelf)assert.equal(end.players[0].active.id,action.targetIds[0]);
+    assert.deepEqual(Array.from(S.identities(denied)),Array.from(S.identities(end)));
+    assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
   }
   if (e.plan.mechanic === "ATTACK_APPLY_STATUS") {
     const events=after.history.slice(before.history.length);

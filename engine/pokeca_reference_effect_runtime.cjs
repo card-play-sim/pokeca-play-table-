@@ -3025,7 +3025,11 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    const target=o.active;
    damage(g,actor,target,Number(effect.damage)||0);
    const statuses=plan.coin&&!coin(g,actor)?plan.tailsStatuses:plan.statuses;
+   // Damage-and-effect protection must block the opponent's statuses, not
+   // the attack's coin or its subsequent self-switch.
+   const protectedTarget=target.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,target);
    for(const status of statuses){
+    if(protectedTarget){event(g,actor,'STATUS_CONDITION',{attack:true,status,targetInstanceId:id(target),prevented:true});continue;}
     if(applySpecialStatus(g,actor,target,status,{attack:true})&&orientationConditions.includes(status))delete target.statusConditionInfo;
    }
    if(plan.switchSelf&&p.bench.length){
