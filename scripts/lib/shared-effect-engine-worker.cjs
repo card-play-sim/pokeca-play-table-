@@ -3658,10 +3658,18 @@ function verifyCase(t, e) {
     assert.equal(E.getReferenceEffectRecord(changed).officialCardId,E.getReferenceEffectRecord(child).officialCardId);
     assert(changed.evolutionCards.some(c=>c.id===child.id));assert(!next.deck.some(c=>c.id===child.id));
     assert.equal(changed.damage,source.damage);
-    assert.deepEqual(Array.from(changed.energyCards||[],c=>c.id),Array.from(source.energyCards||[],c=>c.id));
-    assert.deepEqual(Array.from(changed.tools||[],c=>c.id),Array.from(source.tools||[],c=>c.id));
     const events=after.history.slice(before.history.length);
-    assert(events.some(ev=>ev.details?.command==='EVOLVE'&&ev.details.cardId===child.id&&ev.details.targetInstanceId===source.id));
+    const evolutionEvent=events.findIndex(ev=>ev.details?.command==='EVOLVE'&&ev.details.cardId===child.id&&ev.details.targetInstanceId===source.id);
+    assert(evolutionEvent>=0);
+    // A completed attack turn expires Ignition Energy independently of evolution.
+    const expired=Array.from(source.energyCards||[]).filter(c=>after.turnNumber>before.turnNumber&&E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='IGNITION');
+    for(const energy of expired){
+      assert(next.discard.some(c=>c.id===energy.id),'MISSING_EXPIRED_IGNITION_CARD');
+      assert(events.slice(evolutionEvent+1).some(ev=>ev.player===own.id&&ev.details?.command==='DISCARD'&&!ev.details.reference&&ev.details.cardIds?.includes(energy.id)),'MISSING_POST_EVOLUTION_IGNITION_DISCARD');
+    }
+    const expiredIds=new Set(expired.map(c=>c.id));
+    assert.deepEqual(Array.from(changed.energyCards||[],c=>c.id),Array.from(source.energyCards||[]).filter(c=>!expiredIds.has(c.id)).map(c=>c.id));
+    assert.deepEqual(Array.from(changed.tools||[],c=>c.id),Array.from(source.tools||[],c=>c.id));
     assert(events.some(ev=>ev.details?.command==='SHUFFLE_DECK'&&!ev.details.reference));
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
     const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,stageCard0:[before.players[1].active.id]}}).ok,false);assert.deepEqual(invalid.getSnapshot(),before);
