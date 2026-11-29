@@ -1,20 +1,29 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_0E30D18FFA00B4FC:b41976d7874fc52440ac78406a75c951dcf9e37add37499acec4af707b07fdcc",
   "taskFingerprint": "b41976d7874fc52440ac78406a75c951dcf9e37add37499acec4af707b07fdcc",
-  "executionFingerprint": "6ffba6034fe01807bab7cc91742ae1d8e13c06656f424ef8aa8416f9c5fc4860",
-  "attemptId": "f7824708-2e4e-4938-8108-3a69178a8421",
-  "status": "BLOCKED",
+  "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
+  "attemptId": "58e5bb19-fcf3-4c6c-b87c-372ba5d73703",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "49605:supporter:インフルエンサーの紹介:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "DRAW_CARDS",
+        "commands": [
+          "DRAW"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "37d3aa8fb85f7113bc79c389c01c824e876337f807c4e56e4faab0a55fda93dd"
+  "checksum": "3d2f64a3b673bf8fc18ae541b1171b3e4a705cbcb35e659ee93223677d3bb0f2"
 }

@@ -1,20 +1,30 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_C380143ED90415B4:6d7f6ee3a53c4769389190850bfbc62e0e3d25d72c44ba9c8ee86c5c27b5a7e9",
   "taskFingerprint": "6d7f6ee3a53c4769389190850bfbc62e0e3d25d72c44ba9c8ee86c5c27b5a7e9",
-  "executionFingerprint": "6ffba6034fe01807bab7cc91742ae1d8e13c06656f424ef8aa8416f9c5fc4860",
-  "attemptId": "4ee1f32c-e54e-4d33-be72-c9f32a909bb8",
-  "status": "BLOCKED",
+  "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
+  "attemptId": "5c3920b1-fad8-467f-8b56-dfc0e152f14a",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50783:supporter:ハルジオ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "HEAL_ACTIVE_DAMAGE",
+        "commands": [
+          "COIN_FLIP",
+          "HEAL"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "d1b8e86ef96b8a0e2f23461c0389c4b83328c80b73354c8f0c3b9af27be61dd6"
+  "checksum": "ca163b75eb36a6c5d5d88169eb9e1c0497f5d91ccb1debd17f28f5a883185cb4"
 }

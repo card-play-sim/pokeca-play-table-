@@ -1,20 +1,29 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_FD90A68EC2C5437C:4314ce0c4a9b2b290848fb1341d0a750f79239313aee205ba6df33eec75ba507",
   "taskFingerprint": "4314ce0c4a9b2b290848fb1341d0a750f79239313aee205ba6df33eec75ba507",
-  "executionFingerprint": "6ffba6034fe01807bab7cc91742ae1d8e13c06656f424ef8aa8416f9c5fc4860",
-  "attemptId": "e4f1a731-203c-403d-b2bb-c5dcd18a702b",
-  "status": "BLOCKED",
+  "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
+  "attemptId": "6176abed-768b-4ba4-9fda-e6868aafc65f",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47497:tool:ロケット団のさいみん装置:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACHED_ACTIVE_HIT",
+        "commands": [
+          "STATUS_CONDITION"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "be35304982fd2f14651a6cb200831300a40a2e0377f1d1ca0774315bb9fb43fc"
+  "checksum": "2af5d23a7376f36bf043b0c6463506b956718bd7fac2bad75c691edc39c56058"
 }
