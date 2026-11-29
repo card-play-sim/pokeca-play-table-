@@ -256762,6 +256762,143 @@
         "oncePerGame": true,
         "sharedWording": true
       }
+    },
+    {
+      "officialCardId": "46452",
+      "name": "わざマシンマシン",
+      "deckName": "わざマシンマシン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46452",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV-P/046452_T_WAZAMASHINMASHIN.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の山札から、名前に「ワザマシン」とつく「ポケモンのどうぐ」を3枚まで選び、相手に見せて、手札に加える。そして山札を切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46452.json",
+        "sha256": "9573367c0477bb4b4b4562c23d7e715639266937c9ef56c2b77c956ee2981a51",
+        "htmlSha256": "9573367c0477bb4b4b4562c23d7e715639266937c9ef56c2b77c956ee2981a51",
+        "textSha256": "b8e999bc31779cada8439ceca51f584c31180f31d5e4689da67606299d64995b"
+      },
+      "mainPlan": {
+        "mechanic": "MASS_ZONE_TRANSFER",
+        "commands": [
+          "SEARCH_DECK",
+          "REVEAL",
+          "ADD_TO_HAND",
+          "SHUFFLE_DECK"
+        ],
+        "zone": "deck",
+        "destination": "hand",
+        "category": "tool",
+        "type": null,
+        "stage": null,
+        "team": null,
+        "limit": 3,
+        "activeOnly": false,
+        "sharedWording": true,
+        "nameContains": "ワザマシン"
+      }
+    },
+    {
+      "officialCardId": "46441",
+      "name": "ワザマシン フローライト",
+      "deckName": "ワザマシン フローライト",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46441",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046441_T_WAZAMASHINFURORAITO.jpg",
+      "category": "tool",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "フローライト",
+          "cost": [
+            "草",
+            "水",
+            "超"
+          ],
+          "damage": "0",
+          "text": "このポケモンについているエネルギーをすべてトラッシュし、自分の「テラスタル」のポケモン全員のHPを、すべて回復する。",
+          "effectId": "reference-46441-attack-0",
+          "plan": {
+            "mechanic": "TOOL_ATTACK_TERA_HEAL",
+            "commands": [
+              "DISCARD",
+              "HEAL"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "このカードをつけているポケモンは、このカードに書かれているワザを使える。［ワザを使うためのエネルギーは必要。］ ポケモンについているこのカードは、自分の番の終わりにトラッシュする。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46441.json",
+        "sha256": "18ef4e2b348134181318097f7954244e3b1aff7927f12ac39a5aff7df4d7cec5",
+        "htmlSha256": "18ef4e2b348134181318097f7954244e3b1aff7927f12ac39a5aff7df4d7cec5",
+        "textSha256": "7f08948e128bcd1e06aea349291e63c55c50e5d0c79133ded153e1362bd01142"
+      },
+      "mainPlan": {
+        "mechanic": "TOOL_GRANTED_ATTACK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "endTurnDiscard": true,
+        "sharedWording": true
+      }
+    },
+    {
+      "officialCardId": "50293",
+      "name": "リトライバッジ",
+      "deckName": "リトライバッジ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50293",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050293_T_RITORAIBAJJI.jpg",
+      "category": "tool",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の番ごとに1回、このカードをつけている[無色]ポケモンのワザで自分がコインを投げたとき、そのコインの結果をすべてなくし、はじめからコインを投げなおしてよい。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50293.json",
+        "sha256": "04ccc6b2931c22a4858f358db4250255a1aadd3595b81c8b9035ee562945e141",
+        "htmlSha256": "04ccc6b2931c22a4858f358db4250255a1aadd3595b81c8b9035ee562945e141",
+        "textSha256": "ebf1c9da6c6b1fcbaea83c16596f4b4bbde32b523416e56d3cbc11a568d572b5"
+      },
+      "mainPlan": {
+        "mechanic": "TOOL_RETRY_BADGE",
+        "commands": [
+          "COIN_FLIP"
+        ],
+        "holderType": "無色",
+        "oncePerTurn": true,
+        "sharedWording": true
+      }
     }
   ],
   "blocked": [
