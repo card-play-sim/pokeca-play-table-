@@ -1621,6 +1621,7 @@ function applyPlan(g,actor,card,effect,action){
    for(const mon of targets)
     if(plan.count===null||action.targetIds?.includes(id(mon)))damage(g,actor,mon,plan.counterUnit?mon.damage/10*plan.counterUnit:amount,
       {bench:mon!==o.active,ignore:plan.ignoreDefense,skipWeakness:plan.ignoreDefense||plan.skipWeakness,skipResistance:plan.ignoreDefense||plan.skipResistance});
+   if(plan.recoil)command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
    break;
   }
   case 'CONTEXT_ATTACK_BONUS':
@@ -1935,7 +1936,10 @@ function applyPlan(g,actor,card,effect,action){
    if(m==='IGNORE_DEFENDER_EFFECTS')options.ignore=true;
    if(m==='FULL_BENCH_REQUIRED_DAMAGE'&&(plan.requiresStadium?!g.stadium:p.bench.length<plan.minimum))break;
    damage(g,actor,mon,amount,options);
-   if(m==='RECOIL_DAMAGE')command(g,actor,{command:'DAMAGE',amount:plan.amount},{targetIds:[id(card)]});
+   if(m==='RECOIL_DAMAGE'){
+    const recoil=plan.perCounter===undefined?plan.amount:(card.damage||0)/10*plan.perCounter;
+    if(recoil>0)command(g,actor,{command:'DAMAGE',amount:recoil},{targetIds:[id(card)]});
+   }
    if(m==='HEAL_SELF_ATTACK')heal(g,actor,card,plan.amount);
    if(m==='ATTACK_HEAL_TEAM')for(const own of field(p))heal(g,actor,own,plan.amount);
    if(m==='ATTACK_APPLY_STATUS'&&o.active===mon&&(!plan.defenderType||record(mon).facts.types.includes(plan.defenderType))){

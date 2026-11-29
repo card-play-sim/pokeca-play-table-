@@ -2066,7 +2066,7 @@ function prepare(r, e, kind) {
       player.deck.push(attached.splice(attached.indexOf(card), 1)[0]);
   }
   if(m==='ATTACK_SELF_STATUS_CLEAR')frame.game.players[0].active.statusCondition='POISONED';
-  if (m === "SELF_COUNTER_DAMAGE") frame.game.players[0].active.damage = 20;
+  if (m === "SELF_COUNTER_DAMAGE"||m==='RECOIL_DAMAGE'&&e.plan.perCounter!==undefined) frame.game.players[0].active.damage = 20;
   if (m === "HEAL_SELF_ATTACK")
     frame.game.players[0].active.damage = Math.min(
       40,
@@ -4093,6 +4093,17 @@ function verifyCase(t, e) {
     assert(chosen.length>0);
     assert(chosen.every(id=>effectEvents.some(step=>step?.command==="DAMAGE"&&step.targetInstanceId===id
       &&(!plan.ignoreDefense||step.amount===plan.amount))));
+    if(plan.recoil){
+      if(!defendingSide.bench.length)return {status:'BLOCKED',reason:'NO_SPREAD_RECOIL_BENCH_FIXTURE'};
+      assert.deepEqual(Array.from(chosen),[defendingSide.active,...defendingSide.bench].map(c=>c.id));
+      verifyPrintedAttack(before,after,e,plan.amount);
+      for(const mon of defendingSide.bench)assert(effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===mon.id&&ev.amount===plan.amount));
+      const hits=effectEvents.filter(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===attackingSide.active.id&&!ev.reference);
+      assert.equal(hits.length,1);assert.equal(hits[0].amount,plan.recoil);
+      assert(chosen.every(id=>effectEvents.some((ev,i)=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&i<effectEvents.indexOf(hits[0]))));
+      assert.deepEqual(S.identities(before),S.identities(after));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
+    }
     if(plan.counterUnit){
       assert.deepEqual(Array.from(chosen),[defendingSide.active.id]);
       assert(defendingSide.active.damage>0);
@@ -5646,6 +5657,20 @@ function verifyCase(t, e) {
       assert.deepEqual(S.identities(start), S.identities(end));
       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
       assert.deepEqual(replay.getSnapshot(), end);
+    }
+  }
+  if(e.plan.mechanic==='RECOIL_DAMAGE'&&e.plan.perCounter!==undefined){
+    for(const initial of [0,20,40]){
+      const start=structuredClone(before),source=start.players[0].active;
+      if(initial>=source.hp)return {status:'BLOCKED',reason:'NO_COUNTER_RECOIL_HP_FIXTURE'};
+      source.damage=initial;
+      const replay=port(start);assert(replay.dispatch('you',t.action||o.action).ok);
+      const end=replay.getSnapshot(),hits=end.history.slice(start.history.length).filter(ev=>ev.details?.command==='DAMAGE'&&!ev.details.reference&&ev.details.targetInstanceId===source.id);
+      assert.equal(hits.length,initial?1:0);
+      if(initial)assert.equal(hits[0].details.amount,initial/10*e.plan.perCounter);
+      verifyPrintedAttack(start,end,e,Number(e.damage));
+      assert.deepEqual(S.identities(start),S.identities(end));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
     }
   }
   if (e.plan.mechanic === "SELF_COUNTER_DAMAGE") {
