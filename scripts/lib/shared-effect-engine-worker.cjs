@@ -1531,6 +1531,9 @@ function prepare(r, e, kind) {
     const line=record=>{
       if(record.facts.basic)return [record];
       const parents=[...records.values()].filter(c=>c.category==='pokemon'&&c.name===record.facts.evolvesFrom&&c.facts.stage===record.facts.stage-1&&c.attacks.length&&c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan));
+      // Where the proof attacker is also a legal parent, use its exact print
+      // on both sides instead of asking the manifest for two competing prints.
+      if(effectImmunity)parents.sort((a,b)=>Number(b.officialCardId===attacker.officialCardId)-Number(a.officialCardId===attacker.officialCardId));
       for(const parent of parents){const previous=line(parent);if(previous)return [...previous,record];}
       const fossil=record.facts.stage===1?[...records.values()].find(c=>c.category==='item'&&c.name===record.facts.evolvesFrom&&c.mainPlan?.mechanic==='TRAINER_FOSSIL_BASIC'):null;
       return fossil?[fossil,record]:null;
@@ -3601,6 +3604,27 @@ function prepare(r, e, kind) {
   if (m === "BENCH_NON_RULE_PROTECTION")
     return { port: p, sourceId: frame.sourceId, kind, passive: true };
   return { port: p, sourceId: frame.sourceId, kind, ...(e.proofTeamBoost?{boostBasePhysical}:{}), ...(frame.retreatBasicSnapshot?{retreatBasicSnapshot:frame.retreatBasicSnapshot}:{}) };
+}
+// Independent expected damage for the attack slot, not the ability slot.
+ // Ability-slot proofs already pass their explicit positive/negative amounts.
+function printedAttackConditionalBonus(before){
+  const [own,other]=before.players,holder=own.active,attacker=E.getReferenceEffectRecord(holder),defender=E.getReferenceEffectRecord(other.active);
+  const stadium=before.stadium&&E.getReferenceEffectRecord(before.stadium)?.mainPlan?.mechanic;
+  const suppressed=r=>stadium==='WATCHTOWER'&&r.facts.types.includes('無色')||stadium==='SUPPRESS_RULE_ABILITIES'&&r.facts.rulePokemon;
+  if(suppressed(attacker))return 0;
+  let bonus=0;
+  for(const ability of attacker.abilities){
+    const plan=ability.plan;
+    if(plan?.mechanic!=='PASSIVE_CONDITIONAL_DAMAGE'||!['attachedEnergy','handCountsEqual'].includes(plan.mode))continue;
+    if(!suppressed(defender)&&defender.abilities.some(a=>a.plan?.mechanic==='ACTIVE_OPPONENT_ABILITY_SUPPRESSION'&&a.plan.exceptAbilityName!==ability.name))continue;
+    if(plan.mode==='attachedEnergy'){
+      // The ordinary VANILLA_DAMAGE fixture removes special energies. Refuse
+      // an ambiguous fixture rather than treating a special card as basic.
+      assert(!(holder.energyCards||[]).some(c=>c.isSpecial),'CONDITIONAL_ATTACK_PROOF_REQUIRES_BASIC_ENERGY');
+      if((holder.energyCards||[]).some(c=>c.kind==='energy'&&c.energyType===plan.type))bonus+=plan.amount;
+    }else if(own.hand.length===other.hand.length)bonus+=plan.amount;
+  }
+  return bonus;
 }
 function verifyPrintedAttack(before, after, effect, amount, reduction = 0) {
   const [own, opponent] = before.players;
@@ -7970,7 +7994,7 @@ function verifyCase(t, e) {
         bonuses.push(plan.amount);
       }
     }
-    verifyPrintedAttack(before, after, e, Number(e.damage)+bonuses.reduce((sum,n)=>sum+n,0));
+    verifyPrintedAttack(before, after, e, Number(e.damage)+bonuses.reduce((sum,n)=>sum+n,0)+printedAttackConditionalBonus(before));
   }
   if(e.plan.mechanic==='DISCARD_TO_SEARCH_DISTINCT_CATEGORIES'&&e.plan.discardAll){
     const action=t.action||o.action,own=before.players[0],next=after.players[0],cards=action.selections.cards,category=c=>c.kind==='energy'&&!c.isSpecial?'basicEnergy':E.getReferenceEffectRecord(c)?.category;
@@ -8473,7 +8497,7 @@ function verifyCase(t, e) {
     }
   }
   if (e.plan.mechanic === "ATTACK_NAMED_NEXT_TURN_LOCK") {
-    verifyPrintedAttack(before, after, e, Number(e.damage) || 0);
+    verifyPrintedAttack(before, after, e, (Number(e.damage) || 0)+printedAttackConditionalBonus(before));
     const lock=after.players[0].active.referenceNamedAttackLock;
     assert.equal(lock?.turn,before.turnNumber+2,'NAMED_ATTACK_LOCK_WRONG_TURN');
     assert.equal(lock?.attackName,e.plan.attackName,'NAMED_ATTACK_LOCK_WRONG_ATTACK');
