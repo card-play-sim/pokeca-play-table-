@@ -780,6 +780,16 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!defender||!reserveEnergy(null,3,1-deckIndex))return Object.assign(requirements,{boardBonusBlocked:'NO_COIN_STATUS_DISCARD_FIXTURE'});
  }
  if(m==='MASS_BOARD_BONUS'){
+  if(plan.predicate==='previousAttackDamageKnockout'){
+   const victim=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&(!plan.team||r.name.startsWith(plan.team+'の')),'bench');
+   const reply=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&victim&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&fixtureTypeDamage(a,r,victim)>=10),'active',1);
+   if(!victim||!reply)return Object.assign(requirements,{boardBonusBlocked:'NO_PREVIOUS_ATTACK_KO_PRINTS'});
+   const attack=reply.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&fixtureTypeDamage(a,reply,victim)>=10);
+   if(!ensureAttackCost(reply,1-deckIndex,attack))return Object.assign(requirements,{boardBonusBlocked:'NO_PREVIOUS_ATTACK_KO_PAYMENT'});
+   requirements.previousAttackKoVictim=victim.officialCardId;
+   requirements.previousAttackKoReply=reply.officialCardId;
+   requirements.previousAttackKoIndex=reply.attacks.indexOf(attack);
+  }
   if(plan.predicate==='ownFieldEnergyThreshold'){
    const type=e.cost.find(t=>t!=='無色')||null;
    const defender=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&r.facts.weakness?.types.some(t=>source.facts.types.includes(t))&&r.facts.hp>plan.base+plan.bonus,'active',1);
@@ -3566,6 +3576,37 @@ function prepare(r, e, kind) {
       if(frame.game.turnNumber<=2&&mode==='skip')return {blocked:'NO_LEGAL_CANDY_TURN'};
     }
   }
+  if(m==='MASS_BOARD_BONUS'&&e.plan.predicate==='previousAttackDamageKnockout'){
+    const g=frame.game,[own,other]=g.players,source=own.active;
+    if(source?.id!==frame.sourceId)return {blocked:'NO_REVENGE_SOURCE_FIXTURE'};
+    const i=own.bench.findIndex(c=>E.getReferenceEffectRecord(c)?.officialCardId===fixtureRequirements.previousAttackKoVictim);
+    if(i<0||E.getReferenceEffectRecord(other.active)?.officialCardId!==fixtureRequirements.previousAttackKoReply)return {blocked:'NO_EXACT_REVENGE_FIELD'};
+    const victim=own.bench[i],targetId=victim.id,sourceId=source.id;
+    if(victim.tools.length||victim.statusCondition||victim.referenceExtraStatuses?.length)return {blocked:'NO_CLEAN_REVENGE_VICTIM'};
+    [own.active,own.bench[i]]=[victim,source];victim.damage=victim.hp-10;
+    const printed=E.getReferenceEffectRecord(other.active),index=fixtureRequirements.previousAttackKoIndex,reply=printed.attacks[index];
+    if(!reply||!payExactFixtureAttack(other,other.active,reply))return {blocked:'NO_REVENGE_REPLY_PAYMENT'};
+    g.manualPrizeSelection=false;
+    const replay=port(g);
+    const initial=Array.from(S.identities(replay.getSnapshot()));
+    if(!replay.dispatch('you',{type:'end_turn'}).ok)return {blocked:'NO_REVENGE_PRIOR_TURN'};
+    const aiStart=replay.getSnapshot(),attack=E.getLegalActions(aiStart,'ai').actions.find(a=>a.type==='attack_turn'&&a.attackIndex===index);
+    if(!attack||!replay.dispatch('ai',attack).ok)return {blocked:'NO_REVENGE_PRIOR_ATTACK'};
+    let result=replay.getSnapshot();
+    if(result.pendingReferenceChoice?.kind==='PROMOTE'&&result.pendingReferenceChoice.playerId==='you'){
+     if(!replay.dispatch('you',{type:'resolve_reference_choice',benchInstanceId:sourceId}).ok)return {blocked:'NO_REVENGE_SOURCE_PROMOTION'};
+     result=replay.getSnapshot();
+    }
+    if(result.turnPlayer!=='you'||result.turnNumber!==aiStart.turnNumber+1||result.players[0].active?.id!==sourceId||result.status==='finished')return {blocked:'NO_REVENGE_NEXT_TURN_FIXTURE'};
+    const events=result.history.slice(aiStart.history.length);
+    assert(events.some(h=>h.player==='ai'&&h.details?.command==='DAMAGE'&&h.details.targetInstanceId===targetId&&h.details.amount>=10));
+    assert(events.some(h=>h.player==='ai'&&h.details?.mechanic==='ATTACK_DAMAGE_KO_CAUSE'&&h.details.targetInstanceId===targetId));
+    assert(events.some(h=>h.type==='knockout'&&h.details?.targetPlayerId==='you'&&h.details.referenceKnockoutInstanceId===targetId));
+    assert.deepEqual(Array.from(S.identities(result)),initial);
+    assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(result));
+    frame.game=result;
+  }
   const p = port(frame.game);
   if(kind==='ability'&&e.plan.origin==='bench'){
     if(!p.dispatch('you',{type:'bench_basic',cardId:frame.sourceId}).ok)return {blocked:'BENCH_ENTRY_FIXTURE_ACTION_REJECTED'};
@@ -5569,6 +5610,7 @@ function verifyCase(t, e) {
         case 'ownDeckAtMost':return own.deck.length<=plan.threshold;
         case 'ownPrizesExact':return own.prizes===plan.threshold;
         case 'opponentPrizesExact':return other.prizes===plan.threshold;
+        case 'previousAttackDamageKnockout':return g.history.some((h,i)=>h.type==='knockout'&&h.turnNumber===g.turnNumber-1&&h.details?.targetPlayerId===own.id&&g.history.slice(0,i).some(k=>k.turnNumber===h.turnNumber&&k.player===other.id&&k.details?.mechanic==='ATTACK_DAMAGE_KO_CAUSE'&&k.details.targetInstanceId===h.details.referenceKnockoutInstanceId&&k.details.officialCardId===h.details.referenceKnockoutPrintId&&(!plan.team||records.get(String(k.details.officialCardId))?.name.startsWith(plan.team+'の'))));
         case 'ownFieldEnergyThreshold':return [own.active,...own.bench].reduce((n,c)=>n+c.energyCards.filter(e=>!e.isSpecial).length,0)>=plan.threshold;
         case 'ownFieldTypedThreshold':return [own.active,...own.bench].reduce((n,c)=>n+c.energyCards.filter(e=>!e.isSpecial&&e.energyType===plan.type).length,0)>=plan.threshold;
         case 'ownActiveTypedThreshold':return own.active.energyCards.filter(e=>!e.isSpecial&&e.energyType===plan.type).length>=plan.threshold;
@@ -5640,6 +5682,25 @@ function verifyCase(t, e) {
         const side=plan.predicate==='ownPrizesExact'?own:other;
         if(side.prizes>1){side.prizes--;side.hand.push(side.prizeCards.pop());}
         else if(side.hand.length){side.prizes++;side.prizeCards.push(side.hand.pop());}
+        break;
+      }
+      case 'previousAttackDamageKnockout':{
+        const marker=start.history.findLast(h=>h.turnNumber===start.turnNumber-1&&h.player===other.id&&h.details?.mechanic==='ATTACK_DAMAGE_KO_CAUSE');
+        assert(marker,'NO_REVENGE_CAUSE_RECEIPT');
+        // Keep the actual prior KO in history. Removing its damage cause
+        // must not qualify a knockout caused by an effect or Checkup.
+        start.history=start.history.filter(h=>h!==marker);
+        for(const mode of ['stale','wrongOwner','wrongTarget','wrongPrint']){
+          const test=structuredClone(before),h=test.history.findLast(h=>h.turnNumber===test.turnNumber-1&&h.details?.mechanic==='ATTACK_DAMAGE_KO_CAUSE');
+          if(mode==='stale')h.turnNumber--;
+          if(mode==='wrongOwner')h.player=test.players[0].id;
+          if(mode==='wrongTarget')h.details.targetInstanceId=test.players[0].active.id;
+          if(mode==='wrongPrint')h.details.officialCardId=E.getReferenceEffectRecord(test.players[0].active).officialCardId;
+          const trial=port(test);assert(trial.dispatch('you',action).ok);
+          const end=trial.getSnapshot();verifyPrintedAttack(test,end,e,plan.base);
+          assert.deepEqual(Array.from(S.identities(test)),Array.from(S.identities(end)));
+          assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.equal(JSON.stringify(trial.getSnapshot()),JSON.stringify(end));
+        }
         break;
       }
       case 'ownFieldEnergyThreshold':{

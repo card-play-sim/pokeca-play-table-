@@ -520,6 +520,24 @@ function wasTypedKnockout(g,actor,type){
  return g.history.some(e=>e.turnNumber===g.turnNumber-1&&e.type==='knockout'&&e.details?.targetPlayerId===actor&&typeof e.details.referenceKnockoutInstanceId==='string'&&typedKnockoutRecord(records.get(String(e.details.referenceKnockoutPrintId)),type));
 }
 
+// Require the actual knockout, not merely damage, a counter effect, or a
+// knockout during Pokemon Checkup. A lethal damage receipt is emitted only
+// by damage() after survival effects and before real knockout resolution.
+function wasAttackDamageKnockout(g,actor,opponentId,team){
+ const turn=g.turnNumber-1;
+ for(const [i,ko] of g.history.entries()){
+  if(ko.turnNumber!==turn||ko.type!=='knockout'||ko.details?.targetPlayerId!==actor)continue;
+  const target=ko.details.referenceKnockoutInstanceId;
+  if(typeof target!=='string'||!ko.details.referenceKnockoutPrintId)continue;
+  const previous=g.history.slice(0,i).filter(e=>e.turnNumber===turn&&e.details?.targetInstanceId===target);
+  const lethal=previous.findLast(e=>e.details?.mechanic==='ATTACK_DAMAGE_KO_CAUSE');
+  if(!lethal||lethal.player!==opponentId||lethal.details.targetPlayerId!==actor||lethal.details.officialCardId!==ko.details.referenceKnockoutPrintId)continue;
+  if(previous.slice(previous.lastIndexOf(lethal)+1).some(e=>e.details?.command==='HEAL'&&e.details.amount>0))continue;
+  const print=records.get(String(ko.details.referenceKnockoutPrintId));
+  if(print?.category==='pokemon'&&(!team||print.name.startsWith(team+'の')))return true;
+ }
+ return false;
+}
 function wasKnockedOut(g,actor){return g.history.some(e=>e.turnNumber===g.turnNumber-1&&e.type==='knockout'&&e.details?.targetPlayerId===actor);}
 function enabledAbilities(g,card){return record(card)?.abilities.filter(a=>connected(a.plan)&&abilityEnabled(g,card,a))||[];}
 function used(p,card,a){return !!p.turnLimits?.abilityUses?.[id(card)+':'+a.effectId]||!!p.turnLimits?.referenceSwapAbilityNames?.[id(card)]?.includes(a.name);}
@@ -860,6 +878,8 @@ function damage(g,actor,mon,amount,options={}){
   }
   event(g,defender.player.id,'ADD_STATE',{mechanic:survival.plan.mechanic,targetInstanceId:id(mon),remainingHp:survival.plan.remainingHp,effectId:survival.effectId});
  }
+ if(g.referencePrizeBonusAttackActor===actor&&defender?.player.id!==actor&&defender&&value>0&&beforeDamage<mon.hp&&mon.damage>=mon.hp)
+  event(g,actor,'ADD_STATE',{mechanic:'ATTACK_DAMAGE_KO_CAUSE',targetPlayerId:defender.player.id,targetInstanceId:id(mon),officialCardId:record(mon).officialCardId});
  noteTrainerPrizeDamage(g,actor,mon,beforeDamage,value,wasActive,attackerRecord);
  queueAttackHitRetaliation(g,actor,mon,attacker,defender,value,options);
  if(value>0&&defender&&defender.player.id!==actor){
@@ -1191,6 +1211,7 @@ function boardBonusApplies(g,p,o,plan){
   case 'opponentPrizesExact':return o.prizes===plan.threshold;
   case 'ownDeckAtMost':return p.deck.length<=plan.threshold;
   case 'allDamagedBench':return p.bench.length>0&&p.bench.every(c=>c.damage>0);
+  case 'previousAttackDamageKnockout':return wasAttackDamageKnockout(g,p.id,o.id,plan.team);
   case 'ownFieldEnergyThreshold':return field(p).reduce((n,c)=>n+energyUnits(c).length,0)>=plan.threshold;
   case 'ownFieldTypedThreshold':return field(p).reduce((n,c)=>n+energyUnits(c).filter(u=>u.includes(plan.type)).length,0)>=plan.threshold;
   case 'ownActiveTypedThreshold':return energyUnits(p.active).filter(u=>u.includes(plan.type)).length>=plan.threshold;

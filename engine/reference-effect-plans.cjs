@@ -235,6 +235,8 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'ATTACK_OPTIONAL_RECOIL_BONUS',commands:['DAMAGE'],base,bonus:Number(recoilBonus[1]),recoil:Number(recoilBonus[2])};
  const fieldEnergyWeakness=text.match(/^自分の場にエネルギーが([1-9]\d?)個以上あるなら、([1-9]\d{0,2})ダメージ追加。このワザのダメージは弱点を計算しない。$/);
  if(fieldEnergyWeakness&&base!==null&&printed.endsWith('+'))return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'ownFieldEnergyThreshold',threshold:Number(fieldEnergyWeakness[1]),base,bonus:Number(fieldEnergyWeakness[2]),skipWeakness:true,sharedWording:true};
+ const attackKoBonus=text.match(/^前の相手の番に、ワザのダメージで、自分の(ポケモン|「(ヒビキ|ホップ)のポケモン」)がきぜつしていたなら、([1-9]\d{0,2})ダメージ追加。$/);
+ if(attackKoBonus&&base!==null&&printed.endsWith('+'))return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'previousAttackDamageKnockout',base,bonus:Number(attackKoBonus[3]),team:attackKoBonus[2]||null,sharedWording:true};
  // Exact printed board predicates. Unknown clauses never fall back to damage only.
  if(base!==null&&printed.endsWith('+')){
   const boardBonus=text.match(/^(.+)、([1-9]\d{0,2})ダメージ追加。$/);
