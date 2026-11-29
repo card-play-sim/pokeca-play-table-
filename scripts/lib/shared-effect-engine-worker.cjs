@@ -430,8 +430,9 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(m==='ATTACK_MOVE_BENCH_COUNTERS'&&plan.team)reserve(r=>mon(r,null,0)&&r.name.startsWith(plan.team+'の'),'bench');
  if(m==='ATTACK_BENCH_STACK_RETURN'){
-  const side=plan.coin?1:0;
+  const side=plan.side==='opponent'?1:0;
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',side)||!reserve(r=>isBasicEnergy(r),'deck',side))return Object.assign(requirements,{boardBonusBlocked:'NO_BENCH_STACK_RETURN_RESOURCES'});
+  if(plan.count===2&&(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',side)||!reserve(r=>isBasicEnergy(r),'deck',side)))return Object.assign(requirements,{boardBonusBlocked:'NO_SECOND_BENCH_STACK_RETURN_RESOURCE'});
  }
  if(m==='ATTACK_RETURN_ENERGY_SPREAD'&&plan.optional)reserve(r=>mon(r,null,0),'bench',1);
  if(m==='ATTACK_RECYCLE_BASIC_ENERGY'){
@@ -3015,10 +3016,12 @@ function prepare(r, e, kind) {
     }
   }
   if(m==='ATTACK_BENCH_STACK_RETURN'){
-    const side=frame.game.players[e.plan.coin?1:0],target=side.bench[0];
-    if(!target)return {blocked:'NO_BENCH_RETURN_TARGET'};
-    if(!target.energyCards.length){const i=side.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);if(i<0)return {blocked:'NO_BENCH_RETURN_ATTACHMENT'};target.energyCards.push(side.deck.splice(i,1)[0]);}
-    target.energies=target.energyCards.map(c=>c.energyType);
+    const side=frame.game.players[e.plan.side==='opponent'?1:0],targets=side.bench.slice(0,e.plan.count||1);
+    if(targets.length!==(e.plan.count||1))return {blocked:'NO_BENCH_RETURN_TARGET'};
+    for(const target of targets){
+      if(!target.energyCards.length){const i=side.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);if(i<0)return {blocked:'NO_BENCH_RETURN_ATTACHMENT'};target.energyCards.push(side.deck.splice(i,1)[0]);}
+      target.energies=target.energyCards.map(c=>c.energyType);
+    }
   }
   if(m==='ATTACK_RETURN_ENERGY_SPREAD'){
     const own=frame.game.players[0],other=frame.game.players[1],plan=e.plan;
@@ -4236,7 +4239,51 @@ function verifyCase(t, e) {
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
   }
-  if(e.plan.mechanic==='ATTACK_BENCH_STACK_RETURN'){
+  if(e.plan.mechanic==='ATTACK_BENCH_STACK_RETURN'&&e.plan.previousNamedAttack){
+    const action=t.action||o.action,[own,other]=before.players,targets=other.bench.slice(0,2);
+    if(targets.length!==2||targets.some(c=>!c.energyCards.length))return {status:'BLOCKED',reason:'NO_TWO_ATTACHED_BENCH_RETURN_TARGETS'};
+    const chosen={...action,selections:{...action.selections,returnBench:targets.map(c=>c.id)}};
+    const exact=(start,end,picked)=>{
+      const side=end.players[1],events=end.history.slice(start.history.length).map(h=>h.details);
+      for(const target of picked){
+        const stack=[target,...(target.evolutionCards||[]),...target.energyCards,...(target.tools||[])].map(c=>c.id);
+        assert(!side.bench.some(c=>c.id===target.id));
+        assert(stack.every(id=>side.deck.some(c=>c.id===id)));
+        assert(events.some(ev=>ev?.command==='RETURN_TO_DECK'&&!ev.reference&&stack.every(id=>ev.cardIds?.includes(id))));
+      }
+      assert.deepEqual(Array.from(side.bench,c=>c.id),Array.from(start.players[1].bench.filter(c=>!picked.some(p=>p.id===c.id)),c=>c.id));
+      assert.equal(side.active.id,start.players[1].active.id);
+      assert.equal(events.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,picked.length?1:0);
+      assert.deepEqual(end.players.map(p=>p.prizes),start.players.map(p=>p.prizes));
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+    };
+    const replay=port(before);assert(replay.dispatch('you',chosen).ok);exact(before,replay.getSnapshot(),targets);
+    const final=replay.getSnapshot();assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(final));
+    for(const returnBench of [[],[targets[0].id],[targets[0].id,targets[0].id],[targets[0].id,other.active.id],[targets[0].id,own.active.id]]){
+      const bad=port(before);assert.equal(bad.dispatch('you',{...chosen,selections:{...chosen.selections,returnBench}}).ok,false);assert.equal(JSON.stringify(bad.getSnapshot()),JSON.stringify(before));
+    }
+    const shield=structuredClone(before);shield.players[1].bench[0].referenceProtection={opponentTurn:shield.turnNumber};
+    const guarded=port(shield);assert(guarded.dispatch('you',chosen).ok);exact(shield,guarded.getSnapshot(),targets.slice(1));
+    for(const n of [0,1]){
+      const start=structuredClone(before),side=start.players[1];
+      // Remove spare physical stacks into their owner's deck to construct the small-bench fixture.
+      for(const target of side.bench.splice(n)){
+        const plain={...target};for(const key of ['damage','energies','energyCards','tools','evolutionCards','statusCondition','statusConditionInfo','enteredTurn','evolvedTurn','entryWindow','referenceEvolutionWindow','referenceActiveEntryWindow','referenceActiveEntryTurn','validationBase','cardId'])delete plain[key];
+        if(target.evolutionCards?.length||target.validationBase)return {status:'BLOCKED',reason:'NO_BASIC_SMALL_BENCH_FIXTURE'};
+        side.deck.push(plain,...target.energyCards,...(target.tools||[]));
+      }
+      const trial=port(start),picks=side.bench.slice(0,n);
+      assert(trial.dispatch('you',{...chosen,selections:{...chosen.selections,returnBench:picks.map(c=>c.id)}}).ok);exact(start,trial.getSnapshot(),picks);
+    }
+    const print=E.getReferenceEffectRecord(own.active);
+    const event={turnNumber:before.turnNumber-2,player:own.id,type:'attack',details:{effectId:e.effectId,referenceOfficialCardId:print.officialCardId}};
+    for(const [delta,actor,locked] of [[0,own.id,true],[-2,own.id,false],[0,other.id,false]]){
+      const state=structuredClone(before);state.history.unshift({...event,turnNumber:event.turnNumber+delta,player:actor});
+      const trial=port(state);assert.equal(trial.dispatch('you',chosen).ok,!locked);
+      if(locked)assert.equal(JSON.stringify(trial.getSnapshot()),JSON.stringify(state));else exact(state,trial.getSnapshot(),targets);
+    }
+  }
+  if(e.plan.mechanic==='ATTACK_BENCH_STACK_RETURN'&&!e.plan.previousNamedAttack){
     const plan=e.plan,action=t.action||o.action,owner=before.players[plan.coin?1:0],target=owner.bench[0];
     if(!target||!target.energyCards.length)return {status:'BLOCKED',reason:'NO_BENCH_RETURN_ATTACHMENT_PROOF'};
     const stack=[target,...(target.evolutionCards||[]),...target.energyCards,...(target.tools||[])].map(c=>c.id);

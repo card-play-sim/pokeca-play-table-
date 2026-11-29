@@ -97,6 +97,11 @@ function grantedAttacks(g,mon){
  });
 }
 function usableAttacks(g,mon){return [...(record(mon)?.attacks||[]),...grantedAttacks(g,mon)];}
+function previousDeclaredNamedAttack(g,actor,name){
+ const turn=g.turnNumber-2,events=g.history.filter(h=>h.turnNumber===turn&&h.player===actor);
+ if(events.some(h=>h.details?.command==='CONFUSION_ATTACK_FAILED'||h.details?.command==='ATTACK_FAILED'))return false;
+ return events.some(h=>h.type==='attack'&&records.get(String(h.details?.referenceOfficialCardId))?.attacks.some(a=>a.effectId===h.details.effectId&&a.name===name));
+}
 function attackForAction(g,mon,action){
  if(!Number.isInteger(action.attackIndex)||action.attackIndex<0)return null;
  const a=usableAttacks(g,mon)[action.attackIndex];
@@ -1697,7 +1702,7 @@ function requests(g,actor,card,effect){
  }
  if(m==='ATTACK_PEEK_OPTIONAL_DISCARD'){const top=p.deck.slice(0,1);deckRequest('peekDiscard',top,0,top.length,effect.plan);}
  if(m==='ATTACK_HAND_REVEAL_COUNT'){const pool=p.hand.filter(c=>handRevealCountCandidate(c,effect.plan));cardRequest('revealCards',pool,0,pool.length);}
- if(m==='ATTACK_BENCH_STACK_RETURN'&&!effect.plan.coin){const n=Math.min(1,p.bench.length);cardRequest('returnBench',p.bench,n,n);}
+ if(m==='ATTACK_BENCH_STACK_RETURN'&&!effect.plan.coin){const bench=effect.plan.side==='opponent'?o.bench:p.bench,n=Math.min(effect.plan.count||1,bench.length);cardRequest('returnBench',bench,n,n);}
  if(m==='ATTACK_OPTIONAL_RETURN_POKEMON')add('mode','CARD',[{id:'stay',name:'場に残す'},{id:'return',name:'手札にもどす'}],1,1);
  if(m==='MASS_COUNTER_GRAMMAR'){
   const plan=effect.plan;
@@ -2202,6 +2207,7 @@ function preflight(g,actor,action){
   if(action.type==='attack_turn'){
    const mon=p.active,a=attackForAction(g,mon,action);assert(mon&&a,'ATTACK_MISSING');requirePlan(mon,a);
    assert(g.turnNumber!==1,'FIRST_PLAYER_FIRST_TURN_ATTACK');assert(!(a.plan.noSecondPlayerFirstTurn&&g.turnNumber===2),'SECOND_PLAYER_FIRST_TURN_ATTACK_RESTRICTED');assert(mon.referenceCannotAttackTurn!==g.turnNumber,'ATTACK_DISABLED_THIS_TURN');assert(!(mon.referenceNamedAttackLock?.turn===g.turnNumber&&mon.referenceNamedAttackLock.attackName===a.name),'NAMED_ATTACK_LOCKED_THIS_TURN');assert(mon.referenceAttackLockUntilSwitch?.attackName!==a.name,'ATTACK_LOCKED_UNTIL_SWITCH');
+   if(a.plan.previousNamedAttack)assert(!previousDeclaredNamedAttack(g,actor,a.plan.previousNamedAttack),'PREVIOUS_NAMED_ATTACK_LOCK');
    assert(!['ASLEEP','PARALYZED'].includes(mon.statusCondition),'ATTACK_BLOCKED_BY_STATUS');
    if(!a.cost.every(t=>[...basicTypes,'無色'].includes(t)))stop(mon,a,'UNREVIEWED_ENERGY_SYMBOL');
    // Continuous Rocket Team ability: include the attacking Pokemon itself.
@@ -3607,6 +3613,17 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'ATTACK_BENCH_STACK_RETURN':{
    if(plan.coin){
     if(coin(g,actor)&&o.bench.length)g.pendingReferenceChoice={kind:'ATTACK_COIN_BENCH_RETURN',playerId:actor,sourceId:id(card),effectId:effect.effectId,options:o.bench.map(id)};
+   }else if(plan.side==='opponent'){
+    if(previousDeclaredNamedAttack(g,actor,plan.previousNamedAttack))break;
+    const chosen=ids('returnBench'),count=Math.min(plan.count,o.bench.length);
+    assert(chosen.length===count&&new Set(chosen).size===count&&chosen.every(ident=>o.bench.some(c=>id(c)===ident)),'RETURN_BENCH_TARGET_CHANGED');
+    const targets=o.bench.filter(c=>chosen.includes(id(c)));
+    let moved=false;
+    for(const target of targets){
+     if(target.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,target)||energyAttackEffectGuard(g,actor,target)||opponentPokemonEffectBlocked(g,actor,target))continue;
+     returnStack(g,o,target,plan.zone);moved=true;
+    }
+    if(moved&&plan.zone==='deck')shuffle(g,o);
    }else if(p.bench.length){
     const target=p.bench.find(c=>id(c)===ids('returnBench')[0]);assert(target,'RETURN_BENCH_TARGET_CHANGED');
     returnStack(g,p,target,plan.zone);if(plan.zone==='deck')shuffle(g,p);
