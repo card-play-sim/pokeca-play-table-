@@ -478,6 +478,9 @@ function fixtureResources(manifest,deckIndex,source,e){
   for(let i=0;i<2;i++)if(!reserve(r=>r.category==='tool','deck',1))return Object.assign(requirements,{boardBonusBlocked:'NO_SELECTED_TOOL_RESOURCE'});
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',1))return Object.assign(requirements,{boardBonusBlocked:'NO_SELECTED_TOOL_BENCH'});
  }
+ if(m==='ATTACK_SPREAD_DAMAGE'&&plan.filter==='specialEnergy'){
+  if(!reserve(r=>r.mainPlan?.mechanic==='IGNITION','deck',1))return Object.assign(requirements,{boardBonusBlocked:'NO_SPECIAL_ENERGY_SPREAD_RESOURCE'});
+ }
  if(m==='ATTACK_DISCARD_OPPONENT_ATTACHMENTS'){
   reserve(r=>r.mainPlan?.mechanic==='IGNITION','deck',1);
   if(plan.tools)reserve(r=>r.category==='tool','deck',1);
@@ -3358,11 +3361,28 @@ function prepare(r, e, kind) {
   }
   if (m === "ATTACK_SPREAD_DAMAGE" && e.plan.ignoreDefense)
     frame.game.players[1].active.referenceProtection={opponentTurn:frame.game.turnNumber};
+  if(m==='ATTACK_SPREAD_DAMAGE'){
+    const [own,other]=frame.game.players,plan=e.plan;
+    if(plan.scope==='bothExceptAttacker'){
+      own.active.damage=10;
+      other.active.damage=10;
+    }
+    if(plan.filter==='specialEnergy'){
+      const eligible=c=>c.kind==='energy'&&c.isSpecial;
+      const zone=[other.deck,other.hand].find(cards=>cards.some(eligible));
+      if(!zone||!other.bench.length)return {blocked:'NO_SPECIAL_ENERGY_SPREAD_FIXTURE'};
+      other.bench[0].energyCards.push(zone.splice(zone.findIndex(eligible),1)[0]);
+    }
+    if(plan.ownDeckLimit!==undefined){
+      if(own.deck.length<=plan.ownDeckLimit||other.bench.length<plan.count)return {blocked:'NO_LOW_DECK_SPREAD_FIXTURE'};
+      own.discard.push(...own.deck.splice(plan.ownDeckLimit));
+    }
+  }
   if(m==='ATTACK_SPREAD_DAMAGE'&&(e.plan.filter||e.plan.metric||e.plan.scope==='bothBench')){
     const own=frame.game.players[0],other=frame.game.players[1],plan=e.plan;
-    if(!other.bench.length||plan.scope==='bothBench'&&!own.bench.length)return {blocked:'NO_FILTERED_SPREAD_BENCH'};
+    if(!other.bench.length||['bothBench','bothExceptAttacker'].includes(plan.scope)&&!own.bench.length)return {blocked:'NO_FILTERED_SPREAD_BENCH'};
     if(plan.filter==='damaged'){
-      for(const side of plan.scope==='bothBench'?[own,other]:[other]){
+      for(const side of ['bothBench','bothExceptAttacker'].includes(plan.scope)?[own,other]:[other]){
         if(side.bench.length<2)return {blocked:'NO_DAMAGED_AND_UNDAMAGED_BENCH'};
         side.bench.forEach((c,i)=>{c.damage=i===0?10:0;});
       }
@@ -6512,21 +6532,23 @@ function verifyCase(t, e) {
   if (["ATTACK_SPLASH_OWN_BENCH","ATTACK_SPREAD_DAMAGE"].includes(e.plan.mechanic)) {
     const plan=e.plan,action=t.action||o.action;
     const pool=plan.mechanic==="ATTACK_SPLASH_OWN_BENCH"||plan.scope==="ownBench" ? attackingSide.bench :
-      plan.scope==="bothBench"?[...attackingSide.bench,...defendingSide.bench]:plan.scope==="opponentBench"?defendingSide.bench:[defendingSide.active,...defendingSide.bench];
+      plan.scope==="bothExceptAttacker"?[...attackingSide.bench,defendingSide.active,...defendingSide.bench]:plan.scope==="bothBench"?[...attackingSide.bench,...defendingSide.bench]:plan.scope==="opponentBench"?defendingSide.bench:[defendingSide.active,...defendingSide.bench];
     const targets=pool.filter(card=>{
       if(plan.requiresDamage||plan.filter==='damaged')return card.damage>0;
+      if(plan.filter==='specialEnergy')return card.energyCards.some(c=>c.isSpecial);
       if(plan.filter==='ex'||plan.filter==='exV'){const name=E.getReferenceEffectRecord(card)?.name||'';return name.endsWith('ex')||plan.filter==='exV'&&/V(?:MAX|STAR|-UNION)?$/.test(name);}
       return true;
     });
     const chosen=plan.count==null?targets.map(card=>card.id):o.action.targetIds;
-    if(plan.filter||plan.metric||plan.scope==='bothBench'){
+    if(plan.filter||plan.metric||plan.scope==='bothBench'||plan.ownDeckLimit!==undefined||plan.activeStatus){
       const expected=plan.metric==='opponentPrizesTaken'?plan.amount*(6-defendingSide.prizes):plan.amount;
       assert(chosen.every(id=>targets.some(c=>c.id===id)));
+      if(plan.scope==='bothExceptAttacker'||plan.activeStatus)verifyPrintedAttack(before,after,e,expected);
       if(plan.activeNormalDamage){
         if(!chosen.includes(defendingSide.active.id))return {status:'BLOCKED',reason:'NO_ACTIVE_EX_SPREAD_FIXTURE'};
         verifyPrintedAttack(before,after,e,expected);
       }
-      assert(chosen.filter(id=>!plan.activeNormalDamage||id!==defendingSide.active.id).every(id=>effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&ev.amount===expected)));
+      assert(chosen.filter(id=>!(plan.activeNormalDamage||plan.scope==='bothExceptAttacker'||plan.activeStatus)||id!==defendingSide.active.id).every(id=>effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&ev.amount===expected)));
       const notChosen=pool.filter(c=>!chosen.includes(c.id)&&!(Number(e.damage)>0&&c.id===defendingSide.active.id));
       assert(notChosen.every(c=>!effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===c.id&&ev.amount>0)));
       if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
@@ -6537,6 +6559,25 @@ function verifyCase(t, e) {
         assert.equal(invalid.dispatch('you',{...action,targetIds:[wrong.id]}).ok,false);
         assert.deepEqual(B.canonical(invalid.getSnapshot()),B.canonical(before));
       }
+    }
+    if(plan.activeStatus){
+      const statusIndex=effectEvents.findIndex(ev=>ev.command==='STATUS_CONDITION'&&ev.targetInstanceId===defendingSide.active.id&&ev.status===plan.activeStatus&&!ev.prevented);
+      assert(statusIndex>=0);
+      for(const targetId of chosen)assert(effectEvents.slice(0,statusIndex).some(ev=>ev.command==='DAMAGE'&&ev.targetInstanceId===targetId));
+    }
+    if(plan.scope==='bothExceptAttacker'){
+      assert(!effectEvents.some(ev=>ev.command==='DAMAGE'&&ev.targetInstanceId===attackingSide.active.id));
+    }
+    if(plan.ownDeckLimit!==undefined){
+      const high=structuredClone(before),own=high.players[0];
+      own.deck.push(own.discard.pop());
+      const replay=port(high),{targetIds,...withoutTargets}=action;
+      assert.equal(replay.dispatch('you',action).ok,false);
+      assert.equal(JSON.stringify(B.canonical(replay.getSnapshot())),JSON.stringify(B.canonical(high)));
+      assert.equal(replay.dispatch('you',withoutTargets).ok,true);
+      const outcome=replay.getSnapshot();
+      verifyPrintedAttack(high,outcome,e,Number(e.damage));
+      assert.equal(JSON.stringify(outcome.players[1].bench),JSON.stringify(high.players[1].bench));
     }
     assert(chosen.length>0);
     assert(chosen.every(id=>effectEvents.some(step=>step?.command==="DAMAGE"&&step.targetInstanceId===id

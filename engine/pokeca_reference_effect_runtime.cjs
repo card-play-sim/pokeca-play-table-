@@ -2606,9 +2606,11 @@ function counterMoveSources(own,plan){
  return own.bench.filter(c=>c.damage>0&&(!plan.team||record(c).name.startsWith(plan.team+'の')));
 }
 function spreadTargets(plan,own,other){
- const pool=plan.scope==='ownBench'?own.bench:plan.scope==='bothBench'?[...own.bench,...other.bench]:plan.scope==='opponentBench'?other.bench:field(other);
+ if(plan.ownDeckLimit!==undefined&&own.deck.length>plan.ownDeckLimit)return [];
+ const pool=plan.scope==='bothExceptAttacker'?[...own.bench,...field(other)]:plan.scope==='ownBench'?own.bench:plan.scope==='bothBench'?[...own.bench,...other.bench]:plan.scope==='opponentBench'?other.bench:field(other);
  return pool.filter(mon=>{
   if(plan.requiresDamage||plan.filter==='damaged')return mon.damage>0;
+  if(plan.filter==='specialEnergy')return mon.energyCards.some(c=>c.isSpecial);
   if(plan.filter==='ex'||plan.filter==='exV'){const name=record(mon)?.name||'';return name.endsWith('ex')||plan.filter==='exV'&&/V(?:MAX|STAR|-UNION)?$/.test(name);}
   return true;
  });
@@ -3122,6 +3124,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    for(const mon of targets)
     if(plan.count===null||action.targetIds?.includes(id(mon)))damage(g,actor,mon,plan.counterUnit?mon.damage/10*plan.counterUnit:amount,
       {bench:mon!==o.active,ignore:plan.ignoreDefense,skipWeakness:plan.ignoreDefense||plan.skipWeakness,skipResistance:plan.ignoreDefense||plan.skipResistance});
+   if(plan.activeStatus)applySpecialStatus(g,actor,o.active,plan.activeStatus,{attack:true});
    if(plan.recoil)command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
    break;
   }

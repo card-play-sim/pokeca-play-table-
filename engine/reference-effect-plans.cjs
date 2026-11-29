@@ -556,6 +556,14 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'ATTACK_KO_PROTECT',commands:['DAMAGE','ADD_STATE'],sharedWording:true};
  const recoilSpread=text.match(/^相手のポケモン全員に、それぞれ([1-9]\d{0,2})ダメージ。このポケモンにも([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(recoilSpread&&base===0)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponent',count:null,amount:Number(recoilSpread[1]),recoil:Number(recoilSpread[2]),sharedWording:true};
+ const spreadWithSleep=text.match(/^相手のポケモン全員に、それぞれ([1-9]\d{0,2})ダメージ。相手のバトルポケモンをねむりにする。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ const damagedFieldSpread=text.match(/^このポケモン以外の、ダメカンがのっているおたがいのポケモン全員に、それぞれ([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ const specialEnergySpread=text.match(/^特殊エネルギーがついている相手のポケモン([1-5])匹に、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ const lowDeckSpread=text.match(/^自分の山札の残り枚数が([1-9]\d?)枚以下なら、相手のベンチポケモン([1-5])匹にも、それぞれ([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ if(printed==='0'&&spreadWithSleep)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE','STATUS_CONDITION'],scope:'opponent',count:null,amount:Number(spreadWithSleep[1]),activeStatus:'ASLEEP',sharedWording:true};
+ if(printed==='0'&&damagedFieldSpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'bothExceptAttacker',filter:'damaged',count:null,amount:Number(damagedFieldSpread[1]),sharedWording:true};
+ if(printed==='0'&&specialEnergySpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponent',filter:'specialEnergy',count:Number(specialEnergySpread[1]),amount:Number(specialEnergySpread[2]),sharedWording:true};
+ if(/^\d+$/.test(printed)&&base>0&&lowDeckSpread)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponentBench',ownDeckLimit:Number(lowDeckSpread[1]),count:Number(lowDeckSpread[2]),amount:Number(lowDeckSpread[3]),sharedWording:true};
  const spread=text.match(/^(相手のポケモン|相手のベンチポケモン|自分のベンチポケモン)(全員|[1-5]匹)(に|にも)、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(spread&&((spread[3]==='にも')===(base>0))&&!(spread[1]==='相手のポケモン'&&(base||spread[2]==='1匹')))
   return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:spread[1]==='相手のポケモン'?'opponent':spread[1].startsWith('自分')?'ownBench':'opponentBench',
