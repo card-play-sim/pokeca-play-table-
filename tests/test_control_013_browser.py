@@ -312,6 +312,20 @@ async def main():
       if plan.get('evolvedTarget'):assert other['active']['evolutionCards']
       assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==other['active']['id'] and ev['details'].get('amount')==int(trigger['damage'])+plan['amount'] for ev in events)
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+     elif m=='SKYLINE' and not r['facts']['basic']:
+      # The evolved continuous ability is on our bench, not the attack defender.
+      own,enemy=before['players']
+      holders=await page.evaluate("""({cards,printId,effectId})=>cards.filter(c=>{
+       const record=Pokeca.getReferenceEffectRecord(c);
+       return record?.officialCardId===printId&&record.abilities.some(a=>a.effectId===effectId)&&c.evolutionCards?.length>0;
+      }).map(c=>c.id)""",{'cards':own['bench'],'printId':r['officialCardId'],'effectId':f['e']['effectId']})
+      assert len(holders)==1,'EVOLVED_SKYLINE_EXACT_HOLDER_REQUIRED'
+      holder=next(c for c in own['bench'] if c['id']==holders[0])
+      facts=await page.evaluate("cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c).facts)",[own['active'],holder,enemy['active']])
+      assert facts[0]['basic'] and facts[0]['retreatCost']>0 and own['active']['retreatCost']==0
+      assert not facts[1]['basic'] and holder['retreatCost']==facts[1]['retreatCost']
+      assert enemy['active']['retreatCost']==facts[2]['retreatCost']
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
      elif m=='PASSIVE_CONDITIONAL_RETREAT':
       assert attack_print==r['officialCardId'],('RETREAT_SOURCE_PRINT_MISMATCH',attack_print,r['officialCardId'])
       plan=f['e']['plan']
@@ -580,8 +594,21 @@ async def main():
      assert (after['players'][1]['active'].get('statusCondition')=='PARALYZED')==flips[0]['heads']
     if m=='ATTACK_NAMED_DISCARD_BENCH':
      selected=option['action']['selections']['cards'];own=before['players'][0]
-     assert 0<len(selected)<=min(f['e']['plan']['limit'],5-len(own['bench']))
-     assert all(any(c['id']==ident and c['name']==f['e']['plan']['name'] for c in own['discard']) for ident in selected)
+     plan=f['e']['plan']
+     bench_limit=await page.evaluate("""g=>{
+      const rec=c=>Pokeca.getReferenceEffectRecord(c),p=g.players[0];
+      return rec(g.stadium)?.mainPlan?.mechanic==='STADIUM_ZERO_AREA'&&[p.active,...p.bench].some(c=>rec(c)?.facts?.teraBenchProtection===true)?8:5;
+     }""",before)
+     assert 0<len(selected)<=min(plan['limit'],bench_limit-len(own['bench']))
+     assert len(selected)==len(set(selected))
+     source=[c for c in own['discard'] if c['id'] in selected]
+     assert len(source)==len(selected)
+     printed=await page.evaluate("cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c))",source)
+     if plan.get('basicAny'):
+      assert all(c['kind']=='pokemon' for c in source)
+      assert all(c and c['category']=='pokemon' and c['facts']['basic'] is True for c in printed)
+     else:
+      assert all(c and c['name']==plan['name'] for c in printed)
      assert set(selected)<={c['id'] for c in after['players'][0]['bench']}
      assert not set(selected)&{c['id'] for c in after['players'][0]['discard']}
      assert all(any(ev.get('details',{}).get('command')=='BENCH_FROM_ZONE' and ident in ev['details'].get('cardIds',[]) for ev in events) for ident in selected)
@@ -1014,10 +1041,27 @@ async def main():
      plan=f['e']['plan'];chosen=option['action'].get('selections',{}).get('cards',[])
      old=[before['players'][0]['active'],*before['players'][0]['bench']]
      new={c['id']:c for c in [after['players'][0]['active'],*after['players'][0]['bench']]}
-     assert any(c['damage']>new[c['id']]['damage'] for c in old if c['id'] in new and (not chosen or c['id'] in chosen))
-     if plan['amount']=='all':
-      targets=chosen if plan['target']=='choice' else ([old[0]['id']] if plan['target']=='active' else [c['id'] for c in old])
-      assert targets and all(new[ident]['damage']==0 for ident in targets)
+     printed=await page.evaluate("cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c).facts)",old)
+     healed={}
+     for index,(card,facts) in enumerate(zip(old,printed,strict=True)):
+      ident=card['id']
+      in_scope=(plan['target']!='active' or index==0) and (plan['target']!='choice' or ident in chosen)
+      in_scope=in_scope and (not plan.get('evolvedOnly') or facts['stage']>0) and (not plan.get('type') or plan['type'] in facts['types'])
+      damage=card['damage']
+      amount=(damage if plan['amount']=='all' else min(damage,plan['amount'])) if in_scope else 0
+      assert new[ident]['damage']==damage-amount
+      if amount:healed[ident]=amount
+     assert healed
+     actual={ev['details']['targetInstanceId']:ev['details']['amount'] for ev in events if ev.get('details',{}).get('command')=='HEAL' and ev['details'].get('amount',0)>0}
+     assert actual==healed
+     if plan.get('discardHealedEnergy'):
+      discard={c['id'] for c in after['players'][0]['discard']}
+      for card in old:
+       energies=[c['id'] for c in card['energyCards']]
+       left=[c['id'] for c in new[card['id']]['energyCards']]
+       if card['id'] in healed:
+        assert not left and set(energies)<=discard
+       else:assert left==energies
      if plan.get('origin')=='evolve':
       source=next(c for c in old if c['id']==option['action']['sourceInstanceId'])
       assert source['evolutionCards'] and source['referenceEvolutionWindow']==before['referenceActionSequence']
