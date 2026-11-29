@@ -1,13 +1,12 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_F1E1D5065221F6C8:958cea3909ece64257800a05a4bfcecad4e4f7af4e5148779f8cfed790888b55",
   "taskFingerprint": "958cea3909ece64257800a05a4bfcecad4e4f7af4e5148779f8cfed790888b55",
-  "executionFingerprint": "eef5d996411bdfb0038b4653c11bea215985b796e139ec3529f7bb182a715a73",
-  "attemptId": "bb97b477-5e88-4a1d-bbbe-f7cf5a1506fc",
-  "status": "BLOCKED",
+  "executionFingerprint": "19fd0abf110a0a45dd90d2823a353d6bf0f9e114c2a713bdd0f30b19a99fe557",
+  "attemptId": "a1e9d900-e610-44b6-a07f-4a049014c78f",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47161:attack:ころばす:0",
@@ -107,13 +106,35 @@
       },
       {
         "slot": "45626:attack:でんこうせっか:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "COIN_BONUS_DAMAGE",
+        "commands": [
+          "COIN_FLIP",
+          "DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "45673:attack:でんこうせっか:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "COIN_BONUS_DAMAGE",
+        "commands": [
+          "COIN_FLIP",
+          "DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "45702:attack:ローリングアタック:0",
@@ -325,5 +346,5 @@
       }
     ]
   },
-  "checksum": "32614934e0e429d9cbecb3e10be03b14e9cf0db7001a452a32d8a718741f2049"
+  "checksum": "4cc7abcd51a9d614620dedac515ab4d9bf5c77b1eac9d84f8e6e1adf404d1827"
 }

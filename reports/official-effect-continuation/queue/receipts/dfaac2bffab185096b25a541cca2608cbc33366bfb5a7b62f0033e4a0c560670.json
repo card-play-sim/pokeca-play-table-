@@ -1,25 +1,50 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_6933D73D8D783AAE:ceb6a712673a71bd1b380f915d9b8bf2a3e9e968b2807badda21708c7894f8b0",
   "taskFingerprint": "ceb6a712673a71bd1b380f915d9b8bf2a3e9e968b2807badda21708c7894f8b0",
-  "executionFingerprint": "eef5d996411bdfb0038b4653c11bea215985b796e139ec3529f7bb182a715a73",
-  "attemptId": "4d4d927c-6aea-4951-b9ad-9e4a37de02fb",
-  "status": "BLOCKED",
+  "executionFingerprint": "19fd0abf110a0a45dd90d2823a353d6bf0f9e114c2a713bdd0f30b19a99fe557",
+  "attemptId": "62ac8b4b-37c3-49ce-8d29-cb684ddae033",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "46380:attack:バチッとしびれる:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_COIN_DISCARD_DEFENDER_ENERGY",
+        "commands": [
+          "DAMAGE",
+          "COIN_FLIP",
+          "STATUS_CONDITION",
+          "DISCARD"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46636:attack:バチッとしびれる:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_COIN_DISCARD_DEFENDER_ENERGY",
+        "commands": [
+          "DAMAGE",
+          "COIN_FLIP",
+          "STATUS_CONDITION",
+          "DISCARD"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "4c11289bf473bf40c14158052c12ed382eecc1046600b6112b2031011d112d15"
+  "checksum": "5d4afb90a0b3dc469c29c2ff413b9ff20cc9076bfdee3addfeaf60d80a40af26"
 }

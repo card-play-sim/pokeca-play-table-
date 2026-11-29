@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "registryHash": "d1c33fdab0aba4cd68a9b0c060e720b2e5c6406a20eff295d3702d42b0bf93e5",
-  "classifiedRegistryHash": "d1c33fdab0aba4cd68a9b0c060e720b2e5c6406a20eff295d3702d42b0bf93e5",
+  "registryHash": "6938532e08f8de7e6b38d8e7ef41db0d93aa73a54328639dbba275bb3818ce09",
+  "classifiedRegistryHash": "6938532e08f8de7e6b38d8e7ef41db0d93aa73a54328639dbba275bb3818ce09",
   "fullReplayDeferred": false,
   "source": "OFFICIAL_SAVED_HTML_HASH_AND_EXISTING_COMPILER",
   "referenceOnly": true,
   "physicalAndroidVerified": false,
-  "officialPages": 5198,
-  "collectedNewPages": 5017,
-  "explicitEffects": 5282,
+  "officialPages": 5203,
+  "collectedNewPages": 5022,
+  "explicitEffects": 5292,
   "noExplicitText": 2411,
   "processingPolicy": "COMPILED_IS_NOT_EXECUTION_VERIFIED; UNKNOWN_SEMANTICS_NOT_IMPLEMENTED",
   "categories": {
@@ -41,11 +41,11 @@
       "executionVerifiedPrints": 10
     },
     "pokemon": {
-      "prints": 3676,
-      "compiled": 3073,
-      "notImplemented": 580,
+      "prints": 3681,
+      "compiled": 3087,
+      "notImplemented": 571,
       "blocked": 23,
-      "executionVerifiedPrints": 826
+      "executionVerifiedPrints": 836
     },
     "energy": {
       "prints": 681,
@@ -92,46 +92,6 @@
       "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/44460",
       "evidencePath": "data/effect-extensions/evidence/44460.json",
       "reason": "UNSUPPORTED_POKEMON_RULE_SECTION"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "50150",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50150",
-      "evidencePath": "data/effect-extensions/evidence/50150.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "48528",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48528",
-      "evidencePath": "data/effect-extensions/evidence/48528.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "48530",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48530",
-      "evidencePath": "data/effect-extensions/evidence/48530.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "49954",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49954",
-      "evidencePath": "data/effect-extensions/evidence/49954.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "49955",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49955",
-      "evidencePath": "data/effect-extensions/evidence/49955.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
     }
   ],
   "compilerBlocked": [
@@ -731,11 +691,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50707",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50709",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -866,11 +821,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45738",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45742",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -941,11 +891,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46380",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "46384",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -986,11 +931,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46636",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "46678",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -1002,11 +942,6 @@
     },
     {
       "officialCardId": "46716",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46718",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -1412,11 +1347,6 @@
     },
     {
       "officialCardId": "45253",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45299",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -1831,11 +1761,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45724",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45726",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -1872,11 +1797,6 @@
     },
     {
       "officialCardId": "45845",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45846",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -2122,11 +2042,6 @@
     },
     {
       "officialCardId": "46697",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46699",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -2745,11 +2660,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47443",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47450",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2991,11 +2901,6 @@
     },
     {
       "officialCardId": "48503",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48527",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -3360,11 +3265,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49140",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "49161",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -3673,14 +3573,25 @@
       "officialCardId": "46051",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "officialCardId": "50150",
+      "status": "BLOCKED",
+      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "officialCardId": "48530",
+      "status": "BLOCKED",
+      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "officialCardId": "49955",
+      "status": "BLOCKED",
+      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     }
   ],
   "blockerSummary": {
     "fetch": [
-      {
-        "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-        "count": 5
-      },
       {
         "reason": "UNSUPPORTED_POKEMON_RULE_SECTION",
         "count": 1
@@ -3689,7 +3600,7 @@
     "compiler": [
       {
         "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
-        "count": 583
+        "count": 574
       },
       {
         "reason": "UNSUPPORTED_EFFECT_PATTERN",
@@ -3708,25 +3619,25 @@
   "queue": {
     "processed": 0,
     "stopped": false,
-    "executionFingerprint": "eef5d996411bdfb0038b4653c11bea215985b796e139ec3529f7bb182a715a73",
+    "executionFingerprint": "19fd0abf110a0a45dd90d2823a353d6bf0f9e114c2a713bdd0f30b19a99fe557",
     "staleSuccesses": 0,
     "inputBlocked": 0,
-    "seq": 262857,
+    "seq": 265185,
     "totalJobs": 776,
     "counts": {
       "PENDING": 0,
       "RUNNING": 0,
-      "SUCCEEDED": 499,
+      "SUCCEEDED": 508,
       "FAILED": 0,
-      "BLOCKED": 277
+      "BLOCKED": 268
     },
     "categories": {
       "pokemon": {
         "PENDING": 0,
         "RUNNING": 0,
-        "SUCCEEDED": 416,
+        "SUCCEEDED": 425,
         "FAILED": 0,
-        "BLOCKED": 255
+        "BLOCKED": 246
       },
       "supporter": {
         "PENDING": 0,

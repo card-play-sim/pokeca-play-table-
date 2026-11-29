@@ -1011,26 +1011,6 @@
       "effectSlots": 3
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_AAC5449E644AEFD37932",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンがいるかぎり、ポケモンチェックのたび、おたがいの特性を持つポケモン（「ユキメノコ」をのぞく）全員に、それぞれダメカンを1個のせる。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45724",
-        "45846",
-        "46699"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45724.json",
-        "data/effect-extensions/evidence/45846.json",
-        "data/effect-extensions/evidence/46699.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B3BC7452B002602A4886",
       "category": "pokemon",
       "effectKind": "ability",
@@ -1153,24 +1133,6 @@
       ],
       "printCount": 3,
       "effectSlots": 3
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_01CE220E1CCD52562B24",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンがバトル場にいるなら、自分の番に1回使える。このポケモンと、ついているすべてのカードを、自分の山札にもどして切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45738",
-        "46718"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45738.json",
-        "data/effect-extensions/evidence/46718.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
     },
     {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_05A4D8C926325BCF527F",
@@ -1422,6 +1384,24 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/48376.json",
         "data/effect-extensions/evidence/48503.json"
+      ],
+      "printCount": 2,
+      "effectSlots": 2
+    },
+    {
+      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_3018CB3B32BEFDC7B03A",
+      "category": "pokemon",
+      "effectKind": "ability",
+      "exampleOfficialText": "自分の番に1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、相手の手札にもどす。",
+      "printedDamage": null,
+      "energyCost": [],
+      "officialCardIds": [
+        "48530",
+        "49955"
+      ],
+      "officialEvidencePaths": [
+        "data/effect-extensions/evidence/48530.json",
+        "data/effect-extensions/evidence/49955.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2070,26 +2050,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B26D1E2D07792106C5BD",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の場にエネルギーが3個以上あるなら、70ダメージ追加。このワザのダメージは弱点を計算しない。",
-      "printedDamage": "20+",
-      "energyCost": [
-        "闘"
-      ],
-      "officialCardIds": [
-        "45299",
-        "49140"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45299.json",
-        "data/effect-extensions/evidence/49140.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B5B4C577D07FC68E2C92",
       "category": "pokemon",
       "effectKind": "attack",
@@ -2186,27 +2146,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45171.json",
         "data/effect-extensions/evidence/45530.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_C34C14BB5B18D1451634",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "コインを1回投げオモテなら、相手のバトルポケモンをマヒにする。さらに、そのポケモンについているエネルギーを1個選び、トラッシュする。",
-      "printedDamage": "50",
-      "energyCost": [
-        "雷",
-        "無色"
-      ],
-      "officialCardIds": [
-        "46380",
-        "46636"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/46380.json",
-        "data/effect-extensions/evidence/46636.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2821,22 +2760,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0E567BDACC53D4454ADC",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に、このカードを手札から出して進化させたとき、1回使える。自分の山札から「カラサリス」または「マユルド」を1枚選び、ベンチに出す。そして山札を切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48527"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48527.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0E7C054BD0536B37B495",
       "category": "pokemon",
       "effectKind": "attack",
@@ -3009,6 +2932,22 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/50709.json"
+      ],
+      "printCount": 1,
+      "effectSlots": 1
+    },
+    {
+      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_1E79D811A6BC145CC042",
+      "category": "pokemon",
+      "effectKind": "ability",
+      "exampleOfficialText": "このポケモンがいるかぎり、相手のバトルポケモンがにげるとき、相手はコインを1回投げる。ウラなら、にげるためのエネルギーはトラッシュせず、入れ替えをしない。この特性の効果は重ならない。",
+      "printedDamage": null,
+      "energyCost": [],
+      "officialCardIds": [
+        "50150"
+      ],
+      "officialEvidencePaths": [
+        "data/effect-extensions/evidence/50150.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -3518,22 +3457,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/50384.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_40B2BFF4D43E01B213CC",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンがねむりのとき、ポケモンチェックで、このポケモンがねむりから回復しなかったなら、このポケモンのHPを、すべて回復する。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "50707"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50707.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -5162,22 +5085,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_C8BB4ADA828A3ABEB8D7",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンがバトル場にいるかぎり、ポケモンチェックのたび、相手のたねポケモン全員に、それぞれダメカンを2個のせる。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47443"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47443.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_C93679202E76558F850F",
       "category": "pokemon",
       "effectKind": "attack",
@@ -6102,5 +6009,5 @@
       "effectSlots": 1
     }
   ],
-  "unfinishedPrints": 577
+  "unfinishedPrints": 545
 }

@@ -5,29 +5,27 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1513,
-      "missing": 189
+      "connected": 1524,
+      "missing": 178
     },
     "J": {
       "total": 870,
-      "connected": 747,
-      "missing": 123
+      "connected": 750,
+      "missing": 120
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1507,
+      "CONNECTED_UNTESTED": 1518,
       "MECHANIC_REQUIRED": 30,
-      "ENGINE_CONNECTION_REQUIRED": 155,
-      "EVIDENCE_UNVERIFIED": 4,
+      "ENGINE_CONNECTION_REQUIRED": 148,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 746,
-      "MECHANIC_REQUIRED": 19,
-      "ENGINE_CONNECTION_REQUIRED": 103,
-      "EXECUTION_PASS": 1,
-      "EVIDENCE_UNVERIFIED": 1
+      "CONNECTED_UNTESTED": 749,
+      "MECHANIC_REQUIRED": 18,
+      "ENGINE_CONNECTION_REQUIRED": 102,
+      "EXECUTION_PASS": 1
     }
   },
   "playability": {
@@ -1040,8 +1038,7 @@
       "name": "カビゴン",
       "mark": "J",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50707.json"
     },
     {
@@ -1574,8 +1571,7 @@
       "name": "イシズマイ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47302.json"
     },
     {
@@ -2038,8 +2034,7 @@
       "name": "ロケット団のサンダー",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47426.json"
     },
     {
@@ -4919,8 +4914,7 @@
       "name": "イシズマイ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48535.json"
     },
     {
@@ -5123,8 +5117,7 @@
       "name": "ムウマ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48589.json"
     },
     {
@@ -5498,8 +5491,7 @@
       "name": "イシズマイ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48761.json"
     },
     {
@@ -6962,8 +6954,7 @@
       "name": "ムウマ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49962.json"
     },
     {
@@ -8139,8 +8130,7 @@
       "name": "サンド",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50373.json"
     },
     {
@@ -9912,8 +9902,7 @@
       "name": "ロケット団のサナギラス",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47442.json"
     },
     {
@@ -9921,8 +9910,7 @@
       "name": "ロケット団のバンギラス",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47443.json"
     },
     {
@@ -13414,8 +13402,7 @@
       "name": "カラサリス",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48527.json"
     },
     {
@@ -13423,8 +13410,7 @@
       "name": "アゲハント",
       "mark": "I",
       "category": "pokemon",
-      "status": "EVIDENCE_UNVERIFIED",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48528.json"
     },
     {
@@ -13440,8 +13426,8 @@
       "name": "ドクケイル",
       "mark": "I",
       "category": "pokemon",
-      "status": "EVIDENCE_UNVERIFIED",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
+      "status": "ENGINE_CONNECTION_REQUIRED",
+      "reason": "NO_EFFECT_PLAN",
       "proof": "data/effect-extensions/evidence/48530.json"
     },
     {
@@ -15641,8 +15627,7 @@
       "name": "ガチゴラス",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49677.json"
     },
     {
@@ -15819,8 +15804,7 @@
       "name": "アゲハント",
       "mark": "I",
       "category": "pokemon",
-      "status": "EVIDENCE_UNVERIFIED",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49954.json"
     },
     {
@@ -15828,8 +15812,8 @@
       "name": "ドクケイル",
       "mark": "I",
       "category": "pokemon",
-      "status": "EVIDENCE_UNVERIFIED",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
+      "status": "ENGINE_CONNECTION_REQUIRED",
+      "reason": "NO_EFFECT_PLAN",
       "proof": "data/effect-extensions/evidence/49955.json"
     },
     {
@@ -16603,8 +16587,8 @@
       "name": "ヌメルゴン",
       "mark": "J",
       "category": "pokemon",
-      "status": "EVIDENCE_UNVERIFIED",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
+      "status": "ENGINE_CONNECTION_REQUIRED",
+      "reason": "NO_EFFECT_PLAN",
       "proof": "data/effect-extensions/evidence/50150.json"
     },
     {
@@ -20895,23 +20879,21 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1599,
-        "MECHANIC_REQUIRED": 256,
-        "ENGINE_CONNECTION_REQUIRED": 9
+        "ENGINE_CONNECTED": 1617,
+        "MECHANIC_REQUIRED": 247
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1513,
+        "ENGINE_CONNECTED": 1524,
         "MECHANIC_REQUIRED": 176,
-        "ENGINE_CONNECTION_REQUIRED": 9,
-        "EVIDENCE_UNVERIFIED": 4
+        "ENGINE_CONNECTION_REQUIRED": 2
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 746,
+        "ENGINE_CONNECTED": 749,
         "MECHANIC_REQUIRED": 111,
-        "ENGINE_CONNECTION_REQUIRED": 8,
-        "EVIDENCE_UNVERIFIED": 4
+        "ENGINE_CONNECTION_REQUIRED": 6,
+        "EVIDENCE_UNVERIFIED": 3
       },
       "basicEnergyException": {
         "total": 638,
@@ -20919,7 +20901,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4496,
-    "unconnected": 577
+    "engineConnected": 4528,
+    "unconnected": 545
   }
 }

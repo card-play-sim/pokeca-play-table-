@@ -248269,6 +248269,290 @@
         "htmlSha256": "2d92062a471bdc226885d698f507bfcf5eec73bc319ba619248838e2e2a53460",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "50150",
+      "name": "ヌメルゴン",
+      "deckName": "ヌメルゴン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50150",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050150_P_NUMERUGON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "りゅうのはどう",
+          "cost": [
+            "水",
+            "超"
+          ],
+          "damage": "160",
+          "text": "自分の山札を上から1枚トラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ぬめぬめスリップ",
+          "text": "このポケモンがいるかぎり、相手のバトルポケモンがにげるとき、相手はコインを1回投げる。ウラなら、にげるためのエネルギーはトラッシュせず、入れ替えをしない。この特性の効果は重ならない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "ヌメイル",
+        "retreatCost": 3,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50150.json",
+        "sha256": "16a0c99802f48be8ed3ef23226a0cb36649e5a2a2c8c21fae4cfb5e6fa685978",
+        "htmlSha256": "16a0c99802f48be8ed3ef23226a0cb36649e5a2a2c8c21fae4cfb5e6fa685978",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48528",
+      "name": "アゲハント",
+      "deckName": "アゲハント",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48528",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048528_P_AGEHANTO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "しびれごな",
+          "cost": [
+            "草"
+          ],
+          "damage": "40",
+          "text": "コインを1回投げオモテなら、相手のバトルポケモンをマヒにする。"
+        },
+        {
+          "name": "エナジーストロー",
+          "cost": [
+            "草"
+          ],
+          "damage": "80×",
+          "text": "相手の手札を見て、その中にあるエネルギーの枚数×80ダメージ。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "カラサリス",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48528.json",
+        "sha256": "bae13ad55fb4c5e309f2a0aed133e8ad069891e308989e1e139c27b08d62936b",
+        "htmlSha256": "bae13ad55fb4c5e309f2a0aed133e8ad069891e308989e1e139c27b08d62936b",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48530",
+      "name": "ドクケイル",
+      "deckName": "ドクケイル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48530",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048530_P_DOKUKEIRU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ゆうやみどく",
+          "cost": [
+            "草",
+            "草"
+          ],
+          "damage": "100",
+          "text": "相手のバトルポケモンをどくとねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "さざめくかぜ",
+          "text": "自分の番に1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、相手の手札にもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "マユルド",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48530.json",
+        "sha256": "1d1fe420f95248e9d4dedca74e70b3fb39d5703a04e49fcdb53447a571eaa7a0",
+        "htmlSha256": "1d1fe420f95248e9d4dedca74e70b3fb39d5703a04e49fcdb53447a571eaa7a0",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49954",
+      "name": "アゲハント",
+      "deckName": "アゲハント",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49954",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049954_P_AGEHANTO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "しびれごな",
+          "cost": [
+            "草"
+          ],
+          "damage": "40",
+          "text": "コインを1回投げオモテなら、相手のバトルポケモンをマヒにする。"
+        },
+        {
+          "name": "エナジーストロー",
+          "cost": [
+            "草"
+          ],
+          "damage": "80×",
+          "text": "相手の手札を見て、その中にあるエネルギーの枚数×80ダメージ。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "カラサリス",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49954.json",
+        "sha256": "b2b2f5494151bffddb3bdf4969521cd430409946dd054e5c6d25596ff4a22d15",
+        "htmlSha256": "b2b2f5494151bffddb3bdf4969521cd430409946dd054e5c6d25596ff4a22d15",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49955",
+      "name": "ドクケイル",
+      "deckName": "ドクケイル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49955",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049955_P_DOKUKEIRU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ゆうやみどく",
+          "cost": [
+            "草",
+            "草"
+          ],
+          "damage": "100",
+          "text": "相手のバトルポケモンをどくとねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "さざめくかぜ",
+          "text": "自分の番に1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、相手の手札にもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "マユルド",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49955.json",
+        "sha256": "3e2a27732c7adb8bae0ef896462678011aba93f68381f257bffd9a98e3e2b595",
+        "htmlSha256": "3e2a27732c7adb8bae0ef896462678011aba93f68381f257bffd9a98e3e2b595",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": [
@@ -248278,46 +248562,6 @@
       "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/44460",
       "evidencePath": "data/effect-extensions/evidence/44460.json",
       "reason": "UNSUPPORTED_POKEMON_RULE_SECTION"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "50150",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50150",
-      "evidencePath": "data/effect-extensions/evidence/50150.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "48528",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48528",
-      "evidencePath": "data/effect-extensions/evidence/48528.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "48530",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48530",
-      "evidencePath": "data/effect-extensions/evidence/48530.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "49954",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49954",
-      "evidencePath": "data/effect-extensions/evidence/49954.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
-    },
-    {
-      "status": "BLOCKED",
-      "officialCardId": "49955",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49955",
-      "evidencePath": "data/effect-extensions/evidence/49955.json",
-      "reason": "UNSUPPORTED_EVOLUTION_CHAIN",
-      "parserFingerprint": "98b354dceb41c2585a2394e071084deb6f657ab2e4a01b38bd4f0c2dca12e0c1"
     }
   ]
 }
