@@ -1308,7 +1308,7 @@ function validDefenderEnergyReturn(card,plan,chosen){
 function opponentToolPool(owner){return field(owner).flatMap(c=>c.tools||[]);}
 function trainerEvolutionMatch(base,child,mode){
  if(!base||!child||child.category!=='pokemon')return false;
- if(mode==='search')return child.facts.stage===base.facts.stage+1&&child.facts.evolvesFrom===base.name&&!child.abilities.length;
+ if(mode==='search'||mode==='attackSearch')return child.facts.stage===base.facts.stage+1&&child.facts.evolvesFrom===base.name&&(mode==='attackSearch'||!child.abilities.length);
  if(mode==='skip')return base.facts.basic&&child.facts.stage===2&&[...records.values()].some(mid=>mid.category==='pokemon'&&mid.facts.stage===1&&mid.name===child.facts.evolvesFrom&&mid.facts.evolvesFrom===base.name);
  return false;
 }
@@ -1320,6 +1320,7 @@ function trainerStagePool(p,mon,mode){
 function trainerStageTargets(g,p,mode){
  return field(p).filter(mon=>{
   const r=record(mon);if(!r||r.category!=='pokemon')return false;
+  if(mode==='attackSearch')return mon===p.active;
   if(mode==='devolve')return r.facts.types.includes('超')&&!!mon.validationBase&&!!mon.evolutionCards?.length;
   if(mode==='skip')return g.turnNumber>2&&r.facts.basic&&(mon.enteredTurn??g.turnNumber)<g.turnNumber&&mon.evolvedTurn!==g.turnNumber&&trainerStagePool(p,mon,mode).length>0;
   return p.deck.length>0&&[...records.values()].some(child=>trainerEvolutionMatch(r,child,mode));
@@ -1330,7 +1331,7 @@ function trainerStageTargets(g,p,mode){
 function trainerStageChange(g,p,mon,mode,chosen){
  assert(trainerStageTargets(g,p,mode).includes(mon),'STAGE_CHANGE_TARGET');
  const pool=trainerStagePool(p,mon,mode);
- if(mode==='search'&&!chosen){shuffle(g,p);return;}
+ if((mode==='search'||mode==='attackSearch')&&!chosen){shuffle(g,p);return;}
  const physical=pool.find(c=>id(c)===chosen);assert(physical,'STAGE_CHANGE_PRINT');
  const sourceId=id(mon);
  let removed=[];
@@ -1359,10 +1360,10 @@ function trainerStageChange(g,p,mon,mode,chosen){
   event(g,p.id,'DEVOLVE',{targetInstanceId:sourceId,cardIds:removed.map(id)});
   event(g,p.id,'RETURN_TO_HAND',{fromZone:'evolution',cardIds:removed.map(id),targetInstanceId:sourceId});
  }else{
-  mon.referenceEvolutionWindow=(g.referenceActionSequence||0)+1;
+  if(mode!=='attackSearch')mon.referenceEvolutionWindow=(g.referenceActionSequence||0)+1;
   event(g,p.id,'EVOLVE',{targetInstanceId:sourceId,cardId:chosen,fromZone:mode==='skip'?'hand':'deck'});
   g.history.push({turnNumber:g.turnNumber,player:p.id,type:'evolve',details:{targetInstanceId:sourceId,cardId:chosen,cardName:raw.name}});
-  if(mode==='search')shuffle(g,p);
+  if(mode==='search'||mode==='attackSearch')shuffle(g,p);
  }
 }
 function requests(g,actor,card,effect){
@@ -1378,11 +1379,16 @@ function requests(g,actor,card,effect){
  if(m==='TRAINER_TOP_TYPED_BENCH'){const pool=topTypedBenchPool(p,effect.plan),count=Math.min(1,pool.length);deckRequest('cards',pool,count,count,{limit:effect.plan.limit});}
  if(m==='TRAINER_STAGE_CHANGE'){
   const mode=effect.plan.mode,targets=trainerStageTargets(g,p,mode);
-  cardRequest('stageTarget',targets,1,1);
+  if(mode==='attackSearch'){
+   const pool=trainerStagePool(p,card,mode);
+   deckRequest('stageCard0',pool,0,Math.min(1,pool.length));
+  }else{
+   cardRequest('stageTarget',targets,1,1);
   for(const [i,mon] of targets.entries()){
    const pool=trainerStagePool(p,mon,mode),key='stageCard'+i,min=mode==='search'?0:1,max=Math.min(1,pool.length);
    if(mode==='search')deckRequest(key,pool,min,max);else cardRequest(key,pool,min,max);
-   out.at(-1).dependencies=[{kind:'requiresSelection',key:'stageTarget',value:id(mon)}];
+    out.at(-1).dependencies=[{kind:'requiresSelection',key:'stageTarget',value:id(mon)}];
+   }
   }
  }
  if(m==='TRAINER_EX_ATTACK_PROTECTION')cardRequest('cards',own,1,1);
@@ -2879,8 +2885,14 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    assert(trainerPrizeCondition(p,o,plan),'TRAINER_PRIZE_CONDITION');
    p.referenceAttackPrizeBonus={turn:g.turnNumber,scope:plan.scope,amount:plan.amount,teamPrefix:plan.teamPrefix||null,sourceOfficialCardId:record(card).officialCardId};break;
   }
-  case 'TRAINER_STAGE_CHANGE':{
-   const targets=trainerStageTargets(g,p,plan.mode),i=targets.findIndex(c=>id(c)===ids('stageTarget')[0]);
+   case 'TRAINER_STAGE_CHANGE':{
+    if(plan.mode==='attackSearch'){
+     if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+     const chosen=ids('stageCard0');assert(chosen.length<=1,'ATTACK_EVOLUTION_SELECTION');
+     event(g,actor,'SEARCH_DECK',{selectedCount:chosen.length,destination:'evolution',privateTo:actor});
+     trainerStageChange(g,p,card,plan.mode,chosen[0]);break;
+    }
+    const targets=trainerStageTargets(g,p,plan.mode),i=targets.findIndex(c=>id(c)===ids('stageTarget')[0]);
    assert(i>=0,'STAGE_CHANGE_SELECTION');
    trainerStageChange(g,p,targets[i],plan.mode,ids('stageCard'+i)[0]);break;
   }

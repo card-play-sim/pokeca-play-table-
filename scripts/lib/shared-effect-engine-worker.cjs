@@ -875,7 +875,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length&&!r.facts.weakness?.types.some(t=>attacker.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>attacker.facts.types.includes(t)),'active',1))return Object.assign(requirements,{teamBoostBlocked:'NO_PRIZE_BONUS_DEFENDER'});
   requirements.prizeBonusLines=lines;requirements.prizeBonusAttack=attacker.attacks.indexOf(attack);requirements.prizeBonusCosts=Array.from(costs);
  }
- if(m==='TRAINER_STAGE_CHANGE'){
+ if(m==='TRAINER_STAGE_CHANGE'&&plan.mode==='attackSearch'){
+  if(!reserve(r=>r.category==='pokemon'&&r.facts.stage===source.facts.stage+1&&r.facts.evolvesFrom===source.name,'deck'))
+   return Object.assign(requirements,{teamBoostBlocked:'NO_REGISTERED_ATTACK_EVOLUTION_CHILD'});
+ }else if(m==='TRAINER_STAGE_CHANGE'){
   const mode=plan.mode,eligible=legal.filter(r=>r.category==='pokemon'&&(mode==='search'?r.facts.stage===1&&!r.abilities.length:mode==='skip'?r.facts.stage===2:r.facts.stage>0&&r.facts.types.includes('超'))).sort((a,b)=>b.facts.stage-a.facts.stage);
   outer:for(const child of eligible)for(const line of evolutionLines(child,legal)){
    const physical=mode==='skip'?[line[0],child]:line;
@@ -3440,7 +3443,10 @@ function prepare(r, e, kind) {
     other.active.damage=Math.max(0,other.active.hp-10);
     frame.game.manualPrizeSelection=true;own.prizeSlots=own.prizeCards.map(c=>c.id);
   }
-  if(m==='TRAINER_STAGE_CHANGE'){
+  if(m==='TRAINER_STAGE_CHANGE'&&e.plan.mode==='attackSearch'){
+    const [own]=frame.game.players,base=E.getReferenceEffectRecord(own.active);
+    if(!own.deck.some(c=>{const child=E.getReferenceEffectRecord(c);return child?.category==='pokemon'&&child.facts.stage===base.facts.stage+1&&child.facts.evolvesFrom===base.name;}))return {blocked:'NO_ATTACK_EVOLUTION_CHILD_IN_DECK'};
+  }else if(m==='TRAINER_STAGE_CHANGE'){
     const chain=fixtureRequirements.stageChangeChain;
     if(!chain)return {blocked:'NO_STAGE_CHANGE_CHAIN'};
     const mode=e.plan.mode;
@@ -3611,7 +3617,27 @@ function verifyCase(t, e) {
     const noBoost=structuredClone(after);delete noBoost.players[0].referenceAttackPrizeBonus;noBoost.manualPrizeSelection=true;
     const replay=port(noBoost);assert(replay.dispatch('you',attack).ok);assert.equal(replay.getSnapshot().pendingPrizeSelection?.count,Math.min(noBoost.players[0].prizeCards.length,noBoost.players[1].active.prizeCount??1));
   }
-  if(e.plan.mechanic==='TRAINER_STAGE_CHANGE'){
+  if(e.plan.mechanic==='TRAINER_STAGE_CHANGE'&&e.plan.mode==='attackSearch'){
+    const action=t.action||o.action,own=before.players[0],next=after.players[0],source=own.active,changed=next.active;
+    const chosen=action.selections?.stageCard0||[],child=own.deck.find(c=>c.id===chosen[0]);
+    if(!child||chosen.length!==1)return {status:'BLOCKED',reason:'NO_PHYSICAL_ATTACK_EVOLUTION_PROOF'};
+    assert.equal(changed.id,source.id);assert.equal(changed.evolvedTurn,before.turnNumber);
+    assert.equal(E.getReferenceEffectRecord(changed).officialCardId,E.getReferenceEffectRecord(child).officialCardId);
+    assert(changed.evolutionCards.some(c=>c.id===child.id));assert(!next.deck.some(c=>c.id===child.id));
+    assert.equal(changed.damage,source.damage);
+    assert.deepEqual(Array.from(changed.energyCards||[],c=>c.id),Array.from(source.energyCards||[],c=>c.id));
+    assert.deepEqual(Array.from(changed.tools||[],c=>c.id),Array.from(source.tools||[],c=>c.id));
+    const events=after.history.slice(before.history.length);
+    assert(events.some(ev=>ev.details?.command==='EVOLVE'&&ev.details.cardId===child.id&&ev.details.targetInstanceId===source.id));
+    assert(events.some(ev=>ev.details?.command==='SHUFFLE_DECK'&&!ev.details.reference));
+    if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
+    const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,stageCard0:[before.players[1].active.id]}}).ok,false);assert.deepEqual(invalid.getSnapshot(),before);
+    const none=port(before);assert(none.dispatch('you',{...action,selections:{...action.selections,stageCard0:[]}}).ok);
+    const noChild=none.getSnapshot();assert.equal(E.getReferenceEffectRecord(noChild.players[0].active).officialCardId,E.getReferenceEffectRecord(source).officialCardId);
+    assert(noChild.history.slice(before.history.length).some(ev=>ev.details?.command==='SHUFFLE_DECK'&&!ev.details.reference));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
+  }else if(e.plan.mechanic==='TRAINER_STAGE_CHANGE'){
     const action=t.action||o.action,mode=e.plan.mode,own=before.players[0],next=after.players[0],ident=action.selections.stageTarget[0];
     const mon=[own.active,...own.bench].find(c=>c.id===ident),changed=[next.active,...next.bench].find(c=>c.id===ident);
     const entries=Object.entries(action.selections).filter(([k,v])=>k.startsWith('stageCard')&&v.length),chosen=entries.flatMap(([,v])=>v);

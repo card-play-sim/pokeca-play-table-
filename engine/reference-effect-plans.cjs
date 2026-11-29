@@ -1323,6 +1323,8 @@ function plan(entry,kind){
   return {mechanic:'DISCARD_TO_SEARCH_DISTINCT_CATEGORIES',commands:['DISCARD','SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'],cost:3,categories:['item','tool','supporter','stadium']};
  // Match complete, verified attack text. Printed damage and counter/damage units are separate.
  const printedAmount=/^\d+$/.test(String(entry.damage||'0'));
+ if(kind==='ATTACK'&&printedAmount&&generic==='このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。')
+  return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};
 
  // Optional physical-energy discard from any of your Benched Pokemon must
  // select the actual attached cards, not a count or a card-name shortcut.
