@@ -93,6 +93,8 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'ATTACK_NEXT_HIT_RETALIATION',commands:['DAMAGE','ADD_STATE'],counterCount:retaliation?Number(retaliation[1]):null,reflect,sharedWording:true};
  const untilEnergy=text.match(/^ウラが出るまでコインを投げ、オモテの数ぶんまで、自分の山札から(基本エネルギー|「基本\[([草炎水雷超闘悪鋼])\]エネルギー」)を選び、このポケモンにつける。そして山札を切る。$/);
  const untilHand=text==='ウラが出るまでコインを投げ、オモテの数ぶんまで、自分の山札から好きなカードを選び、手札に加える。そして山札を切る。';
+ if(printed==='0'&&text==='コインを1回投げオモテなら、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')
+  return {mechanic:'ATTACK_COIN_DECK_SELECT',commands:['COIN_FLIP','SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],mode:'hand',type:null,single:true,sharedWording:true};
  if(printed==='0'&&(untilEnergy||untilHand))
   return {mechanic:'ATTACK_COIN_DECK_SELECT',commands:['COIN_FLIP','SEARCH_DECK',untilHand?'ADD_TO_HAND':'ATTACH_ENERGY','SHUFFLE_DECK'],mode:untilHand?'hand':'energy',type:untilEnergy?.[2]||null,sharedWording:true};
  const nextCoin=text.match(/^次の相手の番、このワザを受けたポケモンがワザを使うとき、相手はコインを([1-9])回投げる。(ウラならそのワザは失敗。|1回でもウラなら、そのワザは失敗。)$/);
@@ -364,6 +366,12 @@ function additionalAttackPlan(entry,text){
   const metric={'相手のトラッシュにある基本エネルギーの枚数':'opponentDiscardBasic','相手のトラッシュにあるグッズの枚数':'opponentDiscardItem','相手の場の「ポケモンex・V」の数':'opponentExVCount','自分の場のダメカンがのっているポケモンの数':'ownDamagedCount','相手の場の特性を持つポケモンの数':'opponentAbilityCount'}[publicCount[1]];
   return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric,type:null,unit:Number(publicCount[2]),base:publicCount[3]?base:0};
  }
+ const damagedName=text.match(/^自分の場の、ダメカンがのっている名前に「([^「」]{1,40})」とつくポケモンの数×([1-9]\d{0,2})ダメージ。$/);
+ if(damagedName&&printed===damagedName[2]+'×')
+  return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownDamagedNameContains',name:damagedName[1],unit:Number(damagedName[2]),base:0,sharedWording:true};
+ const benchMaxHp=text.match(/^最大HPが「([1-9]\d{0,2})」の自分のベンチポケモンの数×([1-9]\d{0,2})ダメージ。$/);
+ if(benchMaxHp&&printed===benchMaxHp[2]+'×')
+  return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownBenchMaxHpCount',hp:Number(benchMaxHp[1]),unit:Number(benchMaxHp[2]),base:0,sharedWording:true};
  const namedAttackCount=text.match(/^自分の場の、ワザ「([^「」]{1,40})」を持つポケモンの数×([1-9]\d{0,2})ダメージ。$/);
  if(namedAttackCount&&printed===namedAttackCount[2]+'×')
   return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownNamedAttackCount',name:namedAttackCount[1],unit:Number(namedAttackCount[2]),base:0};
@@ -1206,6 +1214,8 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&activeEntryEnergy)
   return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',type:activeEntryEnergy[1],limit:Number(activeEntryEnergy[2]),target:'self',holderType:null,team:null,multi:false,heal:null,activeOnly:true,origin:'activeEntry',repeated:true,sharedWording:true};
  const additional=kind==='ATTACK'?additionalAttackPlan(entry,generic):null;
+ if(kind==='MAIN'&&entry.category==='supporter'&&generic==="相手は相手自身の手札を、3枚になるようにトラッシュする。")return {mechanic:'TRAINER_HAND_TRIM',commands:['DISCARD'],limit:3,both:false,sharedWording:true};
+ if(kind==='MAIN'&&entry.category==='item'&&generic==="おたがいのプレイヤーは、それぞれ自分の手札が5枚になるようにトラッシュする。(トラッシュは相手から行う。手札が5枚以下のプレイヤーはトラッシュしない。)")return {mechanic:'TRAINER_HAND_TRIM',commands:['DISCARD'],limit:5,both:true,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==="コインを1回投げオモテなら、相手のポケモン1匹に、ダメカンを2個のせる。ウラなら、自分のバトルポケモンに、ダメカンを2個のせる。")return {mechanic:'TRAINER_COIN_COUNTER',commands:['COIN_FLIP','PLACE_DAMAGE_COUNTERS'],amount:2,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==="コインを1回投げる。オモテなら進化ポケモンの「ロケット団のポケモン」、ウラならたねポケモンの「ロケット団のポケモン」を自分の山札から1枚選び、相手に見せて、手札に加える。そして山札を切る。")return {mechanic:'COIN_SEARCH_POKEMON',commands:['COIN_FLIP','SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'],rocketCoin:true,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&/^コインを1回投げ、?オモテなら、自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。$/.test(generic))
