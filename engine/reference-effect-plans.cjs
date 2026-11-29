@@ -237,6 +237,8 @@ function additionalAttackPlan(entry,text){
  if(fieldEnergyWeakness&&base!==null&&printed.endsWith('+'))return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'ownFieldEnergyThreshold',threshold:Number(fieldEnergyWeakness[1]),base,bonus:Number(fieldEnergyWeakness[2]),skipWeakness:true,sharedWording:true};
  // Exact printed board predicates. Unknown clauses never fall back to damage only.
  if(base!==null&&printed.endsWith('+')){
+  const playedSupporter=text.match(/^この番に?、手札から(?:「([^「」]{1,40})」|、名前に「([^「」]{1,40})」とつくサポート)を出して使っていたなら、([1-9]\d{0,2})ダメージ追加。$/);
+  if(playedSupporter)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'playedSupporter',name:playedSupporter[1]||playedSupporter[2],contains:!!playedSupporter[2],base,bonus:Number(playedSupporter[3]),sharedWording:true};
   const priorAttack=text.match(/^前の自分の番に?、このポケモンが「([^「」]{1,40})」を使っていたなら、([1-9]\d{0,2})ダメージ追加。$/);
   if(priorAttack)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'previousOwnNamedAttack',name:priorAttack[1],base,bonus:Number(priorAttack[2]),sharedWording:true};
   const ownCounters=text.match(/^このポケモンにダメカンが([1-9]\d?)個以上のっているなら、([1-9]\d{0,2})ダメージ追加。このワザのダメージは弱点を計算しない。$/);

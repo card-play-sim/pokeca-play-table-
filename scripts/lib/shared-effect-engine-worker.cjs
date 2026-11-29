@@ -822,6 +822,7 @@ function fixtureResources(manifest,deckIndex,source,e){
   }
   if(plan.predicate==='stadiumPresent')reserve(r=>r.category==='stadium'&&r.mainPlan?.mechanic==='JAMMING','deck');
   if(plan.predicate==='ownNamedEnergy')reserve(r=>r.category==='energy'&&r.name===plan.name,'deck');
+  if(plan.predicate==='playedSupporter')reserve(r=>r.category==='supporter'&&r.mainPlan?.mechanic==='MASS_HAND_FLOW'&&(plan.contains?r.name.includes(plan.name):r.name===plan.name),'hand');
   if(plan.predicate==='ownBenchNamedEnergy'){
    const energy=reserve(r=>r.category==='energy'&&r.name===plan.name&&r.mainPlan,'deck');
    if(!energy)return Object.assign(requirements,{boardBonusBlocked:'NO_REGISTERED_NAMED_BENCH_ENERGY'});
@@ -2715,6 +2716,20 @@ function prepare(r, e, kind) {
       const i=own.deck.findIndex(c=>c.kind==='stadium'&&E.getReferenceEffectRecord(c).mainPlan?.mechanic==='JAMMING');
       if(i<0)return {blocked:'NO_STADIUM_PREDICATE_FIXTURE'};
       g.stadium=own.deck.splice(i,1)[0];g.stadiumOwner=own.id;
+    }
+    if(plan.predicate==='playedSupporter'){
+      const c=own.hand.find(c=>{const r=E.getReferenceEffectRecord(c);return r.category==='supporter'&&(plan.contains?r.name.includes(plan.name):r.name===plan.name);});
+      if(!c)return {blocked:'NO_MATCHING_SUPPORTER_FIXTURE'};
+      const trainer=E.getReferenceEffectRecord(c).mainPlan;
+      if(trainer.mode==='revealCount'&&!other.hand.some(c=>c.kind==='pokemon')){
+        const index=other.deck.findIndex(c=>c.kind==='pokemon');
+        if(index<0)return {blocked:'NO_OPPONENT_HAND_POKEMON_FIXTURE'};
+        other.hand.push(other.deck.splice(index,1)[0]);
+      }
+
+      const replay=port(g),option=replay.getHandOptions('you',c.id).find(o=>o.action?.type==='play_supporter'&&o.ok);
+      if(!option||!replay.dispatch('you',option.action).ok)return {blocked:'SUPPORTER_FIXTURE_REJECTED'};
+      frame.game=replay.getSnapshot();
     }
     if(plan.predicate==='ownCounterThreshold'){
       if(own.active.hp<=plan.threshold*10)return {blocked:'NO_COUNTER_THRESHOLD_HP'};
@@ -5888,7 +5903,8 @@ function verifyCase(t, e) {
       const [own,other]=g.players;
       switch(plan.predicate){
         case 'previousOwnNamedAttack':return g.history.some(h=>h.type==='attack'&&h.player===own.id&&h.turnNumber===g.turnNumber-2&&h.details?.attackerInstanceId===own.active.id&&h.details.attackName===plan.name);
-        case 'ownCounterThreshold':return own.active.damage>=plan.threshold*10;
+        case 'playedSupporter':return g.history.some(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===g.turnNumber&&(plan.contains?h.details?.cardName?.includes(plan.name):h.details?.cardName===plan.name));
+      case 'ownCounterThreshold':return own.active.damage>=plan.threshold*10;
         case 'healedThisTurn':return g.history.some(h=>h.turnNumber===g.turnNumber&&h.details?.command==='HEAL'&&h.details.amount>0&&h.details.targetInstanceId===own.active.id);
         case 'evolvedFromThisTurn':return own.active.evolvedTurn===g.turnNumber&&(own.active.evolutionCards?.at(-2)?.validationReference?.officialName||own.active.validationBase?.validationReference?.officialName)===plan.name;
         case 'becameActive':return g.history.some(h=>h.turnNumber===g.turnNumber&&h.player===own.id&&h.details?.command==='SWITCH'&&h.details.activeInstanceId===own.active.id);
@@ -6019,6 +6035,7 @@ function verifyCase(t, e) {
         event.details.attackerInstanceId=own.bench[0]?.id??'other-physical-instance';
         break;
       }
+      case 'playedSupporter':start.history.findLast(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===start.turnNumber).turnNumber--;break;
       case 'ownCounterThreshold':own.active.damage=(plan.threshold-1)*10;break;
       case 'ownBenchNamedDamaged':for(const c of own.bench)if(rec(c).name===plan.name)c.damage=0;break;
       case 'opponentFieldType':{
