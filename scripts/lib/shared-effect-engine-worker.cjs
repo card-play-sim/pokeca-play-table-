@@ -6688,10 +6688,37 @@ function verifyCase(t, e) {
 
   if (e.plan.mechanic === "ATTACK_APPLY_STATUS") {
     const events=after.history.slice(before.history.length);
-    assert.equal(after.players[1].active.statusCondition,e.plan.status);
-    assert(events.some(ev=>ev.details?.command==='STATUS_CONDITION'
-      &&ev.details.status===e.plan.status
-      &&ev.details.targetInstanceId===before.players[1].active.id));
+    const status=e.plan.status, targetId=before.players[1].active.id;
+    const isTarget=(ev,command)=>ev.details?.command===command&&ev.details.targetInstanceId===targetId;
+    const applied=events.findIndex(ev=>isTarget(ev,'STATUS_CONDITION')
+      &&ev.details.status===status&&!ev.details.prevented&&!ev.details.cleared);
+    assert(applied>=0,'ATTACK_STATUS_MUST_BE_APPLIED');
+    const flips=events.filter(ev=>isTarget(ev,'CHECKUP_COIN_FLIP')&&ev.details.status===status);
+    const cleared=events.filter(ev=>isTarget(ev,'STATUS_CONDITION')&&ev.details.status===status&&ev.details.cleared===true);
+    const target=after.players[1].active;
+    assert.equal(target.id,targetId,'STATUS_TARGET_MUST_SURVIVE_FIXTURE');
+    if(status==='BURNED'||status==='ASLEEP'){
+      // A turn-ending attack may immediately be followed by Pokémon Checkup.
+      // Recovery is legal only with a real, subsequent rule coin showing heads.
+      assert.equal(flips.length,1,'CHECKUP_STATUS_COIN_REQUIRED');
+      const flip=flips[0];
+      assert(events.indexOf(flip)>applied&&flip.details.sourceType==='RULE');
+      assert.equal(typeof flip.details.heads,'boolean');
+      assert.equal(cleared.length,flip.details.heads?1:0,'CHECKUP_RECOVERY_MUST_MATCH_COIN');
+      if(flip.details.heads)assert(events.indexOf(cleared[0])>events.indexOf(flip)&&cleared[0].details.sourceType==='RULE');
+      const activeStatuses=[target.statusCondition,...(target.referenceExtraStatuses||[])];
+      assert.equal(activeStatuses.includes(status),!flip.details.heads,'CHECKUP_FINAL_STATUS');
+      if(status==='BURNED'){
+        const burn=events.filter(ev=>isTarget(ev,'PLACE_DAMAGE_COUNTERS')&&ev.details.mechanic==='POKEMON_CHECKUP_BURN');
+        assert.equal(burn.length,1,'BURN_CHECKUP_COUNTERS_REQUIRED');
+        assert.equal(burn[0].details.counterCount,2);
+        assert.equal(burn[0].details.sourceType,'RULE');
+        assert(events.indexOf(burn[0])>applied&&events.indexOf(burn[0])<events.indexOf(flip));
+      }
+    }else{
+      assert.equal(cleared.length,0);
+      assert([target.statusCondition,...(target.referenceExtraStatuses||[])].includes(status),'ATTACK_STATUS_MUST_PERSIST');
+    }
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
     if(e.plan.defenderType){
       const type=e.plan.defenderType, action=t.action||o.action;
