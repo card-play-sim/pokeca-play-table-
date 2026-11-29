@@ -263,7 +263,8 @@ function fixtureResources(manifest,deckIndex,source,e){
    const before=manifest.decks[index].cards.map(c=>({...c}));
    const protectedBefore=new Set(reservedPrints.get(index)||[]);
    const chain=ids.map(id=>records.get(id));
-   if(!chain.length||chain.some(r=>!r)||!chain.every((r,i)=>i===0&&zone==='source'?r.officialCardId===source.officialCardId:ensure(index,r,count))){
+   const needed=r=>count+requirements.filter(q=>q.side===side&&q.printId===r.officialCardId).length+Number(side===0&&r.officialCardId===source.officialCardId);
+   if(!chain.length||chain.some(r=>!r)||!chain.every((r,i)=>i===0&&zone==='source'?r.officialCardId===source.officialCardId:ensure(index,r,needed(r)))){
     manifest.decks[index].cards=before;reservedPrints.set(index,protectedBefore);return false;
    }
    for(let n=0;n<count;n++)for(let i=0;i<chain.length;i++){
@@ -1049,7 +1050,9 @@ function prepare(r, e, kind) {
     const attackers=simpleFirst.filter(matches);
     for(const candidate of attackers){
       const chain=line(candidate);
-      if(!chain||chain[0].category!=='pokemon'||chain.some(x=>holderChain.some(h=>h.deckName===x.deckName)))continue;
+      // Separate physical copies of the very same print may legally be
+      // attacker and evolution parent. Conflicting same-name prints remain excluded.
+      if(!chain||chain[0].category!=='pokemon'||chain.some(x=>holderChain.some(h=>h.deckName===x.deckName&&h.officialCardId!==x.officialCardId)))continue;
       const damage=Number(candidate.attacks[attackIndex(candidate)].damage);
       const defenders=simpleFirst.filter(x=>!x.abilities.length&&(!plan.evolvedTarget||x.facts.stage>0)&&x.facts.hp>effectiveDamage(candidate,x,damage+plan.amount)&&effectiveDamage(candidate,x,damage+plan.amount)>effectiveDamage(candidate,x,damage));
       const opponent=defenders.map(line).find(chain=>chain&&chain[0].category==='pokemon');
