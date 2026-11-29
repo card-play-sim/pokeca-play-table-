@@ -446,6 +446,8 @@ function fixtureResources(manifest,deckIndex,source,e){
    outer:for(const target of legal.filter(r=>valid(r)&&r.facts.stage===1)){
     for(const chain of evolutionLines(target,legal)){
      if(!tryReserveChain(manifest.decks[index],reservedPrints,index,chain,ensure))continue;
+     const reply=target.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+     if(!ensureAttackCost(target,index,reply))return Object.assign(requirements,{boardBonusBlocked:'NO_EVOLVED_PROTECTION_ATTACK_COST'});
      requirements.push({side:1,zone:'active',printId:chain[0].officialCardId});
      for(const parent of chain.slice(1))requirements.push({side:1,zone:'hand',printId:parent.officialCardId});
      requirements.protectionAttackerChain=chain.map(x=>x.officialCardId);break outer;
@@ -455,6 +457,8 @@ function fixtureResources(manifest,deckIndex,source,e){
   }else{
    const target=reserve(r=>valid(r)&&r.facts.basic&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)*(source.facts.weakness?.types.some(t=>r.facts.types.includes(t))?2:1)<=plan.threshold),'active',1);
    if(!target)return Object.assign(requirements,{boardBonusBlocked:'NO_LOW_DAMAGE_ATTACKER'});
+   const reply=target.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)*(source.facts.weakness?.types.some(t=>target.facts.types.includes(t))?2:1)<=plan.threshold);
+   if(!ensureAttackCost(target,1-deckIndex,reply))return Object.assign(requirements,{boardBonusBlocked:'NO_LOW_DAMAGE_ATTACK_COST'});
   }
  }
  if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
@@ -1012,11 +1016,44 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!active||!bench||!spare)return Object.assign(requirements,{basicKoBlocked:'NO_MULTI_TARGET_KO_RESOURCES'});
  }
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&plan.mode==='specialEnergy')reserve(r=>r.category==='energy'&&r.mainPlan&&!isBasicEnergy(r),'deck',1);
- if(m==='ATTACK_NEXT_HIT_RETALIATION'||m==='ATTACK_NEXT_COIN_GATE'||m==='ATTACK_BASIC_DAMAGE_PROTECTION'||m==='MASS_COIN_OUTCOME'&&plan.protect==='damageOnly'){
+ if(m==='ATTACK_NEXT_HIT_RETALIATION'){
+  const target=reserve(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.facts.hp>fixtureTypeDamage(e,source,r)&&positiveRetaliationReply(r,source),'active',1);
+  if(!target||!ensureAttackCost(target,1-deckIndex,positiveRetaliationReply(target,source)))return Object.assign(requirements,{boardBonusBlocked:'NO_EXACT_POSITIVE_RETALIATION_RESOURCE'});
+ }else if(m==='ATTACK_NEXT_COIN_GATE'||m==='ATTACK_BASIC_DAMAGE_PROTECTION'||m==='MASS_COIN_OUTCOME'&&plan.protect==='damageOnly'){
   const target=reserve(r=>vanilla(r)&&!r.facts.types.includes(plan.exceptType)&&r.facts.hp>Number(e.damage||0)&&!r.facts.weakness?.types.some(t=>source.facts.types.includes(t)),'active',1);
   if(target)ensureAttackCost(target,1-deckIndex);
  }
  return requirements;
+}
+// Fixture-only: pay the exact basic energy cost with physical cards.
+function payExactFixtureAttack(side,target,attack){
+ const available=[...target.energyCards,...side.deck,...side.hand,...side.discard,...side.prizeCards].filter(c=>c.kind==='energy'&&!c.isSpecial);
+ const selected=[];
+ for(const type of [...attack.cost.filter(t=>t!=='無色'),...attack.cost.filter(t=>t==='無色')]){
+  const energy=available.find(c=>!selected.includes(c)&&(type==='無色'||c.energyType===type));
+  if(!energy)return false;selected.push(energy);
+ }
+ const prizeDonors=selected.filter(c=>side.prizeCards.includes(c)).length;
+ if([...side.deck,...target.energyCards].filter(c=>!selected.includes(c)).length<prizeDonors)return false;
+ side.deck.push(...target.energyCards.splice(0));
+ for(const energy of selected){
+  const zone=[side.deck,side.hand,side.discard].find(z=>z.includes(energy));
+  if(zone){target.energyCards.push(zone.splice(zone.indexOf(energy),1)[0]);continue;}
+  const index=side.prizeCards.indexOf(energy),replacement=side.deck.find(c=>!selected.includes(c));
+  if(index<0||!replacement)return false;
+  side.prizeCards[index]=side.deck.splice(side.deck.indexOf(replacement),1)[0];
+  target.energyCards.push(energy);
+ }
+ target.energies=target.energyCards.map(c=>c.energyType);return true;
+}
+function fixtureTypeDamage(attack,attacker,defender){
+ let value=Number(attack.damage);
+ if(defender.facts.weakness?.types.some(t=>attacker.facts.types.includes(t)))value*=2;
+ if(defender.facts.resistance?.types.some(t=>attacker.facts.types.includes(t)))value=Math.max(0,value+Number(String(defender.facts.resistance.value).replace('－','-')));
+ return value;
+}
+function positiveRetaliationReply(attacker,holder){
+ return attacker.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&fixtureTypeDamage(a,attacker,holder)>0);
 }
 function kindAttackCost(e,type){return (e.cost||[]).filter(t=>t===type||t==='無色').length;}
 function evolveTeraFixture(pp,chain,requireTera=true,side=0,zone='bench',targetId=null){
@@ -2004,7 +2041,11 @@ function prepare(r, e, kind) {
     }
     mon.statusCondition=e.plan.holderStatus;
   }
-  if(m==='ATTACK_NEXT_HIT_RETALIATION'||m==='ATTACK_NEXT_COIN_GATE'||m==='ATTACK_BASIC_DAMAGE_PROTECTION'||m==='MASS_COIN_OUTCOME'&&e.plan.protect==='damageOnly'){
+  if(m==='ATTACK_NEXT_HIT_RETALIATION'){
+    const other=frame.game.players[1],printed=E.getReferenceEffectRecord(other.active),reply=positiveRetaliationReply(printed,r);
+    if(!printed.facts.basic||printed.abilities.length||!reply||printed.facts.hp-other.active.damage<=fixtureTypeDamage(e,r,printed))return {blocked:'NO_EXACT_POSITIVE_RETALIATION_FIXTURE'};
+    if(!payExactFixtureAttack(other,other.active,reply))return {blocked:'NO_EXACT_POSITIVE_RETALIATION_PAYMENT'};
+  }else if(m==='ATTACK_NEXT_COIN_GATE'||m==='ATTACK_BASIC_DAMAGE_PROTECTION'||m==='MASS_COIN_OUTCOME'&&e.plan.protect==='damageOnly'){
     const other=frame.game.players[1],printed=E.getReferenceEffectRecord(other.active);
     const attack=printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
     if(!printed.facts.basic||printed.facts.types.includes(e.plan.exceptType)||!attack)return {blocked:'NO_QUALIFYING_BASIC_ATTACKER_FIXTURE'};
@@ -3052,12 +3093,7 @@ function prepare(r, e, kind) {
     const other=frame.game.players[1],target=other.active,printed=E.getReferenceEffectRecord(target);
     const attack=printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(e.plan.evolvedOnly||Number(a.damage)*(r.facts.weakness?.types.some(t=>printed.facts.types.includes(t))?2:1)<=e.plan.threshold));
     if(!attack)return {blocked:'NO_CONDITIONAL_PROTECTION_DAMAGE_FIXTURE'};
-    for(const c of [...target.energyCards])if(c.isSpecial){target.energyCards.splice(target.energyCards.indexOf(c),1);other.deck.push(c);}
-    for(const type of [...attack.cost.filter(t=>t!=='無色'),...attack.cost.filter(t=>t==='無色')]){
-      const i=other.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&(type==='無色'||c.energyType===type));
-      if(i<0)return {blocked:'NO_CONDITIONAL_PROTECTION_PAYMENT'};target.energyCards.push(other.deck.splice(i,1)[0]);
-    }
-    target.energies=target.energyCards.map(c=>c.energyType);
+    if(!payExactFixtureAttack(other,target,attack))return {blocked:'NO_CONDITIONAL_PROTECTION_PAYMENT'};
   }
   if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
     const other=frame.game.players[1],own=frame.game.players[0],target=other.active;
