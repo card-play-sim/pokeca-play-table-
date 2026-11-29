@@ -4,11 +4,11 @@
   "source": "EXACT_OFFICIAL_HTML_ID_IMAGE_EFFECT_AND_ENGINE_RECEIPTS",
   "publicBattleVerified": false,
   "finalization": "ONLY_AFTER_REQUIRED_CI_MAIN_PAGES_AND_PUBLISHED_BATTLE",
-  "totalSelected": 849,
-  "qualifiedForPublication": 3,
+  "totalSelected": 846,
+  "qualifiedForPublication": 0,
   "workRemaining": 846,
   "counts": {
-    "QUALIFIED_PREPUBLICATION": 3,
+    "QUALIFIED_PREPUBLICATION": 0,
     "NEEDS_ENGINE_EXECUTION": 49,
     "NEEDS_SHARED_MECHANIC": 789,
     "NEEDS_OFFICIAL_PARSER": 8,
@@ -9129,10 +9129,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50293",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50305",
       "state": "NEEDS_ENGINE_EXECUTION",
       "reason": "ENGINE_EXECUTION_FAILED"
@@ -12186,14 +12182,6 @@
       "officialCardId": "46433",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46441",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "46452",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46473",
