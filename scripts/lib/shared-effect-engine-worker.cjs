@@ -73,9 +73,10 @@ function scopedBoostAttack(r,scope){
  return r.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0)||(
   scope==='mega'&&verifiedMegaRecord(r)?r.attacks.find(a=>a.plan?.mechanic==='CONDITIONAL_ATTACK_BONUS'&&a.plan.predicate==='ownBenchDamaged'&&a.plan.base>0):null);
 }
+function recoveryRecordAllowed(r,plan){return !(plan.zone==='discard'&&['hand','deck'].includes(plan.destination)&&r?.mainPlan?.discardRecoveryForbidden);}
 function massTransferCandidate(c,plan){
  const r=E.getReferenceEffectRecord(c);
- if(plan.zone==='discard'&&['hand','deck'].includes(plan.destination)&&r?.mainPlan?.discardRecoveryForbidden)return false;
+ if(!recoveryRecordAllowed(r,plan))return false;
  if(plan.category==='pokemonOrBasicEnergy')return c.kind==='energy'&&!c.isSpecial?(!plan.energyType||c.energyType===plan.energyType):r?.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
  if(plan.nameExact&&r?.name!==plan.nameExact)return false;
  if(plan.retreatCost!==undefined&&r?.facts?.retreatCost!==plan.retreatCost)return false;
@@ -446,6 +447,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='MASS_ZONE_TRANSFER'){
   if(plan.requiresTera)reserveTera('bench');
   const filter=r=>{
+   if(!recoveryRecordAllowed(r,plan))return false;
    if(plan.category==='pokemonOrBasicEnergy')return isBasicEnergy(r)?(!plan.energyType||typeOf(r)===plan.energyType):r.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
    if(plan.nameExact&&r.name!==plan.nameExact)return false;
    if(plan.retreatCost!==undefined&&r.facts.retreatCost!==plan.retreatCost)return false;
@@ -2837,7 +2839,8 @@ function verifyCase(t, e) {
     assert.equal(now.damage,Math.max(0,prior.damage-e.plan.amount));
     if(e.plan.oneStatus){assert.equal(target,own.active.id);assert(!now.statusCondition);if(own.bench.length){const denied=port(before);assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,cards:[own.bench[0].id]}}).ok,false);assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));}}
     if(e.plan.discardRecoveryForbidden){
-      const physical=next.discard.find(c=>c.id===t.sourceId);for(const destination of ['deck','hand'])assert(!massTransferCandidate(physical,{category:'any',zone:'discard',destination}));
+      const physical=next.discard.find(c=>c.id===t.sourceId),r=E.getReferenceEffectRecord(physical);
+      for(const destination of ['deck','hand']){const plan={category:'any',zone:'discard',destination};assert(!massTransferCandidate(physical,plan));assert(!recoveryRecordAllowed(r,plan));}
       assert(massTransferCandidate(physical,{category:'any',zone:'deck',destination:'hand'}));
     }
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));

@@ -1391,7 +1391,9 @@ function onBench(g,p,card,fromHand){
  if(stadium(g)==='RUINS'&&record(card).facts.basic&&!record(card).facts.types.includes('悪'))counters(g,p.id,card,2,{sourceType:'STADIUM'});
 }
 function moveChosen(g,p,zone,ids,destination,reveal=true){
- const moved=[];for(const ident of ids){const i=p[zone].findIndex(c=>id(c)===ident);assert(i>=0,'SELECTED_CARD_MISSING');assert(discardRecoveryAllowed(p[zone][i],{zone,destination}),'DISCARD_RECOVERY_FORBIDDEN');const c=p[zone].splice(i,1)[0];p[destination].push(c);moved.push(c);}
+ assert(Array.isArray(ids)&&new Set(ids).size===ids.length,'DUPLICATE_ZONE_SELECTION');
+ const moved=ids.map(ident=>{const c=p[zone].find(x=>id(x)===ident);assert(c,'SELECTED_CARD_MISSING');assert(discardRecoveryAllowed(c,{zone,destination}),'DISCARD_RECOVERY_FORBIDDEN');return c;});
+ for(const c of moved){p[zone].splice(p[zone].indexOf(c),1);p[destination].push(c);}
  if(reveal)event(g,p.id,'REVEAL',{cardIds:ids,toPlayer:opponent(g,p.id).id});event(g,p.id,destination==='hand'?'ADD_TO_HAND':destination==='discard'?'DISCARD':'RETURN_TO_DECK',{cardIds:ids,fromZone:zone,...(!reveal?{privateTo:p.id}:{})});return moved;
 }
 function discardHandAndDraw(g,actor,p,amount){
