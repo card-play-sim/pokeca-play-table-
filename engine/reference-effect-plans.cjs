@@ -521,10 +521,16 @@ function additionalAttackPlan(entry,text){
  if(conditionalDamagedSpread&&base>0)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:conditionalDamagedSpread[1]==='相手の'?'opponentBench':'bothBench',filter:'damaged',count:conditionalDamagedSpread[2]==='全員'?null:Number.parseInt(conditionalDamagedSpread[2],10),amount:Number(conditionalDamagedSpread[3]),sharedWording:true};
  const bothSpread=text.match(/^おたがいのベンチポケモン全員にも、それぞれ([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(bothSpread&&base>0)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'bothBench',count:null,amount:Number(bothSpread[1]),sharedWording:true};
+ const exSpread=text.match(/^相手の「ポケモンex」全員に、それぞれ([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ if(exSpread&&base===0)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponent',count:null,amount:Number(exSpread[1]),filter:'ex',activeNormalDamage:true,sharedWording:true};
  const ruleSpread=text.match(/^相手の「ポケモン(ex|ex・V)」全員に、それぞれ([1-9]\d{0,2})ダメージ。このワザのダメージは弱点・抵抗力を計算しない。$/);
  if(ruleSpread&&base===0)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponent',count:null,amount:Number(ruleSpread[2]),filter:ruleSpread[1]==='ex'?'ex':'exV',skipWeakness:true,skipResistance:true,sharedWording:true};
  const benchExSpread=text.match(/^このポケモンについているエネルギーをすべてトラッシュし、相手のベンチの「ポケモンex」1匹に、([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(benchExSpread&&base===0)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DISCARD','DAMAGE'],scope:'opponentBench',count:1,amount:Number(benchExSpread[1]),filter:'ex',discardAttached:'all',sharedWording:true};
+ if(/^\d+$/.test(printed)&&base>0&&text==='このワザのダメージで、相手のポケモンがきぜつしたなら、次の相手の番、このポケモンはワザのダメージや効果を受けない。')
+  return {mechanic:'ATTACK_KO_PROTECT',commands:['DAMAGE','ADD_STATE'],sharedWording:true};
+ const recoilSpread=text.match(/^相手のポケモン全員に、それぞれ([1-9]\d{0,2})ダメージ。このポケモンにも([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ if(recoilSpread&&base===0)return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponent',count:null,amount:Number(recoilSpread[1]),recoil:Number(recoilSpread[2]),sharedWording:true};
  const spread=text.match(/^(相手のポケモン|相手のベンチポケモン|自分のベンチポケモン)(全員|[1-5]匹)(に|にも)、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(spread&&((spread[3]==='にも')===(base>0))&&!(spread[1]==='相手のポケモン'&&(base||spread[2]==='1匹')))
   return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:spread[1]==='相手のポケモン'?'opponent':spread[1].startsWith('自分')?'ownBench':'opponentBench',
@@ -977,10 +983,10 @@ function plan(entry,kind){
  if(kind==='MAIN'&&entry.category==='supporter'&&/^このカードは、自分の手札がこのカード1枚だけのときにしか使えない。\s*自分の山札から好きなカードを2枚まで選び、手札に加える。そして山札を切る。$/.test(generic))return guardedSearch('any',2,{onlyHandCard:true,privateSearch:true});
  if(kind==='MAIN'&&entry.category==='supporter'&&/^このカードは、先攻プレイヤーの最初の番でも使える。\s*自分の山札からたねポケモンの「ロケット団のポケモン」を3枚まで選び、相手に見せて、手札に加える。そして山札を切る。$/.test(generic))return guardedSearch('pokemon',3,{firstTurnAllowed:true,team:'ロケット団',stage:0});
  if(kind==='ABILITY'&&generic==='自分の手札が1枚もないなら、自分の番に1回使える。自分の山札からサポートを1枚選び、相手に見せて、手札に加える。そして山札を切る。')return guardedSearch('supporter',1,{emptyHand:true});
- if(kind==='MAIN'&&entry.category==='supporter'&&generic==='自分の山札から好きなカードを2枚選ぶ。残りの山札を切り、選んだカードを好きな順番に入れ替えて、山札の上にもどす。')return {mechanic:'DECK_ORDER_SELECT',commands:['SEARCH_DECK','SHUFFLE_DECK','RETURN_TO_DECK'],side:'own',count:2,search:true,sharedWording:true};
+ if((kind==='MAIN'&&entry.category==='supporter'||kind==='ATTACK'&&Number(entry.damage||0)===0)&&generic==='自分の山札から好きなカードを2枚選ぶ。残りの山札を切り、選んだカードを好きな順番に入れ替えて、山札の上にもどす。')return {mechanic:'DECK_ORDER_SELECT',commands:['SEARCH_DECK','SHUFFLE_DECK','RETURN_TO_DECK'],side:'own',count:2,search:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるなら、自分の番に1回使える。自分の山札から好きなカードを1枚選ぶ。残りの山札を切り、選んだカードを山札の上にもどす。')return {mechanic:'DECK_ORDER_SELECT',commands:['SEARCH_DECK','SHUFFLE_DECK','RETURN_TO_DECK'],side:'own',count:1,search:true,activeOnly:true,sharedWording:true};
- const opponentOrder=generic.match(/^相手の山札を上から([1-9])枚見て、好きな順番に入れ替えて、山札の上にもどす。$/);
- if(kind==='ATTACK'&&opponentOrder&&/^\d+$/.test(String(entry.damage??'0').normalize('NFKC')))return {mechanic:'DECK_ORDER_SELECT',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'REVEAL','RETURN_TO_DECK'],side:'opponent',count:Number(opponentOrder[1]),search:false,sharedWording:true};
+ const deckOrder=generic.match(/^(自分|相手)の山札を上から([1-9])枚見て、好きな順番に入れ替えて、山札の上にもどす。$/);
+ if(kind==='ATTACK'&&deckOrder&&/^\d+$/.test(String(entry.damage??'0').normalize('NFKC')))return {mechanic:'DECK_ORDER_SELECT',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'REVEAL','RETURN_TO_DECK'],side:deckOrder[1]==='自分'?'own':'opponent',count:Number(deckOrder[2]),search:false,sharedWording:true};
  if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札から「基本[闘]エネルギー」を3枚まで選び、トラッシュする。そして山札を切る。')return {mechanic:'MASS_ZONE_TRANSFER',commands:['SEARCH_DECK','REVEAL','DISCARD','SHUFFLE_DECK'],zone:'deck',destination:'discard',category:'basicEnergy',type:'闘',stage:null,team:null,limit:3,origin:'bench',sharedWording:true};
  const fan=generic.match(/^最初の自分の番にだけ1回使える。自分の山札から、HPが「([1-9]\d{0,2})」以下の\[([草炎水雷超闘悪鋼竜]|無色)\]ポケモンを([1-4])枚まで選び、相手に見せて、手札に加える。そして山札を切る。この番、すでに別の「([^「」]+)」を使っていたなら、この特性は使えない。$/);
  if(kind==='ABILITY'&&fan)return {mechanic:'MASS_ZONE_TRANSFER',commands:['SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'],zone:'deck',destination:'hand',category:'pokemon',type:fan[2],maxHp:Number(fan[1]),limit:Number(fan[3]),firstOwnTurn:true,sharedSearchName:fan[4],sharedWording:true};
@@ -1030,6 +1036,11 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&megaDamage)return {mechanic:'PASSIVE_CONDITIONAL_DAMAGE',commands:['MODIFY_DAMAGE'],mode:'megaType',type:megaDamage[1],amount:Number(megaDamage[2]),sharedWording:true};
  const abilityDamage=generic.match(/^このポケモンが使うワザの、相手のバトル場の特性を持つポケモンへのダメージは「\+([1-9]\d{0,2})」される。$/);
  if(kind==='ABILITY'&&abilityDamage)return {mechanic:'PASSIVE_CONDITIONAL_DAMAGE',commands:['MODIFY_DAMAGE'],mode:'opponentAbility',amount:Number(abilityDamage[1]),sharedWording:true};
+ // Verified exact printed continuous damage modifiers, applied by shared rules.
+ if(kind==='ABILITY'){
+  const damageAura=[{"text":"このポケモンと、自分の別の「バッフロン」がいるかぎり、自分の[無色]タイプのたねポケモン全員が、相手のポケモンから受けるワザのダメージは「-60」される。この効果は、この特性を持つポケモンが何匹いても、重ならない。","plan":{"mechanic":"PASSIVE_ENERGY_TEAM_REDUCTION","commands":["PREVENT_DAMAGE"],"type":null,"amount":60,"nonStack":true,"sharedWording":true,"requiresAnotherName":"バッフロン","targetType":"無色","targetBasic":true}},{"text":"このポケモンがベンチにいるかぎり、自分の「ダイゴのポケモン」全員が、相手のポケモンから受けるワザのダメージは「-30」される。この効果は、この特性を持つポケモンが何匹いても、重ならない。","plan":{"mechanic":"PASSIVE_ENERGY_TEAM_REDUCTION","commands":["PREVENT_DAMAGE"],"type":null,"amount":30,"nonStack":true,"sharedWording":true,"benchOnly":true,"team":"ダイゴ"}},{"text":"このポケモンがいるかぎり、自分のポケモン全員が、相手のポケモンから受けるワザのダメージは「-10」される。","plan":{"mechanic":"PASSIVE_ENERGY_TEAM_REDUCTION","commands":["PREVENT_DAMAGE"],"type":null,"amount":10,"nonStack":false,"sharedWording":true}},{"text":"このポケモンがバトル場にいるかぎり、相手のバトルポケモンが使うワザのダメージは「-30」される。","plan":{"mechanic":"PASSIVE_OPPONENT_ATTACK_REDUCTION","commands":["MODIFY_DAMAGE"],"amount":30,"activeOnly":true,"requiresAttackerTool":false,"sharedWording":true}},{"text":"このポケモンがバトル場にいるかぎり、相手のバトルポケモンが使うワザのダメージは「-20」される。","plan":{"mechanic":"PASSIVE_OPPONENT_ATTACK_REDUCTION","commands":["MODIFY_DAMAGE"],"amount":20,"activeOnly":true,"requiresAttackerTool":false,"sharedWording":true}},{"text":"このポケモンがいるかぎり、「ポケモンのどうぐ」がついている相手のバトルポケモンが使うワザのダメージは「-20」される。","plan":{"mechanic":"PASSIVE_OPPONENT_ATTACK_REDUCTION","commands":["MODIFY_DAMAGE"],"amount":20,"activeOnly":false,"requiresAttackerTool":true,"sharedWording":true}}].find(row=>row.text===generic);
+  if(damageAura)return damageAura.plan;
+ }
  const teamEnergyReduction=generic.match(/^このポケモンがいるかぎり、\[([草炎水雷超闘悪鋼])\]エネルギーがついている自分のポケモン全員が、相手のポケモンから受けるワザのダメージは「-([1-9]\d{0,2})」される。(この特性の効果は重ならない。)?$/);
  if(kind==='ABILITY'&&teamEnergyReduction)return {mechanic:'PASSIVE_ENERGY_TEAM_REDUCTION',commands:['PREVENT_DAMAGE'],type:teamEnergyReduction[1],amount:Number(teamEnergyReduction[2]),nonStack:!!teamEnergyReduction[3],sharedWording:true};
  const megaHeal=generic.match(/^自分の場に\[([草炎水雷超闘悪鋼竜無色])\]タイプの「メガシンカex」がいるなら、自分の番に1回使える。自分のポケモン1匹のHPを「([1-9]\d{0,2})」回復する。$/);
@@ -1261,6 +1272,9 @@ function plan(entry,kind){
  const filteredPokemon=generic.match(/^自分の手札からポケモン\(「ルールを持つポケモン」をのぞく\)を([2-9])枚までトラッシュし、その枚数×([1-9])枚ぶん、山札を引く。$/);
  if(kind==='MAIN'&&entry.category==='supporter'&&filteredPokemon)
   return {mechanic:'SUPPORTER_NON_RULE_DISCARD_DRAW',commands:['DISCARD','DRAW'],limit:Number(filteredPokemon[1]),unit:Number(filteredPokemon[2]),sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンがバトル場にいるなら、自分の番に1回使える。自分のトラッシュから、HPが「70」以下のたねポケモンを1枚選び、ベンチに出す。")return {mechanic:'ATTACK_NAMED_DISCARD_BENCH',commands:['BENCH_FROM_ZONE'],limit:1,maxHp:70,activeOnly:true,required:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==="自分の番に、自分の手札を1枚山札の下にもどすなら、1回使える。自分の手札が5枚になるように、山札を引く。")return {mechanic:'ABILITY_DISCARD_DRAW',commands:['RETURN_TO_DECK','DRAW'],cost:1,bottom:true,limit:5,sharedWording:true};
+ if(kind==='ABILITY'&&generic==="自分の番に1回使える。コインを1回投げオモテなら、自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。")return {mechanic:'COIN_SEARCH_POKEMON',commands:['COIN_FLIP','SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'],sharedWording:true};
  const discardDrawAbility=generic.match(/^自分の番に、自分の手札を([1-9])枚トラッシュするなら、1回使える。自分の山札を([1-9])枚引く。$/);
  if(kind==='ABILITY'&&discardDrawAbility)
   return {mechanic:'ABILITY_DISCARD_DRAW',commands:['DISCARD','DRAW'],cost:Number(discardDrawAbility[1]),amount:Number(discardDrawAbility[2]),sharedWording:true};
@@ -1488,6 +1502,8 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&generic==='このポケモンは、ベンチにいるかぎり、ワザのダメージを受けない。')return {mechanic:'BENCH_DAMAGE_PROTECTION',commands:['PREVENT_DAMAGE']};
  match=generic.match(/^このカードは、ポケモンについているかぎり、\[無色\]エネルギー([1-9][0-9]*)個ぶんとしてはたらく。このカードをつけているポケモンが使うワザの、相手のポケモンへのダメージは「-([1-9][0-9]*)」される。$/);
  if(kind==='MAIN'&&entry.category==='energy'&&match&&match.slice(1).every(v=>Number.isSafeInteger(Number(v))))return {mechanic:'COLORLESS_MULTI_ENERGY',commands:['ATTACH_ENERGY','MODIFY_DAMAGE'],units:Number(match[1]),damagePenalty:Number(match[2])};
+ const counterRecoil=generic.match(/^このポケモンにも、このポケモンにのっているダメカンの数×([1-9]\d{0,2})ダメージ。$/);
+ if(kind==='ATTACK'&&counterRecoil&&/^\d+$/.test(String(entry.damage)))return {mechanic:'RECOIL_DAMAGE',commands:['DAMAGE'],perCounter:Number(counterRecoil[1]),sharedWording:true};
  match=generic.match(/^このポケモンにも([1-9][0-9]*)ダメージ。$/);
  if(kind==='ATTACK'&&match&&/^\d+$/.test(String(entry.damage))&&Number.isSafeInteger(Number(match[1])))return {mechanic:'RECOIL_DAMAGE',commands:['DAMAGE'],amount:Number(match[1])};
  match=generic.match(/^このポケモンのHPを「([1-9][0-9]*)」回復する。$/);

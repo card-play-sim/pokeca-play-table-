@@ -1,353 +1,283 @@
 {
-  "baseCommit": "bba00ec490f230a71d154085047ca53d274da2f2",
+  "baseCommit": "ea41ea2310fa94e5cfb5afbb5b8efed1c04fae16",
   "state": "PREPUBLICATION",
   "qualified": [
-    "49605",
-    "50679",
-    "50708",
-    "45971",
-    "46156",
-    "45914",
-    "46059",
-    "46067",
-    "46069",
-    "46766",
-    "47140",
-    "48382",
-    "45278",
-    "45593",
-    "45636",
-    "45665",
-    "45682",
-    "45687",
-    "45929",
-    "45937",
-    "45962",
-    "46063",
-    "46405",
-    "48908",
-    "49689",
-    "50058",
-    "50143",
-    "50227",
-    "50341",
-    "50344",
-    "50381",
-    "50382",
-    "50395",
-    "50518",
-    "50529",
-    "50930",
-    "47278",
-    "47440",
-    "47482",
-    "48362",
-    "48490",
-    "48640",
-    "49390",
-    "50005",
-    "48821",
-    "48970",
-    "49082",
-    "49207",
-    "49363",
-    "49369",
-    "49421",
-    "49425",
-    "48571",
-    "45614",
-    "49985",
-    "49995",
-    "49046"
+    "45401",
+    "45842",
+    "50475",
+    "50652",
+    "45205",
+    "45525",
+    "45741",
+    "45848",
+    "47059",
+    "47551",
+    "47665",
+    "50673",
+    "45233",
+    "45556",
+    "45565",
+    "45570",
+    "46677",
+    "47154",
+    "47924",
+    "48037",
+    "48358",
+    "48501",
+    "48517",
+    "45154",
+    "45276",
+    "45285",
+    "45563",
+    "45568",
+    "45781",
+    "45782",
+    "45890",
+    "45897",
+    "45930",
+    "45985",
+    "46039",
+    "46055",
+    "46167",
+    "46174",
+    "46177",
+    "46180",
+    "46267",
+    "46482",
+    "46666",
+    "46702",
+    "46729",
+    "46798",
+    "49685",
+    "49704",
+    "50065",
+    "50094",
+    "50127",
+    "50146",
+    "50158",
+    "50200",
+    "50238",
+    "50305",
+    "50351",
+    "50383",
+    "50394",
+    "50520",
+    "50528",
+    "50919",
+    "47010",
+    "47028",
+    "47066",
+    "47098",
+    "47405",
+    "47453",
+    "47456",
+    "47480",
+    "47485",
+    "47515",
+    "47520",
+    "47524",
+    "47530",
+    "47615",
+    "47656",
+    "47794",
+    "47853",
+    "47855",
+    "47880",
+    "48029",
+    "48273",
+    "48350",
+    "48397",
+    "48416",
+    "48442",
+    "48447",
+    "48468",
+    "48470",
+    "48476",
+    "48495",
+    "48511",
+    "48647",
+    "48691",
+    "48699",
+    "48787",
+    "49150",
+    "49153",
+    "49348",
+    "49353",
+    "49371",
+    "49413",
+    "49442",
+    "49448",
+    "50423",
+    "50462",
+    "50838",
+    "50844",
+    "46837",
+    "47114",
+    "47127",
+    "48793",
+    "48878",
+    "49064",
+    "49250",
+    "49357",
+    "49377",
+    "49430",
+    "49438",
+    "50064",
+    "50080",
+    "50084",
+    "49679",
+    "50147",
+    "50201",
+    "50215"
   ],
   "blockers": [
     {
-      "id": "46433",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45233",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45556",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45565",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45570",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46677",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47154",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50673",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45755",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45852",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46014",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46751",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47468",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47511",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47657",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47426",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "48030",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "48348",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45154",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "45985",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46167",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46177",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46267",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46666",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "46702",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "49685",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50065",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50094",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50113",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
       "id": "44431",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "UNVERIFIED_HIJ_SCOPE"
     },
     {
       "id": "44446",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "UNVERIFIED_HIJ_SCOPE"
     },
     {
       "id": "44449",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "UNVERIFIED_HIJ_SCOPE"
     },
     {
-      "id": "50127",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "id": "45755",
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
-      "id": "50146",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "id": "45852",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "46014",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "46433",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "46751",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "47468",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "47511",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "47657",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "47426",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "48030",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "48348",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "50113",
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "id": "50187",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50200",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "id": "50225",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "id": "50232",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
-      "id": "50238",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "id": "50242",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
-      "id": "50305",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50351",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "id": "50306",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "50356",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "50377",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50394",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "50408",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50520",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "50521",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "50525",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50528",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "50544",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47066",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "47300",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "47366",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47453",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "47686",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "48057",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "48350",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "48532",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "48695",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "48749",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
-      "id": "49150",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "47127",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "id": "49981",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "48666",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "48793",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "48878",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "49064",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "id": "49142",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "49250",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "id": "49345",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50064",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50080",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "50084",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "id": "49679",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     }
   ],
   "publicBattleVerified": []

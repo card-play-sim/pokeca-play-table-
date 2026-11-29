@@ -1,30 +1,30 @@
 {
   "schemaVersion": 1,
-  "registryHash": "8cbbc475ee82b4a7c7b9bea3b5408415a60092a4d2939565156a68c8fad7bfc6",
-  "classifiedRegistryHash": "8cbbc475ee82b4a7c7b9bea3b5408415a60092a4d2939565156a68c8fad7bfc6",
+  "registryHash": "f35ecedf63eeea73904a48006f95aa7eee606fa624932f06a2897e2ada217de6",
+  "classifiedRegistryHash": "f35ecedf63eeea73904a48006f95aa7eee606fa624932f06a2897e2ada217de6",
   "fullReplayDeferred": false,
   "source": "OFFICIAL_SAVED_HTML_HASH_AND_EXISTING_COMPILER",
   "referenceOnly": true,
   "physicalAndroidVerified": false,
   "officialPages": 5198,
   "collectedNewPages": 5017,
-  "explicitEffects": 5283,
+  "explicitEffects": 5282,
   "noExplicitText": 2411,
   "processingPolicy": "COMPILED_IS_NOT_EXECUTION_VERIFIED; UNKNOWN_SEMANTICS_NOT_IMPLEMENTED",
   "categories": {
     "supporter": {
       "prints": 374,
-      "compiled": 329,
-      "notImplemented": 45,
+      "compiled": 358,
+      "notImplemented": 16,
       "blocked": 0,
-      "executionVerifiedPrints": 46
+      "executionVerifiedPrints": 48
     },
     "item": {
       "prints": 299,
-      "compiled": 268,
-      "notImplemented": 31,
-      "blocked": 0,
-      "executionVerifiedPrints": 39
+      "compiled": 290,
+      "notImplemented": 8,
+      "blocked": 1,
+      "executionVerifiedPrints": 40
     },
     "tool": {
       "prints": 100,
@@ -42,10 +42,10 @@
     },
     "pokemon": {
       "prints": 3676,
-      "compiled": 2955,
-      "notImplemented": 698,
+      "compiled": 2996,
+      "notImplemented": 657,
       "blocked": 23,
-      "executionVerifiedPrints": 792
+      "executionVerifiedPrints": 807
     },
     "energy": {
       "prints": 681,
@@ -63,8 +63,10 @@
     "BENCH_FROM_ZONE",
     "COIN_FLIP",
     "DAMAGE",
+    "DEVOLVE",
     "DISCARD",
     "DRAW",
+    "EVOLVE",
     "FORCE_SWITCH",
     "HEAL",
     "MODIFY_ATTACK_COST",
@@ -135,18 +137,8 @@
   "compilerBlocked": [
     {
       "officialCardId": "44506",
-      "name": "ふしぎなアメ",
-      "category": "item",
       "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/44506.json",
-        "sha256": "f1944691cb4a2e67fc192f14c35c501eec9567bdb771990b232b8e1565656ae2",
-        "htmlSha256": "f1944691cb4a2e67fc192f14c35c501eec9567bdb771990b232b8e1565656ae2",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
+      "reason": "OUTSIDE_HIJ_MECHANIC_SCOPE"
     },
     {
       "officialCardId": "44364",
@@ -619,21 +611,6 @@
       }
     },
     {
-      "officialCardId": "45401",
-      "name": "タイム",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札からポケモンを1枚選び、そのポケモンの名前を相手に伝えてから、ウラにして置く。相手はそのポケモンのHPを答える。ウラにしたポケモンをオモテにして、正解なら、相手は山札を4枚引く。不正解なら、自分は山札を4枚引く。その後、置いたカードを自分の手札にもどす。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45401.json",
-        "sha256": "32259eddfde9b1d277249802e3c48e2dff94f361789f89bced31c0e531bc9d3c",
-        "htmlSha256": "32259eddfde9b1d277249802e3c48e2dff94f361789f89bced31c0e531bc9d3c",
-        "textSha256": "c092e82e57a6b888fa4fe990d831ede9f63ad9172fd6a47769301353437a1a44"
-      }
-    },
-    {
       "officialCardId": "45404",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -652,21 +629,6 @@
       "officialCardId": "45797",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45842",
-      "name": "鬼の仮面",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のトラッシュから、名前に「オーガポン」とつく「ポケモンex」を1枚選び、自分の場の、名前に「オーガポン」とつく「ポケモンex」1匹と入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたポケモンはトラッシュする。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45842.json",
-        "sha256": "69631d3b90b2e62dd4835e6dd07bd33ea27feb9b138b98e639412a46917d59a2",
-        "htmlSha256": "69631d3b90b2e62dd4835e6dd07bd33ea27feb9b138b98e639412a46917d59a2",
-        "textSha256": "78bf194258225eec3dbf337912c994bc921d0a66c152c827974e43003546e6f6"
-      }
     },
     {
       "officialCardId": "47169",
@@ -697,21 +659,6 @@
       "officialCardId": "50473",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50475",
-      "name": "デウロ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、前の相手の番に、自分の「メガシンカex」がきぜつしていなければ使えない。\n\n自分の山札から基本エネルギーを2枚まで選び、自分の「メガシンカex」1匹につける。そして山札を切る。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/50475.json",
-        "sha256": "9c6fe4770017d6f11cbe7dc9c59e0aa542b640f339781f89e6943743cc0db2c6",
-        "htmlSha256": "9c6fe4770017d6f11cbe7dc9c59e0aa542b640f339781f89e6943743cc0db2c6",
-        "textSha256": "726e6bc5ddcbd67f24b91703989ebc3423d565106a3f8aae2af861f9d6782a13"
-      }
     },
     {
       "officialCardId": "50384",
@@ -760,11 +707,6 @@
     },
     {
       "officialCardId": "50649",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50652",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -834,11 +776,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45205",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45247",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -875,11 +812,6 @@
     },
     {
       "officialCardId": "45520",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45525",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -954,22 +886,12 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45741",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45742",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
       "officialCardId": "45774",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45848",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -1169,11 +1091,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47059",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47063",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -1254,11 +1171,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47551",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47563",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -1270,11 +1182,6 @@
     },
     {
       "officialCardId": "47630",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47665",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -1809,11 +1716,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47924",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47936",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -1839,11 +1741,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48037",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "48045",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -1855,11 +1752,6 @@
     },
     {
       "officialCardId": "48351",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48358",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -1884,17 +1776,7 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48501",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "48502",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48517",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -1994,11 +1876,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45276",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45280",
       "name": "リブートポッド",
       "category": "item",
@@ -2011,21 +1888,6 @@
         "sha256": "5b6eb3f9957e8064697be220ca2ac918cedb937c5b0a17f5b40d2e28e4b138c5",
         "htmlSha256": "5b6eb3f9957e8064697be220ca2ac918cedb937c5b0a17f5b40d2e28e4b138c5",
         "textSha256": "464839e80fecdc97c9d5198528fc06cd1a91486f3c2c51b51c505bcddf278e8d"
-      }
-    },
-    {
-      "officialCardId": "45285",
-      "name": "セイジ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の場のポケモン1匹から進化するカード（特性を持つポケモンをのぞく）を、自分の山札から1枚選び、そのポケモンにのせて進化させる。そして山札を切る。（対戦準備で出したポケモンや、この番出したばかりのポケモンにも使える。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45285.json",
-        "sha256": "39af145b9a74738ba10be2062b2e5e5bbc28f5d056b81145322cc8c552950a4e",
-        "htmlSha256": "39af145b9a74738ba10be2062b2e5e5bbc28f5d056b81145322cc8c552950a4e",
-        "textSha256": "33a7cbb79af83066d8b08e8deb67f8bcb100a7dfa7ff5a3d596ae94af03f0965"
       }
     },
     {
@@ -2052,36 +1914,6 @@
       "officialCardId": "45544",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45563",
-      "name": "セイジ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の場のポケモン1匹から進化するカード（特性を持つポケモンをのぞく）を、自分の山札から1枚選び、そのポケモンにのせて進化させる。そして山札を切る。（対戦準備で出したポケモンや、この番出したばかりのポケモンにも使える。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45563.json",
-        "sha256": "3a9541559d244ef10a769c72189c57ac6ee71ecc0d7b22fd783694c4ab537bd0",
-        "htmlSha256": "3a9541559d244ef10a769c72189c57ac6ee71ecc0d7b22fd783694c4ab537bd0",
-        "textSha256": "33a7cbb79af83066d8b08e8deb67f8bcb100a7dfa7ff5a3d596ae94af03f0965"
-      }
-    },
-    {
-      "officialCardId": "45568",
-      "name": "セイジ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の場のポケモン1匹から進化するカード（特性を持つポケモンをのぞく）を、自分の山札から1枚選び、そのポケモンにのせて進化させる。そして山札を切る。（対戦準備で出したポケモンや、この番出したばかりのポケモンにも使える。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45568.json",
-        "sha256": "3401e44ee8e76a2073edf627d0840509e434aa3b8a0474766fb1b515328262bc",
-        "htmlSha256": "3401e44ee8e76a2073edf627d0840509e434aa3b8a0474766fb1b515328262bc",
-        "textSha256": "33a7cbb79af83066d8b08e8deb67f8bcb100a7dfa7ff5a3d596ae94af03f0965"
-      }
     },
     {
       "officialCardId": "45581",
@@ -2154,36 +1986,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45781",
-      "name": "鬼の仮面",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のトラッシュから、名前に「オーガポン」とつく「ポケモンex」を1枚選び、自分の場の、名前に「オーガポン」とつく「ポケモンex」1匹と入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたポケモンはトラッシュする。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45781.json",
-        "sha256": "827f2995893abbda30496f443fb77c58e88e4a3fb7d546efc4bafb714a6a6c1e",
-        "htmlSha256": "827f2995893abbda30496f443fb77c58e88e4a3fb7d546efc4bafb714a6a6c1e",
-        "textSha256": "78bf194258225eec3dbf337912c994bc921d0a66c152c827974e43003546e6f6"
-      }
-    },
-    {
-      "officialCardId": "45782",
-      "name": "おはやし笛",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "相手の山札を上から5枚オモテにして、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。残りのカードは山札にもどして切る。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45782.json",
-        "sha256": "57dcb6c32f2f70b2b72d379177de410609bbcd03c9b63654205313698609bfd8",
-        "htmlSha256": "57dcb6c32f2f70b2b72d379177de410609bbcd03c9b63654205313698609bfd8",
-        "textSha256": "487e1739993cf90645a87a9e16fcce9d4e93135526fd249fe6788487187a5d7c"
-      }
-    },
-    {
       "officialCardId": "45845",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2209,22 +2011,12 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45890",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45892",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
       "officialCardId": "45895",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45897",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -2237,21 +2029,6 @@
       "officialCardId": "45917",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45930",
-      "name": "ポケバイタルA",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のポケモン1匹のHPを「150」回復する。\n\nこのカードは、トラッシュにあるかぎり、手札に加えられず、山札にもどせない。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45930.json",
-        "sha256": "67f16f6649a0523a918e19ef570806a1fba3229a16e7812588471df145f75211",
-        "htmlSha256": "67f16f6649a0523a918e19ef570806a1fba3229a16e7812588471df145f75211",
-        "textSha256": "963b2ab82d2632c72e66d7d7240a23633fd72e61fe985296415469f807b4484c"
-      }
     },
     {
       "officialCardId": "45943",
@@ -2324,21 +2101,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46039",
-      "name": "ブライア",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚のときにしか使えない。\n\nこの番、自分の「テラスタル」のポケモンが使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを1枚多くとる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46039.json",
-        "sha256": "65427d5ef8f412399bc6413b8769715251b30e0b615ca4bfc6b9f7da65c26ceb",
-        "htmlSha256": "65427d5ef8f412399bc6413b8769715251b30e0b615ca4bfc6b9f7da65c26ceb",
-        "textSha256": "1a3ec21d7f279fd90140f1f2220f2474002f521ec533f33e2c53a0afea8f8665"
-      }
-    },
-    {
       "officialCardId": "46047",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2347,41 +2109,6 @@
       "officialCardId": "46054",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46055",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46174",
-      "name": "ブライア",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚のときにしか使えない。\n\nこの番、自分の「テラスタル」のポケモンが使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを1枚多くとる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46174.json",
-        "sha256": "9988f7b75f88107a1112805cc12dbef09571dbf91f30eccea4f0292dc26c7fbf",
-        "htmlSha256": "9988f7b75f88107a1112805cc12dbef09571dbf91f30eccea4f0292dc26c7fbf",
-        "textSha256": "1a3ec21d7f279fd90140f1f2220f2474002f521ec533f33e2c53a0afea8f8665"
-      }
-    },
-    {
-      "officialCardId": "46180",
-      "name": "ブライア",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚のときにしか使えない。\n\nこの番、自分の「テラスタル」のポケモンが使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを1枚多くとる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46180.json",
-        "sha256": "177b25ca6dfff8da51b1d00315b9aaa8096f475e34abf53e4e792ef3c3bdbc93",
-        "htmlSha256": "177b25ca6dfff8da51b1d00315b9aaa8096f475e34abf53e4e792ef3c3bdbc93",
-        "textSha256": "1a3ec21d7f279fd90140f1f2220f2474002f521ec533f33e2c53a0afea8f8665"
-      }
     },
     {
       "officialCardId": "46209",
@@ -2494,11 +2221,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46482",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "46630",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2584,11 +2306,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46729",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "46730",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2597,21 +2314,6 @@
       "officialCardId": "46754",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46798",
-      "name": "鬼の仮面",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のトラッシュから、名前に「オーガポン」とつく「ポケモンex」を1枚選び、自分の場の、名前に「オーガポン」とつく「ポケモンex」1匹と入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたポケモンはトラッシュする。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46798.json",
-        "sha256": "6c9c2d7850c7aeb95e7505c39d407daf59e0250cc9efd83b39a17c40c56a38e3",
-        "htmlSha256": "6c9c2d7850c7aeb95e7505c39d407daf59e0250cc9efd83b39a17c40c56a38e3",
-        "textSha256": "78bf194258225eec3dbf337912c994bc921d0a66c152c827974e43003546e6f6"
-      }
     },
     {
       "officialCardId": "48719",
@@ -2677,21 +2379,6 @@
       "officialCardId": "49699",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "49704",
-      "name": "ミアレガレット",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のバトルポケモンのHPを「20」回復し、特殊状態も1つ回復する。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49704.json",
-        "sha256": "bb6f48d06bff3e8896ea9cc7618977d897e1f72e97a94bd0865d8fb088af5cc2",
-        "htmlSha256": "bb6f48d06bff3e8896ea9cc7618977d897e1f72e97a94bd0865d8fb088af5cc2",
-        "textSha256": "abd795cb4ab7853db9e5f56252e3c1fc2dfe64de272df0d8899fbec0c74247c0"
-      }
     },
     {
       "officialCardId": "50020",
@@ -2824,21 +2511,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50158",
-      "name": "変化の書",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "「変化の書」は、2枚同時にしか使えない。（効果は、2枚で1回はたらく。）\n\n自分のトラッシュからたねポケモンを1枚選び、自分の場のたねポケモン1匹と入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたポケモンはトラッシュする。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/50158.json",
-        "sha256": "89fe3d6bbf2d8cc2d5184a693fb2b634cd0606df89ed4691fc16f4d03f745017",
-        "htmlSha256": "89fe3d6bbf2d8cc2d5184a693fb2b634cd0606df89ed4691fc16f4d03f745017",
-        "textSha256": "89d9df89e2fa9af786d2b34d1f6a8a6d33f15ac92d69635d9893bd20afb6ef48"
-      }
-    },
-    {
       "officialCardId": "50189",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2865,11 +2537,6 @@
     },
     {
       "officialCardId": "50235",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50242",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -2939,11 +2606,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50306",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50309",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2980,11 +2642,6 @@
     },
     {
       "officialCardId": "50373",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50383",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -3218,11 +2875,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50919",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50925",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -3238,22 +2890,12 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47010",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47017",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
       "officialCardId": "47022",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47028",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -3293,21 +2935,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47098",
-      "name": "とりかえチケット",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のサイドを数えたあと、すべてウラにして切り、山札の下にもどす。その後、もどした枚数ぶん、山札を上からサイドとして置く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47098.json",
-        "sha256": "bc94d13974413718adca6ef461f71ab482616eca7bde8c2ca06cd23daf1f4a89",
-        "htmlSha256": "bc94d13974413718adca6ef461f71ab482616eca7bde8c2ca06cd23daf1f4a89",
-        "textSha256": "1f9924c32c4f5c3290ec57bdb3ce3c455d69ca761fe587b33c0d9450d93d703b"
-      }
-    },
-    {
       "officialCardId": "47225",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -3334,11 +2961,6 @@
     },
     {
       "officialCardId": "47399",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47405",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -3393,11 +3015,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47456",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47461",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -3413,36 +3030,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47480",
-      "name": "ロケット団のおじゃまロボ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "ウラになっている相手のサイド1枚と、相手の手札からオモテを見ないで1枚選び、それぞれオモテを見る。のぞむなら、選んだカードを相手に入れ替えさせる。（対戦が終わるまで、そのサイドはオモテのまま。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47480.json",
-        "sha256": "bc26b9d025b633ee7418a1fcffe6233653ad32ed5df2f0cb52eb90bb05fb79fc",
-        "htmlSha256": "bc26b9d025b633ee7418a1fcffe6233653ad32ed5df2f0cb52eb90bb05fb79fc",
-        "textSha256": "6fe1f8852a5518f91653a2015324b9f6ae400d307e41c9f5528b46a497b09229"
-      }
-    },
-    {
-      "officialCardId": "47485",
-      "name": "ロケット団のアポロ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、前の相手の番に、自分の「ロケット団のポケモン」がきぜつしていなければ使えない。\n\nおたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分は5枚、相手は3枚、山札を引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47485.json",
-        "sha256": "2e7122ebddc35efe4dcb18d33e5dbf021e2faa1c57a2fe1672d5720ec0f3c2c8",
-        "htmlSha256": "2e7122ebddc35efe4dcb18d33e5dbf021e2faa1c57a2fe1672d5720ec0f3c2c8",
-        "textSha256": "c2059b518cf04021ffff811a937a05ed7d79a722461b13ee309645074064e340"
-      }
-    },
-    {
       "officialCardId": "47504",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -3453,42 +3040,12 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47515",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47517",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47520",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47522",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47524",
-      "name": "ロケット団のアポロ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、前の相手の番に、自分の「ロケット団のポケモン」がきぜつしていなければ使えない。\n\nおたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分は5枚、相手は3枚、山札を引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47524.json",
-        "sha256": "f362651f4fe36838cc52add1e727a5dc5d9b86ac4ee2aafe20d457032dab97db",
-        "htmlSha256": "f362651f4fe36838cc52add1e727a5dc5d9b86ac4ee2aafe20d457032dab97db",
-        "textSha256": "c2059b518cf04021ffff811a937a05ed7d79a722461b13ee309645074064e340"
-      }
-    },
-    {
-      "officialCardId": "47530",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -3523,27 +3080,7 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47615",
-      "name": "エネルギーコイン",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "コインを2回投げ、すべてオモテなら、自分の山札から基本エネルギーを1枚選び、自分のポケモンにつける。そして山札を切る。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47615.json",
-        "sha256": "b300e1f2e46c7c5d6f57668b4542e7681111d568deced5c9235616a00fff89f7",
-        "htmlSha256": "b300e1f2e46c7c5d6f57668b4542e7681111d568deced5c9235616a00fff89f7",
-        "textSha256": "8f745e50b37aaaa1cd54e35a8fee471e9557489509e2ee2cbecd2fc4f8ba39e3"
-      }
-    },
-    {
       "officialCardId": "47642",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47656",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -3581,21 +3118,6 @@
       "officialCardId": "47782",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47794",
-      "name": "マチスの取引",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "「おたがいのプレイヤーは、それぞれサイドを1枚とる。」をのぞむか、相手にたずねる。相手がのぞむなら、おたがいのプレイヤーは、それぞれサイドを1枚とる。のぞまないなら、自分は山札を4枚引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47794.json",
-        "sha256": "971de7bf3b895c4643c3a4534e20e66f3e1571fb20e850182af63fe7b1a57b33",
-        "htmlSha256": "971de7bf3b895c4643c3a4534e20e66f3e1571fb20e850182af63fe7b1a57b33",
-        "textSha256": "f24deb5be0cec98d1e0d78806999c2517aa80b7284950e026ed27c1cea2c7c69"
-      }
     },
     {
       "officialCardId": "47801",
@@ -3638,51 +3160,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47853",
-      "name": "あやしい時計",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の進化している[超]ポケモンを1匹選び、「進化カード」を好きなだけはがして退化させる。はがしたカードは、手札にもどす。［退化したポケモンは、その番に進化できない。］",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47853.json",
-        "sha256": "859b357b4a882fd18479f7cd89c3c16facc3d71124443a8ff32a72025a3d5ad1",
-        "htmlSha256": "859b357b4a882fd18479f7cd89c3c16facc3d71124443a8ff32a72025a3d5ad1",
-        "textSha256": "9b25bc8e4c4ca4075c2cabe84ec1202dc4118962717a296a22608d9fcd4f0f1b"
-      }
-    },
-    {
-      "officialCardId": "47855",
-      "name": "アセロラのいたずら",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚以下のときにしか使えない。\n \n 自分の場のポケモンを1匹選ぶ。次の相手の番、そのポケモンは相手の「ポケモンex」からワザのダメージや効果を受けない。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47855.json",
-        "sha256": "6e36b84cb06e79538cffebfb07665b5be94677bdaad288d851fb794475df27d3",
-        "htmlSha256": "6e36b84cb06e79538cffebfb07665b5be94677bdaad288d851fb794475df27d3",
-        "textSha256": "a07c20cc30bb5bd7a88e03498c40ff133bf6ed6a99b6ca7f4865d06797f57c87"
-      }
-    },
-    {
-      "officialCardId": "47880",
-      "name": "ふしぎなアメ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47880.json",
-        "sha256": "f3ba146adab7dee3df6981d16d993a0c34d0cff467c8476e1714d87ce73f20da",
-        "htmlSha256": "f3ba146adab7dee3df6981d16d993a0c34d0cff467c8476e1714d87ce73f20da",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
-    },
-    {
       "officialCardId": "47916",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -3718,11 +3195,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48029",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "48042",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -3736,21 +3208,6 @@
       "officialCardId": "48067",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48273",
-      "name": "ふしぎなアメ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48273.json",
-        "sha256": "e145ee39b8380d99abe00200e2ceda0e5642cb2db5df9b1b1b3dce21df920840",
-        "htmlSha256": "e145ee39b8380d99abe00200e2ceda0e5642cb2db5df9b1b1b3dce21df920840",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
     },
     {
       "officialCardId": "48343",
@@ -3788,59 +3245,9 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48397",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "48410",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48416",
-      "name": "ギーマの一手",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の山札を上から7枚見て、その中から[悪]ポケモンを1枚選び、ベンチに出す。残りのカードはすべてウラにして切り、山札の下にもどす。（最初の自分の番には使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48416.json",
-        "sha256": "5bcb943793d05528b988cf1abcc756ce53420e276cb93eeea52fe4c18e33906a",
-        "htmlSha256": "5bcb943793d05528b988cf1abcc756ce53420e276cb93eeea52fe4c18e33906a",
-        "textSha256": "4492f1e068cb80d81d1e53295af41244f7a0360f8a8fe280276494bccd15be05"
-      }
-    },
-    {
-      "officialCardId": "48442",
-      "name": "マチスの取引",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "「おたがいのプレイヤーは、それぞれサイドを1枚とる。」をのぞむか、相手にたずねる。相手がのぞむなら、おたがいのプレイヤーは、それぞれサイドを1枚とる。のぞまないなら、自分は山札を4枚引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48442.json",
-        "sha256": "e3a5b0d0011e4dce90f149103a13e5b80cc94dd2317416d8102d2188200132e3",
-        "htmlSha256": "e3a5b0d0011e4dce90f149103a13e5b80cc94dd2317416d8102d2188200132e3",
-        "textSha256": "f24deb5be0cec98d1e0d78806999c2517aa80b7284950e026ed27c1cea2c7c69"
-      }
-    },
-    {
-      "officialCardId": "48447",
-      "name": "マチスの取引",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "「おたがいのプレイヤーは、それぞれサイドを1枚とる。」をのぞむか、相手にたずねる。相手がのぞむなら、おたがいのプレイヤーは、それぞれサイドを1枚とる。のぞまないなら、自分は山札を4枚引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48447.json",
-        "sha256": "d314327bfd8e67fba91e5acc95e28bc0299b834340ec52cb3b5c7811c23b4dd0",
-        "htmlSha256": "d314327bfd8e67fba91e5acc95e28bc0299b834340ec52cb3b5c7811c23b4dd0",
-        "textSha256": "f24deb5be0cec98d1e0d78806999c2517aa80b7284950e026ed27c1cea2c7c69"
-      }
     },
     {
       "officialCardId": "48451",
@@ -3868,57 +3275,7 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48468",
-      "name": "ふしぎなアメ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48468.json",
-        "sha256": "911eeba0d391707bec9168ed45b4eed1ac4232f62261d175bf9c177733ff8710",
-        "htmlSha256": "911eeba0d391707bec9168ed45b4eed1ac4232f62261d175bf9c177733ff8710",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
-    },
-    {
-      "officialCardId": "48470",
-      "name": "アセロラのいたずら",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚以下のときにしか使えない。\n \n 自分の場のポケモンを1匹選ぶ。次の相手の番、そのポケモンは相手の「ポケモンex」からワザのダメージや効果を受けない。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48470.json",
-        "sha256": "e4ff5f080ec89daca7b1e1d435d66ce4c44897f38465a200b5c916b6e6bb89f9",
-        "htmlSha256": "e4ff5f080ec89daca7b1e1d435d66ce4c44897f38465a200b5c916b6e6bb89f9",
-        "textSha256": "a07c20cc30bb5bd7a88e03498c40ff133bf6ed6a99b6ca7f4865d06797f57c87"
-      }
-    },
-    {
-      "officialCardId": "48476",
-      "name": "アセロラのいたずら",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚以下のときにしか使えない。\n \n 自分の場のポケモンを1匹選ぶ。次の相手の番、そのポケモンは相手の「ポケモンex」からワザのダメージや効果を受けない。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48476.json",
-        "sha256": "62f5d19599d7c08a11afd514bb024208b7bf77f0148907dcf5481a8539a25539",
-        "htmlSha256": "62f5d19599d7c08a11afd514bb024208b7bf77f0148907dcf5481a8539a25539",
-        "textSha256": "a07c20cc30bb5bd7a88e03498c40ff133bf6ed6a99b6ca7f4865d06797f57c87"
-      }
-    },
-    {
       "officialCardId": "48494",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48495",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -3926,21 +3283,6 @@
       "officialCardId": "48503",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48511",
-      "name": "ギーマの一手",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の山札を上から7枚見て、その中から[悪]ポケモンを1枚選び、ベンチに出す。残りのカードはすべてウラにして切り、山札の下にもどす。（最初の自分の番には使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48511.json",
-        "sha256": "af896d03452d93f4d57a27b37d4d93c5f7c2ac51f8f0cfe599cc3aa8320a81dd",
-        "htmlSha256": "af896d03452d93f4d57a27b37d4d93c5f7c2ac51f8f0cfe599cc3aa8320a81dd",
-        "textSha256": "4492f1e068cb80d81d1e53295af41244f7a0360f8a8fe280276494bccd15be05"
-      }
     },
     {
       "officialCardId": "48527",
@@ -4048,62 +3390,7 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48647",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48691",
-      "name": "アセロラのいたずら",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚以下のときにしか使えない。\n \n 自分の場のポケモンを1匹選ぶ。次の相手の番、そのポケモンは相手の「ポケモンex」からワザのダメージや効果を受けない。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48691.json",
-        "sha256": "733fee6aa30a236c7b8d4775d5fd3bc497447a8cc431646743724988972c2559",
-        "htmlSha256": "733fee6aa30a236c7b8d4775d5fd3bc497447a8cc431646743724988972c2559",
-        "textSha256": "a07c20cc30bb5bd7a88e03498c40ff133bf6ed6a99b6ca7f4865d06797f57c87"
-      }
-    },
-    {
-      "officialCardId": "48695",
-      "name": "バーベナとヘレナ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、自分の場に「Nのヒヒダルマ」「Nのゾロアークex」「Nのバイバニラ」「Nのギギギアル」「Nのレシラム」「Nのゼクロム」がいなければ使えない。\n\nこの番、自分の「Nのポケモン」が使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを3枚多くとる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48695.json",
-        "sha256": "455317df09c26ba92674af7fa6b43e7cfb9bab32fa48f040e694bbbe06f29b89",
-        "htmlSha256": "455317df09c26ba92674af7fa6b43e7cfb9bab32fa48f040e694bbbe06f29b89",
-        "textSha256": "411e38a9b768146facf18fa825610a477a9e8f45f23aa58ce452a434ed0831a7"
-      }
-    },
-    {
-      "officialCardId": "48699",
-      "name": "ロケット団のアポロ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、前の相手の番に、自分の「ロケット団のポケモン」がきぜつしていなければ使えない。\n\nおたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分は5枚、相手は3枚、山札を引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48699.json",
-        "sha256": "742c2914aaa7d2f6fefa61a27b4d6c3e9ea8099a778ae6fd9ab51444057425a6",
-        "htmlSha256": "742c2914aaa7d2f6fefa61a27b4d6c3e9ea8099a778ae6fd9ab51444057425a6",
-        "textSha256": "c2059b518cf04021ffff811a937a05ed7d79a722461b13ee309645074064e340"
-      }
-    },
-    {
       "officialCardId": "48761",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48787",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -4168,11 +3455,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49153",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "49186",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -4196,96 +3478,6 @@
       "officialCardId": "49294",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "49348",
-      "name": "あやしい時計",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の進化している[超]ポケモンを1匹選び、「進化カード」を好きなだけはがして退化させる。はがしたカードは、手札にもどす。［退化したポケモンは、その番に進化できない。］",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49348.json",
-        "sha256": "33d378a661aecc29227cdc54cf5d57757694b58c95f7717ccefa635113338618",
-        "htmlSha256": "33d378a661aecc29227cdc54cf5d57757694b58c95f7717ccefa635113338618",
-        "textSha256": "9b25bc8e4c4ca4075c2cabe84ec1202dc4118962717a296a22608d9fcd4f0f1b"
-      }
-    },
-    {
-      "officialCardId": "49353",
-      "name": "エネルギーコイン",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "コインを2回投げ、すべてオモテなら、自分の山札から基本エネルギーを1枚選び、自分のポケモンにつける。そして山札を切る。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49353.json",
-        "sha256": "5d177d01cba33fc555c5a271763dc740835226d0515719a3a4ab0d614f528648",
-        "htmlSha256": "5d177d01cba33fc555c5a271763dc740835226d0515719a3a4ab0d614f528648",
-        "textSha256": "8f745e50b37aaaa1cd54e35a8fee471e9557489509e2ee2cbecd2fc4f8ba39e3"
-      }
-    },
-    {
-      "officialCardId": "49371",
-      "name": "ふしぎなアメ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49371.json",
-        "sha256": "710ada285ba09905dd23dc4a11c9f50ccefa61db66d6f5ef51ed6cdd6fc20e90",
-        "htmlSha256": "710ada285ba09905dd23dc4a11c9f50ccefa61db66d6f5ef51ed6cdd6fc20e90",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
-    },
-    {
-      "officialCardId": "49413",
-      "name": "アセロラのいたずら",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚以下のときにしか使えない。\n \n 自分の場のポケモンを1匹選ぶ。次の相手の番、そのポケモンは相手の「ポケモンex」からワザのダメージや効果を受けない。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49413.json",
-        "sha256": "952c3a7c6a3a17e4e39e0d5a879da33978c104d7513cecbf383292dc06097b42",
-        "htmlSha256": "952c3a7c6a3a17e4e39e0d5a879da33978c104d7513cecbf383292dc06097b42",
-        "textSha256": "a07c20cc30bb5bd7a88e03498c40ff133bf6ed6a99b6ca7f4865d06797f57c87"
-      }
-    },
-    {
-      "officialCardId": "49442",
-      "name": "マチスの取引",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "「おたがいのプレイヤーは、それぞれサイドを1枚とる。」をのぞむか、相手にたずねる。相手がのぞむなら、おたがいのプレイヤーは、それぞれサイドを1枚とる。のぞまないなら、自分は山札を4枚引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49442.json",
-        "sha256": "4e6f29ace67bc17a07f5295110b550468f8d73802cd0841a3498c0914477154b",
-        "htmlSha256": "4e6f29ace67bc17a07f5295110b550468f8d73802cd0841a3498c0914477154b",
-        "textSha256": "f24deb5be0cec98d1e0d78806999c2517aa80b7284950e026ed27c1cea2c7c69"
-      }
-    },
-    {
-      "officialCardId": "49448",
-      "name": "ロケット団のアポロ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、前の相手の番に、自分の「ロケット団のポケモン」がきぜつしていなければ使えない。\n\nおたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分は5枚、相手は3枚、山札を引く。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49448.json",
-        "sha256": "abc1b57fae3aa0c95a8ad2f56db8d13301bd17f7cbcef07909785b362811a842",
-        "htmlSha256": "abc1b57fae3aa0c95a8ad2f56db8d13301bd17f7cbcef07909785b362811a842",
-        "textSha256": "c2059b518cf04021ffff811a937a05ed7d79a722461b13ee309645074064e340"
-      }
     },
     {
       "officialCardId": "49959",
@@ -4318,21 +3510,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49981",
-      "name": "バーベナとヘレナ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、自分の場に「Nのヒヒダルマ」「Nのゾロアークex」「Nのバイバニラ」「Nのギギギアル」「Nのレシラム」「Nのゼクロム」がいなければ使えない。\n\nこの番、自分の「Nのポケモン」が使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを3枚多くとる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49981.json",
-        "sha256": "52b289aeab5e57f6a945a6897881cdc17b623d2f26a5ac9a08d17e7c1d9735b0",
-        "htmlSha256": "52b289aeab5e57f6a945a6897881cdc17b623d2f26a5ac9a08d17e7c1d9735b0",
-        "textSha256": "411e38a9b768146facf18fa825610a477a9e8f45f23aa58ce452a434ed0831a7"
-      }
-    },
-    {
       "officialCardId": "50002",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -4341,86 +3518,6 @@
       "officialCardId": "50017",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50423",
-      "name": "ふしぎなアメ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/50423.json",
-        "sha256": "756e0717e6970574958c312468e08fd3813d91e1c3c8608b0fc2c6d22d35a471",
-        "htmlSha256": "756e0717e6970574958c312468e08fd3813d91e1c3c8608b0fc2c6d22d35a471",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
-    },
-    {
-      "officialCardId": "50462",
-      "name": "ふしぎなアメ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/50462.json",
-        "sha256": "2d3b1c356b417238524907fe2b314a6264049ccf4cbbcfde2a74e9436ecc79e8",
-        "htmlSha256": "2d3b1c356b417238524907fe2b314a6264049ccf4cbbcfde2a74e9436ecc79e8",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
-    },
-    {
-      "officialCardId": "50838",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50844",
-      "name": "ふしぎなアメ",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/50844.json",
-        "sha256": "30862bd3355419b1943fac7b7f6a61860aaf01bbc9c97268f1aad294e2007c4b",
-        "htmlSha256": "30862bd3355419b1943fac7b7f6a61860aaf01bbc9c97268f1aad294e2007c4b",
-        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
-      }
-    },
-    {
-      "officialCardId": "46837",
-      "name": "ブライア",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚のときにしか使えない。\n\nこの番、自分の「テラスタル」のポケモンが使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを1枚多くとる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46837.json",
-        "sha256": "bff197eb7af2ffc90d0c6c54b9d57bf960e204bc53e51ca88e22f84692fb38f1",
-        "htmlSha256": "bff197eb7af2ffc90d0c6c54b9d57bf960e204bc53e51ca88e22f84692fb38f1",
-        "textSha256": "1a3ec21d7f279fd90140f1f2220f2474002f521ec533f33e2c53a0afea8f8665"
-      }
-    },
-    {
-      "officialCardId": "47114",
-      "name": "タイム",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の手札からポケモンを1枚選び、そのポケモンの名前を相手に伝えてから、ウラにして置く。相手はそのポケモンのHPを答える。ウラにしたポケモンをオモテにして、正解なら、相手は山札を4枚引く。不正解なら、自分は山札を4枚引く。その後、置いたカードを自分の手札にもどす。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47114.json",
-        "sha256": "371527a227511ccae70263487cbc5dc5b9fff7955abb925929b194e98576a98c",
-        "htmlSha256": "371527a227511ccae70263487cbc5dc5b9fff7955abb925929b194e98576a98c",
-        "textSha256": "c092e82e57a6b888fa4fe990d831ede9f63ad9172fd6a47769301353437a1a44"
-      }
     },
     {
       "officialCardId": "47128",
@@ -4688,21 +3785,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49357",
-      "name": "鬼の仮面",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のトラッシュから、名前に「オーガポン」とつく「ポケモンex」を1枚選び、自分の場の、名前に「オーガポン」とつく「ポケモンex」1匹と入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたポケモンはトラッシュする。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49357.json",
-        "sha256": "0e571bf85470e14571b1f06254a71dea94cab0f0a456a8143c507009fb1f876a",
-        "htmlSha256": "0e571bf85470e14571b1f06254a71dea94cab0f0a456a8143c507009fb1f876a",
-        "textSha256": "78bf194258225eec3dbf337912c994bc921d0a66c152c827974e43003546e6f6"
-      }
-    },
-    {
       "officialCardId": "49358",
       "name": "覚醒のドラム",
       "category": "item",
@@ -4718,21 +3800,6 @@
       }
     },
     {
-      "officialCardId": "49377",
-      "name": "ポケバイタルA",
-      "category": "item",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分のポケモン1匹のHPを「150」回復する。\n\nこのカードは、トラッシュにあるかぎり、手札に加えられず、山札にもどせない。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49377.json",
-        "sha256": "95c66fc570b29bb890941b5b699d4443bbcdb7d57d5a4f2dd994d3ce51b460e5",
-        "htmlSha256": "95c66fc570b29bb890941b5b699d4443bbcdb7d57d5a4f2dd994d3ce51b460e5",
-        "textSha256": "963b2ab82d2632c72e66d7d7240a23633fd72e61fe985296415469f807b4484c"
-      }
-    },
-    {
       "officialCardId": "49387",
       "name": "リブートポッド",
       "category": "item",
@@ -4745,36 +3812,6 @@
         "sha256": "337da3f972b63049eba08ea57f1b083fdc25fb264a2d0a63eb5a2e2d8276900b",
         "htmlSha256": "337da3f972b63049eba08ea57f1b083fdc25fb264a2d0a63eb5a2e2d8276900b",
         "textSha256": "464839e80fecdc97c9d5198528fc06cd1a91486f3c2c51b51c505bcddf278e8d"
-      }
-    },
-    {
-      "officialCardId": "49430",
-      "name": "セイジ",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "自分の場のポケモン1匹から進化するカード（特性を持つポケモンをのぞく）を、自分の山札から1枚選び、そのポケモンにのせて進化させる。そして山札を切る。（対戦準備で出したポケモンや、この番出したばかりのポケモンにも使える。）",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49430.json",
-        "sha256": "3e5ad91e7546504fe7fbb3ac495e2e525e2b9263e224b2fe5634e47a23983b04",
-        "htmlSha256": "3e5ad91e7546504fe7fbb3ac495e2e525e2b9263e224b2fe5634e47a23983b04",
-        "textSha256": "33a7cbb79af83066d8b08e8deb67f8bcb100a7dfa7ff5a3d596ae94af03f0965"
-      }
-    },
-    {
-      "officialCardId": "49438",
-      "name": "ブライア",
-      "category": "supporter",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "このカードは、相手のサイドの残り枚数が2枚のときにしか使えない。\n\nこの番、自分の「テラスタル」のポケモンが使うワザのダメージで、相手のバトルポケモンがきぜつしたなら、サイドを1枚多くとる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49438.json",
-        "sha256": "b2840a60b562e8d616eb84f57bfb41737e0a23f064190b3ec80c7712346cf538",
-        "htmlSha256": "b2840a60b562e8d616eb84f57bfb41737e0a23f064190b3ec80c7712346cf538",
-        "textSha256": "1a3ec21d7f279fd90140f1f2220f2474002f521ec533f33e2c53a0afea8f8665"
       }
     },
     {
@@ -4928,22 +3965,7 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50147",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50190",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50201",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50215",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -5052,15 +4074,15 @@
     "compiler": [
       {
         "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
-        "count": 701
+        "count": 660
       },
       {
         "reason": "UNSUPPORTED_EFFECT_PATTERN",
-        "count": 82
+        "count": 30
       },
       {
         "reason": "OUTSIDE_HIJ_MECHANIC_SCOPE",
-        "count": 23
+        "count": 24
       },
       {
         "reason": "UNSUPPORTED_COMBINED_STADIUM_PLAY",
@@ -5071,39 +4093,39 @@
   "queue": {
     "processed": 0,
     "stopped": false,
-    "executionFingerprint": "3fb1dc7877948ba9cf564696de168023c5d5a2fb33fff4215b27fd613684ebaf",
+    "executionFingerprint": "0e74983fcb837baef715c2a9f48b83c6028a90f316ae8b6f5ff0afb279edf89f",
     "staleSuccesses": 0,
     "inputBlocked": 0,
-    "seq": 258201,
+    "seq": 260529,
     "totalJobs": 776,
     "counts": {
       "PENDING": 0,
       "RUNNING": 0,
-      "SUCCEEDED": 473,
+      "SUCCEEDED": 483,
       "FAILED": 0,
-      "BLOCKED": 303
+      "BLOCKED": 293
     },
     "categories": {
       "pokemon": {
         "PENDING": 0,
         "RUNNING": 0,
-        "SUCCEEDED": 393,
+        "SUCCEEDED": 400,
         "FAILED": 0,
-        "BLOCKED": 278
+        "BLOCKED": 271
       },
       "supporter": {
         "PENDING": 0,
         "RUNNING": 0,
-        "SUCCEEDED": 34,
+        "SUCCEEDED": 36,
         "FAILED": 0,
-        "BLOCKED": 12
+        "BLOCKED": 10
       },
       "item": {
         "PENDING": 0,
         "RUNNING": 0,
-        "SUCCEEDED": 27,
+        "SUCCEEDED": 28,
         "FAILED": 0,
-        "BLOCKED": 6
+        "BLOCKED": 5
       },
       "stadium": {
         "PENDING": 0,
