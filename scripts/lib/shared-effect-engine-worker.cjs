@@ -533,6 +533,12 @@ function fixtureResources(manifest,deckIndex,source,e){
   }
  }
  if(e.proofTrainerLock){reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand',1);reserve(r=>r.category==='tool'&&r.mainPlan?.mechanic==='CIRCULATOR','hand',1);}
+ if(e.proofRetreatEvolved){
+  const target=legal.find(r=>mon(r,null,1)&&!r.abilities.length&&r.facts.retreatCost>0&&legal.some(b=>mon(b,null,0)&&!b.abilities.length&&b.name===r.facts.evolvesFrom));
+  const base=target&&legal.find(b=>mon(b,null,0)&&!b.abilities.length&&b.name===target.facts.evolvesFrom);
+  if(!base||!ensure(1-deckIndex,base)||!ensure(1-deckIndex,target))requirements.retreatEvolvedBlocked='NO_RETREAT_EVOLVED_RESOURCE';
+  else{requirements.push({side:1,zone:'active',printId:base.officialCardId},{side:1,zone:'hand',printId:target.officialCardId});requirements.retreatEvolvedChain=[base.officialCardId,target.officialCardId];}
+ }
  if(e.proofAbilityEnergy){
   const energy=pick(r=>isBasicEnergy(r)&&typeOf(r)===e.proofAbilityEnergy);
   if(!ensure(deckIndex,energy,1))return Object.assign(requirements,{teamBoostBlocked:'NO_ABILITY_ENERGY_DECK_RESOURCE'});
@@ -785,17 +791,25 @@ function prepare(r, e, kind) {
   if(m==='PASSIVE_OPPONENT_RETREAT_INCREASE'){
     const attackIndex=r.attacks.findIndex(a=>a.plan?.mechanic==='SCALED_ATTACK_DAMAGE'&&a.plan.metric==='opponentRetreat');
     if(attackIndex<0)return {blocked:'NO_RETREAT_INCREASE_TRIGGER'};
-    const trigger={...r.attacks[attackIndex],effectIndex:attackIndex},t=prepare(r,trigger,'attack');
+    const trigger={...r.attacks[attackIndex],effectIndex:attackIndex,proofRetreatEvolved:!!e.plan.evolvedOnly},t=prepare(r,trigger,'attack');
     if(t.blocked)return t;
     const start=t.port.getSnapshot(),[own,other]=start.players,holder=own.active;
     if(!holder||E.getReferenceEffectRecord(holder).officialCardId!==r.officialCardId||!other.active||!other.bench.length||!own.bench.length)return {blocked:'NO_RETREAT_INCREASE_FIXTURE'};
-    if(other.active.tools?.length)return {blocked:'RETREAT_INCREASE_CONFOUNDED'};
+    if(other.active.tools?.length||e.plan.evolvedOnly&&!(E.getReferenceEffectRecord(other.active).facts.stage>0))return {blocked:'RETREAT_INCREASE_CONFOUNDED'};
+    if(e.plan.evolvedOnly){
+      const base=t.retreatBasicSnapshot;
+      if(!base)return {blocked:'NO_RETREAT_BASIC_NEGATIVE_FIXTURE'};
+      assert(E.getReferenceEffectRecord(base.players[1].active).facts.basic);
+      assert.equal(base.players[1].active.retreatCost,E.getReferenceEffectRecord(base.players[1].active).facts.retreatCost);
+      assert.deepEqual(Array.from(S.identities(base)),Array.from(S.identities(start)));
+      assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);assert.deepEqual(t.port.getSnapshot(),start);
+    }
     // Other printed abilities are allowed only if the exact cost and removal checks below pass.
     if(other.active.retreatCost!==E.getReferenceEffectRecord(other.active).facts.retreatCost+e.plan.amount)return {blocked:'RETREAT_INCREASE_CONFOUNDED'};
     assert.equal(other.active.retreatCost,E.getReferenceEffectRecord(other.active).facts.retreatCost+e.plan.amount);
     // The opposing side may also contain the same aura. Check the other active cost independently rather than assuming an unmodified mirror fixture.
     const opposingAuras=[other.active,...other.bench].filter(Boolean).flatMap(c=>E.getReferenceEffectRecord(c).abilities.filter(a=>a.plan?.mechanic==='PASSIVE_OPPONENT_RETREAT_INCREASE'));
-    const opposingIncrease=opposingAuras.reduce((sum,a)=>sum+a.plan.amount,0);
+    const opposingIncrease=opposingAuras.filter(a=>!a.plan.evolvedOnly||r.facts.stage>0).reduce((sum,a)=>sum+a.plan.amount,0);
     assert.equal(holder.retreatCost,r.facts.retreatCost+opposingIncrease);
     for(const c of other.bench)assert.equal(c.retreatCost,E.getReferenceEffectRecord(c).facts.retreatCost);
     const removed=JSON.parse(JSON.stringify(start)),ours=removed.players[0],mon=ours.active;
@@ -905,7 +919,7 @@ function prepare(r, e, kind) {
     const game=t.port.getSnapshot(),own=game.players[0],mon=own.active;
     if(E.getReferenceEffectRecord(mon)?.officialCardId!==r.officialCardId||!own.bench.length||!r.facts.retreatCost)return {blocked:'NO_EXACT_RETREAT_CONTEXT_FIXTURE'};
     const empty=structuredClone(game),side=empty.players[0],holder=side.active;
-    const physical=holder.energyCards.splice(0);side.deck.push(...physical);
+    const physical=holder.energyCards.splice(0);side.deck.push(...physical);holder.energies=[];
     const zero=port(empty),start=zero.getSnapshot();
     const self=m==='PASSIVE_EMPTY_ENERGY_RETREAT';
     assert.equal(start.players[0].active.retreatCost,self?0:r.facts.retreatCost);
@@ -1540,6 +1554,7 @@ function prepare(r, e, kind) {
   if(fixtureRequirements.darkChainBlocked)return {blocked:fixtureRequirements.darkChainBlocked};
   if(fixtureRequirements.healDiscardBlocked)return {blocked:fixtureRequirements.healDiscardBlocked};
   if(fixtureRequirements.entryMoveBlocked)return {blocked:fixtureRequirements.entryMoveBlocked};
+  if(fixtureRequirements.retreatEvolvedBlocked)return {blocked:fixtureRequirements.retreatEvolvedBlocked};
   const row = {
     fixtureRequirements,
     cardName: r.deckName,
@@ -1556,6 +1571,12 @@ function prepare(r, e, kind) {
   };
   const frame = S.create(E, manifest, row);
   if (frame.blocked) return { blocked: frame.blocked };
+  if(fixtureRequirements.retreatEvolvedChain){
+    const pp=port(frame.game),initial=structuredClone(pp.getSnapshot());
+    const evolved=evolveTeraFixture(pp,fixtureRequirements.retreatEvolvedChain,false,1,'active');
+    if(evolved.blocked)return evolved;
+    frame.retreatBasicSnapshot=initial;frame.game=evolved.port.getSnapshot();
+  }
   if(fixtureRequirements.megaTypeChain){
     const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.megaTypeChain,false,0,'bench');
     if(evolved.blocked)return evolved;
@@ -2669,7 +2690,7 @@ function prepare(r, e, kind) {
     };
   if (m === "BENCH_NON_RULE_PROTECTION")
     return { port: p, sourceId: frame.sourceId, kind, passive: true };
-  return { port: p, sourceId: frame.sourceId, kind, ...(e.proofTeamBoost?{boostBasePhysical}:{}) };
+  return { port: p, sourceId: frame.sourceId, kind, ...(e.proofTeamBoost?{boostBasePhysical}:{}), ...(frame.retreatBasicSnapshot?{retreatBasicSnapshot:frame.retreatBasicSnapshot}:{}) };
 }
 function verifyPrintedAttack(before, after, effect, amount, reduction = 0) {
   const [own, opponent] = before.players;

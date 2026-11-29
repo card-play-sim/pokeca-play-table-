@@ -177,6 +177,10 @@ function unconnectedAutomatic(g){
  for(const {card} of inPlay(g))for(const a of record(card)?.abilities||[])if(!a.plan&&/いるかぎり|ダメージを受けたとき/.test(a.text)&&abilityEnabled(g,card,a))return blocked(card,a,'UNCONNECTED_AUTOMATIC_ABILITY');
  return null;
 }
+function opponentRetreatIncrease(g,p){
+ if(!p.active)return 0;
+ return field(opponent(g,p.id)).flatMap(c=>enabledAbilities(g,c)).filter(a=>a.plan.mechanic==='PASSIVE_OPPONENT_RETREAT_INCREASE'&&(!a.plan.evolvedOnly||record(p.active).facts.stage>0)).reduce((sum,a)=>sum+a.plan.amount,0);
+}
 function conditionalRetreat(g,p,c){
  const own=enabledAbilities(g,c).some(a=>a.plan.mechanic==='PASSIVE_CONDITIONAL_RETREAT'&&a.plan.mode==='opponentEx');
  const free=own&&field(opponent(g,p.id)).some(x=>record(x).name.endsWith('ex'));
@@ -198,7 +202,7 @@ function refresh(g){
    if(energyUnits(c).some(unit=>unit.some(type=>freeTypes.has(type))))c.retreatCost=0;
   }
   for(const c of field(p))c.retreatCost=conditionalRetreat(g,p,c);
-  if(p.active)p.active.retreatCost+=field(opponent(g,p.id)).flatMap(c=>enabledAbilities(g,c)).filter(a=>a.plan.mechanic==='PASSIVE_OPPONENT_RETREAT_INCREASE').reduce((sum,a)=>sum+a.plan.amount,0);
+  if(p.active)p.active.retreatCost+=opponentRetreatIncrease(g,p);
   // Continuous retreat modifiers are recomputed after each action.
   if(toolEnabled(g))for(const c of field(p)){
    const discount=(c.tools||[]).reduce((total,tool)=>{
@@ -302,7 +306,7 @@ function hitRetaliations(g,side,mon,attacker,value){
  if(value<=0)return [];
  const out=[];
  for(const holder of field(side))for(const a of enabledAbilities(g,holder)){
-  const p=a.plan;if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION')continue;
+  const p=a.plan;if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION'||p.activeOnly&&side.active!==mon)continue;
   if(p.mode==='team'){if(side.active!==mon||!record(mon).facts.types.includes(p.type))continue;}
   else {if(holder!==mon||p.mode!=='energy'&&side.active!==mon)continue;if(p.mode==='knockout'&&mon.damage<mon.hp)continue;}
   const count=p.mode==='energy'?energyUnits(mon).filter(u=>u.includes(p.type)).length*p.counterCount:p.counterCount;
