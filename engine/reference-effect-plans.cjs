@@ -447,6 +447,16 @@ function additionalAttackPlan(entry,text){
  if(sonic&&printed==='0')return {mechanic:'ATTACK_RETURN_ENERGY_SPREAD',commands:['RETURN_TO_DECK','SHUFFLE_DECK','DAMAGE'],scope:'opponent',count:null,amount:Number(sonic[1]),optional:false,sharedWording:true};
  if(base===null||printed.endsWith('+'))return null;
  const deal=base?['DAMAGE']:[];
+ if(/^\d+$/.test(printed)&&text==='次の相手の番、このポケモンは進化ポケモンからワザのダメージを受けない。')
+  return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],evolvedOnly:true,sharedWording:true};
+ const damageLimit=text.match(/^次の相手の番、このポケモンは「([1-9]\d{0,2})」以下のワザのダメージを受けない。$/);
+ if(damageLimit&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],threshold:Number(damageLimit[1]),sharedWording:true};
+ if(printed==='0'&&text==='自分の山札を上から1枚見て、もとにもどす。のぞむなら、そのカードをトラッシュする。')
+  return {mechanic:'ATTACK_PEEK_OPTIONAL_DISCARD',commands:['SEARCH_DECK','DISCARD'],limit:1,sharedWording:true};
+ const returnDefenderEnergy=text.match(/^のぞむなら、相手のバトルポケモンについているエネルギーを([1-9])個選び、相手の(手札にもどす|山札にもどして切る)。$/);
+ if(returnDefenderEnergy&&/^\d+$/.test(printed))return {mechanic:'ATTACK_RETURN_DEFENDER_ENERGY',commands:[...deal,returnDefenderEnergy[2].startsWith('手札')?'RETURN_TO_HAND':'RETURN_TO_DECK',...(returnDefenderEnergy[2].startsWith('山札')?['SHUFFLE_DECK']:[])],count:Number(returnDefenderEnergy[1]),zone:returnDefenderEnergy[2].startsWith('手札')?'hand':'deck',sharedWording:true};
+ const chooseTools=text.match(/^相手の場のポケモンについている「ポケモンのどうぐ」を([1-5])枚まで選び、トラッシュする。$/);
+ if(chooseTools&&/^\d+$/.test(printed))return {mechanic:'ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS',commands:[...deal,'DISCARD'],limit:Number(chooseTools[1]),sharedWording:true};
  const typePair=text.match(/^自分の山札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」と「基本\[([草炎水雷超闘悪鋼])\]エネルギー」をそれぞれ([1-4])枚まで選び、自分のポケモンに好きなようにつける。そして山札を切る。$/);
  if(typePair&&typePair[1]!==typePair[2]&&printed==='0')return {mechanic:'ATTACK_LIMITED_TYPE_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],groups:[{type:typePair[1],limit:Number(typePair[3])},{type:typePair[2],limit:Number(typePair[3])}],teraTarget:false,sharedWording:true};
  const distinctTera=text.match(/^自分の山札から、それぞれちがうタイプの基本エネルギーを([2-8])枚まで選び、自分の「テラスタル」のポケモンに好きなようにつける。そして山札を切る。$/);
@@ -1232,6 +1242,7 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&activeEntryEnergy)
   return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',type:activeEntryEnergy[1],limit:Number(activeEntryEnergy[2]),target:'self',holderType:null,team:null,multi:false,heal:null,activeOnly:true,origin:'activeEntry',repeated:true,sharedWording:true};
  const additional=kind==='ATTACK'?additionalAttackPlan(entry,generic):null;
+ if(kind==='MAIN'&&entry.category==='item'&&generic==="コインを2回投げ、すべてオモテなら、自分の山札から基本エネルギーを1枚選び、自分のポケモンにつける。そして山札を切る。")return {mechanic:'TRAINER_COIN_ENERGY',commands:['COIN_FLIP','SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],sharedWording:true};
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==="自分の手札からポケモンを2枚まで選び、相手に見せて、山札にもどす。その後、もどした枚数ぶんまで、自分の山札からポケモンを選び、相手に見せて、手札に加える。そして山札を切る。")return {mechanic:'TRAINER_POKEMON_EXCHANGE',commands:['REVEAL','RETURN_TO_DECK','SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],limit:2,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==="相手は相手自身の手札を、3枚になるようにトラッシュする。")return {mechanic:'TRAINER_HAND_TRIM',commands:['DISCARD'],limit:3,both:false,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==="おたがいのプレイヤーは、それぞれ自分の手札が5枚になるようにトラッシュする。(トラッシュは相手から行う。手札が5枚以下のプレイヤーはトラッシュしない。)")return {mechanic:'TRAINER_HAND_TRIM',commands:['DISCARD'],limit:5,both:true,sharedWording:true};

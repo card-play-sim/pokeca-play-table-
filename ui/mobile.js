@@ -972,6 +972,22 @@ window.PokecaMobileBuild='258';
       }
       return;
     }
+    if(choice.kind==='TRAINER_COIN_ENERGY'){
+      const search=choice.energyId===null;
+      const owner=port.getSnapshot().players.find(player=>player.id==='you');
+      openSheet(search?'山札から基本エネルギーを選ぶ':'エネルギーをつけるポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const card=search?owner.deck.find(c=>idOf(c)===value):getCard(value)?.card;
+        if(!card&&value!==null)continue;
+        const label=card?.name||'選ばずに山札を切る';
+        const item=button(label,()=>{
+          if(dispatch('you',{type:'resolve_reference_choice',...(search?{deckCardId:value}:{targetInstanceId:value})}).ok){closeSheet();render();}
+        });
+        if(card){item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);}
+        $('reference-choice').append(item);
+      }
+      return;
+    }
     if(choice.kind==='TRAINER_HAND_TRIM'||choice.kind==='TRAINER_COIN_COUNTER'){
       const handTrim=choice.kind==='TRAINER_HAND_TRIM';
       const owner=port.getSnapshot().players.find(player=>player.id==='you');
