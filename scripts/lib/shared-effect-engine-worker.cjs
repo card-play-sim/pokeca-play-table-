@@ -408,7 +408,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
 
  if(m==='ATTACK_NAMED_DISCARD_BENCH'){
-  const target=pick(r=>mon(r,null,0)&&r.name===plan.name);
+  const target=pick(r=>mon(r,null,0)&&(plan.basicAny===true||r.name===plan.name));
   if(target){
    for(let n=plan.limit;n>0;n--)if(ensure(deckIndex,target,n)){
     for(let i=0;i<n;i++)requirements.push({side:0,zone:'discard',printId:target.officialCardId});
@@ -550,8 +550,8 @@ function fixtureResources(manifest,deckIndex,source,e){
    if(!reserved)return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_ROUTE_FIELD_RESOURCE'});
   }
  }
- if(m==='MASS_ENERGY_ROUTE'&&plan.target!=='self'&&(plan.holderType||plan.team)){
-  const valid=r=>mon(r,plan.holderType,0)&&(!plan.team||r.name.startsWith(plan.team+'の'));
+ if(m==='MASS_ENERGY_ROUTE'&&plan.target!=='self'&&(plan.holderType||plan.team||plan.holderTypes||plan.holderNames)){
+  const valid=r=>mon(r,plan.holderType,0)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name));
   if(plan.poisonActive){
    const active=reserve(valid,'active');
    reserve(r=>valid(r)&&r.officialCardId!==active?.officialCardId,'bench');
@@ -561,6 +561,7 @@ function fixtureResources(manifest,deckIndex,source,e){
   }
  }
  if(m==='MASS_ENERGY_ROUTE'&&plan.requiresTera)reserveTera('active');
+ if(m==='MASS_ENERGY_ROUTE'&&plan.distinctEnergyTypes){for(const type of plan.energyTypes)if(!reserveEnergy(type,3))return Object.assign(requirements,{teamBoostBlocked:'NO_DUAL_ROUTE_BASIC_ENERGY'});}
  if(m==='MASS_ENERGY_ROUTE'&&plan.origin==='activeEntry')reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand');
  if(m==='SUPPORTER_MEGA_HEAL_RETURN_ENERGY')reserve(r=>mon(r,null,0)&&verifiedMegaRecord(r),'active');
  if(m==='HEAL_ACTIVE_DAMAGE'&&plan.team)reserve(r=>mon(r,null,0)&&r.name.startsWith(plan.team+'の'),'active');
@@ -1938,9 +1939,16 @@ function prepare(r, e, kind) {
       if(tera.blocked)return tera;
       frame.game=tera.port.getSnapshot();
     }
-    const own=frame.game.players[0],plan=e.plan,eligible=c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type);
-    const targets=(plan.target==='self'?[own.active]:plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType)).filter(c=>!plan.team||E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の'));
+    const own=frame.game.players[0],plan=e.plan,eligible=c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type)&&(!plan.energyTypes||plan.energyTypes.includes(c.energyType));
+    const targets=(plan.target==='self'?[own.active]:plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType)).filter(c=>!plan.team||E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の')).filter(c=>!plan.holderTypes||plan.holderTypes.some(t=>E.getReferenceEffectRecord(c).facts.types.includes(t))).filter(c=>!plan.holderNames||plan.holderNames.includes(E.getReferenceEffectRecord(c).name));
     if(!targets.length)return {blocked:'NO_MASS_ROUTE_TARGET'};
+    if(plan.distinctEnergyTypes){
+      for(const type of plan.energyTypes)while(own[plan.zone].filter(c=>eligible(c)&&c.energyType===type).length<2){
+        const zone=[own.deck,own.hand,own.discard].filter(z=>z!==own[plan.zone]).find(z=>z.some(c=>eligible(c)&&c.energyType===type));
+        if(!zone)break;own[plan.zone].push(zone.splice(zone.findIndex(c=>eligible(c)&&c.energyType===type),1)[0]);
+      }
+      if(!plan.energyTypes.every(type=>own[plan.zone].filter(c=>eligible(c)&&c.energyType===type).length>=2))return {blocked:'NO_DUAL_ROUTE_DUPLICATE_TYPE_FIXTURE'};
+    }
     if(plan.requiresFieldNames&&!plan.requiresFieldNames.every(name=>[own.active,...own.bench].some(c=>E.getReferenceEffectRecord(c)?.name===name)))return {blocked:'NO_NAMED_ROUTE_FIELD_FIXTURE'};
     if(plan.zone!=='deck')for(const zone of [own.deck,own.hand,own.discard].filter(zone=>zone!==own[plan.zone])){
      while(own[plan.zone].filter(eligible).length<Math.min(3,plan.limit)){
@@ -2931,7 +2939,7 @@ function prepare(r, e, kind) {
   }
   if(m==='ATTACK_NAMED_DISCARD_BENCH'){
     const own=frame.game.players[0],plan=e.plan;
-    if(own.bench.length>=5||!own.discard.some(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&E.getReferenceEffectRecord(c).name===plan.name))return {blocked:'NO_NAMED_DISCARD_BENCH_FIXTURE'};
+    if(own.bench.length>=5||!own.discard.some(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(plan.basicAny===true||E.getReferenceEffectRecord(c).name===plan.name)))return {blocked:'NO_NAMED_DISCARD_BENCH_FIXTURE'};
   }
   if(e.plan.batchSearch){
     const own=frame.game.players[0];
@@ -3568,6 +3576,8 @@ function verifyCase(t, e) {
       const facts=E.getReferenceEffectRecord(previous).facts;
       assert(!plan.holderType||facts.types.includes(plan.holderType));
       assert(!plan.team||E.getReferenceEffectRecord(previous).name.startsWith(plan.team+'の'));
+      assert(!plan.holderTypes||plan.holderTypes.some(t=>facts.types.includes(t)));assert(!plan.holderNames||plan.holderNames.includes(E.getReferenceEffectRecord(previous).name));
+      assert(!plan.energyTypes||plan.energyTypes.includes(source.energyType));
       if(plan.target==='bench')assert(own.bench.some(c=>c.id===targetId));
       const next=[resolved.active,...resolved.bench].find(c=>c.id===targetId);
       assert(next?.energyCards.some(c=>c.id===id));
@@ -3576,6 +3586,18 @@ function verifyCase(t, e) {
       assert(effectEvents.some(ev=>ev?.command==='ATTACH_ENERGY'&&ev.energyId===id&&ev.targetInstanceId===targetId));
     }
     assert.equal(resolved.normalEnergyAttached,own.normalEnergyAttached);
+    if(plan.distinctEnergyTypes){
+      const pool=own[plan.zone].filter(c=>c.kind==='energy'&&!c.isSpecial&&plan.energyTypes.includes(c.energyType));
+      const groups=plan.energyTypes.map(type=>pool.filter(c=>c.energyType===type));assert(groups.every(a=>a.length>=2));
+      const target=action.selections.attachTo0[0];
+      for(const selected of [[groups[0][0]],[groups[1][0]],[groups[0][0],groups[1][0]]]){
+        const selections={energy:selected.map(c=>c.id),attachTo0:[target],...(selected.length===2?{attachTo1:[target]}:{})};const replay=port(before);assert(replay.dispatch('you',{...action,selections}).ok);const end=replay.getSnapshot(),side=end.players[0],holder=[side.active,...side.bench].find(c=>c.id===target);assert(selected.every(c=>holder.energyCards.some(x=>x.id===c.id)&&!side[plan.zone].some(x=>x.id===c.id)));assert.equal(side.normalEnergyAttached,own.normalEnergyAttached);assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      }
+      const denied=port(before);assert.equal(denied.dispatch('you',{...action,selections:{energy:groups[0].slice(0,2).map(c=>c.id),attachTo0:[target],attachTo1:[target]}}).ok,false);assert.deepEqual(denied.getSnapshot(),before);
+      const wrong=[own.active,...own.bench].find(c=>{const r=E.getReferenceEffectRecord(c);return plan.holderNames&&!plan.holderNames.includes(r.name)||plan.holderTypes&&!plan.holderTypes.some(t=>r.facts.types.includes(t));});
+      if(wrong){assert.equal(denied.dispatch('you',{...action,selections:{energy:[groups[0][0].id],attachTo0:[wrong.id]}}).ok,false);assert.deepEqual(denied.getSnapshot(),before);}
+      if(plan.zone==='deck'){const none=port(before);assert(none.dispatch('you',{...action,selections:{energy:[]}}).ok);assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(none.getSnapshot())));}
+    }
     if(plan.requiresFieldNames){
       for(const name of plan.requiresFieldNames){
        const holder=own.bench.find(c=>E.getReferenceEffectRecord(c)?.name===name);
@@ -6828,7 +6850,7 @@ function verifyCase(t, e) {
   }
   if(e.plan.mechanic==='ATTACK_NAMED_DISCARD_BENCH'){
     const action=t.action||o.action,own=before.players[0],chosen=action.selections.cards,plan=e.plan;
-    const eligible=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&E.getReferenceEffectRecord(c).name===plan.name;
+    const eligible=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic&&(plan.basicAny===true||E.getReferenceEffectRecord(c).name===plan.name);
     assert(chosen.length>0&&chosen.length<=Math.min(plan.limit,5-own.bench.length));
     assert(chosen.every(id=>own.discard.some(c=>c.id===id&&eligible(c))));
     assert(chosen.every(id=>after.players[0].bench.some(c=>c.id===id&&c.enteredTurn===before.turnNumber)&&!after.players[0].discard.some(c=>c.id===id)));
