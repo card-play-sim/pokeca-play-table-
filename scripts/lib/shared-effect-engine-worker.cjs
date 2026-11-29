@@ -280,6 +280,7 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!reserve(plain,'active',1)||!reserve(plain,'bench',1))return Object.assign(requirements,{boardBonusBlocked:'NO_REPEAT_TARGET_DAMAGE_FIXTURE'});
  }
  if(m==='ATTACK_SPREAD_DAMAGE'&&(plan.filter==='ex'||plan.filter==='exV')){
+  if(plan.activeNormalDamage)reserve(r=>mon(r,null,0)&&r.name.endsWith('ex')&&!r.facts.teraBenchProtection&&!r.abilities.length,'active',1);
   reserve(r=>mon(r,null,0)&&r.name.endsWith('ex')&&!r.facts.teraBenchProtection&&!r.abilities.length,'bench',1);
   reserve(r=>mon(r,null,0)&&!r.facts.rulePokemon&&!r.abilities.length,'bench',1);
  }
@@ -4083,7 +4084,11 @@ function verifyCase(t, e) {
     if(plan.filter||plan.metric||plan.scope==='bothBench'){
       const expected=plan.metric==='opponentPrizesTaken'?plan.amount*(6-defendingSide.prizes):plan.amount;
       assert(chosen.every(id=>targets.some(c=>c.id===id)));
-      assert(chosen.every(id=>effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&ev.amount===expected)));
+      if(plan.activeNormalDamage){
+        if(!chosen.includes(defendingSide.active.id))return {status:'BLOCKED',reason:'NO_ACTIVE_EX_SPREAD_FIXTURE'};
+        verifyPrintedAttack(before,after,e,expected);
+      }
+      assert(chosen.filter(id=>!plan.activeNormalDamage||id!==defendingSide.active.id).every(id=>effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===id&&ev.amount===expected)));
       const notChosen=pool.filter(c=>!chosen.includes(c.id)&&!(Number(e.damage)>0&&c.id===defendingSide.active.id));
       assert(notChosen.every(c=>!effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===c.id&&ev.amount>0)));
       if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
@@ -5503,6 +5508,11 @@ function verifyCase(t, e) {
     }
     const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,cards:chosen.slice(1)}}).ok,false);
     assert.equal(JSON.stringify(B.canonical(invalid.getSnapshot())),JSON.stringify(B.canonical(before)));
+    if(!plan.search&&original.length>count){
+      const outside=port(before),picks=[...chosen.slice(0,-1),original[count]];
+      assert.equal(outside.dispatch('you',{...action,selections:{...action.selections,cards:picks}}).ok,false);
+      assert.deepEqual(B.canonical(outside.getSnapshot()),B.canonical(before));
+    }
     assert.deepEqual(S.identities(before),S.identities(after));
   }
   if(e.plan.mechanic==='SUPPORTER_ORDERED_BOTTOM_DRAW'){
