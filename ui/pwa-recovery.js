@@ -32,18 +32,23 @@
    const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
    // Verify the *actual* activated cache identity, not only BUILD or UI text.
    // An old v258 worker with missing basic-energy data must not pass.
-   await reg.update();
+   // Do not block activation polling on a browser update promise that may
+   // remain pending while the installed worker is waiting to activate.
+   let updateFailure=null;
+   void reg.update().catch(error=>{updateFailure=error;});
    const until=Date.now()+90000;
    while(Date.now()<until){
     reg.waiting?.postMessage({type:'ACTIVATE_UPDATE'});
     const active=await info(reg.active);
-    if(active?.build===target.build&&active.cacheName===target.cacheName&&
+    const controller=await info(navigator.serviceWorker.controller);
+    if(active?.build===target.build&&active.cacheName===target.cacheName&&controller?.build===target.build&&controller.cacheName===target.cacheName&&
        active.files?.['./data/effect-extensions/compiled.json']&&
        active.files?.['./ui/saved-decks.js?build='+target.build]){
      window.PokecaRecoveryResult={build:target.build,cacheName:active.cacheName,savedDataTouched:false,releaseVerified:true};
      progress.textContent='最新版 v'+target.build+'を確認しました。保存データを保持してアプリへ戻ります。';
      location.replace('./?updated='+encodeURIComponent(target.build)+'&release='+encodeURIComponent(target.cacheName)+'#battle');return;
     }
+    if(updateFailure&&!reg.installing&&!reg.waiting&&active?.cacheName!==target.cacheName)throw updateFailure;
     await delay(500);
    }
    throw Error('更新を完了できませんでした。接続を確認して、もう一度お試しください。');

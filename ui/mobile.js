@@ -972,6 +972,22 @@ window.PokecaMobileBuild='258';
       }
       return;
     }
+    if(choice.kind==='TRAINER_HAND_TRIM'||choice.kind==='TRAINER_COIN_COUNTER'){
+      const handTrim=choice.kind==='TRAINER_HAND_TRIM';
+      const owner=port.getSnapshot().players.find(player=>player.id==='you');
+      openSheet(handTrim?'トラッシュする手札を選ぶ':'ダメカンをのせるポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const card=handTrim?owner.hand.find(c=>idOf(c)===value):getCard(value)?.card;
+        if(!card)continue;
+        const item=button(card.name,()=>{
+          const action={type:'resolve_reference_choice',...(handTrim?{handCardId:value}:{targetInstanceId:value})};
+          if(dispatch('you',action).ok){closeSheet();render();}
+        });
+        item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',card.name);item.innerHTML=selectionArt(card);
+        $('reference-choice').append(item);
+      }
+      return;
+    }
     const mulligan=choice.kind==='MULLIGAN';
     openSheet(mulligan?'引き直し':'効果の対象を選ぶ',`<div class="${mulligan?'menu-list':'selection-grid'}" id="reference-choice"></div>`);
     for(const value of choice.options){

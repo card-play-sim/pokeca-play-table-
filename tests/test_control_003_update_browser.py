@@ -54,9 +54,9 @@ async def main():
      context=await p.chromium.launch_persistent_context(profile,executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=session_ca_args(),**device)
      await context.set_offline(offline);page=await context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
      await page.goto(base+('update.html?build='+BUILD if recovery else '#battle'),wait_until='domcontentloaded');return context,page
-    async def ready(page,build):
+    async def ready(page,build,timeout=60000):
      try:
-      await page.wait_for_function('build=>window.PokecaMobile&&PokecaUpdateStatus?.state==="ready"&&PokecaUpdateStatus.controllerBuild===build&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',arg=build,timeout=60000)
+      await page.wait_for_function('build=>window.PokecaMobile&&PokecaUpdateStatus?.state==="ready"&&PokecaUpdateStatus.controllerBuild===build&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',arg=build,timeout=timeout)
      except Exception:
       diagnostic=await page.evaluate('async()=>({status:window.PokecaUpdateStatus,save:document.getElementById("save-status")?.textContent,notice:document.getElementById("app-update-status")?.textContent,caches:await caches.keys(),reg:await(async()=>{const r=await navigator.serviceWorker.getRegistration();return {active:r?.active?.state,waiting:r?.waiting?.state,installing:r?.installing?.state,controller:navigator.serviceWorker.controller?.state};})(),cacheSizes:await Promise.all((await caches.keys()).map(async name=>({name,count:(await(await caches.open(name)).keys()).length}))),controller:await new Promise(resolve=>{const c=new MessageChannel();c.port1.onmessage=e=>resolve(e.data);navigator.serviceWorker.controller?.postMessage({type:"RELEASE_INFO"},[c.port2]);setTimeout(()=>resolve(null),1000);})})')
       diagnostic['requests']=requests;diagnostic['phase']=phase['value'];(ROOT/'artifacts/control-003-failure.json').write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+'\n');print(json.dumps(diagnostic,ensure_ascii=False),flush=True);raise
@@ -92,7 +92,7 @@ async def main():
     # A cold launch at the network recovery route bypasses the old cached shell.
     # The real recovery page updates/activates the worker and returns to the app.
     # No test-injected registration/update/storage-reset or restore call is used.
-    context,page=await launch(recovery=True);await ready(page,BUILD)
+    context,page=await launch(recovery=True);await ready(page,BUILD,timeout=120000)  # recovery itself has a 90s deadline; all assertions retained
     assert 'v'+BUILD in await page.locator('#build-revision').inner_text()
     assert int(BUILD)>246;assert await page.evaluate('PokecaMobile.port.getSnapshot()')==saved
     assert await page.evaluate('PokecaMobile.port.getSessionId()')==session

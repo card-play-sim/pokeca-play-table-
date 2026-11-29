@@ -4,20 +4,20 @@
   "source": "EXACT_OFFICIAL_HTML_ID_IMAGE_EFFECT_AND_ENGINE_RECEIPTS",
   "publicBattleVerified": false,
   "finalization": "ONLY_AFTER_REQUIRED_CI_MAIN_PAGES_AND_PUBLISHED_BATTLE",
-  "totalSelected": 849,
-  "qualifiedForPublication": 3,
-  "workRemaining": 846,
+  "totalSelected": 846,
+  "qualifiedForPublication": 57,
+  "workRemaining": 789,
   "counts": {
-    "QUALIFIED_PREPUBLICATION": 3,
-    "NEEDS_ENGINE_EXECUTION": 49,
-    "NEEDS_SHARED_MECHANIC": 789,
+    "QUALIFIED_PREPUBLICATION": 57,
+    "NEEDS_ENGINE_EXECUTION": 69,
+    "NEEDS_SHARED_MECHANIC": 712,
     "NEEDS_OFFICIAL_PARSER": 8,
     "EVIDENCE_BLOCKED": 0,
     "EFFECT_UNRESOLVED": 0,
     "PENDING_OFFICIAL_FETCH": 0
   },
   "allCardEffectsConnectedAndExecuted": false,
-  "sharedMechanicGroups": 451,
+  "sharedMechanicGroups": 416,
   "sharedMechanicWorklist": [
     {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_3B3AE280AB46980E4F6C",
@@ -132,62 +132,6 @@
         "data/effect-extensions/evidence/48634.json",
         "data/effect-extensions/evidence/49186.json",
         "data/effect-extensions/evidence/50002.json"
-      ],
-      "printCount": 7,
-      "effectSlots": 7
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_56BD5C71D82E33464784",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に、このカードを手札からベンチに出したとき、1回使える。このポケモンをバトルポケモンと入れ替える。入れ替えた場合、自分の場のポケモンについているエネルギーを好きなだけ選び、このポケモンにつけ替える。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45233",
-        "45556",
-        "45565",
-        "45570",
-        "46677",
-        "47154",
-        "48793"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45233.json",
-        "data/effect-extensions/evidence/45556.json",
-        "data/effect-extensions/evidence/45565.json",
-        "data/effect-extensions/evidence/45570.json",
-        "data/effect-extensions/evidence/46677.json",
-        "data/effect-extensions/evidence/47154.json",
-        "data/effect-extensions/evidence/48793.json"
-      ],
-      "printCount": 7,
-      "effectSlots": 7
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_789F98B18640A4E6F763",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に1回使える。自分のベンチの[悪]ポケモン（「モモワロウex」をのぞく）を1匹選び、バトルポケモンと入れ替える。その後、新しいバトルポケモンをどくにする。この番、すでに別の「しはいのくさり」を使っていたなら、この特性は使えない。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45914",
-        "46059",
-        "46067",
-        "46069",
-        "46766",
-        "47140",
-        "49207"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45914.json",
-        "data/effect-extensions/evidence/46059.json",
-        "data/effect-extensions/evidence/46067.json",
-        "data/effect-extensions/evidence/46069.json",
-        "data/effect-extensions/evidence/46766.json",
-        "data/effect-extensions/evidence/47140.json",
-        "data/effect-extensions/evidence/49207.json"
       ],
       "printCount": 7,
       "effectSlots": 7
@@ -675,28 +619,6 @@
       "effectSlots": 4
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_70AF22E3EEE6820FC002",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に、このカードを手札から出して進化させたとき、1回使える。自分の進化ポケモン全員のHPを、すべて回復する。その後、回復したポケモンについているエネルギーを、すべてトラッシュする。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45985",
-        "46167",
-        "46177",
-        "49064"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45985.json",
-        "data/effect-extensions/evidence/46167.json",
-        "data/effect-extensions/evidence/46177.json",
-        "data/effect-extensions/evidence/49064.json"
-      ],
-      "printCount": 4,
-      "effectSlots": 4
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_714137CE5AE3C41FC91A",
       "category": "pokemon",
       "effectKind": "ability",
@@ -878,28 +800,6 @@
       "effectSlots": 4
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B08DF2D1DF3F06576BB6",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "自分の手札からポケモンを2枚まで選び、相手に見せて、山札にもどす。その後、もどした枚数ぶんまで、自分の山札からポケモンを選び、相手に見せて、手札に加える。そして山札を切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45636",
-        "45682",
-        "45687",
-        "49425"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45636.json",
-        "data/effect-extensions/evidence/45682.json",
-        "data/effect-extensions/evidence/45687.json",
-        "data/effect-extensions/evidence/49425.json"
-      ],
-      "printCount": 4,
-      "effectSlots": 4
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B631C3A3FC8E7987225E",
       "category": "item",
       "effectKind": "item",
@@ -1029,30 +929,6 @@
         "data/effect-extensions/evidence/45190.json",
         "data/effect-extensions/evidence/45522.json",
         "data/effect-extensions/evidence/49147.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0BC1E07A184CF9737734",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "のぞむなら、このポケモンについている[雷]エネルギーを2個トラッシュし、相手のバトルポケモンをマヒにする。",
-      "printedDamage": "190",
-      "energyCost": [
-        "雷",
-        "雷",
-        "雷"
-      ],
-      "officialCardIds": [
-        "48571",
-        "49985",
-        "49995"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48571.json",
-        "data/effect-extensions/evidence/49985.json",
-        "data/effect-extensions/evidence/49995.json"
       ],
       "printCount": 3,
       "effectSlots": 3
@@ -1192,28 +1068,6 @@
         "data/effect-extensions/evidence/45896.json",
         "data/effect-extensions/evidence/46048.json",
         "data/effect-extensions/evidence/49033.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_2DF8CDC3ADACB09B1295",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の山札から「基本[草]エネルギー」と「基本[雷]エネルギー」をそれぞれ2枚まで選び、自分のポケモンに好きなようにつける。そして山札を切る。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色"
-      ],
-      "officialCardIds": [
-        "45971",
-        "46156",
-        "48970"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45971.json",
-        "data/effect-extensions/evidence/46156.json",
-        "data/effect-extensions/evidence/48970.json"
       ],
       "printCount": 3,
       "effectSlots": 3
@@ -1366,48 +1220,6 @@
         "data/effect-extensions/evidence/45616.json",
         "data/effect-extensions/evidence/45677.json",
         "data/effect-extensions/evidence/49069.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_712808A06DB932029AB2",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の山札から、それぞれちがうタイプの基本エネルギーを3枚まで選び、自分の「テラスタル」のポケモンに好きなようにつける。そして山札を切る。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色"
-      ],
-      "officialCardIds": [
-        "46433",
-        "48666",
-        "49345"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/46433.json",
-        "data/effect-extensions/evidence/48666.json",
-        "data/effect-extensions/evidence/49345.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_72894D82BD7152C54C58",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "相手は相手自身の手札を、3枚になるようにトラッシュする。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45937",
-        "46063",
-        "49421"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45937.json",
-        "data/effect-extensions/evidence/46063.json",
-        "data/effect-extensions/evidence/49421.json"
       ],
       "printCount": 3,
       "effectSlots": 3
@@ -1608,30 +1420,6 @@
       "effectSlots": 3
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B95F0075D322E2632FBF",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の山札を下から7枚オモテにして、その中にある、ワザ「バグパニック」を持つポケモンの枚数×50ダメージ。オモテにしたポケモンは山札にもどして切る。残りのカードはトラッシュする。",
-      "printedDamage": "50×",
-      "energyCost": [
-        "無色",
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "50227",
-        "50344",
-        "50382"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50227.json",
-        "data/effect-extensions/evidence/50344.json",
-        "data/effect-extensions/evidence/50382.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B99FEF28140A79DC446E",
       "category": "pokemon",
       "effectKind": "attack",
@@ -1669,28 +1457,6 @@
         "data/effect-extensions/evidence/47050.json",
         "data/effect-extensions/evidence/47225.json",
         "data/effect-extensions/evidence/49055.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_BEFDD23DA01FE80F5DD0",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "相手のポケモンを6回選び、選んだポケモン全員に、弱点・抵抗力を計算せず、選んだ回数×20ダメージ。（1匹を2回以上選べる。）",
-      "printedDamage": "0",
-      "energyCost": [
-        "草"
-      ],
-      "officialCardIds": [
-        "47405",
-        "47515",
-        "48787"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47405.json",
-        "data/effect-extensions/evidence/47515.json",
-        "data/effect-extensions/evidence/48787.json"
       ],
       "printCount": 3,
       "effectSlots": 3
@@ -1822,26 +1588,6 @@
       "effectSlots": 3
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_FE086ED5F2F1F0552E1A",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に1回使える。自分の手札から「基本[炎]エネルギー」と「基本[闘]エネルギー」をそれぞれ1枚まで選び、自分のポケモンに好きなようにつける。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45593",
-        "45665",
-        "48821"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45593.json",
-        "data/effect-extensions/evidence/45665.json",
-        "data/effect-extensions/evidence/48821.json"
-      ],
-      "printCount": 3,
-      "effectSlots": 3
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_01CE220E1CCD52562B24",
       "category": "pokemon",
       "effectKind": "ability",
@@ -1881,28 +1627,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_05AC13FB69C93DBE0CE0",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "このポケモンについているエネルギーを2個選び、トラッシュする。次の相手の番、このポケモンが受けるワザのダメージは「-100」される。",
-      "printedDamage": "120",
-      "energyCost": [
-        "闘",
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "46405",
-        "49082"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/46405.json",
-        "data/effect-extensions/evidence/49082.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_05FC59619E01CB1BB1E0",
       "category": "item",
       "effectKind": "item",
@@ -1916,27 +1640,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45208.json",
         "data/effect-extensions/evidence/49358.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0815293CF68142F52D3E",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の手札からポケモンを好きなだけ相手に見せて、見せたポケモンのタイプの数×30ダメージ。",
-      "printedDamage": "30×",
-      "energyCost": [
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "50395",
-        "50529"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50395.json",
-        "data/effect-extensions/evidence/50529.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2156,24 +1859,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_18D05A9E44DAC9A73AE5",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に1回使える。自分の手札から「基本[炎]エネルギー」と「基本[雷]エネルギー」をそれぞれ1枚まで選び、自分の「エレキブル」または「ブーバーン」に好きなようにつける。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "50351",
-        "50520"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50351.json",
-        "data/effect-extensions/evidence/50520.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_18F990DFE9A2A3E31059",
       "category": "pokemon",
       "effectKind": "attack",
@@ -2189,24 +1874,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45897.json",
         "data/effect-extensions/evidence/46729.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_194C2B17B332E91F5944",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に1回使える。コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。その後、新しく出てきたポケモンをこんらんにする。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45614",
-        "49046"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45614.json",
-        "data/effect-extensions/evidence/49046.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2329,24 +1996,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_32729BA8D3F1743C1C75",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に、このポケモンがベンチからバトル場に出たとき、1回使える。自分の場のポケモンについている[鋼]エネルギーを好きなだけ選び、このポケモンにつけ替える。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "50146",
-        "50200"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50146.json",
-        "data/effect-extensions/evidence/50200.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_33F94CC416DF6368F0DB",
       "category": "pokemon",
       "effectKind": "ability",
@@ -2360,24 +2009,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/48575.json",
         "data/effect-extensions/evidence/49961.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_3404212CFD0EE58E1DDF",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "コインを1回投げオモテなら、相手のポケモン1匹に、ダメカンを2個のせる。ウラなら、自分のバトルポケモンに、ダメカンを2個のせる。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47482",
-        "49390"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47482.json",
-        "data/effect-extensions/evidence/49390.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2459,26 +2090,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/50050.json",
         "data/effect-extensions/evidence/49647.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_41561B4BB3A0D64796B3",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の山札を下から7枚オモテにして、その中にある、ワザ「バグパニック」を持つポケモンの枚数×50ダメージ。オモテにしたポケモンは山札にもどして切る。残りのカードはトラッシュする。",
-      "printedDamage": "50×",
-      "energyCost": [
-        "草"
-      ],
-      "officialCardIds": [
-        "50341",
-        "50518"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50341.json",
-        "data/effect-extensions/evidence/50518.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2598,24 +2209,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/47596.json",
         "data/effect-extensions/evidence/47965.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_4E0F3A60B7919D3E8F0C",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に、このカードを手札から出して進化させたとき、1回使える。自分のバトル場の[草]ポケモンのHPを、すべて回復する。その後、回復したポケモンについているエネルギーを、すべてトラッシュする。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45154",
-        "46666"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45154.json",
-        "data/effect-extensions/evidence/46666.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -2800,24 +2393,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_6D10E73947EEC4B582C1",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に1回使える。自分の山札から「基本[超]エネルギー」と「基本[鋼]エネルギー」をそれぞれ1枚まで選び、自分の[超]または[鋼]ポケモンに好きなようにつける。そして山札を切る。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47278",
-        "50005"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47278.json",
-        "data/effect-extensions/evidence/50005.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_7324907B90D23BEA3CBA",
       "category": "pokemon",
       "effectKind": "attack",
@@ -2873,24 +2448,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45602.json",
         "data/effect-extensions/evidence/48937.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_7760C47A352C8BD90C30",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "おたがいのプレイヤーは、それぞれ自分の手札が5枚になるようにトラッシュする。（トラッシュは相手から行う。手札が5枚以下のプレイヤーはトラッシュしない。）",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45278",
-        "49369"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45278.json",
-        "data/effect-extensions/evidence/49369.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -3216,45 +2773,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_AFFFEF8D8F038B78873A",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の手札から「ヒトツキ」「ニダンギル」「ギルガルド」を好きなだけ相手に見せて、その枚数×60ダメージ。",
-      "printedDamage": "60×",
-      "energyCost": [
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "49689",
-        "50058"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/49689.json",
-        "data/effect-extensions/evidence/50058.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B0322865B7E169B45A63",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンが、相手の[炎]または[水]ポケモンから受けるワザのダメージは「-30」される。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48362",
-        "48490"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48362.json",
-        "data/effect-extensions/evidence/48490.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_B0F7F0C6C62D32ACF882",
       "category": "pokemon",
       "effectKind": "attack",
@@ -3448,24 +2966,6 @@
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/46380.json",
         "data/effect-extensions/evidence/46636.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_C3E43432AA0DE2ECF6A5",
-      "category": "item",
-      "effectKind": "item",
-      "exampleOfficialText": "相手のバトルポケモンをやけどとこんらんにする。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "45929",
-        "49363"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/45929.json",
-        "data/effect-extensions/evidence/49363.json"
       ],
       "printCount": 2,
       "effectSlots": 2
@@ -4140,22 +3640,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_001BAC145147D8B2206D",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "自分の番に1回使える。コインを1回投げオモテなら、相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "50381"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50381.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_01F741EE43A072F3CF38",
       "category": "pokemon",
       "effectKind": "ability",
@@ -4188,24 +3672,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_022EC0F794ABF1D3133F",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分のトラッシュからたねポケモンを3枚まで選び、ベンチに出す。",
-      "printedDamage": "0",
-      "energyCost": [
-        "炎"
-      ],
-      "officialCardIds": [
-        "50094"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50094.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_0701DFE8D3C84CFB8907",
       "category": "pokemon",
       "effectKind": "ability",
@@ -4217,24 +3683,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45774.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_077EB48132A8708F0293",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "コインを1回投げオモテなら、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。",
-      "printedDamage": "0",
-      "energyCost": [
-        "無色"
-      ],
-      "officialCardIds": [
-        "50679"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50679.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -4592,22 +4040,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/45794.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_19ADA6C72A8BD38F28DF",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンがバトル場にいるかぎり、相手は手札からグッズを出して使えない。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47066"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47066.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -5492,43 +4924,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_484AC7B692211EE489D6",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "のぞむなら、このポケモンについている[鋼]エネルギーを3個トラッシュし、150ダメージ追加。",
-      "printedDamage": "150+",
-      "energyCost": [
-        "鋼",
-        "鋼",
-        "鋼",
-        "無色"
-      ],
-      "officialCardIds": [
-        "50143"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50143.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_4BECA6F840B92CE16E04",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンが使うワザの、相手のバトルポケモンへのダメージは、相手がすでにとったサイド1枚につき「+30」される。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "48640"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48640.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_4D6507F35511EEB62425",
       "category": "pokemon",
       "effectKind": "attack",
@@ -5615,22 +5010,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/46361.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_5626F9068B50E30AFECC",
-      "category": "supporter",
-      "effectKind": "supporter",
-      "exampleOfficialText": "好きなポケモンを相手に紹介しながら、自分の山札を3枚引く。相手は、好きな気持ちが伝わったなら、「いいね！」と言ってもよい。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "49605"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/49605.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -5756,43 +5135,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/48572.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_5D3B8A1D9F136464E05E",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "最大HPが「30」の自分のベンチポケモンの数×30ダメージ。",
-      "printedDamage": "30×",
-      "energyCost": [],
-      "officialCardIds": [
-        "50708"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50708.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_5D65C1FD3ECA5D5FCC93",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "このポケモンについているエネルギーを2個トラッシュし、相手のバトルポケモンをマヒにする。",
-      "printedDamage": "140",
-      "energyCost": [
-        "水",
-        "無色",
-        "無色",
-        "無色"
-      ],
-      "officialCardIds": [
-        "48908"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48908.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -5996,24 +5338,6 @@
       "effectSlots": 1
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_657DBDDAAC95BAF34BAD",
-      "category": "pokemon",
-      "effectKind": "attack",
-      "exampleOfficialText": "自分の場の、ダメカンがのっている名前に「ケンタロス」とつくポケモンの数×40ダメージ。",
-      "printedDamage": "40×",
-      "energyCost": [
-        "闘"
-      ],
-      "officialCardIds": [
-        "48382"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/48382.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_67D43CC42B7DD353408D",
       "category": "pokemon",
       "effectKind": "attack",
@@ -6027,22 +5351,6 @@
       ],
       "officialEvidencePaths": [
         "data/effect-extensions/evidence/50877.json"
-      ],
-      "printCount": 1,
-      "effectSlots": 1
-    },
-    {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_68B68618AB3D0DEC0996",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンにダメカンが2個以上のっているなら、このポケモンが使うワザの、相手のバトルポケモンへのダメージは「+120」される。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "47440"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/47440.json"
       ],
       "printCount": 1,
       "effectSlots": 1
@@ -8680,8 +7988,7 @@
     },
     {
       "officialCardId": "48908",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49116",
@@ -8710,8 +8017,7 @@
     },
     {
       "officialCardId": "49605",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49647",
@@ -8756,7 +8062,7 @@
     {
       "officialCardId": "49679",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "49682",
@@ -8771,12 +8077,11 @@
     {
       "officialCardId": "49685",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "49689",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49699",
@@ -8820,8 +8125,7 @@
     },
     {
       "officialCardId": "50058",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50061",
@@ -8836,12 +8140,12 @@
     {
       "officialCardId": "50064",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50065",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50079",
@@ -8851,12 +8155,12 @@
     {
       "officialCardId": "50080",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50084",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50091",
@@ -8865,8 +8169,8 @@
     },
     {
       "officialCardId": "50094",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50102",
@@ -8881,7 +8185,7 @@
     {
       "officialCardId": "50113",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50116",
@@ -8911,7 +8215,7 @@
     {
       "officialCardId": "50127",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50131",
@@ -8930,8 +8234,7 @@
     },
     {
       "officialCardId": "50143",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50145",
@@ -8940,8 +8243,8 @@
     },
     {
       "officialCardId": "50146",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50147",
@@ -8981,7 +8284,7 @@
     {
       "officialCardId": "50187",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50189",
@@ -9005,8 +8308,8 @@
     },
     {
       "officialCardId": "50200",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50201",
@@ -9026,7 +8329,7 @@
     {
       "officialCardId": "50225",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50226",
@@ -9035,13 +8338,12 @@
     },
     {
       "officialCardId": "50227",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50232",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50235",
@@ -9051,7 +8353,7 @@
     {
       "officialCardId": "50238",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50242",
@@ -9129,13 +8431,9 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50293",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50305",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50306",
@@ -9164,23 +8462,21 @@
     },
     {
       "officialCardId": "50341",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50344",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50351",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50356",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50358",
@@ -9205,17 +8501,15 @@
     {
       "officialCardId": "50377",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50381",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50382",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50383",
@@ -9235,17 +8529,16 @@
     {
       "officialCardId": "50394",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50395",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50408",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50409",
@@ -9284,23 +8577,22 @@
     },
     {
       "officialCardId": "50518",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50520",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50521",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50525",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50527",
@@ -9310,12 +8602,11 @@
     {
       "officialCardId": "50528",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50529",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50533",
@@ -9325,7 +8616,7 @@
     {
       "officialCardId": "50544",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50549",
@@ -9425,7 +8716,7 @@
     {
       "officialCardId": "50673",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "50674",
@@ -9434,8 +8725,7 @@
     },
     {
       "officialCardId": "50679",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50682",
@@ -9494,8 +8784,7 @@
     },
     {
       "officialCardId": "50708",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50709",
@@ -9634,8 +8923,7 @@
     },
     {
       "officialCardId": "50930",
-      "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "47010",
@@ -9709,8 +8997,8 @@
     },
     {
       "officialCardId": "47066",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47069",
@@ -9769,8 +9057,7 @@
     },
     {
       "officialCardId": "47278",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "47296",
@@ -9780,7 +9067,7 @@
     {
       "officialCardId": "47300",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47302",
@@ -9810,7 +9097,7 @@
     {
       "officialCardId": "47366",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47369",
@@ -9870,7 +9157,7 @@
     {
       "officialCardId": "47426",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47429",
@@ -9889,8 +9176,7 @@
     },
     {
       "officialCardId": "47440",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "47442",
@@ -9915,7 +9201,7 @@
     {
       "officialCardId": "47453",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47456",
@@ -9945,7 +9231,7 @@
     {
       "officialCardId": "47468",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47472",
@@ -9969,8 +9255,7 @@
     },
     {
       "officialCardId": "47482",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "47485",
@@ -10005,7 +9290,7 @@
     {
       "officialCardId": "47511",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47515",
@@ -10130,7 +9415,7 @@
     {
       "officialCardId": "47657",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47665",
@@ -10160,7 +9445,7 @@
     {
       "officialCardId": "47686",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47693",
@@ -10375,7 +9660,7 @@
     {
       "officialCardId": "48030",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48037",
@@ -10400,7 +9685,7 @@
     {
       "officialCardId": "48057",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48064",
@@ -10450,12 +9735,12 @@
     {
       "officialCardId": "48348",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48350",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48351",
@@ -10474,8 +9759,7 @@
     },
     {
       "officialCardId": "48362",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48369",
@@ -10499,8 +9783,7 @@
     },
     {
       "officialCardId": "48382",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48387",
@@ -10599,8 +9882,7 @@
     },
     {
       "officialCardId": "48490",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48494",
@@ -10675,7 +9957,7 @@
     {
       "officialCardId": "48532",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48535",
@@ -10699,8 +9981,7 @@
     },
     {
       "officialCardId": "48571",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48572",
@@ -10784,8 +10065,7 @@
     },
     {
       "officialCardId": "48640",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48642",
@@ -10815,7 +10095,7 @@
     {
       "officialCardId": "48749",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48761",
@@ -10890,7 +10170,7 @@
     {
       "officialCardId": "49150",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "49153",
@@ -10949,8 +10229,7 @@
     },
     {
       "officialCardId": "49390",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49413",
@@ -11014,8 +10293,7 @@
     },
     {
       "officialCardId": "49985",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49990",
@@ -11024,8 +10302,7 @@
     },
     {
       "officialCardId": "49995",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50000",
@@ -11039,8 +10316,7 @@
     },
     {
       "officialCardId": "50005",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50017",
@@ -11074,8 +10350,8 @@
     },
     {
       "officialCardId": "45154",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45155",
@@ -11174,8 +10450,8 @@
     },
     {
       "officialCardId": "45233",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45235",
@@ -11244,8 +10520,7 @@
     },
     {
       "officialCardId": "45278",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45280",
@@ -11334,8 +10609,8 @@
     },
     {
       "officialCardId": "45556",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45558",
@@ -11349,8 +10624,8 @@
     },
     {
       "officialCardId": "45565",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45566",
@@ -11364,8 +10639,8 @@
     },
     {
       "officialCardId": "45570",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45571",
@@ -11399,8 +10674,7 @@
     },
     {
       "officialCardId": "45593",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45597",
@@ -11419,8 +10693,7 @@
     },
     {
       "officialCardId": "45614",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45616",
@@ -11444,8 +10717,7 @@
     },
     {
       "officialCardId": "45636",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45662",
@@ -11459,8 +10731,7 @@
     },
     {
       "officialCardId": "45665",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45673",
@@ -11479,13 +10750,11 @@
     },
     {
       "officialCardId": "45682",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45687",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45695",
@@ -11585,7 +10854,7 @@
     {
       "officialCardId": "45755",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45769",
@@ -11645,7 +10914,7 @@
     {
       "officialCardId": "45852",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45858",
@@ -11724,8 +10993,7 @@
     },
     {
       "officialCardId": "45914",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45915",
@@ -11749,8 +11017,7 @@
     },
     {
       "officialCardId": "45929",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45930",
@@ -11759,8 +11026,7 @@
     },
     {
       "officialCardId": "45937",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45943",
@@ -11789,8 +11055,7 @@
     },
     {
       "officialCardId": "45962",
-      "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45965",
@@ -11809,8 +11074,7 @@
     },
     {
       "officialCardId": "45971",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45973",
@@ -11839,8 +11103,8 @@
     },
     {
       "officialCardId": "45985",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "45991",
@@ -11870,7 +11134,7 @@
     {
       "officialCardId": "46014",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46020",
@@ -11919,13 +11183,11 @@
     },
     {
       "officialCardId": "46059",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46063",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46065",
@@ -11934,13 +11196,11 @@
     },
     {
       "officialCardId": "46067",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46069",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46126",
@@ -11949,8 +11209,7 @@
     },
     {
       "officialCardId": "46156",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46165",
@@ -11959,8 +11218,8 @@
     },
     {
       "officialCardId": "46167",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46174",
@@ -11969,8 +11228,8 @@
     },
     {
       "officialCardId": "46177",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46180",
@@ -12020,7 +11279,7 @@
     {
       "officialCardId": "46267",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46269",
@@ -12139,8 +11398,7 @@
     },
     {
       "officialCardId": "46405",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46406",
@@ -12184,16 +11442,8 @@
     },
     {
       "officialCardId": "46433",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46441",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "46452",
-      "state": "QUALIFIED_PREPUBLICATION"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46473",
@@ -12267,8 +11517,8 @@
     },
     {
       "officialCardId": "46666",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46668",
@@ -12287,8 +11537,8 @@
     },
     {
       "officialCardId": "46677",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46678",
@@ -12328,7 +11578,7 @@
     {
       "officialCardId": "46702",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46706",
@@ -12413,7 +11663,7 @@
     {
       "officialCardId": "46751",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "46754",
@@ -12432,8 +11682,7 @@
     },
     {
       "officialCardId": "46766",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46777",
@@ -12488,7 +11737,7 @@
     {
       "officialCardId": "47127",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "47128",
@@ -12517,8 +11766,7 @@
     },
     {
       "officialCardId": "47140",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "47144",
@@ -12532,8 +11780,8 @@
     },
     {
       "officialCardId": "47154",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48249",
@@ -12567,8 +11815,8 @@
     },
     {
       "officialCardId": "48666",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48725",
@@ -12577,13 +11825,12 @@
     },
     {
       "officialCardId": "48793",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48821",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48851",
@@ -12608,7 +11855,7 @@
     {
       "officialCardId": "48878",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "48884",
@@ -12657,8 +11904,7 @@
     },
     {
       "officialCardId": "48970",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48997",
@@ -12707,13 +11953,12 @@
     },
     {
       "officialCardId": "49046",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49064",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "49068",
@@ -12737,8 +11982,7 @@
     },
     {
       "officialCardId": "49082",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49113",
@@ -12758,7 +12002,7 @@
     {
       "officialCardId": "49142",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "49146",
@@ -12792,13 +12036,12 @@
     },
     {
       "officialCardId": "49207",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49250",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "ENGINE_EXECUTION_FAILED"
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "49253",
@@ -12842,8 +12085,8 @@
     },
     {
       "officialCardId": "49345",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "state": "NEEDS_ENGINE_EXECUTION",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "officialCardId": "49357",
@@ -12857,13 +12100,11 @@
     },
     {
       "officialCardId": "49363",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49369",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49377",
@@ -12877,13 +12118,11 @@
     },
     {
       "officialCardId": "49421",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49425",
-      "state": "NEEDS_SHARED_MECHANIC",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49430",

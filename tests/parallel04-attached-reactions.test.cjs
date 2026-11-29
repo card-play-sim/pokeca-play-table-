@@ -59,7 +59,23 @@ for(const row of rows){
  if(p.mechanic==='ATTACHED_ACTIVE_HIT'){
   const f=fixture(row,{weak:p.weakness});f.run(p.minDamage>1?p.minDamage:100);
   assert.equal(f.attacker.damage,p.counterCount*10);
-  assert.equal(f.attacker.statusCondition??null,p.status);
+  if(p.status==='ASLEEP'){
+   // The attached reaction happens before Checkup. Verify both legal outcomes,
+   // not only a sleeping snapshot after a rule-driven coin.
+   for(const [seed,heads] of [[0,true],[682,false]]){
+    const replay=fixture(row,{weak:p.weakness});replay.g.referenceRngState=seed;
+    replay.run(p.minDamage>1?p.minDamage:100);
+    const history=replay.g.history.map(e=>e.details),target=replay.attacker.id;
+    const applied=history.findIndex(e=>e?.command==='STATUS_CONDITION'&&e.targetInstanceId===target&&e.status==='ASLEEP'&&e.sourceOfficialCardId===row.officialCardId&&!e.prevented&&!e.cleared);
+    assert(applied>=0,'ATTACHED_SLEEP_REACTION_REQUIRED');
+    const flips=history.filter(e=>e?.command==='CHECKUP_COIN_FLIP'&&e.targetInstanceId===target&&e.status==='ASLEEP');
+    assert.equal(flips.length,1);assert.equal(flips[0].sourceType,'RULE');assert.equal(flips[0].heads,heads);assert(history.indexOf(flips[0])>applied);
+    const recovered=history.filter(e=>e?.command==='STATUS_CONDITION'&&e.targetInstanceId===target&&e.status==='ASLEEP'&&e.cleared);
+    assert.equal(recovered.length,heads?1:0);
+    if(heads){assert.equal(recovered[0].sourceType,'RULE');assert(history.indexOf(recovered[0])>history.indexOf(flips[0]));}
+    assert.equal(replay.attacker.statusCondition??null,heads?null:'ASLEEP');
+   }
+  }else assert.equal(f.attacker.statusCondition??null,p.status);
   assert.equal(f.opp.hand.length,p.drawCount);
   assert.equal(f.opp.discard.includes(f.attached),p.consume);
   const blocked=fixture(row,{bench:true});blocked.run(300);assert.equal(blocked.attacker.damage,0);assert.equal(blocked.opp.hand.length,0);assert.equal(blocked.opp.discard.length,0);
