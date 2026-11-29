@@ -1194,6 +1194,8 @@ function evolutionTransferFallback(entry,kind,text){
  // The same canonical transfer primitive handles named-team acceleration.
  const team=body.match(/^自分の(山札|トラッシュ|手札)から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を([1-9])枚まで選び、自分の「(マリィ|エリカ)のポケモン」に好きなようにつける。(そして山札を切る。)?$/);
  if(team&&Boolean(team[5])===(team[1]==='山札'))return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(team[1]==='山札'?['SEARCH_DECK']:[]),'ATTACH_ENERGY',...(team[1]==='山札'?['SHUFFLE_DECK']:[])],zone:({'山札':'deck','トラッシュ':'discard','手札':'hand'})[team[1]],type:team[2],limit:Number(team[3]),target:'own',holderType:null,team:team[4],multi:true,heal:null,origin:'evolve',sharedWording:true};
+ const fullDiscard=body.match(/^自分の(進化ポケモン全員|バトル場の\[草\]ポケモン)のHPを、すべて回復する。その後、回復したポケモンについているエネルギーを、すべてトラッシュする。$/);
+ if(fullDiscard)return {mechanic:'MASS_HEAL_OWN',commands:['HEAL','DISCARD'],type:fullDiscard[1]==='進化ポケモン全員'?null:'草',target:fullDiscard[1]==='進化ポケモン全員'?'all':'active',evolvedOnly:fullDiscard[1]==='進化ポケモン全員',amount:'all',discardHealedEnergy:true,origin:'evolve',sharedWording:true};
  const full=body.match(/^自分の(ポケモン1匹|ポケモン全員|バトルポケモン)のHPを、すべて回復する。$/);
  if(full)return {mechanic:'MASS_HEAL_OWN',commands:['HEAL'],type:null,target:full[1]==='ポケモン1匹'?'choice':full[1]==='ポケモン全員'?'all':'active',amount:'all',origin:'evolve',sharedWording:true};
  const healing=transfer?.mechanic==='MASS_HEAL_OWN'?transfer:handAndHealPlan(entry,kind,regular);
