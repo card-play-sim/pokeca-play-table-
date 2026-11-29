@@ -312,6 +312,17 @@ async def main():
       if plan.get('evolvedTarget'):assert other['active']['evolutionCards']
       assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==other['active']['id'] and ev['details'].get('amount')==int(trigger['damage'])+plan['amount'] for ev in events)
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+     elif m=='PASSIVE_ENERGY_TEAM_REDUCTION' and not f['e']['plan'].get('type'):
+      plan=f['e']['plan'];enemy=before['players'][1]
+      holders=await page.evaluate("""({cards,printId,effectId})=>cards.filter(c=>{const rec=Pokeca.getReferenceEffectRecord(c);return rec?.officialCardId===printId&&rec.abilities.some(a=>a.effectId===effectId)}).map(c=>c.id)""",{'cards':enemy['bench'],'printId':r['officialCardId'],'effectId':f['e']['effectId']})
+      assert holders,'EXACT_BENCH_REDUCTION_HOLDER_REQUIRED'
+      target=await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)",enemy['active'])
+      if plan.get('targetType'):assert plan['targetType'] in target['facts']['types']
+      if plan.get('targetBasic'):assert target['facts']['basic'] is True
+      if plan.get('team'):assert target['name'].startswith(plan['team']+'の')
+      if plan.get('requiresAnotherName'):assert target['name']==plan['requiresAnotherName'] or any(c['name']==plan['requiresAnotherName'] and c['id'] not in holders for c in [enemy['active'],*enemy['bench']])
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==enemy['active']['id'] and isinstance(ev['details'].get('amount'),(int,float)) for ev in events)
      elif m=='SKYLINE' and not r['facts']['basic']:
       # The evolved continuous ability is on our bench, not the attack defender.
       own,enemy=before['players']
@@ -604,11 +615,12 @@ async def main():
      source=[c for c in own['discard'] if c['id'] in selected]
      assert len(source)==len(selected)
      printed=await page.evaluate("cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c))",source)
-     if plan.get('basicAny'):
-      assert all(c['kind']=='pokemon' for c in source)
-      assert all(c and c['category']=='pokemon' and c['facts']['basic'] is True for c in printed)
-     else:
-      assert all(c and c['name']==plan['name'] for c in printed)
+     assert all(c['kind']=='pokemon' for c in source)
+     assert all(c and c['category']=='pokemon' and c['facts']['basic'] is True for c in printed)
+     if plan.get('required'):assert len(selected)==1
+     if plan.get('maxHp') is not None:assert all(c['facts']['hp']<=plan['maxHp'] for c in printed)
+     if not plan.get('basicAny') and plan.get('name'):assert all(c['name']==plan['name'] for c in printed)
+     assert plan.get('basicAny') or plan.get('name') or plan.get('maxHp') is not None
      assert set(selected)<={c['id'] for c in after['players'][0]['bench']}
      assert not set(selected)&{c['id'] for c in after['players'][0]['discard']}
      assert all(any(ev.get('details',{}).get('command')=='BENCH_FROM_ZONE' and ident in ev['details'].get('cardIds',[]) for ev in events) for ident in selected)
@@ -711,7 +723,10 @@ async def main():
     if m=='ATTACK_DAMAGE_REDUCTION':
      state=after['players'][0]['active']['referenceDamageReduction']
      assert state=={'turn':before['turnNumber']+1,'amount':f['e']['plan']['amount']}
-    if m=='RECOIL_DAMAGE':assert after['players'][0]['active']['damage']==before['players'][0]['active']['damage']+f['e']['plan']['amount']
+    if m=='RECOIL_DAMAGE':
+     plan=f['e']['plan'];initial=before['players'][0]['active']['damage']
+     recoil=initial//10*plan['perCounter'] if 'perCounter' in plan else plan['amount']
+     assert after['players'][0]['active']['damage']==initial+recoil
     if m=='HEAL_SELF_ATTACK':assert after['players'][0]['active']['damage']==max(0,before['players'][0]['active']['damage']-f['e']['plan']['amount'])
     if m in ('ABILITY_DISCARD_DRAW','ABILITY_ATTACH_SELF_DRAW'):
      plan=f['e']['plan']
@@ -720,11 +735,21 @@ async def main():
      selected=option['action']['selections'][key]
      assert len(selected)==(plan['cost'] if key=='discard' else 1)
      assert set(selected)<={card['id'] for card in own['hand']}
-     assert not set(selected)&{card['id'] for card in resolved['hand']}
-     drawn=[card['id'] for card in own['deck'][:plan['amount']]]
-     assert set(drawn)<={card['id'] for card in resolved['hand']}
+     if plan.get('bottom'):
+      assert key=='discard'
+      source_deck=[card['id'] for card in own['deck']]+selected
+      draw_count=min(len(source_deck),max(0,plan['limit']-len(own['hand'])+len(selected)))
+      drawn=source_deck[:draw_count]
+      assert [card['id'] for card in resolved['deck']]==source_deck[draw_count:]
+      assert [card['id'] for card in resolved['hand']]==[card['id'] for card in own['hand'] if card['id'] not in selected]+drawn
+      assert any(ev.get('details',{}).get('command')=='RETURN_TO_DECK' and ev['details'].get('position')=='bottom' and ev['details'].get('cardIds')==selected for ev in events)
+      assert not any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' for ev in events)
+     else:
+      assert not set(selected)&{card['id'] for card in resolved['hand']}
+      drawn=[card['id'] for card in own['deck'][:plan['amount']]]
+      assert set(drawn)<={card['id'] for card in resolved['hand']}
      if key=='discard':
-      assert set(selected)<={card['id'] for card in resolved['discard']}
+      if not plan.get('bottom'):assert set(selected)<={card['id'] for card in resolved['discard']}
      else:
       source=next(card for card in [resolved['active'],*resolved['bench']] if card and card['id']==ident)
       assert selected[0] in {card['id'] for card in source['energyCards']}
