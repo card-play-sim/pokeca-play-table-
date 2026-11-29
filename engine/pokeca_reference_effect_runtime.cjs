@@ -536,6 +536,7 @@ function requests(g,actor,card,effect){
   cardRequest(key,list,min,max);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
+ if(m==='TRAINER_HP_QUIZ')cardRequest('quizCard',p.hand.filter(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp)),1,1);
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
  if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
  if(m==='ANY_DAMAGE')add('targetIds','POKEMON',opp.map(c=>({instanceId:id(c),name:c.name})),1,1);
@@ -1009,6 +1010,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='CIRCULATOR')return {...action,...value};
  if(choice.kind==='DECK_POKEMON_SEARCH')return {...action,deckCardId:value};
  if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
+ if(choice.kind==='TRAINER_HP_QUIZ')return {...action,answerHp:value};
  if(choice.kind==='TRAINER_HAND_TRIM')return {...action,handCardId:value};
  if(choice.kind==='TRAINER_COIN_ENERGY')return choice.energyId===null?{...action,deckCardId:value}:{...action,targetInstanceId:value};
  return {...action,benchInstanceId:value};
@@ -1075,6 +1077,7 @@ function preflight(g,actor,action){
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
    if(action.type==='play_stadium')assert(card.kind==='stadium'&&g.stadiumPlayedTurn!==g.turnNumber&&g.stadium?.name!==card.name,'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
+   if(m==='TRAINER_HP_QUIZ')assert(p.hand.some(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp))&&(p.deck.length||o.deck.length),'NO_HP_QUIZ_TARGET_OR_DRAW');
    if(m==='TRAINER_COIN_ENERGY')assert(p.deck.length>0&&field(p).length>0,'NO_ENERGY_SEARCH');
    if(m==='TRAINER_POKEMON_EXCHANGE')assert(p.hand.some(c=>c.kind==='pokemon'),'NO_POKEMON_TO_EXCHANGE');
    if(m==='TRAINER_HAND_TRIM')assert(o.hand.length>r.mainPlan.limit||r.mainPlan.both&&p.hand.length-1>r.mainPlan.limit,'NO_HAND_TRIM_TARGET');
@@ -1540,6 +1543,13 @@ function applyPlan(g,actor,card,effect,action){
     assert(Number.isInteger(count)&&count>=0,'INVALID_COUNTER_GRAMMAR_QUANTITY');
     if(count)counters(g,actor,mon,count,{attack:true});
    }
+   break;
+  }
+  case 'TRAINER_HP_QUIZ':{
+   const selected=ids('quizCard');assert(selected.length===1,'HP_QUIZ_SELECTION');
+   g.pendingReferenceChoice=hpQuizChoice(g,actor,id(card),selected[0]);
+   event(g,actor,'REVEAL',{mechanic:m,sourceId:id(card),name:g.pendingReferenceChoice.name,nameOnly:true});
+   event(g,actor,'ADD_STATE',{mechanic:m,sourceId:id(card),quizCardId:selected[0],privateTo:actor});
    break;
   }
   case 'TRAINER_COIN_ENERGY':{
@@ -2395,6 +2405,11 @@ function applyPlan(g,actor,card,effect,action){
  }
  emit(g,actor,plan,{sourceOfficialCardId:record(card).officialCardId,effectId:effect.effectId||record(card).officialCardId});
 }
+function hpQuizChoice(g,actor,sourceId,quizCardId){
+ const p=player(g,actor),source=p.discard.find(c=>id(c)===sourceId),target=p.hand.find(c=>id(c)===quizCardId),r=record(target);
+ assert(record(source)?.mainPlan?.mechanic==='TRAINER_HP_QUIZ'&&target?.kind==='pokemon'&&Number.isInteger(r?.facts.hp)&&r.facts.hp>0&&r.facts.hp<=500&&r.facts.hp%10===0,'HP_QUIZ_SOURCE_CHANGED');
+ return {kind:'TRAINER_HP_QUIZ',playerId:opponent(g,actor).id,sourceActor:actor,sourceId,quizCardId,name:r.name,options:Array.from({length:51},(_,i)=>i*10)};
+}
 function coinEnergyChoice(p,sourceId,energyId=null){
  if(energyId===null){const options=p.deck.filter(basicEnergy).map(id);return {kind:'TRAINER_COIN_ENERGY',playerId:p.id,sourceId,energyId:null,options:[...options,null]};}
  assert(p.deck.some(c=>id(c)===energyId&&basicEnergy(c)),'COIN_ENERGY_CHANGED');
@@ -2465,6 +2480,15 @@ function execute(g,actor,action){
    }
    delete g.pendingReferenceChoice;
    event(g,actor,'SEARCH_DECK',{selectedCount:choice.energyId===null?0:1,destination:'attached',privateTo:actor});shuffle(g,p);refresh(g);
+   return {referenceEffect:true,adoptedPrint:false};
+  }
+  else if(choice.kind==='TRAINER_HP_QUIZ'){
+   const verified=hpQuizChoice(g,choice.sourceActor,choice.sourceId,choice.quizCardId);
+   assert(JSON.stringify(verified)===JSON.stringify(choice)&&verified.options.includes(action.answerHp),'INVALID_HP_QUIZ_ANSWER');
+   const owner=player(g,choice.sourceActor),target=owner.hand.find(c=>id(c)===choice.quizCardId),r=record(target),correct=action.answerHp===r.facts.hp;
+   delete g.pendingReferenceChoice;
+   event(g,choice.sourceActor,'REVEAL',{mechanic:'TRAINER_HP_QUIZ',cardIds:[id(target)],officialCardId:r.officialCardId,name:r.name,hp:r.facts.hp,answerHp:action.answerHp,correct});
+   draw(g,correct?p:owner,4);
    return {referenceEffect:true,adoptedPrint:false};
   }
   else if(choice.kind==='TRAINER_HAND_TRIM'){
@@ -2675,6 +2699,10 @@ function validateGame(g){
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');
  const choice=g.pendingReferenceChoice;
+ if(choice?.kind==='TRAINER_HP_QUIZ'){
+  const owner=player(g,choice.sourceActor),receipt=g.history.findLast(e=>e.turnNumber===g.turnNumber&&e.player===choice.sourceActor&&e.details?.mechanic==='TRAINER_HP_QUIZ'&&e.details?.command==='ADD_STATE'&&e.details?.sourceId===choice.sourceId);
+  assert(choice.sourceActor===g.turnPlayer&&owner.turnLimits?.supporterUsed&&receipt?.details.quizCardId===choice.quizCardId&&JSON.stringify(choice)===JSON.stringify(hpQuizChoice(g,choice.sourceActor,choice.sourceId,choice.quizCardId)),'INVALID_HP_QUIZ_STATE');
+ }
  if(choice?.kind==='TRAINER_COIN_ENERGY'){
   const owner=player(g,choice.playerId),source=owner.discard.find(c=>id(c)===choice.sourceId);
   const flips=g.history.filter(e=>e.turnNumber===g.turnNumber&&e.player===choice.playerId&&e.details?.command==='COIN_FLIP'&&typeof e.details.heads==='boolean'&&!e.details.reference).slice(-2);
@@ -2722,6 +2750,7 @@ function validateGame(g){
 function projectView(view,viewer){
  if(!view.referenceEffectValidation)return view;
  const choice=view.pendingReferenceChoice;
+ if(choice?.kind==='TRAINER_HP_QUIZ')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,name:choice.name,...(choice.playerId===viewer?{options:choice.options}:{})};
  if(['DECK_POKEMON_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players)if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(x=>x?true:null);
  for(const e of view.history){

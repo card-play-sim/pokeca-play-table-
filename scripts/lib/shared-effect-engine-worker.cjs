@@ -1596,6 +1596,11 @@ function prepare(r, e, kind) {
     }
     if(!own.deck.some(c=>c.kind!=='energy')||!own.bench.length)return {blocked:'NO_COIN_ENERGY_NEGATIVE_FIXTURE'};
   }
+  if(m==='TRAINER_HP_QUIZ'){
+    const [own,other]=frame.game.players;
+    if(!own.hand.some(c=>c.kind==='pokemon')){const i=own.deck.findIndex(c=>c.kind==='pokemon');if(i<0)return {blocked:'NO_HP_QUIZ_HAND_FIXTURE'};own.hand.push(own.deck.splice(i,1)[0]);}
+    if(own.deck.length<4||other.deck.length<4)return {blocked:'NO_HP_QUIZ_DRAW_FIXTURE'};
+  }
   if(m==='TRAINER_POKEMON_EXCHANGE'){
     const own=frame.game.players[0];
     while(own.hand.filter(c=>c.kind==='pokemon').length<2){const i=own.deck.findIndex(c=>c.kind==='pokemon');if(i<0)return {blocked:'NO_EXCHANGE_HAND_POKEMON'};own.hand.push(own.deck.splice(i,1)[0]);}
@@ -2569,6 +2574,25 @@ function verifyCase(t, e) {
       }
     }
     assert.equal(seen.size,4);
+  }
+  if(e.plan.mechanic==='TRAINER_HP_QUIZ'){
+    const action=t.action||o.action,[own,other]=before.players,target=own.hand.find(c=>c.kind==='pokemon'),r=E.getReferenceEffectRecord(target);
+    const act={...action,selections:{quizCard:[target.id]}};
+    for(const answerHp of [r.facts.hp,0]){
+      const replay=port(before);assert(replay.dispatch(own.id,act).ok);const state=replay.getSnapshot(),choice=state.pendingReferenceChoice;
+      assert.equal(choice.kind,'TRAINER_HP_QUIZ');assert.equal(choice.playerId,other.id);assert.equal(choice.name,r.name);
+      const view=replay.getView(other.id);assert.equal(view.pendingReferenceChoice.quizCardId,undefined);assert.equal(view.pendingReferenceChoice.hp,undefined);assert.equal(view.pendingReferenceChoice.name,r.name);
+      assert(!view.history.slice(before.history.length).some(ev=>ev.details?.quizCardId===target.id));
+      const save=replay.getResumeSnapshot();assert(replay.restoreSession(save).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+      const resolve={type:'resolve_reference_choice',answerHp};assert.equal(replay.dispatch(own.id,resolve).ok,false);assert.equal(replay.dispatch(other.id,{...resolve,answerHp:-1}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+      assert(E.getLegalActions(state,other.id).actions.some(a=>a.type===resolve.type&&a.answerHp===answerHp));
+      assert(replay.dispatch(other.id,resolve).ok);const end=replay.getSnapshot();assert(!end.pendingReferenceChoice);assert.equal(end.turnPlayer,own.id);
+      for(const [index,side] of [own,other].entries()){const next=end.players[index],drawn=(answerHp===r.facts.hp?index===1:index===0)?4:0;
+        assert.deepEqual(Array.from(next.hand,c=>c.id).sort(),[...Array.from(side.hand.filter(c=>c.id!==t.sourceId),c=>c.id),...Array.from(side.deck.slice(0,drawn),c=>c.id)].sort());assert.deepEqual(Array.from(next.deck,c=>c.id),Array.from(side.deck.slice(drawn),c=>c.id));}
+      assert(end.players[0].hand.some(c=>c.id===target.id));assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+      assert(end.history.slice(state.history.length).some(ev=>ev.details?.command==='REVEAL'&&ev.details.officialCardId===r.officialCardId&&ev.details.correct===(answerHp===r.facts.hp)));
+    }
+    const denied=port(before);assert.equal(denied.dispatch(own.id,{...act,selections:{quizCard:[]}}).ok,false);assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
   }
   if(e.plan.mechanic==='TRAINER_POKEMON_EXCHANGE'){
     const action=t.action||o.action,own=before.players[0],pool=own.hand.filter(c=>c.kind==='pokemon');
