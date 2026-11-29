@@ -216,6 +216,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!eligible||!next||!excluded||!ensure(deckIndex,source,2))requirements.darkChainBlocked='NO_DARK_CHAIN_PROOF_RESOURCES';
   else requirements.push({side:0,zone:'bench',printId:source.officialCardId});
  }
+ if(m==='MASS_ATTACHED_ENERGY_MOVE'&&plan.anyCount){
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench')||!reserveEnergy(plan.type,3))requirements.entryMoveBlocked='NO_ENTRY_MOVE_RESOURCES';
+  if(plan.origin==='activeEntry'&&!reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand'))requirements.entryMoveBlocked='NO_ENTRY_MOVE_SWITCH';
+ }
  if(m==='MASS_ATTACHED_ENERGY_MOVE'&&plan.type){
   const side=plan.source.startsWith('opponent')?1:0,index=side===0?deckIndex:1-deckIndex;
   const energy=pick(r=>isBasicEnergy(r)&&typeOf(r)===plan.type,index);
@@ -1485,6 +1489,7 @@ function prepare(r, e, kind) {
   if(fixtureRequirements.teamBoostBlocked)return {blocked:fixtureRequirements.teamBoostBlocked};
   if(fixtureRequirements.darkChainBlocked)return {blocked:fixtureRequirements.darkChainBlocked};
   if(fixtureRequirements.healDiscardBlocked)return {blocked:fixtureRequirements.healDiscardBlocked};
+  if(fixtureRequirements.entryMoveBlocked)return {blocked:fixtureRequirements.entryMoveBlocked};
   const row = {
     fixtureRequirements,
     cardName: r.deckName,
@@ -1700,7 +1705,7 @@ function prepare(r, e, kind) {
   if(m==='MASS_ATTACHED_ENERGY_MOVE'){
     const plan=e.plan,[own,other]=frame.game.players,side=plan.source.startsWith('opponent')?other:own;
     const sources=plan.source==='self'?[own.active]:plan.source==='opponentActive'?[other.active]:plan.source==='ownBench'?own.bench:[side.active,...side.bench];
-    const target=plan.target==='self'?own.active:plan.target==='ownActive'?own.active:null;
+    const target=plan.target==='self'?[own.active,...own.bench].find(c=>c?.id===frame.sourceId):plan.target==='ownActive'?own.active:null;
     const holder=sources.find(c=>c&&c!==target);
     if(!holder)return {blocked:'NO_MOVE_SOURCE'};
     const eligible=c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type);
@@ -2874,7 +2879,25 @@ function verifyCase(t, e) {
     }
     assert.equal(prior.normalEnergyAttached,resolved.normalEnergyAttached);
     assert.deepEqual(S.identities(before),S.identities(after));
-    if(plan.optional){const skip=port(before);assert(skip.dispatch('you',{...action,selections:{energy:[],moveTo0:[]}}).ok);assert(!skip.getSnapshot().history.slice(before.history.length).some(x=>x.details?.command==='MOVE_ENERGY'&&!x.details.reference));}
+    if(plan.anyCount){
+      const source=all.find(c=>c.id===t.sourceId);assert(source);
+      if(plan.switchBeforeMove){assert(prior.bench.some(c=>c.id===source.id));assert.equal(source.entryWindow,before.referenceActionSequence);assert.equal(resolved.active.id,source.id);assert(resolved.bench.some(c=>c.id===prior.active.id));}
+      else{assert.equal(prior.active.id,source.id);assert.equal(source.referenceActiveEntryWindow,before.referenceActionSequence);}
+      const closed=JSON.parse(JSON.stringify(before));closed.referenceActionSequence++;
+      const denied=port(closed);assert.equal(denied.dispatch('you',action).ok,false);assert.deepEqual(denied.getSnapshot(),closed);
+      const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{energy:[chosen[0],chosen[0]]}}).ok,false);assert.deepEqual(invalid.getSnapshot(),before);
+      const foreign=before.players[1].active.energyCards[0]?.id||before.players[1].active.id;
+      assert.equal(invalid.dispatch('you',{...action,selections:{energy:[foreign]}}).ok,false);assert.deepEqual(invalid.getSnapshot(),before);
+      const skip=port(before);assert(skip.dispatch('you',{...action,selections:{energy:[]}}).ok);
+      const skipped=skip.getSnapshot();assert.equal(skipped.players[0].active.id,source.id);
+      assert(!skipped.history.slice(before.history.length).some(x=>x.details?.command==='MOVE_ENERGY'&&!x.details.reference));
+      for(const mon of all){const dest=[skipped.players[0].active,...skipped.players[0].bench].find(c=>c.id===mon.id);assert.deepEqual(dest.energyCards,mon.energyCards);}
+      const subset=port(before);assert(subset.dispatch('you',{...action,selections:{energy:[chosen[0]]}}).ok);
+      const moved=subset.getSnapshot();assert.equal(moved.players[0].active.id,source.id);
+      for(const mon of all)for(const en of mon.energyCards){const dest=[moved.players[0].active,...moved.players[0].bench].find(c=>c.id===(en.id===chosen[0]?source.id:mon.id));assert(dest.energyCards.some(c=>c.id===en.id));}
+      assert.equal(p.dispatch('you',action).ok,false);assert.deepEqual(p.getSnapshot(),after);
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
+    }else if(plan.optional){const skip=port(before);assert(skip.dispatch('you',{...action,selections:{energy:[],moveTo0:[]}}).ok);assert(!skip.getSnapshot().history.slice(before.history.length).some(x=>x.details?.command==='MOVE_ENERGY'&&!x.details.reference));}
     if(action.type==='attack_turn'&&Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
   }
   if(e.plan.mechanic==='ABILITY_TOP_CARD_OPERATION'){
