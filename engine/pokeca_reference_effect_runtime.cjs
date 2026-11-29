@@ -3315,7 +3315,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     assert(Number.isInteger(o.prizes)&&o.prizes>=0&&o.prizes<=6,'INVALID_OPPONENT_PRIZE_STATE');
     amount=plan.unit*(6-o.prizes);
    }
-   if(m==='ATTACK_STATUS_BONUS_DAMAGE')amount=plan.base+(o.active.statusCondition?plan.bonus:0);
+   if(m==='ATTACK_STATUS_BONUS_DAMAGE'){const count=specialConditions(o.active).length;amount=plan.base+(plan.statusUnit?count*plan.statusUnit:count?plan.bonus:0);}
    if(m==='ATTACK_UNDAMAGED_BONUS')amount=plan.base+((card.damage||0)===0?plan.bonus:0);
    if(m==='ATTACK_ATTACHED_TOOL_COUNT'){
     const pokemon=plan.bothSides?[...field(p),...field(o)]:field(p);
@@ -3336,8 +3336,9 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(m==='RECOIL_DAMAGE')command(g,actor,{command:'DAMAGE',amount:plan.amount},{targetIds:[id(card)]});
    if(m==='HEAL_SELF_ATTACK')heal(g,actor,card,plan.amount);
    if(m==='ATTACK_HEAL_TEAM')for(const own of field(p))heal(g,actor,own,plan.amount);
+   if(m==='ATTACK_APPLY_STATUS'&&plan.selfDamage)command(g,actor,{command:'DAMAGE',amount:plan.selfDamage},{targetIds:[id(card)]});
    if(m==='ATTACK_APPLY_STATUS'&&o.active===mon&&!opponentPokemonEffectBlocked(g,actor,mon)&&(!plan.defenderType||record(mon).facts.types.includes(plan.defenderType))){
-    applySpecialStatus(g,actor,mon,plan.status,{attack:true,...(plan.poisonCounters?{poisonCounters:plan.poisonCounters}:{})});
+    for(const status of plan.statuses||[plan.status])applySpecialStatus(g,actor,mon,status,{attack:true,...(plan.poisonCounters?{poisonCounters:plan.poisonCounters}:{})});
    }
    if(m==='ATTACK_DRAW')draw(g,p,plan.draw);
    if(m==='ATTACK_DISCARD_STADIUM'&&g.stadium&&(!plan.optional||ids('stadiumDiscard').length>0)){

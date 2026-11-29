@@ -1343,6 +1343,9 @@ function plan(entry,kind){
   const status={'マヒ':'PARALYZED','やけど':'BURNED','どく':'POISONED','ねむり':'ASLEEP','こんらん':'CONFUSED'}[typedStatus[2]];
   return {mechanic:'ATTACK_APPLY_STATUS',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'STATUS_CONDITION'],status,defenderType:typedStatus[1],sharedWording:true};
  }
+ const recoilStatuses=generic.match(/^このポケモンにも([1-9][0-9]{0,2})ダメージ。相手のバトルポケモンをどくとマヒにする。$/);
+ if(kind==='ATTACK'&&printedAmount&&recoilStatuses)
+  return {mechanic:'ATTACK_APPLY_STATUS',commands:['DAMAGE','STATUS_CONDITION'],statuses:['POISONED','PARALYZED'],selfDamage:Number(recoilStatuses[1]),sharedWording:true};
  const modifiedPoison=generic.match(/^相手のバトルポケモンをどくにする。このどくでのせるダメカンの数は([1-9][0-9]?)個になる。$/);
  if(kind==='ATTACK'&&printedAmount&&modifiedPoison&&Number(modifiedPoison[1])>1)
   return {mechanic:'ATTACK_APPLY_STATUS',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'STATUS_CONDITION'],status:'POISONED',poisonCounters:Number(modifiedPoison[1]),sharedWording:true};
@@ -1359,6 +1362,9 @@ function plan(entry,kind){
   return {mechanic:'ATTACK_TAKEN_PRIZES_DAMAGE',commands:['DAMAGE'],unit:Number(takenPrizes[1])};
  const statusBonus=generic.match(/^相手のバトルポケモンが特殊状態なら、([1-9][0-9]{0,2})ダメージ追加。$/);
  const printedBonus=String(entry.damage).normalize('NFKC');
+ const statusCount=generic.match(/^相手のバトルポケモンが受けている特殊状態の数×([1-9][0-9]{0,2})ダメージ(追加)?。$/);
+ if(kind==='ATTACK'&&statusCount&&(statusCount[2]?/^\d{1,3}\+$/.test(printedBonus):printedBonus===statusCount[1]+'×'))
+  return {mechanic:'ATTACK_STATUS_BONUS_DAMAGE',commands:['DAMAGE'],base:statusCount[2]?Number.parseInt(printedBonus,10):0,statusUnit:Number(statusCount[1]),sharedWording:true};
  const undamagedBonus=generic.match(/^このポケモンにダメカンがのっていないなら、([1-9][0-9]{0,2})ダメージ追加。$/);
  if(kind==='ATTACK'&&undamagedBonus&&/^\d{1,3}\+$/.test(printedBonus))
   return {mechanic:'ATTACK_UNDAMAGED_BONUS',commands:['DAMAGE'],base:Number.parseInt(printedBonus,10),bonus:Number(undamagedBonus[1])};
