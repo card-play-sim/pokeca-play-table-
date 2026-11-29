@@ -75,6 +75,8 @@ function additionalAttackPlan(entry,text){
  const coinPlan=(flips,base,extra={})=>({mechanic:'MASS_COIN_OUTCOME',commands:['COIN_FLIP','DAMAGE',...(extra.status?['STATUS_CONDITION']:[]),...(extra.heal?['HEAL']:[]),...(extra.mill?['DISCARD']:[]),...(extra.lock||extra.protect?['ADD_STATE']:[])],flips,base,...extra,sharedWording:true});
  const discardCounter=text.match(/^自分のトラッシュに、特性「([^「」]{1,40})」を持つポケモンが([1-9]\d?)枚以上あるなら、相手のポケモン全員に、それぞれダメカンを([1-9]\d?)個のせる。$/);
  if(printed==='0'&&discardCounter)return {mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'all',amount:Number(discardCounter[3]),activeOnly:false,predicate:'discardAbilityThreshold',name:discardCounter[1],threshold:Number(discardCounter[2]),sharedWording:true};
+ const statusBenchCounters=text.match(/^相手のバトルポケモンが特殊状態なら、相手のベンチポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);
+ if(/^\d+$/.test(printed)&&statusBenchCounters)return {mechanic:'MASS_PLACE_COUNTERS',commands:[...(Number(printed)>0?['DAMAGE']:[]),'PLACE_DAMAGE_COUNTERS'],target:'benchChoice',amount:Number(statusBenchCounters[1]),predicate:'opponentActiveStatus',activeOnly:false,sharedWording:true};
  // Direct knockout effects are not attack damage.
  if(printed==='0'){
   const chosenCounters=text.match(/^ダメカンが([1-9]\d?)個のっている相手のポケモンを1匹選び、きぜつさせる。$/);

@@ -549,6 +549,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'active',1)||!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',1))
    return Object.assign(requirements,{boardBonusBlocked:'NO_UNPROTECTED_COUNTER_TARGETS'});
  }
+ if(m==='MASS_PLACE_COUNTERS'&&plan.predicate==='opponentActiveStatus'){
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'active',1)||!reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>plan.amount*10,'bench',1))
+   return Object.assign(requirements,{boardBonusBlocked:'NO_STATUS_COUNTER_TARGETS'});
+ }
  if(m==='MASS_PLACE_COUNTERS'&&plan.target==='bothAbility'){
   reserve(r=>mon(r,null,0)&&r.abilities.length>0,'bench',1);
   reserve(r=>mon(r,null,0)&&r.abilities.length===0,'bench',1);
@@ -2641,6 +2645,10 @@ function prepare(r, e, kind) {
       if(!pool.some(c=>c.hp>plan.remaining))return {blocked:'NO_REMAINING_HP_POSITIVE_FIXTURE'};
       for(const c of pool)c.damage=0;
     }
+  }
+  if(m==='MASS_PLACE_COUNTERS'&&e.plan.predicate==='opponentActiveStatus'){
+    const other=frame.game.players[1];
+    other.active.statusCondition='CONFUSED';delete other.active.statusConditionInfo;delete other.active.referenceExtraStatuses;delete other.active.referencePoisonCounters;
   }
   if(m==='MASS_PLACE_COUNTERS'&&e.plan.target==='damagedOpponent'){
     const other=frame.game.players[1];other.active.damage=10;
@@ -5324,6 +5332,30 @@ function verifyCase(t, e) {
         assert(result&&result.damage===mon.damage);
       }
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+    }
+    if(plan.predicate==='opponentActiveStatus'){
+      assert.equal(other.active.statusCondition,'CONFUSED');
+      assert.equal(ids.length,1);
+      if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
+      const clean=structuredClone(before),defender=clean.players[1].active;
+      defender.statusCondition=null;delete defender.statusConditionInfo;delete defender.referenceExtraStatuses;delete defender.referencePoisonCounters;
+      const noStatus=port(clean),empty={...action,selections:{...action.selections,target:[]}};
+      assert(noStatus.dispatch('you',empty).ok);
+      const end=noStatus.getSnapshot();
+      if(Number(e.damage)>0)verifyPrintedAttack(clean,end,e,Number(e.damage));
+      assert(!end.history.slice(clean.history.length).some(ev=>ev.details?.command==='PLACE_DAMAGE_COUNTERS'&&!ev.details.reference));
+      for(const mon of clean.players[1].bench){
+        const result=end.players[1].bench.find(c=>c.id===mon.id);assert(result&&result.damage===mon.damage);
+      }
+      assert.deepEqual(Array.from(S.identities(clean)),Array.from(S.identities(end)));
+      for(const [state,selection] of [[clean,ids],[before,[]],[before,[other.active.id]],[before,[own.active.id]],[before,[ids[0],ids[0]]]]){
+        const invalid=port(state);assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,target:selection}}).ok,false);
+        assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(state));
+      }
+      const saved=port(before);assert(saved.dispatch('you',action).ok);
+      const result=saved.getSnapshot();assert(saved.restoreSession(saved.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(saved.getSnapshot()),JSON.stringify(result));
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
     }
     if(plan.target==='benchChoice')assert(ids.every(id=>other.bench.some(c=>c.id===id)));
     assert.deepEqual(Array.from(effectEvents.filter(ev=>ev?.command==='PLACE_DAMAGE_COUNTERS'&&ev.counterCount===plan.amount&&!ev.reference),ev=>ev.targetInstanceId).sort(),Array.from(ids).sort());

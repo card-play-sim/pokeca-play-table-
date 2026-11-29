@@ -1710,7 +1710,7 @@ function requests(g,actor,card,effect){
   else if(plan.scope==='choice'){const count=Math.min(plan.count,opp.length);cardRequest('target',opp,count,count);}
  }
  if(m==='MASS_PLACE_COUNTERS'&&['choice','benchChoice'].includes(effect.plan.target)){
-  const pool=effect.plan.target==='benchChoice'?o.bench:opp;
+  const pool=effect.plan.predicate==='opponentActiveStatus'&&!specialConditions(o.active).length?[]:effect.plan.target==='benchChoice'?o.bench:opp;
   const count=Math.min(1,pool.length);cardRequest('target',pool,count,count);
  }
  if(m==='ABILITY_HAND_COST_EFFECT'){
@@ -2958,7 +2958,9 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   }
   case 'MASS_PLACE_COUNTERS':{
    if(plan.predicate==='discardAbilityThreshold'&&!boardBonusApplies(g,p,o,plan))break;
+   const statusApplies=plan.predicate!=='opponentActiveStatus'||specialConditions(o.active).length>0;
    if(action.type==='attack_turn'&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+   if(!statusApplies)break;
    const targets=plan.target==='active'?[o.active]:plan.target==='damagedOpponent'?field(o).filter(c=>c.damage>0):plan.target==='bothAbility'?[...field(p),...field(o)].filter(c=>record(c).abilities.length>0):field(o).filter(c=>plan.target==='all'||ids('target').includes(id(c)));
    for(const mon of targets)counters(g,actor,mon,plan.amount,{attack:action.type==='attack_turn'});
    break;
