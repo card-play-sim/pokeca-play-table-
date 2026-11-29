@@ -148,7 +148,7 @@ function resetHand(g,p,n,bottomOnly=false){
 }
 function wasKnockedOut(g,actor){return g.history.some(e=>e.turnNumber===g.turnNumber-1&&e.type==='knockout'&&e.details?.targetPlayerId===actor);}
 function enabledAbilities(g,card){return record(card)?.abilities.filter(a=>connected(a.plan)&&abilityEnabled(g,card,a))||[];}
-function used(p,card,a){return !!p.turnLimits?.abilityUses?.[id(card)+':'+a.effectId];}
+function used(p,card,a){return !!p.turnLimits?.abilityUses?.[id(card)+':'+a.effectId]||!!p.turnLimits?.referenceSwapAbilityNames?.[id(card)]?.includes(a.name);}
 function mark(p,card,a){p.turnLimits||={};p.turnLimits.abilityUses||={};p.turnLimits.abilityUses[id(card)+':'+a.effectId]=true;}
 function unconnectedAutomatic(g){
  for(const {card} of inPlay(g))for(const a of record(card)?.abilities||[])if(!a.plan&&/いるかぎり|ダメージを受けたとき/.test(a.text)&&abilityEnabled(g,card,a))return blocked(card,a,'UNCONNECTED_AUTOMATIC_ABILITY');
@@ -326,6 +326,35 @@ function isMegaEvolutionEx(card){
  // The official HTML parser records the exact Mega Evolution ex prize rule
  // as facts.prizeCount=3; its rulesText is deliberately an empty array.
  return !!r&&r.category==='pokemon'&&r.facts.rulePokemon&&r.facts.prizeCount===3&&r.name.startsWith('メガ')&&r.name.endsWith('ex');
+}
+function ogerponCandidate(c){const r=c?.kind==='pokemon'&&record(c);return !!r&&r.facts.basic&&r.facts.rulePokemon&&r.name.includes('オーガポン')&&r.name.endsWith('ex');}
+function swapOgerpon(g,actor,p,fieldId,discardId){
+ const old=field(p).find(c=>id(c)===fieldId),index=p.discard.findIndex(c=>id(c)===discardId),incoming=p.discard[index];
+ assert(ogerponCandidate(old)&&ogerponCandidate(incoming)&&!old.evolutionCards?.length&&fieldId!==discardId,'OGERPON_SWAP_TARGET');
+ const oldRecord=record(old),newRecord=record(incoming),uses=p.turnLimits?.abilityUses||{},names=p.turnLimits?.referenceSwapAbilityNames||{};
+ const inherited=[...new Set([...(names[fieldId]||[]),...oldRecord.abilities.filter(a=>uses[fieldId+':'+a.effectId]).map(a=>a.name)])];
+ const stateKeys=new Set(['damage','energies','energyCards','tools','enteredTurn','evolvedTurn','entryWindow','statusCondition','statusConditionInfo','evolutionCards']);
+ const fieldState=k=>stateKeys.has(k)||k.startsWith('reference')&&k!=='referenceFossilBase';
+ const outgoing=reduced(old);
+ for(const k of Object.keys(outgoing))if(fieldState(k))delete outgoing[k];
+ delete outgoing.cardId;
+ const replacement={...incoming,cardId:discardId};
+ for(const k of Object.keys(old))if(fieldState(k))replacement[k]=old[k];
+ replacement.hp=newRecord.facts.hp;replacement.retreatCost=newRecord.facts.retreatCost;replacement.prizeCount=newRecord.facts.prizeCount;
+ p.discard.splice(index,1);p.discard.push(outgoing);
+ if(p.active===old)p.active=replacement;else p.bench[p.bench.indexOf(old)]=replacement;
+ for(const key of Object.keys(uses))if(key.startsWith(fieldId+':')||key.startsWith(discardId+':'))delete uses[key];
+ delete names[fieldId];delete names[discardId];
+ if(inherited.length)names[discardId]=inherited;
+ p.turnLimits||={};p.turnLimits.abilityUses=uses;p.turnLimits.referenceSwapAbilityNames=names;
+ for(const a of newRecord.abilities)if(inherited.includes(a.name))uses[discardId+':'+a.effectId]=true;
+ // Only live effect states follow the field Pokémon, never rewrite historical
+ // physical-card events or references to unrelated cards.
+ const remap=v=>{if(Array.isArray(v))return v.map(remap);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,remap(x)]));return v===fieldId?discardId:v;};
+ if(Array.isArray(g.effectStates))g.effectStates=g.effectStates.map(remap);
+ event(g,actor,'SWITCH',{mechanic:'TRAINER_OGERPON_SWAP',oldInstanceId:fieldId,newInstanceId:discardId,position:p.active===replacement?'active':'bench'});
+ event(g,actor,'DISCARD',{cardIds:[fieldId],fromZone:'field'});
+ event(g,actor,'ADD_STATE',{mechanic:'TRAINER_OGERPON_SWAP',targetInstanceId:discardId,transferred:true});
 }
 function opponentTopBenchChoice(g,actor,sourceId,picked=[]){
  const p=player(g,actor),o=opponent(g,actor),source=p.discard.find(c=>id(c)===sourceId),plan=record(source)?.mainPlan;
@@ -563,6 +592,7 @@ function requests(g,actor,card,effect){
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
  if(m==='TRAINER_TOP_TYPED_BENCH'){const pool=topTypedBenchPool(p,effect.plan),count=Math.min(1,pool.length);deckRequest('cards',pool,count,count,{limit:effect.plan.limit});}
+ if(m==='TRAINER_OGERPON_SWAP'){cardRequest('swapTarget',own.filter(ogerponCandidate),1,1);cardRequest('swapDiscard',p.discard.filter(ogerponCandidate),1,1);}
  if(m==='TRAINER_HP_QUIZ')cardRequest('quizCard',p.hand.filter(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp)),1,1);
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
  if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
@@ -1105,6 +1135,7 @@ function preflight(g,actor,action){
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
    if(action.type==='play_stadium')assert(card.kind==='stadium'&&g.stadiumPlayedTurn!==g.turnNumber&&g.stadium?.name!==card.name,'STADIUM_NOT_ALLOWED');
    const m=r.mainPlan.mechanic;
+   if(m==='TRAINER_OGERPON_SWAP')assert(field(p).some(ogerponCandidate)&&p.discard.some(ogerponCandidate),'OGERPON_SWAP_NOT_ALLOWED');
    if(m==='TRAINER_OPPONENT_TOP_BENCH')assert(o.deck.length>0&&o.bench.length<5,'OPPONENT_TOP_BENCH_NOT_ALLOWED');
    if(m==='TRAINER_TOP_TYPED_BENCH')assert(g.turnNumber>2&&p.deck.length>0&&p.bench.length<5,'TOP_TYPED_BENCH_NOT_ALLOWED');
    if(m==='TRAINER_HP_QUIZ')assert(p.hand.some(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp))&&(p.deck.length||o.deck.length),'NO_HP_QUIZ_TARGET_OR_DRAW');
@@ -1186,6 +1217,7 @@ function bench(g,p,card,fromHand){
  (fromHand?p.hand:p.deck).splice(index,1);Object.assign(card,{cardId:id(card),damage:0,energies:[],energyCards:[],enteredTurn:g.turnNumber});p.bench.push(card);onBench(g,p,card,fromHand);
 }
 function onBench(g,p,card,fromHand){
+ if(p.turnLimits?.referenceSwapAbilityNames)delete p.turnLimits.referenceSwapAbilityNames[id(card)];
  for(const key of Object.keys(p.turnLimits?.abilityUses||{}))if(key.startsWith(id(card)+':'))delete p.turnLimits.abilityUses[key];
  card.entryWindow=fromHand?g.referenceActionSequence+1:-1;
  if(stadium(g)==='RUINS'&&record(card).facts.basic&&!record(card).facts.types.includes('悪'))counters(g,p.id,card,2,{sourceType:'STADIUM'});
@@ -1575,6 +1607,7 @@ function applyPlan(g,actor,card,effect,action){
    }
    break;
   }
+  case 'TRAINER_OGERPON_SWAP':swapOgerpon(g,actor,p,ids('swapTarget')[0],ids('swapDiscard')[0]);break;
   case 'TRAINER_OPPONENT_TOP_BENCH':{
    const choice=opponentTopBenchChoice(g,actor,id(card));
    event(g,actor,'REVEAL',{mechanic:m,sourceId:id(card),cards:choice.revealed,fromZone:'deck',targetPlayerId:o.id});

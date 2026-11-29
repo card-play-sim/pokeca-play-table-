@@ -477,6 +477,12 @@ function fixtureResources(manifest,deckIndex,source,e){
   }else target=reserve(filter,plan.zone);
   if(target?.category==='energy'&&kindAttackCost(e,typeOf(target))>0)reserveEnergy(typeOf(target),kindAttackCost(e,typeOf(target))+1);
  }
+ if(m==='TRAINER_OGERPON_SWAP'){
+  const mask=r=>mon(r,null,0)&&r.facts.rulePokemon&&r.name.includes('オーガポン')&&r.name.endsWith('ex');
+  const active=reserve(mask,'active');
+  if(!active||!reserve(r=>mask(r)&&r.name===active.name,'discard'))return Object.assign(requirements,{teamBoostBlocked:'NO_OGERPON_SWAP_FIXTURE'});
+  reserve(isBasicEnergy,'deck');
+ }
  if(m==='TRAINER_OPPONENT_TOP_BENCH'){
   for(let i=0;i<3;i++)if(!reserve(r=>mon(r,null,0),'deck',1))return Object.assign(requirements,{teamBoostBlocked:'NO_OPPONENT_TOP_BENCH_FIXTURE'});
  }
@@ -1602,6 +1608,15 @@ function prepare(r, e, kind) {
     }
     if(!own.deck.some(c=>c.kind!=='energy')||!own.bench.length)return {blocked:'NO_COIN_ENERGY_NEGATIVE_FIXTURE'};
   }
+  if(m==='TRAINER_OGERPON_SWAP'){
+    const own=frame.game.players[0],mask=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.name.includes('オーガポン')&&E.getReferenceEffectRecord(c).name.endsWith('ex');
+    if(!mask(own.active)||!own.discard.some(mask))return {blocked:'NO_OGERPON_SWAP_RESOURCES'};
+    const index=own.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
+    if(index<0)return {blocked:'NO_OGERPON_SWAP_ENERGY'};
+    own.active.energyCards.push(own.deck.splice(index,1)[0]);own.active.damage=20;own.active.statusCondition='CONFUSED';
+    own.active.referenceProtection={opponentTurn:frame.game.turnNumber+1};
+    const ability=E.getReferenceEffectRecord(own.active).abilities[0];if(ability)own.turnLimits.abilityUses[own.active.id+':'+ability.effectId]=true;
+  }
   if(m==='TRAINER_OPPONENT_TOP_BENCH'){
     const other=frame.game.players[1],basic=c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.basic;
     const pool=other.deck.filter(basic);
@@ -2595,6 +2610,22 @@ function verifyCase(t, e) {
       }
     }
     assert.equal(seen.size,4);
+  }
+  if(e.plan.mechanic==='TRAINER_OGERPON_SWAP'){
+    const action=t.action||o.action,own=before.players[0],old=own.active,incoming=own.discard.find(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.name===E.getReferenceEffectRecord(old).name);
+    assert(incoming,'NO_OGERPON_SAME_NAME_FIXTURE');
+    const act={...action,selections:{swapTarget:[old.id],swapDiscard:[incoming.id]}},replay=port(before);
+    for(const bad of [{swapTarget:[before.players[1].active.id],swapDiscard:[incoming.id]},{swapTarget:[old.id],swapDiscard:[old.id]}]){
+      assert.equal(replay.dispatch('you',{...act,selections:bad}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
+    }
+    assert(replay.dispatch('you',act).ok);const end=replay.getSnapshot(),p=end.players[0],swapped=p.active;
+    assert.equal(swapped.id,incoming.id);assert.equal(swapped.cardId,incoming.id);assert.equal(swapped.damage,old.damage);assert.equal(swapped.enteredTurn,old.enteredTurn);assert.equal(swapped.statusCondition,old.statusCondition);
+    assert.deepEqual(JSON.parse(JSON.stringify(swapped.referenceProtection)),JSON.parse(JSON.stringify(old.referenceProtection)));
+    assert.deepEqual(Array.from(swapped.energyCards,c=>c.id),Array.from(old.energyCards,c=>c.id));assert.deepEqual(Array.from(swapped.tools||[],c=>c.id),Array.from(old.tools||[],c=>c.id));
+    const out=p.discard.find(c=>c.id===old.id);assert(out&&!out.energyCards?.length&&!out.tools?.length&&!out.statusCondition&&!out.referenceProtection);
+    const ability=E.getReferenceEffectRecord(swapped).abilities[0];if(ability)assert(p.turnLimits.abilityUses[swapped.id+':'+ability.effectId]);
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));assert.equal(p.bench.length,own.bench.length);
+    const save=replay.getResumeSnapshot();assert(replay.restoreSession(save).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
   }
   if(e.plan.mechanic==='TRAINER_OPPONENT_TOP_BENCH'){
     const action=t.action||o.action,[own,other]=before.players,top=other.deck.slice(0,5),eligible=top.filter(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c).facts.basic),outside=other.deck.slice(5).find(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c).facts.basic);
