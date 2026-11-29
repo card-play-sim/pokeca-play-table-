@@ -2911,6 +2911,25 @@ function verifyCase(t, e) {
     const empty=port(negative);assert(empty.dispatch('you',{...action,selections:{cards:[]}}).ok);const result=empty.getSnapshot();assert.equal(result.players[0].bench.length,side.bench.length);
     assert.deepEqual(Array.from(result.players[0].deck.slice(0,side.deck.length-limit),c=>c.id),Array.from(side.deck.slice(limit),c=>c.id));assert.deepEqual(Array.from(S.identities(negative)),Array.from(S.identities(result)));
   }
+  if(e.plan.mechanic==='TRAINER_PRIZE_HAND_SWAP'){
+    const action=t.action||o.action,[own,other]=before.players;
+    assert(other.hand.length&&other.prizeCards.length,'NO_PRIZE_HAND_SWAP_FIXTURE');
+    for(const value of ['keep','swap']){
+      const replay=port(before);assert(replay.dispatch(own.id,action).ok);
+      const state=replay.getSnapshot(),choice=state.pendingReferenceChoice;assert.equal(choice.kind,'TRAINER_PRIZE_HAND_SWAP');
+      const p=state.players[1],slot=choice.prizeSlot,prizeId=p.prizeSlots[slot],handId=choice.handId;
+      assert(p.referenceFaceUpPrizes[prizeId]);assert.equal(replay.getView(other.id).pendingReferenceChoice.hand,undefined);
+      assert(replay.getView(own.id).players[1].faceUpPrizes[slot]);
+      const saved=replay.getResumeSnapshot();assert(replay.restoreSession(saved).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+      assert.equal(replay.dispatch(other.id,{type:'resolve_reference_choice',prizeSwap:value}).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));
+      assert(replay.dispatch(own.id,{type:'resolve_reference_choice',prizeSwap:value}).ok);
+      const end=replay.getSnapshot(),next=end.players[1];assert(!end.pendingReferenceChoice);assert.equal(next.prizes,other.prizes);
+      assert.equal(next.prizeSlots[slot],value==='swap'?handId:prizeId);
+      assert(next.referenceFaceUpPrizes[next.prizeSlots[slot]]);
+      assert(next.hand.some(c=>c.id===(value==='swap'?prizeId:handId)));assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+      const again=port(end);assert(again.restoreSession(again.getResumeSnapshot()).ok);assert.equal(JSON.stringify(again.getSnapshot()),JSON.stringify(end));
+    }
+  }
   if(e.plan.mechanic==='TRAINER_PRIZE_AGREEMENT'){
     const act=t.action||o.action,[own,other]=before.players,resolve=value=>({type:'resolve_reference_choice',agreementChoice:value});
     for(const accepted of [false,true]){
