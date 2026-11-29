@@ -921,10 +921,12 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='ABILITY_TOP_CARD_OPERATION')assert(p.deck.length>0&&(a.plan.mode!=='swap'||p.hand.length>0),'TOP_CARD_OPERATION_UNAVAILABLE');
  if(m==='MASS_ENERGY_ROUTE'){
   assert(massRouteNamedField(p,a.plan),'MASS_ENERGY_ROUTE_NAMED_FIELD_REQUIRED');
+  assert(!a.plan.requiresMegaType||field(p).some(c=>isMegaEvolutionEx(c)&&record(c).facts.types.includes(a.plan.requiresMegaType)),'ROUTE_MEGA_TYPE_REQUIRED');
   assert(massRouteTargets(p,card,a.plan).length&&(a.plan.zone==='deck'?p.deck.length>0:massRouteEnergy(p,a.plan).length>0),'NO_MASS_ENERGY_ROUTE');
  }
  if(m==='MASS_ZONE_TRANSFER'){
   assert(!a.plan.emptyHand||p.hand.length===0,'SEARCH_EMPTY_HAND_REQUIRED');
+  assert(!a.plan.requiresAttachedEnergy||energyUnits(card).length>0,'SEARCH_SOURCE_ENERGY_REQUIRED');
   assert(!a.plan.firstOwnTurn||g.turnNumber<=2,'SEARCH_FIRST_OWN_TURN_REQUIRED');
   assert(!a.plan.sharedSearchName||!p.turnLimits?.abilityNames?.[a.plan.sharedSearchName],'SHARED_SEARCH_ALREADY_USED');
   assert(a.plan.zone==='deck'?p.deck.length>0:p.discard.some(c=>massTransferCandidate(c,a.plan)),'NO_MASS_TRANSFER_SOURCE');
@@ -1428,6 +1430,7 @@ function applyPlan(g,actor,card,effect,action){
     }else{if(inspected)p.deck.push(...inspected);shuffle(g,p);}
    }
    if(plan.heal)for(const target of healed)if(target.damage>0)heal(g,actor,target,plan.heal==='all'?target.damage:plan.heal);
+   if(plan.afterAttachCounters)for(const target of healed)counters(g,actor,target,plan.afterAttachCounters);
    if(plan.poisonActive&&healed.has(p.active)){p.active.statusCondition='POISONED';event(g,actor,'STATUS_CONDITION',{status:'POISONED',targetInstanceId:id(p.active)});}
    break;
   }
