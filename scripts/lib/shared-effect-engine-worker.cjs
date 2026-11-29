@@ -1016,6 +1016,16 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!active||!bench||!spare)return Object.assign(requirements,{basicKoBlocked:'NO_MULTI_TARGET_KO_RESOURCES'});
  }
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&plan.mode==='specialEnergy')reserve(r=>r.category==='energy'&&r.mainPlan&&!isBasicEnergy(r),'deck',1);
+ if(m==='ATTACK_NEXT_INCOMING_BOOST'){
+  const target=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>fixtureTypeDamage(e,source,r)&&(plan.side!=='own'||positiveRetaliationReply(r,source)),'active',1);
+  if(!target)return Object.assign(requirements,{boardBonusBlocked:'NO_INCOMING_BOOST_DEFENDER'});
+  if(plan.side==='own'){
+   if(!ensureAttackCost(target,1-deckIndex,positiveRetaliationReply(target,source)))return Object.assign(requirements,{boardBonusBlocked:'NO_INCOMING_BOOST_REPLY_COST'});
+  }else{
+   const follow=source.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0)||e;
+   if(!ensureAttackCost(source,deckIndex,follow))return Object.assign(requirements,{boardBonusBlocked:'NO_INCOMING_BOOST_FOLLOW_COST'});
+  }
+ }
  if(m==='ATTACK_NEXT_HIT_RETALIATION'){
   const target=reserve(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.facts.hp>fixtureTypeDamage(e,source,r)&&positiveRetaliationReply(r,source),'active',1);
   if(!target||!ensureAttackCost(target,1-deckIndex,positiveRetaliationReply(target,source)))return Object.assign(requirements,{boardBonusBlocked:'NO_EXACT_POSITIVE_RETALIATION_RESOURCE'});
@@ -2040,6 +2050,15 @@ function prepare(r, e, kind) {
       mon.energyCards.push(own.deck.splice(i,1)[0]);
     }
     mon.statusCondition=e.plan.holderStatus;
+  }
+  if(m==='ATTACK_NEXT_INCOMING_BOOST'){
+    const [own,other]=frame.game.players,printed=E.getReferenceEffectRecord(other.active);
+    if(printed.abilities.length||other.active.hp-other.active.damage<=fixtureTypeDamage(e,r,printed))return {blocked:'NO_SURVIVING_INCOMING_BOOST_FIXTURE'};
+    if(!payExactFixtureAttack(own,own.active,e))return {blocked:'NO_INCOMING_BOOST_SOURCE_COST'};
+    if(e.plan.side==='own'){
+     const reply=positiveRetaliationReply(printed,r);
+     if(!reply||!payExactFixtureAttack(other,other.active,reply))return {blocked:'NO_INCOMING_BOOST_REPLY_PAYMENT'};
+    }
   }
   if(m==='ATTACK_NEXT_HIT_RETALIATION'){
     const other=frame.game.players[1],printed=E.getReferenceEffectRecord(other.active),reply=positiveRetaliationReply(printed,r);
@@ -6497,6 +6516,44 @@ function verifyCase(t, e) {
         if(expected)heads++;
       }
       verifyPrintedAttack(start,end,e,heads*e.plan.unit);
+    }
+  }
+  if(e.plan.mechanic==='ATTACK_NEXT_INCOMING_BOOST'){
+    const q=e.plan,action=t.action||o.action,side=q.side==='own'?0:1,holder=after.players[side].active;
+    if(holder?.id!==before.players[side].active.id)return {status:'BLOCKED',reason:'NO_SURVIVING_INCOMING_BOOST_TARGET'};
+    const turn=before.turnNumber+(q.side==='own'?1:2);
+    assert.deepEqual(JSON.parse(JSON.stringify(holder.referenceIncomingDamageBoost)),{turn,amount:q.amount});
+    assert(effectEvents.some(ev=>ev?.command==='ADD_STATE'&&ev.mechanic===q.mechanic&&ev.targetInstanceId===holder.id&&ev.turn===turn&&ev.amount===q.amount));
+    if(q.retreatLock)assert.equal(holder.referenceCannotRetreatTurn,before.turnNumber+1);
+    if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
+    let start=structuredClone(after);
+    if(q.side==='opponent'){
+      const next=port(start);assert(next.dispatch('ai',{type:'end_turn'}).ok);start=next.getSnapshot();
+    }
+    assert.equal(start.turnNumber,turn);
+    const actor=q.side==='own'?'ai':'you',attackerSide=1-side,attacker=start.players[attackerSide],target=start.players[side].active;
+    if(target?.id!==holder.id)return {status:'BLOCKED',reason:'INCOMING_BOOST_TARGET_CHANGED'};
+    const printed=E.getReferenceEffectRecord(attacker.active),attack=q.side==='own'?positiveRetaliationReply(printed,E.getReferenceEffectRecord(target)):printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0)||printed.attacks.find(a=>a.effectId===e.effectId&&Number(a.damage)>0);
+    if(!attack||!payExactFixtureAttack(attacker,attacker.active,attack))return {status:'BLOCKED',reason:'NO_INCOMING_BOOST_FOLLOW_PAYMENT'};
+    const idx=printed.attacks.indexOf(attack),normal=fixtureTypeDamage(attack,printed,E.getReferenceEffectRecord(target));
+    if(normal<=0)return {status:'BLOCKED',reason:'NO_POSITIVE_INCOMING_BOOST_HIT'};
+    const plain=structuredClone(start);delete plain.players[side].active.referenceIncomingDamageBoost;
+    for(const mode of ['active','absent','expired']){
+      const state=structuredClone(mode==='absent'?plain:start);
+      if(mode==='expired')state.players[side].active.referenceIncomingDamageBoost.turn--;
+      const replay=port(state),follow=E.getLegalActions(state,actor).actions.find(a=>a.type==='attack_turn'&&a.attackIndex===idx);
+      if(!follow)return {status:'BLOCKED',reason:'NO_LEGAL_INCOMING_BOOST_FOLLOW_ATTACK'};
+      assert(replay.dispatch(actor,follow).ok);
+      const end=replay.getSnapshot(),events=end.history.slice(state.history.length);
+      assert(events.some(h=>h.details?.command==='DAMAGE'&&h.details.targetInstanceId===holder.id&&h.details.amount===normal+(mode==='active'?q.amount:0)));
+      assert.deepEqual(Array.from(S.identities(state)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    }
+    if(q.side==='opponent'){
+      const shield=structuredClone(before);shield.players[1].active.referenceProtection={opponentTurn:shield.turnNumber};
+      const denied=port(shield);assert(denied.dispatch('you',action).ok);
+      assert(!denied.getSnapshot().players[1].active.referenceIncomingDamageBoost);
     }
   }
   if(e.plan.mechanic==='ATTACK_NEXT_HIT_RETALIATION'){
