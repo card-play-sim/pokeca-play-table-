@@ -4,12 +4,12 @@
   "source": "EXACT_OFFICIAL_HTML_ID_IMAGE_EFFECT_AND_ENGINE_RECEIPTS",
   "publicBattleVerified": false,
   "finalization": "ONLY_AFTER_REQUIRED_CI_MAIN_PAGES_AND_PUBLISHED_BATTLE",
-  "totalSelected": 846,
-  "qualifiedForPublication": 57,
-  "workRemaining": 789,
+  "totalSelected": 789,
+  "qualifiedForPublication": 3,
+  "workRemaining": 786,
   "counts": {
-    "QUALIFIED_PREPUBLICATION": 57,
-    "NEEDS_ENGINE_EXECUTION": 69,
+    "QUALIFIED_PREPUBLICATION": 3,
+    "NEEDS_ENGINE_EXECUTION": 66,
     "NEEDS_SHARED_MECHANIC": 712,
     "NEEDS_OFFICIAL_PARSER": 8,
     "EVIDENCE_BLOCKED": 0,
@@ -7987,10 +7987,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48908",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "49116",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -8014,10 +8010,6 @@
       "officialCardId": "49335",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "49605",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49647",
@@ -8062,7 +8054,7 @@
     {
       "officialCardId": "49679",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "49682",
@@ -8077,11 +8069,7 @@
     {
       "officialCardId": "49685",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "officialCardId": "49689",
-      "state": "QUALIFIED_PREPUBLICATION"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "49699",
@@ -8124,10 +8112,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50058",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50061",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -8140,12 +8124,12 @@
     {
       "officialCardId": "50064",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50065",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50079",
@@ -8155,12 +8139,12 @@
     {
       "officialCardId": "50080",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50084",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50091",
@@ -8169,8 +8153,7 @@
     },
     {
       "officialCardId": "50094",
-      "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50102",
@@ -8185,7 +8168,7 @@
     {
       "officialCardId": "50113",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50116",
@@ -8215,7 +8198,7 @@
     {
       "officialCardId": "50127",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50131",
@@ -8233,10 +8216,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50143",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50145",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -8244,7 +8223,7 @@
     {
       "officialCardId": "50146",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50147",
@@ -8284,7 +8263,7 @@
     {
       "officialCardId": "50187",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50189",
@@ -8309,7 +8288,7 @@
     {
       "officialCardId": "50200",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50201",
@@ -8329,7 +8308,7 @@
     {
       "officialCardId": "50225",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50226",
@@ -8337,13 +8316,9 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50227",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50232",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50235",
@@ -8353,7 +8328,7 @@
     {
       "officialCardId": "50238",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50242",
@@ -8433,7 +8408,7 @@
     {
       "officialCardId": "50305",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50306",
@@ -8461,22 +8436,14 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50341",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "50344",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50351",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50356",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50358",
@@ -8501,15 +8468,7 @@
     {
       "officialCardId": "50377",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "officialCardId": "50381",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "50382",
-      "state": "QUALIFIED_PREPUBLICATION"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50383",
@@ -8528,17 +8487,12 @@
     },
     {
       "officialCardId": "50394",
-      "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "officialCardId": "50395",
       "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50408",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50409",
@@ -8576,23 +8530,19 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50518",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50520",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50521",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50525",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50527",
@@ -8601,11 +8551,6 @@
     },
     {
       "officialCardId": "50528",
-      "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "officialCardId": "50529",
       "state": "QUALIFIED_PREPUBLICATION"
     },
     {
@@ -8616,7 +8561,7 @@
     {
       "officialCardId": "50544",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50549",
@@ -8716,16 +8661,12 @@
     {
       "officialCardId": "50673",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "50674",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50679",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50682",
@@ -8781,10 +8722,6 @@
       "officialCardId": "50707",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50708",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50709",
@@ -8922,10 +8859,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50930",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "47010",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -8998,7 +8931,7 @@
     {
       "officialCardId": "47066",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "47069",
@@ -9056,10 +8989,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47278",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "47296",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -9067,7 +8996,7 @@
     {
       "officialCardId": "47300",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47302",
@@ -9097,7 +9026,7 @@
     {
       "officialCardId": "47366",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47369",
@@ -9157,7 +9086,7 @@
     {
       "officialCardId": "47426",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47429",
@@ -9173,10 +9102,6 @@
       "officialCardId": "47437",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47440",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "47442",
@@ -9201,7 +9126,7 @@
     {
       "officialCardId": "47453",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47456",
@@ -9231,7 +9156,7 @@
     {
       "officialCardId": "47468",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47472",
@@ -9252,10 +9177,6 @@
       "officialCardId": "47480",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47482",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "47485",
@@ -9290,7 +9211,7 @@
     {
       "officialCardId": "47511",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47515",
@@ -9415,7 +9336,7 @@
     {
       "officialCardId": "47657",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47665",
@@ -9445,7 +9366,7 @@
     {
       "officialCardId": "47686",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "47693",
@@ -9660,7 +9581,7 @@
     {
       "officialCardId": "48030",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "48037",
@@ -9685,7 +9606,7 @@
     {
       "officialCardId": "48057",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "48064",
@@ -9735,12 +9656,12 @@
     {
       "officialCardId": "48348",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "48350",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "48351",
@@ -9756,10 +9677,6 @@
       "officialCardId": "48360",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48362",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48369",
@@ -9780,10 +9697,6 @@
       "officialCardId": "48381",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48382",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48387",
@@ -9881,10 +9794,6 @@
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48490",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "48494",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -9957,7 +9866,7 @@
     {
       "officialCardId": "48532",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "48535",
@@ -9978,10 +9887,6 @@
       "officialCardId": "48556",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "48571",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "48572",
@@ -10064,10 +9969,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48640",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "48642",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -10095,7 +9996,7 @@
     {
       "officialCardId": "48749",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "48761",
@@ -10170,7 +10071,7 @@
     {
       "officialCardId": "49150",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "49153",
@@ -10226,10 +10127,6 @@
       "officialCardId": "49371",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "49390",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49413",
@@ -10292,17 +10189,9 @@
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49985",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "49990",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "49995",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50000",
@@ -10313,10 +10202,6 @@
       "officialCardId": "50002",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50005",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50017",
@@ -10351,7 +10236,7 @@
     {
       "officialCardId": "45154",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45155",
@@ -10451,7 +10336,7 @@
     {
       "officialCardId": "45233",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45235",
@@ -10517,10 +10402,6 @@
       "officialCardId": "45276",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45278",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45280",
@@ -10610,7 +10491,7 @@
     {
       "officialCardId": "45556",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45558",
@@ -10625,7 +10506,7 @@
     {
       "officialCardId": "45565",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45566",
@@ -10640,7 +10521,7 @@
     {
       "officialCardId": "45570",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45571",
@@ -10673,10 +10554,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45593",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "45597",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -10690,10 +10567,6 @@
       "officialCardId": "45609",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45614",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45616",
@@ -10716,10 +10589,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45636",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "45662",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -10728,10 +10597,6 @@
       "officialCardId": "45663",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45665",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45673",
@@ -10747,14 +10612,6 @@
       "officialCardId": "45677",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45682",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "45687",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45695",
@@ -10854,7 +10711,7 @@
     {
       "officialCardId": "45755",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45769",
@@ -10914,7 +10771,7 @@
     {
       "officialCardId": "45852",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45858",
@@ -10992,10 +10849,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45914",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "45915",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -11016,17 +10869,9 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45929",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "45930",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45937",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45943",
@@ -11054,10 +10899,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45962",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "45965",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -11071,10 +10912,6 @@
       "officialCardId": "45970",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45971",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "45973",
@@ -11104,7 +10941,7 @@
     {
       "officialCardId": "45985",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "45991",
@@ -11134,7 +10971,7 @@
     {
       "officialCardId": "46014",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "46020",
@@ -11182,34 +11019,14 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46059",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "46063",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "46065",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46067",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "46069",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "46126",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46156",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46165",
@@ -11219,7 +11036,7 @@
     {
       "officialCardId": "46167",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "46174",
@@ -11229,7 +11046,7 @@
     {
       "officialCardId": "46177",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "46180",
@@ -11279,7 +11096,7 @@
     {
       "officialCardId": "46267",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "46269",
@@ -11397,10 +11214,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46405",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "46406",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -11443,7 +11256,7 @@
     {
       "officialCardId": "46433",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "46473",
@@ -11518,7 +11331,7 @@
     {
       "officialCardId": "46666",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "46668",
@@ -11538,7 +11351,7 @@
     {
       "officialCardId": "46677",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "46678",
@@ -11578,7 +11391,7 @@
     {
       "officialCardId": "46702",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "46706",
@@ -11663,7 +11476,7 @@
     {
       "officialCardId": "46751",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "46754",
@@ -11679,10 +11492,6 @@
       "officialCardId": "46764",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46766",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "46777",
@@ -11737,7 +11546,7 @@
     {
       "officialCardId": "47127",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "47128",
@@ -11765,10 +11574,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47140",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "47144",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -11781,7 +11586,7 @@
     {
       "officialCardId": "47154",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "48249",
@@ -11816,7 +11621,7 @@
     {
       "officialCardId": "48666",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "48725",
@@ -11826,11 +11631,7 @@
     {
       "officialCardId": "48793",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
-    },
-    {
-      "officialCardId": "48821",
-      "state": "QUALIFIED_PREPUBLICATION"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "48851",
@@ -11855,7 +11656,7 @@
     {
       "officialCardId": "48878",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "48884",
@@ -11903,10 +11704,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "48970",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "48997",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -11952,13 +11749,9 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49046",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "49064",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "49068",
@@ -11981,10 +11774,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49082",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "49113",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -12002,7 +11791,7 @@
     {
       "officialCardId": "49142",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "49146",
@@ -12035,13 +11824,9 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49207",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "49250",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "ENGINE_EXECUTION_FAILED"
     },
     {
       "officialCardId": "49253",
@@ -12086,7 +11871,7 @@
     {
       "officialCardId": "49345",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "49357",
@@ -12099,14 +11884,6 @@
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "49363",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "49369",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "49377",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
@@ -12115,14 +11892,6 @@
       "officialCardId": "49387",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "49421",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
-      "officialCardId": "49425",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "49430",
