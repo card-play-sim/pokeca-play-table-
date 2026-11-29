@@ -1513,6 +1513,10 @@ function prepare(r, e, kind) {
       const i=other.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);if(i<0)return {blocked:'NO_RETURN_ENERGY_FIXTURE'};other.active.energyCards.push(other.deck.splice(i,1)[0]);
     }
   }
+  if(m==='TRAINER_EX_ATTACK_PROTECTION'){
+    const other=frame.game.players[1];other.hand.push(...other.prizeCards.splice(0,Math.max(0,other.prizeCards.length-2)));other.prizes=other.prizeCards.length;
+    if(other.prizes!==2)return {blocked:'NO_EX_PROTECTION_PRIZE_FIXTURE'};
+  }
   if(e.plan.previousKnockoutType){
     const g=frame.game,[own,other]=g.players,type=e.plan.previousKnockoutType;
     const eligible=c=>{const r=E.getReferenceEffectRecord(c);return r.category==='pokemon'&&(type==='rocket'?r.name.startsWith('ロケット団の'):verifiedMegaRecord(r));};
@@ -2657,6 +2661,17 @@ function verifyCase(t, e) {
     }
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
     const replay=port(after);assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(after));
+  }
+  if(e.plan.mechanic==='TRAINER_EX_ATTACK_PROTECTION'){
+    const action=t.action||o.action,other=before.players[1],chosen=action.selections.cards[0],target=[after.players[0].active,...after.players[0].bench].find(c=>c.id===chosen);
+    assert(target&&target.referenceExAttackProtection?.opponentTurn===before.turnNumber+1);
+    assert.equal([after.players[0].active,...after.players[0].bench].filter(c=>c.referenceExAttackProtection).length,1);
+    assert(after.players[0].turnLimits.supporterUsed&&after.players[0].discard.some(c=>c.id===t.sourceId));
+    const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{cards:[other.active.id]}}).ok,false);assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
+    const start=structuredClone(before),side=start.players[1];side.prizeCards.push(side.hand.pop());side.prizes=3;
+    const denied=port(start);assert.equal(denied.dispatch('you',action).ok,false);assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(start));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    const saved=port(after);assert(saved.restoreSession(saved.getResumeSnapshot()).ok);assert.equal(JSON.stringify(saved.getSnapshot()),JSON.stringify(after));
   }
   if(e.plan.mechanic==='TRAINER_OGERPON_SWAP'){
     const action=t.action||o.action,own=before.players[0],old=own.active,incoming=own.discard.find(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.name===E.getReferenceEffectRecord(old).name);
