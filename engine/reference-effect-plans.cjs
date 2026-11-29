@@ -184,6 +184,17 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'CONTEXT_ATTACK_BONUS',commands:['DAMAGE'],predicate,base,bonus:Number(bonus),
    ...(type?{type}:{threshold:Number(prizes||hand||stage||extraEnergy)})};
  }
+ const handCost=text.match(/^自分の手札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を([1-9])枚(?:選び、)?トラッシュする。(?:([1-9])枚)?トラッシュできないなら、このワザは失敗。$/);
+ if(base>0&&/^\d+$/.test(printed)&&handCost&&((handCost[3]===undefined&&handCost[2]==='1')||handCost[2]===handCost[3]))
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'requiredBasicHand',commands:['DISCARD','DAMAGE'],type:handCost[1],count:Number(handCost[2]),base,sharedWording:true};
+ const optionalHand=text.match(/^のぞむなら、自分の手札をすべてトラッシュする。トラッシュした場合、([1-9]\d{0,2})ダメージ追加。$/);
+ if(base!==null&&printed.endsWith('+')&&optionalHand)
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'optionalAllHand',commands:['DISCARD','DAMAGE'],base,bonus:Number(optionalHand[1]),sharedWording:true};
+ if(printed==='0'&&text==='自分の手札を好きなだけ選び、トラッシュする。')
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'anyHand',commands:['DISCARD'],base:0,sharedWording:true};
+ const optionalMill=text.match(/^のぞむなら、自分の山札を上から([1-9]\d?)枚までトラッシュし、その枚数×([1-9]\d{0,2})ダメージ追加。$/);
+ if(base!==null&&printed.endsWith('+')&&optionalMill)
+  return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'optionalDeckTop',commands:['DISCARD','DAMAGE'],base,limit:Number(optionalMill[1]),unit:Number(optionalMill[2]),sharedWording:true};
  if(base>0&&/^\d+$/.test(printed)){
   const guard=text.match(/^(.+)、このワザは失敗。(?:(このワザのダメージは、?弱点・抵抗力を計算しない。))?$/);
   if(guard){

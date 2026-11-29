@@ -754,6 +754,10 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='MASS_HEAL_OWN'&&plan.discardHealedEnergy){
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench')||!reserveEnergy(null,3))requirements.healDiscardBlocked='NO_HEAL_DISCARD_PHYSICAL_RESOURCES';
  }
+ if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&plan.mode==='requiredBasicHand'){
+  if(!reserveEnergy(plan.type,plan.count+kindAttackCost(e,plan.type)+2))return Object.assign(requirements,{teamBoostBlocked:'NO_HAND_COST_ENERGY_STOCK'});
+  for(let i=0;i<plan.count;i++)if(!reserve(r=>isBasicEnergy(r)&&typeOf(r)===plan.type,'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_HAND_COST_PHYSICAL_CARDS'});
+ }
  if(m==='ATTACK_GUARDED_DAMAGE'){
   if(plan.predicate==='opponentEx'){
    reserve(r=>mon(r,null,0)&&r.name.endsWith('ex')&&!r.abilities.length,'active',1);
@@ -2403,6 +2407,14 @@ function prepare(r, e, kind) {
       if(!source.energyCards.some(c=>!c.isSpecial&&c.energyType===e.plan.requiresAttachedType))source.energyCards.push(zone.splice(zone.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===e.plan.requiresAttachedType),1)[0]);
     }
     for(const mon of targets)mon.damage=Math.min(mon.hp-10,e.plan.amount==='all'?70:Math.max(10,e.plan.amount+10));
+  }
+  if(m==='ATTACK_ZONE_DISCARD_DAMAGE'){
+    const own=frame.game.players[0],plan=e.plan;
+    for(const energy of own.active.energyCards.filter(c=>c.isSpecial))own.deck.push(own.active.energyCards.splice(own.active.energyCards.indexOf(energy),1)[0]);
+    if(!exactBasicAttackPayment(own.active.energyCards,e.cost||[]))return {blocked:'NO_ZONE_DISCARD_ATTACK_PAYMENT'};
+    if(plan.mode==='requiredBasicHand'&&own.hand.filter(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type).length<plan.count)return {blocked:'NO_REQUIRED_BASIC_HAND_COST'};
+    if(['optionalAllHand','anyHand'].includes(plan.mode)&&!own.hand.length)return {blocked:'NO_HAND_DISCARD_RESOURCE'};
+    if(plan.mode==='optionalDeckTop'&&own.deck.length<plan.limit)return {blocked:'NO_FULL_DECK_DISCARD_BOUNDARY'};
   }
   if(m==='ATTACK_GUARDED_DAMAGE'){
     const g=frame.game,[own,other]=g.players,plan=e.plan;
@@ -5297,6 +5309,40 @@ function verifyCase(t, e) {
     assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
   }
 
+  if(e.plan.mechanic==='ATTACK_ZONE_DISCARD_DAMAGE'){
+    const q=e.plan,action=t.action||o.action,own=before.players[0],eligible=c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===q.type;
+    const prove=(start,selection,expectedIds,amount,failed=false)=>{
+      const replay=port(start);assert(replay.dispatch('you',{...action,selections:selection}).ok);
+      const end=replay.getSnapshot(),events=end.history.slice(start.history.length),actual=events.filter(h=>h.details?.command==='DISCARD'&&!h.details.reference&&h.details.fromZone===(q.mode==='optionalDeckTop'?'deck':'hand')).flatMap(h=>Array.from(h.details.cardIds||[]));
+      assert.deepEqual(Array.from(actual),Array.from(expectedIds),'ZONE_DISCARD_PHYSICAL_IDS');
+      assert(expectedIds.every(ident=>end.players[0].discard.some(c=>c.id===ident)));
+      assert.equal(events.some(h=>h.details?.command==='ATTACK_FAILED'&&h.details.effectId===e.effectId),failed);
+      if(amount>0)verifyPrintedAttack(start,end,e,amount);
+      else assert(!events.some(h=>h.details?.command==='DAMAGE'&&h.details.amount>0));
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
+    };
+    if(q.mode==='requiredBasicHand'){
+      const chosen=Array.from(own.hand.filter(eligible).slice(0,q.count),c=>c.id);
+      assert.equal(chosen.length,q.count);prove(before,{discardHand:chosen},chosen,q.base);
+      const short=JSON.parse(JSON.stringify(before)),side=short.players[0];
+      const excess=side.hand.filter(eligible).slice(q.count-1);
+      for(const c of excess)side.deck.push(side.hand.splice(side.hand.indexOf(c),1)[0]);
+      prove(short,{discardHand:[]},[],0,true);
+      const invalid=port(before);assert.equal(invalid.dispatch('you',{...action,selections:{discardHand:[...chosen.slice(1),before.players[1].active.id]}}).ok,false);
+      assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));
+    }else if(q.mode==='optionalAllHand'){
+      prove(before,{discardAll:['discard-all']},Array.from(own.hand,c=>c.id),q.base+q.bonus);
+      prove(before,{discardAll:[]},[],q.base);
+      const empty=JSON.parse(JSON.stringify(before));empty.players[0].deck.push(...empty.players[0].hand.splice(0));prove(empty,{discardAll:[]},[],q.base);
+    }else if(q.mode==='anyHand'){
+      for(const n of new Set([0,1,own.hand.length])){const chosen=Array.from(own.hand.slice(0,n),c=>c.id);prove(before,{discardHand:chosen},chosen,0);}
+    }else if(q.mode==='optionalDeckTop'){
+      for(const n of new Set([0,1,q.limit]))prove(before,{discardCount:n?['mill-'+n]:[]},Array.from(own.deck.slice(0,n),c=>c.id),q.base+n*q.unit);
+      const short=JSON.parse(JSON.stringify(before)),side=short.players[0];side.hand.push(...side.deck.splice(1));prove(short,{discardCount:['mill-1']},[side.deck[0].id],q.base+q.unit);
+      const denied=port(before);assert.equal(denied.dispatch('you',{...action,selections:{discardCount:['mill-'+(q.limit+1)]}}).ok,false);assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
+    }
+  }
   if(e.plan.mechanic==='ATTACK_GUARDED_DAMAGE'){
     const plan=e.plan,action=t.action||o.action,missing=JSON.parse(JSON.stringify(before)),[own,other]=missing.players;
     const removeFromHand=side=>{if(side.hand.length)side.deck.unshift(side.hand.pop());else side.hand.push(side.deck.shift());};

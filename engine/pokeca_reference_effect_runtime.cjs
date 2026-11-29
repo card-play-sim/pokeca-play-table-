@@ -1374,6 +1374,18 @@ function requests(g,actor,card,effect){
   cardRequest(key,list,min,max);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
+ if(m==='ATTACK_ZONE_DISCARD_DAMAGE'){
+  const q=effect.plan;
+  if(q.mode==='requiredBasicHand'){
+   const pool=p.hand.filter(c=>basicEnergy(c)&&c.energyType===q.type);
+   const n=pool.length>=q.count?q.count:0;cardRequest('discardHand',pool,n,n);
+  }else if(q.mode==='anyHand')cardRequest('discardHand',p.hand,0,p.hand.length);
+  else if(q.mode==='optionalAllHand')add('discardAll','CARD',p.hand.length?[{id:'discard-all',name:'手札をすべてトラッシュ'}]:[],0,p.hand.length?1:0);
+  else if(q.mode==='optionalDeckTop'){
+   const n=Math.min(q.limit,p.deck.length);
+   add('discardCount','CARD',Array.from({length:n},(_,i)=>({id:'mill-'+(i+1),name:(i+1)+'枚トラッシュ'})),0,n?1:0);
+  }
+ }
  if(m==='TRAINER_PRIZE_HAND_SWAP'){const prizes=hiddenPrizeOptions(o),hands=blindPrizeHandOptions(o);add('prizeSlot','CARD',prizes,Math.min(1,prizes.length),Math.min(1,prizes.length));add('blindHand','CARD',hands,Math.min(1,hands.length),Math.min(1,hands.length));}
  if(m==='TRAINER_RESET_PRIZES'){const pool=prizePlacementOptions(p);add('prizeOrder','CARD',pool,pool.length,pool.length);}
  if(m==='TRAINER_TOP_TYPED_BENCH'){const pool=topTypedBenchPool(p,effect.plan),count=Math.min(1,pool.length);deckRequest('cards',pool,count,count,{limit:effect.plan.limit});}
@@ -3223,6 +3235,25 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     if(plan.protect==='damageOnly')card.referenceBasicDamageProtection={turn:g.turnNumber+1,allAttackers:true,exceptType:null};
     else if(plan.protect)card.referenceProtection={opponentTurn:g.turnNumber+1};
    }
+   break;
+  }
+  case 'ATTACK_ZONE_DISCARD_DAMAGE':{
+   let amount=plan.base;
+   if(plan.mode==='requiredBasicHand'){
+    const pool=p.hand.filter(c=>basicEnergy(c)&&c.energyType===plan.type),chosen=ids('discardHand');
+    if(pool.length<plan.count){assert(chosen.length===0,'FAILED_HAND_COST_SELECTION');event(g,actor,'ATTACK_FAILED',{effectId:effect.effectId,predicate:'requiredBasicHand'});break;}
+    assert(chosen.length===plan.count&&chosen.every(ident=>pool.some(c=>id(c)===ident)),'REQUIRED_HAND_COST_SELECTION');
+    moveChosen(g,p,'hand',chosen,'discard',false);
+   }else if(plan.mode==='anyHand'){
+    moveChosen(g,p,'hand',ids('discardHand'),'discard',false);
+   }else if(plan.mode==='optionalAllHand'){
+    if(ids('discardAll').length&&p.hand.length){moveChosen(g,p,'hand',p.hand.map(id),'discard',false);amount+=plan.bonus;}
+   }else if(plan.mode==='optionalDeckTop'){
+    const choice=ids('discardCount'),n=choice.length?Number(choice[0].slice(5)):0;
+    assert(choice.length<=1&&Number.isInteger(n)&&n>=0&&n<=Math.min(plan.limit,p.deck.length)&&(!choice.length||choice[0]==='mill-'+n&&n>0),'INVALID_DECK_DISCARD_COUNT');
+    if(n){const moved=p.deck.splice(0,n);p.discard.push(...moved);event(g,actor,'DISCARD',{cardIds:moved.map(id),fromZone:'deck',playerId:p.id});amount+=n*plan.unit;}
+   }
+   if(amount>0)damage(g,actor,o.active,amount);
    break;
   }
   case 'ATTACK_GUARDED_DAMAGE':{
