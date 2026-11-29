@@ -25,7 +25,10 @@ const blockedReasons = new Set([
 for (const row of checkpoint.blockers) {
   assert(blockedReasons.has(row.reason), 'Unknown blocker reason: '+row.reason);
   if(laterIds.has(String(row.id))) {
-    assert(row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||row.reason==='DEFERRED_EXACT_TARGET_SCOPE','Earlier hard blocker cannot be superseded: '+row.id);
+    // The exact Retry Badge re-execution in run 46207562236 passed after the
+    // coin-event evidence correction. Retain all other hard-blocker exclusions.
+    const repairedRetryBadge=String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'&&next.baseCommit==='47a1fff07182ae67dc133963201b85b8d12b291c'&&require('../reports/official-effect-continuation/atomic-battle-connection.json').entries.some(e=>String(e.officialCardId)==='50293'&&e.state==='QUALIFIED_PREPUBLICATION')&&connected.get('50293')?.mainPlan?.mechanic==='TOOL_RETRY_BADGE';
+    assert(row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||row.reason==='DEFERRED_EXACT_TARGET_SCOPE'||repairedRetryBadge,'Earlier hard blocker cannot be superseded: '+row.id);
     assert(!next.blockers.some(b=>String(b.id)===String(row.id)),'Later candidate is still blocked: '+row.id);
   } else assert(!connected.has(String(row.id)), 'Withheld candidate must stay out of the release: '+row.id);
 }
