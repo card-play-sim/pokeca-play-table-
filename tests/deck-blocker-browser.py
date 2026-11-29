@@ -21,9 +21,15 @@ def run(base):
           // Pick distinct non-ACE names, so this 16-card fixture is not also
           // invalid under composition rules (the purpose is effect coverage).
           const names=new Set(),uncovered=[];
-          for(const card of cards.values()){
-            if(card.category!=='goods'||plans.has(card.id)||card.aceSpec===true||names.has(card.name))continue;
-            uncovered.push(card); names.add(card.name);
+          // As real goods become connected, use other real unconnected printings.
+          // Do not manufacture a missing plan or reduce the 16-entry UI assertion.
+          const categories=['goods','item','support','supporter','tool','stadium','pokemon'];
+          for(const category of categories){
+            for(const card of cards.values()){
+              if(card.category!==category||plans.has(card.id)||card.aceSpec===true||names.has(card.name))continue;
+              uncovered.push(card); names.add(card.name);
+              if(uncovered.length===16)break;
+            }
             if(uncovered.length===16)break;
           }
           if(uncovered.length!==16)throw Error('not enough unconnected official print fixtures');
