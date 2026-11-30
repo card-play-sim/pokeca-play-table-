@@ -983,6 +983,13 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if((m==='ATTACK_EXTRA_PRIZE'||e.proofIntrinsicPrize)&&!reserve(r=>mon(r,null,0)&&!r.abilities.length,'active',1))
   return Object.assign(requirements,{teamBoostBlocked:'NO_INTRINSIC_PRIZE_DEFENDER'});
+ if(m==='ATTACK_ZONE_BENCH'){
+  const valid=r=>r.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type));
+  if(!reserve(r=>valid(r)&&r.facts.stage>0,plan.zone)||!reserve(r=>valid(r)&&r.facts.basic,plan.zone))
+   return Object.assign(requirements,{teamBoostBlocked:'NO_ZONE_BENCH_MIXED_PRINTS'});
+  if(plan.zone==='discard'&&!reserve(r=>r.category==='pokemon'&&!valid(r),'discard'))
+   return Object.assign(requirements,{teamBoostBlocked:'NO_ZONE_BENCH_WRONG_TYPE'});
+ }
  if(m==='ATTACK_FIELD_EVOLUTION'){
   const target=legal.find(r=>r.category==='pokemon'&&r.facts.stage===1&&evolutionLines(r,legal).next().value?.slice(0,1).every(parent=>!plan.type||parent.facts.types.includes(plan.type)));
   const chain=target&&evolutionLines(target,legal).next().value;
@@ -2209,6 +2216,12 @@ function prepare(r, e, kind) {
   };
   const frame = S.create(E, manifest, row);
   if (frame.blocked) return { blocked: frame.blocked };
+  if(m==='ATTACK_ZONE_BENCH'&&e.plan.zone==='deck'){
+    const own=frame.game.players[0],rest=own.deck,valid=c=>c.kind==='pokemon';
+    const order=[rest.find(c=>valid(c)&&E.getReferenceEffectRecord(c).facts.stage>0),rest.find(c=>!valid(c)),rest.find(c=>valid(c)&&E.getReferenceEffectRecord(c).facts.basic)];
+    if(order.some(c=>!c))return {blocked:'NO_WINDOW_BENCH_ORDER_RESOURCES'};
+    own.deck=[...order,...rest.filter(c=>!order.includes(c))];
+  }
   if(fixtureRequirements.opponentStageChain){
     for(const zone of e.plan.scope==='all'?['active','bench']:['active']){
       const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.opponentStageChain,false,1,zone);
@@ -4372,6 +4385,27 @@ function verifyCase(t, e) {
     const trial=port(protectedState);assert(trial.dispatch('you',option.action).ok);
     assert(!trial.getSnapshot().pendingPrizeSelection);
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+    return {status:'SUCCEEDED'};
+  }
+  if(e.plan.mechanic==='ATTACK_ZONE_BENCH'){
+    const start=t.port.getSnapshot(),option=effectOption(t,e),own=start.players[0],plan=e.plan;
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_ZONE_BENCH_ACTION'};
+    const action=option.action,pool=plan.zone==='deck'?own.deck.slice(0,plan.window):own.discard,picked=action.selections.zoneBench;
+    const eligible=c=>c.kind==='pokemon'&&(!plan.type||E.getReferenceEffectRecord(c).facts.types.includes(plan.type));
+    assert(picked.length>0&&picked.some(id=>pool.some(c=>c.id===id&&E.getReferenceEffectRecord(c).facts.stage>0)));
+    assert(t.port.dispatch('you',action).ok);
+    const end=t.port.getSnapshot(),changes=end.history.slice(start.history.length);
+    assert.deepEqual(Array.from(end.players[0].bench.slice(own.bench.length),c=>c.id),Array.from(picked));
+    assert(picked.every(id=>pool.some(c=>c.id===id&&eligible(c))));
+    assert.equal(changes.filter(h=>h.details?.command==='SHUFFLE_DECK'&&!h.details.reference).length,plan.zone==='deck'?1:0);
+    const invalid=pool.find(c=>!eligible(c));
+    if(!invalid)return {status:'BLOCKED',reason:'NO_ZONE_BENCH_REJECTION_RESOURCE'};
+    const denied=port(start);
+    assert.equal(denied.dispatch('you',{...action,selections:{zoneBench:[invalid.id]}}).ok,false);
+    assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(start));
+    assert.equal(t.port.getView('ai').history.some(h=>h.details?.inspectedCount!==undefined&&h.details.privateTo==='you'),false);
+    assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+    assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);
     return {status:'SUCCEEDED'};
   }
   if(e.plan.mechanic==='ATTACK_FIELD_EVOLUTION'){

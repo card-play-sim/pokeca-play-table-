@@ -1150,6 +1150,10 @@ function finishOpponentTopBench(g,actor,choice){
  for(const ident of choice.picked){const target=o.deck.find(c=>id(c)===ident);assert(target,'OPPONENT_TOP_BENCH_TARGET');bench(g,o,target,false);event(g,actor,'BENCH_FROM_ZONE',{cardIds:[ident],fromZone:'deck',targetPlayerId:o.id});}
  delete g.pendingReferenceChoice;shuffle(g,o);
 }
+function zoneBenchPool(p,plan){
+ const cards=plan.zone==='deck'?p.deck.slice(0,plan.window):p.discard;
+ return cards.filter(c=>c.kind==='pokemon'&&(!plan.type||record(c)?.facts.types.includes(plan.type)));
+}
 function topTypedBenchPool(p,plan){return p.deck.slice(0,plan.limit).filter(c=>c.kind==='pokemon'&&record(c)?.facts.types?.includes(plan.type));}
 function resolveTopTypedBench(g,actor,p,plan,chosen){
  assert(g.turnNumber>2&&p.bench.length<5&&p.deck.length>0,'TOP_TYPED_BENCH_NOT_ALLOWED');
@@ -1553,6 +1557,11 @@ function requests(g,actor,card,effect){
  if(m==='ATTACK_OPPONENT_CHOOSES_DISCARD'&&effect.plan.ownCost)cardRequest('ownDiscard',p.hand,Math.min(1,p.hand.length),Math.min(1,p.hand.length));
  if(m==='ATTACK_PRIZE_REVEAL_BONUS')add('prizeReveal','CARD',hiddenPrizeOptions(p),0,Math.min(1,hiddenPrizeOptions(p).length));
  if(m==='TRAINER_RESET_PRIZES'){const pool=prizePlacementOptions(p);add('prizeOrder','CARD',pool,pool.length,pool.length);}
+ if(m==='ATTACK_ZONE_BENCH'){
+  const plan=effect.plan,pool=zoneBenchPool(p,plan),max=Math.min(benchLimit(g,p)-p.bench.length,plan.limit??Infinity,pool.length);
+  if(plan.zone==='deck')deckRequest('zoneBench',pool,0,max,{limit:plan.window});
+  else cardRequest('zoneBench',pool,0,max);
+ }
  if(m==='TRAINER_TOP_TYPED_BENCH'){const pool=topTypedBenchPool(p,effect.plan),count=Math.min(1,pool.length);deckRequest('cards',pool,count,count,{limit:effect.plan.limit});}
  if(m==='TRAINER_STAGE_CHANGE'){
   const mode=effect.plan.mode,targets=trainerStageTargets(g,p,mode);
@@ -2525,9 +2534,9 @@ function preflight(g,actor,action){
   return {handled:true,errors:[]};
  }catch(e){return {handled:handles(action),errors:[e.message]};}
 }
-function bench(g,p,card,fromHand){
- const index=(fromHand?p.hand:p.deck).findIndex(c=>id(c)===id(card));assert(index>=0&&p.bench.length<benchLimit(g,p),'BENCH_SOURCE');
- (fromHand?p.hand:p.deck).splice(index,1);Object.assign(card,{cardId:id(card),damage:0,energies:[],energyCards:[],enteredTurn:g.turnNumber});p.bench.push(card);onBench(g,p,card,fromHand);
+function bench(g,p,card,fromHand,zone=fromHand?'hand':'deck'){
+ const index=p[zone].findIndex(c=>id(c)===id(card));assert(index>=0&&p.bench.length<benchLimit(g,p),'BENCH_SOURCE');
+ p[zone].splice(index,1);Object.assign(card,{cardId:id(card),damage:0,energies:[],energyCards:[],enteredTurn:g.turnNumber});p.bench.push(card);onBench(g,p,card,fromHand);
 }
 function onBench(g,p,card,fromHand){
  if(p.turnLimits?.referenceSwapAbilityNames)delete p.turnLimits.referenceSwapAbilityNames[id(card)];
@@ -3527,6 +3536,18 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   }
   case 'ATTACK_EXTRA_PRIZE':
    damage(g,actor,o.active,Number(effect.damage));break;
+  case 'ATTACK_ZONE_BENCH':{
+   if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+   const pool=zoneBenchPool(p,plan),chosen=ids('zoneBench');
+   if(plan.zone==='deck')event(g,actor,'SEARCH_DECK',{selectedCount:chosen.length,inspectedCount:Math.min(p.deck.length,plan.window),privateTo:actor});
+   for(const ident of chosen){
+    const card=pool.find(c=>id(c)===ident);assert(card,'ZONE_BENCH_CARD_CHANGED');
+    bench(g,p,card,false,plan.zone);
+   }
+   if(chosen.length)event(g,actor,'BENCH_FROM_ZONE',{cardIds:chosen,fromZone:plan.zone});
+   if(plan.zone==='deck')shuffle(g,p);
+   break;
+  }
   case 'ATTACK_FIELD_EVOLUTION':{
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    const targets=fieldEvolutionTargets(g,p,plan),chosen=ids('evolveTargets');

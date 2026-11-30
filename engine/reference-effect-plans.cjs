@@ -1463,6 +1463,10 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['PREVENT_DAMAGE','ADD_STATE'],scope:'bench',damage:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分の場のたねポケモンの「ロケット団のポケモン」全員は、相手のポケモンが使うワザの効果を受けない。(すでに受けている効果は、なくならない。)')
   return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['ADD_STATE'],scope:'rocketBasic',damage:false,sharedWording:true};
+ const windowBench=kind==='ATTACK'&&generic.match(/^自分の山札を上から([1-9]\d?)枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。$/);
+ const typedDiscardBench=kind==='ATTACK'&&generic.match(/^自分のトラッシュから\[([草炎水雷超闘悪鋼竜無色])\]ポケモンを([1-5])枚まで選び、ベンチに出す。$/);
+ if((windowBench||typedDiscardBench)&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_ZONE_BENCH',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),...(windowBench?['SEARCH_DECK']:[]),'BENCH_FROM_ZONE',...(windowBench?['SHUFFLE_DECK']:[])],zone:windowBench?'deck':'discard',window:windowBench?Number(windowBench[1]):null,type:typedDiscardBench?.[1]||null,limit:typedDiscardBench?Number(typedDiscardBench[2]):null,sharedWording:true};
  const printedAmount=/^\d+$/.test(String(entry.damage||'0'));
  if(kind==='ATTACK'&&printedAmount&&/^(?:このワザは、先攻プレイヤーの最初の番でも使える。)?このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。$/.test(generic))
   return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',...(generic.startsWith('このワザは、先攻プレイヤー')?{firstTurnAllowed:true}:{}),commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};
