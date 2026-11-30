@@ -110,6 +110,12 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
         continue;
       }
+      if (e.plan.mechanic === "PASSIVE_ATTACK_PRIZE_BONUS") {
+        const state = p.getSnapshot(), defender = state.players[1].active;
+        if (state.players[0].active.id !== t.sourceId || defender.hp < 10) continue;
+        defender.damage = defender.hp - 10;
+        if (!p.loadGame(state).ok) continue;
+      }
       const option = W.effectOption(t, e);
       if (!(option && (option.ok ?? option.enabled))) continue;
       if (kind === "ability" && !t.trigger && option.action.type !== "use_ability" && !(["PASSIVE_CHECKUP_COUNTERS","PASSIVE_CHECKUP_SLEEP_HEAL"].includes(e.plan.mechanic) && option.action.type === "end_turn")) continue;
@@ -119,6 +125,16 @@ for (const r of selected) {
       }
       const game = p.getSnapshot();
       if (!p.dispatch("you", option.action).ok) continue;
+      if (e.plan.mechanic === "PASSIVE_ATTACK_PRIZE_BONUS") {
+        const end = p.getSnapshot(), target = game.players[1].active;
+        const changes = end.history.slice(game.history.length);
+        if (!changes.some(h => h.type === "knockout" && h.details?.cardId === target.id) ||
+            !changes.some(h => h.details?.mechanic === "ATTACK_EXTRA_PRIZE" &&
+              h.details.sourceOfficialCardId === r.officialCardId &&
+              h.details.targetInstanceId === target.id && h.details.extraPrizes === e.plan.amount) ||
+            end.pendingPrizeSelection?.playerId !== "you" ||
+            end.pendingPrizeSelection.count !== target.prizeCount + e.plan.amount) continue;
+      }
       const observedDamageEvents = p.getSnapshot().history.slice(game.history.length).filter(event =>
         (event.details?.command === "DAMAGE" && event.details.targetInstanceId) ||
         (event.details?.command === "COIN_FLIP" && typeof event.details.heads === "boolean"));

@@ -504,6 +504,38 @@ async def main():
       if plan.get('requiresAnotherName'):assert target['name']==plan['requiresAnotherName'] or any(c['name']==plan['requiresAnotherName'] and c['id'] not in holders for c in [enemy['active'],*enemy['bench']])
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
       assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==enemy['active']['id'] and isinstance(ev['details'].get('amount'),(int,float)) for ev in events)
+     elif m=='PASSIVE_ATTACK_PRIZE_BONUS':
+      # The passive belongs to the attacker; require a real KO and the exact extra physical prizes.
+      source=before['players'][0]['active'];target=before['players'][1]['active']
+      plan=f['e']['plan'];count=target['prizeCount']+plan['amount']
+      assert attack_print==r['officialCardId'] and source['id']==ident
+      assert any(a['effectId']==f['e']['effectId'] for a in r['abilities'])
+      assert target['hp']-target['damage']==10
+      assert await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.facts.basic===true",target)
+      assert any(ev['type']=='knockout' and ev.get('details',{}).get('cardId')==target['id'] for ev in events)
+      assert any(ev.get('details',{}).get('mechanic')=='ATTACK_EXTRA_PRIZE' and ev['details'].get('sourceOfficialCardId')==r['officialCardId'] and ev['details'].get('targetInstanceId')==target['id'] and ev['details'].get('extraPrizes')==plan['amount'] for ev in events)
+      assert after['pendingPrizeSelection']['playerId']=='you' and after['pendingPrizeSelection']['count']==count
+      assert await page.evaluate("""a=>{
+       const g=structuredClone(a.game);g.players[1].active.referenceProtection={opponentTurn:g.turnNumber};
+       let state=g;const port=Pokeca.createUIPort({getGame:()=>state,setGame:x=>state=x});
+       if(!port.loadGame(g).ok||!port.dispatch('you',a.action).ok)return false;
+       const end=port.getSnapshot();
+       return !end.pendingPrizeSelection&&!end.history.slice(g.history.length).some(h=>h.details?.mechanic==='ATTACK_EXTRA_PRIZE');
+      }""",{'game':before,'action':option['action']})
+      slots=[i for i,x in enumerate(after['players'][0]['prizeSlots']) if x][:count]
+      assert len(slots)==count
+      picked={after['players'][0]['prizeSlots'][i] for i in slots}
+      await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+      await c.set_offline(True);await page.reload();await ready()
+      assert await snap()==after
+      await c.set_offline(False)
+      for i in slots:await page.locator('#prize-picks').get_by_role('button',name='サイド '+str(i+1),exact=True).tap()
+      await page.locator('#prize-submit button').tap()
+      await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingPrizeSelection')
+      resolved=await snap()
+      assert picked<={card['id'] for card in resolved['players'][0]['hand']}
+      assert not picked&{card['id'] for card in resolved['players'][0]['prizeCards']}
+      assert len(resolved['players'][0]['prizeCards'])==len(before['players'][0]['prizeCards'])-count
      elif m=='PASSIVE_EARLY_ATTACK':
       assert attack_print==r['officialCardId'] and before['turnNumber']==1
       assert any(ev['type']=='attack' and ev['turnNumber']==1 and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)
