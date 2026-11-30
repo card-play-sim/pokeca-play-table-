@@ -11531,6 +11531,74 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "50672",
+      "name": "アンノーン",
+      "deckName": "アンノーン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50672",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050672_P_ANNON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ミステリーシグナル",
+          "cost": [
+            "超",
+            "超"
+          ],
+          "damage": "40",
+          "text": "このワザのダメージで、相手のポケモンがきぜつしたなら、サイドを1枚多くとる。",
+          "effectId": "reference-50672-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_EXTRA_PRIZE",
+            "commands": [
+              "DAMAGE",
+              "ADD_STATE"
+            ],
+            "amount": 1,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50672.json",
+        "sha256": "6d01a76a76345b5e6e81e6f5c464d620b88f9ee48363eb91b03bce9bf5410035",
+        "htmlSha256": "6d01a76a76345b5e6e81e6f5c464d620b88f9ee48363eb91b03bce9bf5410035",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "50675",
       "name": "ゼルネアス",
       "deckName": "ゼルネアス",
@@ -28289,6 +28357,90 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "46259",
+      "name": "ランドロス",
+      "deckName": "ランドロス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46259",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7a/046259_P_RANDOROSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "きあいのこぶし",
+          "cost": [
+            "闘"
+          ],
+          "damage": "30",
+          "text": "自分のトラッシュからエネルギーを1枚選び、このポケモンにつける。",
+          "effectId": "reference-46259-attack-0",
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "DAMAGE",
+              "ATTACH_ENERGY"
+            ],
+            "zone": "discard",
+            "target": "self",
+            "limit": 1,
+            "anyEnergy": true,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "バスタースイング",
+          "cost": [
+            "闘",
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このワザのダメージは抵抗力を計算しない。",
+          "effectId": "reference-46259-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_IGNORE_DAMAGE_RULES",
+            "commands": [
+              "DAMAGE"
+            ],
+            "skipResistance": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46259.json",
+        "sha256": "1108323a091e89bcb4a82f7f70bc36f4388e378f5fcf242598a4d6f39dad672d",
+        "htmlSha256": "1108323a091e89bcb4a82f7f70bc36f4388e378f5fcf242598a4d6f39dad672d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "46260",
       "name": "ナゲツケサル",
       "deckName": "ナゲツケサル",
@@ -44500,6 +44652,70 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "47474",
+      "name": "ロケット団のポリゴン",
+      "deckName": "ロケット団のポリゴン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47474",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047474_P_ROKETTODANNOPORIGON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ハッキング",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の手札を1枚選び、トラッシュする。その後、相手は相手自身の手札を1枚選び、トラッシュする。",
+          "effectId": "reference-47474-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DISCARD"
+            ],
+            "ownCost": true,
+            "amount": 1,
+            "evolvedFrom": null,
+            "extra": 0,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 60,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47474.json",
+        "sha256": "3f954e374d73a39b9a7e9ba5ed6c2fb9333ffa913c8d25e9a1d2d674cbc35b93",
+        "htmlSha256": "3f954e374d73a39b9a7e9ba5ed6c2fb9333ffa913c8d25e9a1d2d674cbc35b93",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "47477",
       "name": "スバメ",
       "deckName": "スバメ",
@@ -46519,6 +46735,71 @@
         "path": "data/effect-extensions/evidence/47593.json",
         "sha256": "7ece5b5149adaad23810fb7f06a52b4a2007ebf52a53fffab55ed4a1ce2439b9",
         "htmlSha256": "7ece5b5149adaad23810fb7f06a52b4a2007ebf52a53fffab55ed4a1ce2439b9",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47596",
+      "name": "メグロコ",
+      "deckName": "メグロコ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47596",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047596_P_MEGUROKO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シメる",
+          "cost": [
+            "悪"
+          ],
+          "damage": "10",
+          "text": "相手は相手自身の手札を1枚選び、トラッシュする。",
+          "effectId": "reference-47596-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 1,
+            "evolvedFrom": null,
+            "extra": 0,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47596.json",
+        "sha256": "4305509ece4a54da831345e20f374af7060e82aac32f57f1ea8feb39c3c3c016",
+        "htmlSha256": "4305509ece4a54da831345e20f374af7060e82aac32f57f1ea8feb39c3c3c016",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
@@ -61893,6 +62174,85 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "46421",
+      "name": "シャリタツex",
+      "deckName": "シャリタツex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46421",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046421_P_SHIXYARITATSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ふいうちポンプ",
+          "cost": [
+            "炎",
+            "水"
+          ],
+          "damage": "100",
+          "text": "このワザのダメージは、相手のバトルポケモンにかかっている効果を計算しない。",
+          "effectId": "reference-46421-attack-0",
+          "plan": {
+            "mechanic": "IGNORE_DEFENDER_EFFECTS",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        },
+        {
+          "name": "シナバールアー",
+          "cost": [
+            "炎",
+            "水",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から10枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。",
+          "effectId": "reference-46421-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "window": 10,
+            "type": null,
+            "limit": null,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46421.json",
+        "sha256": "0f9a27cfd4ab6fab040cf7f28c8a6bb99ec43e65f36500907b58157ba5cbe684",
+        "htmlSha256": "0f9a27cfd4ab6fab040cf7f28c8a6bb99ec43e65f36500907b58157ba5cbe684",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "46425",
       "name": "ザングース",
       "deckName": "ザングース",
@@ -63092,6 +63452,85 @@
         "path": "data/effect-extensions/evidence/46645.json",
         "sha256": "c44c87fec51387a453a96c29aa08313811fba7b8dfe443262957aa7fe462b012",
         "htmlSha256": "c44c87fec51387a453a96c29aa08313811fba7b8dfe443262957aa7fe462b012",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46648",
+      "name": "シャリタツex",
+      "deckName": "シャリタツex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46648",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046648_P_SHIXYARITATSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ふいうちポンプ",
+          "cost": [
+            "炎",
+            "水"
+          ],
+          "damage": "100",
+          "text": "このワザのダメージは、相手のバトルポケモンにかかっている効果を計算しない。",
+          "effectId": "reference-46648-attack-0",
+          "plan": {
+            "mechanic": "IGNORE_DEFENDER_EFFECTS",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        },
+        {
+          "name": "シナバールアー",
+          "cost": [
+            "炎",
+            "水",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から10枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。",
+          "effectId": "reference-46648-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "window": 10,
+            "type": null,
+            "limit": null,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46648.json",
+        "sha256": "0819e85b51feaff91ecf7a69e845000a45a0095f205195d012227e05d1c64e53",
+        "htmlSha256": "0819e85b51feaff91ecf7a69e845000a45a0095f205195d012227e05d1c64e53",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
@@ -66317,6 +66756,92 @@
         "path": "data/effect-extensions/evidence/47379.json",
         "sha256": "217fa2a8622b15ca75b0a588705f0d99d6f10a4b033db716dece4a1365cf5d06",
         "htmlSha256": "217fa2a8622b15ca75b0a588705f0d99d6f10a4b033db716dece4a1365cf5d06",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47415",
+      "name": "ロケット団のフリーザー",
+      "deckName": "ロケット団のフリーザー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47415",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047415_P_ROKETTODANNOFURIZA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダークフロスト",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "60+",
+          "text": "このポケモンに「ロケット団エネルギー」がついているなら、60ダメージ追加。",
+          "effectId": "reference-47415-attack-0",
+          "plan": {
+            "mechanic": "MASS_BOARD_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "predicate": "ownNamedEnergy",
+            "base": 60,
+            "bonus": 60,
+            "name": "ロケット団エネルギー",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "レジストヴェール",
+          "text": "このポケモンがいるかぎり、自分の場のたねポケモンの「ロケット団のポケモン」全員は、相手のポケモンが使うワザの効果を受けない。（すでに受けている効果は、なくならない。）",
+          "effectId": "reference-47415-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_TEAM_ATTACK_PROTECTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "scope": "rocketBasic",
+            "damage": false,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47415.json",
+        "sha256": "a7cbb7e48234e9ad4637bdf553bcc43d21fc766878ba76b1546b041be901abaf",
+        "htmlSha256": "a7cbb7e48234e9ad4637bdf553bcc43d21fc766878ba76b1546b041be901abaf",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
@@ -286920,6 +287445,3742 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "47965",
+      "name": "メグロコ",
+      "deckName": "メグロコ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47965",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047965_P_MEGUROKO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シメる",
+          "cost": [
+            "悪"
+          ],
+          "damage": "10",
+          "text": "相手は相手自身の手札を1枚選び、トラッシュする。",
+          "effectId": "reference-47965-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 1,
+            "evolvedFrom": null,
+            "extra": 0,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47965.json",
+        "sha256": "a2083d4e4f077f7d9ca16f42323a8a4f0235c1c31d8e5ebb4d194ca482505710",
+        "htmlSha256": "a2083d4e4f077f7d9ca16f42323a8a4f0235c1c31d8e5ebb4d194ca482505710",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45178",
+      "name": "ランクルス",
+      "deckName": "ランクルス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45178",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5K/045178_P_RANKURUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サモンゲート",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から8枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。",
+          "effectId": "reference-45178-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "window": 8,
+            "type": null,
+            "limit": null,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ブレインシェイク",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "相手のバトルポケモンをこんらんにする。",
+          "effectId": "reference-45178-attack-1",
+          "plan": {
+            "mechanic": "CONFUSION",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ダブラン",
+        "retreatCost": 2,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45178.json",
+        "sha256": "2ba18eb618f644165cac2538e4112b00047899092782a14d5737aaad891475a2",
+        "htmlSha256": "2ba18eb618f644165cac2538e4112b00047899092782a14d5737aaad891475a2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45232",
+      "name": "ベラカス",
+      "deckName": "ベラカス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45232",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5M/045232_P_BERAKASU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコキネシス",
+          "cost": [
+            "草"
+          ],
+          "damage": "10+",
+          "text": "相手のバトルポケモンについているエネルギーの数×30ダメージ追加。",
+          "effectId": "reference-45232-attack-0",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "opponentEnergy",
+            "type": null,
+            "unit": 30,
+            "base": 10
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "スフィアシールド",
+          "text": "このポケモンがいるかぎり、自分のベンチポケモン全員は、相手のポケモンからワザのダメージや効果を受けない。",
+          "effectId": "reference-45232-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_TEAM_ATTACK_PROTECTION",
+            "commands": [
+              "PREVENT_DAMAGE",
+              "ADD_STATE"
+            ],
+            "scope": "bench",
+            "damage": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": "シガロコ",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45232.json",
+        "sha256": "b2129df7fee5fd912fb4a19d2e860661617b22763d08d519a5bd975c0c773281",
+        "htmlSha256": "b2129df7fee5fd912fb4a19d2e860661617b22763d08d519a5bd975c0c773281",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45518",
+      "name": "ランクルス",
+      "deckName": "ランクルス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45518",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5K/045518_P_RANKURUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サモンゲート",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から8枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。",
+          "effectId": "reference-45518-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "window": 8,
+            "type": null,
+            "limit": null,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ブレインシェイク",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "相手のバトルポケモンをこんらんにする。",
+          "effectId": "reference-45518-attack-1",
+          "plan": {
+            "mechanic": "CONFUSION",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ダブラン",
+        "retreatCost": 2,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45518.json",
+        "sha256": "bdac5a867a66e74637d8b6a822505a616144399172383d0c05a4b5fad8b35e22",
+        "htmlSha256": "bdac5a867a66e74637d8b6a822505a616144399172383d0c05a4b5fad8b35e22",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45887",
+      "name": "キングドラex",
+      "deckName": "キングドラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45887",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/045887_P_KINGUDORAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "おうのごうれい",
+          "cost": [
+            "水"
+          ],
+          "damage": "0",
+          "text": "自分のトラッシュから[水]ポケモンを3枚まで選び、ベンチに出す。",
+          "effectId": "reference-45887-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "BENCH_FROM_ZONE"
+            ],
+            "zone": "discard",
+            "window": null,
+            "type": "水",
+            "limit": 3,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ハイドロポンプ",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "50+",
+          "text": "このポケモンについている[水]エネルギーの数×50ダメージ追加。",
+          "effectId": "reference-45887-attack-1",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "ownEnergy",
+            "type": "水",
+            "unit": 50,
+            "base": 50
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 310,
+        "evolvesFrom": "シードラ",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45887.json",
+        "sha256": "12d7aa95d07f9c5dc6d2d8cd1dc07377faf52b8148acd0d82496872d6dd97576",
+        "htmlSha256": "12d7aa95d07f9c5dc6d2d8cd1dc07377faf52b8148acd0d82496872d6dd97576",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45953",
+      "name": "エンニュート",
+      "deckName": "エンニュート",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45953",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7/045953_P_ENNIXYUTO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "いきなりあぶる",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手は相手自身の手札を1枚選び、トラッシュする。この番、このポケモンが「ヤトウモリ」から進化していたなら、さらに2枚トラッシュする。",
+          "effectId": "reference-45953-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 1,
+            "evolvedFrom": "ヤトウモリ",
+            "extra": 2,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "かえんほうしゃ",
+          "cost": [
+            "炎",
+            "無色",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このポケモンについているエネルギーを1個選び、トラッシュする。",
+          "effectId": "reference-45953-attack-1",
+          "plan": {
+            "mechanic": "DISCARD_ONE_SELF_ENERGY_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヤトウモリ",
+        "retreatCost": 1,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45953.json",
+        "sha256": "eade7c6581a64a1aac4c8d02be172c5b7c6c5bbdd87eb84b71b2eecfabe0d5b8",
+        "htmlSha256": "eade7c6581a64a1aac4c8d02be172c5b7c6c5bbdd87eb84b71b2eecfabe0d5b8",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46054",
+      "name": "キングドラex",
+      "deckName": "キングドラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46054",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/046054_P_KINGUDORAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "おうのごうれい",
+          "cost": [
+            "水"
+          ],
+          "damage": "0",
+          "text": "自分のトラッシュから[水]ポケモンを3枚まで選び、ベンチに出す。",
+          "effectId": "reference-46054-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "BENCH_FROM_ZONE"
+            ],
+            "zone": "discard",
+            "window": null,
+            "type": "水",
+            "limit": 3,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ハイドロポンプ",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "50+",
+          "text": "このポケモンについている[水]エネルギーの数×50ダメージ追加。",
+          "effectId": "reference-46054-attack-1",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "ownEnergy",
+            "type": "水",
+            "unit": 50,
+            "base": 50
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 310,
+        "evolvesFrom": "シードラ",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46054.json",
+        "sha256": "e804ed5e08d5a742859ce2ae5c966f494804ee7bc91fd40a117a015d6e33b3c9",
+        "htmlSha256": "e804ed5e08d5a742859ce2ae5c966f494804ee7bc91fd40a117a015d6e33b3c9",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46252",
+      "name": "クエスパトラ",
+      "deckName": "クエスパトラ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46252",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7a/046252_P_KUESUPATORA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ミスティックアイ",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手の進化しているポケモンを1匹選び、「進化カード」を1枚はがして退化させる。はがしたカードは、相手の手札にもどす。",
+          "effectId": "reference-46252-attack-0",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_HAND"
+            ],
+            "scope": "choice",
+            "destination": "hand",
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "スパイラルドレイン",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "60",
+          "text": "このポケモンのHPを「30」回復する。",
+          "effectId": "reference-46252-attack-1",
+          "plan": {
+            "mechanic": "HEAL_SELF_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "HEAL"
+            ],
+            "amount": 30
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヒラヒナ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46252.json",
+        "sha256": "c28e3606ba160622f87489403370d4ad1783147a76d02e3863f4b93ea882b445",
+        "htmlSha256": "c28e3606ba160622f87489403370d4ad1783147a76d02e3863f4b93ea882b445",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46346",
+      "name": "ビビヨン",
+      "deckName": "ビビヨン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46346",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046346_P_BIBIYON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "エボルパウダー",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分のベンチポケモン全員からそれぞれ進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-46346-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": true,
+            "type": null,
+            "limit": 1,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "カッターウインド",
+          "cost": [
+            "草"
+          ],
+          "damage": "90",
+          "text": "",
+          "effectId": "reference-46346-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "コフーライ",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46346.json",
+        "sha256": "35809abdb4e8ec7f3c1261fb8a0b395cf7fccd3db4739afb44625f96c10ef929",
+        "htmlSha256": "35809abdb4e8ec7f3c1261fb8a0b395cf7fccd3db4739afb44625f96c10ef929",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46630",
+      "name": "ビビヨン",
+      "deckName": "ビビヨン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46630",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046630_P_BIBIYON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "エボルパウダー",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分のベンチポケモン全員からそれぞれ進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-46630-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": true,
+            "type": null,
+            "limit": 1,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "カッターウインド",
+          "cost": [
+            "草"
+          ],
+          "damage": "90",
+          "text": "",
+          "effectId": "reference-46630-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "コフーライ",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46630.json",
+        "sha256": "08d36188c367d296b86d345487bc03ea908fc478bb99f72eb04dd8cb14e60f87",
+        "htmlSha256": "08d36188c367d296b86d345487bc03ea908fc478bb99f72eb04dd8cb14e60f87",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46675",
+      "name": "ベラカス",
+      "deckName": "ベラカス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46675",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046675_P_BERAKASU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコキネシス",
+          "cost": [
+            "草"
+          ],
+          "damage": "10+",
+          "text": "相手のバトルポケモンについているエネルギーの数×30ダメージ追加。",
+          "effectId": "reference-46675-attack-0",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "opponentEnergy",
+            "type": null,
+            "unit": 30,
+            "base": 10
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "スフィアシールド",
+          "text": "このポケモンがいるかぎり、自分のベンチポケモン全員は、相手のポケモンからワザのダメージや効果を受けない。",
+          "effectId": "reference-46675-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_TEAM_ATTACK_PROTECTION",
+            "commands": [
+              "PREVENT_DAMAGE",
+              "ADD_STATE"
+            ],
+            "scope": "bench",
+            "damage": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": "シガロコ",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46675.json",
+        "sha256": "29dc3a7b39046b2e2bc08893e7814aa3b1a47e86250439b3ed7a8bc4f8998275",
+        "htmlSha256": "29dc3a7b39046b2e2bc08893e7814aa3b1a47e86250439b3ed7a8bc4f8998275",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46724",
+      "name": "エーフィex",
+      "deckName": "エーフィex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46724",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046724_P_EFUIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコアウト",
+          "cost": [
+            "超",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手の手札からオモテを見ないで1枚選び、トラッシュする。",
+          "effectId": "reference-46724-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_BLIND_HAND_CHOICE",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "amount": 1,
+            "destination": "discard"
+          }
+        },
+        {
+          "name": "アマゼツ",
+          "cost": [
+            "草",
+            "超",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "相手の進化しているポケモン全員の上から、それぞれ「進化カード」を1枚ずつはがして退化させる。はがしたカードは、相手の山札にもどして切る。",
+          "effectId": "reference-46724-attack-1",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "scope": "all",
+            "destination": "deck",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "イーブイ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46724.json",
+        "sha256": "4389d69d86912d132c20f746428a7044335ff6719d30b8d8a3ae95fdc93ddedf",
+        "htmlSha256": "4389d69d86912d132c20f746428a7044335ff6719d30b8d8a3ae95fdc93ddedf",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50131",
+      "name": "ネンドール",
+      "deckName": "ネンドール",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50131",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050131_P_NENDORU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "たいかこうせん",
+          "cost": [
+            "闘"
+          ],
+          "damage": "50",
+          "text": "相手の進化しているバトルポケモンから、「進化カード」を1枚はがして退化させる。はがしたカードは、相手の手札にもどす。",
+          "effectId": "reference-50131-attack-0",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DAMAGE",
+              "DEVOLVE",
+              "RETURN_TO_HAND"
+            ],
+            "scope": "active",
+            "destination": "hand",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヤジロン",
+        "retreatCost": 2,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50131.json",
+        "sha256": "8f15b6872dc1afd69e09b1ceee4c437f2d13eacb3dcbed5ba7cf4694c75fae38",
+        "htmlSha256": "8f15b6872dc1afd69e09b1ceee4c437f2d13eacb3dcbed5ba7cf4694c75fae38",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50189",
+      "name": "ネンドール",
+      "deckName": "ネンドール",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50189",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050189_P_NENDORU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "たいかこうせん",
+          "cost": [
+            "闘"
+          ],
+          "damage": "50",
+          "text": "相手の進化しているバトルポケモンから、「進化カード」を1枚はがして退化させる。はがしたカードは、相手の手札にもどす。",
+          "effectId": "reference-50189-attack-0",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DAMAGE",
+              "DEVOLVE",
+              "RETURN_TO_HAND"
+            ],
+            "scope": "active",
+            "destination": "hand",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヤジロン",
+        "retreatCost": 2,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50189.json",
+        "sha256": "d487b09078505ae7621708c4640b72f127e3ba511900a2aa7605cb2ebb8270a3",
+        "htmlSha256": "d487b09078505ae7621708c4640b72f127e3ba511900a2aa7605cb2ebb8270a3",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50670",
+      "name": "エーフィ",
+      "deckName": "エーフィ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50670",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050670_P_EFUI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ミラクルシャイン",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手の進化しているポケモン全員の上から、それぞれ「進化カード」を1枚ずつはがして退化させる。はがしたカードは、相手の手札にもどす。",
+          "effectId": "reference-50670-attack-0",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_HAND"
+            ],
+            "scope": "all",
+            "destination": "hand",
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ちょうねんりき",
+          "cost": [
+            "超",
+            "無色",
+            "無色"
+          ],
+          "damage": "90",
+          "text": "",
+          "effectId": "reference-50670-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": "イーブイ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50670.json",
+        "sha256": "ebaccdf4cf638d22048d8a9ed24c450bbbc23f2462612bc9656e700893d1c75c",
+        "htmlSha256": "ebaccdf4cf638d22048d8a9ed24c450bbbc23f2462612bc9656e700893d1c75c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50683",
+      "name": "ルガルガン",
+      "deckName": "ルガルガン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50683",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050683_P_RUGARUGAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "カウンター",
+          "cost": [
+            "闘"
+          ],
+          "damage": "10+",
+          "text": "前の相手の番に、このポケモンが受けたワザのダメージと同じダメージ追加。",
+          "effectId": "reference-50683-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_PRIOR_DAMAGE_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "base": 10,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ロックスマッシュ",
+          "cost": [
+            "闘",
+            "闘"
+          ],
+          "damage": "80",
+          "text": "",
+          "effectId": "reference-50683-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "イワンコ",
+        "retreatCost": 2,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50683.json",
+        "sha256": "a4b4b84c39551711a433180414786c95affbbb73b75fd6cd97803c0328c54bf9",
+        "htmlSha256": "a4b4b84c39551711a433180414786c95affbbb73b75fd6cd97803c0328c54bf9",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50700",
+      "name": "ボーマンダex",
+      "deckName": "ボーマンダex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50700",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050700_P_BOMANDAIEKKUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "とどろくよびごえ",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分のトラッシュから[竜]ポケモンを3枚まで選び、ベンチに出す。",
+          "effectId": "reference-50700-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "BENCH_FROM_ZONE"
+            ],
+            "zone": "discard",
+            "window": null,
+            "type": "竜",
+            "limit": 3,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "りゅうのはどう",
+          "cost": [
+            "炎",
+            "水"
+          ],
+          "damage": "240",
+          "text": "自分の山札を上から2枚トラッシュする。",
+          "effectId": "reference-50700-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_DISCARD_OWN_DECK_TOP",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "amount": 2
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 330,
+        "evolvesFrom": "コモルー",
+        "retreatCost": 2,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50700.json",
+        "sha256": "87560ada685b4ad5cc21d443edb922320717f9e6f63c3f7582412a6e3421af4a",
+        "htmlSha256": "87560ada685b4ad5cc21d443edb922320717f9e6f63c3f7582412a6e3421af4a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47044",
+      "name": "ジュペッタ",
+      "deckName": "ジュペッタ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47044",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9/047044_P_JIXYUPETTA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "のろいのことば",
+          "cost": [
+            "超"
+          ],
+          "damage": "0",
+          "text": "相手は相手自身の手札を3枚選び、山札にもどして切る。",
+          "effectId": "reference-47044-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "amount": 3,
+            "destination": "deck",
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ホロウショット",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "70",
+          "text": "",
+          "effectId": "reference-47044-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "カゲボウズ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47044.json",
+        "sha256": "d25a8e8a73e6836c0b823f5ce3d6869b266189143bae833bada1c80a39fde8df",
+        "htmlSha256": "d25a8e8a73e6836c0b823f5ce3d6869b266189143bae833bada1c80a39fde8df",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47452",
+      "name": "ロケット団のニドリーナ",
+      "deckName": "ロケット団のニドリーナ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47452",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047452_P_ROKETTODANNONIDORINA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "あくのめざめ",
+          "cost": [
+            "悪"
+          ],
+          "damage": "0",
+          "text": "自分の[悪]ポケモンを2匹まで選び、そのポケモンから進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-47452-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": false,
+            "type": "悪",
+            "limit": 2,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ひっかく",
+          "cost": [
+            "悪",
+            "悪"
+          ],
+          "damage": "50",
+          "text": "",
+          "effectId": "reference-47452-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "ロケット団のニドラン♀",
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47452.json",
+        "sha256": "a68fbe117c6329f2d9e9eb82d8f32c19a8a8694a63667664fda73dc320925169",
+        "htmlSha256": "a68fbe117c6329f2d9e9eb82d8f32c19a8a8694a63667664fda73dc320925169",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47577",
+      "name": "ダブラン",
+      "deckName": "ダブラン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47577",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047577_P_DABURAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "さいぼうしんか",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の場のポケモン1匹から進化するカードを、自分の山札から1枚選び、そのポケモンにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-47577-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": false,
+            "type": null,
+            "limit": 1,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "しるをとばす",
+          "cost": [
+            "無色"
+          ],
+          "damage": "30",
+          "text": "",
+          "effectId": "reference-47577-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": "ユニラン",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47577.json",
+        "sha256": "d9ff18e78269dc6d1ab40ce6996784aaf94cfa9282d6b4f5352689b61cbc9dbc",
+        "htmlSha256": "d9ff18e78269dc6d1ab40ce6996784aaf94cfa9282d6b4f5352689b61cbc9dbc",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47578",
+      "name": "ランクルス",
+      "deckName": "ランクルス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47578",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047578_P_RANKURUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "さいぼうかくせい",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分のベンチポケモン全員からそれぞれ進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-47578-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": true,
+            "type": null,
+            "limit": 1,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "エボルラリアット",
+          "cost": [
+            "無色"
+          ],
+          "damage": "40+",
+          "text": "自分の場の進化ポケモンの数×40ダメージ追加。",
+          "effectId": "reference-47578-attack-1",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "ownEvolvedCount",
+            "type": null,
+            "unit": 40,
+            "base": 40
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "ダブラン",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47578.json",
+        "sha256": "4b5c0f11ac44df1e598073c73be19e903ef83b4642549947519ff8ed9e68369d",
+        "htmlSha256": "4b5c0f11ac44df1e598073c73be19e903ef83b4642549947519ff8ed9e68369d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47597",
+      "name": "ワルビル",
+      "deckName": "ワルビル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47597",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047597_P_WARUBIRU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シメる",
+          "cost": [
+            "悪",
+            "無色"
+          ],
+          "damage": "40",
+          "text": "相手は相手自身の手札を2枚選び、トラッシュする。",
+          "effectId": "reference-47597-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 2,
+            "evolvedFrom": null,
+            "extra": 0,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "メグロコ",
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47597.json",
+        "sha256": "cebdb4845f6a445d1be3dbe8648af5a6d7ec1b79b299c7d711d5542c2c7a0a0f",
+        "htmlSha256": "cebdb4845f6a445d1be3dbe8648af5a6d7ec1b79b299c7d711d5542c2c7a0a0f",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47598",
+      "name": "ワルビアル",
+      "deckName": "ワルビアル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47598",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047598_P_WARUBIARU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シメる",
+          "cost": [
+            "悪",
+            "無色"
+          ],
+          "damage": "60",
+          "text": "相手は相手自身の手札を2枚選び、トラッシュする。",
+          "effectId": "reference-47598-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 2,
+            "evolvedFrom": null,
+            "extra": 0,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "カースドスラッグ",
+          "cost": [
+            "悪",
+            "悪",
+            "無色"
+          ],
+          "damage": "120+",
+          "text": "相手の手札が3枚以下なら、120ダメージ追加。",
+          "effectId": "reference-47598-attack-1",
+          "plan": {
+            "mechanic": "CONTEXT_ATTACK_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "predicate": "opponentHand",
+            "base": 120,
+            "bonus": 120,
+            "threshold": 3
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 170,
+        "evolvesFrom": "ワルビル",
+        "retreatCost": 3,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47598.json",
+        "sha256": "c31bcd3f6714365a6b235dfd222be7560f0b8489663a741d376c8afa02301716",
+        "htmlSha256": "c31bcd3f6714365a6b235dfd222be7560f0b8489663a741d376c8afa02301716",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47670",
+      "name": "アーケオス",
+      "deckName": "アーケオス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47670",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/047670_P_AKEOSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "いわおとし",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-47670-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "げんしのつばさ",
+          "text": "このポケモンがバトル場にいるなら、自分の番に1回使える。相手の進化しているポケモンを1匹選び、「進化カード」を1枚はがして退化させる。はがしたカードは、相手の手札にもどす。",
+          "effectId": "reference-47670-ability-0",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_HAND"
+            ],
+            "scope": "choice",
+            "destination": "hand",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "アーケン",
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47670.json",
+        "sha256": "c639f0040ea13307a2e4bdab85a340a9bf940bf5bbbccb4f0889dad2fc209819",
+        "htmlSha256": "c639f0040ea13307a2e4bdab85a340a9bf940bf5bbbccb4f0889dad2fc209819",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47948",
+      "name": "ダブラン",
+      "deckName": "ダブラン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47948",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047948_P_DABURAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "さいぼうしんか",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の場のポケモン1匹から進化するカードを、自分の山札から1枚選び、そのポケモンにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-47948-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": false,
+            "type": null,
+            "limit": 1,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "しるをとばす",
+          "cost": [
+            "無色"
+          ],
+          "damage": "30",
+          "text": "",
+          "effectId": "reference-47948-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": "ユニラン",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47948.json",
+        "sha256": "05adf2668bd3f1e03065f81c8ee70cb953848a5f2ee8c0be8c31a7b48dc5a16c",
+        "htmlSha256": "05adf2668bd3f1e03065f81c8ee70cb953848a5f2ee8c0be8c31a7b48dc5a16c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47949",
+      "name": "ランクルス",
+      "deckName": "ランクルス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47949",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047949_P_RANKURUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "さいぼうかくせい",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分のベンチポケモン全員からそれぞれ進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-47949-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": true,
+            "type": null,
+            "limit": 1,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "エボルラリアット",
+          "cost": [
+            "無色"
+          ],
+          "damage": "40+",
+          "text": "自分の場の進化ポケモンの数×40ダメージ追加。",
+          "effectId": "reference-47949-attack-1",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "ownEvolvedCount",
+            "type": null,
+            "unit": 40,
+            "base": 40
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "ダブラン",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47949.json",
+        "sha256": "ee3bb1dee5324b7c744fd92bb12cdfbab107d9facf67583ef8b1c18c0bdfbad9",
+        "htmlSha256": "ee3bb1dee5324b7c744fd92bb12cdfbab107d9facf67583ef8b1c18c0bdfbad9",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47966",
+      "name": "ワルビル",
+      "deckName": "ワルビル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47966",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047966_P_WARUBIRU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シメる",
+          "cost": [
+            "悪",
+            "無色"
+          ],
+          "damage": "40",
+          "text": "相手は相手自身の手札を2枚選び、トラッシュする。",
+          "effectId": "reference-47966-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 2,
+            "evolvedFrom": null,
+            "extra": 0,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "メグロコ",
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47966.json",
+        "sha256": "0febede0f8c7f2b0f7ec9de284535282fcd8e31e663c075d2a367f6600884ad2",
+        "htmlSha256": "0febede0f8c7f2b0f7ec9de284535282fcd8e31e663c075d2a367f6600884ad2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47967",
+      "name": "ワルビアル",
+      "deckName": "ワルビアル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47967",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047967_P_WARUBIARU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シメる",
+          "cost": [
+            "悪",
+            "無色"
+          ],
+          "damage": "60",
+          "text": "相手は相手自身の手札を2枚選び、トラッシュする。",
+          "effectId": "reference-47967-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 2,
+            "evolvedFrom": null,
+            "extra": 0,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "カースドスラッグ",
+          "cost": [
+            "悪",
+            "悪",
+            "無色"
+          ],
+          "damage": "120+",
+          "text": "相手の手札が3枚以下なら、120ダメージ追加。",
+          "effectId": "reference-47967-attack-1",
+          "plan": {
+            "mechanic": "CONTEXT_ATTACK_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "predicate": "opponentHand",
+            "base": 120,
+            "bonus": 120,
+            "threshold": 3
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 170,
+        "evolvesFrom": "ワルビル",
+        "retreatCost": 3,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47967.json",
+        "sha256": "555a07234427927e8ed1d993d6341dc659dced4b0d426acc43ba3e951c4fe07c",
+        "htmlSha256": "555a07234427927e8ed1d993d6341dc659dced4b0d426acc43ba3e951c4fe07c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48042",
+      "name": "アーケオス",
+      "deckName": "アーケオス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48042",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/048042_P_AKEOSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "いわおとし",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-48042-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "げんしのつばさ",
+          "text": "このポケモンがバトル場にいるなら、自分の番に1回使える。相手の進化しているポケモンを1匹選び、「進化カード」を1枚はがして退化させる。はがしたカードは、相手の手札にもどす。",
+          "effectId": "reference-48042-ability-0",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_HAND"
+            ],
+            "scope": "choice",
+            "destination": "hand",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "アーケン",
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48042.json",
+        "sha256": "928114eba667b71f2a5da5808fb939f9ccb48c2246a6ebf59e2fa06b4fc46d2b",
+        "htmlSha256": "928114eba667b71f2a5da5808fb939f9ccb48c2246a6ebf59e2fa06b4fc46d2b",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48556",
+      "name": "ロケット団のフリーザー",
+      "deckName": "ロケット団のフリーザー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48556",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048556_P_ROKETTODANNOFURIZA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダークフロスト",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "60+",
+          "text": "このポケモンに「ロケット団エネルギー」がついているなら、60ダメージ追加。",
+          "effectId": "reference-48556-attack-0",
+          "plan": {
+            "mechanic": "MASS_BOARD_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "predicate": "ownNamedEnergy",
+            "base": 60,
+            "bonus": 60,
+            "name": "ロケット団エネルギー",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "レジストヴェール",
+          "text": "このポケモンがいるかぎり、自分の場のたねポケモンの「ロケット団のポケモン」全員は、相手のポケモンが使うワザの効果を受けない。（すでに受けている効果は、なくならない。）",
+          "effectId": "reference-48556-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_TEAM_ATTACK_PROTECTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "scope": "rocketBasic",
+            "damage": false,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48556.json",
+        "sha256": "a2a2a6cd4ca9407cc68f8464c66b610191ac929f927f09d73271433557ed401c",
+        "htmlSha256": "a2a2a6cd4ca9407cc68f8464c66b610191ac929f927f09d73271433557ed401c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "49109",
+      "name": "アーケオス",
+      "deckName": "アーケオス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49109",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049109_P_AKEOSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "いわおとし",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-49109-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "げんしのつばさ",
+          "text": "このポケモンがバトル場にいるなら、自分の番に1回使える。相手の進化しているポケモンを1匹選び、「進化カード」を1枚はがして退化させる。はがしたカードは、相手の手札にもどす。",
+          "effectId": "reference-49109-ability-0",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_HAND"
+            ],
+            "scope": "choice",
+            "destination": "hand",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "アーケン",
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49109.json",
+        "sha256": "23225093cd0fad67f552f99f5a3dd5a2fcf74dd53a64be5a5fce59f0924f3f31",
+        "htmlSha256": "23225093cd0fad67f552f99f5a3dd5a2fcf74dd53a64be5a5fce59f0924f3f31",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "49149",
+      "name": "ロケット団のニドリーナ",
+      "deckName": "ロケット団のニドリーナ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49149",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049149_P_ROKETTODANNONIDORINA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "あくのめざめ",
+          "cost": [
+            "悪"
+          ],
+          "damage": "0",
+          "text": "自分の[悪]ポケモンを2匹まで選び、そのポケモンから進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。そして山札を切る。",
+          "effectId": "reference-49149-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_FIELD_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "benchAll": false,
+            "type": "悪",
+            "limit": 2,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ひっかく",
+          "cost": [
+            "悪",
+            "悪"
+          ],
+          "damage": "50",
+          "text": "",
+          "effectId": "reference-49149-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "ロケット団のニドラン♀",
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49149.json",
+        "sha256": "397306dcc74f6bf1978a3f6e002990a58d10f9a25d730544e8f0690671ed3fa7",
+        "htmlSha256": "397306dcc74f6bf1978a3f6e002990a58d10f9a25d730544e8f0690671ed3fa7",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50017",
+      "name": "ジュペッタ",
+      "deckName": "ジュペッタ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50017",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/050017_P_JIXYUPETTA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "のろいのことば",
+          "cost": [
+            "超"
+          ],
+          "damage": "0",
+          "text": "相手は相手自身の手札を3枚選び、山札にもどして切る。",
+          "effectId": "reference-50017-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "amount": 3,
+            "destination": "deck",
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ホロウショット",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "70",
+          "text": "",
+          "effectId": "reference-50017-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "カゲボウズ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50017.json",
+        "sha256": "256f1945e1a7a2b3bb986528c45d83e70bb4ea565c09984af881a49bef7dcfd4",
+        "htmlSha256": "256f1945e1a7a2b3bb986528c45d83e70bb4ea565c09984af881a49bef7dcfd4",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47132",
+      "name": "エーフィex",
+      "deckName": "エーフィex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47132",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/047132_P_EFUIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコアウト",
+          "cost": [
+            "超",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手の手札からオモテを見ないで1枚選び、トラッシュする。",
+          "effectId": "reference-47132-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_BLIND_HAND_CHOICE",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "amount": 1,
+            "destination": "discard"
+          }
+        },
+        {
+          "name": "アマゼツ",
+          "cost": [
+            "草",
+            "超",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "相手の進化しているポケモン全員の上から、それぞれ「進化カード」を1枚ずつはがして退化させる。はがしたカードは、相手の山札にもどして切る。",
+          "effectId": "reference-47132-attack-1",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "scope": "all",
+            "destination": "deck",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "イーブイ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47132.json",
+        "sha256": "47a367682b9a283d6e31717cecab95ddff18737c572ead18ef8ded8353a35ff0",
+        "htmlSha256": "47a367682b9a283d6e31717cecab95ddff18737c572ead18ef8ded8353a35ff0",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48851",
+      "name": "エンニュート",
+      "deckName": "エンニュート",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48851",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048851_P_ENNIXYUTO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "いきなりあぶる",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手は相手自身の手札を1枚選び、トラッシュする。この番、このポケモンが「ヤトウモリ」から進化していたなら、さらに2枚トラッシュする。",
+          "effectId": "reference-48851-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 1,
+            "evolvedFrom": "ヤトウモリ",
+            "extra": 2,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "かえんほうしゃ",
+          "cost": [
+            "炎",
+            "無色",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このポケモンについているエネルギーを1個選び、トラッシュする。",
+          "effectId": "reference-48851-attack-1",
+          "plan": {
+            "mechanic": "DISCARD_ONE_SELF_ENERGY_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヤトウモリ",
+        "retreatCost": 1,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48851.json",
+        "sha256": "8eb923ce3f4646761cb86fec5ec0a68c8af03c9306531f22d019ad0d95feccbd",
+        "htmlSha256": "8eb923ce3f4646761cb86fec5ec0a68c8af03c9306531f22d019ad0d95feccbd",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48870",
+      "name": "キングドラex",
+      "deckName": "キングドラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48870",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048870_P_KINGUDORAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "おうのごうれい",
+          "cost": [
+            "水"
+          ],
+          "damage": "0",
+          "text": "自分のトラッシュから[水]ポケモンを3枚まで選び、ベンチに出す。",
+          "effectId": "reference-48870-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "BENCH_FROM_ZONE"
+            ],
+            "zone": "discard",
+            "window": null,
+            "type": "水",
+            "limit": 3,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ハイドロポンプ",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "50+",
+          "text": "このポケモンについている[水]エネルギーの数×50ダメージ追加。",
+          "effectId": "reference-48870-attack-1",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "ownEnergy",
+            "type": "水",
+            "unit": 50,
+            "base": 50
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 310,
+        "evolvesFrom": "シードラ",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48870.json",
+        "sha256": "33da8998efe2f7afc5f1cf0704e7e84c17317cf2ebf5ea4790825742cc2c8532",
+        "htmlSha256": "33da8998efe2f7afc5f1cf0704e7e84c17317cf2ebf5ea4790825742cc2c8532",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "49014",
+      "name": "エーフィex",
+      "deckName": "エーフィex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49014",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049014_P_EFUIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコアウト",
+          "cost": [
+            "超",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手の手札からオモテを見ないで1枚選び、トラッシュする。",
+          "effectId": "reference-49014-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_BLIND_HAND_CHOICE",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "amount": 1,
+            "destination": "discard"
+          }
+        },
+        {
+          "name": "アマゼツ",
+          "cost": [
+            "草",
+            "超",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "相手の進化しているポケモン全員の上から、それぞれ「進化カード」を1枚ずつはがして退化させる。はがしたカードは、相手の山札にもどして切る。",
+          "effectId": "reference-49014-attack-1",
+          "plan": {
+            "mechanic": "OPPONENT_STAGE_CHANGE",
+            "commands": [
+              "DEVOLVE",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "scope": "all",
+            "destination": "deck",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "イーブイ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49014.json",
+        "sha256": "03200e2ff95b412284b0d49e2e55a9df19f0111958037ffd9f06104f3b964602",
+        "htmlSha256": "03200e2ff95b412284b0d49e2e55a9df19f0111958037ffd9f06104f3b964602",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "49113",
+      "name": "ランドロス",
+      "deckName": "ランドロス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49113",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049113_P_RANDOROSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "きあいのこぶし",
+          "cost": [
+            "闘"
+          ],
+          "damage": "30",
+          "text": "自分のトラッシュからエネルギーを1枚選び、このポケモンにつける。",
+          "effectId": "reference-49113-attack-0",
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "DAMAGE",
+              "ATTACH_ENERGY"
+            ],
+            "zone": "discard",
+            "target": "self",
+            "limit": 1,
+            "anyEnergy": true,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "バスタースイング",
+          "cost": [
+            "闘",
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このワザのダメージは抵抗力を計算しない。",
+          "effectId": "reference-49113-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_IGNORE_DAMAGE_RULES",
+            "commands": [
+              "DAMAGE"
+            ],
+            "skipResistance": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49113.json",
+        "sha256": "2ecc4c85d1b0a2cdd25b0611445450f21a1952ecebc0cbdc191d87049ad5e937",
+        "htmlSha256": "2ecc4c85d1b0a2cdd25b0611445450f21a1952ecebc0cbdc191d87049ad5e937",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50012",
+      "name": "エンニュート",
+      "deckName": "エンニュート",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50012",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/050012_P_ENNIXYUTO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "いきなりあぶる",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手は相手自身の手札を1枚選び、トラッシュする。この番、このポケモンが「ヤトウモリ」から進化していたなら、さらに2枚トラッシュする。",
+          "effectId": "reference-50012-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+            "commands": [
+              "DISCARD"
+            ],
+            "ownCost": false,
+            "amount": 1,
+            "evolvedFrom": "ヤトウモリ",
+            "extra": 2,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "かえんほうしゃ",
+          "cost": [
+            "炎",
+            "無色",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このポケモンについているエネルギーを1個選び、トラッシュする。",
+          "effectId": "reference-50012-attack-1",
+          "plan": {
+            "mechanic": "DISCARD_ONE_SELF_ENERGY_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヤトウモリ",
+        "retreatCost": 1,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50012.json",
+        "sha256": "c5632f1f4e6fff838ae8ac63beccad4c0b791c2f8ae0f488724e89d29ab87d20",
+        "htmlSha256": "c5632f1f4e6fff838ae8ac63beccad4c0b791c2f8ae0f488724e89d29ab87d20",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50174",
+      "name": "メガマフォクシーex",
+      "deckName": "メガマフォクシーex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50174",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050174_P_MMAFUOKUSHIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "トリックポータル",
+          "cost": [
+            "炎"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から9枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。",
+          "effectId": "reference-50174-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_ZONE_BENCH",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "window": 9,
+            "type": null,
+            "limit": null,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "あやしいともしび",
+          "cost": [
+            "炎",
+            "無色",
+            "無色"
+          ],
+          "damage": "200",
+          "text": "相手のバトルポケモンをやけどとこんらんにする。",
+          "effectId": "reference-50174-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_MULTI_STATUS",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "statuses": [
+              "BURNED",
+              "CONFUSED"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 350,
+        "evolvesFrom": "テールナー",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 3,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50174.json",
+        "sha256": "424ed9383bf0bafedd2e0b4ef0726ba56bcfd417d4da8fc892e4ed4039d1cf1e",
+        "htmlSha256": "424ed9383bf0bafedd2e0b4ef0726ba56bcfd417d4da8fc892e4ed4039d1cf1e",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48075",
+      "name": "サザンドラex",
+      "deckName": "サザンドラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48075",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/048075_P_SAZANDORAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダークバイト",
+          "cost": [
+            "悪",
+            "悪",
+            "悪",
+            "無色",
+            "無色"
+          ],
+          "damage": "200",
+          "text": "次の相手の番、このワザを受けたポケモンは、にげられない。",
+          "effectId": "reference-48075-attack-0",
+          "plan": {
+            "mechanic": "RETREAT_LOCK_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "ADD_STATE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "グリードイーター",
+          "text": "このポケモンが使うワザのダメージで、相手のたねポケモンがきぜつしたなら、サイドを1枚多くとる。",
+          "effectId": "reference-48075-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ATTACK_PRIZE_BONUS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "amount": 1,
+            "basicOnly": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 330,
+        "evolvesFrom": "ジヘッド",
+        "retreatCost": 3,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48075.json",
+        "sha256": "d02176abad24f07fc773e0f13f64df1fc363ab5f5abb77e59a9671981c46be18",
+        "htmlSha256": "d02176abad24f07fc773e0f13f64df1fc363ab5f5abb77e59a9671981c46be18",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48083",
+      "name": "サザンドラex",
+      "deckName": "サザンドラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48083",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/048083_P_SAZANDORAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダークバイト",
+          "cost": [
+            "悪",
+            "悪",
+            "悪",
+            "無色",
+            "無色"
+          ],
+          "damage": "200",
+          "text": "次の相手の番、このワザを受けたポケモンは、にげられない。",
+          "effectId": "reference-48083-attack-0",
+          "plan": {
+            "mechanic": "RETREAT_LOCK_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "ADD_STATE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "グリードイーター",
+          "text": "このポケモンが使うワザのダメージで、相手のたねポケモンがきぜつしたなら、サイドを1枚多くとる。",
+          "effectId": "reference-48083-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ATTACK_PRIZE_BONUS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "amount": 1,
+            "basicOnly": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 330,
+        "evolvesFrom": "ジヘッド",
+        "retreatCost": 3,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48083.json",
+        "sha256": "13a9fdf8386155d54a03c247ab8ce9f7c1bf8de1c308e9800ebe537ed32e2cd8",
+        "htmlSha256": "13a9fdf8386155d54a03c247ab8ce9f7c1bf8de1c308e9800ebe537ed32e2cd8",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47684",
+      "name": "サザンドラex",
+      "deckName": "サザンドラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47684",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/047684_P_SAZANDORAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダークバイト",
+          "cost": [
+            "悪",
+            "悪",
+            "悪",
+            "無色",
+            "無色"
+          ],
+          "damage": "200",
+          "text": "次の相手の番、このワザを受けたポケモンは、にげられない。",
+          "effectId": "reference-47684-attack-0",
+          "plan": {
+            "mechanic": "RETREAT_LOCK_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "ADD_STATE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "グリードイーター",
+          "text": "このポケモンが使うワザのダメージで、相手のたねポケモンがきぜつしたなら、サイドを1枚多くとる。",
+          "effectId": "reference-47684-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ATTACK_PRIZE_BONUS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "amount": 1,
+            "basicOnly": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 330,
+        "evolvesFrom": "ジヘッド",
+        "retreatCost": 3,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47684.json",
+        "sha256": "596c99a1d05ad6a82353871582ac63db0ca3e88fba308a48274948c31a39ea11",
+        "htmlSha256": "596c99a1d05ad6a82353871582ac63db0ca3e88fba308a48274948c31a39ea11",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48344",
+      "name": "メガヘラクロスex",
+      "deckName": "メガヘラクロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48344",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048344_P_MHERAKUROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "パンツァーホーン",
+          "cost": [
+            "草",
+            "草"
+          ],
+          "damage": "100+",
+          "text": "前の相手の番に、このポケモンが受けたワザのダメージと同じダメージ追加。",
+          "effectId": "reference-48344-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_PRIOR_DAMAGE_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "base": 100,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "やまどつき",
+          "cost": [
+            "草",
+            "草",
+            "草"
+          ],
+          "damage": "170",
+          "text": "相手の山札を上から2枚トラッシュする。",
+          "effectId": "reference-48344-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_DISCARD_OPPONENT_DECK_TOP",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "amount": 2
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 280,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 3,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48344.json",
+        "sha256": "ece9d8178fb68b809243dfdadf957a227e432a32b5397d56fbc2ce9ef9c42baa",
+        "htmlSha256": "ece9d8178fb68b809243dfdadf957a227e432a32b5397d56fbc2ce9ef9c42baa",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48499",
+      "name": "メガヘラクロスex",
+      "deckName": "メガヘラクロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48499",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048499_P_MHERAKUROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "パンツァーホーン",
+          "cost": [
+            "草",
+            "草"
+          ],
+          "damage": "100+",
+          "text": "前の相手の番に、このポケモンが受けたワザのダメージと同じダメージ追加。",
+          "effectId": "reference-48499-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_PRIOR_DAMAGE_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "base": 100,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "やまどつき",
+          "cost": [
+            "草",
+            "草",
+            "草"
+          ],
+          "damage": "170",
+          "text": "相手の山札を上から2枚トラッシュする。",
+          "effectId": "reference-48499-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_DISCARD_OPPONENT_DECK_TOP",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "amount": 2
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 280,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 3,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48499.json",
+        "sha256": "49cc69ee54a080b3a56bd64ba32bda5598c127cc1f1a2b04443ddd9e5ad4f0b2",
+        "htmlSha256": "49cc69ee54a080b3a56bd64ba32bda5598c127cc1f1a2b04443ddd9e5ad4f0b2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "49194",
+      "name": "サザンドラex",
+      "deckName": "サザンドラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49194",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049194_P_SAZANDORAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダークバイト",
+          "cost": [
+            "悪",
+            "悪",
+            "悪",
+            "無色",
+            "無色"
+          ],
+          "damage": "200",
+          "text": "次の相手の番、このワザを受けたポケモンは、にげられない。",
+          "effectId": "reference-49194-attack-0",
+          "plan": {
+            "mechanic": "RETREAT_LOCK_ATTACK",
+            "commands": [
+              "DAMAGE",
+              "ADD_STATE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "グリードイーター",
+          "text": "このポケモンが使うワザのダメージで、相手のたねポケモンがきぜつしたなら、サイドを1枚多くとる。",
+          "effectId": "reference-49194-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ATTACK_PRIZE_BONUS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "amount": 1,
+            "basicOnly": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 330,
+        "evolvesFrom": "ジヘッド",
+        "retreatCost": 3,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49194.json",
+        "sha256": "70eab7209711213f9cd4a1bd65e68b75b355c44916cea54f332aa8d7540fd5f6",
+        "htmlSha256": "70eab7209711213f9cd4a1bd65e68b75b355c44916cea54f332aa8d7540fd5f6",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
@@ -287484,11 +291745,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50672",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50691",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -287619,11 +291875,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46259",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "46364",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -287640,11 +291891,6 @@
     },
     {
       "officialCardId": "46403",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46415",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -287744,22 +291990,12 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "47474",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47479",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
       "officialCardId": "47545",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47596",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -287946,7 +292182,7 @@
     {
       "officialCardId": "44458",
       "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "reason": "OUTSIDE_HIJ_MECHANIC_SCOPE"
     },
     {
       "officialCardId": "44461",
@@ -287966,7 +292202,7 @@
     {
       "officialCardId": "44467",
       "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+      "reason": "OUTSIDE_HIJ_MECHANIC_SCOPE"
     },
     {
       "officialCardId": "44468",
@@ -288019,37 +292255,12 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45609",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45676",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45695",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45912",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45958",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46057",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46065",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -288064,11 +292275,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46421",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "46491",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -288079,42 +292285,7 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "46648",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46717",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46764",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46787",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47144",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47145",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "47408",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "47415",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },

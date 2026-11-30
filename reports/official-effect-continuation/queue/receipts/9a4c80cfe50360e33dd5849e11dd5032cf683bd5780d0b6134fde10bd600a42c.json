@@ -1,20 +1,22 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_7A8F29F99AF738DD:17e914650fd86aa00d8d5878230854dd84a7d96b8f5bfd4807a7e7dc21676f1a",
   "taskFingerprint": "17e914650fd86aa00d8d5878230854dd84a7d96b8f5bfd4807a7e7dc21676f1a",
-  "executionFingerprint": "390b606f682757d9f16073502f7f08603d357e14d70d6f17485b1d86edabb0ff",
-  "attemptId": "1927c884-9f36-4f2d-b6d3-af51f5120b78",
-  "status": "BLOCKED",
+  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
+  "attemptId": "97161109-63d6-4780-8371-2508affb6599",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47415:ability:レジストヴェール:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_TEAM_ATTACK_PROTECTION",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED"
       }
     ]
   },
-  "checksum": "1531f6d537656e289b621ce43ce04174657b2ac9592df3a201490400fca1c76f"
+  "checksum": "c32e40fbb5c9520c4f59f047629aaaffc5c73d822443c5448c4223351609d387"
 }
