@@ -501,6 +501,16 @@ function fixtureResources(manifest,deckIndex,source,e){
   const target=reserve(filter,'deck');
   if(target?.category==='energy'&&kindAttackCost(e,typeOf(target))>0)reserveEnergy(typeOf(target),kindAttackCost(e,typeOf(target))+1);
  }
+ if(m==='MASS_ENERGY_ROUTE'&&plan.energyName){
+  const named=reserve(r=>r.category==='energy'&&r.name===plan.energyName&&r.mainPlan,'discard');
+  if(!named||!ensure(deckIndex,named,2))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_ENERGY_RESOURCE'});
+  requirements.push({side:0,zone:'discard',printId:named.officialCardId});
+  if(!reserveEnergy('闘',1))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_ENERGY_BOUNDARY'});
+ }
+ if(m==='MASS_ENERGY_ROUTE'&&plan.target==='ownActive'){
+  if(!reserve(r=>mon(r,null,0)&&r.name.startsWith(plan.team+'の')&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan),'active'))return Object.assign(requirements,{teamBoostBlocked:'NO_ACTIVE_TEAM_ROUTE_RESOURCE'});
+  if(!reserve(r=>mon(r,null,0)&&!r.name.startsWith(plan.team+'の')&&!r.abilities.length,'bench'))return Object.assign(requirements,{teamBoostBlocked:'NO_ACTIVE_TEAM_ROUTE_BOUNDARY'});
+ }
  if(m==='MASS_ENERGY_ROUTE'&&plan.requiresFieldNames){
   for(const name of plan.requiresFieldNames){
    const reserved=reserve(r=>mon(r,null,0)&&r.name===name&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan),'bench');
@@ -1862,8 +1872,8 @@ function prepare(r, e, kind) {
       if(tera.blocked)return tera;
       frame.game=tera.port.getSnapshot();
     }
-    const own=frame.game.players[0],plan=e.plan,eligible=c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type)&&(!plan.energyTypes||plan.energyTypes.includes(c.energyType));
-    const targets=(plan.target==='self'?[own.active]:plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType)).filter(c=>!plan.team||E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の')).filter(c=>!plan.holderTypes||plan.holderTypes.some(t=>E.getReferenceEffectRecord(c).facts.types.includes(t))).filter(c=>!plan.holderNames||plan.holderNames.includes(E.getReferenceEffectRecord(c).name));
+    const own=frame.game.players[0],plan=e.plan,eligible=c=>c.kind==='energy'&&(plan.anyEnergy||!c.isSpecial)&&(!plan.energyName||E.getReferenceEffectRecord(c)?.name===plan.energyName)&&(!plan.type||c.energyType===plan.type)&&(!plan.energyTypes||plan.energyTypes.includes(c.energyType));
+    const targets=(plan.target==='self'?[own.active]:plan.target==='ownActive'?[own.active]:plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType)).filter(c=>!plan.team||E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の')).filter(c=>!plan.holderTypes||plan.holderTypes.some(t=>E.getReferenceEffectRecord(c).facts.types.includes(t))).filter(c=>!plan.holderNames||plan.holderNames.includes(E.getReferenceEffectRecord(c).name));
     if(!targets.length)return {blocked:'NO_MASS_ROUTE_TARGET'};
     if(plan.distinctEnergyTypes){
       for(const type of plan.energyTypes)while(own[plan.zone].filter(c=>eligible(c)&&c.energyType===type).length<2){
@@ -3248,7 +3258,7 @@ function verifyCase(t, e) {
     }
     for(const [i,id] of energy.entries()){
       const source=own[plan.zone].find(c=>c.id===id);
-      assert(source?.kind==='energy'&&!source.isSpecial&&(!plan.type||source.energyType===plan.type));
+      assert(source?.kind==='energy'&&(plan.anyEnergy||!source.isSpecial)&&(!plan.energyName||E.getReferenceEffectRecord(source)?.name===plan.energyName)&&(!plan.type||source.energyType===plan.type));
       const targetId=plan.target==='self'?t.sourceId:action.selections['attachTo'+(plan.multi?i:0)][0];
       const previous=[own.active,...own.bench].find(c=>c.id===targetId);
       assert(previous);
@@ -3266,6 +3276,32 @@ function verifyCase(t, e) {
       assert(effectEvents.some(ev=>ev?.command==='ATTACH_ENERGY'&&ev.energyId===id&&ev.targetInstanceId===targetId));
     }
     assert.equal(resolved.normalEnergyAttached,own.normalEnergyAttached);
+    if(plan.energyName){
+      const pool=own[plan.zone].filter(c=>c.kind==='energy'&&E.getReferenceEffectRecord(c)?.name===plan.energyName);
+      if(pool.length<2)return {status:'BLOCKED',reason:'NO_TWO_NAMED_ENERGY_PROOF'};
+      const baseline=port(before),chosen=pool.slice(0,2).map(c=>c.id);
+      assert(baseline.dispatch('you',{...action,selections:{energy:chosen}}).ok);
+      const end=baseline.getSnapshot(),holder=[end.players[0].active,...end.players[0].bench].find(c=>c.id===t.sourceId);
+      assert(chosen.every(i=>holder.energyCards.some(c=>c.id===i)&&!end.players[0][plan.zone].some(c=>c.id===i)));
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
+      assert(baseline.restoreSession(baseline.getResumeSnapshot()).ok);
+      const bad=structuredClone(before),side=bad.players[0],idx=side.deck.findIndex(c=>c.kind==='energy'&&E.getReferenceEffectRecord(c)?.name!==plan.energyName);
+      if(idx<0)return {status:'BLOCKED',reason:'NO_WRONG_ENERGY_PROOF'};
+      const wrong=side.deck.splice(idx,1)[0];side.discard.push(wrong);
+      const denied=port(bad),initial=denied.getSnapshot();assert.equal(denied.dispatch('you',{...action,selections:{energy:[wrong.id]}}).ok,false);assert.deepEqual(denied.getSnapshot(),initial);
+    }
+    if(plan.target==='ownActive'){
+      assert(own.bench.some(c=>c.id===t.sourceId));
+      assert(E.getReferenceEffectRecord(own.active).name.startsWith(plan.team+'の'));
+      assert.equal(action.selections.attachTo0[0],own.active.id);
+      const denied=port(before);
+      assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,attachTo0:[t.sourceId]}}).ok,false);
+      assert.deepEqual(denied.getSnapshot(),before);
+      const swap=structuredClone(before),side=swap.players[0],idx=side.bench.findIndex(c=>!E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の'));
+      if(idx<0)return {status:'BLOCKED',reason:'NO_ACTIVE_TEAM_NEGATIVE'};
+      [side.active,side.bench[idx]]=[side.bench[idx],side.active];
+      const invalid=port(swap);assert.equal(invalid.dispatch('you',action).ok,false);
+    }
     if(plan.distinctEnergyTypes){
       const pool=own[plan.zone].filter(c=>c.kind==='energy'&&!c.isSpecial&&plan.energyTypes.includes(c.energyType));
       const groups=plan.energyTypes.map(type=>pool.filter(c=>c.energyType===type));assert(groups.every(a=>a.length>=2));
