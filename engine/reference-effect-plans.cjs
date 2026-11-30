@@ -1463,6 +1463,11 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['PREVENT_DAMAGE','ADD_STATE'],scope:'bench',damage:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分の場のたねポケモンの「ロケット団のポケモン」全員は、相手のポケモンが使うワザの効果を受けない。(すでに受けている効果は、なくならない。)')
   return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['ADD_STATE'],scope:'rocketBasic',damage:false,sharedWording:true};
+ const attachCounters=kind==='ABILITY'&&generic.match(/^このポケモンがいるかぎり、相手は手札からエネルギーをポケモンにつけるたび、そのポケモンにダメカンを([1-9])個のせる。$/);
+ const attachHeal=kind==='ABILITY'&&generic.match(/^このポケモンがバトル場にいるかぎり、自分の手札からエネルギーをポケモンにつけるたび、そのポケモンのHPを「([1-9]\d{0,2})」回復する。$/);
+ if(attachCounters||attachHeal)return {mechanic:'PASSIVE_HAND_ENERGY_REACTION',commands:[attachHeal?'HEAL':'PLACE_DAMAGE_COUNTERS'],heal:Boolean(attachHeal),amount:Number((attachHeal||attachCounters)[1]),sharedWording:true};
+ const attachTrap=kind==='ATTACK'&&generic.match(/^次の相手の番、このワザを受けたポケモンに、相手が手札からエネルギーをつけるたび、そのポケモンにダメカンを([1-9])個のせる。$/);
+ if(attachTrap)return {mechanic:'ATTACK_HAND_ENERGY_TRAP',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'ADD_STATE','PLACE_DAMAGE_COUNTERS'],amount:Number(attachTrap[1]),sharedWording:true};
  const opponentSwitch=kind==='ABILITY'&&generic.match(/^このポケモンが(バトル場に)?いるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、(そのポケモンにダメカンを([1-9])個のせる|新しく出てきたポケモンをこんらんにする)。$/);
  if(opponentSwitch)return {mechanic:'PASSIVE_OPPONENT_SWITCH_REACTION',commands:[opponentSwitch[3]?'PLACE_DAMAGE_COUNTERS':'STATUS_CONDITION'],activeOnly:!!opponentSwitch[1],amount:Number(opponentSwitch[3]||0),sharedWording:true};
  const windowBench=kind==='ATTACK'&&generic.match(/^自分の山札を上から([1-9]\d?)枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。$/);

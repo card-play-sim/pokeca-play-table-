@@ -4387,6 +4387,50 @@ function verifyCase(t, e) {
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
     return {status:'SUCCEEDED'};
   }
+  if(['PASSIVE_HAND_ENERGY_REACTION','ATTACK_HAND_ENERGY_TRAP'].includes(e.plan.mechanic)){
+    const trap=e.plan.mechanic==='ATTACK_HAND_ENERGY_TRAP',heal=e.plan.heal;
+    const initial=structuredClone(t.port.getSnapshot()),side=initial.players[heal?0:1];
+    if(!trap)assert.equal(initial.players[0].active.id,t.sourceId);
+    const actor=side.id,card=side.deck.find(c=>c.kind==='energy'&&!c.isSpecial);
+    if(!card)return {status:'BLOCKED',reason:'NO_HAND_ENERGY_REACTION_FIXTURE'};
+    side.deck.splice(side.deck.indexOf(card),1);side.hand.push(card);
+    if(!trap){initial.turnPlayer=actor;initial.referenceTurnOwner=actor;initial.normalEnergyAttached=false;}
+    if(heal)side.active.damage=Math.min(100,side.active.hp-10);
+    const replay=port(initial);
+    if(trap){
+      const option=effectOption({...t,port:replay},e);
+      if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_HAND_ENERGY_TRAP_ATTACK'};
+      assert(replay.dispatch('you',option.action).ok);
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    }
+    const before=replay.getSnapshot(),receiver=before.players[heal?0:1],target=receiver.active;
+    assert.equal(before.turnPlayer,actor);
+    assert(target&&target.id===side.active.id);
+    if(trap)assert.equal(target.referenceHandEnergyTrap?.turn,before.turnNumber);
+    const action={type:'attach_energy',cardIndex:receiver.hand.findIndex(c=>c.id===card.id),target:'active'};
+    const applied=replay.dispatch(actor,action);assert(applied.ok,JSON.stringify(applied));
+    const after=replay.getSnapshot(),changed=after.players[heal?0:1].active;
+    const damage=heal?Math.max(0,target.damage-e.plan.amount):target.damage+10*e.plan.amount;
+    if(damage<target.hp){
+      assert.equal(changed.id,target.id);assert.equal(changed.damage,damage);
+      assert(changed.energyCards.some(c=>c.id===card.id));
+    }else{
+      assert(after.players[1].discard.some(c=>c.id===target.id));
+      assert(after.players[1].discard.some(c=>c.id===card.id));
+      assert.equal(after.pendingPrizeSelection?.count??before.players[0].prizes-after.players[0].prizes,target.prizeCount);
+    }
+    const rejected=replay.dispatch(actor,action);assert.equal(rejected.ok,false);
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    if(!trap){
+      const benched=structuredClone(initial),holder=benched.players[0];
+      [holder.active,holder.bench[0]]=[holder.bench[0],holder.active];
+      const branch=port(benched),victim=heal?holder.active:receiver.active;
+      const result=branch.dispatch(actor,action);assert(result.ok,JSON.stringify(result));
+      assert.equal(branch.getSnapshot().players[heal?0:1].active.damage,victim.damage+(heal?0:10*e.plan.amount));
+    }
+    return {status:'SUCCEEDED'};
+  }
   if(e.plan.mechanic==='PASSIVE_OPPONENT_SWITCH_REACTION'){
     const state=structuredClone(t.port.getSnapshot()),[own,op]=state.players;
     assert.equal(own.active.id,t.sourceId);
