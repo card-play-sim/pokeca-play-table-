@@ -955,6 +955,7 @@ function abilityCheck(g,actor,card,a,action){
  }
  if(m==='MASS_ZONE_TRANSFER'){
   assert(!a.plan.emptyHand||p.hand.length===0,'SEARCH_EMPTY_HAND_REQUIRED');
+  assert(!a.plan.requiresActiveAbility||record(p.active)?.abilities.some(x=>x.name===a.plan.requiresActiveAbility&&abilityEnabled(g,p.active,x)),'SEARCH_ACTIVE_ABILITY_REQUIRED');
   assert(!a.plan.requiresAttachedEnergy||energyUnits(card).length>0,'SEARCH_SOURCE_ENERGY_REQUIRED');
   assert(!a.plan.firstOwnTurn||g.turnNumber<=2,'SEARCH_FIRST_OWN_TURN_REQUIRED');
   assert(!a.plan.sharedSearchName||!p.turnLimits?.abilityNames?.[a.plan.sharedSearchName],'SHARED_SEARCH_ALREADY_USED');

@@ -439,6 +439,10 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='SUPPORTER_NON_RULE_DISCARD_DRAW')reserve(r=>r.category==='pokemon'&&!r.facts.rulePokemon,'hand');
  if(m==='MASS_ZONE_TRANSFER'){
   if(plan.requiresTera)reserveTera('bench');
+  if(plan.requiresActiveAbility){
+   const named=reserve(r=>mon(r,null,0)&&r.abilities.some(a=>a.name===plan.requiresActiveAbility&&a.plan)&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan),'bench');
+   if(!named)return Object.assign(requirements,{teamBoostBlocked:'NO_ACTIVE_ABILITY_SEARCH_RESOURCE'});
+  }
   const filter=r=>{
    if(plan.category==='pokemonOrBasicEnergy')return isBasicEnergy(r)?(!plan.energyType||typeOf(r)===plan.energyType):r.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
    if(plan.nameExact&&r.name!==plan.nameExact)return false;
@@ -1877,6 +1881,15 @@ function prepare(r, e, kind) {
   }
   if(m==='MASS_ZONE_TRANSFER'){
     const own=frame.game.players[0],plan=e.plan,eligible=c=>massTransferCandidate(c,plan);
+    if(plan.requiresActiveAbility){
+      const named=c=>E.getReferenceEffectRecord(c)?.abilities.some(a=>a.name===plan.requiresActiveAbility&&a.plan);
+      if(!named(own.active)){
+        const i=own.bench.findIndex(named);
+        if(i<0)return {blocked:'NO_ACTIVE_ABILITY_SEARCH_FIXTURE'};
+        [own.active,own.bench[i]]=[own.bench[i],own.active];
+      }
+      if(!own.bench.some(c=>c.id===frame.sourceId&&!named(c)))return {blocked:'NO_SEARCH_SOURCE_ON_BENCH'};
+    }
     if(plan.onlyHandCard||plan.emptyHand){
       const moved=own.hand.filter(c=>!plan.onlyHandCard||c.id!==frame.sourceId);
       own.hand=own.hand.filter(c=>!moved.includes(c));own.deck.push(...moved);
@@ -3385,6 +3398,16 @@ function verifyCase(t, e) {
         assert.equal(denied.dispatch('you',{...action,selections:{cards:pool.slice(0,plan.limit+1).map(c=>c.id)}}).ok,false);
         assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
       }
+    }
+    if(plan.requiresActiveAbility){
+      assert(E.getReferenceEffectRecord(own.active)?.abilities.some(a=>a.name===plan.requiresActiveAbility));
+      const inactive=structuredClone(before),side=inactive.players[0],i=side.bench.findIndex(c=>c.id===t.sourceId);
+      assert(i>=0&&!E.getReferenceEffectRecord(side.bench[i])?.abilities.some(a=>a.name===plan.requiresActiveAbility));
+      [side.active,side.bench[i]]=[side.bench[i],side.active];
+      const denied=port(inactive),initial=denied.getSnapshot();
+      assert.equal(denied.dispatch('you',action).ok,false);assert.deepEqual(denied.getSnapshot(),initial);
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
     }
     if(plan.privateSearch)assert(!effectEvents.some(ev=>ev?.command==='REVEAL'&&ev.cardIds?.some(id=>ids.includes(id))));
     else assert(effectEvents.some(ev=>ev?.command==='REVEAL'&&ids.every(id=>ev.cardIds?.includes(id))));
