@@ -983,6 +983,11 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if((m==='ATTACK_EXTRA_PRIZE'||e.proofIntrinsicPrize)&&!reserve(r=>mon(r,null,0)&&!r.abilities.length,'active',1))
   return Object.assign(requirements,{teamBoostBlocked:'NO_INTRINSIC_PRIZE_DEFENDER'});
+ if(['ATTACK_NEXT_NAMED_DAMAGE_SET','ATTACK_TEMPORARY_WEAKNESS'].includes(m)){
+  const types=source.facts.types;
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length&&!r.facts.weakness?.types.some(t=>types.includes(t))&&!r.facts.resistance?.types.some(t=>types.includes(t)),'active',1))
+   return Object.assign(requirements,{teamBoostBlocked:'NO_NEUTRAL_FOLLOWUP_DEFENDER'});
+ }
  if(m==='ATTACK_DELAYED_END_TURN_EFFECT'){
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage)*2,'active',1))
    return Object.assign(requirements,{teamBoostBlocked:'NO_DELAYED_EFFECT_DEFENDER'});
@@ -4407,6 +4412,39 @@ function verifyCase(t, e) {
     const trial=port(protectedState);assert(trial.dispatch('you',option.action).ok);
     assert(!trial.getSnapshot().pendingPrizeSelection);
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+    return {status:'SUCCEEDED'};
+  }
+  if(['ATTACK_NEXT_NAMED_DAMAGE_SET','ATTACK_TEMPORARY_WEAKNESS'].includes(e.plan.mechanic)){
+    const p=t.port,start=p.getSnapshot(),option=effectOption(t,e),plan=e.plan,own=start.players[0];
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_FOLLOWUP_SETUP_ATTACK'};
+    const replacement=plan.mechanic==='ATTACK_NEXT_NAMED_DAMAGE_SET';
+    const attacks=E.getReferenceEffectRecord(own.active).attacks;
+    const index=attacks.findIndex(a=>replacement?a.name===plan.attackName:a.plan.mechanic==='VANILLA_DAMAGE');
+    assert(index>=0);
+    assert(p.dispatch('you',option.action).ok);
+    const marked=p.getSnapshot(),op=marked.players[1];
+    const end=E.getLegalActions(marked,op.id).actions.find(a=>a.type==='end_turn');
+    assert(end&&p.dispatch(op.id,end).ok);
+    const before=p.getSnapshot();
+    assert.equal(before.turnNumber,start.turnNumber+2);
+    const side=before.players[0],target=before.players[1].active;
+    const need=Math.max(0,attacks[index].cost.length-side.active.energyCards.length);
+    const extra=side.deck.filter(c=>c.kind==='energy'&&!c.isSpecial).slice(0,need);
+    assert.equal(extra.length,need);
+    side.deck=side.deck.filter(c=>!extra.includes(c));side.active.energyCards.push(...extra);
+    const action={type:'attack_turn',attackIndex:index};
+    for(const heads of replacement?[true,false]:[true]){
+      const seed=heads?0:1500;
+      const trial=port({...before,referenceRngState:seed});
+      const result=trial.dispatch('you',action);assert(result.ok,JSON.stringify(result));
+      const after=trial.getSnapshot();
+      if(heads){
+        const damage=replacement?plan.amount:Number(attacks[index].damage)*2;
+        assert(after.history.slice(before.history.length).some(h=>h.details?.command==='DAMAGE'&&h.details.targetInstanceId===target.id&&h.details.amount===damage));
+      }else assert(!after.history.slice(before.history.length).some(h=>h.details?.command==='DAMAGE'&&h.details.targetInstanceId===target.id&&h.details.amount>0));
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
+    }
     return {status:'SUCCEEDED'};
   }
   if(e.plan.mechanic==='ATTACK_DELAYED_END_TURN_EFFECT'){
