@@ -1442,6 +1442,16 @@ function plan(entry,kind){
  const fieldEvolve=generic.match(/^自分の(ベンチポケモン全員からそれぞれ進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。|\[([草炎水雷超闘悪鋼竜無色])\]ポケモンを([1-5])匹まで選び、そのポケモンから進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。|場のポケモン1匹から進化するカードを、自分の山札から1枚選び、そのポケモンにのせて進化させる。)そして山札を切る。$/);
  if(kind==='ATTACK'&&fieldEvolve&&/^\d+$/.test(String(entry.damage)))
   return {mechanic:'ATTACK_FIELD_EVOLUTION',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],benchAll:fieldEvolve[1].startsWith('ベンチ'),type:fieldEvolve[2]||null,limit:Number(fieldEvolve[3]||1),sharedWording:true};
+ const alternateEvolution=kind==='ABILITY'&&generic.match(/^このポケモンは、「([^」]+)」から進化する「ポケモンex」を手札から出して、このポケモンにのせて進化できる。\(最初の自分の番や、出したばかりの番には進化できない。\)$/);
+ if(alternateEvolution)return {mechanic:'PASSIVE_ALTERNATE_EVOLUTION',commands:['EVOLVE'],baseName:alternateEvolution[1],sharedWording:true};
+ const extraPrize=kind==='ABILITY'&&generic.match(/^このポケモンが使うワザのダメージで、相手のたねポケモンがきぜつしたなら、サイドを([1-3])枚多くとる。$/);
+ if(extraPrize)return {mechanic:'PASSIVE_ATTACK_PRIZE_BONUS',commands:['ADD_STATE'],amount:Number(extraPrize[1]),basicOnly:true,sharedWording:true};
+ const attackPrize=kind==='ATTACK'&&generic.match(/^このワザのダメージで、相手のポケモンがきぜつしたなら、サイドを([1-3])枚多くとる。$/);
+ if(attackPrize&&/^[1-9]\d*$/.test(String(entry.damage)))return {mechanic:'ATTACK_EXTRA_PRIZE',commands:['DAMAGE','ADD_STATE'],amount:Number(attackPrize[1]),sharedWording:true};
+ if(kind==='ATTACK'&&generic==='前の相手の番に、このポケモンが受けたワザのダメージと同じダメージ追加。'&&/^\d+\+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_PRIOR_DAMAGE_BONUS',commands:['DAMAGE'],base:parseInt(entry.damage,10),sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、おたがいの場の「ルールを持つポケモン」(「未来」のポケモンをのぞく)の特性は、すべてなくなる。')
+  return {mechanic:'PASSIVE_RULE_ABILITY_SUPPRESSION',commands:['ADD_STATE'],exceptPrism:'future',sharedWording:true};
  const printedAmount=/^\d+$/.test(String(entry.damage||'0'));
  if(kind==='ATTACK'&&printedAmount&&/^(?:このワザは、先攻プレイヤーの最初の番でも使える。)?このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。$/.test(generic))
   return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',...(generic.startsWith('このワザは、先攻プレイヤー')?{firstTurnAllowed:true}:{}),commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};
