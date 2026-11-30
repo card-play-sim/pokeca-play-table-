@@ -167,6 +167,43 @@ async def main():
     await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
     if await toggle.count():await toggle.tap()
     else:await page.locator('#sheet-close').tap()
+    if m=='PASSIVE_CHECKUP_POISON_BOOST':
+     # Verify both active and benched positions using the actual end-turn UI.
+     # Neither a synthetic use_ability nor a reference summary counts.
+     for active in (True,False):
+      start=json.loads(json.dumps(f['game']))
+      owner,enemy=start['players']
+      assert owner['active']['id']==ident and owner['bench']
+      if not active:owner['active'],owner['bench'][0]=owner['bench'][0],owner['active']
+      holder=owner['active'] if active else owner['bench'][0]
+      assert holder['id']==ident
+      assert enemy['active']['statusCondition']=='POISONED'
+      await load_game(start)
+      before=await snap()
+      assert await page.evaluate("(a)=>Pokeca.getReferenceEffectRecord(a.card)?.officialCardId===a.print",{'card':holder,'print':r['officialCardId']})
+      action=option['action']
+      assert action['type']=='end_turn'
+      assert action in await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+      await page.locator('#end-turn').tap()
+      await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().turnNumber>n",arg=before['turnNumber'])
+      after=await snap()
+      target=before['players'][1]['active']
+      resolved=after['players'][1]['active']
+      count=1+(f['e']['plan']['amount'] if active else 0)
+      assert resolved['id']==target['id'] and resolved['damage']-target['damage']==10*count
+      poison=[ev['details'] for ev in after['history'][len(before['history']):] if ev.get('details',{}).get('mechanic')=='POKEMON_CHECKUP_POISON' and ev['details'].get('targetInstanceId')==target['id']]
+      assert len(poison)==1 and poison[0]['counterCount']==count
+      await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+      await c.set_offline(True);await page.reload();await ready()
+      assert await snap()==after
+      await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:
+      assert not errors,errors
+      save_receipt()
+     if local_partial:save_partial()
+     continue
     if m=='PASSIVE_EARLY_EVOLUTION':
      # Exercise the actual hand-to-field evolution action, not a manual
      # activation of the continuous ability. Bench evolution must fail.
