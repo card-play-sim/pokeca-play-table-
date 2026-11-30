@@ -9,7 +9,7 @@ const records=new Map(fullCatalog.records.map(r=>[r.officialCardId,r]));
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
 const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
 const unresolved=new Set();
-const passive=new Set(['PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+const passive=new Set(['PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
 const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
 function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
 function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
@@ -147,9 +147,19 @@ function opponentBenchAttackProtected(g,actor,mon){
  const owner=find(g,id(mon))?.player;
  return Boolean(owner&&owner.id!==actor&&owner.bench.includes(mon)&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&a.plan.opponentAttackEffects));
 }
+function teamAttackProtected(g,actor,mon,damage=false){
+ const owner=find(g,id(mon))?.player;
+ if(!owner||owner.id===actor)return false;
+ const target=record(mon);
+ return field(owner).some(holder=>enabledAbilities(g,holder).some(a=>{
+  const plan=a.plan;
+  if(plan.mechanic!=='PASSIVE_TEAM_ATTACK_PROTECTION'||damage&&!plan.damage)return false;
+  return plan.scope==='bench'?owner.bench.includes(mon):target.facts.basic&&target.name.startsWith('ロケット団の');
+ }));
+}
 function opponentPokemonEffectBlocked(g,actor,mon,sourceType='POKEMON',attack=attackEffectActors.get(g)===actor){
  if(sourceType!=='POKEMON'||!mon)return false;
- if(attack&&opponentBenchAttackProtected(g,actor,mon))return true;
+ if(attack&&(opponentBenchAttackProtected(g,actor,mon)||teamAttackProtected(g,actor,mon)))return true;
  const owner=find(g,id(mon))?.player;
  return Boolean(owner&&owner.id!==actor&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&(!a.plan.attackOnly||attack)));
 }
@@ -523,7 +533,7 @@ function awardTrainerPrizeBonus(g,actor){
  if(trainerAmount&&(!state||state.turn!==g.turnNumber||trainerAmount!==state.amount||state.sourceOfficialCardId!==candidate.sourceOfficialCardId))return;
  if(!trainerAmount&&candidate.sourceOfficialCardId!==record(p.active)?.officialCardId)return;
  const base=target.prizeCount??1,pending=g.pendingPrizeSelection;
- assert(Number.isInteger(base)&&base>=1&&base<=3,'TRAINER_PRIZE_BASE_INVALID');
+ assert(Number.isInteger(base)&&base>=0&&base<=3,'TRAINER_PRIZE_BASE_INVALID');
  assert(Array.isArray(p.prizeCards)&&p.prizes===p.prizeCards.length,'TRAINER_PRIZE_PHYSICAL_REQUIRED');
  assert(!pending||pending.playerId===actor,'TRAINER_PRIZE_PENDING_OTHER_PLAYER');
  const count=Math.min(candidate.amount,Math.max(0,p.prizeCards.length-(pending?.count||0)-base));
@@ -737,7 +747,7 @@ function damages(g,actor,mon,amount,{bench=false,ignore=false,skipWeakness=false
  const penalty=energyPenalty+(outgoing?.turn===g.turnNumber?outgoing.amount:0);
  if(find(g,id(mon))?.player.id!==actor)amount=Math.max(0,amount-penalty-opposingAttackReduction(g,other,source));
  if(!ignore){
-  if(neutralCenterDamageGuard(g,actor,source,mon))return 0;
+  if(neutralCenterDamageGuard(g,actor,source,mon)||attackEffectActors.get(g)===actor&&teamAttackProtected(g,actor,mon,true))return 0;
   if(bench&&(opponentBenchAttackProtected(g,actor,mon)||enabledAbilities(g,mon).some(a=>a.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&!a.plan.opponentAttackEffects)))return 0;
   if(bench&&record(mon).facts.teraBenchProtection)return 0;
   if(bench&&find(g,id(mon))?.player.id===other.id&&typedEnergyEffects(mon,'benchGuard').length)return 0;
@@ -872,10 +882,16 @@ function noteAttackPrizeReduction(g,actor,mon,defender,actualDamage,previousDama
  if(!defender||defender.player.id===actor||actualDamage<=0||previousDamage>=mon.hp||mon.damage<mon.hp)return;
  const owner=defender.player,tools=toolEnabled(g)?(mon.tools||[]).filter(t=>{const p=record(t)?.mainPlan;return p?.mechanic==='TOOL_TEAM_KO_PRIZE_REDUCTION'&&matchesNamedType(mon,p);}):[];
  const legacy=(mon.energyCards||[]).find(e=>record(e)?.mainPlan?.mechanic==='ENERGY_LEGACY_PRIZE_REDUCTION');
- if(!tools.length&&!legacy)return;
+ const bonus=[],seen=new Set(),attackSource=record(player(g,actor).active);
+ if(attackEffectActors.get(g)===actor)for(const holder of field(owner))for(const a of enabledAbilities(g,holder)){
+  const plan=a.plan;
+  if(plan.mechanic!=='PASSIVE_ATTACK_PRIZE_REDUCTION'||plan.self&&holder!==mon||plan.partner&&!field(owner).some(c=>record(c)?.name===plan.partner)||plan.targetType&&!record(mon).facts.types.includes(plan.targetType)||plan.exOnly&&!attackSource?.name.endsWith('ex')||plan.nonStack&&seen.has(a.name))continue;
+  seen.add(a.name);bonus.push({amount:plan.denyAll?record(mon).facts.prizeCount:plan.amount,sourceOfficialCardId:record(holder).officialCardId});
+ }
+ if(!tools.length&&!legacy&&!bonus.length)return;
  g.referenceAttackPrizeReductions||=[];
  if(g.referenceAttackPrizeReductions.some(x=>x.holderId===id(mon)))return;
- g.referenceAttackPrizeReductions.push({holderId:id(mon),ownerId:owner.id,attackerId:actor,turn:g.turnNumber,tools:tools.map(t=>({attachmentId:id(t),sourceOfficialCardId:record(t).officialCardId,amount:record(t).mainPlan.amount})),legacy:legacy?{attachmentId:id(legacy),sourceOfficialCardId:record(legacy).officialCardId}:null});
+ g.referenceAttackPrizeReductions.push({holderId:id(mon),ownerId:owner.id,attackerId:actor,turn:g.turnNumber,...(bonus.length?{bonus}:{}),tools:tools.map(t=>({attachmentId:id(t),sourceOfficialCardId:record(t).officialCardId,amount:record(t).mainPlan.amount})),legacy:legacy?{attachmentId:id(legacy),sourceOfficialCardId:record(legacy).officialCardId}:null});
 }
 function applyAttackPrizeReductions(g,actor){
  const pending=g.referenceAttackPrizeReductions||[];
@@ -891,6 +907,10 @@ function applyAttackPrizeReductions(g,actor){
   if(entry.legacy&&!owner.referenceLegacyPrizeReductionUsed&&(card.energyCards||[]).some(e=>id(e)===entry.legacy.attachmentId)){
    owner.referenceLegacyPrizeReductionUsed=true;amount++;
    event(g,owner.id,'ADD_STATE',{mechanic:'ENERGY_LEGACY_PRIZE_REDUCTION',targetInstanceId:id(card),sourceOfficialCardId:entry.legacy.sourceOfficialCardId,amount:1});
+  }
+  for(const reduction of entry.bonus||[]){
+   amount+=reduction.amount;
+   event(g,owner.id,'ADD_STATE',{mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',targetInstanceId:id(card),sourceOfficialCardId:reduction.sourceOfficialCardId,amount:reduction.amount});
   }
   if(amount)card.prizeCount=Math.max(0,record(card).facts.prizeCount-amount);
  }
@@ -1254,9 +1274,9 @@ function handTrimChoice(g,actor,sourceId,plan){
 function attackHandTrimChoice(g,actor,sourceId,effectId){
  const target=opponent(g,actor),events=g.history.filter(h=>h.turnNumber===g.turnNumber&&h.details?.mechanic==='ATTACK_OPPONENT_CHOOSES_DISCARD'&&h.details.sourceId===sourceId&&h.details.effectId===effectId);
  const limit=events.findLast(h=>h.player===actor&&h.details.command==='ADD_STATE');
- const remaining=(limit?.details.amount||0)-events.filter(h=>h.player===target.id&&h.details.command==='DISCARD').length;
+ const remaining=(limit?.details.amount||0)-events.filter(h=>h.player===target.id&&['DISCARD','RETURN_TO_DECK'].includes(h.details.command)).length;
  if(remaining<=0||!target.hand.length)return null;
- return {kind:'TRAINER_HAND_TRIM',playerId:target.id,sourceActor:actor,sourceId,effectId,options:target.hand.map(id)};
+ return {kind:'TRAINER_HAND_TRIM',playerId:target.id,sourceActor:actor,sourceId,effectId,...(limit.details.destination?{destination:limit.details.destination}:{}),options:target.hand.map(id)};
 }
 function handFlowAvailable(p,o,plan){
  if(plan.mode==='resetOpponent')return o.hand.length+o.deck.length>0;
@@ -2067,7 +2087,7 @@ function abilityOrigin(a){
  if(text.includes('このカードが手札にあり'))return {zones:['HAND'],entry:false};
  if(text.includes('このカードを手札からベンチに出したとき'))return {zones:['BENCH'],entry:true};
  if(a.plan?.origin==='activeEntry')return {zones:['ACTIVE'],entry:false};
- if(['ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_RULE_ABILITY_SUPPRESSION'].includes(a.plan?.mechanic))return {zones:['ACTIVE'],entry:false};
+ if(['ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_POISON_BOOST'].includes(a.plan?.mechanic))return {zones:['ACTIVE'],entry:false};
  if(text.startsWith('このポケモンがバトル場にいるなら'))return {zones:['ACTIVE'],entry:false};
  return {zones:['ACTIVE','BENCH'],entry:false};
 }
@@ -3557,10 +3577,11 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     p.discard.push(p.hand.splice(index,1)[0]);event(g,actor,'DISCARD',{cardIds:[ownCard],fromZone:'hand'});
    }
    const extra=plan.evolvedFrom&&boardBonusApplies(g,p,o,{predicate:'evolvedFromThisTurn',name:plan.evolvedFrom})?plan.extra:0;
-   const details={mechanic:m,sourceId:id(card),effectId:effect.effectId,amount:Math.min(o.hand.length,plan.amount+extra)};
+   const details={mechanic:m,sourceId:id(card),effectId:effect.effectId,amount:Math.min(o.hand.length,plan.amount+extra),...(plan.destination?{destination:plan.destination}:{})};
    event(g,actor,'ADD_STATE',details);
    const choice=attackHandTrimChoice(g,actor,details.sourceId,details.effectId);
    if(choice)g.pendingReferenceChoice=choice;
+   else if(plan.destination==='deck')shuffle(g,o);
    break;
   }
   case 'ATTACK_SUPPORTER_LOCK':
@@ -4513,11 +4534,12 @@ function execute(g,actor,action){
   else if(choice.kind==='TRAINER_HAND_TRIM'){
    if(choice.effectId){
     const index=p.hand.findIndex(c=>id(c)===action.handCardId);assert(index>=0,'HAND_TRIM_CARD_CHANGED');
-    p.discard.push(p.hand.splice(index,1)[0]);
-    event(g,actor,'DISCARD',{cardIds:[action.handCardId],fromZone:'hand',mechanic:'ATTACK_OPPONENT_CHOOSES_DISCARD',sourceId:choice.sourceId,effectId:choice.effectId});
+    const toDeck=choice.destination==='deck';
+    p[toDeck?'deck':'discard'].push(p.hand.splice(index,1)[0]);
+    event(g,actor,toDeck?'RETURN_TO_DECK':'DISCARD',{cardIds:[action.handCardId],fromZone:'hand',mechanic:'ATTACK_OPPONENT_CHOOSES_DISCARD',sourceId:choice.sourceId,effectId:choice.effectId,...(toDeck?{privateTo:actor}:{})});
     const next=attackHandTrimChoice(g,choice.sourceActor,choice.sourceId,choice.effectId);
     if(next)g.pendingReferenceChoice=next;
-    else{delete g.pendingReferenceChoice;finishAttack(g,choice.sourceActor);}
+    else{delete g.pendingReferenceChoice;if(toDeck)shuffle(g,p);finishAttack(g,choice.sourceActor);}
     return {referenceEffect:true,adoptedPrint:false};
    }
    const owner=player(g,choice.sourceActor),source=owner.discard.find(c=>id(c)===choice.sourceId),plan=record(source)?.mainPlan;
@@ -4665,7 +4687,9 @@ function completeReferenceTurn(g,actor){
    };
    if(hasSpecialCondition(mon,'POISONED')){
     const n=(mon.referencePoisonCounters||1)+(plan?.mechanic==='STADIUM_POISON_BOOST'&&!record(mon).facts.types.includes(plan.exceptType)?plan.amount:0);
-    counters(n,'POKEMON_CHECKUP_POISON');
+    const source=opponent(g,p.id).active;
+    const passiveBonus=source?enabledAbilities(g,source).filter(a=>a.plan.mechanic==='PASSIVE_CHECKUP_POISON_BOOST').reduce((sum,a)=>sum+a.plan.amount,0):0;
+    counters(n+passiveBonus,'POKEMON_CHECKUP_POISON');
    }
    if(hasSpecialCondition(mon,'BURNED')){
     counters(2,'POKEMON_CHECKUP_BURN');

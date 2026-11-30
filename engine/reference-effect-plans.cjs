@@ -1433,6 +1433,9 @@ function plan(entry,kind){
  const prizeRevealBonus=kind==='ATTACK'&&generic.match(/^のぞむなら、ウラになっている自分のサイドを1枚選び、オモテにする。その場合、([1-9][0-9]{0,2})ダメージ追加。\(対戦が終わるまで、そのサイドはオモテのまま。\)$/);
  if(prizeRevealBonus&&/^[0-9]+\+$/.test(String(entry.damage)))
   return {mechanic:'ATTACK_PRIZE_REVEAL_BONUS',commands:['REVEAL','DAMAGE'],base:parseInt(entry.damage,10),bonus:Number(prizeRevealBonus[1]),sharedWording:true};
+ const opponentReturn=kind==='ATTACK'&&generic.match(/^相手は相手自身の手札を([1-9])枚選び、山札にもどして切る。$/);
+ if(opponentReturn&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_OPPONENT_CHOOSES_DISCARD',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'RETURN_TO_DECK','SHUFFLE_DECK'],amount:Number(opponentReturn[1]),destination:'deck',sharedWording:true};
  const opponentDiscard=kind==='ATTACK'&&generic.match(/^(自分の手札を1枚選び、トラッシュする。その後、)?相手は相手自身の手札を([1-9])枚選び、トラッシュする。(この番、このポケモンが「([^」]+)」から進化していたなら、さらに([1-9])枚トラッシュする。)?$/);
  if(opponentDiscard&&/^\d+$/.test(String(entry.damage)))
   return {mechanic:'ATTACK_OPPONENT_CHOOSES_DISCARD',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'DISCARD'],ownCost:Boolean(opponentDiscard[1]),amount:Number(opponentDiscard[2]),evolvedFrom:opponentDiscard[4]||null,extra:Number(opponentDiscard[5]||0),sharedWording:true};
@@ -1452,6 +1455,20 @@ function plan(entry,kind){
   return {mechanic:'ATTACK_PRIOR_DAMAGE_BONUS',commands:['DAMAGE'],base:parseInt(entry.damage,10),sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、おたがいの場の「ルールを持つポケモン」(「未来」のポケモンをのぞく)の特性は、すべてなくなる。')
   return {mechanic:'PASSIVE_RULE_ABILITY_SUPPRESSION',commands:['ADD_STATE'],exceptPrism:'future',sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンが、相手の「ポケモンex」からワザのダメージを受けてきぜつしても、相手はサイドをとれない。')
+  return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,exOnly:true,denyAll:true,sharedWording:true};
+ const poisonAura=kind==='ABILITY'&&generic.match(/^このポケモンがバトル場にいるかぎり、相手のどくのポケモンは、どくでのせるダメカンの数が([1-9])個多くなる。$/);
+ if(poisonAura)return {mechanic:'PASSIVE_CHECKUP_POISON_BOOST',commands:['ADD_STATE'],amount:Number(poisonAura[1]),sharedWording:true};
+ if(kind==='ATTACK'&&/^\d+$/.test(String(entry.damage))&&generic==='自分のトラッシュからエネルギーを1枚選び、このポケモンにつける。')
+  return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'ATTACH_ENERGY'],zone:'discard',target:'self',limit:1,anyEnergy:true,sharedWording:true};
+ const selfPrizeReduction=kind==='ABILITY'&&generic.match(/^このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の場に「([^」]+)」がいるなら、とられるサイドは([1-3])枚少なくなる。$/);
+ if(selfPrizeReduction)return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,partner:selfPrizeReduction[1],amount:Number(selfPrizeReduction[2]),sharedWording:true};
+ const teamPrizeReduction=kind==='ABILITY'&&generic.match(/^このポケモンがいるかぎり、自分の\[([草炎水雷超闘悪鋼竜無色])\]ポケモンが、相手の「ポケモンex」からワザのダメージを受けてきぜつしたとき、とられるサイドは([1-3])枚少なくなる。この特性の効果は重ならない。$/);
+ if(teamPrizeReduction)return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],targetType:teamPrizeReduction[1],exOnly:true,nonStack:true,amount:Number(teamPrizeReduction[2]),sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分のベンチポケモン全員は、相手のポケモンからワザのダメージや効果を受けない。')
+  return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['PREVENT_DAMAGE','ADD_STATE'],scope:'bench',damage:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分の場のたねポケモンの「ロケット団のポケモン」全員は、相手のポケモンが使うワザの効果を受けない。(すでに受けている効果は、なくならない。)')
+  return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['ADD_STATE'],scope:'rocketBasic',damage:false,sharedWording:true};
  const printedAmount=/^\d+$/.test(String(entry.damage||'0'));
  if(kind==='ATTACK'&&printedAmount&&/^(?:このワザは、先攻プレイヤーの最初の番でも使える。)?このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。$/.test(generic))
   return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',...(generic.startsWith('このワザは、先攻プレイヤー')?{firstTurnAllowed:true}:{}),commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};
