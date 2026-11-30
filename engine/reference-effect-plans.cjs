@@ -384,6 +384,10 @@ function additionalAttackPlan(entry,text){
   const metric=({'このポケモンにのっているダメカン':'ownCounters','相手のバトルポケモンのにげるためのエネルギー':'opponentRetreat','相手のバトルポケモンについているエネルギー':'opponentEnergy'})[decreasing[1]];
   return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric,type:null,unit:Number(decreasing[2]),base:Number.parseInt(printed,10),subtract:true};
  }
+ const discardPrism=text.match(/^自分のトラッシュにある「(古代|未来)」のカードの枚数×([1-9]\d{0,2})ダメージ追加。$/);
+ if(discardPrism&&base!==null&&printed.endsWith('+'))return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownDiscardPrismCount',prism:discardPrism[1]==='古代'?'ancient':'future',unit:Number(discardPrism[2]),base,sharedWording:true};
+ const prismRoute=text.match(/^自分の山札から基本エネルギーを([1-9])枚まで選び、自分の「(古代|未来)」のポケモンに好きなようにつける。そして山札を切る。$/);
+ if(prismRoute&&/^\d+$/.test(printed))return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(base>0?['DAMAGE']:[]),'SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',target:'own',limit:Number(prismRoute[1]),holderPrism:prismRoute[2]==='古代'?'ancient':'future',multi:true,sharedWording:true};
  const prismCount=text.match(/^自分の場の「(古代|未来)」のポケモンの数×([1-9]\d{0,2})ダメージ。$/);
  if(prismCount&&printed===prismCount[2]+'×')return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownPrismCount',prism:prismCount[1]==='古代'?'ancient':'future',unit:Number(prismCount[2]),base:0,sharedWording:true};
  const boardCount=text.match(/^(自分の手札の枚数|相手の手札の枚数|自分がすでにとったサイドの枚数|自分の場のたねポケモンの数|相手の場のたねポケモンの数|自分の場の1進化ポケモンの数|自分の場の進化ポケモンの数|相手の場の進化ポケモンの数|自分のベンチの2進化ポケモンの数|ダメカンがのっている自分のベンチポケモンの数|相手のポケモン全員にのっているダメカンの数|おたがいのバトルポケモンについているエネルギーの数|おたがいのポケモン全員についているエネルギーの数|相手のバトルポケモンのにげるためのエネルギーの数)×([1-9]\d{0,2})ダメージ(追加)?。$/);
@@ -525,6 +529,8 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'PHANTOM',commands:[...deal,'PLACE_DAMAGE_COUNTERS'],counterCount:Number(benchCounters[1]),sharedWording:true};
  if(text==='場にスタジアムが出ていないなら、このワザは失敗。'&&base>0)
   return {mechanic:'FULL_BENCH_REQUIRED_DAMAGE',commands:['DAMAGE'],requiresStadium:true,sharedWording:true};
+ const movePrismBenchCounters=text.match(/^自分のベンチの「(古代|未来)」のポケモンを1匹選び、選んだポケモンにのっているダメカンをすべて、相手のバトルポケモンにのせ替える。$/);
+ if(movePrismBenchCounters&&/^\d+$/.test(printed))return {mechanic:'ATTACK_MOVE_BENCH_COUNTERS',commands:[...deal,'MOVE_DAMAGE_COUNTERS'],prism:movePrismBenchCounters[1]==='古代'?'ancient':'future',targetActive:true,sharedWording:true};
  const moveBenchCounters=text.match(/^自分のベンチ(?:の「(ロケット団|ナンジャモ|シロナ|ホップ|カスミ|ヒビキ|リーリエ|N)のポケモン」|ポケモン)を1匹選び、選んだポケモンにのっているダメカンをすべて、相手の(ポケモン1匹|バトルポケモン)にのせ替える。$/);
  if(moveBenchCounters&&/^\d+$/.test(printed))
   return {mechanic:'ATTACK_MOVE_BENCH_COUNTERS',commands:[...deal,'MOVE_DAMAGE_COUNTERS'],team:moveBenchCounters[1]||null,targetActive:moveBenchCounters[2]==='バトルポケモン',sharedWording:true};
@@ -621,6 +627,8 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'ATTACK_DISCARD_DEFENDER_ENERGY',commands:[...deal,'DISCARD'],specialOnly:false,defenderEx:true};
  const discardEnergy=text.match(/^相手のバトルポケモンについている(特殊)?エネルギーを1個選び、トラッシュする。$/);
  if(discardEnergy)return {mechanic:'ATTACK_DISCARD_DEFENDER_ENERGY',commands:[...deal,'DISCARD'],specialOnly:Boolean(discardEnergy[1])};
+ const prismHeal=text.match(/^自分のベンチの「(古代|未来)」のポケモン1匹のHPを「([1-9]\d{0,2})」回復する。$/);
+ if(prismHeal&&/^\d+$/.test(printed))return {mechanic:'ATTACK_HEAL_OWN_TARGET',commands:[...deal,'HEAL'],amount:Number(prismHeal[2]),prism:prismHeal[1]==='古代'?'ancient':'future',sharedWording:true};
  const healTarget=text.match(/^自分のポケモン1匹のHPを「([1-9]\d{0,2})」回復する。$/);
  if(healTarget)return {mechanic:'ATTACK_HEAL_OWN_TARGET',commands:[...deal,'HEAL'],amount:Number(healTarget[1])};
  const friendlySplash=text.match(/^自分のベンチポケモン全員にも、それぞれ([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
@@ -1060,6 +1068,8 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_CHECKUP_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'opponentBasic',activeOnly:true,amount:2,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、ポケモンチェックのたび、おたがいの特性を持つポケモン(「ユキメノコ」をのぞく)全員に、それぞれダメカンを1個のせる。')
   return {mechanic:'PASSIVE_CHECKUP_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'bothWithAbility',exceptName:'ユキメノコ',activeOnly:false,amount:1,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンは、相手のポケモンが使うワザの効果を受けない。')
+  return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],attackOnly:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンは、相手のワザや特性の効果を受けない。")return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],sharedWording:true};
  const megaRoute=generic.match(/^自分の場に\[([草炎水雷超闘悪鋼竜無色])\]タイプの「メガシンカex」がいるなら、自分の番に何回でも使える。自分の手札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を1枚選び、ベンチの\[([草炎水雷超闘悪鋼竜無色])\]ポケモンにつける。$/);
  if(kind==='ABILITY'&&megaRoute)return {mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'hand',type:megaRoute[2],limit:1,target:'bench',holderType:megaRoute[3],team:null,multi:false,heal:null,repeated:true,requiresMegaType:megaRoute[1],sharedWording:true};

@@ -392,6 +392,7 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='SCALED_ATTACK_DAMAGE'){
   if(plan.metric==='opponentHandEnergyCount')reserve(r=>r.category==='energy','hand',1);
   if(plan.metric==='opponentHandTrainerCount')reserve(r=>['item','supporter','tool','stadium'].includes(r.category),'hand',1);
+  if(plan.metric==='ownDiscardPrismCount')reserve(r=>hasPrism(r,plan.prism),'discard');
   if(plan.metric==='ownPrismCount')reserve(r=>mon(r,null,0)&&hasPrism(r,plan.prism),'bench');
   if(plan.metric==='ownDiscardNamedAttack'){
    const reserved=reserve(r=>r.category==='pokemon'&&r.attacks.some(a=>a.name===plan.name),'discard');
@@ -439,6 +440,8 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(plan.metric==='opponentAbilityCount')reserve(r=>mon(r,null,0)&&r.abilities.length>0,'bench',1);
   if(plan.metric==='opponentExVCount')reserve(r=>mon(r,null,0)&&/ex$|V(?:MAX|STAR|-UNION)?$/.test(r.name),'bench',1);
  }
+ if(['ATTACK_HEAL_OWN_TARGET','ATTACK_MOVE_BENCH_COUNTERS'].includes(m)&&plan.prism&&!reserve(r=>mon(r,null,0)&&hasPrism(r,plan.prism),'bench'))
+  return Object.assign(requirements,{boardBonusBlocked:'NO_PRISM_BENCH_RESOURCE'});
  if(m==='ATTACK_MOVE_BENCH_COUNTERS'&&plan.team)reserve(r=>mon(r,null,0)&&r.name.startsWith(plan.team+'の'),'bench');
  if(m==='ATTACK_BENCH_STACK_RETURN'){
   const side=plan.side==='opponent'?1:0;
@@ -710,8 +713,8 @@ function fixtureResources(manifest,deckIndex,source,e){
    if(!reserved)return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_ROUTE_FIELD_RESOURCE'});
   }
  }
- if(m==='MASS_ENERGY_ROUTE'&&plan.target!=='self'&&(plan.holderType||plan.team||plan.holderTypes||plan.holderNames)){
-  const valid=r=>mon(r,plan.holderType,0)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name));
+ if(m==='MASS_ENERGY_ROUTE'&&plan.target!=='self'&&(plan.holderType||plan.team||plan.holderTypes||plan.holderNames||plan.holderPrism)){
+  const valid=r=>mon(r,plan.holderType,0)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name))&&(!plan.holderPrism||hasPrism(r,plan.holderPrism));
   if(plan.poisonActive){
    const active=reserve(valid,'active');
    reserve(r=>valid(r)&&r.officialCardId!==active?.officialCardId,'bench');
@@ -3305,7 +3308,7 @@ function prepare(r, e, kind) {
     if (e.plan.predicate === "ownBenchDamaged" && own.bench.length) own.bench[0].damage = 10;
   }
   if(m==='ATTACK_MOVE_BENCH_COUNTERS'){
-    const own=frame.game.players[0],source=own.bench.find(c=>!e.plan.team||E.getReferenceEffectRecord(c).name.startsWith(e.plan.team+'の'));
+    const own=frame.game.players[0],source=own.bench.find(c=>(!e.plan.team||E.getReferenceEffectRecord(c).name.startsWith(e.plan.team+'の'))&&(!e.plan.prism||hasPrism(E.getReferenceEffectRecord(c),e.plan.prism)));
     if(!source||source.hp<=40)return {blocked:'NO_DAMAGED_BENCH_COUNTER_SOURCE_FIXTURE'};
     source.damage=40;
   }
@@ -3612,6 +3615,7 @@ function prepare(r, e, kind) {
     const discardFilters={
       opponentDiscardBasic:c=>c.kind==='energy'&&!c.isSpecial,
       opponentDiscardItem:c=>E.getReferenceEffectRecord(c)?.category==='item',
+      ownDiscardPrismCount:c=>hasPrism(E.getReferenceEffectRecord(c),e.plan.prism),
       ownDiscardNamedCard:c=>E.getReferenceEffectRecord(c)?.name===e.plan.name,
       ownDiscardSupporterContains:c=>E.getReferenceEffectRecord(c)?.category==='supporter'&&E.getReferenceEffectRecord(c).name.includes(e.plan.name),
       ownDiscardTypedPokemon:c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.types.includes(e.plan.type),
@@ -3641,7 +3645,11 @@ function prepare(r, e, kind) {
     if (m === "ATTACK_OPTIONAL_DRAW_TO_LIMIT") {
       own.deck.push(...own.hand.splice(Math.max(0,e.plan.limit-1)));
     }
-    if (m === "ATTACK_HEAL_OWN_TARGET") own.active.damage = 20;
+    if(m==='ATTACK_HEAL_OWN_TARGET'){
+      const target=e.plan.prism?own.bench.find(c=>hasPrism(E.getReferenceEffectRecord(c),e.plan.prism)):own.active;
+      if(!target)return {blocked:'NO_PRISM_HEAL_TARGET'};
+      target.damage=20;
+    }
     if (["ATTACK_DISCARD_DEFENDER_ENERGY","ATTACK_COIN_DISCARD_DEFENDER_ENERGY"].includes(m)) {
       const eligible = card => card.kind === "energy" && !!card.isSpecial === e.plan.specialOnly&&(!e.plan.type||card.energyType===e.plan.type);
       if(e.plan.defenderEx&&!E.getReferenceEffectRecord(other.active).name.endsWith('ex'))return {blocked:'NO_EX_DEFENDER_FIXTURE'};
@@ -5320,6 +5328,7 @@ function verifyCase(t, e) {
       assert(previous);
       const facts=E.getReferenceEffectRecord(previous).facts;
       assert(!plan.holderType||facts.types.includes(plan.holderType));
+      assert(!plan.holderPrism||hasPrism(E.getReferenceEffectRecord(previous),plan.holderPrism));
       assert(!plan.team||E.getReferenceEffectRecord(previous).name.startsWith(plan.team+'の'));
       assert(!plan.holderTypes||plan.holderTypes.some(t=>facts.types.includes(t)));assert(!plan.holderNames||plan.holderNames.includes(E.getReferenceEffectRecord(previous).name));
       assert(!plan.energyTypes||plan.energyTypes.includes(source.energyType));
@@ -5333,6 +5342,14 @@ function verifyCase(t, e) {
       if(plan.heal)assert.equal(next.damage,plan.heal==='all'?0:Math.max(0,previous.damage-plan.heal));
       if(plan.afterAttachCounters){assert.equal(next.damage,previous.damage+plan.afterAttachCounters*10);assert(effectEvents.some(ev=>ev?.command==='PLACE_DAMAGE_COUNTERS'&&ev.targetInstanceId===targetId));}
       assert(effectEvents.some(ev=>ev?.command==='ATTACH_ENERGY'&&ev.energyId===id&&ev.targetInstanceId===targetId));
+    }
+    if(plan.holderPrism){
+      const wrong=own.bench.find(c=>!hasPrism(E.getReferenceEffectRecord(c),plan.holderPrism));
+      if(!wrong)return {status:'BLOCKED',reason:'NO_NON_PRISM_ENERGY_TARGET'};
+      const denied=port(before);
+      assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,attachTo0:[wrong.id]}}).ok,false);
+      assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
+      verifyPrintedAttack(before,after,e,Number(e.damage));
     }
     assert.equal(resolved.normalEnergyAttached,own.normalEnergyAttached);
     if(plan.requiresMegaType){
@@ -6698,6 +6715,12 @@ function verifyCase(t, e) {
   if (e.plan.mechanic === "ATTACK_HEAL_OWN_TARGET") {
     const target=o.action.selections.healTarget[0];
     const original=[attackingSide.active,...attackingSide.bench].find(card=>card.id===target);
+    if(e.plan.prism){
+      assert(attackingSide.bench.some(c=>c.id===target)&&hasPrism(E.getReferenceEffectRecord(original),e.plan.prism));
+      const denied=port(before);
+      assert.equal(denied.dispatch('you',{...o.action,selections:{...o.action.selections,healTarget:[attackingSide.active.id]}}).ok,false);
+      assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
+    }
     assert(effectEvents.some(step=>step?.command==="HEAL"&&step.targetInstanceId===target&&step.amount===Math.min(original.damage,e.plan.amount)));
   }
   if (["ATTACK_DISCARD_FIELD_BASIC","ATTACK_DISCARD_DEFENDER_ENERGY"].includes(e.plan.mechanic)) {
@@ -6942,6 +6965,7 @@ function verifyCase(t, e) {
     const target=plan.targetActive?defendingSide.active:[defendingSide.active,...defendingSide.bench].find(c=>c.id===action.targetIds[0]);
     assert(source.damage>=40&&target);
     if(plan.team)assert(E.getReferenceEffectRecord(source).name.startsWith(plan.team+'の'));
+    if(plan.prism)assert(hasPrism(E.getReferenceEffectRecord(source),plan.prism));
     assert.equal(after.players[0].bench.find(c=>c.id===source.id).damage,0);
     assert(effectEvents.some(step=>step?.command==='MOVE_DAMAGE_COUNTERS'&&step.sourceInstanceId===source.id&&step.targetInstanceId===target.id&&step.counterCount===source.damage/10));
     const invalid=port(before);
@@ -7617,6 +7641,7 @@ function verifyCase(t, e) {
       ownBenchStageTwoCount: attackingSide.bench.filter(c=>E.getReferenceEffectRecord(c).facts.stage===2).length,
       ownDamagedBenchCount: attackingSide.bench.filter(c=>c.damage>0).length,
       opponentTeamCounters: [defendingSide.active,...defendingSide.bench].reduce((n,c)=>n+c.damage/10,0),
+      ownDiscardPrismCount:attackingSide.discard.filter(c=>hasPrism(E.getReferenceEffectRecord(c),e.plan.prism)).length,
       ownDiscardNamedCard:attackingSide.discard.filter(c=>E.getReferenceEffectRecord(c)?.name===e.plan.name).length,
       ownDiscardSupporterContains:attackingSide.discard.filter(c=>E.getReferenceEffectRecord(c)?.category==='supporter'&&E.getReferenceEffectRecord(c).name.includes(e.plan.name)).length,
       ownNamedOrExCount:[attackingSide.active,...attackingSide.bench].filter(c=>[e.plan.name,e.plan.name+'ex'].includes(E.getReferenceEffectRecord(c).name)).length,
@@ -7727,6 +7752,7 @@ function verifyCase(t, e) {
     const discardMetricFilters={
       opponentDiscardBasic:c=>c.kind==='energy'&&!c.isSpecial,
       opponentDiscardItem:c=>E.getReferenceEffectRecord(c)?.category==='item',
+      ownDiscardPrismCount:c=>hasPrism(E.getReferenceEffectRecord(c),e.plan.prism),
       ownDiscardNamedCard:c=>E.getReferenceEffectRecord(c)?.name===e.plan.name,
       ownDiscardSupporterContains:c=>E.getReferenceEffectRecord(c)?.category==='supporter'&&E.getReferenceEffectRecord(c).name.includes(e.plan.name),
       ownDiscardTypedPokemon:c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c)?.facts.types.includes(e.plan.type),

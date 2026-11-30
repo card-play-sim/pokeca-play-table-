@@ -150,7 +150,7 @@ function opponentPokemonEffectBlocked(g,actor,mon,sourceType='POKEMON',attack=at
  if(sourceType!=='POKEMON'||!mon)return false;
  if(attack&&opponentBenchAttackProtected(g,actor,mon))return true;
  const owner=find(g,id(mon))?.player;
- return Boolean(owner&&owner.id!==actor&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'));
+ return Boolean(owner&&owner.id!==actor&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&(!a.plan.attackOnly||attack)));
 }
 function conditionalDamageBonus(g,own,source,target){
  return enabledAbilities(g,source).filter(a=>a.plan.mechanic==='PASSIVE_CONDITIONAL_DAMAGE').reduce((sum,a)=>{
@@ -1163,7 +1163,7 @@ function massRouteNamedField(p,plan){
 }
 function massRouteHolderEligible(c,plan){
  const r=record(c);
- return !!r&&(!plan.holderType||r.facts.types.includes(plan.holderType))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name))&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.toolName||(c.tools||[]).some(t=>record(t)?.name===plan.toolName));
+ return !!r&&(!plan.holderPrism||hasPrism(r,plan.holderPrism))&&(!plan.holderType||r.facts.types.includes(plan.holderType))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name))&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.toolName||(c.tools||[]).some(t=>record(t)?.name===plan.toolName));
 }
 function massRouteEnergyEligible(c,plan){return basicEnergy(c)&&(!plan.type||c.energyType===plan.type)&&(!plan.energyTypes||plan.energyTypes.includes(c.energyType));}
 function massRouteTargets(p,card,plan){
@@ -1613,7 +1613,11 @@ function requests(g,actor,card,effect){
  if(m==='ATTACK_OPTIONAL_DRAW_TO_LIMIT'&&p.hand.length<effect.plan.limit&&p.deck.length){
   add('drawChoice','CARD',[{id:'draw',name:'山札を引く'},{id:'skip',name:'引かない'}],1,1);
  }
- if(m==='ATTACK_HEAL_OWN_TARGET')cardRequest('healTarget',own,1,1);
+ if(m==='ATTACK_HEAL_OWN_TARGET'){
+  const targets=effect.plan.prism?p.bench.filter(c=>hasPrism(record(c),effect.plan.prism)):own;
+  const count=effect.plan.prism?Math.min(1,targets.length):1;
+  cardRequest('healTarget',targets,count,count);
+ }
  if(m==='ATTACK_DISABLE_SELECTED_MOVE'){
   const attacks=record(o.active).attacks.map(attack=>({id:attack.effectId,name:attack.name}));
   const count=Math.min(1,attacks.length);
@@ -2608,6 +2612,7 @@ function attackMetric(plan,own,other){
  if(plan.metric==='opponentHandEnergyCount')return other.hand.filter(c=>c.kind==='energy').length;
  if(plan.metric==='opponentHandTrainerCount')return other.hand.filter(c=>['item','supporter','tool','stadium'].includes(record(c)?.category)).length;
  if(plan.metric==='ownPrizesTaken')return 6-own.prizes;
+ if(plan.metric==='ownDiscardPrismCount')return own.discard.filter(c=>hasPrism(record(c),plan.prism)).length;
  if(plan.metric==='ownPrismCount')return field(own).filter(c=>hasPrism(record(c),plan.prism)).length;
  if(plan.metric==='ownBasicCount')return field(own).filter(c=>record(c).facts.basic).length;
  if(plan.metric==='opponentBasicCount')return field(other).filter(c=>record(c).facts.basic).length;
@@ -2669,7 +2674,7 @@ function contextBonus(g,effect,own,other){
  }
 }
 function counterMoveSources(own,plan){
- return own.bench.filter(c=>c.damage>0&&(!plan.team||record(c).name.startsWith(plan.team+'の')));
+ return own.bench.filter(c=>c.damage>0&&(!plan.team||record(c).name.startsWith(plan.team+'の'))&&(!plan.prism||hasPrism(record(c),plan.prism)));
 }
 function spreadTargets(g,effect,own,other){
  const plan=effect.plan;
@@ -3298,7 +3303,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   case 'ATTACK_HEAL_OWN_TARGET':
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
-   heal(g,actor,find(g,ids('healTarget')[0])?.card,plan.amount);
+   {const target=find(g,ids('healTarget')[0])?.card;if(target)heal(g,actor,target,plan.amount);}
    break;
   case 'ATTACK_SPLASH_OWN_BENCH':
    damage(g,actor,o.active,Number(effect.damage));
