@@ -1,35 +1,46 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_254E816FC98392B2:20ca80c9b4043f8f23e54f8fb15ecbad94c08019d4dbaa3aea8c12c5b3ded27e",
   "taskFingerprint": "20ca80c9b4043f8f23e54f8fb15ecbad94c08019d4dbaa3aea8c12c5b3ded27e",
-  "executionFingerprint": "19fd0abf110a0a45dd90d2823a353d6bf0f9e114c2a713bdd0f30b19a99fe557",
-  "attemptId": "fc55cae1-16d3-42db-9b51-eca7e5c9d71d",
-  "status": "BLOCKED",
+  "executionFingerprint": "390b606f682757d9f16073502f7f08603d357e14d70d6f17485b1d86edabb0ff",
+  "attemptId": "ce2a6478-f4d7-44a7-9c7b-2928b9f89369",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45717:ability:おまつりおんど:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_STADIUM_REPEAT_ATTACK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED"
       },
       {
         "slot": "45742:ability:おまつりおんど:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_STADIUM_REPEAT_ATTACK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED"
       },
       {
         "slot": "46689:ability:おまつりおんど:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_STADIUM_REPEAT_ATTACK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED"
       },
       {
         "slot": "46728:ability:おまつりおんど:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_STADIUM_REPEAT_ATTACK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED"
       }
     ]
   },
-  "checksum": "f55f41bf398d4e95d9e1623b673b7ff43b921cfba896e2a05fd981f877f81830"
+  "checksum": "67df0fde0c437ff1ddadba192d68e617dc227dfd8f952fa286277028505da415"
 }
