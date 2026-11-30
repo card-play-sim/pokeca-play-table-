@@ -4387,6 +4387,41 @@ function verifyCase(t, e) {
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
     return {status:'SUCCEEDED'};
   }
+  if(e.plan.mechanic==='PASSIVE_OPPONENT_SWITCH_REACTION'){
+    const state=structuredClone(t.port.getSnapshot()),[own,op]=state.players;
+    assert.equal(own.active.id,t.sourceId);
+    assert(own.bench.length&&op.bench.length);
+    state.turnPlayer=op.id;state.referenceTurnOwner=op.id;
+    const retreatCost=E.getReferenceEffectRecord(op.active).facts.retreatCost;
+    const payment=op.deck.filter(c=>c.kind==='energy'&&!c.isSpecial).slice(0,retreatCost);
+    if(payment.length<retreatCost)return {status:'BLOCKED',reason:'NO_RETREAT_ENERGY_FIXTURE'};
+    op.deck=op.deck.filter(c=>!payment.includes(c));op.active.energyCards.push(...payment);
+    for(const holderBenched of [false,true]){
+      const start=structuredClone(state),[holderSide,movingSide]=start.players;
+      if(holderBenched)[holderSide.active,holderSide.bench[0]]=[holderSide.bench[0],holderSide.active];
+      const replay=port(start),action=E.getLegalActions(replay.getSnapshot(),op.id).actions.find(a=>a.type==='retreat');
+      if(!action)return {status:'BLOCKED',reason:'NO_RETREAT_REACTION_FIXTURE'};
+      const result=replay.dispatch(op.id,action);assert(result.ok,JSON.stringify(result));
+      const end=replay.getSnapshot(),switched=end.players[1],outgoing=switched.bench.find(c=>c.id===movingSide.active.id);
+      assert.equal(switched.active.id,action.benchInstanceId);
+      assert.equal(outgoing.damage,movingSide.active.damage+10*e.plan.amount);
+      assert.equal(switched.active.statusCondition??null,!e.plan.amount&&!holderBenched?'CONFUSED':null);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    }
+    if(e.plan.amount){
+      const lethal=structuredClone(state),outgoing=lethal.players[1].active;
+      outgoing.damage=outgoing.hp-10;
+      const replay=port(lethal),action=E.getLegalActions(replay.getSnapshot(),op.id).actions.find(a=>a.type==='retreat');
+      assert(action&&replay.dispatch(op.id,action).ok);
+      const end=replay.getSnapshot();
+      assert(end.players[1].discard.some(c=>c.id===outgoing.id));
+      assert.equal(end.pendingPrizeSelection?.count??own.prizes-end.players[0].prizes,outgoing.prizeCount);
+      assert.equal(end.players[1].active.id,action.benchInstanceId);
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    }
+    return {status:'SUCCEEDED'};
+  }
   if(e.plan.mechanic==='ATTACK_ZONE_BENCH'){
     const start=t.port.getSnapshot(),option=effectOption(t,e),own=start.players[0],plan=e.plan;
     if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_ZONE_BENCH_ACTION'};
