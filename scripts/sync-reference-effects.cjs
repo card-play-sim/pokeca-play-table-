@@ -16,6 +16,22 @@ for(const [mechanic,file,needles]of [
  if(crypto.createHash('sha256').update(saved.html).digest('hex')!==saved.sha256||!needles.every(n=>saved.html.includes(n)))throw Error('OFFICIAL_RULING_EVIDENCE_MISMATCH');
  catalog.rulingEvidence[mechanic]={path,url:saved.url,sha256:saved.sha256};
 }
+// The official search facets identify individual Ancient/Future print IDs.
+const prism=JSON.parse(fs.readFileSync('data/reference-effects/rulings/official-prism-search.json','utf8'));
+catalog.officialPrismPrints=Object.fromEntries(Object.entries({ancient:'古代',future:'未来'}).map(([tag,label])=>{
+ const pages=prism[tag],first=pages?.[0]?.payload,ids=new Set();
+ if(!first||pages.length!==Number(first.maxPage))throw Error('INCOMPLETE_OFFICIAL_PRISM_SEARCH:'+tag);
+ for(const [{url,payload},index] of pages.map((page,i)=>[page,i+1])){
+  const expected='https://www.pokemon-card.com/card-search/resultAPI.php?keyword=&regulation_sidebar_form=all&sc_type_'+tag+'=1&page='+index;
+  if(url!==expected||payload.result!==1||Number(payload.thisPage)!==index||!payload.searchCondition.includes('特別なカード：'+label))throw Error('INVALID_OFFICIAL_PRISM_SEARCH:'+tag);
+  for(const card of payload.cardList){
+   if(!/^\d+$/.test(card.cardID)||ids.has(card.cardID))throw Error('INVALID_OFFICIAL_PRISM_PRINT:'+card.cardID);
+   ids.add(card.cardID);
+  }
+ }
+ if(ids.size!==Number(first.hitCnt))throw Error('INCOMPLETE_OFFICIAL_PRISM_PRINTS:'+tag);
+ return [tag,[...ids].sort()];
+}));
 const plans=JSON.stringify(catalog,null,2)+'\n';
 let bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
 function put(name,source){
@@ -39,6 +55,8 @@ function replaceOnceOrPresent(before,after){
  if(count!==1)throw Error('ZERO_AREA_BUNDLE_ANCHOR:'+count);
  bundle=bundle.replace(before,after);
 }
+replaceOnceOrPresent('    if (knockedOut.length) {',
+ '    if (knockedOut.length && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {');
 replaceOnceOrPresent('p.bench?.length > 5','p.bench?.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('Array.isArray(p.bench) && p.bench.length > 5','Array.isArray(p.bench) && p.bench.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('!Array.isArray(p.bench) || p.bench.length >= 5','!Array.isArray(p.bench) || p.bench.length >= (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchLimit(game,p):5)');
