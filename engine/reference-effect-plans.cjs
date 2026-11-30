@@ -1433,6 +1433,48 @@ function plan(entry,kind){
  const prizeRevealBonus=kind==='ATTACK'&&generic.match(/^のぞむなら、ウラになっている自分のサイドを1枚選び、オモテにする。その場合、([1-9][0-9]{0,2})ダメージ追加。\(対戦が終わるまで、そのサイドはオモテのまま。\)$/);
  if(prizeRevealBonus&&/^[0-9]+\+$/.test(String(entry.damage)))
   return {mechanic:'ATTACK_PRIZE_REVEAL_BONUS',commands:['REVEAL','DAMAGE'],base:parseInt(entry.damage,10),bonus:Number(prizeRevealBonus[1]),sharedWording:true};
+ const opponentReturn=kind==='ATTACK'&&generic.match(/^相手は相手自身の手札を([1-9])枚選び、山札にもどして切る。$/);
+ if(opponentReturn&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_OPPONENT_CHOOSES_DISCARD',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'RETURN_TO_DECK','SHUFFLE_DECK'],amount:Number(opponentReturn[1]),destination:'deck',sharedWording:true};
+ const opponentDiscard=kind==='ATTACK'&&generic.match(/^(自分の手札を1枚選び、トラッシュする。その後、)?相手は相手自身の手札を([1-9])枚選び、トラッシュする。(この番、このポケモンが「([^」]+)」から進化していたなら、さらに([1-9])枚トラッシュする。)?$/);
+ if(opponentDiscard&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_OPPONENT_CHOOSES_DISCARD',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'DISCARD'],ownCost:Boolean(opponentDiscard[1]),amount:Number(opponentDiscard[2]),evolvedFrom:opponentDiscard[4]||null,extra:Number(opponentDiscard[5]||0),sharedWording:true};
+ const devolveMatch=generic.match(/^(このポケモンがバトル場にいるなら、自分の番に1回使える。)?相手の進化している(ポケモンを1匹選び、「進化カード」を1枚|バトルポケモンから、「進化カード」を1枚|ポケモン全員の上から、それぞれ「進化カード」を1枚ずつ)はがして退化させる。はがしたカードは、相手の(手札にもどす|山札にもどして切る)。$/);
+ if(devolveMatch&&(devolveMatch[1]?kind==='ABILITY':kind==='ATTACK'&&/^\d+$/.test(String(entry.damage))))
+  return {mechanic:'OPPONENT_STAGE_CHANGE',commands:[...(kind==='ATTACK'&&Number(entry.damage)>0?['DAMAGE']:[]),'DEVOLVE',...(devolveMatch[3].startsWith('山札')?['RETURN_TO_DECK','SHUFFLE_DECK']:['RETURN_TO_HAND'])],scope:devolveMatch[2].startsWith('バトル')?'active':devolveMatch[2].includes('全員')?'all':'choice',destination:devolveMatch[3].startsWith('山札')?'deck':'hand',sharedWording:true};
+ const fieldEvolve=generic.match(/^自分の(ベンチポケモン全員からそれぞれ進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。|\[([草炎水雷超闘悪鋼竜無色])\]ポケモンを([1-5])匹まで選び、そのポケモンから進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。|場のポケモン1匹から進化するカードを、自分の山札から1枚選び、そのポケモンにのせて進化させる。)そして山札を切る。$/);
+ if(kind==='ATTACK'&&fieldEvolve&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_FIELD_EVOLUTION',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],benchAll:fieldEvolve[1].startsWith('ベンチ'),type:fieldEvolve[2]||null,limit:Number(fieldEvolve[3]||1),sharedWording:true};
+ const alternateEvolution=kind==='ABILITY'&&generic.match(/^このポケモンは、「([^」]+)」から進化する「ポケモンex」を手札から出して、このポケモンにのせて進化できる。\(最初の自分の番や、出したばかりの番には進化できない。\)$/);
+ if(alternateEvolution)return {mechanic:'PASSIVE_ALTERNATE_EVOLUTION',commands:['EVOLVE'],baseName:alternateEvolution[1],sharedWording:true};
+ const extraPrize=kind==='ABILITY'&&generic.match(/^このポケモンが使うワザのダメージで、相手のたねポケモンがきぜつしたなら、サイドを([1-3])枚多くとる。$/);
+ if(extraPrize)return {mechanic:'PASSIVE_ATTACK_PRIZE_BONUS',commands:['ADD_STATE'],amount:Number(extraPrize[1]),basicOnly:true,sharedWording:true};
+ const attackPrize=kind==='ATTACK'&&generic.match(/^このワザのダメージで、相手のポケモンがきぜつしたなら、サイドを([1-3])枚多くとる。$/);
+ if(attackPrize&&/^[1-9]\d*$/.test(String(entry.damage)))return {mechanic:'ATTACK_EXTRA_PRIZE',commands:['DAMAGE','ADD_STATE'],amount:Number(attackPrize[1]),sharedWording:true};
+ if(kind==='ATTACK'&&generic==='前の相手の番に、このポケモンが受けたワザのダメージと同じダメージ追加。'&&/^\d+\+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_PRIOR_DAMAGE_BONUS',commands:['DAMAGE'],base:parseInt(entry.damage,10),sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、おたがいの場の「ルールを持つポケモン」(「未来」のポケモンをのぞく)の特性は、すべてなくなる。')
+  return {mechanic:'PASSIVE_RULE_ABILITY_SUPPRESSION',commands:['ADD_STATE'],exceptPrism:'future',sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンが、相手の「ポケモンex」からワザのダメージを受けてきぜつしても、相手はサイドをとれない。')
+  return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,exOnly:true,denyAll:true,sharedWording:true};
+ const poisonAura=kind==='ABILITY'&&generic.match(/^このポケモンがバトル場にいるかぎり、相手のどくのポケモンは、どくでのせるダメカンの数が([1-9])個多くなる。$/);
+ if(poisonAura)return {mechanic:'PASSIVE_CHECKUP_POISON_BOOST',commands:['ADD_STATE'],amount:Number(poisonAura[1]),sharedWording:true};
+ if(kind==='ATTACK'&&/^\d+$/.test(String(entry.damage))&&generic==='自分のトラッシュからエネルギーを1枚選び、このポケモンにつける。')
+  return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'ATTACH_ENERGY'],zone:'discard',target:'self',limit:1,anyEnergy:true,sharedWording:true};
+ const selfPrizeReduction=kind==='ABILITY'&&generic.match(/^このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の場に「([^」]+)」がいるなら、とられるサイドは([1-3])枚少なくなる。$/);
+ if(selfPrizeReduction)return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,partner:selfPrizeReduction[1],amount:Number(selfPrizeReduction[2]),sharedWording:true};
+ const teamPrizeReduction=kind==='ABILITY'&&generic.match(/^このポケモンがいるかぎり、自分の\[([草炎水雷超闘悪鋼竜無色])\]ポケモンが、相手の「ポケモンex」からワザのダメージを受けてきぜつしたとき、とられるサイドは([1-3])枚少なくなる。この特性の効果は重ならない。$/);
+ if(teamPrizeReduction)return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],targetType:teamPrizeReduction[1],exOnly:true,nonStack:true,amount:Number(teamPrizeReduction[2]),sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分のベンチポケモン全員は、相手のポケモンからワザのダメージや効果を受けない。')
+  return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['PREVENT_DAMAGE','ADD_STATE'],scope:'bench',damage:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分の場のたねポケモンの「ロケット団のポケモン」全員は、相手のポケモンが使うワザの効果を受けない。(すでに受けている効果は、なくならない。)')
+  return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['ADD_STATE'],scope:'rocketBasic',damage:false,sharedWording:true};
+ const opponentSwitch=kind==='ABILITY'&&generic.match(/^このポケモンが(バトル場に)?いるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、(そのポケモンにダメカンを([1-9])個のせる|新しく出てきたポケモンをこんらんにする)。$/);
+ if(opponentSwitch)return {mechanic:'PASSIVE_OPPONENT_SWITCH_REACTION',commands:[opponentSwitch[3]?'PLACE_DAMAGE_COUNTERS':'STATUS_CONDITION'],activeOnly:!!opponentSwitch[1],amount:Number(opponentSwitch[3]||0),sharedWording:true};
+ const windowBench=kind==='ATTACK'&&generic.match(/^自分の山札を上から([1-9]\d?)枚見て、その中からポケモンを好きなだけ選び、ベンチに出す。残りのカードは山札にもどして切る。$/);
+ const typedDiscardBench=kind==='ATTACK'&&generic.match(/^自分のトラッシュから\[([草炎水雷超闘悪鋼竜無色])\]ポケモンを([1-5])枚まで選び、ベンチに出す。$/);
+ if((windowBench||typedDiscardBench)&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_ZONE_BENCH',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),...(windowBench?['SEARCH_DECK']:[]),'BENCH_FROM_ZONE',...(windowBench?['SHUFFLE_DECK']:[])],zone:windowBench?'deck':'discard',window:windowBench?Number(windowBench[1]):null,type:typedDiscardBench?.[1]||null,limit:typedDiscardBench?Number(typedDiscardBench[2]):null,sharedWording:true};
  const printedAmount=/^\d+$/.test(String(entry.damage||'0'));
  if(kind==='ATTACK'&&printedAmount&&/^(?:このワザは、先攻プレイヤーの最初の番でも使える。)?このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。$/.test(generic))
   return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',...(generic.startsWith('このワザは、先攻プレイヤー')?{firstTurnAllowed:true}:{}),commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};

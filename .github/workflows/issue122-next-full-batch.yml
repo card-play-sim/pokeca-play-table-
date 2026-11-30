@@ -1,9 +1,12 @@
+# Replay the existing full batch after seven exact browser failures and later owner handoffs.
 name: Issue122 next full battle batch with cumulative new common mechanics
 on:
   push:
-    branches: [battle/issue122-next-full-batch-20261125]
+    branches: [battle/issue122-next-full-batch-20261125, parallel/05-integration]
     paths:
       - '.github/workflows/issue122-next-full-batch.yml'
+      - 'scripts/build-intake-verification-fixtures.cjs'
+      - 'tests/test_control_013_browser.py'
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,6 +19,9 @@ jobs:
     timeout-minutes: 180
     env:
       INTAKE_LIMIT: '10000'
+      # Remaining 427 exact prints from the completed intake ledger; coordinator-held ten excluded.
+      POKECA_INTAKE_REQUESTED_TARGETS: '45155,45163,45171,45175,45178,45180,45188,45193,45196,45208,45222,45232,45235,45248,45251,45252,45268,45270,45273,45274,45280,45406,45518,45520,45530,45531,45544,45554,45579,45597,45602,45609,45627,45662,45676,45695,45696,45700,45701,45716,45719,45721,45726,45727,45728,45737,45740,45754,45774,45778,45794,45797,45858,45884,45887,45892,45904,45908,45909,45912,45915,45917,45920,45922,45943,45945,45948,45953,45958,45965,45968,45970,45973,45975,45978,45980,45983,45991,46005,46008,46010,46051,46054,46057,46065,46165,46209,46252,46259,46346,46361,46363,46364,46366,46369,46384,46387,46398,46403,46406,46408,46409,46414,46415,46421,46430,46432,46473,46491,46550,46551,46630,46643,46644,46648,46654,46668,46675,46697,46701,46706,46707,46717,46720,46724,46740,46747,46754,46764,46777,46787,46788,47017,47022,47035,47036,47044,47047,47048,47050,47060,47063,47069,47075,47090,47128,47132,47138,47144,47145,47169,47225,47227,47237,47247,47251,47306,47317,47336,47369,47372,47400,47408,47415,47417,47418,47425,47429,47435,47437,47450,47452,47460,47462,47466,47472,47474,47479,47508,47516,47517,47522,47528,47545,47562,47577,47578,47596,47597,47598,47600,47630,47670,47681,47684,47693,47696,47742,47744,47750,47777,47782,47787,47801,47804,47809,47810,47816,47819,47829,47839,47844,47846,47848,47918,47935,47948,47949,47965,47966,47967,47969,48005,48042,48053,48064,48067,48075,48083,48248,48249,48264,48344,48369,48374,48376,48387,48408,48451,48454,48455,48458,48459,48460,48494,48499,48502,48503,48518,48530,48556,48575,48576,48584,48588,48598,48601,48602,48605,48619,48620,48625,48634,48637,48642,48695,48808,48851,48863,48870,48895,48901,48906,48931,48932,48937,48951,48963,48998,49002,49009,49014,49055,49057,49066,49109,49113,49116,49137,49149,49161,49162,49169,49184,49186,49194,49206,49231,49245,49258,49276,49282,49283,49294,49318,49334,49335,49358,49387,49647,49650,49659,49661,49663,49672,49682,49699,49955,49961,49963,49965,49966,49981,49990,50000,50002,50012,50017,50020,50027,50035,50037,50050,50052,50063,50079,50102,50117,50122,50123,50131,50145,50150,50151,50152,50153,50174,50189,50193,50194,50220,50226,50235,50244,50246,50249,50252,50254,50262,50271,50279,50281,50288,50309,50311,50318,50340,50356,50358,50369,50377,50384,50392,50408,50409,50410,50411,50473,50490,50521,50525,50527,50544,50586,50616,50619,50626,50628,50646,50649,50657,50664,50669,50670,50672,50682,50683,50688,50691,50699,50700,50705,50709,50712,50829,50858,50868,50871,50873,50875,50877,50880,50882,50885,50886,50888,50889,50894,50901,50902,50905,50907,50914,50917,50918,50925,50926'
+      POKECA_INTAKE_PARALLEL_REGRESSION: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +47,28 @@ jobs:
           node tests/issue122-counter-picker-ui.test.cjs
       - name: Execute all remaining IDs through existing atomic official-to-battle pipeline
         run: |
+          if [ "$GITHUB_REF_NAME" = parallel/05-integration ]; then
+            node tests/issue291-attack-conditional-damage-replacement.test.cjs
+            node tests/issue291-active-top-energy-ability.test.cjs
+            node tests/parallel04-typed-berry.test.cjs
+            node tests/issue291-attack-self-status-coin-protection.test.cjs
+            node tests/issue291-energy-conditional-ability.test.cjs
+            node tests/parallel04-special-energy.test.cjs
+            node tests/issue291-retreat-mega-ability.test.cjs
+            node tests/issue291-next-coin-gate-cost.test.cjs
+            node tests/parallel04-continuous-trainer.test.cjs
+            node tests/issue291-direct-knockout.test.cjs
+            node tests/issue291-conditional-damage-ability.test.cjs
+            node tests/parallel04-attached-reactions.test.cjs
+            node tests/issue291-coin-deck-select.test.cjs
+            node tests/issue291-attack-retaliation.test.cjs
+            node tests/parallel04-guard-and-cost.test.cjs
+            node tests/issue291-board-conditions.test.cjs
+            node tests/issue291-cost-lock-hp-ability.test.cjs
+            node tests/parallel04-self-attack-recycle.test.cjs
+            node tests/issue291-board-thresholds.test.cjs
+            node tests/issue291-board-bench-retreat.test.cjs
+          fi
           node scripts/run-atomic-official-battle-intake.cjs
       - name: Verify candidate exact-print browser gameplay
         run: |
@@ -54,11 +82,12 @@ jobs:
           export POKECA_INTAKE_RELEASE_BASE="$GITHUB_SHA"
           export POKECA_INTAKE_LOCAL_CANDIDATE=1
           export POKECA_BROWSER_SHARD_COUNT=4
-          export POKECA_BROWSER_SLOTS_ONLY=1
+          if [ "$GITHUB_REF_NAME" != parallel/05-integration ]; then export POKECA_BROWSER_SLOTS_ONLY=1; fi
+          POKECA_INTAKE_FIXTURE_MODE=prepare python tests/test_control_013_browser.py
           pids=()
           mkdir -p artifacts
           for shard in 0 1 2 3; do
-            POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="all-remaining-$shard" python tests/test_control_013_browser.py > "artifacts/all-remaining-shard-$shard.log" 2>&1 &
+            POKECA_INTAKE_FIXTURE_MODE=reuse POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="all-remaining-$shard" python tests/test_control_013_browser.py > "artifacts/all-remaining-shard-$shard.log" 2>&1 &
             pids+=("$!")
           done
           rv=0
@@ -73,10 +102,14 @@ jobs:
           cp work/card-auto-connect/candidate.json reports/official-effect-continuation/next-full-batch-candidate.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence data/official-effect-intake ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
+          git add data/reference-effects/plans.json data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence data/official-effect-intake ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
           if ! git diff --cached --quiet; then
             git commit -m 'checkpoint: cumulative new mechanics with complete candidate Chromium verification'
-            git push origin HEAD:battle/issue122-next-full-batch-20261125
+            case "$GITHUB_REF_NAME" in
+              parallel/05-integration) git push origin HEAD:parallel/05-integration ;;
+              battle/issue122-next-full-batch-20261125) git push origin HEAD:battle/issue122-next-full-batch-20261125 ;;
+              *) exit 1 ;;
+            esac
           fi
       - uses: actions/upload-artifact@v4
         if: always()
