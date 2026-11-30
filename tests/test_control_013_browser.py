@@ -167,6 +167,46 @@ async def main():
     await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
     if await toggle.count():await toggle.tap()
     else:await page.locator('#sheet-close').tap()
+    if m=='PASSIVE_EARLY_EVOLUTION':
+     # Exercise the actual hand-to-field evolution action, not a manual
+     # activation of the continuous ability. Bench evolution must fail.
+     start=await snap();action=option['action']
+     assert start['turnNumber']==1 and start['players'][0]['active']['id']==ident
+     assert action['targetInstanceId']==ident and action['type']=='evolve'
+     assert await page.evaluate("(a)=>Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId===a",r['officialCardId'])
+     negative=json.loads(json.dumps(start));owner=negative['players'][0]
+     assert owner['bench']
+     owner['active'],owner['bench'][0]=owner['bench'][0],owner['active']
+     await load_game(negative)
+     assert await page.evaluate("""a=>{
+       const p=PokecaMobile.port,g=p.getSnapshot();
+       const match=x=>x.type==='evolve'&&x.cardId===a.cardId&&x.targetInstanceId===a.targetInstanceId;
+       return !Pokeca.getLegalActions(g,'you').actions.some(match)&&!p.dispatch('you',a).ok&&JSON.stringify(p.getSnapshot())===JSON.stringify(g);
+     }""",action)
+     await load_game(start)
+     assert await page.evaluate("""a=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions.some(x=>x.type==='evolve'&&x.cardId===a.cardId&&x.targetInstanceId===a.targetInstanceId)""",action)
+     await page.locator(f'#self-hand [data-card-id="{action["cardId"]}"]').tap()
+     menu=page.locator('#hand-actions [data-action-type="evolve"]')
+     assert await menu.count()>0
+     valid=[index for index in range(await menu.count()) if await menu.nth(index).is_enabled()]
+     assert len(valid)==1,'EARLY_EVOLUTION_EXACT_TARGET_REQUIRED'
+     await menu.nth(valid[0]).tap()
+     await page.wait_for_function("a=>PokecaMobile.port.getSnapshot().players[0].active.evolutionCards?.some(c=>c.id===a)",arg=action['cardId'])
+     after=await snap()
+     assert after['players'][0]['active']['id']==ident
+     assert after['players'][0]['active']['evolvedTurn']==start['turnNumber']
+     assert not any(c['id']==action['cardId'] for c in after['players'][0]['hand'])
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready()
+     assert await snap()==after
+     await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:
+      assert not errors,errors
+      save_receipt()
+     if local_partial:save_partial()
+     continue
     if m=='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION':
      # The exact passive print must disable the affected ability in the
      # real UI and legal-action API, including after offline restoration.
