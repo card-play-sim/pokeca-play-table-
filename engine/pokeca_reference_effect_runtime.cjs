@@ -3456,7 +3456,9 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(m==='HEAL_SELF_ATTACK')heal(g,actor,card,plan.amount);
    if(m==='ATTACK_HEAL_TEAM')for(const own of field(p))heal(g,actor,own,plan.amount);
    if(m==='ATTACK_APPLY_STATUS'&&o.active===mon&&!opponentPokemonEffectBlocked(g,actor,mon)&&(!plan.defenderType||record(mon).facts.types.includes(plan.defenderType))){
+    if(plan.ownPrizesExact===undefined||p.prizes===plan.ownPrizesExact){
     applySpecialStatus(g,actor,mon,plan.status,{attack:true,...(plan.poisonCounters?{poisonCounters:plan.poisonCounters}:{})});
+    }
    }
    if(m==='ATTACK_DRAW')draw(g,p,plan.draw);
    if(m==='ATTACK_DISCARD_STADIUM'&&g.stadium&&(!plan.optional||ids('stadiumDiscard').length>0)){

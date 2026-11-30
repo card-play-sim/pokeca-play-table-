@@ -349,6 +349,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1)+plan.poisonCounters*10;
   if(!reserve(survives,'active',1))return Object.assign(requirements,{boardBonusBlocked:'NO_MODIFIED_POISON_TARGET'});
  }
+ if(m==='ATTACK_APPLY_STATUS'&&plan.ownPrizesExact!==undefined){
+  const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1);
+  if(!reserve(survives,'active',1))return Object.assign(requirements,{boardBonusBlocked:'NO_PRIZE_STATUS_SURVIVING_TARGET'});
+ }
  if(m==='ATTACK_APPLY_STATUS'&&plan.defenderType){
   const survives=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage||0)*(r.facts.weakness?.types.some(t=>source.facts.types.includes(t))?2:1);
   reserve(r=>survives(r)&&r.facts.types.includes(plan.defenderType),'active',1);
@@ -2253,6 +2257,11 @@ function prepare(r, e, kind) {
     if(plan.oneEach&&own[plan.zone].filter(eligible).length<2)return {blocked:'NO_TWO_PHYSICAL_ROUTE_ENERGIES'};
     if(plan.requiresTera&&![own.active,...own.bench].some(c=>E.getReferenceEffectRecord(c).facts.teraBenchProtection===true))return {blocked:'NO_TERA_ROUTE_FIXTURE'};
     if(plan.heal)for(const target of targets)target.damage=Math.min(target.hp-10,40);
+  }
+  if(m==='ATTACK_APPLY_STATUS'&&e.plan.ownPrizesExact!==undefined){
+    const own=frame.game.players[0],n=e.plan.ownPrizesExact;
+    if(own.prizeCards.length<n)return {blocked:'NO_PRIZE_STATUS_FIXTURE'};
+    own.hand.push(...own.prizeCards.splice(n));own.prizes=own.prizeCards.length;own.prizeSlots=own.prizeCards.map(c=>c.id);
   }
   if(e.plan.secondFirstTurn)frame.game.turnNumber=2;
   if(m==='TRAINER_RETURN_OPPONENT_ENERGY'){
@@ -8505,6 +8514,22 @@ function verifyCase(t, e) {
       }
     }
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
+    if(e.plan.ownPrizesExact!==undefined){
+      assert.equal(before.players[0].prizes,e.plan.ownPrizesExact);
+      const action=t.action||o.action;
+      for(const n of [2,3,4,5,6]){
+        const start=structuredClone(before),own=start.players[0],other=start.players[1];
+        const count=n-own.prizeCards.length;
+        assert(own.hand.length>=count,'NO_PRIZE_STATUS_NEGATIVE_RESOURCE');
+        own.prizeCards.push(...own.hand.splice(0,count));own.prizes=own.prizeCards.length;own.prizeSlots=own.prizeCards.map(c=>c.id);
+        other.hand.push(...other.prizeCards.splice(1));other.prizes=other.prizeCards.length;other.prizeSlots=other.prizeCards.map(c=>c.id);
+        const trial=port(start);assert(trial.dispatch('you',action).ok);
+        const end=trial.getSnapshot();assert(!end.history.slice(start.history.length).some(ev=>ev.details?.command==='STATUS_CONDITION'&&ev.details.targetInstanceId===targetId&&ev.details.status===status&&!ev.details.prevented));
+        verifyPrintedAttack(start,end,e,Number(e.damage));
+        assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+        assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.deepEqual(trial.getSnapshot(),end);
+      }
+    }
     if(e.plan.defenderType){
       const type=e.plan.defenderType, action=t.action||o.action;
       assert(E.getReferenceEffectRecord(before.players[1].active).facts.types.includes(type),'TYPED_STATUS_POSITIVE_FIXTURE');
