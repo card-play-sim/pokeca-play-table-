@@ -213,7 +213,7 @@ async def main():
        const [own,other]=a.game.players;
        const source=[own.active,...own.bench].find(c=>c?.id===a.sourceId);
        const holder=other.bench.find(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.printId);
-       const trigger=source&&Pokeca.getReferenceEffectRecord(source)?.abilities.find(e=>e.plan?.selfKnockout&&e.plan.mechanic==='MASS_PLACE_COUNTERS');
+       const trigger=source&&Pokeca.getReferenceEffectRecord(source)?.abilities.find(e=>e.plan?.selfKnockout&&['MASS_ENERGY_ROUTE','MASS_PLACE_COUNTERS'].includes(e.plan.mechanic));
        if(!holder||!trigger)throw Error('MISSING_EXACT_SUPPRESSION_DOM_FIXTURE');
        if(holder.energyCards.length||holder.tools.length)throw Error('SUPPRESSION_HOLDER_NOT_CLEAN');
        const clean=structuredClone(a.game),side=clean.players[1];
@@ -222,7 +222,12 @@ async def main():
        if(physical.id!==removed.id)throw Error('SUPPRESSION_PHYSICAL_ID');
        for(const key of ['energyCards','energies','tools','evolutionCards','damage','cardId','enteredTurn','evolvedTurn','statusCondition'])delete physical[key];
        side.hand.push(physical,...stack);
-       return {clean,label:trigger.name,action:{type:'use_ability',sourceInstanceId:source.id,abilityId:trigger.effectId,selections:{target:[other.active.id]}}};
+       let current=clean;
+       const baseline=Pokeca.createUIPort({getGame:()=>current,setGame:x=>current=x});
+       if(!baseline.loadGame(clean).ok)throw Error('SUPPRESSION_POSITIVE_CONTROL_LOAD');
+       const option=baseline.getPokemonActions('you',source.id).find(o=>o.kind==='ability'&&o.enabled&&o.action.abilityId===trigger.effectId);
+       if(!option)throw Error('SUPPRESSION_POSITIVE_CONTROL_ACTION');
+       return {clean,label:trigger.name,action:option.action};
      }""",{'game':blocked,'sourceId':ident,'printId':r['officialCardId']})
      async def check_suppressed():
       before=await snap()

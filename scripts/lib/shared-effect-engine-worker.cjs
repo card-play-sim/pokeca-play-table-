@@ -1534,11 +1534,17 @@ function prepare(r, e, kind) {
     return {...prepare(r,trigger,'attack'),trigger};
   }
   if(m==='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION'){
-    const source=[...records.values()].find(c=>c.category==='pokemon'&&c.abilities.some(a=>a.plan?.selfKnockout&&a.plan.mechanic==='MASS_PLACE_COUNTERS')&&c.attacks.every(a=>a.plan));
-    if(!source)return {blocked:'NO_SELF_KNOCKOUT_ABILITY_SOURCE'};
-    const index=source.abilities.findIndex(a=>a.plan?.selfKnockout);
-    const trigger={...source.abilities[index],effectIndex:index,proofSelfKnockoutSuppression:r.officialCardId};
-    return prepare(source,trigger,'ability');
+    // A fully compiled self-KO energy ability is also a valid suppression
+    // witness, including when the counter-placement prints are held back.
+    for(const source of records.values()){
+      if(source.category!=='pokemon'||!source.attacks.every(a=>a.plan))continue;
+      const index=source.abilities.findIndex(a=>a.plan?.selfKnockout&&['MASS_ENERGY_ROUTE','MASS_PLACE_COUNTERS'].includes(a.plan.mechanic));
+      if(index<0)continue;
+      const trigger={...source.abilities[index],effectIndex:index,proofSelfKnockoutSuppression:r.officialCardId};
+      const prepared=prepare(source,trigger,'ability');
+      if(!prepared.blocked&&prepared.port)return prepared;
+    }
+    return {blocked:'NO_SELF_KNOCKOUT_ABILITY_SOURCE'};
   }
   if(m==='PASSIVE_TEAM_ATTACK_BOOST'){
     const plan=e.plan,all=[...records.values()];
@@ -4090,9 +4096,6 @@ function verifyCase(t, e) {
     const holder=other.bench.find(c=>E.getReferenceEffectRecord(c).abilities.some(a=>a.effectId===e.effectId));
     const trigger=mon&&E.getReferenceEffectRecord(mon).abilities.find(a=>a.plan?.selfKnockout);
     if(!holder||!trigger)return {status:'BLOCKED',reason:'NO_SELF_KNOCKOUT_SUPPRESSION_FIXTURE'};
-    const target=other.active.id,action={type:'use_ability',sourceInstanceId:mon.id,abilityId:trigger.effectId,selections:{target:[target]}};
-    assert.equal(t.port.dispatch('you',action).ok,false);
-    assert.equal(JSON.stringify(t.port.getSnapshot()),JSON.stringify(start));
     const clean=structuredClone(start),side=clean.players[1],removed=side.bench.splice(other.bench.indexOf(holder),1)[0];
     const stack=removed.evolutionCards||[];
     const physical=stack.length?{...removed.validationBase}:{...removed};
@@ -4101,7 +4104,14 @@ function verifyCase(t, e) {
     assert(!removed.energyCards.length&&!removed.tools.length);
     side.hand.push(physical,...stack);
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(clean)));
-    const baseline=port(clean);assert(baseline.dispatch('you',action).ok);
+    const baseline=port(clean);
+    const option=effectOption({port:baseline,sourceId:mon.id,kind:'ability'},trigger);
+    assert(option&&(option.ok??option.enabled));
+    const action=option.action;
+    assert(!E.getLegalActions(start,'you').actions.some(a=>a.type==='use_ability'&&a.sourceInstanceId===mon.id&&a.abilityId===trigger.effectId));
+    assert.equal(t.port.dispatch('you',action).ok,false);
+    assert.equal(JSON.stringify(t.port.getSnapshot()),JSON.stringify(start));
+    assert(baseline.dispatch('you',action).ok);
     assert(baseline.getSnapshot().history.slice(clean.history.length).some(h=>h.details?.directKnockout&&h.details.targetInstanceId===mon.id));
     assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);
     assert.equal(t.port.dispatch('you',action).ok,false);
