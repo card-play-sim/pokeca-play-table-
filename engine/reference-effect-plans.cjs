@@ -82,6 +82,8 @@ function additionalAttackPlan(entry,text){
  if(/^\d+$/.test(printed)&&(incomingBoost||selfIncomingBoost))return {mechanic:'ATTACK_NEXT_INCOMING_BOOST',commands:[...(Number(printed)>0?['DAMAGE']:[]),'ADD_STATE'],side:incomingBoost?'opponent':'own',amount:Number(incomingBoost?incomingBoost[2]:selfIncomingBoost[1]),retreatLock:Boolean(incomingBoost?.[1]),sharedWording:true};
  // Direct knockout effects are not attack damage.
  if(printed==='0'){
+  if(text==='コインを1回投げオモテなら、相手のバトル場のたねポケモンをきぜつさせる。ウラなら、相手のベンチのたねポケモンを1匹選び、きぜつさせる。')
+   return {mechanic:'ATTACK_DIRECT_KNOCKOUT',commands:['COIN_FLIP','ADD_STATE'],mode:'coinBasic',sharedWording:true};
   const chosenCounters=text.match(/^ダメカンが([1-9]\d?)個のっている相手のポケモンを1匹選び、きぜつさせる。$/);
   const remainingHp=text.match(/^残りHPが「([1-9]\d{0,2})」以下の相手のポケモン全員を、それぞれきぜつさせる。$/);
   if(chosenCounters||remainingHp)return {mechanic:'ATTACK_DIRECT_KNOCKOUT',commands:['ADD_STATE'],mode:chosenCounters?'chosenCounters':'remainingHpAll',...(chosenCounters?{count:Number(chosenCounters[1])}:{threshold:Number(remainingHp[1])}),sharedWording:true};
@@ -1222,6 +1224,10 @@ function plan(entry,kind){
  const poisonedTool=generic.match(/^このカードをつけているどくのポケモンが使うワザの、相手のバトルポケモンへのダメージは「\+([1-9]\d{0,2})」される。$/);
  if(kind==='MAIN'&&entry.category==='tool'&&poisonedTool)
   return {mechanic:'TOOL_STATUS_ATTACK_BOOST',commands:['MODIFY_DAMAGE'],holderStatus:'POISONED',amount:Number(poisonedTool[1]),sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、おたがいのポケモン全員は、そのポケモン自身をきぜつさせる効果の特性が、すべてなくなる。')
+  return {mechanic:'PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION',commands:['ADD_STATE'],sharedWording:true};
+ const selfKnockoutRoute=kind==='ABILITY'&&generic.match(/^自分の番に1回使えて、使ったなら、このポケモンをきぜつさせる。自分のトラッシュから基本エネルギーを([1-9])枚まで選び、自分の\[([草炎水雷超闘悪鋼竜無色])\]ポケモンに好きなようにつける。$/);
+ if(selfKnockoutRoute)return {mechanic:'MASS_ENERGY_ROUTE',commands:['ADD_STATE','ATTACH_ENERGY'],zone:'discard',target:'own',holderType:selfKnockoutRoute[2],limit:Number(selfKnockoutRoute[1]),multi:true,selfKnockout:true,sharedWording:true};
  const selfKnockoutCounters=kind==='ABILITY'&&generic.match(/^自分の番に1回使えて、使ったなら、このポケモンをきぜつさせる。相手のポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);
  if(selfKnockoutCounters)return {mechanic:'MASS_PLACE_COUNTERS',commands:['ADD_STATE','PLACE_DAMAGE_COUNTERS'],target:'choice',amount:Number(selfKnockoutCounters[1]),selfKnockout:true,sharedWording:true};
  const prizeDiscount=generic.match(/^自分のサイドの残り枚数が、相手のサイドの残り枚数より多いなら、このカードをつけているポケモンがワザを使うためのエネルギーは、\[無色\]エネルギー([1-9])個ぶん少なくなる。$/);
