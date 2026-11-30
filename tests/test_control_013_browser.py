@@ -158,7 +158,7 @@ async def main():
    try:
     trigger=f.get('trigger')
     kind='attack' if trigger else f['kind']
-    option=f['option']
+    option=f.get('option') if m=='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION' else f['option']
     attack_selector=(f'#attack-actions [data-action-kind="attack"][data-attack-index="{option["action"]["attackIndex"]}"]'
                      if kind=='attack' else None)
     async def load_game(game):
@@ -167,6 +167,118 @@ async def main():
     await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
     if await toggle.count():await toggle.tap()
     else:await page.locator('#sheet-close').tap()
+    if m=='PASSIVE_EARLY_EVOLUTION':
+     # Exercise the actual hand-to-field evolution action, not a manual
+     # activation of the continuous ability. Bench evolution must fail.
+     start=await snap();action=option['action']
+     assert start['turnNumber']==1 and start['players'][0]['active']['id']==ident
+     assert action['targetInstanceId']==ident and action['type']=='evolve'
+     assert await page.evaluate("(a)=>Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId===a",r['officialCardId'])
+     negative=json.loads(json.dumps(start));owner=negative['players'][0]
+     assert owner['bench']
+     owner['active'],owner['bench'][0]=owner['bench'][0],owner['active']
+     await load_game(negative)
+     assert await page.evaluate("""a=>{
+       const p=PokecaMobile.port,g=p.getSnapshot();
+       const match=x=>x.type==='evolve'&&x.cardId===a.cardId&&x.targetInstanceId===a.targetInstanceId;
+       return !Pokeca.getLegalActions(g,'you').actions.some(match)&&!p.dispatch('you',a).ok&&JSON.stringify(p.getSnapshot())===JSON.stringify(g);
+     }""",action)
+     await load_game(start)
+     assert await page.evaluate("""a=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions.some(x=>x.type==='evolve'&&x.cardId===a.cardId&&x.targetInstanceId===a.targetInstanceId)""",action)
+     await page.locator(f'#self-hand [data-card-id="{action["cardId"]}"]').tap()
+     target=page.locator(f'#self-active [data-card-id="{ident}"]')
+     await target.evaluate("el=>{if(!el.classList.contains('legal-target'))throw Error('EARLY_EVOLUTION_TARGET_NOT_HIGHLIGHTED')}")
+     await target.tap()
+     await page.wait_for_function("a=>PokecaMobile.port.getSnapshot().players[0].active.evolutionCards?.some(c=>c.id===a)",arg=action['cardId'])
+     after=await snap()
+     assert after['players'][0]['active']['id']==ident
+     assert after['players'][0]['active']['evolvedTurn']==start['turnNumber']
+     assert not any(c['id']==action['cardId'] for c in after['players'][0]['hand'])
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready()
+     assert await snap()==after
+     await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:
+      assert not errors,errors
+      save_receipt()
+     if local_partial:save_partial()
+     continue
+    if m=='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION':
+     # The exact passive print must disable the affected ability in the
+     # real UI and legal-action API, including after offline restoration.
+     blocked=await snap()
+     info=await page.evaluate("""a=>{
+       const [own,other]=a.game.players;
+       const source=[own.active,...own.bench].find(c=>c?.id===a.sourceId);
+       const holder=other.bench.find(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.printId);
+       const trigger=source&&Pokeca.getReferenceEffectRecord(source)?.abilities.find(e=>e.plan?.selfKnockout&&['MASS_ENERGY_ROUTE','MASS_PLACE_COUNTERS'].includes(e.plan.mechanic));
+       if(!holder||!trigger)throw Error('MISSING_EXACT_SUPPRESSION_DOM_FIXTURE');
+       if(holder.energyCards.length||holder.tools.length)throw Error('SUPPRESSION_HOLDER_NOT_CLEAN');
+       const clean=structuredClone(a.game),side=clean.players[1];
+       const removed=side.bench.splice(other.bench.indexOf(holder),1)[0],stack=removed.evolutionCards||[];
+       const physical=stack.length?{...removed.validationBase}:{...removed};
+       if(physical.id!==removed.id)throw Error('SUPPRESSION_PHYSICAL_ID');
+       for(const key of ['energyCards','energies','tools','evolutionCards','damage','cardId','enteredTurn','evolvedTurn','statusCondition'])delete physical[key];
+       side.hand.push(physical,...stack);
+       let current=clean;
+       const baseline=Pokeca.createUIPort({getGame:()=>current,setGame:x=>current=x});
+       if(!baseline.loadGame(clean).ok)throw Error('SUPPRESSION_POSITIVE_CONTROL_LOAD');
+       const option=baseline.getPokemonActions('you',source.id).find(o=>o.kind==='ability'&&o.enabled&&o.action.abilityId===trigger.effectId);
+       if(!option)throw Error('SUPPRESSION_POSITIVE_CONTROL_ACTION');
+       return {clean,label:trigger.name,action:option.action};
+     }""",{'game':blocked,'sourceId':ident,'printId':r['officialCardId']})
+     async def check_suppressed():
+      before=await snap()
+      container='#self-active' if before['players'][0]['active']['id']==ident else '#self-bench'
+      await page.locator(container+f' [data-card-id="{ident}"]').tap()
+      buttons=page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=info['label'])
+      assert await buttons.count()>0,'SUPPRESSED_ABILITY_UI_MISSING'
+      for index in range(await buttons.count()):
+       assert await buttons.nth(index).is_disabled(),'SUPPRESSED_ABILITY_ENABLED'
+      await page.locator('#sheet-close').tap()
+      assert await page.evaluate("""a=>{
+       const p=PokecaMobile.port,g=p.getSnapshot(),matches=x=>x.type==='use_ability'&&x.sourceInstanceId===a.sourceInstanceId&&x.abilityId===a.abilityId;
+       const legal=Pokeca.getLegalActions(g,'you').actions;
+       return !legal.some(matches)&&!p.dispatch('you',a).ok&&JSON.stringify(p.getSnapshot())===JSON.stringify(g);
+      }""",info['action'])
+      assert await snap()==before
+     await check_suppressed()
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready()
+     assert await snap()==blocked
+     await check_suppressed()
+     await c.set_offline(False)
+     # Positive control: remove only the exact suppressor, preserving its
+     # physical card stack, and verify the same ability can actually resolve.
+     await load_game(info['clean'])
+     before=await snap()
+     container='#self-active' if before['players'][0]['active']['id']==ident else '#self-bench'
+     await page.locator(container+f' [data-card-id="{ident}"]').tap()
+     buttons=page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=info['label'])
+     assert await buttons.count()>0
+     assert any([await buttons.nth(index).is_enabled() for index in range(await buttons.count())])
+     await page.locator('#sheet-close').tap()
+     assert await page.evaluate("""a=>{
+       const p=PokecaMobile.port,g=p.getSnapshot();
+       const legal=Pokeca.getLegalActions(g,'you').actions;
+       if(!legal.some(x=>x.type==='use_ability'&&x.sourceInstanceId===a.sourceInstanceId&&x.abilityId===a.abilityId))return false;
+       if(!p.dispatch('you',a).ok)return false;
+       return p.getSnapshot().history.slice(g.history.length).some(h=>h.details?.directKnockout&&h.details.targetInstanceId===a.sourceInstanceId);
+     }""",info['action'])
+     after=await snap()
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready()
+     assert await snap()==after
+     await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:
+      assert not errors,errors
+      save_receipt()
+     if local_partial:save_partial()
+     continue
     if m=='PASSIVE_CONTEXT_ATTACK_GATE':
      short=await snap()
      own,other=short['players']
@@ -355,6 +467,46 @@ async def main():
       if plan.get('requiresAnotherName'):assert target['name']==plan['requiresAnotherName'] or any(c['name']==plan['requiresAnotherName'] and c['id'] not in holders for c in [enemy['active'],*enemy['bench']])
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
       assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==enemy['active']['id'] and isinstance(ev['details'].get('amount'),(int,float)) for ev in events)
+     elif m=='PASSIVE_EARLY_ATTACK':
+      assert attack_print==r['officialCardId'] and before['turnNumber']==1
+      assert any(ev['type']=='attack' and ev['turnNumber']==1 and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+     elif m=='BENCH_DAMAGE_PROTECTION' and f['e']['plan'].get('opponentAttackEffects'):
+      holders=await page.evaluate("""a=>a.cards.filter(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.printId&&Pokeca.getReferenceEffectRecord(c).abilities.some(e=>e.effectId===a.effectId)).map(c=>c.id)""",{'cards':before['players'][1]['bench'],'printId':r['officialCardId'],'effectId':f['e']['effectId']})
+      assert len(holders)==1
+      holder=next(c for c in before['players'][1]['bench'] if c['id']==holders[0])
+      resolved=next(c for c in after['players'][1]['bench'] if c['id']==holder['id'])
+      assert resolved['damage']==holder['damage']
+      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==holder['id'] and ev['details'].get('amount')==0 for ev in events)
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+     elif m=='PASSIVE_STADIUM_REPEAT_ATTACK':
+      assert attack_print==r['officialCardId'] and before['stadium']['name']==f['e']['plan']['stadiumName']
+      assert after['turnNumber']==before['turnNumber'] and after['referenceRepeatAttack']['phase']=='ready'
+      counter_attack=trigger['plan']['mechanic']=='MASS_PLACE_COUNTERS'
+      def verify_repeat_counters(history,action):
+       target=action['selections']['target'][0]
+       assert any(ev.get('details',{}).get('command')=='PLACE_DAMAGE_COUNTERS' and ev['details'].get('targetInstanceId')==target and ev['details'].get('counterCount')==trigger['plan']['amount'] and not ev['details'].get('prevented') for ev in history)
+      if counter_attack:verify_repeat_counters(events,option['action'])
+      else:assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+      await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+      await c.set_offline(True);await page.reload();await ready()
+      assert await snap()==after
+      await c.set_offline(False)
+      second=await page.evaluate("""a=>PokecaMobile.port.getPokemonActions('you',a.id).find(o=>o.kind==='attack'&&o.enabled&&o.action.attackIndex===a.index)""",{'id':ident,'index':option['action']['attackIndex']})
+      assert second,'REPEAT_SECOND_ATTACK_NOT_LEGAL'
+      assert await page.evaluate("a=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions.some(x=>x.type==='attack_turn'&&x.attackIndex===a)",second['action']['attackIndex'])
+      await page.locator(f'#self-active [data-card-id="{ident}"]').tap()
+      await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
+      await page.locator(attack_selector).tap()
+      await select_effect_targets(page,second)
+      second_start=len(after['history'])
+      await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=second_start,timeout=12000)
+      if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
+      await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().history.filter(h=>h.type==='attack'&&h.turnNumber===n).length>=2",arg=before['turnNumber'])
+      after=await snap()
+      assert not after.get('referenceRepeatAttack')
+      assert len([ev for ev in after['history'][len(before['history']):] if ev['type']=='attack' and ev['turnNumber']==before['turnNumber'] and ev.get('details',{}).get('attackerInstanceId')==ident])==2
+      if counter_attack:verify_repeat_counters(after['history'][second_start:],second['action'])
      elif m=='SKYLINE' and not r['facts']['basic']:
       # The evolved continuous ability is on our bench, not the attack defender.
       own,enemy=before['players']
@@ -1026,10 +1178,17 @@ async def main():
      plan=f['e']['plan'];selection=option['action']['selections'];picked=selection['energy']
      assert picked
      for i,ident in enumerate(picked):
-      assert any(c['id']==ident and c['kind']=='energy' and not c.get('isSpecial') for c in before['players'][0][plan['zone']])
+      assert any(c['id']==ident and c['kind']=='energy' and (plan.get('anyEnergy') or not c.get('isSpecial')) for c in before['players'][0][plan['zone']])
       target=f['sourceId'] if plan['target']=='self' else selection['attachTo'+str(i if plan['multi'] else 0)][0]
-      mon=next(c for c in [after['players'][0]['active'],*after['players'][0]['bench']] if c['id']==target)
-      assert ident in {c['id'] for c in mon['energyCards']}
+      mon=next((c for c in [after['players'][0]['active'],*after['players'][0]['bench']] if c and c['id']==target),None)
+      if plan.get('selfKnockout') and target==f['sourceId']:
+       assert mon is None and any(c['id']==ident for c in after['players'][0]['discard'])
+       mark=next(i for i,ev in enumerate(events) if ev.get('details',{}).get('directKnockout') and ev['details'].get('targetInstanceId')==target)
+       attach=next(i for i,ev in enumerate(events) if ev.get('details',{}).get('command')=='ATTACH_ENERGY' and ev['details'].get('energyId')==ident and ev['details'].get('targetInstanceId')==target)
+       assert mark<attach
+       assert any(ev['type']=='knockout' and ev.get('details',{}).get('cardId')==target and ev['details'].get('targetPlayerId')==before['players'][0]['id'] for ev in events)
+      else:
+       assert mon and ident in {c['id'] for c in mon['energyCards']}
      assert before['players'][0]['normalEnergyAttached']==after['players'][0]['normalEnergyAttached']
      if plan.get('origin')=='bench':
       source=next(c for c in before['players'][0]['bench'] if c['id']==option['action']['sourceInstanceId'])

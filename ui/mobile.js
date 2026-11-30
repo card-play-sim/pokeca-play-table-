@@ -449,11 +449,11 @@ window.PokecaMobileBuild='258';
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
     }
     if(option.kind==='retreat'&&!await confirmAction(`エネルギー${action.energyIds.length}枚をトラッシュして、選んだベンチへにげます。実行しますか？`)){closeSheet();return;}
-    if(option.kind==='attack'&&!await confirmAction('「'+option.label+'」を使います。解決後に番が進みます。よろしいですか？')){closeSheet();return;}
+    if(option.kind==='attack'&&!await confirmAction('「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
     if(option.kind==='fossil_discard'&&!await confirmAction('この化石とついているカードをトラッシュしますか？')){closeSheet();return;}
     if(option.kind==='ability'&&!await confirmAction('特性「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
     closeSheet();const used=dispatch('you',action);
-    if(used.ok&&option.kind==='attack'&&view().status==='active'&&view().turnPlayer==='you'&&!view().pendingPrizeSelection&&!view().pendingReferenceChoice){
+    if(used.ok&&option.kind==='attack'&&view().status==='active'&&view().turnPlayer==='you'&&!view().pendingPrizeSelection&&!view().pendingReferenceChoice&&view().referenceRepeatAttack?.phase!=='ready'){
       const ended=dispatch('you',{type:'end_turn'});
       if(!ended.ok)toast('ワザは使用済みです。番の終了を確認してください');
       else if(aiAutoMode&&view().turnPlayer==='ai')void runOpponentPracticeTurn();

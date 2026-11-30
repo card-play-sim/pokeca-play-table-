@@ -401,9 +401,48 @@ for(const [id,entry] of prior301Public){
   assert(connected.has(id),'Prior #301 public print missing: '+id);
   assert.equal(compiledDigest(connected.get(id)),entry.hash,'Prior #301 public print changed: '+id);
 }
+// #302: public run 46344851159, independent audit 46346972096; exact records from main 10c06dce.
+const prior302Public=new Map([
+  ["50707",{"reason":null,"hash":"043932eacc37ae5cd28e87ef5169d91ef6ab1198964730b9b6caf6c950d1dae2"}],
+  ["45738",{"reason":null,"hash":"bb65fa98d714d3210f4f0623b0904c9d023e3406b6494d783e3592adb63d3fbd"}],
+  ["46380",{"reason":null,"hash":"dd873903c8fee024f7bab212b9003216459a3f51d3d8047e09bb4bf20ba6e9a3"}],
+  ["46636",{"reason":null,"hash":"2e2c7a37a99b925d770db888479029e244cf9ebe3ca9d51be3b51ddfe3d2da32"}],
+  ["46718",{"reason":null,"hash":"16a72cba5b11e7a4b0fa3f93279c30a70cc2fe0401381ca9b6b6f425a051b168"}],
+  ["45299",{"reason":null,"hash":"45eee5f0be19282b196fca40337588ae5147e9beb181ebdaf38bcf91866354b1"}],
+  ["47302",{"reason":null,"hash":"b890ca12b74b679100c29dd0753af250a45c392e7ba35ad36748f81e388f22f2"}],
+  ["45626",{"reason":null,"hash":"a23ca7cff703d3d53c423f502249de838982e8f241d572597eb1908d126bc13d"}],
+  ["45673",{"reason":null,"hash":"5a6efc95d1204259cf4b8d8078aef047076fcda32a1726aa29f44b271eaa8636"}],
+  ["47426",{"reason":"EXECUTION_EVIDENCE_INCOMPLETE","hash":"492871a35ddd021d0db06c793f0d4c1ab4483fecb50cb90bb6f91e0647c54669"}],
+  ["48535",{"reason":null,"hash":"9110c218e727e847114380f3c8f25289dbf981b6ad9370f4ebbbb0118e25d011"}],
+  ["45161",{"reason":null,"hash":"43ddd89b16f12f84e7c606f4c44c4c33e88678527668c8ff7e788ff3f3ceb1cb"}],
+  ["45724",{"reason":null,"hash":"2a0cda8ce4defb44da69bc454baae2e6f7b6ecebe2cc5a22401de784709194bb"}],
+  ["45846",{"reason":null,"hash":"c695c4fd5481232ccaebad0d4bf3622dcb20d869c604d3f48dc9e2c1e4861be2"}],
+  ["46210",{"reason":null,"hash":"37c4270c40e1bd6265ffc5e966ff1123b9e8f690938094de0dac2ce962f240a4"}],
+  ["46695",{"reason":null,"hash":"4a4385f647e6e0381c7275cb36db624780f11808b3546e78dd8a6fd9e19111c4"}],
+  ["46699",{"reason":null,"hash":"758383d87197b201dc36e40b0ef1f86d20f56b4343abc8166a221a1ca565a06a"}],
+  ["46730",{"reason":null,"hash":"b275284b5f967223ea6770f3805a31825c856d3a97f48b0c51fd8988e8a533d0"}],
+  ["49677",{"reason":null,"hash":"f3b571d06edf6b2edf467c3a84854350a74ecf5e543f8161c6af0393c9000aa8"}],
+  ["50373",{"reason":null,"hash":"4d5069a3b203c15ec618289fa067906007dc61d6e105151d1ab25a8783fc8f3b"}],
+  ["47442",{"reason":null,"hash":"ac6d4ebea0cc768579ad7eaf36ccb3e2adb93057168199e54eacf58f7fb480c8"}],
+  ["47443",{"reason":null,"hash":"55cfb6cbd0c32c7a13fe00c4e4cdac572fbf1db73dcfb8d8cf6f806a1fe3cd05"}],
+  ["48527",{"reason":null,"hash":"c101d9922e16e2941306eddc25ccd98618e26c3d8a4e4a70419b63b8f103d78c"}],
+  ["48589",{"reason":null,"hash":"6acb97d12da2bc54b7f6f89ef69415062682961fad83baf4bb31e8b9e95ba457"}],
+  ["48761",{"reason":null,"hash":"29937d33e31f86f3a3b639b755fa909852ef93f39e1976bfa83a37955b8c951d"}],
+  ["49962",{"reason":null,"hash":"1b8fdb1b916b753939308ba32f1597fb44d46db3c08bfb0042155c721f86854a"}],
+  ["47133",{"reason":null,"hash":"17323206a7c690512473839010a258540324237c7f283ce5867939ec6a12c4d3"}],
+  ["48884",{"reason":null,"hash":"e78cb0cf673fab967778f1259abfeff8ecdbb525723fa891ef8ad803465a87be"}],
+  ["49015",{"reason":null,"hash":"aa103027ea0ee41e085ef43b053440944ec36d5e386841a125877fd2f5bb8811"}],
+  ["49140",{"reason":null,"hash":"63a6dc0cb4a486a973be35b80e3f1c8afe54292923baf53976350e7a60e268ee"}],
+  ["48528",{"reason":null,"hash":"728b5a99315426752a4ce6524da2ff3aee81476559126eb54cd24fb7123a3aff"}],
+  ["49954",{"reason":null,"hash":"d27b249ee2ace90689ea0dcd200be15cc484b034bdb4fffc1764e89e1bea8a46"}],
+]);
+for(const [id,entry] of prior302Public){
+  assert(connected.has(id),'Prior #302 public print missing: '+id);
+  assert.equal(compiledDigest(connected.get(id)),entry.hash,'Prior #302 public print changed: '+id);
+}
 const priorBatchSupersedes=row=>previousBatchBlockers.get(String(row.id))?.reason===row.reason;
-const priorSupersedes = row => (prior301Public.get(String(row.id))?.reason===row.reason)||priorBatchSupersedes(row)||(String(row.id)==='46452'&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'||['45962','50930'].includes(String(row.id))&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE')&&priorPublicRecords.has(String(row.id));
-const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...laterIds])];
+const priorSupersedes = row => (prior302Public.get(String(row.id))?.reason===row.reason)||(prior301Public.get(String(row.id))?.reason===row.reason)||priorBatchSupersedes(row)||(String(row.id)==='46452'&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'||['45962','50930'].includes(String(row.id))&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE')&&priorPublicRecords.has(String(row.id));
+const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds])];
 assert(ids.length > 0, 'Candidate batch must contain verified scoped prints');
 assert.equal(new Set(ids).size, ids.length, 'Duplicate candidate official print IDs');
 const withheld = new Set(checkpoint.blockers.map(row => String(row.id)));
