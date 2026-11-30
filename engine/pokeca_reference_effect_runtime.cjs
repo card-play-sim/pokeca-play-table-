@@ -412,7 +412,7 @@ function massRouteNamedField(p,plan){
 }
 function massRouteHolderEligible(c,plan){
  const r=record(c);
- return !!r&&(!plan.holderType||r.facts.types.includes(plan.holderType))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name))&&(!plan.team||r.name.startsWith(plan.team+'の'));
+ return !!r&&(!plan.holderType||r.facts.types.includes(plan.holderType))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name))&&(!plan.holderNameContains||r.name.includes(plan.holderNameContains))&&(!plan.team||r.name.startsWith(plan.team+'の'));
 }
 function massRouteEnergyEligible(c,plan){return (plan.anyEnergy?c.kind==='energy':basicEnergy(c))&&(!plan.energyName||record(c)?.name===plan.energyName)&&(!plan.type||c.energyType===plan.type)&&(!plan.energyTypes||plan.energyTypes.includes(c.energyType));}
 function massRouteTargets(p,card,plan){
