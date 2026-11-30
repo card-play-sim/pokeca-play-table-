@@ -604,6 +604,19 @@ function fixtureResources(manifest,deckIndex,source,e){
    if(energy&&ensure(deckIndex,energy,2))requirements.push({side:0,zone:'hand',printId:energy.officialCardId});
   }
  }
+ if(plan.requiresPlayedSupporter){
+  const supporter=reserve(r=>r.category==='supporter'&&r.name===plan.requiresPlayedSupporter&&r.mainPlan,'hand');
+  if(!supporter)return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_RESOURCE'});
+  if(plan.requiresPlayedSupporter==='アンズの秘技'){
+   if(!reserveEnergy('悪',2))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_ENERGY'});
+  }else if(plan.requiresPlayedSupporter==='カナリィ'){
+   if(!reserve(r=>mon(r,'雷',0)&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan),'deck')||!reserveEnergy('雷',3))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_SEARCH_RESOURCE'});
+  }
+ }
+ if(m==='ADRENA_BRAIN'&&plan.sharedWording){
+  if(!reserve(r=>mon(r,null,0)&&!r.name.startsWith('ロケット団の')&&!r.abilities.length&&r.facts.hp>30,'bench'))return Object.assign(requirements,{teamBoostBlocked:'NO_COUNTER_MOVE_BOUNDARY_PRINT'});
+  if(!plan.ownRocket&&!reserveEnergy('悪',1))return Object.assign(requirements,{teamBoostBlocked:'NO_ADRENA_DARK_ENERGY'});
+ }
  if(m==='SUPPORTER_NON_RULE_DISCARD_DRAW')reserve(r=>r.category==='pokemon'&&!r.facts.rulePokemon,'hand');
  if(m==='TRAINER_OPPONENT_NAME_SEARCH'){
   const plain=r=>mon(r,null,0)&&!r.abilities.length&&r.attacks.every(a=>a.plan);
@@ -630,6 +643,10 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(m==='MASS_ZONE_TRANSFER'){
   if(plan.requiresTera)reserveTera('bench');
+  if(plan.requiresActiveAbility){
+   const named=reserve(r=>mon(r,null,0)&&r.abilities.some(a=>a.name===plan.requiresActiveAbility&&a.plan)&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan),'bench');
+   if(!named)return Object.assign(requirements,{teamBoostBlocked:'NO_ACTIVE_ABILITY_SEARCH_RESOURCE'});
+  }
   const filter=r=>{
    if(!recoveryRecordAllowed(r,plan))return false;
    if(plan.category==='pokemonOrBasicEnergy')return isBasicEnergy(r)?(!plan.energyType||typeOf(r)===plan.energyType):r.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type))&&(!Number.isInteger(plan.stage)||r.facts.stage===plan.stage)&&(!plan.team||r.name.startsWith(plan.team+'の'));
@@ -2614,6 +2631,15 @@ function prepare(r, e, kind) {
   }
   if(m==='MASS_ZONE_TRANSFER'){
     const own=frame.game.players[0],plan=e.plan,eligible=c=>massTransferCandidate(c,plan);
+    if(plan.requiresActiveAbility){
+      const named=c=>E.getReferenceEffectRecord(c)?.abilities.some(a=>a.name===plan.requiresActiveAbility&&a.plan);
+      if(!named(own.active)){
+        const i=own.bench.findIndex(named);
+        if(i<0)return {blocked:'NO_ACTIVE_ABILITY_SEARCH_FIXTURE'};
+        [own.active,own.bench[i]]=[own.bench[i],own.active];
+      }
+      if(!own.bench.some(c=>c.id===frame.sourceId&&!named(c)))return {blocked:'NO_SEARCH_SOURCE_ON_BENCH'};
+    }
     if(plan.onlyHandCard||plan.emptyHand){
       const moved=own.hand.filter(c=>!plan.onlyHandCard||c.id!==frame.sourceId);
       own.hand=own.hand.filter(c=>!moved.includes(c));own.deck.push(...moved);
@@ -3968,6 +3994,29 @@ function prepare(r, e, kind) {
     if(!moved.ok)return {blocked:'ACTIVE_ENTRY_SWITCH_REJECTED'};
     frame.game=replay.getSnapshot();
   }
+  if(kind==='ability'&&e.plan.requiresPlayedSupporter){
+    const own=frame.game.players[0],plan=e.plan;
+    if(frame.game.turnNumber<=1)return {blocked:'NO_LEGAL_SUPPORTER_TURN_FIXTURE'};
+    const supporter=own.hand.find(c=>E.getReferenceEffectRecord(c)?.category==='supporter'&&E.getReferenceEffectRecord(c)?.name===plan.requiresPlayedSupporter);
+    if(!supporter)return {blocked:'NO_NAMED_SUPPORTER_FIXTURE'};
+    const replay=port(frame.game),option=replay.getHandOptions('you',supporter.id).find(o=>o.ok&&o.action?.type==='play_supporter');
+    if(!option||!replay.dispatch('you',option.action).ok)return {blocked:'NAMED_SUPPORTER_ACTION_REJECTED'};
+    frame.game=replay.getSnapshot();
+    const side=frame.game.players[0];
+    if(plan.mechanic==='HAND_LIMIT_DRAW_ABILITY'&&side.hand.length>=plan.limit)return {blocked:'NO_NAMED_SUPPORTER_DRAW_SPACE'};
+    if(plan.mechanic==='MASS_ENERGY_ROUTE'&&!side.deck.some(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type))return {blocked:'NO_NAMED_SUPPORTER_ROUTE_ENERGY'};
+  }
+  if(m==='ADRENA_BRAIN'&&e.plan.sharedWording){
+    const own=frame.game.players[0],source=[own.active,...own.bench].find(c=>c.id===frame.sourceId);
+    if(!source||source.hp<=30||!own.bench.length)return {blocked:'NO_COUNTER_MOVE_HOLDER_FIXTURE'};
+    source.damage=20;
+    if(!e.plan.ownRocket&&!source.energyCards.some(c=>!c.isSpecial&&c.energyType==='悪')){
+      const zone=[own.deck,own.hand].find(z=>z.some(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType==='悪'));
+      if(!zone)return {blocked:'NO_ADRENA_DARK_ENERGY'};
+      source.energyCards.push(zone.splice(zone.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType==='悪'),1)[0]);
+      source.energies=source.energyCards.map(c=>c.energyType);
+    }
+  }
   if(m==='TRAINER_ATTACK_PRIZE_BONUS'){
     if(!fixtureRequirements.prizeBonusLines)return {blocked:'NO_PRIZE_BONUS_LINES'};
     let setup=port(frame.game);
@@ -4820,6 +4869,53 @@ function verifyCase(t, e) {
   const after = p.getSnapshot();
   const [attackingSide, defendingSide] = before.players;
   const effectEvents = after.history.slice(before.history.length).map(event => event.details);
+  if(e.plan.mechanic==='ADRENA_BRAIN'&&e.plan.sharedWording){
+    const action=t.action||o.action,own=before.players[0],op=before.players[1],plan=e.plan,sourceId=action.selections.source[0],targetId=action.selections.target[0],count=action.selections.count;
+    const locate=(state,id)=>state.players.flatMap(s=>[s.active,...s.bench]).find(c=>c?.id===id);
+    const source=locate(before,sourceId),target=locate(before,targetId);
+    assert(source&&target&&source!==target);
+    assert.equal(locate(after,sourceId)?.damage,source.damage-count*10);
+    assert(effectEvents.some(ev=>ev?.command==='MOVE_DAMAGE_COUNTERS'&&ev.sourceInstanceId===sourceId&&ev.targetInstanceId===targetId&&ev.counterCount===count));
+    if(plan.ownRocket){
+      assert.equal(count,1);assert(E.getReferenceEffectRecord(source).name.startsWith('ロケット団の'));
+      assert([own.active,...own.bench].some(c=>c.id===targetId));
+      assert.equal(locate(after,targetId)?.damage,target.damage+10);
+      const denied=port(before);
+      assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,target:[sourceId]}}).ok,false);
+      assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,target:[op.active.id]}}).ok,false);
+      assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,count:2}}).ok,false);
+      const invalid=structuredClone(before),side=invalid.players[0],other=[side.active,...side.bench].find(c=>!E.getReferenceEffectRecord(c).name.startsWith('ロケット団の')&&c.id!==targetId);
+      if(other){other.damage=10;const neg=port(invalid);assert.equal(neg.dispatch('you',{...action,selections:{...action.selections,source:[other.id]}}).ok,false);}
+      assert.deepEqual(denied.getSnapshot(),before);
+      if(locate(after,sourceId)?.damage>=10&&locate(after,targetId)?.hp-locate(after,targetId)?.damage>10){const replay=port(after);assert(replay.dispatch('you',action).ok);}
+    }else{
+      const invalid=structuredClone(before),side=invalid.players[0],holder=locate(invalid,t.sourceId);
+      side.deck.push(...holder.energyCards.splice(0));holder.energies=[];
+      const denied=port(invalid);assert.equal(denied.dispatch('you',action).ok,false);
+      assert.equal(p.dispatch('you',action).ok,false);
+    }
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);
+  }
+  if(e.plan.requiresPlayedSupporter){
+    const action=t.action||o.action,own=before.players[0],plan=e.plan;
+    const receipt=before.history.findLast(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===before.turnNumber&&h.details?.cardName===plan.requiresPlayedSupporter);
+    assert(receipt&&receipt.details.referenceOfficialCardId&&receipt.details.cardId);
+    assert.equal(records.get(String(receipt.details.referenceOfficialCardId))?.name,plan.requiresPlayedSupporter);
+    for(const mode of ['absent','stale','otherPlayer','wrongPrint']){
+      const invalid=structuredClone(before),index=invalid.history.findLastIndex(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===before.turnNumber&&h.details?.cardId===receipt.details.cardId);
+      assert(index>=0);
+      if(mode==='absent')invalid.history.splice(index,1);
+      if(mode==='stale')invalid.history[index].turnNumber--;
+      if(mode==='otherPlayer')invalid.history[index].player=invalid.players[1].id;
+      if(mode==='wrongPrint')invalid.history[index].details.referenceOfficialCardId='0';
+      const denied=port(invalid),start=denied.getSnapshot();
+      assert.equal(denied.dispatch('you',action).ok,false);assert.deepEqual(denied.getSnapshot(),start);
+    }
+    if(plan.mechanic==='HAND_LIMIT_DRAW_ABILITY')assert.equal(after.players[0].hand.length,own.hand.length+Math.min(plan.limit-own.hand.length,own.deck.length));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);
+  }
   if(e.plan.mechanic==='TRAINER_ATTACK_PRIZE_BONUS'){
     const action=t.action||o.action,plan=e.plan,other=before.players[1],next=after.players[0];
     assert(next.referenceAttackPrizeBonus?.turn===before.turnNumber&&next.referenceAttackPrizeBonus.amount===plan.amount);
@@ -6267,6 +6363,16 @@ function verifyCase(t, e) {
         assert.equal(denied.dispatch('you',{...action,selections:{cards:pool.slice(0,plan.limit+1).map(c=>c.id)}}).ok,false);
         assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
       }
+    }
+    if(plan.requiresActiveAbility){
+      assert(E.getReferenceEffectRecord(own.active)?.abilities.some(a=>a.name===plan.requiresActiveAbility));
+      const inactive=structuredClone(before),side=inactive.players[0],i=side.bench.findIndex(c=>c.id===t.sourceId);
+      assert(i>=0&&!E.getReferenceEffectRecord(side.bench[i])?.abilities.some(a=>a.name===plan.requiresActiveAbility));
+      [side.active,side.bench[i]]=[side.bench[i],side.active];
+      const denied=port(inactive),initial=denied.getSnapshot();
+      assert.equal(denied.dispatch('you',action).ok,false);assert.deepEqual(denied.getSnapshot(),initial);
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
     }
     if(plan.privateSearch)assert(!effectEvents.some(ev=>ev?.command==='REVEAL'&&ev.cardIds?.some(id=>ids.includes(id))));
     else assert(effectEvents.some(ev=>ev?.command==='REVEAL'&&ids.every(id=>ev.cardIds?.includes(id))));

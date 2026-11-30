@@ -163,6 +163,13 @@ function opponentPokemonEffectBlocked(g,actor,mon,sourceType='POKEMON',attack=at
  const owner=find(g,id(mon))?.player;
  return Boolean(owner&&owner.id!==actor&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&(!a.plan.attackOnly||attack)));
 }
+function namedSupporterPlayedThisTurn(g,p,name){
+ return g.history.some(e=>{
+  if(e.type!=='supporter_used'||e.player!==p.id||e.turnNumber!==g.turnNumber)return false;
+  const proof=records.get(String(e.details?.referenceOfficialCardId));
+  return proof?.category==='supporter'&&proof.name===name;
+ });
+}
 function conditionalDamageBonus(g,own,source,target){
  return enabledAbilities(g,source).filter(a=>a.plan.mechanic==='PASSIVE_CONDITIONAL_DAMAGE').reduce((sum,a)=>{
   const p=a.plan,ok=p.mode==='attachedEnergy'?energyUnits(source).some(u=>u.includes(p.type)):p.mode==='megaType'?field(own).some(c=>isMegaEvolutionEx(c)&&record(c).facts.types.includes(p.type)):p.mode==='opponentAbility'?record(target).abilities.some(x=>abilityEnabled(g,target,x)):p.mode==='handCountsEqual'?own.hand.length===opponent(g,own.id).hand.length:p.mode==='selfCounters'?(source.damage||0)>=p.threshold*10:false;
@@ -1816,9 +1823,11 @@ function requests(g,actor,card,effect){
  }
  if(m==='HUNT')deckRequest('cards',p.deck,0,2);
  if(m==='ADRENA_BRAIN'){
-  add('source','CARD',own.filter(c=>(c.damage||0)>0).map(c=>({id:id(c),name:c.name,damage:c.damage||0})),1,1);
-  add('target','CARD',opp.map(c=>({id:id(c),name:c.name})),1,1);
-  add('count','COUNT',[],1,3,{dependencies:[{kind:'maxFromSelection',key:'source',field:'damage',divisor:10}]});
+  const rocket=effect.plan.ownRocket;
+  add('source','CARD',own.filter(c=>(c.damage||0)>0&&(!rocket||record(c).name.startsWith('ロケット団の'))).map(c=>({id:id(c),name:c.name,damage:c.damage||0})),1,1);
+  add('target','CARD',(rocket?own:opp).map(c=>({id:id(c),name:c.name})),1,1);
+  if(rocket)out.at(-1).dependencies=[{kind:'excludeSelectedField',key:'source',field:'id'}];
+  add('count','COUNT',[],1,rocket?1:3,{dependencies:[{kind:'maxFromSelection',key:'source',field:'damage',divisor:10}]});
  }
  if(m==='TRAINER_TOP_SELECT_DISCARD'){
   const plan=effect.plan,window=deckWindow(p.deck,plan),count=Math.min(plan.amount,window.length);
@@ -2106,7 +2115,11 @@ function verifyRequests(g,actor,card,effect,action){
   const hand=selected(action,'toHand'),target=selected(action,'attachTo');assert(hand.length===Math.min(1,cards.length)&&hand.every(i=>cards.some(c=>id(c)===i)),'AKAMATSU_HAND_CHOICE');assert(target.length===(cards.length>1?1:0),'AKAMATSU_ATTACH_CHOICE');
  }
  if(m==='ENERGY_SWITCH'){const source=field(p).find(c=>(c.energyCards||[]).some(e=>id(e)===selected(action,'energy')[0]));assert(source&&id(source)!==selected(action,'attachTo')[0],'ENERGY_SWITCH_SAME_POKEMON');}
- if(m==='ADRENA_BRAIN')assert((find(g,selected(action,'source')[0]).card.damage||0)>=action.selections.count*10,'NOT_ENOUGH_DAMAGE_COUNTERS');
+ if(m==='ADRENA_BRAIN'){
+  const source=find(g,selected(action,'source')[0]),target=find(g,selected(action,'target')[0]);
+  assert(source&&target&&(source.card.damage||0)>=action.selections.count*10,'NOT_ENOUGH_DAMAGE_COUNTERS');
+  if(effect.plan.ownRocket)assert(source.player===p&&target.player===p&&source.card!==target.card&&record(source.card).name.startsWith('ロケット団の')&&action.selections.count===1,'INVALID_ROCKET_COUNTER_MOVE');
+ }
 }
 // Activation origins come from verified text of an already compiled ability.
 // Never infer executable effects from a card name or an uncompiled description.
@@ -2133,6 +2146,7 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='MASS_EFFECT_SEQUENCE'&&a.plan.steps.every(s=>s.op==='healSelf'))assert(card.damage>0,'ABILITY_HEAL_UNAVAILABLE');
  assert(zone==='HAND'||abilityEnabled(g,card,a),'ABILITY_SUPPRESSED');
  assert(!passive.has(m),'CONTINUOUS_ABILITY_NOT_DECLARABLE');assert(a.plan.repeated===true||!used(p,card,a),'ABILITY_ALREADY_USED');
+ if(a.plan.requiresPlayedSupporter)assert(namedSupporterPlayedThisTurn(g,p,a.plan.requiresPlayedSupporter),'REQUIRED_SUPPORTER_NOT_PLAYED_THIS_TURN');
  if(m==='OPPONENT_STAGE_CHANGE')assert(trainerStageTargets(g,opponent(g,actor),'forcedDevolve').length,'NO_OPPONENT_EVOLUTION_TARGET');
  if(m==='HAND_LIMIT_DRAW_ABILITY')assert(p.hand.length<a.plan.limit&&p.deck.length>0,'HAND_LIMIT_DRAW_UNAVAILABLE');
  if(['ACTIVE_TOP_SUPPORTER_SEARCH','ACTIVE_TOP_ENERGY_SEARCH'].includes(m))assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
@@ -2150,6 +2164,7 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='MASS_ZONE_TRANSFER'){
   assert(a.plan.destination!=='bench'||p.bench.length<benchLimit(g,p),'BENCH_FULL');
   assert(!a.plan.emptyHand||p.hand.length===0,'SEARCH_EMPTY_HAND_REQUIRED');
+  assert(!a.plan.requiresActiveAbility||record(p.active)?.abilities.some(x=>x.name===a.plan.requiresActiveAbility&&abilityEnabled(g,p.active,x)),'SEARCH_ACTIVE_ABILITY_REQUIRED');
   assert(!a.plan.requiresAttachedEnergy||energyUnits(card).length>0,'SEARCH_SOURCE_ENERGY_REQUIRED');
   assert(!a.plan.firstOwnTurn||g.turnNumber<=2,'SEARCH_FIRST_OWN_TURN_REQUIRED');
   assert(!a.plan.sharedSearchName||!p.turnLimits?.abilityNames?.[a.plan.sharedSearchName],'SHARED_SEARCH_ALREADY_USED');
@@ -2194,7 +2209,7 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='DASH')assert(p.active===card&&!p.turnLimits?.abilityNames?.DASH,'DASH_ACTIVE_AND_SHARED_LIMIT');
  if(m==='REVERSAL_DRAW')assert(wasKnockedOut(g,actor)&&!p.turnLimits?.abilityNames?.REVERSAL_DRAW,'PREVIOUS_OPPONENT_KNOCKOUT_REQUIRED');
  if(m==='MEOWTH_ENTRY')assert(card.entryWindow===g.referenceActionSequence&&!p.turnLimits?.abilityNames?.MEOWTH_ENTRY,'BENCH_ENTRY_WINDOW_REQUIRED');
- if(m==='ADRENA_BRAIN')assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');
+ if(m==='ADRENA_BRAIN'){if(a.plan.ownRocket)assert(field(p).length>1&&field(p).some(c=>record(c).name.startsWith('ロケット団の')&&(c.damage||0)>=10),'NO_ROCKET_COUNTER_MOVE');else assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');}
  if(m==='EXCITE_DIVE'){assert(p.bench.length<benchLimit(g,p),'BENCH_FULL');assert(field(p).some(c=>record(c).facts.prizeCount===3&&record(c).facts.types.includes('無色')),'COLORLESS_MEGA_IN_PLAY_REQUIRED');}
  verifyRequests(g,actor,card,a,action);
 }
@@ -4157,7 +4172,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'REVERSAL_DRAW':draw(g,p,3);p.turnLimits.abilityNames||={};p.turnLimits.abilityNames.REVERSAL_DRAW=true;break;
   case 'EXCITE_DIVE':bench(g,p,card,true);break;
   case 'ADRENA_BRAIN':{
-   const source=find(g,ids('source')[0]).card,to=find(g,ids('target')[0]).card,count=action.selections.count;moveDamageCounters(g,actor,source,to,count);break;
+   const source=find(g,ids('source')[0]).card,to=find(g,ids('target')[0]).card,count=action.selections.count;moveDamageCounters(g,actor,source,to,count,{max:plan.ownRocket?1:3});break;
   }
   case 'ACTIVE_TOP_SUPPORTER_SEARCH':case 'ACTIVE_TOP_ENERGY_SEARCH':case 'RECON':case 'TOP_SUPPORTER_SEARCH':inspectDeckTopToHand(g,p,topDeckEffects[m],ids('cards'));break;
   case 'RUN_AWAY_DRAW':if(!plan.noDraw)draw(g,p,3);returnStack(g,p,card,'deck');shuffle(g,p);break;
