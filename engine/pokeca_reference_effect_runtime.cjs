@@ -707,9 +707,11 @@ function requests(g,actor,card,effect){
  }
  if(m==='HUNT')deckRequest('cards',p.deck,0,2);
  if(m==='ADRENA_BRAIN'){
-  add('source','CARD',own.filter(c=>(c.damage||0)>0).map(c=>({id:id(c),name:c.name,damage:c.damage||0})),1,1);
-  add('target','CARD',opp.map(c=>({id:id(c),name:c.name})),1,1);
-  add('count','COUNT',[],1,3,{dependencies:[{kind:'maxFromSelection',key:'source',field:'damage',divisor:10}]});
+  const rocket=effect.plan.ownRocket;
+  add('source','CARD',own.filter(c=>(c.damage||0)>0&&(!rocket||record(c).name.startsWith('ロケット団の'))).map(c=>({id:id(c),name:c.name,damage:c.damage||0})),1,1);
+  add('target','CARD',(rocket?own:opp).map(c=>({id:id(c),name:c.name})),1,1);
+  if(rocket)out.at(-1).dependencies=[{kind:'excludeSelectedField',key:'source',field:'id'}];
+  add('count','COUNT',[],1,rocket?1:3,{dependencies:[{kind:'maxFromSelection',key:'source',field:'damage',divisor:10}]});
  }
  if(m==='TRAINER_TOP_SELECT_DISCARD'){
   const plan=effect.plan,window=deckWindow(p.deck,plan),count=Math.min(plan.amount,window.length);
@@ -920,7 +922,11 @@ function verifyRequests(g,actor,card,effect,action){
   const hand=selected(action,'toHand'),target=selected(action,'attachTo');assert(hand.length===Math.min(1,cards.length)&&hand.every(i=>cards.some(c=>id(c)===i)),'AKAMATSU_HAND_CHOICE');assert(target.length===(cards.length>1?1:0),'AKAMATSU_ATTACH_CHOICE');
  }
  if(m==='ENERGY_SWITCH'){const source=field(p).find(c=>(c.energyCards||[]).some(e=>id(e)===selected(action,'energy')[0]));assert(source&&id(source)!==selected(action,'attachTo')[0],'ENERGY_SWITCH_SAME_POKEMON');}
- if(m==='ADRENA_BRAIN')assert((find(g,selected(action,'source')[0]).card.damage||0)>=action.selections.count*10,'NOT_ENOUGH_DAMAGE_COUNTERS');
+ if(m==='ADRENA_BRAIN'){
+  const source=find(g,selected(action,'source')[0]),target=find(g,selected(action,'target')[0]);
+  assert(source&&target&&(source.card.damage||0)>=action.selections.count*10,'NOT_ENOUGH_DAMAGE_COUNTERS');
+  if(effect.plan.ownRocket)assert(source.player===p&&target.player===p&&source.card!==target.card&&record(source.card).name.startsWith('ロケット団の')&&action.selections.count===1,'INVALID_ROCKET_COUNTER_MOVE');
+ }
 }
 // Activation origins come from verified text of an already compiled ability.
 // Never infer executable effects from a card name or an uncompiled description.
@@ -1008,7 +1014,7 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='DASH')assert(p.active===card&&!p.turnLimits?.abilityNames?.DASH,'DASH_ACTIVE_AND_SHARED_LIMIT');
  if(m==='REVERSAL_DRAW')assert(wasKnockedOut(g,actor)&&!p.turnLimits?.abilityNames?.REVERSAL_DRAW,'PREVIOUS_OPPONENT_KNOCKOUT_REQUIRED');
  if(m==='MEOWTH_ENTRY')assert(card.entryWindow===g.referenceActionSequence&&!p.turnLimits?.abilityNames?.MEOWTH_ENTRY,'BENCH_ENTRY_WINDOW_REQUIRED');
- if(m==='ADRENA_BRAIN')assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');
+ if(m==='ADRENA_BRAIN'){if(a.plan.ownRocket)assert(field(p).length>1&&field(p).some(c=>record(c).name.startsWith('ロケット団の')&&(c.damage||0)>=10),'NO_ROCKET_COUNTER_MOVE');else assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');}
  if(m==='EXCITE_DIVE'){assert(p.bench.length<5,'BENCH_FULL');assert(field(p).some(c=>record(c).facts.prizeCount===3&&record(c).facts.types.includes('無色')),'COLORLESS_MEGA_IN_PLAY_REQUIRED');}
  verifyRequests(g,actor,card,a,action);
 }
@@ -2114,7 +2120,7 @@ function applyPlan(g,actor,card,effect,action){
   case 'REVERSAL_DRAW':draw(g,p,3);p.turnLimits.abilityNames||={};p.turnLimits.abilityNames.REVERSAL_DRAW=true;break;
   case 'EXCITE_DIVE':bench(g,p,card,true);break;
   case 'ADRENA_BRAIN':{
-   const source=find(g,ids('source')[0]).card,to=find(g,ids('target')[0]).card,count=action.selections.count;moveDamageCounters(g,actor,source,to,count);break;
+   const source=find(g,ids('source')[0]).card,to=find(g,ids('target')[0]).card,count=action.selections.count;moveDamageCounters(g,actor,source,to,count,{max:plan.ownRocket?1:3});break;
   }
   case 'ACTIVE_TOP_SUPPORTER_SEARCH':case 'ACTIVE_TOP_ENERGY_SEARCH':case 'RECON':case 'TOP_SUPPORTER_SEARCH':inspectDeckTopToHand(g,p,topDeckEffects[m],ids('cards'));break;
   case 'RUN_AWAY_DRAW':if(!plan.noDraw)draw(g,p,3);returnStack(g,p,card,'deck');shuffle(g,p);break;
