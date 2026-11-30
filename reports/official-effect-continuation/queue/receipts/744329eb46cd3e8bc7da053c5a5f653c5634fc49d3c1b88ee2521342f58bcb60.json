@@ -1,13 +1,12 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_D13F0057D5E47472:1e8289d4246fa0463d550585b8e5eff62821b9c946b9ae15b56caeeb3287c1e9",
   "taskFingerprint": "1e8289d4246fa0463d550585b8e5eff62821b9c946b9ae15b56caeeb3287c1e9",
-  "executionFingerprint": "19fd0abf110a0a45dd90d2823a353d6bf0f9e114c2a713bdd0f30b19a99fe557",
-  "attemptId": "483f2a85-f612-43bc-9921-338ce7b2e2cc",
-  "status": "BLOCKED",
+  "executionFingerprint": "390b606f682757d9f16073502f7f08603d357e14d70d6f17485b1d86edabb0ff",
+  "attemptId": "0095229f-c1f3-453e-a835-785a70e840cb",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50685:attack:なきごえ:0",
@@ -26,10 +25,21 @@
       },
       {
         "slot": "46399:attack:ムーンフォース:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_WEAKEN_DEFENDER",
+        "commands": [
+          "DAMAGE",
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "e961c6405527ef4c57f98c7fcd75ecb0747721490e4caee6407d9a3d44b895a9"
+  "checksum": "19cc3c77f32a001b1aa84440b318a29d18aefd42b4f7937b2c04ef85d19fb332"
 }

@@ -1,25 +1,48 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_16C4DA7C3DB53109:0832d837c0ca8b68f83477f4c70dc3cbfa64d18172564f83d5514c89ebaa8799",
   "taskFingerprint": "0832d837c0ca8b68f83477f4c70dc3cbfa64d18172564f83d5514c89ebaa8799",
-  "executionFingerprint": "19fd0abf110a0a45dd90d2823a353d6bf0f9e114c2a713bdd0f30b19a99fe557",
-  "attemptId": "e0cf018b-5930-44a1-a876-b9c070fd4cd9",
-  "status": "BLOCKED",
+  "executionFingerprint": "390b606f682757d9f16073502f7f08603d357e14d70d6f17485b1d86edabb0ff",
+  "attemptId": "1bce71f8-447c-4d0d-8ea5-1a9e3235d1b3",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "46230:attack:そうじゅくしんか:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "TRAINER_STAGE_CHANGE",
+        "commands": [
+          "SEARCH_DECK",
+          "EVOLVE",
+          "SHUFFLE_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46311:attack:そうじゅくしんか:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "TRAINER_STAGE_CHANGE",
+        "commands": [
+          "SEARCH_DECK",
+          "EVOLVE",
+          "SHUFFLE_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "7a1f86fc05e3ddd1ea00b47746c0282fa66d2ab9f99698cae9a51f53ff541aa2"
+  "checksum": "7694a37504c5271ccaca961b54afcbf11b3e1e34856cd200ab7dd9f2091fbd2c"
 }

@@ -1,12 +1,9 @@
-# Replay the existing full batch after seven exact browser failures and later owner handoffs.
 name: Issue122 next full battle batch with cumulative new common mechanics
 on:
   push:
-    branches: [battle/issue122-next-full-batch-20261125, parallel/05-integration]
+    branches: [battle/issue122-next-full-batch-20261125]
     paths:
       - '.github/workflows/issue122-next-full-batch.yml'
-      - 'scripts/build-intake-verification-fixtures.cjs'
-      - 'tests/test_control_013_browser.py'
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,9 +16,6 @@ jobs:
     timeout-minutes: 180
     env:
       INTAKE_LIMIT: '10000'
-      # Preserve 387 prepared IDs; use the existing unscoped all-remaining execution path.
-      POKECA_INTAKE_REQUESTED_TARGETS: ''
-      POKECA_INTAKE_PARALLEL_REGRESSION: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,28 +41,6 @@ jobs:
           node tests/issue122-counter-picker-ui.test.cjs
       - name: Execute all remaining IDs through existing atomic official-to-battle pipeline
         run: |
-          if [ "$GITHUB_REF_NAME" = parallel/05-integration ]; then
-            node tests/issue291-attack-conditional-damage-replacement.test.cjs
-            node tests/issue291-active-top-energy-ability.test.cjs
-            node tests/parallel04-typed-berry.test.cjs
-            node tests/issue291-attack-self-status-coin-protection.test.cjs
-            node tests/issue291-energy-conditional-ability.test.cjs
-            node tests/parallel04-special-energy.test.cjs
-            node tests/issue291-retreat-mega-ability.test.cjs
-            node tests/issue291-next-coin-gate-cost.test.cjs
-            node tests/parallel04-continuous-trainer.test.cjs
-            node tests/issue291-direct-knockout.test.cjs
-            node tests/issue291-conditional-damage-ability.test.cjs
-            node tests/parallel04-attached-reactions.test.cjs
-            node tests/issue291-coin-deck-select.test.cjs
-            node tests/issue291-attack-retaliation.test.cjs
-            node tests/parallel04-guard-and-cost.test.cjs
-            node tests/issue291-board-conditions.test.cjs
-            node tests/issue291-cost-lock-hp-ability.test.cjs
-            node tests/parallel04-self-attack-recycle.test.cjs
-            node tests/issue291-board-thresholds.test.cjs
-            node tests/issue291-board-bench-retreat.test.cjs
-          fi
           node scripts/run-atomic-official-battle-intake.cjs
       - name: Verify candidate exact-print browser gameplay
         run: |
@@ -82,12 +54,11 @@ jobs:
           export POKECA_INTAKE_RELEASE_BASE="$GITHUB_SHA"
           export POKECA_INTAKE_LOCAL_CANDIDATE=1
           export POKECA_BROWSER_SHARD_COUNT=4
-          if [ "$GITHUB_REF_NAME" != parallel/05-integration ]; then export POKECA_BROWSER_SLOTS_ONLY=1; fi
-          POKECA_INTAKE_FIXTURE_MODE=prepare python tests/test_control_013_browser.py
+          export POKECA_BROWSER_SLOTS_ONLY=1
           pids=()
           mkdir -p artifacts
           for shard in 0 1 2 3; do
-            POKECA_INTAKE_FIXTURE_MODE=reuse POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="all-remaining-$shard" python tests/test_control_013_browser.py > "artifacts/all-remaining-shard-$shard.log" 2>&1 &
+            POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="all-remaining-$shard" python tests/test_control_013_browser.py > "artifacts/all-remaining-shard-$shard.log" 2>&1 &
             pids+=("$!")
           done
           rv=0
@@ -102,14 +73,10 @@ jobs:
           cp work/card-auto-connect/candidate.json reports/official-effect-continuation/next-full-batch-candidate.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/reference-effects/plans.json data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence data/official-effect-intake ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
+          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence data/official-effect-intake ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
           if ! git diff --cached --quiet; then
             git commit -m 'checkpoint: cumulative new mechanics with complete candidate Chromium verification'
-            case "$GITHUB_REF_NAME" in
-              parallel/05-integration) git push origin HEAD:parallel/05-integration ;;
-              battle/issue122-next-full-batch-20261125) git push origin HEAD:battle/issue122-next-full-batch-20261125 ;;
-              *) exit 1 ;;
-            esac
+            git push origin HEAD:battle/issue122-next-full-batch-20261125
           fi
       - uses: actions/upload-artifact@v4
         if: always()

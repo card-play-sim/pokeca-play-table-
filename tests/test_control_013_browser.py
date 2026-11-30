@@ -213,7 +213,7 @@ async def main():
        const [own,other]=a.game.players;
        const source=[own.active,...own.bench].find(c=>c?.id===a.sourceId);
        const holder=other.bench.find(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.printId);
-       const trigger=source&&Pokeca.getReferenceEffectRecord(source)?.abilities.find(e=>e.plan?.selfKnockout&&e.plan.mechanic==='MASS_PLACE_COUNTERS');
+       const trigger=source&&Pokeca.getReferenceEffectRecord(source)?.abilities.find(e=>e.plan?.selfKnockout&&['MASS_ENERGY_ROUTE','MASS_PLACE_COUNTERS'].includes(e.plan.mechanic));
        if(!holder||!trigger)throw Error('MISSING_EXACT_SUPPRESSION_DOM_FIXTURE');
        if(holder.energyCards.length||holder.tools.length)throw Error('SUPPRESSION_HOLDER_NOT_CLEAN');
        const clean=structuredClone(a.game),side=clean.players[1];
@@ -222,7 +222,12 @@ async def main():
        if(physical.id!==removed.id)throw Error('SUPPRESSION_PHYSICAL_ID');
        for(const key of ['energyCards','energies','tools','evolutionCards','damage','cardId','enteredTurn','evolvedTurn','statusCondition'])delete physical[key];
        side.hand.push(physical,...stack);
-       return {clean,label:trigger.name,action:{type:'use_ability',sourceInstanceId:source.id,abilityId:trigger.effectId,selections:{target:[other.active.id]}}};
+       let current=clean;
+       const baseline=Pokeca.createUIPort({getGame:()=>current,setGame:x=>current=x});
+       if(!baseline.loadGame(clean).ok)throw Error('SUPPRESSION_POSITIVE_CONTROL_LOAD');
+       const option=baseline.getPokemonActions('you',source.id).find(o=>o.kind==='ability'&&o.enabled&&o.action.abilityId===trigger.effectId);
+       if(!option)throw Error('SUPPRESSION_POSITIVE_CONTROL_ACTION');
+       return {clean,label:trigger.name,action:option.action};
      }""",{'game':blocked,'sourceId':ident,'printId':r['officialCardId']})
      async def check_suppressed():
       before=await snap()
@@ -477,7 +482,12 @@ async def main():
      elif m=='PASSIVE_STADIUM_REPEAT_ATTACK':
       assert attack_print==r['officialCardId'] and before['stadium']['name']==f['e']['plan']['stadiumName']
       assert after['turnNumber']==before['turnNumber'] and after['referenceRepeatAttack']['phase']=='ready'
-      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+      counter_attack=trigger['plan']['mechanic']=='MASS_PLACE_COUNTERS'
+      def verify_repeat_counters(history,action):
+       target=action['selections']['target'][0]
+       assert any(ev.get('details',{}).get('command')=='PLACE_DAMAGE_COUNTERS' and ev['details'].get('targetInstanceId')==target and ev['details'].get('counterCount')==trigger['plan']['amount'] and not ev['details'].get('prevented') for ev in history)
+      if counter_attack:verify_repeat_counters(events,option['action'])
+      else:assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
       await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
       await c.set_offline(True);await page.reload();await ready()
       assert await snap()==after
@@ -489,12 +499,14 @@ async def main():
       await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
       await page.locator(attack_selector).tap()
       await select_effect_targets(page,second)
-      await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=len(after['history']),timeout=12000)
+      second_start=len(after['history'])
+      await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=second_start,timeout=12000)
       if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
       await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().history.filter(h=>h.type==='attack'&&h.turnNumber===n).length>=2",arg=before['turnNumber'])
       after=await snap()
       assert not after.get('referenceRepeatAttack')
       assert len([ev for ev in after['history'][len(before['history']):] if ev['type']=='attack' and ev['turnNumber']==before['turnNumber'] and ev.get('details',{}).get('attackerInstanceId')==ident])==2
+      if counter_attack:verify_repeat_counters(after['history'][second_start:],second['action'])
      elif m=='SKYLINE' and not r['facts']['basic']:
       # The evolved continuous ability is on our bench, not the attack defender.
       own,enemy=before['players']
