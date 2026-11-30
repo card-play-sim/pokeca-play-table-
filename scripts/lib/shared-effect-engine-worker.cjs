@@ -2544,6 +2544,21 @@ function prepare(r, e, kind) {
     if(plan.requiresMegaType&&plan.repeated&&own[plan.zone].filter(eligible).length<2)return {blocked:'NO_REPEATED_ROUTE_ENERGY'};
     if(plan.afterAttachCounters&&targets.some(c=>c.hp-c.damage<=plan.afterAttachCounters*10))return {blocked:'NO_SAFE_COUNTER_ROUTE_FIXTURE'};
     if(plan.topWindow){const cards=own.deck.filter(eligible);if(cards.length<2||own.deck.length<=plan.topWindow)return {blocked:'NO_TOP_ROUTE_FIXTURE'};for(const [card,pos] of [[cards[0],0],[cards[1],plan.topWindow]]){own.deck.splice(own.deck.indexOf(card),1);own.deck.splice(pos,0,card);}}
+    if(plan.topWindow&&plan.anyEnergy){
+      // Keep transient Special Energy out of the default action so the
+      // end-state proof can require persistent attachments after checkup.
+      for(let i=0;i<plan.topWindow;i++){
+        if(own.deck[i]?.kind!=='energy'||!own.deck[i].isSpecial)continue;
+        const outside=own.deck.findIndex((c,j)=>j>=plan.topWindow&&(c.kind!=='energy'||!c.isSpecial));
+        if(outside<0)return {blocked:'NO_STABLE_TOP_ROUTE_WINDOW'};
+        [own.deck[i],own.deck[outside]]=[own.deck[outside],own.deck[i]];
+      }
+      const stable=own.deck.filter(c=>c.kind==='energy'&&!c.isSpecial);
+      if(stable.length<3)return {blocked:'NO_STABLE_TOP_ROUTE_ENERGY'};
+      for(const [card,pos] of [[stable[0],0],[stable[1],1],[stable[2],plan.topWindow]]){
+        own.deck.splice(own.deck.indexOf(card),1);own.deck.splice(pos,0,card);
+      }
+    }
     if(plan.windowCount){const i=own.deck.findIndex(eligible);own.deck.unshift(own.deck.splice(i,1)[0]);}
     if(plan.oneEach&&targets.length<2)return {blocked:'NO_TWO_DISTINCT_ROUTE_TARGETS'};
     if(plan.oneEach&&own[plan.zone].filter(eligible).length<2)return {blocked:'NO_TWO_PHYSICAL_ROUTE_ENERGIES'};
@@ -5874,6 +5889,15 @@ function verifyCase(t, e) {
       if(plan.heal)assert.equal(next.damage,plan.heal==='all'?0:Math.max(0,previous.damage-plan.heal));
       if(plan.afterAttachCounters){assert.equal(next.damage,previous.damage+plan.afterAttachCounters*10);assert(effectEvents.some(ev=>ev?.command==='PLACE_DAMAGE_COUNTERS'&&ev.targetInstanceId===targetId));}
       assert(effectEvents.some(ev=>ev?.command==='ATTACH_ENERGY'&&ev.energyId===id&&ev.targetInstanceId===targetId));
+    }
+    if(plan.healWithoutAttachment){
+      const empty=structuredClone(before),side=empty.players[0];
+      const candidate=side.hand.filter(c=>c.kind==='energy');
+      side.hand=side.hand.filter(c=>c.kind!=='energy');side.deck.push(...candidate);
+      const replay=port(empty);
+      assert(replay.dispatch('you',{...action,selections:{energy:[]}}).ok);
+      assert.equal(replay.getSnapshot().players[0].active.damage,Math.max(0,side.active.damage-plan.heal));
+      assert.deepEqual(Array.from(S.identities(empty)),Array.from(S.identities(replay.getSnapshot())));
     }
     if(plan.holderPrism){
       const wrong=own.bench.find(c=>!hasPrism(E.getReferenceEffectRecord(c),plan.holderPrism));

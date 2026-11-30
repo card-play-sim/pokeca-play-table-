@@ -3068,6 +3068,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
      p.deck.push(...inspected);event(g,actor,'SHUFFLE_DECK',{scope:'inspectedRemainder',count:inspected.length});event(g,actor,'RETURN_TO_DECK',{bottomOnly:true,count:inspected.length});
     }else{if(inspected)p.deck.push(...inspected);shuffle(g,p);}
    }
+   if(plan.healWithoutAttachment)healed.add(card);
    if(plan.heal)for(const target of healed)if(target.damage>0)heal(g,actor,target,plan.heal==='all'?target.damage:plan.heal);
    if(plan.afterAttachCounters)for(const target of healed)counters(g,actor,target,plan.afterAttachCounters);
    if(plan.poisonActive&&healed.has(p.active)){applySpecialStatus(g,actor,p.active,'POISONED');}

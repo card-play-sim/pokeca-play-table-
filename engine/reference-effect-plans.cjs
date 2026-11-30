@@ -1420,6 +1420,15 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_EARLY_ATTACK',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、バトル場にいるかぎり、最初の自分の番や、出したばかりの番でも進化できる。')
   return {mechanic:'PASSIVE_EARLY_EVOLUTION',commands:['ADD_STATE'],sharedWording:true};
+ if(kind==='ATTACK'&&Number(entry.damage)===0&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')
+  return {mechanic:'SEARCH_REVEAL_TO_HAND_ATTACK',commands:['SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],filter:'any',limit:1,reveal:false,batchSearch:true,firstTurnAllowed:true,sharedWording:true};
+ const benchEnergy=kind==='ATTACK'&&generic==='自分の山札からエネルギーを1枚選び、ベンチポケモンにつける。そして山札を切る。';
+ const windowEnergy=kind==='ATTACK'&&generic.match(/^自分の山札を上から([1-9]\d?)枚見て、その中からエネルギーを好きなだけ選び、自分のポケモンに好きなようにつける。残りのカードは山札にもどして切る。$/);
+ if((benchEnergy||windowEnergy)&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',target:benchEnergy?'bench':'own',limit:benchEnergy?1:Number(windowEnergy[1]),anyEnergy:true,...(windowEnergy?{topWindow:Number(windowEnergy[1]),remainder:'shuffle',multi:true}:{}),sharedWording:true};
+ const handEnergyHeal=kind==='ATTACK'&&generic.match(/^自分の手札からエネルギーを1枚選び、このポケモンにつける。その後、このポケモンのHPを「([1-9]\d{0,2})」回復する。$/);
+ if(handEnergyHeal&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'ATTACH_ENERGY','HEAL'],zone:'hand',target:'self',limit:1,anyEnergy:true,heal:Number(handEnergyHeal[1]),healWithoutAttachment:true,sharedWording:true};
  if(kind==='ATTACK'&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の山札からエネルギーを1枚選び、このポケモンにつける。そして山札を切る。'&&Number(entry.damage)===0)
   return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',target:'self',limit:1,anyEnergy:true,firstTurnAllowed:true,sharedWording:true};
  if(kind==='ATTACK'&&Number(entry.damage)===0&&generic==='このワザは、後攻プレイヤーの最初の番にだけ使える。次の相手の番、相手は手札からサポートを出して使えない。')
