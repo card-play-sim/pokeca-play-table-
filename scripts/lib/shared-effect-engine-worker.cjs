@@ -983,6 +983,10 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if((m==='ATTACK_EXTRA_PRIZE'||e.proofIntrinsicPrize)&&!reserve(r=>mon(r,null,0)&&!r.abilities.length,'active',1))
   return Object.assign(requirements,{teamBoostBlocked:'NO_INTRINSIC_PRIZE_DEFENDER'});
+ if(m==='ATTACK_DELAYED_END_TURN_EFFECT'){
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage)*2,'active',1))
+   return Object.assign(requirements,{teamBoostBlocked:'NO_DELAYED_EFFECT_DEFENDER'});
+ }
  if(m==='ATTACK_ZONE_BENCH'){
   const valid=r=>r.category==='pokemon'&&(!plan.type||r.facts.types.includes(plan.type));
   if(!reserve(r=>valid(r)&&r.facts.stage>0,plan.zone)||!reserve(r=>valid(r)&&r.facts.basic,plan.zone))
@@ -4400,6 +4404,35 @@ function verifyCase(t, e) {
     const trial=port(protectedState);assert(trial.dispatch('you',option.action).ok);
     assert(!trial.getSnapshot().pendingPrizeSelection);
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+    return {status:'SUCCEEDED'};
+  }
+  if(e.plan.mechanic==='ATTACK_DELAYED_END_TURN_EFFECT'){
+    const start=t.port.getSnapshot(),[own,other]=start.players,option=effectOption(t,e);
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_DELAYED_EFFECT_ACTION'};
+    assert(t.port.dispatch('you',option.action).ok);
+    const marked=t.port.getSnapshot(),target=marked.players[1].active;
+    assert.equal(marked.turnPlayer,other.id);
+    assert.equal(target.id,other.active.id);
+    assert.equal(target.referenceDelayedEndTurn?.turn,marked.turnNumber);
+    assert.equal(target.referenceDelayedEndTurn?.amount,e.plan.amount);
+    if(e.plan.discardEnergy){
+      assert.equal(marked.players[0].active.energyCards.length,0);
+      assert(own.active.energyCards.length&&own.active.energyCards.every(c=>marked.players[0].discard.some(d=>d.id===c.id)));
+    }
+    assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);
+    const end=E.getLegalActions(marked,other.id).actions.find(a=>a.type==='end_turn');
+    assert(end&&t.port.dispatch(other.id,end).ok);
+    const after=t.port.getSnapshot(),next=after.players[1].active;
+    if(!e.plan.amount||target.damage+10*e.plan.amount>=target.hp){
+      assert(after.players[1].discard.some(c=>c.id===target.id));
+      assert.equal(after.pendingPrizeSelection?.count??marked.players[0].prizes-after.players[0].prizes,target.prizeCount);
+    }else{
+      assert.equal(next.id,target.id);
+      assert.equal(next.damage,target.damage+10*e.plan.amount);
+      assert.equal(next.referenceDelayedEndTurn,undefined);
+    }
+    assert.deepEqual(Array.from(S.identities(marked)),Array.from(S.identities(after)));
+    assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);
     return {status:'SUCCEEDED'};
   }
   if(['PASSIVE_HAND_ENERGY_REACTION','ATTACK_HAND_ENERGY_TRAP'].includes(e.plan.mechanic)){
