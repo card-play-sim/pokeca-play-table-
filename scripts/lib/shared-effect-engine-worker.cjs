@@ -817,6 +817,13 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='MASS_HEAL_OWN'&&plan.discardHealedEnergy){
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench')||!reserveEnergy(null,3))requirements.healDiscardBlocked='NO_HEAL_DISCARD_PHYSICAL_RESOURCES';
  }
+ if(m==='ATTACK_DISCARD_OPPONENT_DECK_TOP'&&plan.supporterPrism){
+  if(!reserve(r=>r.category==='supporter'&&r.mainPlan.mechanic==='TRAINER_TOP_SELECT_DISCARD'&&hasPrism(r,plan.supporterPrism),'hand'))
+   return Object.assign(requirements,{teamBoostBlocked:'NO_PLAYABLE_PRISM_SUPPORTER'});
+ }
+ if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&plan.mode==='optionalEnergyTarget'){
+  for(let i=0;i<plan.limit;i++)if(!reserve(isBasicEnergy,'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_OPTIONAL_ENERGY_HAND_FIXTURE'});
+ }
  if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&plan.mode==='requiredBasicHand'){
   if(!reserveEnergy(plan.type,plan.count+kindAttackCost(e,plan.type)+2))return Object.assign(requirements,{teamBoostBlocked:'NO_HAND_COST_ENERGY_STOCK'});
   for(let i=0;i<plan.count;i++)if(!reserve(r=>isBasicEnergy(r)&&typeOf(r)===plan.type,'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_HAND_COST_PHYSICAL_CARDS'});
@@ -4151,6 +4158,20 @@ function verifyCheckupSleepHeal(t,e){
 }
 function verifyCase(t, e) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  if(e.plan.mechanic==='ATTACK_CHOSEN_SELF_COUNTERS'){
+    const start=t.port.getSnapshot(),option=effectOption(t,e),plan=e.plan;
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_SELF_COUNTER_ATTACK'};
+    for(const n of [0,1,plan.limit]){
+      const replay=port(start),action={...option.action,selections:{selfCounters:n?['counters-'+n]:[]}};
+      assert(replay.dispatch('you',action).ok);
+      const after=replay.getSnapshot(),events=after.history.slice(start.history.length);
+      assert.equal(events.some(h=>h.details?.command==='PLACE_DAMAGE_COUNTERS'&&h.details.targetInstanceId===start.players[0].active.id&&h.details.counterCount===n),n>0);
+      if(n)verifyPrintedAttack(start,after,e,n*plan.unit);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(after)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    }
+    return {status:'SUCCEEDED'};
+  }
   if(e.plan.mechanic==='PASSIVE_CHECKUP_COUNTERS')return verifyCheckupCounters(t,e);
   if(e.plan.mechanic==='PASSIVE_CHECKUP_SLEEP_HEAL')return verifyCheckupSleepHeal(t,e);
   if(e.plan.mechanic==='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION'){
@@ -6748,7 +6769,22 @@ function verifyCase(t, e) {
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(end));
     };
-    if(q.mode==='requiredBasicHand'){
+    if(q.mode==='optionalEnergyTarget'){
+      const hand=own.hand.filter(c=>c.kind==='energy'),bench=before.players[1].bench[0];
+      assert(hand.length>=q.limit&&bench);
+      for(const n of [0,1,q.limit]){
+        const picks=hand.slice(0,n).map(c=>c.id),replay=port(before);
+        assert(replay.dispatch('you',{...action,selections:{discardHand:picks,damageTarget:[bench.id]}}).ok);
+        const result=replay.getSnapshot(),events=result.history.slice(before.history.length);
+        assert(picks.every(id=>result.players[0].discard.some(c=>c.id===id)));
+        assert.equal(events.some(h=>h.details?.command==='DAMAGE'&&h.details.targetInstanceId===bench.id&&h.details.amount===n*q.unit),n>0);
+        assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(result)));
+        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      }
+      const illegal=port(before);
+      assert.equal(illegal.dispatch('you',{...action,selections:{discardHand:[own.active.id],damageTarget:[bench.id]}}).ok,false);
+      assert.deepEqual(illegal.getSnapshot(),before);
+    }else if(q.mode==='requiredBasicHand'){
       const chosen=Array.from(own.hand.filter(eligible).slice(0,q.count),c=>c.id);
       assert.equal(chosen.length,q.count);prove(before,{discardHand:chosen},chosen,q.base);
       const short=JSON.parse(JSON.stringify(before)),side=short.players[0];
@@ -9573,6 +9609,20 @@ function verifyCase(t, e) {
   }
   if (e.plan.mechanic === "ATTACK_DISCARD_OPPONENT_DECK_TOP") {
     verifyPrintedAttack(before, after, e, Number(e.damage) || 0);
+    if(e.plan.supporterPrism){
+      const card=before.players[0].hand.find(c=>hasPrism(E.getReferenceEffectRecord(c),e.plan.supporterPrism)&&E.getReferenceEffectRecord(c).category==='supporter');
+      if(!card)return {status:'BLOCKED',reason:'NO_PRISM_SUPPORTER_PROOF'};
+      const activated=port(before),supporter=activated.getHandOptions('you',card.id).find(o=>o.action?.type==='play_supporter'&&o.ok);
+      if(!supporter||!activated.dispatch('you',supporter.action).ok)return {status:'BLOCKED',reason:'PRISM_SUPPORTER_ACTION_REJECTED'};
+      for(const currentTurn of [true,false]){
+        const setup=activated.getSnapshot(),action=t.action||o.action;
+        if(!currentTurn)setup.history.findLast(h=>h.type==='supporter_used'&&h.player==='you').turnNumber-=2;
+        const replay=port(setup);assert(replay.dispatch('you',action).ok);
+        const end=replay.getSnapshot(),expected=setup.players[1].deck.slice(0,e.plan.amount+(currentTurn?e.plan.bonus:0)).map(c=>c.id);
+        assert.deepEqual(Array.from(end.players[1].discard.slice(setup.players[1].discard.length),c=>c.id),Array.from(expected));
+        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      }
+    }
     const expected = before.players[1].deck.slice(0, e.plan.amount).map(card => card.id);
     assert(expected.length > 0, "DISCARD_ATTACK_NEEDS_OPPONENT_DECK_FIXTURE");
     assert.deepEqual(Array.from(after.players[1].discard

@@ -1554,11 +1554,17 @@ function requests(g,actor,card,effect){
   const pool=own.filter(c=>c.damage>0),n=Math.min(1,pool.length);
   cardRequest('healTarget',pool,n,n);
  }
+ if(m==='ATTACK_CHOSEN_SELF_COUNTERS')
+  add('selfCounters','CARD',Array.from({length:effect.plan.limit},(_,i)=>({id:'counters-'+(i+1),name:(i+1)+'個のせる'})),0,1);
  if(m==='ATTACK_ZONE_DISCARD_DAMAGE'){
   const q=effect.plan;
   if(q.mode==='requiredBasicHand'){
    const pool=p.hand.filter(c=>basicEnergy(c)&&c.energyType===q.type);
    const n=pool.length>=q.count?q.count:0;cardRequest('discardHand',pool,n,n);
+  }else if(q.mode==='optionalEnergyTarget'){
+   const pool=p.hand.filter(c=>c.kind==='energy');
+   cardRequest('discardHand',pool,0,Math.min(q.limit,pool.length));
+   cardRequest('damageTarget',opp,1,1);
   }else if(q.mode==='anyHand')cardRequest('discardHand',p.hand,0,p.hand.length);
   else if(q.mode==='optionalAllHand')add('discardAll','CARD',p.hand.length?[{id:'discard-all',name:'手札をすべてトラッシュ'}]:[],0,p.hand.length?1:0);
   else if(q.mode==='optionalDeckTop'){
@@ -3530,8 +3536,22 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    }
    break;
   }
+  case 'ATTACK_CHOSEN_SELF_COUNTERS':{
+   const chosen=ids('selfCounters')[0],count=chosen?Number(chosen.slice(9)):0;
+   const before=card.damage||0;
+   if(count)counters(g,actor,card,count,{attack:true});
+   damage(g,actor,o.active,((card.damage||0)-before)/10*plan.unit);
+   break;
+  }
   case 'ATTACK_ZONE_DISCARD_DAMAGE':{
    let amount=plan.base;
+   if(plan.mode==='optionalEnergyTarget'){
+    const chosen=ids('discardHand'),defender=field(o).find(c=>id(c)===ids('damageTarget')[0]);
+    assert(defender&&chosen.every(ident=>p.hand.some(c=>id(c)===ident&&c.kind==='energy')),'INVALID_ENERGY_DAMAGE_SELECTION');
+    moveChosen(g,p,'hand',chosen,'discard',false);
+    if(chosen.length)damage(g,actor,defender,chosen.length*plan.unit,{bench:defender!==o.active});
+    break;
+   }
    if(plan.mode==='requiredBasicHand'){
     const pool=p.hand.filter(c=>basicEnergy(c)&&c.energyType===plan.type),chosen=ids('discardHand');
     if(pool.length<plan.count){assert(chosen.length===0,'FAILED_HAND_COST_SELECTION');event(g,actor,'ATTACK_FAILED',{effectId:effect.effectId,predicate:'requiredBasicHand'});break;}
@@ -3945,7 +3965,12 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    }
    case 'ATTACK_DISCARD_OPPONENT_DECK_TOP':{
    damage(g,actor,o.active,Number(effect.damage)||0);
-   const moved=o.deck.splice(0,plan.amount);
+   const bonus=plan.supporterPrism&&g.history.some(e=>{
+    if(e.type!=='supporter_used'||e.player!==actor||e.turnNumber!==g.turnNumber)return false;
+    const supporter=records.get(String(e.details?.referenceOfficialCardId));
+    return supporter?.category==='supporter'&&hasPrism(supporter,plan.supporterPrism);
+   })?plan.bonus:0;
+   const moved=o.deck.splice(0,plan.amount+bonus);
    o.discard.push(...moved);
    event(g,actor,'DISCARD',{cardIds:moved.map(id),fromZone:'deck',owner:o.id});
    break;
