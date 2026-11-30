@@ -97,6 +97,10 @@ function additionalAttackPlan(entry,text){
  const incomingBoost=text.match(/^(次の相手の番、このワザを受けたポケモンは、にげられない。)?次の自分の番、このワザを受けたポケモンが受けるワザのダメージは「\+([1-9]\d{0,2})」される。$/);
  const selfIncomingBoost=text.match(/^次の相手の番、このポケモンが受けるワザのダメージは「\+([1-9]\d{0,2})」される。$/);
  if(/^\d+$/.test(printed)&&(incomingBoost||selfIncomingBoost))return {mechanic:'ATTACK_NEXT_INCOMING_BOOST',commands:[...(Number(printed)>0?['DAMAGE']:[]),'ADD_STATE'],side:incomingBoost?'opponent':'own',amount:Number(incomingBoost?incomingBoost[2]:selfIncomingBoost[1]),retreatLock:Boolean(incomingBoost?.[1]),sharedWording:true};
+ if(printed==='0'&&text==='おたがいの場のポケモン(このポケモンをのぞく)の中から、残りHPが一番少ないポケモンを1匹選び、きぜつさせる。')
+  return {mechanic:'ATTACK_DIRECT_KNOCKOUT',commands:['ADD_STATE'],mode:'leastRemainingHp',sharedWording:true};
+ const discardEnergyPrize=text.match(/^このポケモンについているエネルギーをすべてトラッシュし、自分のサイドを([1-3])枚とる。$/);
+ if(printed==='0'&&discardEnergyPrize)return {mechanic:'ATTACK_DISCARD_ENERGY_TAKE_PRIZE',commands:['DISCARD','ADD_STATE'],count:Number(discardEnergyPrize[1]),sharedWording:true};
  // Direct knockout effects are not attack damage.
  if(printed==='0'){
   if(text==='コインを1回投げオモテなら、相手のバトル場のたねポケモンをきぜつさせる。ウラなら、相手のベンチのたねポケモンを1匹選び、きぜつさせる。')

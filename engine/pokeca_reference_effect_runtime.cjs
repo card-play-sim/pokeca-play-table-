@@ -538,6 +538,11 @@ function awardTrainerPrizeBonus(g,actor){
  assert(!pending||pending.playerId===actor,'TRAINER_PRIZE_PENDING_OTHER_PLAYER');
  const count=Math.min(candidate.amount,Math.max(0,p.prizeCards.length-(pending?.count||0)-base));
  if(!count)return;
+ const ids=takeReferencePrizes(g,p,count);
+ event(g,actor,'ADD_STATE',{mechanic:candidate.intrinsic?'ATTACK_EXTRA_PRIZE':'TRAINER_ATTACK_PRIZE_BONUS',targetInstanceId:candidate.targetId,sourceOfficialCardId:candidate.sourceOfficialCardId,extraPrizes:count,cardIds:ids,privateTo:actor});
+}
+function takeReferencePrizes(g,p,count){
+ const actor=p.id;
  const ids=[];
  if(g.manualPrizeSelection&&actor==='you'){
   p.prizeSlots||=p.prizeCards.map(id);g.pendingPrizeSelection||={playerId:actor,count:0};g.pendingPrizeSelection.count+=count;
@@ -548,7 +553,7 @@ function awardTrainerPrizeBonus(g,actor){
   }
   p.prizes=p.prizeCards.length;
  }
- event(g,actor,'ADD_STATE',{mechanic:candidate.intrinsic?'ATTACK_EXTRA_PRIZE':'TRAINER_ATTACK_PRIZE_BONUS',targetInstanceId:candidate.targetId,sourceOfficialCardId:candidate.sourceOfficialCardId,extraPrizes:count,cardIds:ids,privateTo:actor});
+ return ids;
 }
 function referenceCoreStep(g,actor,method){
  if(method==='resolveKnockouts')awardTrainerPrizeBonus(g,actor);
@@ -1616,6 +1621,10 @@ function requests(g,actor,card,effect){
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
  if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
  if(m==='ANY_DAMAGE'||m==='ATTACK_SELECTED_ENERGY_DAMAGE')add('targetIds','POKEMON',opp.map(c=>({instanceId:id(c),name:c.name})),1,1);
+ if(m==='ATTACK_DIRECT_KNOCKOUT'&&effect.plan.mode==='leastRemainingHp'){
+  const pool=leastRemainingHpTargets(p,o,card),n=Math.min(1,pool.length);
+  add('targetIds','POKEMON',pool.map(c=>({instanceId:id(c),name:c.name})),n,n);
+ }
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&effect.plan.mode==='chosenCounters'){
   const eligible=opp.filter(c=>directKnockoutEligible(c,effect.plan));
   add('targetIds','POKEMON',eligible.map(c=>({instanceId:id(c),name:c.name})),Math.min(1,eligible.length),Math.min(1,eligible.length));
@@ -2860,6 +2869,11 @@ function discardSelectedAttachment(g,actor,owner,eligible,selection,{pokemonEffe
   event(g,actor,'DISCARD',{cardIds:[ident],sourceInstanceId:id(mon),fromZone:'attached'});
  }
 }
+function leastRemainingHpTargets(own,other,attacker){
+ const pool=[...field(own),...field(other)].filter(c=>c!==attacker);
+ const min=Math.min(...pool.map(c=>c.hp-c.damage));
+ return pool.filter(c=>c.hp-c.damage===min);
+}
 function directKnockoutEligible(mon,plan){
  if(!mon)return false;
  switch(plan.mode){
@@ -2915,7 +2929,22 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    else{event(g,actor,'SEARCH_DECK',{selectedCount:0,destination:plan.mode,privateTo:actor});shuffle(g,p);}
    return;
   }
+  case 'ATTACK_DISCARD_ENERGY_TAKE_PRIZE':{
+   const energy=card.energyCards.splice(0);
+   p.discard.push(...energy);
+   if(energy.length)event(g,actor,'DISCARD',{cardIds:energy.map(id),fromZone:'attached',sourceInstanceId:id(card)});
+   const count=Math.min(plan.count,p.prizeCards.length);
+   const taken=takeReferencePrizes(g,p,count);
+   event(g,actor,'ADD_STATE',{mechanic:m,prizesTaken:count,cardIds:taken,privateTo:actor});
+   if(p.prizes===0){g.status='finished';g.winner=actor;}
+   break;
+  }
   case 'ATTACK_DIRECT_KNOCKOUT':{
+   if(plan.mode==='leastRemainingHp'){
+    const chosen=leastRemainingHpTargets(p,o,card).find(c=>id(c)===action.targetIds?.[0]);
+    if(chosen)markDirectKnockout(g,actor,chosen,m,true);
+    break;
+   }
    if(plan.mode==='coinBasic'){
     if(coin(g,actor)){
      if(record(o.active).facts.basic)markDirectKnockout(g,actor,o.active,m);

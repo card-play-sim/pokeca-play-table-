@@ -4158,6 +4158,54 @@ function verifyCheckupSleepHeal(t,e){
 }
 function verifyCase(t, e) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  if(e.plan.mechanic==='ATTACK_DISCARD_ENERGY_TAKE_PRIZE'){
+    const initial=t.port.getSnapshot(),option=effectOption(t,e),energy=initial.players[0].active.energyCards;
+    if(!(option?.ok??option?.enabled)||!energy.length)return {status:'BLOCKED',reason:'NO_ENERGY_PRIZE_ATTACK'};
+    for(const manual of [false,true]){
+      const start=structuredClone(initial),own=start.players[0];
+      start.manualPrizeSelection=manual;
+      if(manual)own.prizeSlots=own.prizeCards.map(c=>c.id);
+      const replay=port(start);assert(replay.dispatch('you',option.action).ok);
+      const end=replay.getSnapshot(),side=end.players[0],count=e.plan.count;
+      assert.equal(side.active.energyCards.length,0);
+      assert(energy.every(c=>side.discard.some(d=>d.id===c.id)));
+      if(manual)assert.equal(end.pendingPrizeSelection?.count,count);
+      else assert.equal(side.prizes,own.prizes-count);
+      assert.equal(end.players[1].prizes,start.players[1].prizes);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      const last=structuredClone(start),finalSide=last.players[0];
+      finalSide.hand.push(...finalSide.prizeCards.splice(count));
+      finalSide.prizes=finalSide.prizeCards.length;
+      finalSide.prizeSlots=finalSide.prizeCards.map(c=>c.id);
+      const final=port(last);assert(final.dispatch('you',option.action).ok);
+      if(manual)assert(final.dispatch('you',{type:'take_prizes',slots:Array.from({length:count},(_,i)=>i)}).ok);
+      const won=final.getSnapshot();
+      assert.equal(won.status,'finished');assert.equal(won.winner,'you');
+      assert.deepEqual(Array.from(S.identities(last)),Array.from(S.identities(won)));
+    }
+    return {status:'SUCCEEDED'};
+  }
+  if(e.plan.mechanic==='ATTACK_DIRECT_KNOCKOUT'&&e.plan.mode==='leastRemainingHp'){
+    const initial=t.port.getSnapshot(),option=effectOption(t,e);
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_LEAST_HP_ATTACK'};
+    const start=structuredClone(initial),[own,op]=start.players;
+    if(!own.bench.length)return {status:'BLOCKED',reason:'NO_OWN_BENCH_KO_TARGET'};
+    own.bench[0].damage=own.bench[0].hp-10;
+    op.active.damage=op.active.hp-10;
+    for(const target of [own.bench[0],op.active]){
+      const replay=port(start);assert(replay.dispatch('you',{...option.action,targetIds:[target.id]}).ok);
+      const end=replay.getSnapshot(),owner=target.id===op.active.id?end.players[1]:end.players[0];
+      assert(owner.discard.some(c=>c.id===target.id));
+      assert(end.history.slice(start.history.length).some(h=>h.details?.directKnockout&&h.details.targetInstanceId===target.id));
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    }
+    const invalid=port(start);
+    assert.equal(invalid.dispatch('you',{...option.action,targetIds:[own.active.id]}).ok,false);
+    assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(start));
+    return {status:'SUCCEEDED'};
+  }
   if(e.plan.mechanic==='ATTACK_CHOSEN_SELF_COUNTERS'){
     const start=t.port.getSnapshot(),option=effectOption(t,e),plan=e.plan;
     if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_SELF_COUNTER_ATTACK'};
