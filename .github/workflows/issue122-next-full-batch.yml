@@ -5,6 +5,8 @@ on:
     branches: [battle/issue122-next-full-batch-20261125, parallel/05-integration]
     paths:
       - '.github/workflows/issue122-next-full-batch.yml'
+      - 'scripts/build-intake-verification-fixtures.cjs'
+      - 'tests/test_control_013_browser.py'
   workflow_dispatch:
 permissions:
   contents: write

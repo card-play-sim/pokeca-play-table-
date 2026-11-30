@@ -64,6 +64,15 @@ for (const r of selected) {
       const t = W.prepare(r, e, kind);
       if (t.blocked || !t.port) continue;
       const p = t.port;
+      // A suppression ability is proved by rejecting the exact affected
+      // action, not by manufacturing an enabled action for the holder.
+      if (e.plan.mechanic === "PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION") {
+        const verification = W.verifyCase(W.prepare(r, e, kind), e);
+        if (verification.status !== "SUCCEEDED") continue;
+        fixtures.push({r, kind, e, sourceId: t.sourceId, game: p.getSnapshot()});
+        patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
+        continue;
+      }
       const option = W.effectOption(t, e);
       if (!(option && (option.ok ?? option.enabled))) continue;
       if (kind === "ability" && !t.trigger && option.action.type !== "use_ability" && !(["PASSIVE_CHECKUP_COUNTERS","PASSIVE_CHECKUP_SLEEP_HEAL"].includes(e.plan.mechanic) && option.action.type === "end_turn")) continue;
