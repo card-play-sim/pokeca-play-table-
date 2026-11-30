@@ -186,11 +186,9 @@ async def main():
      await load_game(start)
      assert await page.evaluate("""a=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions.some(x=>x.type==='evolve'&&x.cardId===a.cardId&&x.targetInstanceId===a.targetInstanceId)""",action)
      await page.locator(f'#self-hand [data-card-id="{action["cardId"]}"]').tap()
-     menu=page.locator('#hand-actions [data-action-type="evolve"]')
-     assert await menu.count()>0
-     valid=[index for index in range(await menu.count()) if await menu.nth(index).is_enabled()]
-     assert len(valid)==1,'EARLY_EVOLUTION_EXACT_TARGET_REQUIRED'
-     await menu.nth(valid[0]).tap()
+     target=page.locator(f'#self-active [data-card-id="{ident}"]')
+     await target.evaluate("el=>{if(!el.classList.contains('legal-target'))throw Error('EARLY_EVOLUTION_TARGET_NOT_HIGHLIGHTED')}")
+     await target.tap()
      await page.wait_for_function("a=>PokecaMobile.port.getSnapshot().players[0].active.evolutionCards?.some(c=>c.id===a)",arg=action['cardId'])
      after=await snap()
      assert after['players'][0]['active']['id']==ident
@@ -464,6 +462,39 @@ async def main():
       if plan.get('requiresAnotherName'):assert target['name']==plan['requiresAnotherName'] or any(c['name']==plan['requiresAnotherName'] and c['id'] not in holders for c in [enemy['active'],*enemy['bench']])
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
       assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==enemy['active']['id'] and isinstance(ev['details'].get('amount'),(int,float)) for ev in events)
+     elif m=='PASSIVE_EARLY_ATTACK':
+      assert attack_print==r['officialCardId'] and before['turnNumber']==1
+      assert any(ev['type']=='attack' and ev['turnNumber']==1 and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+     elif m=='BENCH_DAMAGE_PROTECTION' and f['e']['plan'].get('opponentAttackEffects'):
+      holders=await page.evaluate("""a=>a.cards.filter(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.printId&&Pokeca.getReferenceEffectRecord(c).abilities.some(e=>e.effectId===a.effectId)).map(c=>c.id)""",{'cards':before['players'][1]['bench'],'printId':r['officialCardId'],'effectId':f['e']['effectId']})
+      assert len(holders)==1
+      holder=next(c for c in before['players'][1]['bench'] if c['id']==holders[0])
+      resolved=next(c for c in after['players'][1]['bench'] if c['id']==holder['id'])
+      assert resolved['damage']==holder['damage']
+      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==holder['id'] and ev['details'].get('amount')==0 for ev in events)
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+     elif m=='PASSIVE_STADIUM_REPEAT_ATTACK':
+      assert attack_print==r['officialCardId'] and before['stadium']['name']==f['e']['plan']['stadiumName']
+      assert after['turnNumber']==before['turnNumber'] and after['referenceRepeatAttack']['phase']=='ready'
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+      await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+      await c.set_offline(True);await page.reload();await ready()
+      assert await snap()==after
+      await c.set_offline(False)
+      second=await page.evaluate("""a=>PokecaMobile.port.getPokemonActions('you',a.id).find(o=>o.kind==='attack'&&o.enabled&&o.action.attackIndex===a.index)""",{'id':ident,'index':option['action']['attackIndex']})
+      assert second,'REPEAT_SECOND_ATTACK_NOT_LEGAL'
+      assert await page.evaluate("a=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions.some(x=>x.type==='attack_turn'&&x.attackIndex===a)",second['action']['attackIndex'])
+      await page.locator(f'#self-active [data-card-id="{ident}"]').tap()
+      await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
+      await page.locator(attack_selector).tap()
+      await select_effect_targets(page,second)
+      await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=len(after['history']),timeout=12000)
+      if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
+      await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().history.filter(h=>h.type==='attack'&&h.turnNumber===n).length>=2",arg=before['turnNumber'])
+      after=await snap()
+      assert not after.get('referenceRepeatAttack')
+      assert len([ev for ev in after['history'][len(before['history']):] if ev['type']=='attack' and ev['turnNumber']==before['turnNumber'] and ev.get('details',{}).get('attackerInstanceId')==ident])==2
      elif m=='SKYLINE' and not r['facts']['basic']:
       # The evolved continuous ability is on our bench, not the attack defender.
       own,enemy=before['players']
@@ -1135,10 +1166,17 @@ async def main():
      plan=f['e']['plan'];selection=option['action']['selections'];picked=selection['energy']
      assert picked
      for i,ident in enumerate(picked):
-      assert any(c['id']==ident and c['kind']=='energy' and not c.get('isSpecial') for c in before['players'][0][plan['zone']])
+      assert any(c['id']==ident and c['kind']=='energy' and (plan.get('anyEnergy') or not c.get('isSpecial')) for c in before['players'][0][plan['zone']])
       target=f['sourceId'] if plan['target']=='self' else selection['attachTo'+str(i if plan['multi'] else 0)][0]
-      mon=next(c for c in [after['players'][0]['active'],*after['players'][0]['bench']] if c['id']==target)
-      assert ident in {c['id'] for c in mon['energyCards']}
+      mon=next((c for c in [after['players'][0]['active'],*after['players'][0]['bench']] if c and c['id']==target),None)
+      if plan.get('selfKnockout') and target==f['sourceId']:
+       assert mon is None and any(c['id']==ident for c in after['players'][0]['discard'])
+       mark=next(i for i,ev in enumerate(events) if ev.get('details',{}).get('directKnockout') and ev['details'].get('targetInstanceId')==target)
+       attach=next(i for i,ev in enumerate(events) if ev.get('details',{}).get('command')=='ATTACH_ENERGY' and ev['details'].get('energyId')==ident and ev['details'].get('targetInstanceId')==target)
+       assert mark<attach
+       assert any(ev['type']=='knockout' and ev.get('details',{}).get('cardId')==target and ev['details'].get('targetPlayerId')==before['players'][0]['id'] for ev in events)
+      else:
+       assert mon and ident in {c['id'] for c in mon['energyCards']}
      assert before['players'][0]['normalEnergyAttached']==after['players'][0]['normalEnergyAttached']
      if plan.get('origin')=='bench':
       source=next(c for c in before['players'][0]['bench'] if c['id']==option['action']['sourceInstanceId'])
