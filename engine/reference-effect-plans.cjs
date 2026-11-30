@@ -1535,6 +1535,7 @@ function plan(entry,kind){
  if(kind==='ATTACK'&&nextActiveBoost&&/^\d+$/.test(String(entry.damage||'0')))
   return {mechanic:'ATTACK_NAMED_NEXT_DAMAGE_BOOST',commands:['DAMAGE','ADD_STATE'],attackName:null,amount:Number(nextActiveBoost[1]),sharedWording:true};
  // Match complete printed effect slots only; unknown official text still fails closed.
+ if(kind==='ATTACK'&&printedAmount&&generic==='自分のサイドの残り枚数が1枚なら、相手のバトルポケモンをマヒにする。')return {mechanic:'ATTACK_APPLY_STATUS',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'STATUS_CONDITION'],status:'PARALYZED',ownPrizesExact:1,sharedWording:true};
  const typedStatus=generic.match(/^相手のバトルポケモンが\[([草炎水雷超闘悪鋼竜無色])\]ポケモンなら、そのポケモンを(マヒ|やけど|どく|ねむり|こんらん)にする。$/);
  if(kind==='ATTACK'&&printedAmount&&typedStatus){
   const status={'マヒ':'PARALYZED','やけど':'BURNED','どく':'POISONED','ねむり':'ASLEEP','こんらん':'CONFUSED'}[typedStatus[2]];
