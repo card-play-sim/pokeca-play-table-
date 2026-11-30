@@ -1,117 +1,106 @@
 {
-  "baseCommit": "e1f0754c61a578a000ae1eaadfc1ae674172baff",
+  "baseCommit": "33424a3547e87c6c9799031e44bdeb6c6e29d5d3",
   "state": "PREPUBLICATION",
   "qualified": [
-    "45404",
-    "45405",
-    "47492",
-    "50639",
-    "45198",
-    "45247",
-    "45269",
-    "45295",
-    "45549",
-    "45584",
-    "45623",
-    "45663",
-    "45717",
-    "45742",
-    "46214",
-    "46230",
-    "46311",
-    "46350",
-    "46399",
-    "46678",
-    "46689",
-    "46716",
-    "46728",
-    "46783",
-    "46784",
-    "46786",
-    "47320",
-    "46310",
-    "47495",
-    "50564",
-    "45197",
-    "45253",
-    "45558",
-    "45566",
-    "45571",
-    "45583",
-    "45616",
-    "45677",
-    "45896",
-    "45901",
-    "45999",
-    "46048",
-    "46739",
-    "46748",
-    "46761",
-    "47135",
-    "47296",
-    "47583",
-    "47673",
-    "47986",
-    "47994",
-    "48045",
-    "48523",
-    "45241",
-    "45703",
-    "45769",
-    "45845",
-    "46269",
-    "46327",
-    "46335",
-    "46338",
-    "46359",
-    "46375",
-    "46635",
-    "46670",
-    "46690",
-    "49141",
-    "49230",
-    "47493",
-    "50116",
-    "50120",
-    "50276",
-    "50362",
-    "50533",
-    "50549",
-    "50689",
-    "47065",
-    "47642",
-    "47821",
-    "48016",
-    "48395",
-    "48410",
-    "48554",
-    "48555",
-    "48600",
-    "48873",
-    "49959",
-    "49964",
-    "48568",
-    "48725",
-    "48860",
-    "48948",
-    "48997",
-    "49033",
-    "49068",
-    "49069",
-    "49070",
-    "49077",
-    "49139",
-    "49253",
-    "49266",
-    "49268",
-    "49281",
-    "50023",
-    "46501",
-    "50267",
-    "48398",
-    "48505"
+    "50672",
+    "46259",
+    "47474",
+    "47596",
+    "46421",
+    "46648",
+    "47415",
+    "47965",
+    "45178",
+    "45232",
+    "45518",
+    "45887",
+    "45953",
+    "46054",
+    "46252",
+    "46346",
+    "46630",
+    "46675",
+    "46724",
+    "50131",
+    "50189",
+    "50670",
+    "50683",
+    "50700",
+    "47044",
+    "47452",
+    "47577",
+    "47578",
+    "47597",
+    "47598",
+    "47670",
+    "47948",
+    "47949",
+    "47966",
+    "47967",
+    "48042",
+    "48556",
+    "49109",
+    "49149",
+    "50017",
+    "47132",
+    "48851",
+    "48870",
+    "49014",
+    "49113",
+    "50012",
+    "50174",
+    "48075",
+    "48083",
+    "47684",
+    "48344",
+    "48499",
+    "49194"
   ],
   "blockers": [
+    {
+      "id": "46415",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "45609",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "45676",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "45912",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "46057",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "46065",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "46717",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "46764",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "46787",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "47144",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "47145",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
     {
       "id": "45895",
       "reason": "DEFERRED_EXACT_TARGET_SCOPE"
@@ -169,7 +158,31 @@
       "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
+      "id": "47839",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "48376",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "48458",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "48503",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "48605",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
       "id": "48695",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "49966",
       "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
@@ -185,11 +198,39 @@
       "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
+      "id": "48998",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
       "id": "49025",
       "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {
       "id": "49026",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "49206",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "49282",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "48264",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "49990",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "50000",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "50829",
       "reason": "DEFERRED_EXACT_TARGET_SCOPE"
     },
     {

@@ -991,7 +991,7 @@ window.PokecaMobileBuild='258';
     if(choice.kind==='TRAINER_HAND_TRIM'||choice.kind==='TRAINER_COIN_COUNTER'){
       const handTrim=choice.kind==='TRAINER_HAND_TRIM';
       const owner=port.getSnapshot().players.find(player=>player.id==='you');
-      openSheet(handTrim?'トラッシュする手札を選ぶ':'ダメカンをのせるポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
+      openSheet(handTrim?(choice.destination==='deck'?'山札にもどす手札を選ぶ':'トラッシュする手札を選ぶ'):'ダメカンをのせるポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
       for(const value of choice.options){
         const card=handTrim?owner.hand.find(c=>idOf(c)===value):getCard(value)?.card;
         if(!card)continue;

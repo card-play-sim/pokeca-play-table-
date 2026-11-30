@@ -42,6 +42,10 @@ function resolve(request,requests,selections={}){
    if(count>out.candidates.length)throw Error('IMPOSSIBLE_SELECTION_COUNT');
    out.min=out.max=count;
   }
+  else if(rule.kind==='excludeSelectedIds'){
+   out.candidates=out.candidates.filter(c=>!ids.includes(id(c)));
+   out.max=Math.min(out.max,out.candidates.length);
+  }
   else if(rule.kind==='excludeSelectedField')out.candidates=out.candidates.filter(c=>!chosen.some(source=>source[rule.field]===id(c)));
   else if(rule.kind==='maxFromSelection'){
    if(!Number.isFinite(rule.divisor)||rule.divisor<=0)throw Error('INVALID_SELECTION_DIVISOR');
