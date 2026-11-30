@@ -1548,6 +1548,10 @@ function requests(g,actor,card,effect){
   cardRequest(key,list,min,max);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
+ if(m==='MASS_COIN_OUTCOME'&&effect.plan.healTarget){
+  const pool=own.filter(c=>c.damage>0),n=Math.min(1,pool.length);
+  cardRequest('healTarget',pool,n,n);
+ }
  if(m==='ATTACK_ZONE_DISCARD_DAMAGE'){
   const q=effect.plan;
   if(q.mode==='requiredBasicHand'){
@@ -3502,6 +3506,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   }
   case 'MASS_COIN_OUTCOME':{
+   if(plan.initialRecoil)command(g,actor,{command:'DAMAGE',amount:plan.initialRecoil},{targetIds:[id(card)]});
    let heads=0;
    for(let i=0;i<plan.flips;i++)if(coin(g,actor))heads++;
    const met=plan.when==='all'?heads===plan.flips:plan.when==='none'?heads===0:heads>=plan.threshold;
@@ -3511,7 +3516,9 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(met){
     if(plan.status&&!protectedTarget){applySpecialStatus(g,actor,target,plan.status,{attack:true});}
     if(plan.recoil)command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
-    if(plan.heal)heal(g,actor,card,plan.heal);
+    if(plan.healTarget){const recipient=field(p).find(c=>id(c)===ids('healTarget')[0]);if(recipient?.damage>0)heal(g,actor,recipient,recipient.damage);}
+    else if(plan.heal)heal(g,actor,card,plan.heal);
+    if(plan.knockout)markDirectKnockout(g,actor,target,m,true);
     if(plan.mill){const discarded=o.deck.splice(0,heads);o.discard.push(...discarded);event(g,actor,'DISCARD',{cardIds:discarded.map(id),fromZone:'deck',playerId:o.id});}
     if(plan.lock==='selfAttack')card.referenceCannotAttackTurn=g.turnNumber+2;
     if(plan.lock==='opponentAttack'&&!protectedTarget)target.referenceCannotAttackTurn=g.turnNumber+1;
@@ -3528,6 +3535,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     if(pool.length<plan.count){assert(chosen.length===0,'FAILED_HAND_COST_SELECTION');event(g,actor,'ATTACK_FAILED',{effectId:effect.effectId,predicate:'requiredBasicHand'});break;}
     assert(chosen.length===plan.count&&chosen.every(ident=>pool.some(c=>id(c)===ident)),'REQUIRED_HAND_COST_SELECTION');
     moveChosen(g,p,'hand',chosen,'discard',false);
+    if(plan.knockout)markDirectKnockout(g,actor,o.active,m,true);
    }else if(plan.mode==='anyHand'){
     moveChosen(g,p,'hand',ids('discardHand'),'discard',false);
    }else if(plan.mode==='optionalAllHand'){

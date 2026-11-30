@@ -73,6 +73,12 @@ function additionalAttackPlan(entry,text){
  const base=/^\d{1,3}\+?$/.test(printed)?Number.parseInt(printed,10):null;
  // Fixed-count coin outcomes use one deterministic match-owned stream.
  const coinPlan=(flips,base,extra={})=>({mechanic:'MASS_COIN_OUTCOME',commands:['COIN_FLIP','DAMAGE',...(extra.status?['STATUS_CONDITION']:[]),...(extra.heal?['HEAL']:[]),...(extra.mill?['DISCARD']:[]),...(extra.lock||extra.protect?['ADD_STATE']:[])],flips,base,...extra,sharedWording:true});
+ const coinHeal=text.match(/^コインを([2-4])回投げ、すべてオモテなら、自分のポケモン1匹のHPを、すべて回復する。$/);
+ if(printed==='0'&&coinHeal)return coinPlan(Number(coinHeal[1]),0,{when:'all',healTarget:true,heal:true});
+ const recoilKnockout=text.match(/^このポケモンに([1-9]\d{0,2})ダメージ。コインを1回投げオモテなら、相手のバトルポケモンをきぜつさせる。$/);
+ if(printed==='0'&&recoilKnockout)return {...coinPlan(1,0,{when:'all',initialRecoil:Number(recoilKnockout[1]),knockout:true}),commands:['DAMAGE','COIN_FLIP','ADD_STATE']};
+ const knockoutCost=text.match(/^自分の手札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を([1-9])枚トラッシュし、相手のバトルポケモンをきぜつさせる。\2枚トラッシュできないなら、このワザは失敗。$/);
+ if(printed==='0'&&knockoutCost)return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'requiredBasicHand',commands:['DISCARD','ADD_STATE'],type:knockoutCost[1],count:Number(knockoutCost[2]),base:0,knockout:true,sharedWording:true};
  const discardCounter=text.match(/^自分のトラッシュに、特性「([^「」]{1,40})」を持つポケモンが([1-9]\d?)枚以上あるなら、相手のポケモン全員に、それぞれダメカンを([1-9]\d?)個のせる。$/);
  if(printed==='0'&&discardCounter)return {mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'all',amount:Number(discardCounter[3]),activeOnly:false,predicate:'discardAbilityThreshold',name:discardCounter[1],threshold:Number(discardCounter[2]),sharedWording:true};
  const statusBenchCounters=text.match(/^相手のバトルポケモンが特殊状態なら、相手のベンチポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);

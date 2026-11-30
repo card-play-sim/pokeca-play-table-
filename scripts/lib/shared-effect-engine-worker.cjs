@@ -3608,7 +3608,10 @@ function prepare(r, e, kind) {
   }
   if(m==='MASS_COIN_OUTCOME'){
     const [own,other]=frame.game.players;
-    if(e.plan.heal)own.active.damage=Math.min(e.plan.heal,own.active.hp-10);
+    if(e.plan.healTarget){
+      if(!own.bench.length)return {blocked:'NO_COIN_HEAL_BENCH_FIXTURE'};
+      own.bench[0].damage=Math.min(40,own.bench[0].hp-10);
+    }else if(e.plan.heal)own.active.damage=Math.min(e.plan.heal,own.active.hp-10);
     for(const energy of [...own.active.energyCards])if(energy.isSpecial){own.active.energyCards.splice(own.active.energyCards.indexOf(energy),1);own.deck.push(energy);}
   }
   if(m==='ATTACK_PRISM_REVEAL_COUNT'){
@@ -6700,6 +6703,7 @@ function verifyCase(t, e) {
       const end=replay.getSnapshot(),events=end.history.slice(start.history.length),actual=events.filter(h=>h.details?.command==='DISCARD'&&!h.details.reference&&h.details.fromZone===(q.mode==='optionalDeckTop'?'deck':'hand')).flatMap(h=>Array.from(h.details.cardIds||[]));
       assert.deepEqual(Array.from(actual),Array.from(expectedIds),'ZONE_DISCARD_PHYSICAL_IDS');
       assert(expectedIds.every(ident=>end.players[0].discard.some(c=>c.id===ident)));
+      if(q.knockout)assert.equal(end.players[1].discard.some(c=>c.id===start.players[1].active.id),!failed);
       assert.equal(events.some(h=>h.details?.command==='ATTACK_FAILED'&&h.details.effectId===e.effectId),failed);
       if(amount>0)verifyPrintedAttack(start,end,e,amount);
       else assert(!events.some(h=>h.details?.command==='DAMAGE'&&h.details.amount>0));
@@ -8155,7 +8159,14 @@ function verifyCase(t, e) {
       const src=start.players[0].active.id,dst=start.players[1].active.id;
       if(q.status)assert.equal(events.some(x=>x?.command==='STATUS_CONDITION'&&x.targetInstanceId===dst&&x.status===q.status),met);
       if(q.recoil)assert.equal(events.some(x=>x?.command==='DAMAGE'&&x.targetInstanceId===src&&x.amount===q.recoil),met);
-      if(q.heal)assert.equal(events.some(x=>x?.command==='HEAL'&&x.targetInstanceId===src&&x.amount>0),met);
+      if(q.healTarget){
+        const recipient=action.selections.healTarget[0],holder=start.players[0].bench.find(c=>c.id===recipient);
+        assert(holder&&holder.damage>0);
+        assert.equal(end.players[0].bench.find(c=>c.id===recipient).damage,met?0:holder.damage);
+        assert.equal(events.some(x=>x?.command==='HEAL'&&x.targetInstanceId===recipient&&x.amount===holder.damage),met);
+      }else if(q.heal)assert.equal(events.some(x=>x?.command==='HEAL'&&x.targetInstanceId===src&&x.amount>0),met);
+      if(q.initialRecoil)assert(events.some(x=>x?.command==='DAMAGE'&&x.targetInstanceId===src&&x.amount===q.initialRecoil));
+      if(q.knockout)assert.equal(end.players[1].discard.some(c=>c.id===dst),met);
       if(q.mill){const ids=start.players[1].deck.slice(0,heads).map(c=>c.id);assert(ids.every(id=>end.players[1].discard.some(c=>c.id===id)));}
       if(q.lock||q.protect){
         const target=q.lock?.startsWith('opponent')?end.players[1].active:end.players[0].active;
