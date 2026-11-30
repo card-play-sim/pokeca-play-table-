@@ -690,6 +690,7 @@ function handAndHealPlan(entry,kind,text){
  const singleCoin=body.match(/^おたがいのプレイヤーは、それぞれ手札をすべて山札にもどして切る。その後、自分はコインを1回投げ、オモテなら自分は([1-9])枚、相手は([1-9])枚、山札を引く。ウラなら自分は([1-9])枚、相手は([1-9])枚、山札を引く。$/);
  if(trainer&&entry.category==='supporter'&&singleCoin)return hand('resetBothSingleCoin',Number(singleCoin[1]),{opponentHeads:Number(singleCoin[2]),tails:Number(singleCoin[3]),opponentTails:Number(singleCoin[4])});
  if(trainer&&entry.category==='supporter'&&body==='相手の場の「メガシンカex」の数ぶん、自分の山札を引く。')return hand('opponentMegaCount',0);
+ if(trainer&&entry.category==='item'&&body==='自分の場の「古代」のポケモンの数ぶん、山札を引く。')return hand('ownPrismCount',0,{prism:'ancient'});
  const both=body.match(/^おたがいのプレイヤーは、それぞれ山札を([1-9])枚引く。$/);
  if(both)return hand('bothDraw',Number(both[1]));
  if(attack&&body==='自分の手札をすべて山札にもどして切る。その後、相手の手札の枚数ぶん、自分の山札を引く。')return hand('resetOwnMatch',0);
@@ -1000,6 +1001,7 @@ function plan(entry,kind){
  if(kind==='MAIN'&&entry.category==='item'&&generic==='自分の山札から、相手の場のポケモンと同じ名前のポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。')return {mechanic:'TRAINER_OPPONENT_NAME_SEARCH',commands:['SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'],limit:1,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==='自分のトラッシュから[水]ポケモンと「基本[水]エネルギー」をそれぞれ3枚まで選び、相手に見せて、山札にもどして切る。')return {mechanic:'TRAINER_TYPED_SPLIT_RECOVER',commands:['REVEAL','RETURN_TO_DECK','SHUFFLE_DECK'],type:'水',limit:3,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==='このカードは、HP60の[無色]タイプのたねポケモンとして、場に出せる。このカードは、特殊状態にならず、にげられない。自分の番の中でなら、場に出ているこのカードをトラッシュできる。')return {mechanic:'TRAINER_FOSSIL_BASIC',commands:['BENCH_FROM_ZONE','ADD_STATE','DISCARD'],hp:60,type:'無色',sharedWording:true};
+ if(kind==='MAIN'&&entry.category==='item'&&generic==='自分の「未来」のポケモン全員に、トラッシュから基本エネルギーを1枚ずつつける。')return {mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'discard',target:'own',holderPrism:'future',limit:9,multi:true,oneEach:true,allHolders:true,heal:null,sharedWording:true};
  const guardedSearch=(category,limit,extras)=>({mechanic:'MASS_ZONE_TRANSFER',commands:['SEARCH_DECK',...(extras.privateSearch?[]:['REVEAL']),'ADD_TO_HAND','SHUFFLE_DECK'],zone:'deck',destination:'hand',category,type:null,stage:null,team:null,limit,activeOnly:false,sharedWording:true,...extras});
  if(kind==='MAIN'&&entry.category==='supporter'&&generic==='このカードを使ったなら、自分の番は終わる。自分の山札から「基本[水]エネルギー」を4枚まで選び、自分のポケモン1匹につける。そして山札を切る。')return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',type:'水',limit:4,target:'own',holderType:null,team:null,multi:false,heal:null,endTrainerTurn:true,sharedWording:true};
  if(kind==='MAIN'&&entry.category==='item'&&generic==='このカードを使ったら、自分の番は終わる。自分の山札からグッズを2枚まで選び、相手に見せて、手札に加える。そして山札を切る。')return guardedSearch('item',2,{endTrainerTurn:true});

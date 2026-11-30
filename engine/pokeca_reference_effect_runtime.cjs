@@ -1315,6 +1315,7 @@ function handFlowAvailable(p,o,plan){
  if(plan.mode==='resetOpponentCount')return o.hand.length>0&&o.deck.length>0;
  if(plan.mode==='resetBothSingleCoin')return p.hand.length+p.deck.length+o.hand.length+o.deck.length>0;
  if(plan.mode==='opponentMegaCount')return p.deck.length>0&&field(o).some(isMegaEvolutionEx);
+ if(plan.mode==='ownPrismCount')return p.deck.length>0&&field(p).some(c=>hasPrism(record(c),plan.prism));
  if(plan.mode==='optionalDiscardLimit')return p.deck.length>0;
  if(plan.mode==='bothDraw')return p.deck.length+o.deck.length>0;
  if(plan.mode==='revealCount')return p.deck.length>0&&o.hand.some(c=>c.kind==='pokemon');
@@ -3142,6 +3143,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(plan.mode==='resetOpponent')resetHand(g,o,plan.amount,plan.bottom);
    if(plan.mode==='resetOpponentCount')resetHand(g,o,o.hand.length,true);
    if(plan.mode==='opponentMegaCount')draw(g,p,field(o).filter(isMegaEvolutionEx).length);
+   if(plan.mode==='ownPrismCount')draw(g,p,field(p).filter(c=>hasPrism(record(c),plan.prism)).length);
    if(plan.mode==='optionalDiscardLimit'){
     const discard=ids('discard');assert(new Set(discard).size===discard.length&&discard.every(ident=>p.hand.some(c=>id(c)===ident&&ident!==id(card))),'INVALID_OPTIONAL_HAND_DISCARD');
     for(const ident of discard)p.discard.push(p.hand.splice(p.hand.findIndex(c=>id(c)===ident),1)[0]);

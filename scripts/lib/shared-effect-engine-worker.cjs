@@ -732,7 +732,10 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(m==='MASS_ENERGY_ROUTE'&&plan.target!=='self'&&(plan.holderType||plan.team||plan.holderTypes||plan.holderNames||plan.holderPrism)){
   const valid=r=>mon(r,plan.holderType,0)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.holderTypes||plan.holderTypes.some(t=>r.facts.types.includes(t)))&&(!plan.holderNames||plan.holderNames.includes(r.name))&&(!plan.holderPrism||hasPrism(r,plan.holderPrism));
-  if(plan.poisonActive){
+  if(plan.allHolders&&plan.holderPrism){
+   const active=reserve(valid,'active');
+   if(!active||!reserve(r=>valid(r)&&r.officialCardId!==active.officialCardId,'bench')||!reserve(r=>mon(r,null,0)&&!hasPrism(r,plan.holderPrism),'bench')||!reserveEnergy(null,3))return Object.assign(requirements,{teamBoostBlocked:'NO_ALL_PRISM_ROUTE_RESOURCE'});
+  }else if(plan.poisonActive){
    const active=reserve(valid,'active');
    reserve(r=>valid(r)&&r.officialCardId!==active?.officialCardId,'bench');
   }else{
@@ -1066,6 +1069,11 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='TRAINER_DRAW_RETURN_SELF'&&!reserve(r=>r.category==='stadium'&&(plan.stadiumName?r.name===plan.stadiumName:r.name.includes(plan.stadiumContains)),'deck'))return Object.assign(requirements,{teamBoostBlocked:'NO_REGISTERED_DRAW_RETURN_STADIUM'});
  if(m==='MASS_ENERGY_ROUTE'&&plan.windowCount)reserve(isBasicEnergy,'deck');
  if(m==='HEAL_ACTIVE_DAMAGE'&&plan.discardName)ensure(deckIndex,source,3);
+ if(m==='MASS_HAND_FLOW'&&plan.mode==='ownPrismCount'){
+  const valid=r=>mon(r,null,0)&&hasPrism(r,plan.prism);
+  const active=reserve(valid,'active');
+  if(!active||!reserve(r=>valid(r)&&r.officialCardId!==active.officialCardId,'bench')||!reserve(r=>mon(r,null,0)&&!hasPrism(r,plan.prism),'bench')||!reserve(valid,'active',1))return Object.assign(requirements,{teamBoostBlocked:'NO_OWN_PRISM_DRAW_RESOURCE'});
+ }
  if(m==='MASS_HAND_FLOW'&&plan.mode==='opponentMegaCount'){
   const mega=r=>mon(r,null,0)&&verifiedMegaRecord(r);
   const first=reserve(mega,'active',1);
@@ -2808,6 +2816,10 @@ function prepare(r, e, kind) {
   }
   if(m==='MASS_HAND_FLOW'){
     const [own,other]=frame.game.players,plan=e.plan;
+    if(plan.mode==='ownPrismCount'){
+      const matches=c=>hasPrism(E.getReferenceEffectRecord(c),plan.prism);
+      if(!matches(own.active)||!own.bench.some(matches)||!own.bench.some(c=>!matches(c))||!matches(other.active)||own.deck.length<2)return {blocked:'NO_EXACT_OWN_PRISM_DRAW_FIXTURE'};
+    }
     if(plan.mode==='opponentMegaCount'){
       const mega=c=>verifiedMegaRecord(E.getReferenceEffectRecord(c));
       const mons=[other.active,...other.bench];
@@ -6528,6 +6540,23 @@ function verifyCase(t, e) {
       assert.equal(flips.length,1);assert.equal(flips[0].player,own.id);
       checkReset({...own,hand:own.hand.filter(c=>c.id!==t.sourceId)},flips[0].details.heads?q.amount:q.tails);
       checkReset(other,flips[0].details.heads?q.opponentHeads:q.opponentTails);
+    }
+    if(q.mode==='ownPrismCount'){
+      const matches=c=>hasPrism(E.getReferenceEffectRecord(c),q.prism),mons=[own.active,...own.bench],count=mons.filter(matches).length,action=t.action||o.action;
+      assert(count>=2&&mons.some(c=>!matches(c))&&matches(other.active));
+      checkDraw(own,count);assert.equal(after.players[0].hand.length,own.hand.length-1+Math.min(count,own.deck.length));
+      assert(after.players[0].discard.some(c=>c.id===t.sourceId));
+      const absent=structuredClone(before),side=absent.players[0],keep=[side.active,...side.bench].filter(c=>!matches(c)),removed=[side.active,...side.bench].filter(matches);
+      for(const c of removed){
+        if(c.evolutionCards?.length)return {status:'BLOCKED',reason:'PRISM_DRAW_NEGATIVE_FIXTURE_EVOLVED'};
+        const raw=structuredClone(c);side.deck.push(...(raw.energyCards||[]),...(raw.tools||[]));
+        for(const k of ['cardId','damage','enteredTurn','evolvedTurn','energyCards','energies','tools','statusCondition','statusConditionInfo','entryWindow','referenceEvolutionWindow'])delete raw[k];side.deck.push(raw);
+      }
+      side.active=keep[0];side.bench=keep.slice(1);
+      assert.deepEqual(Array.from(S.identities(absent)),Array.from(S.identities(before)));
+      const denied=port(absent),start=denied.getSnapshot();assert.equal(denied.dispatch('you',action).ok,false);assert.deepEqual(denied.getSnapshot(),start);
+      const short=structuredClone(before),shortSide=short.players[0];shortSide.hand.push(...shortSide.deck.splice(1));
+      const replay=port(short),shortStart=replay.getSnapshot();assert(replay.dispatch('you',action).ok);const end=replay.getSnapshot();assert(end.players[0].hand.some(c=>c.id===shortStart.players[0].deck[0].id));assert.equal(end.players[0].deck.length,0);assert.deepEqual(Array.from(S.identities(shortStart)),Array.from(S.identities(end)));assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
     }
     if(q.mode==='opponentMegaCount'){
       const mega=c=>verifiedMegaRecord(E.getReferenceEffectRecord(c)),mons=[other.active,...other.bench],n=mons.filter(mega).length;
