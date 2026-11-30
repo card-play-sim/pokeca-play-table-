@@ -1427,6 +1427,15 @@ function plan(entry,kind){
  const prizeRevealBonus=kind==='ATTACK'&&generic.match(/^のぞむなら、ウラになっている自分のサイドを1枚選び、オモテにする。その場合、([1-9][0-9]{0,2})ダメージ追加。\(対戦が終わるまで、そのサイドはオモテのまま。\)$/);
  if(prizeRevealBonus&&/^[0-9]+\+$/.test(String(entry.damage)))
   return {mechanic:'ATTACK_PRIZE_REVEAL_BONUS',commands:['REVEAL','DAMAGE'],base:parseInt(entry.damage,10),bonus:Number(prizeRevealBonus[1]),sharedWording:true};
+ const opponentDiscard=kind==='ATTACK'&&generic.match(/^(自分の手札を1枚選び、トラッシュする。その後、)?相手は相手自身の手札を([1-9])枚選び、トラッシュする。(この番、このポケモンが「([^」]+)」から進化していたなら、さらに([1-9])枚トラッシュする。)?$/);
+ if(opponentDiscard&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_OPPONENT_CHOOSES_DISCARD',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'DISCARD'],ownCost:Boolean(opponentDiscard[1]),amount:Number(opponentDiscard[2]),evolvedFrom:opponentDiscard[4]||null,extra:Number(opponentDiscard[5]||0),sharedWording:true};
+ const devolveMatch=generic.match(/^(このポケモンがバトル場にいるなら、自分の番に1回使える。)?相手の進化している(ポケモンを1匹選び、「進化カード」を1枚|バトルポケモンから、「進化カード」を1枚|ポケモン全員の上から、それぞれ「進化カード」を1枚ずつ)はがして退化させる。はがしたカードは、相手の(手札にもどす|山札にもどして切る)。$/);
+ if(devolveMatch&&(devolveMatch[1]?kind==='ABILITY':kind==='ATTACK'&&/^\d+$/.test(String(entry.damage))))
+  return {mechanic:'OPPONENT_STAGE_CHANGE',commands:[...(kind==='ATTACK'&&Number(entry.damage)>0?['DAMAGE']:[]),'DEVOLVE',...(devolveMatch[3].startsWith('山札')?['RETURN_TO_DECK','SHUFFLE_DECK']:['RETURN_TO_HAND'])],scope:devolveMatch[2].startsWith('バトル')?'active':devolveMatch[2].includes('全員')?'all':'choice',destination:devolveMatch[3].startsWith('山札')?'deck':'hand',sharedWording:true};
+ const fieldEvolve=generic.match(/^自分の(ベンチポケモン全員からそれぞれ進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。|\[([草炎水雷超闘悪鋼竜無色])\]ポケモンを([1-5])匹まで選び、そのポケモンから進化するカードを、自分の山札から1枚ずつ選び、それぞれにのせて進化させる。|場のポケモン1匹から進化するカードを、自分の山札から1枚選び、そのポケモンにのせて進化させる。)そして山札を切る。$/);
+ if(kind==='ATTACK'&&fieldEvolve&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_FIELD_EVOLUTION',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],benchAll:fieldEvolve[1].startsWith('ベンチ'),type:fieldEvolve[2]||null,limit:Number(fieldEvolve[3]||1),sharedWording:true};
  const printedAmount=/^\d+$/.test(String(entry.damage||'0'));
  if(kind==='ATTACK'&&printedAmount&&/^(?:このワザは、先攻プレイヤーの最初の番でも使える。)?このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。$/.test(generic))
   return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',...(generic.startsWith('このワザは、先攻プレイヤー')?{firstTurnAllowed:true}:{}),commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};
