@@ -57,6 +57,10 @@ function replaceOnceOrPresent(before,after){
 }
 replaceOnceOrPresent('    if (knockedOut.length) {',
  '    if (knockedOut.length && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {');
+replaceOnceOrPresent("['attack','effect_attack','attack_turn'].includes(action.type)) errors.push('First player cannot attack on the first turn');",
+ "['attack','effect_attack','attack_turn'].includes(action.type) && !require('./pokeca_reference_effect_runtime').openingAttackAllowed(game,playerId,action)) errors.push('First player cannot attack on the first turn');");
+replaceOnceOrPresent("if (game.turnNumber <= 2 || (target.enteredTurn ?? game.turnNumber) >= game.turnNumber || target.evolvedTurn === game.turnNumber) errors.push('この番は進化できません');",
+ "if ((game.turnNumber <= 2 || (target.enteredTurn ?? game.turnNumber) >= game.turnNumber || target.evolvedTurn === game.turnNumber) && !require('./pokeca_reference_effect_runtime').earlyEvolutionAllowed(game,playerId,target)) errors.push('この番は進化できません');");
 replaceOnceOrPresent('p.bench?.length > 5','p.bench?.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('Array.isArray(p.bench) && p.bench.length > 5','Array.isArray(p.bench) && p.bench.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('!Array.isArray(p.bench) || p.bench.length >= 5','!Array.isArray(p.bench) || p.bench.length >= (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchLimit(game,p):5)');
