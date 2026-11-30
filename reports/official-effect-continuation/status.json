@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "registryHash": "8e0b96d8ded2c901ba0c3d9f169210e909bf6ad4441b0358c11ff79d6904a7d0",
-  "classifiedRegistryHash": "8e0b96d8ded2c901ba0c3d9f169210e909bf6ad4441b0358c11ff79d6904a7d0",
-  "fullReplayDeferred": false,
+  "registryHash": null,
+  "classifiedRegistryHash": "5805153cb9389abfa8142546eaf5ca2d411093eb72d1c25abb9172a6aceef8ff",
+  "fullReplayDeferred": true,
   "source": "OFFICIAL_SAVED_HTML_HASH_AND_EXISTING_COMPILER",
   "referenceOnly": true,
   "physicalAndroidVerified": false,
@@ -17,42 +17,42 @@
       "compiled": 358,
       "notImplemented": 16,
       "blocked": 0,
-      "executionVerifiedPrints": 48
+      "executionVerifiedPrints": 0
     },
     "item": {
       "prints": 299,
       "compiled": 290,
       "notImplemented": 8,
       "blocked": 1,
-      "executionVerifiedPrints": 40
+      "executionVerifiedPrints": 0
     },
     "tool": {
       "prints": 100,
       "compiled": 96,
       "notImplemented": 4,
       "blocked": 0,
-      "executionVerifiedPrints": 10
+      "executionVerifiedPrints": 0
     },
     "stadium": {
       "prints": 68,
       "compiled": 63,
       "notImplemented": 2,
       "blocked": 3,
-      "executionVerifiedPrints": 10
+      "executionVerifiedPrints": 0
     },
     "pokemon": {
       "prints": 3681,
       "compiled": 3282,
       "notImplemented": 374,
       "blocked": 25,
-      "executionVerifiedPrints": 892
+      "executionVerifiedPrints": 0
     },
     "energy": {
       "prints": 681,
       "compiled": 678,
       "notImplemented": 3,
       "blocked": 0,
-      "executionVerifiedPrints": 4
+      "executionVerifiedPrints": 0
     }
   },
   "commandCoverage": [
@@ -2642,65 +2642,9 @@
     ]
   },
   "queue": {
+    "state": "CLASSIFIED_ONLY_FULL_REPLAY_REQUIRED",
     "processed": 0,
-    "stopped": false,
-    "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-    "staleSuccesses": 0,
-    "inputBlocked": 0,
-    "seq": 269841,
-    "totalJobs": 776,
-    "counts": {
-      "PENDING": 0,
-      "RUNNING": 0,
-      "SUCCEEDED": 559,
-      "FAILED": 0,
-      "BLOCKED": 217
-    },
-    "categories": {
-      "pokemon": {
-        "PENDING": 0,
-        "RUNNING": 0,
-        "SUCCEEDED": 476,
-        "FAILED": 0,
-        "BLOCKED": 195
-      },
-      "supporter": {
-        "PENDING": 0,
-        "RUNNING": 0,
-        "SUCCEEDED": 36,
-        "FAILED": 0,
-        "BLOCKED": 10
-      },
-      "item": {
-        "PENDING": 0,
-        "RUNNING": 0,
-        "SUCCEEDED": 28,
-        "FAILED": 0,
-        "BLOCKED": 5
-      },
-      "stadium": {
-        "PENDING": 0,
-        "RUNNING": 0,
-        "SUCCEEDED": 8,
-        "FAILED": 0,
-        "BLOCKED": 2
-      },
-      "tool": {
-        "PENDING": 0,
-        "RUNNING": 0,
-        "SUCCEEDED": 8,
-        "FAILED": 0,
-        "BLOCKED": 4
-      },
-      "energy": {
-        "PENDING": 0,
-        "RUNNING": 0,
-        "SUCCEEDED": 3,
-        "FAILED": 0,
-        "BLOCKED": 1
-      }
-    },
-    "blockedInputs": []
+    "counts": null
   },
   "resumeCommand": "python scripts/continue-official-effect-intake.py --limit 100 --adopt",
   "checkpoint": "data/official-effect-intake/checkpoint.json",
