@@ -1,0 +1,1513 @@
+{
+  "schemaVersion": 1,
+  "kind": "PUBLIC_EXACT_PRINT_BROWSER_LOCAL_REPLAY",
+  "scope": "Issue 291 historical 57 proof gap",
+  "releaseCommit": "09ce66e7349f7c64fdae17033884a85c7f3e66c5",
+  "fixtureBaseCommit": "b54f51d9a24b6160ff119428a72e587d0d7d72e2",
+  "fixtureSha256": "5b3d8e910cb2b0a663fd06749ea497b15461aa19708d6923128cb7aae9ee8ba6",
+  "publicUrl": "https://card-play-sim.github.io/pokeca-play-table-/",
+  "release": "pokeca-first-playable-v258-8516d2d581b87c2c",
+  "delivery": [
+    {
+      "path": "index.html",
+      "localSha256": "3f034fa57bcbdfdaf3fc8158ce3cfc971462701f60170894225b673d1a976d70",
+      "remoteSha256": "3f034fa57bcbdfdaf3fc8158ce3cfc971462701f60170894225b673d1a976d70",
+      "match": true
+    },
+    {
+      "path": "sw.js",
+      "localSha256": "e85c1755c6b3d3ab5733430e62697001f81c545a59ec947517ec4f96838f22e2",
+      "remoteSha256": "e85c1755c6b3d3ab5733430e62697001f81c545a59ec947517ec4f96838f22e2",
+      "match": true
+    },
+    {
+      "path": "update.html",
+      "localSha256": "aa3c2d4a171123d89cbea93e0503a03d1c4593371e7506c6100e1f3856d88852",
+      "remoteSha256": "aa3c2d4a171123d89cbea93e0503a03d1c4593371e7506c6100e1f3856d88852",
+      "match": true
+    },
+    {
+      "path": "ui/pwa-recovery.js?build=258",
+      "localSha256": "6504070f4764a875c77b758c1f3f88e7e435809b202bdee48a556afac5b23a06",
+      "remoteSha256": "6504070f4764a875c77b758c1f3f88e7e435809b202bdee48a556afac5b23a06",
+      "match": true
+    },
+    {
+      "path": "data/reference-effects/plans.json",
+      "localSha256": "5e062c950e7168e3f658c972d0a32ebb3542c857c6ca55dcebc1d62d360f9665",
+      "remoteSha256": "5e062c950e7168e3f658c972d0a32ebb3542c857c6ca55dcebc1d62d360f9665",
+      "match": true
+    },
+    {
+      "path": "./",
+      "localSha256": "3f034fa57bcbdfdaf3fc8158ce3cfc971462701f60170894225b673d1a976d70",
+      "remoteSha256": "3f034fa57bcbdfdaf3fc8158ce3cfc971462701f60170894225b673d1a976d70",
+      "match": true
+    },
+    {
+      "path": "ui/deck-editor.css?savefix=20261122a",
+      "localSha256": "f997b585c17d744f033aa847ae9d5cc57df91c5a8b936d2317e847fe29d45933",
+      "remoteSha256": "f997b585c17d744f033aa847ae9d5cc57df91c5a8b936d2317e847fe29d45933",
+      "match": true
+    },
+    {
+      "path": "ui/deck-code-import.js?savefix=20261122a",
+      "localSha256": "14ecf0082d882222dcd13c9cb8cc5214fa3988f61e10b54783587d2ca1d33bf5",
+      "remoteSha256": "14ecf0082d882222dcd13c9cb8cc5214fa3988f61e10b54783587d2ca1d33bf5",
+      "match": true
+    },
+    {
+      "path": "ui/deck-import-page.js?savefix=20261122a",
+      "localSha256": "4630859a4ceaa51f74999a6ce97057959762318fdcb32674bdea6d3a828c4123",
+      "remoteSha256": "4630859a4ceaa51f74999a6ce97057959762318fdcb32674bdea6d3a828c4123",
+      "match": true
+    },
+    {
+      "path": "ui/mobile.css?build=258",
+      "localSha256": "efeda6c4a2eae2a064a143a76d73f1c7822500f7abc1d6b4aede5f4d85f861da",
+      "remoteSha256": "efeda6c4a2eae2a064a143a76d73f1c7822500f7abc1d6b4aede5f4d85f861da",
+      "match": true
+    },
+    {
+      "path": "ui/deck-home.css?build=258",
+      "localSha256": "bdea8b65dccadcbcd828f254fe8665b041f55c6deb3f6799d761b9ed0bdccd9e",
+      "remoteSha256": "bdea8b65dccadcbcd828f254fe8665b041f55c6deb3f6799d761b9ed0bdccd9e",
+      "match": true
+    },
+    {
+      "path": "ui/engine.bundle.js?build=258",
+      "localSha256": "22872232a6c434f1ea02524a27e49da06f157cb308df31b77e2cc4b95a859015",
+      "remoteSha256": "22872232a6c434f1ea02524a27e49da06f157cb308df31b77e2cc4b95a859015",
+      "match": true
+    },
+    {
+      "path": "ui/card-art.js?build=258",
+      "localSha256": "d9599831f1b7992594e6f88a3a2d1cc9a73f5f9869fe0d1fed98ba7fb0923121",
+      "remoteSha256": "d9599831f1b7992594e6f88a3a2d1cc9a73f5f9869fe0d1fed98ba7fb0923121",
+      "match": true
+    },
+    {
+      "path": "ui/verified-card-art.js?build=258",
+      "localSha256": "d6002f952654f1f218c4658244c003cb0e85d49319af90634d484f5a2fadd35e",
+      "remoteSha256": "d6002f952654f1f218c4658244c003cb0e85d49319af90634d484f5a2fadd35e",
+      "match": true
+    },
+    {
+      "path": "ui/official-image-validation.js?build=258",
+      "localSha256": "e4af902e1b0ca87703dda1a0b40862e9b3e321dcc1eb50823c5964c1efe6df3a",
+      "remoteSha256": "e4af902e1b0ca87703dda1a0b40862e9b3e321dcc1eb50823c5964c1efe6df3a",
+      "match": true
+    },
+    {
+      "path": "ui/card-image-resolver.js?build=258",
+      "localSha256": "77d01061282d3b35ed70b6b818ef2304cd2f546eddc1370f254ce4ea7a237909",
+      "remoteSha256": "77d01061282d3b35ed70b6b818ef2304cd2f546eddc1370f254ce4ea7a237909",
+      "match": true
+    },
+    {
+      "path": "ui/session-storage.js?build=258",
+      "localSha256": "682d8027b571ed973c8ed13b86627a546598697106cc84082763f10227e59553",
+      "remoteSha256": "682d8027b571ed973c8ed13b86627a546598697106cc84082763f10227e59553",
+      "match": true
+    },
+    {
+      "path": "ui/fixed-120-match-adapter.js?build=258",
+      "localSha256": "a18ef34668521422f4d7c8311a1d70b82d1f3cd0413a37e684c8e3a558117657",
+      "remoteSha256": "a18ef34668521422f4d7c8311a1d70b82d1f3cd0413a37e684c8e3a558117657",
+      "match": true
+    },
+    {
+      "path": "ui/fixed-deck-image-audit.js?build=258",
+      "localSha256": "4e8d4564107c3abaad818e476b5e203bcc3df5198b237df7a1b3f9c0b79825de",
+      "remoteSha256": "4e8d4564107c3abaad818e476b5e203bcc3df5198b237df7a1b3f9c0b79825de",
+      "match": true
+    },
+    {
+      "path": "ui/fixed-deck-practice.js?build=258",
+      "localSha256": "9d3b7b8da8a289c1ab8cbcada2b197219d930319e6883eed85dd4db9cb1599ac",
+      "remoteSha256": "9d3b7b8da8a289c1ab8cbcada2b197219d930319e6883eed85dd4db9cb1599ac",
+      "match": true
+    },
+    {
+      "path": "ui/table-components.js?build=258",
+      "localSha256": "5ea20962e91a6c8939cfad06ed496181f2f86d752c9ad51470f785c2bd3001f8",
+      "remoteSha256": "5ea20962e91a6c8939cfad06ed496181f2f86d752c9ad51470f785c2bd3001f8",
+      "match": true
+    },
+    {
+      "path": "ui/mobile.js?build=258",
+      "localSha256": "baa8dd2edfac9975ee78fcf9525bb63ad0fd96053daf8e7e5a2cf126b2ca60b8",
+      "remoteSha256": "baa8dd2edfac9975ee78fcf9525bb63ad0fd96053daf8e7e5a2cf126b2ca60b8",
+      "match": true
+    },
+    {
+      "path": "ui/deck-code-import.js?build=258",
+      "localSha256": "14ecf0082d882222dcd13c9cb8cc5214fa3988f61e10b54783587d2ca1d33bf5",
+      "remoteSha256": "14ecf0082d882222dcd13c9cb8cc5214fa3988f61e10b54783587d2ca1d33bf5",
+      "match": true
+    },
+    {
+      "path": "ui/saved-decks.js?build=258",
+      "localSha256": "489e579622a77920667780069c9510315ec252eef3a4123dc83485e277b65e06",
+      "remoteSha256": "489e579622a77920667780069c9510315ec252eef3a4123dc83485e277b65e06",
+      "match": true
+    },
+    {
+      "path": "ui/deck-home.js?build=258",
+      "localSha256": "95933bb1ce925c00b8e05e7fa687b7e0baba1f8b9885eb5b090f7e4649dedff9",
+      "remoteSha256": "95933bb1ce925c00b8e05e7fa687b7e0baba1f8b9885eb5b090f7e4649dedff9",
+      "match": true
+    },
+    {
+      "path": "ui/app-update.js?build=258",
+      "localSha256": "966fb2b5a5966c907a4f55104169f4ae04359cb70f994d8777843412b95ebb73",
+      "remoteSha256": "966fb2b5a5966c907a4f55104169f4ae04359cb70f994d8777843412b95ebb73",
+      "match": true
+    },
+    {
+      "path": "data/fixed-test-decks.json",
+      "localSha256": "c2fed7d4ab2e9c96844904f510af4e4b31426000d98a8c95c41c84d9cc66be3e",
+      "remoteSha256": "c2fed7d4ab2e9c96844904f510af4e4b31426000d98a8c95c41c84d9cc66be3e",
+      "match": true
+    },
+    {
+      "path": "data/official-image-registry.json",
+      "localSha256": "59f39c87e13eecf6d92ad92711a3bd3786b588bb07fd5421fde41f0c986ed9ab",
+      "remoteSha256": "59f39c87e13eecf6d92ad92711a3bd3786b588bb07fd5421fde41f0c986ed9ab",
+      "match": true
+    },
+    {
+      "path": "data/fixed-deck-preview-bindings.json",
+      "localSha256": "22bc7541a846b827a07fdb38f90cf245ca3d0d389d0cd05a7a3f15980de406da",
+      "remoteSha256": "22bc7541a846b827a07fdb38f90cf245ca3d0d389d0cd05a7a3f15980de406da",
+      "match": true
+    },
+    {
+      "path": "data/fixed-deck-practice-facts.json",
+      "localSha256": "d25fa734df0d55075e91d2c8bbe4fd8b8f820f34f5617abea8599aef9ac5f0d4",
+      "remoteSha256": "d25fa734df0d55075e91d2c8bbe4fd8b8f820f34f5617abea8599aef9ac5f0d4",
+      "match": true
+    },
+    {
+      "path": "ui/card-back.svg",
+      "localSha256": "b8072b7e614dd6010175bdafbc6e63e2e917e45ab390f5bfee4fd488fc6ae448",
+      "remoteSha256": "b8072b7e614dd6010175bdafbc6e63e2e917e45ab390f5bfee4fd488fc6ae448",
+      "match": true
+    },
+    {
+      "path": "manifest.webmanifest",
+      "localSha256": "a28d04d371688e1650f8b7cbcfbc4149b521e81c77d2d69282a30eb8caef80c4",
+      "remoteSha256": "a28d04d371688e1650f8b7cbcfbc4149b521e81c77d2d69282a30eb8caef80c4",
+      "match": true
+    },
+    {
+      "path": "icon.svg",
+      "localSha256": "d7d4c44c04748dcad32865fc2beddd7a47f0a63fab3a08d4e5bcf0fa14f72ca1",
+      "remoteSha256": "d7d4c44c04748dcad32865fc2beddd7a47f0a63fab3a08d4e5bcf0fa14f72ca1",
+      "match": true
+    },
+    {
+      "path": "deck-builder.html",
+      "localSha256": "6d8c45d82594295b1361fde92404c168ebc33b9cdb136452f3f00ae4689110c9",
+      "remoteSha256": "6d8c45d82594295b1361fde92404c168ebc33b9cdb136452f3f00ae4689110c9",
+      "match": true
+    },
+    {
+      "path": "deck-code-import.html",
+      "localSha256": "011dec7bb31f88543b47bc09c416a76e4dd37630bcad72cca2a7905b7f9d8be0",
+      "remoteSha256": "011dec7bb31f88543b47bc09c416a76e4dd37630bcad72cca2a7905b7f9d8be0",
+      "match": true
+    },
+    {
+      "path": "ui/deck-code-import.js",
+      "localSha256": "14ecf0082d882222dcd13c9cb8cc5214fa3988f61e10b54783587d2ca1d33bf5",
+      "remoteSha256": "14ecf0082d882222dcd13c9cb8cc5214fa3988f61e10b54783587d2ca1d33bf5",
+      "match": true
+    },
+    {
+      "path": "ui/deck-builder.js",
+      "localSha256": "e56d56894f7df81fc1cee0a84bd902ebbc5dd539a1f79d4f20ca6dd6fb995fc6",
+      "remoteSha256": "e56d56894f7df81fc1cee0a84bd902ebbc5dd539a1f79d4f20ca6dd6fb995fc6",
+      "match": true
+    },
+    {
+      "path": "ui/deck-import-page.js",
+      "localSha256": "4630859a4ceaa51f74999a6ce97057959762318fdcb32674bdea6d3a828c4123",
+      "remoteSha256": "4630859a4ceaa51f74999a6ce97057959762318fdcb32674bdea6d3a828c4123",
+      "match": true
+    },
+    {
+      "path": "ui/deck-editor.css",
+      "localSha256": "f997b585c17d744f033aa847ae9d5cc57df91c5a8b936d2317e847fe29d45933",
+      "remoteSha256": "f997b585c17d744f033aa847ae9d5cc57df91c5a8b936d2317e847fe29d45933",
+      "match": true
+    },
+    {
+      "path": "ui/saved-decks.js",
+      "localSha256": "489e579622a77920667780069c9510315ec252eef3a4123dc83485e277b65e06",
+      "remoteSha256": "489e579622a77920667780069c9510315ec252eef3a4123dc83485e277b65e06",
+      "match": true
+    },
+    {
+      "path": "data/reference-effects/catalog.json",
+      "localSha256": "9c9341faf464b05e257944a7e99ca76e1416eba582872cebe573a2b474760fcd",
+      "remoteSha256": "9c9341faf464b05e257944a7e99ca76e1416eba582872cebe573a2b474760fcd",
+      "match": true
+    },
+    {
+      "path": "data/deck-building/catalog.json",
+      "localSha256": "ba64a9fd79e65b0a4ae197fbe047186c74aad4e5082b9c71b4e1f02fa9b75e67",
+      "remoteSha256": "ba64a9fd79e65b0a4ae197fbe047186c74aad4e5082b9c71b4e1f02fa9b75e67",
+      "match": true
+    },
+    {
+      "path": "data/deck-building/m7-official-image-extension.json",
+      "localSha256": "c5c747cc719bc4507e265b1ab334691c66a91f8224bf9f1d37acc7c397c8385c",
+      "remoteSha256": "c5c747cc719bc4507e265b1ab334691c66a91f8224bf9f1d37acc7c397c8385c",
+      "match": true
+    },
+    {
+      "path": "data/deck-building/official-import-verified-extension.json",
+      "localSha256": "79145c89607b139d07a17f79268dcd971f711df84d8101ef840a8fdd496070a4",
+      "remoteSha256": "79145c89607b139d07a17f79268dcd971f711df84d8101ef840a8fdd496070a4",
+      "match": true
+    },
+    {
+      "path": "data/effect-extensions/compiled.json",
+      "localSha256": "6c475abe93325fc83cc63f0168a6fd83814b56994dcad00e590f8a5c5d021c7f",
+      "remoteSha256": "6c475abe93325fc83cc63f0168a6fd83814b56994dcad00e590f8a5c5d021c7f",
+      "match": true
+    }
+  ],
+  "results": [
+    {
+      "print": "47164",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SEARCH_BASIC_TO_BENCH_ATTACK",
+      "commands": [
+        "SEARCH_DECK",
+        "BENCH_FROM_ZONE",
+        "SHUFFLE_DECK"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45599",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SEARCH_BASIC_TO_BENCH_ATTACK",
+      "commands": [
+        "SEARCH_DECK",
+        "BENCH_FROM_ZONE",
+        "SHUFFLE_DECK"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47272",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SEARCH_BASIC_TO_BENCH_ATTACK",
+      "commands": [
+        "SEARCH_DECK",
+        "BENCH_FROM_ZONE",
+        "SHUFFLE_DECK"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47507",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_MOVE_BENCH_COUNTERS",
+      "commands": [
+        "MOVE_DAMAGE_COUNTERS"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45529",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_STATUS_BONUS_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45542",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_STATUS_BONUS_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46645",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46659",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47156",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_STATUS_BONUS_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45635",
+      "effectKind": "supporter",
+      "effectIndex": 0,
+      "category": "supporter",
+      "pattern": "MASS_HAND_FLOW",
+      "commands": [
+        "RETURN_TO_DECK",
+        "COIN_FLIP",
+        "DRAW"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48331",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48252",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46820",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50327",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47890",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48938",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_STATUS_BONUS_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49978",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50361",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "MASS_ENERGY_COUNT_DISCARD",
+      "commands": [
+        "DISCARD",
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48289",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION",
+      "commands": [
+        "PREVENT_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49998",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION",
+      "commands": [
+        "PREVENT_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48032",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "CONFUSION",
+      "commands": [
+        "DAMAGE",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50093",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50627",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47164",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "RETURN_SELF_HAND",
+      "commands": [
+        "DAMAGE",
+        "RETURN_TO_HAND"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45599",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47272",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47507",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45529",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45542",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46645",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46659",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47156",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45681",
+      "effectKind": "supporter",
+      "effectIndex": 0,
+      "category": "supporter",
+      "pattern": "MASS_HAND_FLOW",
+      "commands": [
+        "RETURN_TO_DECK",
+        "COIN_FLIP",
+        "DRAW"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50039",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45212",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47704",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47199",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48566",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48938",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49994",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50522",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "COIN_PARALYZE_ATTACK",
+      "commands": [
+        "DAMAGE",
+        "COIN_FLIP",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49987",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "MASS_ENERGY_COUNT_DISCARD",
+      "commands": [
+        "DISCARD",
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47659",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_MOVE_BENCH_COUNTERS",
+      "commands": [
+        "MOVE_DAMAGE_COUNTERS"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49038",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_MOVE_BENCH_COUNTERS",
+      "commands": [
+        "MOVE_DAMAGE_COUNTERS"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50560",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_SPREAD_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49056",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SEARCH_BASIC_TO_BENCH_ATTACK",
+      "commands": [
+        "SEARCH_DECK",
+        "BENCH_FROM_ZONE",
+        "SHUFFLE_DECK"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45227",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SEARCH_BASIC_TO_BENCH_ATTACK",
+      "commands": [
+        "SEARCH_DECK",
+        "BENCH_FROM_ZONE",
+        "SHUFFLE_DECK"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47051",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SEARCH_BASIC_TO_BENCH_ATTACK",
+      "commands": [
+        "SEARCH_DECK",
+        "BENCH_FROM_ZONE",
+        "SHUFFLE_DECK"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47433",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_MOVE_BENCH_COUNTERS",
+      "commands": [
+        "MOVE_DAMAGE_COUNTERS"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45170",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_STATUS_BONUS_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45537",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_STATUS_BONUS_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46373",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46655",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46710",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_STATUS_BONUS_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47157",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46607",
+      "effectKind": "supporter",
+      "effectIndex": 0,
+      "category": "supporter",
+      "pattern": "MASS_HAND_FLOW",
+      "commands": [
+        "RETURN_TO_DECK",
+        "COIN_FLIP",
+        "DRAW"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50690",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "MASS_HAND_FLOW",
+      "commands": [
+        "RETURN_TO_DECK",
+        "SHUFFLE_DECK",
+        "DRAW"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46288",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48688",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47202",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48566",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49395",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49994",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50522",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "MASS_ENERGY_COUNT_DISCARD",
+      "commands": [
+        "DISCARD",
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49987",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION",
+      "commands": [
+        "PREVENT_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47659",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "CONFUSION",
+      "commands": [
+        "DAMAGE",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49038",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "CONFUSION",
+      "commands": [
+        "DAMAGE",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50560",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49056",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "RETURN_SELF_HAND",
+      "commands": [
+        "DAMAGE",
+        "RETURN_TO_HAND"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45227",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47051",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "RETURN_SELF_HAND",
+      "commands": [
+        "DAMAGE",
+        "RETURN_TO_HAND"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47433",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45170",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "45537",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46373",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46655",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46710",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47157",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49423",
+      "effectKind": "supporter",
+      "effectIndex": 0,
+      "category": "supporter",
+      "pattern": "MASS_HAND_FLOW",
+      "commands": [
+        "RETURN_TO_DECK",
+        "COIN_FLIP",
+        "DRAW"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50690",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "46339",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49405",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "47886",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48683",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_PRIZE_COST_DISCOUNT",
+      "commands": [
+        "MODIFY_ATTACK_COST"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49407",
+      "effectKind": "tool",
+      "effectIndex": 0,
+      "category": "tool",
+      "pattern": "TOOL_EX_ATTACK_BOOST",
+      "commands": [
+        "MODIFY_DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50361",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "COIN_PARALYZE_ATTACK",
+      "commands": [
+        "DAMAGE",
+        "COIN_FLIP",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48289",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "MASS_ENERGY_COUNT_DISCARD",
+      "commands": [
+        "DISCARD",
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "49998",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "MASS_ENERGY_COUNT_DISCARD",
+      "commands": [
+        "DISCARD",
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48032",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_MOVE_BENCH_COUNTERS",
+      "commands": [
+        "MOVE_DAMAGE_COUNTERS"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50093",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_MOVE_BENCH_COUNTERS",
+      "commands": [
+        "MOVE_DAMAGE_COUNTERS"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "50627",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_SPREAD_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    }
+  ],
+  "officialWorkflowReceipt": false,
+  "physicalAndroidVerified": false
+}
