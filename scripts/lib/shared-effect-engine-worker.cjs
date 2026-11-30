@@ -2537,7 +2537,7 @@ function prepare(r, e, kind) {
       frame.game=tera.port.getSnapshot();
     }
     const own=frame.game.players[0],plan=e.plan,eligible=c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type)&&(!plan.energyTypes||plan.energyTypes.includes(c.energyType));
-    const targets=(plan.target==='self'?[own.active]:plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType)).filter(c=>!plan.team||E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の')).filter(c=>!plan.holderTypes||plan.holderTypes.some(t=>E.getReferenceEffectRecord(c).facts.types.includes(t))).filter(c=>!plan.holderNames||plan.holderNames.includes(E.getReferenceEffectRecord(c).name));
+    const targets=(plan.target==='self'?[own.active]:plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType)).filter(c=>!plan.team||E.getReferenceEffectRecord(c).name.startsWith(plan.team+'の')).filter(c=>!plan.holderTypes||plan.holderTypes.some(t=>E.getReferenceEffectRecord(c).facts.types.includes(t))).filter(c=>!plan.holderNames||plan.holderNames.includes(E.getReferenceEffectRecord(c).name)).filter(c=>!plan.holderPrism||hasPrism(E.getReferenceEffectRecord(c),plan.holderPrism));
     if(!targets.length)return {blocked:'NO_MASS_ROUTE_TARGET'};
     if(plan.distinctEnergyTypes){
       for(const type of plan.energyTypes)while(own[plan.zone].filter(c=>eligible(c)&&c.energyType===type).length<2){
@@ -5943,7 +5943,12 @@ function verifyCase(t, e) {
       const denied=port(before);
       assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,attachTo0:[wrong.id]}}).ok,false);
       assert.equal(JSON.stringify(denied.getSnapshot()),JSON.stringify(before));
-      verifyPrintedAttack(before,after,e,Number(e.damage));
+      if(action.type==='attack_turn')verifyPrintedAttack(before,after,e,Number(e.damage));
+      if(action.type==='play_item'&&plan.allHolders){
+        assert(own.hand.some(c=>c.id===t.sourceId));
+        assert(!resolved.hand.some(c=>c.id===t.sourceId));
+        assert(resolved.discard.some(c=>c.id===t.sourceId));
+      }
     }
     assert.equal(resolved.normalEnergyAttached,own.normalEnergyAttached);
     if(plan.requiresMegaType){
@@ -6020,7 +6025,7 @@ function verifyCase(t, e) {
     if(plan.oneEach){
       const selectedTargets=energy.map((_,i)=>action.selections['attachTo'+i][0]);
       assert.equal(new Set(selectedTargets).size,energy.length);
-      const candidates=(plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType));
+      const candidates=(plan.target==='bench'?own.bench:[own.active,...own.bench]).filter(c=>!plan.holderType||E.getReferenceEffectRecord(c).facts.types.includes(plan.holderType)).filter(c=>!plan.holderPrism||hasPrism(E.getReferenceEffectRecord(c),plan.holderPrism));
       const cards=own[plan.zone].filter(c=>c.kind==='energy'&&!c.isSpecial&&(!plan.type||c.energyType===plan.type));
       const n=Math.min(plan.limit,candidates.length,cards.length);
       assert(n>=2);
@@ -6032,6 +6037,15 @@ function verifyCase(t, e) {
       assert(candidates.slice(0,n).every((c,i)=>[goodAfter.players[0].active,...goodAfter.players[0].bench].find(h=>h?.id===c.id)?.energyCards.some(en=>en.id===selections.energy[i])));
       const bad=port(before),duplicates={...selections,attachTo1:selections.attachTo0};
       assert.equal(bad.dispatch('you',{...action,selections:duplicates}).ok,false);assert.equal(JSON.stringify(bad.getSnapshot()),JSON.stringify(before));
+      if(plan.allHolders&&plan.holderPrism&&plan.zone==='discard'){
+        const short={energy:selections.energy.slice(0,-1)};
+        for(let i=0;i<short.energy.length;i++)short['attachTo'+i]=selections['attachTo'+i];
+        const partial=port(before);assert.equal(partial.dispatch('you',{...action,selections:short}).ok,false);assert.deepEqual(partial.getSnapshot(),before);
+        const repeated={...selections,energy:[selections.energy[0],selections.energy[0],...selections.energy.slice(2)]};
+        const repeatedEnergy=port(before);assert.equal(repeatedEnergy.dispatch('you',{...action,selections:repeated}).ok,false);assert.deepEqual(repeatedEnergy.getSnapshot(),before);
+        assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(goodAfter)));
+        assert(good.restoreSession(good.getResumeSnapshot()).ok);assert.deepEqual(good.getSnapshot(),goodAfter);
+      }
     }
     if(plan.poisonActive){
       const assigned=plan.target==='self'?energy.length>0:energy.some((_,i)=>action.selections['attachTo'+i][0]===own.active.id);
