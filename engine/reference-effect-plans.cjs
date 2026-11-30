@@ -1422,9 +1422,20 @@ function plan(entry,kind){
  if(kind==='MAIN'&&entry.category==='item'&&generic==='このカードは、自分の手札を3枚トラッシュしなければ使えない。自分の山札から「グッズ」「ポケモンのどうぐ」「サポート」「スタジアム」を1枚ずつ選び、相手に見せて、手札に加える。そして山札を切る。')
   return {mechanic:'DISCARD_TO_SEARCH_DISTINCT_CATEGORIES',commands:['DISCARD','SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'],cost:3,categories:['item','tool','supporter','stadium']};
  // Match complete, verified attack text. Printed damage and counter/damage units are separate.
+ if(kind==='ABILITY'&&generic==='このポケモンは、先攻プレイヤーの最初の番でも、ワザが使える。')
+  return {mechanic:'PASSIVE_EARLY_ATTACK',commands:['ADD_STATE'],sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンは、バトル場にいるかぎり、最初の自分の番や、出したばかりの番でも進化できる。')
+  return {mechanic:'PASSIVE_EARLY_EVOLUTION',commands:['ADD_STATE'],sharedWording:true};
+ if(kind==='ATTACK'&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の山札からエネルギーを1枚選び、このポケモンにつける。そして山札を切る。'&&Number(entry.damage)===0)
+  return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',target:'self',limit:1,anyEnergy:true,firstTurnAllowed:true,sharedWording:true};
+ if(kind==='ATTACK'&&Number(entry.damage)===0&&generic==='このワザは、後攻プレイヤーの最初の番にだけ使える。次の相手の番、相手は手札からサポートを出して使えない。')
+  return {mechanic:'ATTACK_SUPPORTER_LOCK',commands:['ADD_STATE'],secondFirstTurn:true,sharedWording:true};
+ const prizeRevealBonus=kind==='ATTACK'&&generic.match(/^のぞむなら、ウラになっている自分のサイドを1枚選び、オモテにする。その場合、([1-9][0-9]{0,2})ダメージ追加。\(対戦が終わるまで、そのサイドはオモテのまま。\)$/);
+ if(prizeRevealBonus&&/^[0-9]+\+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_PRIZE_REVEAL_BONUS',commands:['REVEAL','DAMAGE'],base:parseInt(entry.damage,10),bonus:Number(prizeRevealBonus[1]),sharedWording:true};
  const printedAmount=/^\d+$/.test(String(entry.damage||'0'));
- if(kind==='ATTACK'&&printedAmount&&generic==='このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。')
-  return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};
+ if(kind==='ATTACK'&&printedAmount&&/^(?:このワザは、先攻プレイヤーの最初の番でも使える。)?このポケモンから進化するカードを、自分の山札から1枚選び、このポケモンにのせて進化させる。そして山札を切る。$/.test(generic))
+  return {mechanic:'TRAINER_STAGE_CHANGE',mode:'attackSearch',...(generic.startsWith('このワザは、先攻プレイヤー')?{firstTurnAllowed:true}:{}),commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],sharedWording:true};
 
  // Optional physical-energy discard from any of your Benched Pokemon must
  // select the actual attached cards, not a count or a card-name shortcut.
