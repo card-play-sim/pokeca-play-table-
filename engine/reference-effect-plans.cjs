@@ -1426,6 +1426,15 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_EARLY_ATTACK',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、バトル場にいるかぎり、最初の自分の番や、出したばかりの番でも進化できる。')
   return {mechanic:'PASSIVE_EARLY_EVOLUTION',commands:['ADD_STATE'],sharedWording:true};
+ if(kind==='ATTACK'&&Number(entry.damage)===0&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')
+  return {mechanic:'SEARCH_REVEAL_TO_HAND_ATTACK',commands:['SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],filter:'any',limit:1,reveal:false,batchSearch:true,firstTurnAllowed:true,sharedWording:true};
+ const benchEnergy=kind==='ATTACK'&&generic==='自分の山札からエネルギーを1枚選び、ベンチポケモンにつける。そして山札を切る。';
+ const windowEnergy=kind==='ATTACK'&&generic.match(/^自分の山札を上から([1-9]\d?)枚見て、その中からエネルギーを好きなだけ選び、自分のポケモンに好きなようにつける。残りのカードは山札にもどして切る。$/);
+ if((benchEnergy||windowEnergy)&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',target:benchEnergy?'bench':'own',limit:benchEnergy?1:Number(windowEnergy[1]),anyEnergy:true,...(windowEnergy?{topWindow:Number(windowEnergy[1]),remainder:'shuffle',multi:true}:{}),sharedWording:true};
+ const handEnergyHeal=kind==='ATTACK'&&generic.match(/^自分の手札からエネルギーを1枚選び、このポケモンにつける。その後、このポケモンのHPを「([1-9]\d{0,2})」回復する。$/);
+ if(handEnergyHeal&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'ATTACH_ENERGY','HEAL'],zone:'hand',target:'self',limit:1,anyEnergy:true,heal:Number(handEnergyHeal[1]),healWithoutAttachment:true,sharedWording:true};
  if(kind==='ATTACK'&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の山札からエネルギーを1枚選び、このポケモンにつける。そして山札を切る。'&&Number(entry.damage)===0)
   return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',target:'self',limit:1,anyEnergy:true,firstTurnAllowed:true,sharedWording:true};
  if(kind==='ATTACK'&&Number(entry.damage)===0&&generic==='このワザは、後攻プレイヤーの最初の番にだけ使える。次の相手の番、相手は手札からサポートを出して使えない。')
@@ -1472,6 +1481,10 @@ function plan(entry,kind){
  const attachCounters=kind==='ABILITY'&&generic.match(/^このポケモンがいるかぎり、相手は手札からエネルギーをポケモンにつけるたび、そのポケモンにダメカンを([1-9])個のせる。$/);
  const attachHeal=kind==='ABILITY'&&generic.match(/^このポケモンがバトル場にいるかぎり、自分の手札からエネルギーをポケモンにつけるたび、そのポケモンのHPを「([1-9]\d{0,2})」回復する。$/);
  if(attachCounters||attachHeal)return {mechanic:'PASSIVE_HAND_ENERGY_REACTION',commands:[attachHeal?'HEAL':'PLACE_DAMAGE_COUNTERS'],heal:Boolean(attachHeal),amount:Number((attachHeal||attachCounters)[1]),sharedWording:true};
+ const delayedCounters=kind==='ATTACK'&&generic.match(/^次の相手の番の終わりに、このワザを受けたポケモンにダメカンを([1-9]\d?)個のせる。$/);
+ const delayedKnockout=kind==='ATTACK'&&generic==='このポケモンについているエネルギーを、すべてトラッシュする。次の相手の番の終わりに、このワザを受けたポケモンはきぜつする。';
+ if((delayedCounters||delayedKnockout)&&/^\d+$/.test(String(entry.damage)))
+  return {mechanic:'ATTACK_DELAYED_END_TURN_EFFECT',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),...(delayedKnockout?['DISCARD']:[]),'ADD_STATE',...(delayedCounters?['PLACE_DAMAGE_COUNTERS']:[])],amount:Number(delayedCounters?.[1]||0),discardEnergy:Boolean(delayedKnockout),sharedWording:true};
  const attachTrap=kind==='ATTACK'&&generic.match(/^次の相手の番、このワザを受けたポケモンに、相手が手札からエネルギーをつけるたび、そのポケモンにダメカンを([1-9])個のせる。$/);
  if(attachTrap)return {mechanic:'ATTACK_HAND_ENERGY_TRAP',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),'ADD_STATE','PLACE_DAMAGE_COUNTERS'],amount:Number(attachTrap[1]),sharedWording:true};
  const opponentSwitch=kind==='ABILITY'&&generic.match(/^このポケモンが(バトル場に)?いるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、(そのポケモンにダメカンを([1-9])個のせる|新しく出てきたポケモンをこんらんにする)。$/);
@@ -1512,6 +1525,10 @@ function plan(entry,kind){
  // Exact compound attacks, sharing the existing multi-status engine.
  if(kind==='ATTACK'&&printedAmount){
   const commands=[...(Number(entry.damage)>0?['DAMAGE']:[])];
+  if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとマヒにする。')
+   return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'COIN_FLIP','STATUS_CONDITION'],statuses:['POISONED','PARALYZED'],coin:true,tailsStatuses:[],sharedWording:true};
+  if(generic==='相手のバトルポケモンをどくとこんらんにする。このポケモンをベンチポケモンと入れ替える。')
+   return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'STATUS_CONDITION','SWITCH'],statuses:['POISONED','CONFUSED'],switchSelf:true,sharedWording:true};
   if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとマヒにする。ウラなら、相手のバトルポケモンをこんらんにする。')
    return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'COIN_FLIP','STATUS_CONDITION'],statuses:['POISONED','PARALYZED'],coin:true,tailsStatuses:['CONFUSED'],sharedWording:true};
   if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとこんらんにする。')
