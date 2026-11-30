@@ -436,6 +436,15 @@ function fixtureResources(manifest,deckIndex,source,e){
    if(energy&&ensure(deckIndex,energy,2))requirements.push({side:0,zone:'hand',printId:energy.officialCardId});
   }
  }
+ if(plan.requiresPlayedSupporter){
+  const supporter=reserve(r=>r.category==='supporter'&&r.name===plan.requiresPlayedSupporter&&r.mainPlan,'hand');
+  if(!supporter)return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_RESOURCE'});
+  if(plan.requiresPlayedSupporter==='アンズの秘技'){
+   if(!reserveEnergy('悪',2))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_ENERGY'});
+  }else if(plan.requiresPlayedSupporter==='カナリィ'){
+   if(!reserve(r=>mon(r,'雷',0)&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan),'deck')||!reserveEnergy('雷',3))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_SEARCH_RESOURCE'});
+  }
+ }
  if(m==='SUPPORTER_NON_RULE_DISCARD_DRAW')reserve(r=>r.category==='pokemon'&&!r.facts.rulePokemon,'hand');
  if(m==='MASS_ZONE_TRANSFER'){
   if(plan.requiresTera)reserveTera('bench');
@@ -2743,6 +2752,18 @@ function prepare(r, e, kind) {
     if(!moved.ok)return {blocked:'ACTIVE_ENTRY_SWITCH_REJECTED'};
     frame.game=replay.getSnapshot();
   }
+  if(kind==='ability'&&e.plan.requiresPlayedSupporter){
+    const own=frame.game.players[0],plan=e.plan;
+    if(frame.game.turnNumber<=1)return {blocked:'NO_LEGAL_SUPPORTER_TURN_FIXTURE'};
+    const supporter=own.hand.find(c=>E.getReferenceEffectRecord(c)?.category==='supporter'&&E.getReferenceEffectRecord(c)?.name===plan.requiresPlayedSupporter);
+    if(!supporter)return {blocked:'NO_NAMED_SUPPORTER_FIXTURE'};
+    const replay=port(frame.game),option=replay.getHandOptions('you',supporter.id).find(o=>o.ok&&o.action?.type==='play_supporter');
+    if(!option||!replay.dispatch('you',option.action).ok)return {blocked:'NAMED_SUPPORTER_ACTION_REJECTED'};
+    frame.game=replay.getSnapshot();
+    const side=frame.game.players[0];
+    if(plan.mechanic==='HAND_LIMIT_DRAW_ABILITY'&&side.hand.length>=plan.limit)return {blocked:'NO_NAMED_SUPPORTER_DRAW_SPACE'};
+    if(plan.mechanic==='MASS_ENERGY_ROUTE'&&!side.deck.some(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type))return {blocked:'NO_NAMED_SUPPORTER_ROUTE_ENERGY'};
+  }
   const p = port(frame.game);
   if(kind==='ability'&&e.plan.origin==='bench'){
     if(!p.dispatch('you',{type:'bench_basic',cardId:frame.sourceId}).ok)return {blocked:'BENCH_ENTRY_FIXTURE_ACTION_REJECTED'};
@@ -2861,6 +2882,25 @@ function verifyCase(t, e) {
   const after = p.getSnapshot();
   const [attackingSide, defendingSide] = before.players;
   const effectEvents = after.history.slice(before.history.length).map(event => event.details);
+  if(e.plan.requiresPlayedSupporter){
+    const action=t.action||o.action,own=before.players[0],plan=e.plan;
+    const receipt=before.history.findLast(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===before.turnNumber&&h.details?.cardName===plan.requiresPlayedSupporter);
+    assert(receipt&&receipt.details.referenceOfficialCardId&&receipt.details.cardId);
+    assert.equal(records.get(String(receipt.details.referenceOfficialCardId))?.name,plan.requiresPlayedSupporter);
+    for(const mode of ['absent','stale','otherPlayer','wrongPrint']){
+      const invalid=structuredClone(before),index=invalid.history.findLastIndex(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===before.turnNumber&&h.details?.cardId===receipt.details.cardId);
+      assert(index>=0);
+      if(mode==='absent')invalid.history.splice(index,1);
+      if(mode==='stale')invalid.history[index].turnNumber--;
+      if(mode==='otherPlayer')invalid.history[index].player=invalid.players[1].id;
+      if(mode==='wrongPrint')invalid.history[index].details.referenceOfficialCardId='0';
+      const denied=port(invalid),start=denied.getSnapshot();
+      assert.equal(denied.dispatch('you',action).ok,false);assert.deepEqual(denied.getSnapshot(),start);
+    }
+    if(plan.mechanic==='HAND_LIMIT_DRAW_ABILITY')assert.equal(after.players[0].hand.length,own.hand.length+Math.min(plan.limit-own.hand.length,own.deck.length));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(p.restoreSession(p.getResumeSnapshot()).ok);
+  }
   if(e.plan.mechanic==='RUN_AWAY_DRAW'&&e.plan.noDraw){
     const action=t.action||o.action,own=before.players[0],resolved=after.players[0],holder=own.active;
     assert.equal(holder.id,t.sourceId);assert(holder.energyCards.length&&holder.tools.length);
