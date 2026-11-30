@@ -1377,6 +1377,10 @@ function plan(entry,kind){
  // Exact compound attacks, sharing the existing multi-status engine.
  if(kind==='ATTACK'&&printedAmount){
   const commands=[...(Number(entry.damage)>0?['DAMAGE']:[])];
+  if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとマヒにする。')
+   return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'COIN_FLIP','STATUS_CONDITION'],statuses:['POISONED','PARALYZED'],coin:true,tailsStatuses:[],sharedWording:true};
+  if(generic==='相手のバトルポケモンをどくとこんらんにする。このポケモンをベンチポケモンと入れ替える。')
+   return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'STATUS_CONDITION','SWITCH'],statuses:['POISONED','CONFUSED'],switchSelf:true,sharedWording:true};
   if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとマヒにする。ウラなら、相手のバトルポケモンをこんらんにする。')
    return {mechanic:'ATTACK_MULTI_STATUS',commands:[...commands,'COIN_FLIP','STATUS_CONDITION'],statuses:['POISONED','PARALYZED'],coin:true,tailsStatuses:['CONFUSED'],sharedWording:true};
   if(generic==='コインを1回投げオモテなら、相手のバトルポケモンをどくとこんらんにする。')
