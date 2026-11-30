@@ -2588,6 +2588,12 @@ function prepare(r, e, kind) {
       if (index >= 0) own.discard.push(own.deck.splice(index, 1)[0]);
     }
   }
+  if (m==="ABILITY_COIN_DISCARD_DEFENDER_ENERGY") {
+    const other=frame.game.players[1];
+    const zone=[other.deck,other.hand].find(cards=>cards.some(c=>c.kind==="energy"&&!c.isSpecial));
+    if(!zone)return {blocked:"NO_COIN_ABILITY_DEFENDER_ENERGY"};
+    other.active.energyCards.push(zone.splice(zone.findIndex(c=>c.kind==="energy"&&!c.isSpecial),1)[0]);
+  }
   if (["ATTACK_OPTIONAL_DRAW_TO_LIMIT","ATTACK_HEAL_OWN_TARGET","ATTACK_DISCARD_DEFENDER_ENERGY",
     "ATTACK_DISCARD_FIELD_BASIC","ATTACK_COIN_DISCARD_DEFENDER_ENERGY","CONTEXT_ATTACK_BONUS","ATTACK_PRIZE_BONUS_RECOIL"].includes(m)) {
     const [own, other] = frame.game.players;
@@ -6145,6 +6151,41 @@ function verifyCase(t, e) {
     assert.equal(replay.dispatch("you",{...(t.action||o.action),selections:{...(t.action||o.action).selections,energy:[chosen[0],chosen[0]]}}).ok,false);
     assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(before));
     verifyPrintedAttack(before,after,e,Number(e.damage)||0);
+  }
+  if(e.plan.mechanic==="ABILITY_COIN_DISCARD_DEFENDER_ENERGY"){
+    const action=t.action||o.action,chosen=action.selections.energy||[];
+    assert.equal(chosen.length,1);
+    assert(before.players[1].active.energyCards.some(c=>c.id===chosen[0]));
+    for(const [seed,heads] of [[0,true],[682,false]]){
+      const start={...before,referenceRngState:seed},replay=port(start);
+      assert(replay.dispatch('you',action).ok);
+      const end=replay.getSnapshot(),events=end.history.slice(start.history.length).map(h=>h.details);
+      assert.equal(events.filter(x=>x?.command==='COIN_FLIP'&&!x.reference).length,1);
+      assert(events.some(x=>x?.command==='COIN_FLIP'&&x.heads===heads));
+      assert.equal(end.players[1].active.energyCards.some(c=>c.id===chosen[0]),!heads);
+      assert.equal(end.players[1].discard.some(c=>c.id===chosen[0]),heads);
+      assert.equal(end.players[1].active.damage,start.players[1].active.damage);
+      assert.equal(end.turnPlayer,start.turnPlayer);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
+      assert.equal(replay.dispatch('you',action).ok,false);assert.deepEqual(replay.getSnapshot(),end);
+    }
+    const denied=port(before);
+    assert.equal(denied.dispatch('you',{...action,selections:{...action.selections,energy:[chosen[0],chosen[0]]}}).ok,false);
+    assert.deepEqual(denied.getSnapshot(),before);
+    const boundary=structuredClone(before),side=boundary.players[0];
+    if(e.plan.activeOnly){
+      const index=side.bench.findIndex(c=>c.id!==t.sourceId);
+      if(index<0)return {status:'BLOCKED',reason:'NO_COIN_ABILITY_BENCH_BOUNDARY'};
+      [side.active,side.bench[index]]=[side.bench[index],side.active];
+    }else{
+      const holder=[side.active,...side.bench].find(c=>c.id===t.sourceId);
+      assert(holder);delete holder.referenceEvolutionWindow;
+    }
+    const illegal=port(boundary);assert.equal(illegal.dispatch('you',action).ok,false);
+    const empty=structuredClone(before),op=empty.players[1];
+    op.deck.push(...op.active.energyCards.splice(0));op.active.energies=[];
+    const noEnergy=port(empty);assert.equal(noEnergy.dispatch('you',{...action,selections:{energy:[]}}).ok,false);
   }
   if(e.plan.mechanic==="ATTACK_COIN_DISCARD_DEFENDER_ENERGY"){
     const chosen=(t.action||o.action).selections.energy||[];

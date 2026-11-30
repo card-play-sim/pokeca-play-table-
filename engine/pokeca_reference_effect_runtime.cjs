@@ -594,7 +594,7 @@ function requests(g,actor,card,effect){
   cardRequest('energy',eligible,Math.min(1,eligible.length),
     Math.min((m==='ATTACK_SPREAD_DAMAGE'?effect.plan.discardAttached:effect.plan.count),eligible.length));
  }
- if(['ATTACK_DISCARD_DEFENDER_ENERGY','ATTACK_COIN_DISCARD_DEFENDER_ENERGY'].includes(m)){
+ if(['ATTACK_DISCARD_DEFENDER_ENERGY','ATTACK_COIN_DISCARD_DEFENDER_ENERGY','ABILITY_COIN_DISCARD_DEFENDER_ENERGY'].includes(m)){
   const plan=effect.plan;
   const eligible=plan.defenderEx&&!record(o.active).name.endsWith('ex')?[]:(o.active.energyCards||[]).filter(energy=>(!plan.specialOnly||energy.isSpecial)&&(!plan.type||selectedAttachmentUnits(o.active,energy,plan)>0));
   const count=Math.min(1,eligible.length);
@@ -992,6 +992,7 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='ABILITY_EVOLVE_FORCE_SWITCH')assert(opponent(g,actor).bench.some(c=>!a.plan.maxRemainingHp||(c.hp-(c.damage||0)>0&&c.hp-(c.damage||0)<=a.plan.maxRemainingHp)),'NO_OPPONENT_BENCH');
  if(m==='DECK_ORDER_SELECT')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
  if(m==='ABILITY_SEARCH_TYPED_EVOLUTION')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
+ if(m==='ABILITY_COIN_DISCARD_DEFENDER_ENERGY')assert((opponent(g,actor).active?.energyCards||[]).length>0,'NO_DEFENDER_ENERGY');
  if(m==='ABILITY_DRAW_CARDS')assert(p.deck.length>0,'ABILITY_DRAW_DECK_EMPTY');
  if(m==='ABILITY_HAND_COST_EFFECT'){
   assert(p.hand.some(c=>handCostMatches(c,a.plan)),'HAND_ABILITY_COST_REQUIRED');
@@ -1669,6 +1670,9 @@ function applyPlan(g,actor,card,effect,action){
   case 'ATTACK_PRIZE_BONUS_DISCARD':
    damage(g,actor,o.active,plan.base+(6-o.prizes)*plan.unit);
    discardSelectedAttachment(g,actor,p,[card],ids('energy'));
+   break;
+  case 'ABILITY_COIN_DISCARD_DEFENDER_ENERGY':
+   if(coin(g,actor))discardSelectedAttachment(g,actor,o,[o.active],ids('energy'),{pokemonEffect:true});
    break;
   case 'ATTACK_DISCARD_DEFENDER_ENERGY':
   case 'ATTACK_COIN_DISCARD_DEFENDER_ENERGY':
