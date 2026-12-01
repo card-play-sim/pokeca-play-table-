@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           git fetch origin ffb92e6a492944ed1ad0c583d9953a97605a5280
           python - <<'PY'
-          import importlib.util,json,os,re,subprocess,tempfile,zipfile,io
+          import importlib.util,json,os,re,subprocess,tempfile,zipfile,io,time
           from pathlib import Path
           spec=importlib.util.spec_from_file_location("audit","scripts/audit-exact-target-completion.py")
           a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
@@ -44,7 +44,8 @@ jobs:
           # Keep the three independently proven anchors, and discover recent
           # successful main runs rather than depending on a hand-edited list.
           recent=api("/actions/workflows/published-mobile-browser.yml/runs?branch=main&status=success&per_page=100")["workflow_runs"]
-          run_ids=list(dict.fromkeys([45906203905,45909106784,45517532872]+[x["id"] for x in recent]))
+          required_runs=[46683373001,46023941671]
+          run_ids=list(dict.fromkeys(required_runs+[45906203905,45909106784,45517532872]+[x["id"] for x in recent]))
           for run_id in run_ids:
               try:
                   run=api("/actions/runs/"+str(run_id))
@@ -59,7 +60,13 @@ jobs:
                       matches=[x for x in artifacts if x["name"]==name and not x["expired"] and x["size_in_bytes"]<50*1024*1024]
                       assert len(matches)==1
                       item=matches[0]
-                      raw=subprocess.check_output(["gh","api","repos/"+repo+"/actions/artifacts/"+str(item["id"])+"/zip"])
+                      for attempt in range(3):
+                          try:
+                              raw=subprocess.check_output(["gh","api","repos/"+repo+"/actions/artifacts/"+str(item["id"])+"/zip"])
+                              break
+                          except subprocess.CalledProcessError:
+                              if attempt==2: raise
+                              time.sleep(3*(attempt+1))
                       import hashlib
                       if item.get("digest"):
                           assert item["digest"]=="sha256:"+hashlib.sha256(raw).hexdigest()
@@ -109,6 +116,7 @@ jobs:
           Path("historical-public-receipt-audit.json").write_text(json.dumps(report,indent=2)+"\n")
           print(json.dumps({"verifiedByThisAudit":report["verifiedByThisAudit"],"targetCount":len(target),"runs":[{k:v for k,v in x.items() if k!="printIds"} for x in results],"automaticStopAuthorized":report["automaticStopAuthorized"]}))
           assert any(x["state"]=="PUBLIC_RECEIPTS_VERIFIED" for x in results),"NO_VERIFIED_HISTORICAL_RECEIPTS"
+          assert set(required_runs)<=set(x["run"] for x in results if x["state"]=="PUBLIC_RECEIPTS_VERIFIED"),"REQUIRED_RECEIPT_RECHECK_FAILED"
           PY
       - uses: actions/upload-artifact@v4
         if: always()
