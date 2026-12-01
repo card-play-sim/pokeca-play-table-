@@ -1,13 +1,12 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_D16CA0E9F506E8CB:bbba8578ee6a188dfb0a0a64ed67c1792b6d61d859462853dddc4b44a33a54c9",
   "taskFingerprint": "bbba8578ee6a188dfb0a0a64ed67c1792b6d61d859462853dddc4b44a33a54c9",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "7efd46f2-8f8a-44ed-b8bf-ec346d571d1b",
-  "status": "BLOCKED",
+  "executionFingerprint": "74a5b419ce1305306e810596a0295aa27a2d7952b9fa4c29bd0ce8e728771b06",
+  "attemptId": "779a1b98-9de7-4ae5-94cc-d4dac42b7f7b",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47363:attack:くつろぐ:0",
@@ -45,8 +44,20 @@
       },
       {
         "slot": "45602:attack:オーロラゲイン:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "HEAL_SELF_ATTACK",
+        "commands": [
+          "DAMAGE",
+          "HEAL"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ],
+        "reused": true
       },
       {
         "slot": "45697:attack:やどりぎのタネ:0",
@@ -135,5 +146,5 @@
       }
     ]
   },
-  "checksum": "4bfa0b2c5b4912b50dd45ad8688e3a4465d996b9eccccfc16d6fdbf27d3463b2"
+  "checksum": "c1a946820520d7b41301d9cd5dfc8d789d77c00c279d23d27ab8ce49cc5db9d2"
 }
