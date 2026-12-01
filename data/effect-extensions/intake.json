@@ -239607,6 +239607,308 @@
         "htmlSha256": "57625540321dd6426198c1233969815e2cf672c9eb60f55c359ae1938136c8fa",
         "textSha256": "e60484c7d8cba1ba8f1867db10330d3ab7d2d5b34be9eafe0737d99cf6c649b1"
       }
+    },
+    {
+      "officialCardId": "50356",
+      "name": "カイオーガ",
+      "deckName": "カイオーガ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50356",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050356_P_KAIOGA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "たきのぼり",
+          "cost": [
+            "水",
+            "無色"
+          ],
+          "damage": "40",
+          "text": ""
+        },
+        {
+          "name": "あらぶるうず",
+          "cost": [
+            "水",
+            "水",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "名前に「伝説」とつくスタジアムが場に出ているなら、相手のベンチポケモン全員にも、それぞれ50ダメージ。［ベンチは弱点・抵抗力を計算しない。］"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 150,
+        "evolvesFrom": null,
+        "retreatCost": 3,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50356.json",
+        "sha256": "fa87b1e35d79b958954f50aa38477e861a49551d2a12d7d0dbf9ad6d967cf218",
+        "htmlSha256": "fa87b1e35d79b958954f50aa38477e861a49551d2a12d7d0dbf9ad6d967cf218",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50521",
+      "name": "カイオーガ",
+      "deckName": "カイオーガ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50521",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050521_P_KAIOGA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "たきのぼり",
+          "cost": [
+            "水",
+            "無色"
+          ],
+          "damage": "40",
+          "text": ""
+        },
+        {
+          "name": "あらぶるうず",
+          "cost": [
+            "水",
+            "水",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "名前に「伝説」とつくスタジアムが場に出ているなら、相手のベンチポケモン全員にも、それぞれ50ダメージ。［ベンチは弱点・抵抗力を計算しない。］"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 150,
+        "evolvesFrom": null,
+        "retreatCost": 3,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50521.json",
+        "sha256": "2f873f10d41620e8ff340499f137bb74492104e2fb6e70516d7d428223c18924",
+        "htmlSha256": "2f873f10d41620e8ff340499f137bb74492104e2fb6e70516d7d428223c18924",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50377",
+      "name": "グラードン",
+      "deckName": "グラードン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50377",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050377_P_GURADON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かいりき",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "40",
+          "text": ""
+        },
+        {
+          "name": "あらぶるだいち",
+          "cost": [
+            "闘",
+            "闘",
+            "無色"
+          ],
+          "damage": "100+",
+          "text": "名前に「伝説」とつくスタジアムが場に出ているなら、170ダメージ追加。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 150,
+        "evolvesFrom": null,
+        "retreatCost": 4,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50377.json",
+        "sha256": "882c4c2a798d399c80e703dc3418e8c8c6117718841577bd65283f899f8b1305",
+        "htmlSha256": "882c4c2a798d399c80e703dc3418e8c8c6117718841577bd65283f899f8b1305",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50525",
+      "name": "グラードン",
+      "deckName": "グラードン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50525",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050525_P_GURADON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かいりき",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "40",
+          "text": ""
+        },
+        {
+          "name": "あらぶるだいち",
+          "cost": [
+            "闘",
+            "闘",
+            "無色"
+          ],
+          "damage": "100+",
+          "text": "名前に「伝説」とつくスタジアムが場に出ているなら、170ダメージ追加。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 150,
+        "evolvesFrom": null,
+        "retreatCost": 4,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50525.json",
+        "sha256": "483ed676ebd7179f7d1b16dac45436098124a8be4e83ccb72d296f382c298681",
+        "htmlSha256": "483ed676ebd7179f7d1b16dac45436098124a8be4e83ccb72d296f382c298681",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50408",
+      "name": "フウとランの修行",
+      "deckName": "フウとランの修行",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50408",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050408_T_FUUTORANNOSHIXYUGIXYOU.jpg",
+      "category": "supporter",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の山札を2枚引く。その後、名前に「伝説」とつくスタジアムが場に出ているなら、この「フウとランの修行」はトラッシュせず、手札にもどす。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50408.json",
+        "sha256": "96d4c6933a49e389e89124ea8714e0f27ea777fb8e0d88fc0d0938d74be0ca35",
+        "htmlSha256": "96d4c6933a49e389e89124ea8714e0f27ea777fb8e0d88fc0d0938d74be0ca35",
+        "textSha256": "c4d7a911d091207eec3f9c95926d6103ceeb7e0ec781105d8421ade3f79606c5"
+      }
+    },
+    {
+      "officialCardId": "50544",
+      "name": "フウとランの修行",
+      "deckName": "フウとランの修行",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50544",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050544_T_FUUTORANNOSHIXYUGIXYOU.jpg",
+      "category": "supporter",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の山札を2枚引く。その後、名前に「伝説」とつくスタジアムが場に出ているなら、この「フウとランの修行」はトラッシュせず、手札にもどす。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50544.json",
+        "sha256": "1620d86ebf585372322fee1faa165151a10b1a1b0720bd0bf7f65c78312107fe",
+        "htmlSha256": "1620d86ebf585372322fee1faa165151a10b1a1b0720bd0bf7f65c78312107fe",
+        "textSha256": "c4d7a911d091207eec3f9c95926d6103ceeb7e0ec781105d8421ade3f79606c5"
+      }
     }
   ],
   "blocked": []
