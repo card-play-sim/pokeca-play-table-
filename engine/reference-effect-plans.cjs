@@ -1586,6 +1586,9 @@ function plan(entry,kind){
  if(teamPrizeReduction)return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],targetType:teamPrizeReduction[1],exOnly:true,nonStack:true,amount:Number(teamPrizeReduction[2]),sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分のベンチポケモン全員は、相手のポケモンからワザのダメージや効果を受けない。')
   return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['PREVENT_DAMAGE','ADD_STATE'],scope:'bench',damage:true,sharedWording:true};
+ const teamEnergyGuard=generic.match(/^このポケモンがベンチにいるかぎり、自分のポケモン全員は、ついているエネルギーが([1-9])個以下の相手のポケモンからワザのダメージを受けない。$/);
+ if(kind==='ABILITY'&&teamEnergyGuard)
+  return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['PREVENT_DAMAGE'],damage:true,maxAttackerEnergy:Number(teamEnergyGuard[1]),sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分の場のたねポケモンの「ロケット団のポケモン」全員は、相手のポケモンが使うワザの効果を受けない。(すでに受けている効果は、なくならない。)')
   return {mechanic:'PASSIVE_TEAM_ATTACK_PROTECTION',commands:['ADD_STATE'],scope:'rocketBasic',damage:false,sharedWording:true};
  const attachCounters=kind==='ABILITY'&&generic.match(/^このポケモンがいるかぎり、相手は手札からエネルギーをポケモンにつけるたび、そのポケモンにダメカンを([1-9])個のせる。$/);
