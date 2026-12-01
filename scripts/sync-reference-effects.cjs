@@ -55,6 +55,9 @@ function replaceOnceOrPresent(before,after){
  if(count!==1)throw Error('ZERO_AREA_BUNDLE_ANCHOR:'+count);
  bundle=bundle.replace(before,after);
 }
+replaceOnceOrPresent(
+ "  if(game?.stadium)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:0,card:game.stadium,id:instanceId(game.stadium)});",
+ "  if(game?.stadium)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:0,card:game.stadium,id:instanceId(game.stadium)});\n  if(game?.referenceStadiumPair)zones.push({playerId:game.stadiumOwner||'field',zone:'stadium',index:1,card:game.referenceStadiumPair,id:instanceId(game.referenceStadiumPair)});");
 replaceOnceOrPresent('    if (knockedOut.length) {',
  '    if (knockedOut.length && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {');
 replaceOnceOrPresent("['attack','effect_attack','attack_turn'].includes(action.type)) errors.push('First player cannot attack on the first turn');",

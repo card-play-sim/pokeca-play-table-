@@ -47,9 +47,12 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
     if(combined){
      const officialText=require('./parse-official-pokemon-energy.cjs').text(paragraphs[0]);
      assertCombinedStadium(row,officialText,combined[2],hash,body);
-     parseCombinedStadiumSides(body);
-     blocked.push({officialCardId:ident,name,category:row.category,status:'BLOCKED',reason:'UNSUPPORTED_COMBINED_STADIUM_PLAY',text:officialText,rulesText:[combined[1]],source:row.source});
-     continue;
+     const halves=parseCombinedStadiumSides(body);
+     if(!hijIds.has(ident))throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');
+     const clean={...row,attacks:[],abilities:[],facts:{prizeCount:1,rulePokemon:false,teraBenchProtection:false,combinedStadium:halves},rulesText:[combined[1]],set:halves.left.set,cardNumber:''};
+     const record=compile({records:[clean]}).records[0];
+     if(!record.mainPlan?.paired)throw Error('UNSUPPORTED_COMBINED_STADIUM_EFFECT');
+     records.push(record);continue;
     }
    }
    const usage={item:'グッズは、自分の番に何枚でも使える。',supporter:'サポートは、自分の番に1枚しか使えない。',tool:'ポケモンのどうぐは、自分の番に何枚でも、自分のポケモンにつけられる。ポケモン1匹につき1枚だけつけられ、つけたままにする。',stadium:'スタジアムは、自分の番に1枚、バトル場の横に出せる。別のスタジアムが場に出たなら、このカードをトラッシュする。同じ名前のスタジアムは場に出せない。'};

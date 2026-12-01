@@ -900,6 +900,14 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='MAIN'&&entry.category==='stadium'&&entry.facts?.combinedStadium){
+  const mechanic={
+   'おたがいのポケモン全員は、HPを回復するとき、回復するHPが2倍になる。':'STADIUM_PAIRED_DOUBLE_HEAL',
+   'おたがいの[無色]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、とられるサイドは1枚少なくなる。':'STADIUM_PAIRED_PRIZE_REDUCTION',
+   'おたがいの場の進化ポケモン全員は、特性がすべてなくなる。':'STADIUM_PAIRED_EVOLVED_SUPPRESSION'
+  }[generic];
+  return mechanic?{mechanic,commands:['ADD_STATE'],paired:true,sharedWording:true}:null;
+ }
  if(kind==='ABILITY'&&generic==='この番、手札から「アンズの秘技」を出して使っていたなら、自分の番に1回使える。自分の手札が8枚になるように、山札を引く。')return {mechanic:'HAND_LIMIT_DRAW_ABILITY',commands:['DRAW'],limit:8,requiresPlayedSupporter:'アンズの秘技',sharedWording:true};
  if(kind==='ABILITY'&&generic==='この番に、手札から「カナリィ」を出して使っていたなら、自分の番に1回使える。自分の山札から「基本[雷]エネルギー」を2枚まで選び、このポケモンにつける。そして山札を切る。')return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',type:'雷',limit:2,target:'self',holderType:null,team:null,multi:false,heal:null,requiresPlayedSupporter:'カナリィ',sharedWording:true};
  if(kind==='ABILITY'&&generic==='自分の番に何回でも使える。自分の場の「ロケット団のポケモン」にのっているダメカンを1個選び、自分の別のポケモンにのせ替える。')return {mechanic:'ADRENA_BRAIN',commands:['MOVE_DAMAGE_COUNTERS'],ownRocket:true,repeated:true,sharedWording:true};

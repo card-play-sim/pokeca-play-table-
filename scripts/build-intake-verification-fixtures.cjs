@@ -64,6 +64,12 @@ for (const r of selected) {
       const t = W.prepare(r, e, kind);
       if (t.blocked || !t.port) continue;
       const p = t.port;
+      if(t.pairedProof){
+        if(W.verifyCase(t,e).status!=="SUCCEEDED")continue;
+        fixtures.push({r,kind,e,sourceId:t.sourceId,game:p.getSnapshot(),option:t.option,pairedProof:t.pairedProof});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       // A suppression ability is proved by rejecting the exact affected
       // action, not by manufacturing an enabled action for the holder.
       if (e.plan.mechanic === "PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION") {

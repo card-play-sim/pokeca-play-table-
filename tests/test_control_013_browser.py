@@ -167,6 +167,53 @@ async def main():
     await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
     if await toggle.count():await toggle.tap()
     else:await page.locator('#sheet-close').tap()
+    if f.get('pairedProof'):
+     proof=f['pairedProof'];before=await snap()
+     await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
+     assert option['action'] in await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     async def paired_abilities():
+      return await page.evaluate('abilityId=>PokecaMobile.port.getSnapshot().players.map(side=>PokecaMobile.port.getCardInfo(side.id,side.active.id).entries.find(e=>e.id===abilityId).active)',proof['abilityId'])
+     if proof['type']=='suppression':assert await paired_abilities()==[True,True]
+     await page.locator('#stadium').tap()
+     put=page.locator(f'#stadium-actions [data-stadium-card-id="{ident}"]')
+     assert await put.text_content()==r['name']+'（左）を置く'
+     await put.tap()
+     await select_effect_targets(page,option)
+     await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().referenceStadiumPair?.id===id',arg=proof['mateId'])
+     placed=await snap()
+     assert placed['stadium']['id']==ident and placed['referenceStadiumPair']['id']==proof['mateId']
+     assert await page.locator('#stadium-name').text_content()==r['name']+'（左右）'
+     assert len(placed['players'][0]['hand'])==len(before['players'][0]['hand'])-2
+     if proof['type']=='heal':
+      trigger=await page.evaluate('id=>PokecaMobile.port.getHandOptions("you",id).find(option=>option.ok&&option.action.type==="play_item")',proof['healerId'])
+      assert trigger and trigger['action']['selections']['cards']==[proof['targetId']]
+      await page.locator(f'#self-hand [data-card-id="{proof["healerId"]}"]').tap()
+      await page.locator('#hand-actions [data-action-type="play_item"]').tap()
+      await select_effect_targets(page,trigger)
+      await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].discard.some(card=>card.id===id)',arg=proof['healerId'])
+      assert (await snap())['players'][0]['active']['damage']==max(0,before['players'][0]['active']['damage']-2*proof['amount'])
+     elif proof['type']=='prize':
+      own=before['players'][0]['active']['id']
+      await page.locator(f'#self-active [data-card-id="{own}"]').tap()
+      await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
+      await page.locator('#attack-actions [data-attack-index="0"]').tap()
+      await page.locator('#confirm-ok').tap()
+      await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().history.some(e=>e.type==="knockout"&&e.details.cardId===id)',arg=proof['targetId'])
+      resolved=await snap()
+      assert resolved['players'][0]['prizes']==placed['players'][0]['prizes']
+      assert any(e['type']=='knockout' and e['details']['cardId']==proof['targetId'] and e['details']['prizeCount']==0 for e in resolved['history'])
+     else:
+      assert await paired_abilities()==[False,False]
+     end=await snap()
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready()
+     assert await snap()==end
+     await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:save_receipt()
+     if local_partial:save_partial()
+     continue
     if m=='PASSIVE_HAND_ENERGY_REACTION' and f['e']['plan'].get('heal'):
      start=await snap()
      own=start['players'][0];holder=own['active']
