@@ -86,8 +86,8 @@ function additionalAttackPlan(entry,text){
  if(printed==='0'&&text==='このポケモンについているエネルギーを、すべてトラッシュする。自分のベンチポケモン1匹のHPを、すべて回復する。')
   return {mechanic:'MASS_HEAL_SCOPE',commands:['DISCARD','HEAL'],scope:'bench',choice:true,type:null,amount:'all',discardSourceEnergy:true,sharedWording:true};
  const weakness=text.match(/^次の自分の番の終わりまで、このワザを受けたポケモンの弱点は\[([草炎水雷超闘悪鋼竜無色]+)\]タイプになる。\[弱点は「×2」でダメージ計算をする。\]$/);
- if(printed==='0'&&weakness&&['草','炎','水','雷','超','闘','悪','鋼','竜','無色'].includes(weakness[1]))
-  return {mechanic:'ATTACK_TEMPORARY_WEAKNESS',commands:['ADD_STATE'],type:weakness[1],sharedWording:true};
+ if(/^\d+$/.test(printed)&&weakness&&['草','炎','水','雷','超','闘','悪','鋼','竜','無色'].includes(weakness[1]))
+  return {mechanic:'ATTACK_TEMPORARY_WEAKNESS',commands:[...(base>0?['DAMAGE']:[]),'ADD_STATE'],type:weakness[1],sharedWording:true};
  const payCounters=text.match(/^このポケモンにダメカンを([1-9])個までのせ、のせた数×([1-9]\d{0,2})ダメージ。$/);
  if(payCounters&&printed===payCounters[2]+'×')return {mechanic:'ATTACK_CHOSEN_SELF_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS','DAMAGE'],limit:Number(payCounters[1]),unit:Number(payCounters[2]),sharedWording:true};
  const energyDiscardTarget=text.match(/^自分の手札からエネルギーを([1-9])枚までトラッシュし、その枚数×([1-9]\d{0,2})ダメージを、相手のポケモン1匹に与える。\[ベンチは弱点・抵抗力を計算しない。\]$/);
@@ -1207,6 +1207,7 @@ function plan(entry,kind){
 
  if(kind==='ATTACK'&&/^\d+$/.test(String(entry.damage??'0'))){
   const acquire=(mode,amount,extra={})=>({mechanic:'MASS_HAND_ACQUISITION',commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),...(mode==='search'?['SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK']:['DRAW'])],mode,amount,sharedWording:true,...extra});
+  if(generic==='自分のベンチポケモンの数ぶんまで、自分の山札から好きなカードを選び、手札に加える。そして山札を切る。'&&Number(entry.damage)===0)return acquire('search',null,{benchLimitSearch:true});
   const optional=generic.match(/^のぞむなら、自分の山札を([1-9]\d?)枚引く。$/);
   if(optional)return acquire('draw',Number(optional[1]));
   const bottom=generic.match(/^自分の山札を下から([1-9]\d?)枚引く。$/);

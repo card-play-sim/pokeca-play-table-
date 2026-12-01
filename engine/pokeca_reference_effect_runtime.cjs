@@ -1795,11 +1795,14 @@ function requests(g,actor,card,effect){
   cardRequest('energy',eligible,0,eligible.length);
  }
  if(m==='MASS_HAND_ACQUISITION'&&effect.plan.mode!=='bottom'){
-  const plan=effect.plan,limit=Math.min(plan.amount,p.deck.length);
+  const plan=effect.plan,limit=Math.min(plan.benchLimitSearch?p.bench.length:plan.amount,p.deck.length);
+  if(plan.benchLimitSearch){if(limit)deckRequest('cards',p.deck,0,limit);}
+  else {
   add('acquire','CARD',[...(limit?[{id:'do',name:plan.mode==='search'?'山札を探す':'山札を引く',max:limit}]:[]),{id:'skip',name:'使わない',max:0}],1,1);
   if(plan.mode==='search'&&limit){
    deckRequest('cards',p.deck,0,limit);
    out.at(-1).dependencies=[plan.exact?{kind:'countWhenSelected',key:'acquire',value:'do',count:1}:{kind:'maxFromSelection',key:'acquire',field:'max',divisor:1}];
+  }
   }
  }
  if(m==='ATTACK_OPTIONAL_DRAW_TO_LIMIT'&&p.hand.length<effect.plan.limit&&p.deck.length){
@@ -3552,7 +3555,10 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   }
   case 'MASS_HAND_ACQUISITION':{
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
-   if(plan.mode==='bottom'){
+   if(plan.benchLimitSearch){
+    const selected=ids('cards');assert(selected.length<=Math.min(p.bench.length,p.deck.length),'BENCH_LIMIT_SEARCH_COUNT');
+    searchSelectedDeck(g,actor,p,selected,{reveal:false});
+   }else if(plan.mode==='bottom'){
     const n=Math.min(p.deck.length,plan.amount);
     if(n){p.deck.unshift(...p.deck.splice(p.deck.length-n,n).reverse());draw(g,p,n);}
    }else if(ids('acquire')[0]==='do'){
@@ -3950,6 +3956,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   case 'ATTACK_TEMPORARY_WEAKNESS':{
    const defender=o.active;
+   if(Number(effect.damage)>0)damage(g,actor,defender,Number(effect.damage));
    if(opponentPokemonEffectBlocked(g,actor,defender)||energyAttackEffectGuard(g,actor,defender)||exAttackProtected(g,actor,defender)||defender.referenceProtection?.opponentTurn===g.turnNumber)break;
    defender.referenceTemporaryWeakness={through:g.turnNumber+2,type:plan.type};
    event(g,actor,'ADD_STATE',{mechanic:m,targetInstanceId:id(defender),through:g.turnNumber+2,type:plan.type});

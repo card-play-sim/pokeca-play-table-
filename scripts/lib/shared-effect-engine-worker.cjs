@@ -3279,7 +3279,7 @@ function prepare(r, e, kind) {
   }
   if(m==='MASS_HAND_ACQUISITION'){
     const own=frame.game.players[0];
-    if(!own.deck.length)return {blocked:'NO_HAND_ACQUISITION_FIXTURE'};
+    if(!own.deck.length||e.plan.benchLimitSearch&&!own.bench.length)return {blocked:'NO_HAND_ACQUISITION_FIXTURE'};
     const specials=own.active.energyCards.filter(c=>c.isSpecial);
     own.active.energyCards=own.active.energyCards.filter(c=>!c.isSpecial);own.deck.push(...specials);
   }
@@ -4937,10 +4937,12 @@ function verifyCase(t, e, captureBrowserProof) {
     if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_FOLLOWUP_SETUP_ATTACK'};
     const replacement=plan.mechanic==='ATTACK_NEXT_NAMED_DAMAGE_SET';
     const attacks=E.getReferenceEffectRecord(own.active).attacks;
-    const index=attacks.findIndex(a=>replacement?a.name===plan.attackName:a.plan.mechanic==='VANILLA_DAMAGE');
+    let index=attacks.findIndex(a=>replacement?a.name===plan.attackName:a.plan.mechanic==='VANILLA_DAMAGE');
+    if(index<0&&!replacement&&Number(e.damage)>0)index=attacks.findIndex(a=>a.effectId===e.effectId||a.plan.mechanic==='ATTACK_TEMPORARY_WEAKNESS'&&Number(a.damage)>0);
     assert(index>=0);
     assert(p.dispatch('you',option.action).ok);
     const marked=p.getSnapshot(),op=marked.players[1];
+    if(!replacement&&Number(e.damage)>0)verifyPrintedAttack(start,marked,e,Number(e.damage));
     const end=E.getLegalActions(marked,op.id).actions.find(a=>a.type==='end_turn');
     assert(end&&p.dispatch(op.id,end).ok);
     const before=p.getSnapshot();
@@ -7280,7 +7282,7 @@ function verifyCase(t, e, captureBrowserProof) {
   if(e.plan.mechanic==='MASS_HAND_ACQUISITION'){
     const plan=e.plan,action=t.action||o.action,own=before.players[0],resolved=after.players[0],selection=action.selections||{};
     if(Number(e.damage)>0)verifyPrintedAttack(before,after,e,Number(e.damage));
-    const count=Math.min(plan.amount,own.deck.length),expected=plan.mode==='bottom'?own.deck.slice(-count).reverse().map(c=>c.id):plan.mode==='draw'?own.deck.slice(0,count).map(c=>c.id):selection.cards;
+    const count=Math.min(plan.benchLimitSearch?own.bench.length:plan.amount,own.deck.length),expected=plan.mode==='bottom'?own.deck.slice(-count).reverse().map(c=>c.id):plan.mode==='draw'?own.deck.slice(0,count).map(c=>c.id):selection.cards;
     assert(expected.length>0);
     assert(expected.every(id=>resolved.hand.some(c=>c.id===id)));
     assert.equal(resolved.hand.length,own.hand.length+expected.length);
@@ -7289,7 +7291,18 @@ function verifyCase(t, e, captureBrowserProof) {
       assert(effectEvents.some(x=>x?.command==='SHUFFLE_DECK'&&!x.reference));
       assert(!effectEvents.some(x=>x?.command==='REVEAL'&&!x.reference));
     }
-    if(plan.mode!=='bottom'){
+    if(plan.benchLimitSearch){
+      assert(expected.length<=count);
+      for(const n of [0, count]){
+        const picked=own.deck.slice(0,n).map(c=>c.id),trial=port(before);
+        assert(trial.dispatch('you',{...action,selections:{cards:picked}}).ok);
+        const end=trial.getSnapshot();assert.equal(end.players[0].hand.length,own.hand.length+n);
+        assert(picked.every(id=>end.players[0].hand.some(c=>c.id===id)));
+        assert(end.history.slice(before.history.length).some(h=>h.details?.command==='SHUFFLE_DECK'&&!h.details.reference));
+        assert.deepEqual(S.identities(before),S.identities(end));assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
+      }
+      if(own.deck.length>count){const bad=port(before);assert.equal(bad.dispatch('you',{...action,selections:{cards:own.deck.slice(0,count+1).map(c=>c.id)}}).ok,false);assert.deepEqual(bad.getSnapshot(),before);}
+    }else if(plan.mode!=='bottom'){
       assert.deepEqual(Array.from(selection.acquire),['do']);
       const skip=port(before);assert(skip.dispatch('you',{...action,selections:{acquire:['skip'],cards:[]}}).ok);
       assert.deepEqual(skip.getSnapshot().players[0].hand,own.hand);
