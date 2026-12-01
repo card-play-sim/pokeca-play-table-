@@ -5768,6 +5768,17 @@ function validateGame(g){
  }
  if(g.referenceCheckupTurn!==undefined)assert(g.referenceCheckupTurn===g.turnNumber&&g.referenceAttackTurnPending===g.turnPlayer,'INVALID_CHECKUP_RESUME');
  if(choice?.kind==='TOOL_RETRY_BADGE')assert(retryChoiceContext(g,choice),'INVALID_RETRY_BADGE_STATE');
+ if(choice?.kind==='SWITCH'&&(choice.attackEffectId!==undefined||g.referenceAttackTurnPending!==undefined)){
+  const attacker=player(g,g.turnPlayer),target=opponent(g,g.turnPlayer);
+  const declared=g.history.findLast(h=>h.type==='attack'&&h.turnNumber===g.turnNumber&&h.player===attacker.id);
+  const effect=record(attacker.active)?.attacks.find(a=>a.effectId===choice.attackEffectId);
+  const options=target.bench.map(id);
+  assert(g.attackUsed&&g.referenceAttackTurnPending===attacker.id&&choice.playerId===target.id&&
+    effect?.plan?.mechanic==='REPELLENT'&&effect.plan.attackOptional&&declared?.details?.effectId===effect.effectId&&
+    declared.details.attackerInstanceId===id(attacker.active)&&target.active&&target.active.damage<target.active.hp&&
+    options.length>0&&JSON.stringify(options)===JSON.stringify(choice.options),'INVALID_ATTACK_SWITCH_STATE');
+ }
+
  if(choice?.kind==='TOOL_END_TURN_ENERGY'){
   const ctx=endTurnEnergyContext(g,choice.playerId);
   assert(ctx&&ctx.options.length>0&&choice.playerId===g.turnPlayer&&g.referenceAttackTurnPending===g.turnPlayer&&choice.turn===g.turnNumber&&choice.holderId===id(ctx.holder)&&choice.attachmentId===id(ctx.attached)&&choice.sourceOfficialCardId===record(ctx.attached).officialCardId&&JSON.stringify(choice.options)===JSON.stringify([...ctx.options,null]),'INVALID_END_TURN_ENERGY_STATE');

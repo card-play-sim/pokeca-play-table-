@@ -6161,6 +6161,14 @@ function verifyCase(t, e, captureBrowserProof) {
     assert.equal(pending.players[1].active.id,op.active.id);
     assert.deepEqual(Array.from(choice.options),Array.from(op.bench,c=>c.id));
     assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.deepEqual(trial.getSnapshot(),pending);
+    for(const forge of [
+      game=>{game.pendingReferenceChoice.attackEffectId='forged';},
+      game=>{delete game.pendingReferenceChoice.attackEffectId;},
+      game=>{game.pendingReferenceChoice.playerId='you';}
+    ]){
+      const edited=structuredClone(pending);forge(edited);
+      assert.throws(()=>port(edited),/INVALID_ATTACK_SWITCH_STATE/);
+    }
     for(const target of op.bench){
       const replay=port(pending),selection={type:'resolve_reference_choice',benchInstanceId:target.id};
       assert.equal(replay.dispatch('you',selection).ok,false);assert.equal(replay.dispatch('ai',{...selection,benchInstanceId:op.active.id}).ok,false);
