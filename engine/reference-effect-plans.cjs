@@ -682,6 +682,9 @@ function additionalAttackPlan(entry,text){
  if(reset)return {mechanic:'ATTACK_RESET_HAND',commands:[...(base?['DAMAGE']:[]),'RETURN_TO_DECK','SHUFFLE_DECK','DRAW'],amount:Number(reset[1])};
  const discard=text.match(/^自分の山札を上から([1-9]\d?)枚トラッシュする。$/);
  if(discard)return {mechanic:'ATTACK_DISCARD_OWN_DECK_TOP',commands:[...(base?['DAMAGE']:[]),'DISCARD'],amount:Number(discard[1])};
+ if(/^\d+$/.test(printed)&&text==='次の相手の番、このワザを受けたたねポケモンは、ワザが使えない。')return {mechanic:'ATTACK_DISABLE_DEFENDER',commands:[...(base?['DAMAGE']:[]),'ADD_STATE'],basicOnly:true,sharedWording:true};
+ if(/^\d+$/.test(printed)&&text==='このワザは、前の自分の番に、このポケモンが「ころがる」を使っていなければ使えない。')return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'previousOwnNamedAttack',name:'ころがる',base,bonus:0,requiresPreviousOwnNamedAttack:true,sharedWording:true};
+ if(/^\d+$/.test(printed)&&text==='次の相手の番、このポケモンは「古代」のポケモンからワザのダメージを受けない。')return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],prism:'ancient',sharedWording:true};
  if(text==='次の相手の番、このワザを受けたポケモンは、ワザが使えない。')
   return {mechanic:'ATTACK_DISABLE_DEFENDER',commands:[...(base?['DAMAGE']:[]),'ADD_STATE']};
  const weaken=text.match(/^次の相手の番、このワザを受けたポケモンが使うワザのダメージは「[-−]([1-9]\d{0,2})」される。$/);

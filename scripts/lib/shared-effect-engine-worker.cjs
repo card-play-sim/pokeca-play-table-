@@ -495,6 +495,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   reserve(r=>isBasicEnergy(r)&&typeOf(r)===plan.type,'discard');
   reserveEnergy(plan.type,kindAttackCost(e,plan.type)+2);
  }
+ if(m==='ATTACK_DISABLE_DEFENDER'&&plan.basicOnly){
+  const defender=reserve(r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage)*2,'active',1);
+  if(!defender)return Object.assign(requirements,{boardBonusBlocked:'NO_BASIC_LOCK_DEFENDER'});
+ }
  if(m==='ATTACK_CONDITIONAL_DAMAGE_PROTECTION'){
   const valid=r=>r.category==='pokemon'&&!r.abilities.length&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0)&&r.facts.hp>Number(e.damage)*2;
   if(plan.evolvedOnly){
@@ -510,6 +514,11 @@ function fixtureResources(manifest,deckIndex,source,e){
     }
    }
    if(!requirements.protectionAttackerChain)return Object.assign(requirements,{boardBonusBlocked:'NO_EVOLVED_PROTECTION_ATTACKER'});
+  }else if(plan.prism){
+   const target=reserve(r=>r.category==='pokemon'&&r.facts.basic&&hasPrism(r,plan.prism)&&!r.abilities.length&&r.facts.hp>fixtureTypeDamage(e,source,r)&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0),'active',1);
+   if(!target)return Object.assign(requirements,{boardBonusBlocked:'NO_PRISM_PROTECTION_ATTACKER'});
+   const reply=target.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+   if(!ensureAttackCost(target,1-deckIndex,reply))return Object.assign(requirements,{boardBonusBlocked:'NO_PRISM_PROTECTION_ATTACK_COST'});
   }else{
    const target=reserve(r=>valid(r)&&r.facts.basic&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)*(source.facts.weakness?.types.some(t=>r.facts.types.includes(t))?2:1)<=plan.threshold),'active',1);
    if(!target)return Object.assign(requirements,{boardBonusBlocked:'NO_LOW_DAMAGE_ATTACKER'});
@@ -3748,7 +3757,7 @@ function prepare(r, e, kind) {
       if(evolved.blocked)return evolved;frame.game=evolved.port.getSnapshot();
     }
     const other=frame.game.players[1],target=other.active,printed=E.getReferenceEffectRecord(target);
-    const attack=printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(e.plan.evolvedOnly||Number(a.damage)*(r.facts.weakness?.types.some(t=>printed.facts.types.includes(t))?2:1)<=e.plan.threshold));
+    const attack=printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(e.plan.prism?hasPrism(printed,e.plan.prism):e.plan.evolvedOnly||Number(a.damage)*(r.facts.weakness?.types.some(t=>printed.facts.types.includes(t))?2:1)<=e.plan.threshold));
     if(!attack)return {blocked:'NO_CONDITIONAL_PROTECTION_DAMAGE_FIXTURE'};
     if(!payExactFixtureAttack(other,target,attack))return {blocked:'NO_CONDITIONAL_PROTECTION_PAYMENT'};
   }
@@ -7804,6 +7813,12 @@ function verifyCase(t, e, captureBrowserProof) {
     }
     assert.deepEqual(S.identities(before),S.identities(start));
     const replay=port(start);
+    if(plan.requiresPreviousOwnNamedAttack){
+      assert.equal(replay.dispatch('you',action).ok,false);assert.deepEqual(replay.getSnapshot(),start);
+      const noHistory=structuredClone(before);noHistory.history=noHistory.history.filter(h=>!(h.type==='attack'&&h.turnNumber===before.turnNumber-2&&h.player===own.id));
+      const trial=port(noHistory);assert.equal(trial.dispatch('you',action).ok,false);assert.deepEqual(trial.getSnapshot(),noHistory);
+      verifyPrintedAttack(before,after,e,plan.base);return {status:'SUCCEEDED'};
+    }
     if(!replay.dispatch('you',plan.optional?{...action,selections:{...action.selections,stadiumBonus:[]}}:action).ok)return {status:'BLOCKED',reason:'NEGATIVE_PREDICATE_ATTACK_UNPAYABLE'};
     // Special energy with damage penalty or a stadium modifier must not be
     // declared qualified by a simplified damage formula.
@@ -8460,7 +8475,8 @@ function verifyCase(t, e, captureBrowserProof) {
     const plan=e.plan,source=after.players[0].active,baseline=structuredClone(after);
     assert.equal(source.referenceBasicDamageProtection.turn,before.turnNumber+1);
     delete baseline.players[0].active.referenceBasicDamageProtection;
-    if(plan.evolvedOnly)assert.equal(source.referenceBasicDamageProtection.evolvedOnly,true);
+    if(plan.prism)assert.equal(source.referenceBasicDamageProtection.prism,plan.prism);
+    else if(plan.evolvedOnly)assert.equal(source.referenceBasicDamageProtection.evolvedOnly,true);
     else assert.equal(source.referenceBasicDamageProtection.threshold,plan.threshold);
     const attacker=E.getReferenceEffectRecord(baseline.players[1].active);
     if(plan.evolvedOnly&&attacker.facts.stage<1)return {status:'BLOCKED',reason:'NO_EVOLVED_ATTACKER_PROOF'};
@@ -8469,7 +8485,7 @@ function verifyCase(t, e, captureBrowserProof) {
     let tested=false;
     for(const action of actions){
       const normal=hit(baseline,action);if(!(normal>0))continue;
-      const expected=plan.evolvedOnly||normal<=plan.threshold?0:normal;
+      const expected=(plan.prism?hasPrism(attacker,plan.prism):plan.evolvedOnly||normal<=plan.threshold)?0:normal;
       assert.equal(hit(after,action),expected);assert.equal(hit({...after,turnNumber:after.turnNumber+2},action),normal);
       if(expected===0)tested=true;
     }
@@ -9301,8 +9317,10 @@ function verifyCase(t, e, captureBrowserProof) {
   }
   if (e.plan.mechanic === "ATTACK_DISABLE_DEFENDER") {
     const target = [after.players[1].active, ...after.players[1].bench].find(card => card?.id === defendingSide.active.id);
-    if (target) assert.equal(target.referenceCannotAttackTurn, before.turnNumber + 1);
-    else assert(after.players[1].discard.some(card => card.id === defendingSide.active.id));
+    if (target) {
+      if(!e.plan.basicOnly||E.getReferenceEffectRecord(defendingSide.active).facts.basic)assert.equal(target.referenceCannotAttackTurn, before.turnNumber + 1);
+      else assert.notEqual(target.referenceCannotAttackTurn,before.turnNumber+1);
+    } else assert(after.players[1].discard.some(card => card.id === defendingSide.active.id));
   }
   if (e.plan.mechanic === "ATTACK_WEAKEN_DEFENDER") {
     const target = [after.players[1].active, ...after.players[1].bench].find(card => card?.id === defendingSide.active.id);
