@@ -238942,6 +238942,476 @@
         "htmlSha256": "ebd9c94ba1119c31657c3b721b429fa8ce714315d3c59a36a301a734bd9f25b5",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "45912",
+      "name": "マシマシラex",
+      "deckName": "マシマシラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45912",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/045912_P_MASHIMASHIRAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダーティヘッド",
+          "cost": [
+            "悪",
+            "悪",
+            "無色"
+          ],
+          "damage": "190",
+          "text": "次の自分の番、このポケモンは「ダーティヘッド」が使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ひょうしぬけ",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の場に「モモワロウex」がいるなら、とられるサイドは1枚少なくなる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 210,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45912.json",
+        "sha256": "aea7198d64f0e6479d0b1ac9c4ad26c71cf554c453563bf3e20b302a707d5606",
+        "htmlSha256": "aea7198d64f0e6479d0b1ac9c4ad26c71cf554c453563bf3e20b302a707d5606",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46057",
+      "name": "マシマシラex",
+      "deckName": "マシマシラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46057",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/046057_P_MASHIMASHIRAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダーティヘッド",
+          "cost": [
+            "悪",
+            "悪",
+            "無色"
+          ],
+          "damage": "190",
+          "text": "次の自分の番、このポケモンは「ダーティヘッド」が使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ひょうしぬけ",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の場に「モモワロウex」がいるなら、とられるサイドは1枚少なくなる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 210,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46057.json",
+        "sha256": "d1e4e5d9d6f1c2ea93240d7b0d683b342f79cfced3692c3fb32045f61022f353",
+        "htmlSha256": "d1e4e5d9d6f1c2ea93240d7b0d683b342f79cfced3692c3fb32045f61022f353",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46065",
+      "name": "マシマシラex",
+      "deckName": "マシマシラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46065",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/046065_P_MASHIMASHIRAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダーティヘッド",
+          "cost": [
+            "悪",
+            "悪",
+            "無色"
+          ],
+          "damage": "190",
+          "text": "次の自分の番、このポケモンは「ダーティヘッド」が使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ひょうしぬけ",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の場に「モモワロウex」がいるなら、とられるサイドは1枚少なくなる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 210,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46065.json",
+        "sha256": "b2d12e284ae43945f94ae59ac99ba05dd6e0253f50d894de8f766a6471e94e11",
+        "htmlSha256": "b2d12e284ae43945f94ae59ac99ba05dd6e0253f50d894de8f766a6471e94e11",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46764",
+      "name": "マシマシラex",
+      "deckName": "マシマシラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46764",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046764_P_MASHIMASHIRAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダーティヘッド",
+          "cost": [
+            "悪",
+            "悪",
+            "無色"
+          ],
+          "damage": "190",
+          "text": "次の自分の番、このポケモンは「ダーティヘッド」が使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ひょうしぬけ",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の場に「モモワロウex」がいるなら、とられるサイドは1枚少なくなる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 210,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46764.json",
+        "sha256": "376fa8cb19b1c702fa6907298c722d815450f08105dfb0f0a4a313685cf69cbb",
+        "htmlSha256": "376fa8cb19b1c702fa6907298c722d815450f08105dfb0f0a4a313685cf69cbb",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48376",
+      "name": "ムウマージex",
+      "deckName": "ムウマージex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48376",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048376_P_MUUMAJIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シックスマジック",
+          "cost": [
+            "超",
+            "超"
+          ],
+          "damage": "150",
+          "text": "のぞむなら、自分の手札が6枚になるように、山札を引く。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "うずまくことだま",
+          "text": "このポケモンがバトル場にいるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、新しく出てきたポケモンをこんらんにする。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "ムウマ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48376.json",
+        "sha256": "cb864cf7ee6973f7b64e95338c507e1318b3da57cd8ac341b949ee3ed97a689a",
+        "htmlSha256": "cb864cf7ee6973f7b64e95338c507e1318b3da57cd8ac341b949ee3ed97a689a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48503",
+      "name": "ムウマージex",
+      "deckName": "ムウマージex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48503",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048503_P_MUUMAJIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シックスマジック",
+          "cost": [
+            "超",
+            "超"
+          ],
+          "damage": "150",
+          "text": "のぞむなら、自分の手札が6枚になるように、山札を引く。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "うずまくことだま",
+          "text": "このポケモンがバトル場にいるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、新しく出てきたポケモンをこんらんにする。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "ムウマ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48503.json",
+        "sha256": "431cdd0700fb737257e99d441754bce381bc642680efc1ccbab0e064d0d5e7b9",
+        "htmlSha256": "431cdd0700fb737257e99d441754bce381bc642680efc1ccbab0e064d0d5e7b9",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48605",
+      "name": "ロケット団のダグトリオ",
+      "deckName": "ロケット団のダグトリオ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48605",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048605_P_ROKETTODANNODAGUTORIO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "マッドショット",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "50",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "あなぼこ",
+          "text": "このポケモンがいるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、そのポケモンにダメカンを2個のせる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "ロケット団のディグダ",
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48605.json",
+        "sha256": "98a687ad2f643ea6dc8c6e5fee34089dced42c9edde1f63fe214c9acf8f0e9fa",
+        "htmlSha256": "98a687ad2f643ea6dc8c6e5fee34089dced42c9edde1f63fe214c9acf8f0e9fa",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49966",
+      "name": "ロケット団のダグトリオ",
+      "deckName": "ロケット団のダグトリオ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49966",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049966_P_ROKETTODANNODAGUTORIO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "マッドショット",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "50",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "あなぼこ",
+          "text": "このポケモンがいるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、そのポケモンにダメカンを2個のせる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "ロケット団のディグダ",
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49966.json",
+        "sha256": "925c66baa3d71f5a3bc9482035b15c1eb2e172b4deb696cf18b7742384a6179c",
+        "htmlSha256": "925c66baa3d71f5a3bc9482035b15c1eb2e172b4deb696cf18b7742384a6179c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
