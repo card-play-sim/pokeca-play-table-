@@ -832,6 +832,15 @@ async def main():
       assert any(a['effectId']==f['e']['effectId'] for a in r['abilities'])
       if m=='PASSIVE_CONDITIONAL_DAMAGE' and f['e']['plan']['mode']=='attachedEnergy':
        assert before['players'][0]['active']['hp']==r['facts']['hp']+f['e']['plan']['hpBonus']
+     elif m=='PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE':
+      holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
+      assert holders.count(r['officialCardId'])==2
+      target=before['players'][1]['active']
+      tosses=[ev['details'] for ev in events if ev.get('details',{}).get('command')=='COIN_FLIP'
+              and ev['details'].get('mechanic')==m and ev['details'].get('targetInstanceId')==target['id']]
+      assert len(tosses)==1 and isinstance(tosses[0]['heads'],bool)
+      knockout=next(ev for ev in events if ev['type']=='knockout' and ev['details'].get('cardId')==target['id'])
+      assert knockout['details']['prizeCount']==target['prizeCount']+int(tosses[0]['heads'])
      elif m=='PASSIVE_EVOLUTION_ATTACKS':
       holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
       assert r['officialCardId'] in holders

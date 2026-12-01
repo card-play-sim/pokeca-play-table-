@@ -70,6 +70,10 @@ replaceOnceOrPresent("if (!Number.isInteger(prizeCount) || prizeCount < 1 || pri
  "if (!Number.isInteger(prizeCount) || prizeCount < (game.referenceEffectValidation ? 0 : 1) || prizeCount > 3)");
 replaceOnceOrPresent("if (game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards))",
  "if (prizeCount > 0 && game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards))");
+replaceOnceOrPresent('    for (const pokemon of knockedOut) {\n      if (defender.active === pokemon) defender.active = null;',
+ '    for (const pokemon of knockedOut) {\n      const extraPrizes = game.referenceEffectValidation ? require("./pokeca_reference_effect_runtime").activeKnockoutPrizeBonus(game,defender,recipient,pokemon) : 0;\n      if (defender.active === pokemon) defender.active = null;');
+replaceOnceOrPresent("      const prizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(prizeCount) || prizeCount < (game.referenceEffectValidation ? 0 : 1) || prizeCount > 3)\n        throw Error('Invalid knockout prizeCount');",
+ "      const basePrizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(basePrizeCount) || basePrizeCount < (game.referenceEffectValidation ? 0 : 1) || basePrizeCount > 3)\n        throw Error('Invalid knockout prizeCount');\n      const prizeCount = basePrizeCount + extraPrizes;");
 replaceOnceOrPresent('p.bench?.length > 5','p.bench?.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('Array.isArray(p.bench) && p.bench.length > 5','Array.isArray(p.bench) && p.bench.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('!Array.isArray(p.bench) || p.bench.length >= 5','!Array.isArray(p.bench) || p.bench.length >= (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchLimit(game,p):5)');
