@@ -1,30 +1,38 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_4D7500EBB8E439A0:9bc3e39e51a107e161c57a61e2036cd2377d3990d11643fb856a4d503c56d6a6",
   "taskFingerprint": "9bc3e39e51a107e161c57a61e2036cd2377d3990d11643fb856a4d503c56d6a6",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "e02d5c2e-4568-4528-87ef-62a9cc3e9a5b",
-  "status": "BLOCKED",
+  "executionFingerprint": "479f4836f337760dd925ad341c687c745301a384bf27a6aa6d5e2c671ca25c64",
+  "attemptId": "a6d966ef-f955-4a1d-9975-a807168e3c0e",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "46787:ability:にじいろDNA:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ALTERNATE_EVOLUTION",
+        "commands": [
+          "EVOLVE"
+        ],
+        "status": "SUCCEEDED"
       },
       {
         "slot": "47144:ability:にじいろDNA:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ALTERNATE_EVOLUTION",
+        "commands": [
+          "EVOLVE"
+        ],
+        "status": "SUCCEEDED"
       },
       {
         "slot": "47145:ability:にじいろDNA:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ALTERNATE_EVOLUTION",
+        "commands": [
+          "EVOLVE"
+        ],
+        "status": "SUCCEEDED"
       }
     ]
   },
-  "checksum": "4a2211acb4753f8881ecb3275b6b831e8ebbee3504ecbe71d0c35afe9cc0ffa7"
+  "checksum": "cc830b0f33276a7e15f1d5337ffc04c1fd52af7aa503baad3e28eee42ba012fc"
 }

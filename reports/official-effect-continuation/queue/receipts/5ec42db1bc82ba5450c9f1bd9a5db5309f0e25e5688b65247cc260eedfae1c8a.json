@@ -1,25 +1,48 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_AD38976EDD86E674:3f052d55b9e6fcfd2365577e5714f74bc91477e7594f6e6d753abc18daa914a1",
   "taskFingerprint": "3f052d55b9e6fcfd2365577e5714f74bc91477e7594f6e6d753abc18daa914a1",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "81f384e7-e4e6-4b93-b09f-a481fe07b690",
-  "status": "BLOCKED",
+  "executionFingerprint": "479f4836f337760dd925ad341c687c745301a384bf27a6aa6d5e2c671ca25c64",
+  "attemptId": "dbccfe81-3f9c-411f-8ef8-af9ecae507a6",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50626:attack:ワームホール:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "SWITCH_SELF_ATTACK",
+        "commands": [
+          "DAMAGE",
+          "SWITCH",
+          "FORCE_SWITCH"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "45728:attack:インタージェット:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "SWITCH_SELF_ATTACK",
+        "commands": [
+          "DAMAGE",
+          "SWITCH",
+          "FORCE_SWITCH"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "cbbc7de2469c79fded9716e1ec8b06d89c4b2656b31191911a5da8c46e825af3"
+  "checksum": "7ac91443162a613c40884e54f0cfe8c40fbf0dfe4af5fba6a5d5a6bb34a3f796"
 }
