@@ -8,6 +8,7 @@ from pathlib import Path
 
 URL = "https://card-play-sim.github.io/pokeca-play-table-/"
 COMPILED = "data/effect-extensions/compiled.json"
+SCOPE = "reports/official-effect-continuation/fixed-2775-scope.json"
 
 def require(ok, reason):
     if not ok:
@@ -21,7 +22,7 @@ def slot(row):
             and kind and type(index) is int and index >= 0, "INVALID_SLOT")
     return (print_id, kind, index)
 
-def expected_slots(old, new):
+def expected_slots(old, new, replay=(), target=()):
     def by_id(data):
         rows = data["records"]
         index = {str(r["officialCardId"]): r for r in rows}
@@ -30,8 +31,10 @@ def expected_slots(old, new):
     before, after = by_id(old), by_id(new)
     require(set(before) <= set(after), "PREVIOUS_PRINT_REMOVED")
     changed = {k for k, r in after.items() if before.get(k) != r}
+    require(len(replay) == len(set(replay)) and set(replay) <= set(target) & set(after),
+            "INVALID_PUBLIC_REPLAY_IDS")
     slots = set()
-    for k in changed:
+    for k in changed | set(replay):
         row = after[k]
         if row["category"] == "pokemon":
             keys = {(k, kind, i) for kind, field in (("attack", "attacks"), ("ability", "abilities"))
@@ -42,7 +45,7 @@ def expected_slots(old, new):
         slots.update(keys)
     return slots
 
-def verify(receipts, expected, head, base):
+def verify(receipts, expected, head, base, replay=()):
     require(len(receipts) == 4, "MISSING_PUBLIC_SHARD")
     seen = set()
     release = None
@@ -50,6 +53,7 @@ def verify(receipts, expected, head, base):
         require(row.get("success") is True and row.get("commit") == head
                 and row.get("baseCommit") == base and row.get("publicUrl") == URL,
                 "UNVERIFIED_OR_WRONG_RELEASE")
+        require(row.get("replayIds", []) == sorted(replay), "REPLAY_SCOPE_RECEIPT_MISMATCH")
         key = row.get("release")
         require(isinstance(key, str) and bool(key), "MISSING_RELEASE_ID")
         if release is None:
@@ -92,16 +96,37 @@ def self_test():
     old = {"records":[]}
     new = {"records":[{"officialCardId":"2","category":"pokemon","attacks":[{}],"abilities":[]}]}
     assert expected_slots(old,new)==expected
+    assert expected_slots(new,new,["2"],["2"])==expected
+    with_new = {"records":[*new["records"],{"officialCardId":"3","category":"item"}]}
+    assert expected_slots(new,with_new,["2"],["2","3"])==expected | {("3","item",0)}
+    replay_shards = [{**r,"replayIds":["2"]} for r in [good,empty,empty,empty]]
+    assert verify(replay_shards,expected,h,b,["2"])["verifiedPrintIds"]==["2"]
+    for bad_replay in (["2","2"], ["3"]):
+        try:
+            expected_slots(new,new,bad_replay,["2"])
+        except ValueError:
+            continue
+        raise AssertionError("OUT_OF_SCOPE_PUBLIC_REPLAY_ACCEPTED")
+    try:
+        verify(replay_shards,expected,h,b)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("UNREQUESTED_PUBLIC_REPLAY_ACCEPTED")
     print("PUBLIC_INTAKE_UNION_SELF_TEST PASS")
 
-def main(root, base, head, output):
+def main(root, base, head, output, requested_replay=""):
     require(all(re.fullmatch(r"[a-f0-9]{40}", x) for x in (base,head)), "INVALID_COMMIT")
     subprocess.run(["git","merge-base","--is-ancestor",base,head],check=True)
     read = lambda rev: json.loads(subprocess.check_output(["git","show",rev+":"+COMPILED]))
     root = Path(root)
     names = ["published-mobile-browser-evidence"] + ["published-mobile-browser-evidence-"+str(i) for i in range(1,4)]
     receipts = [json.loads((root / name / "artifacts/published-intake-battles.json").read_text()) for name in names]
-    result = verify(receipts,expected_slots(read(base),read(head)),head,base)
+    replay = requested_replay.split(",") if requested_replay else []
+    target = json.loads(subprocess.check_output(["git","show",head+":"+SCOPE]))["officialCardIds"]
+    result = verify(receipts,expected_slots(read(base),read(head),replay,map(str,target)),head,base,replay)
+    if replay:
+        result["replayIds"] = sorted(replay)
     Path(output).write_text(json.dumps(result,indent=2)+"\n")
     print(json.dumps(result))
 

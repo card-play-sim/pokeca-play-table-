@@ -1,7 +1,7 @@
 name: Historical public exact-print receipt audit
 on:
   push:
-    branches: [automation/reuse-public-receipts-main-20261128, main]
+    branches: [automation/reuse-public-receipts-main-20261128]
     paths: ['.github/workflows/historical-public-receipt-audit.yml']
   workflow_run:
     workflows: ["Published PWA mobile Chromium interaction checks"]
@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           git fetch origin ffb92e6a492944ed1ad0c583d9953a97605a5280
           python - <<'PY'
-          import importlib.util,json,os,re,subprocess,tempfile,zipfile,io
+          import importlib.util,json,os,re,subprocess,time,zipfile,io
           from pathlib import Path
           spec=importlib.util.spec_from_file_location("audit","scripts/audit-exact-target-completion.py")
           a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
@@ -44,7 +44,11 @@ jobs:
           # Keep the three independently proven anchors, and discover recent
           # successful main runs rather than depending on a hand-edited list.
           recent=api("/actions/workflows/published-mobile-browser.yml/runs?branch=main&status=success&per_page=100")["workflow_runs"]
-          run_ids=list(dict.fromkeys([45906203905,45909106784,45517532872]+[x["id"] for x in recent]))
+          event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          triggering_run=event.get("workflow_run",{}).get("id")
+          required_runs=[triggering_run] if type(triggering_run) is int else []
+          anchors=[46683373001,46023941671,45906203905,45909106784,45517532872]
+          run_ids=list(dict.fromkeys(required_runs+anchors+[x["id"] for x in recent]))
           for run_id in run_ids:
               try:
                   run=api("/actions/runs/"+str(run_id))
@@ -59,7 +63,13 @@ jobs:
                       matches=[x for x in artifacts if x["name"]==name and not x["expired"] and x["size_in_bytes"]<50*1024*1024]
                       assert len(matches)==1
                       item=matches[0]
-                      raw=subprocess.check_output(["gh","api","repos/"+repo+"/actions/artifacts/"+str(item["id"])+"/zip"])
+                      for attempt in range(3):
+                          try:
+                              raw=subprocess.check_output(["gh","api","repos/"+repo+"/actions/artifacts/"+str(item["id"])+"/zip"])
+                              break
+                          except subprocess.CalledProcessError:
+                              if attempt==2: raise
+                              time.sleep(3*(attempt+1))
                       import hashlib
                       if item.get("digest"):
                           assert item["digest"]=="sha256:"+hashlib.sha256(raw).hexdigest()
@@ -72,8 +82,17 @@ jobs:
                   subprocess.run(["git","merge-base","--is-ancestor",base,head],check=True)
                   before,after=read(base),read(head)
                   delta={k for k,v in after.items() if before.get(k)!=v}
+                  replay_ids=receipts[0].get("replayIds",[])
+                  replay=a.checked_ids(replay_ids)
+                  if replay and run["event"]=="push":
+                      message=a.git("show","-s","--format=%B",head).decode()
+                      markers=re.findall(r"^Public-Receipt-Replay: ([1-9][0-9]{0,7}(?:,[1-9][0-9]{0,7})*)$",message,re.MULTILINE)
+                      assert len(markers)==1 and a.checked_ids(markers[0].split(","))==replay
+                  else:
+                      assert not replay or run["event"]=="workflow_dispatch"
+                  assert replay<=target & set(after)
                   want=set()
-                  for k in delta:
+                  for k in delta | replay:
                       row=after[k]
                       if row["category"]=="pokemon":
                           want.update((k,kind,i) for kind,field in [("attack","attacks"),("ability","abilities")] for i,_ in enumerate(row[field]))
@@ -81,13 +100,16 @@ jobs:
                   seen=set()
                   for rec in receipts:
                       assert rec["success"] is True and rec["commit"]==head and rec["baseCommit"]==base and rec["release"]==release and rec["publicUrl"]==a.URL
+                      assert rec.get("replayIds",[])==replay_ids
                       expected=[slot(x) for x in rec["expectedSlots"]];actual=[slot(x) for x in rec["results"]]
                       assert len(expected)==len(set(expected)) and len(actual)==len(set(actual)) and set(expected)==set(actual) and not seen.intersection(actual)
                       assert all(x["domExecuted"] is True and x["aiParity"] is True and x["offlineRestoreExact"] is True for x in rec["results"])
                       seen.update(actual)
                   assert seen==want
                   receipt={"state":"PUBLIC_DELTA_VERIFIED","publicUrl":a.URL,"verifiedPrintIds":sorted({x[0] for x in seen}),"verifiedSlots":len(seen),"automaticStopAuthorized":False,"allCardsComplete":False}
-                  for k,row in a.verify_delta_receipt(receipt,before,after).items():proven.setdefault(k,[]).append(row)
+                  if replay:
+                      receipt["replayIds"]=replay_ids
+                  for k,row in a.verify_delta_receipt(receipt,before,after,target).items():proven.setdefault(k,[]).append(row)
                   results.append({"run":run_id,"state":"PUBLIC_RECEIPTS_VERIFIED","head":head,"base":base,"printIds":receipt["verifiedPrintIds"],"slots":len(seen)})
               except (AssertionError,KeyError,ValueError,OSError,subprocess.CalledProcessError,zipfile.BadZipFile) as e:
                   results.append({"run":run_id,"state":"BLOCKED_RECEIPT_RECHECK","reason":str(e)[:500]})
@@ -109,6 +131,7 @@ jobs:
           Path("historical-public-receipt-audit.json").write_text(json.dumps(report,indent=2)+"\n")
           print(json.dumps({"verifiedByThisAudit":report["verifiedByThisAudit"],"targetCount":len(target),"runs":[{k:v for k,v in x.items() if k!="printIds"} for x in results],"automaticStopAuthorized":report["automaticStopAuthorized"]}))
           assert any(x["state"]=="PUBLIC_RECEIPTS_VERIFIED" for x in results),"NO_VERIFIED_HISTORICAL_RECEIPTS"
+          assert set(required_runs)<=set(x["run"] for x in results if x["state"]=="PUBLIC_RECEIPTS_VERIFIED"),"TRIGGERING_RECEIPT_RECHECK_FAILED"
           PY
       - uses: actions/upload-artifact@v4
         if: always()
