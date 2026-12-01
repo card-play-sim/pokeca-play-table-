@@ -73,6 +73,52 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
         continue;
       }
+      if (e.plan.mechanic === "PASSIVE_CHECKUP_POISON_BOOST") {
+        // A continuous poison modifier has no manually activated ability.
+        // Prove the existing real-engine positive/negative cases, then capture
+        // a legal end-turn fixture for the same printed holder and target.
+        const verification = W.verifyCase(W.prepare(r, e, kind), e);
+        if (verification.status !== "SUCCEEDED") continue;
+        const start = p.getSnapshot(), own = start.players[0], other = start.players[1];
+        if (own.active.id !== t.sourceId || !own.bench.length ||
+            other.active.hp - other.active.damage <= (1 + e.plan.amount) * 10) continue;
+        other.active.statusCondition = "POISONED";
+        if (!p.loadGame(start).ok) continue;
+        const game = p.getSnapshot(), action = {type:"end_turn"};
+        if (!p.canDispatch("you", action) || !p.dispatch("you", action).ok) continue;
+        const after = p.getSnapshot();
+        const poison = after.history.slice(game.history.length).filter(h =>
+          h.details?.mechanic === "POKEMON_CHECKUP_POISON" &&
+          h.details?.targetInstanceId === other.active.id);
+        if (poison.length !== 1 || poison[0].details.counterCount !== 1 + e.plan.amount ||
+            after.players[1].active.id !== other.active.id ||
+            after.players[1].active.damage - game.players[1].active.damage !== (1 + e.plan.amount) * 10) continue;
+        fixtures.push({r, kind, e, sourceId:t.sourceId, game, option:{ok:true,action}});
+        patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
+        continue;
+      }
+      if (e.plan.mechanic === "PASSIVE_ALTERNATE_EVOLUTION") {
+        const verification = W.verifyCase(W.prepare(r, e, kind), e);
+        if (verification.status !== "SUCCEEDED") continue;
+        const game = p.getSnapshot(), holder = game.players[0].active;
+        if (holder.id !== t.sourceId) continue;
+        const E = require("../engine/pokeca_reference_effect_runtime.cjs");
+        const matches = (card, ex) => {
+          const record = E.record(card);
+          return record?.facts.evolvesFrom === e.plan.baseName &&
+            Boolean(record.facts.rulePokemon && record.name.endsWith("ex")) === ex;
+        };
+        const allowed = game.players[0].hand.find(card => matches(card, true));
+        const denied = game.players[0].hand.find(card => matches(card, false));
+        if (!allowed || !denied) continue;
+        const option = p.getHandOptions("you", allowed.id).find(o => o.ok &&
+          o.action.type === "evolve" && o.action.targetInstanceId === holder.id);
+        if (!option || !p.dispatch("you", option.action).ok) continue;
+        if (!p.getSnapshot().players[0].active.evolutionCards.some(c => c.id === allowed.id)) continue;
+        fixtures.push({r, kind, e, sourceId:t.sourceId, game, option, deniedEvolutionId:denied.id});
+        patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
+        continue;
+      }
       if (e.plan.mechanic === "PASSIVE_EARLY_EVOLUTION") {
         const verification = W.verifyCase(W.prepare(r, e, kind), e);
         if (verification.status !== "SUCCEEDED") continue;
