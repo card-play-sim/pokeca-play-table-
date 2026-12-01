@@ -1873,8 +1873,8 @@ function prepare(r, e, kind) {
     const specialImmunity=effectImmunity&&e.plan.attackerSpecialEnergy;
     const teraImmunity=effectImmunity&&e.plan.attackerTera;
     const teraProof=teraImmunity?[...records.values()].filter(c=>
-      c.category==='pokemon'&&c.facts.basic&&c.facts.teraBenchProtection!==Boolean(e.proofNonTera)&&
-      !c.abilities.length&&c.attacks.every(a=>a.plan)
+      c.category==='pokemon'&&c.facts.basic&&Boolean(c.facts.teraBenchProtection)!==Boolean(e.proofNonTera)&&
+      c.abilities.every(a=>a.plan)&&c.attacks.every(a=>a.plan)
     ).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).find(({a})=>
       a.plan.mechanic==='RETREAT_LOCK_ATTACK'&&Number(a.damage)>0&&Number(a.damage)<=60&&
       a.cost.length>0&&a.cost.every(type=>type==='無色')
