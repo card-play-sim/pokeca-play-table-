@@ -958,9 +958,18 @@ async def main():
      assert any(event.get('details',{}).get('fromZone')=='stadium' and stadium_id in event['details'].get('cardIds',[]) for event in events)
     if m=='ATTACK_OPTIONAL_RECOIL_BONUS':
      assert option['action']['selections']['recoilBonus']==['accept-recoil']
-     assert any(event.get('details',{}).get('command')=='DAMAGE'
-                and event['details'].get('targetInstanceId')==before['players'][0]['active']['id']
-                and event['details'].get('amount')==f['e']['plan']['recoil'] for event in events)
+     plan=f['e']['plan'];holder=before['players'][0]['active'];resolved=after['players'][0]
+     if plan.get('consequence')=='lock':
+      assert resolved['active']['id']==holder['id']
+      assert resolved['active']['referenceCannotAttackTurn']==before['turnNumber']+2
+     elif plan.get('consequence')=='return':
+      stack={c['id'] for c in [holder,*holder['energyCards'],*holder.get('tools',[]),*holder.get('evolutionCards',[])]}
+      assert stack<={c['id'] for c in resolved['deck']}
+      assert not resolved['active'] or resolved['active']['id']!=holder['id']
+      assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' and not ev['details'].get('reference') for ev in events)
+     else:
+      assert any(event.get('details',{}).get('command')=='DAMAGE' and event['details'].get('targetInstanceId')==holder['id']
+                 and event['details'].get('amount')==plan['recoil'] for event in events)
     if m=='ATTACK_SPREAD_DAMAGE' and (f['e']['plan'].get('requiresDamage') or f['e']['plan'].get('prizeUnit')):
      plan=f['e']['plan'];other=before['players'][1]
      expected={mon['id']:(6-other['prizes'])*plan['prizeUnit'] for mon in other['bench']} if plan.get('prizeUnit') else {

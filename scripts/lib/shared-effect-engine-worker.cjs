@@ -7868,11 +7868,26 @@ function verifyCase(t, e, captureBrowserProof) {
     const plan=e.plan,action=t.action||o.action;
     assert.deepEqual(Array.from(action.selections.recoilBonus),['accept-recoil']);
     verifyPrintedAttack(before,after,e,plan.base+plan.bonus);
-    assert(effectEvents.some(event=>event?.command==='DAMAGE'&&event.targetInstanceId===before.players[0].active.id&&event.amount===plan.recoil));
+    const holder=before.players[0].active;
+    const stack=[holder,...holder.energyCards,...(holder.tools||[]),...(holder.evolutionCards||[])].map(c=>c.id);
+    if(plan.consequence==='lock'){
+      assert.equal(after.players[0].active.referenceCannotAttackTurn,before.turnNumber+2);
+    }else if(plan.consequence==='return'){
+      assert(stack.every(id=>after.players[0].deck.some(c=>c.id===id)));
+      assert(effectEvents.some(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference));
+      assert(!after.players[0].active||after.players[0].active.id!==holder.id);
+    }else assert(effectEvents.some(event=>event?.command==='DAMAGE'&&event.targetInstanceId===holder.id&&event.amount===plan.recoil));
     const replay=port(before);
     assert(replay.dispatch('you',{...action,selections:{recoilBonus:[]}}).ok);
     verifyPrintedAttack(before,replay.getSnapshot(),e,plan.base);
     assert(!replay.getSnapshot().history.slice(before.history.length).some(event=>event.details?.command==='DAMAGE'&&event.details.targetInstanceId===before.players[0].active.id));
+    if(plan.consequence){
+      assert.equal(replay.getSnapshot().players[0].active.id,holder.id);
+      assert.equal(replay.getSnapshot().players[0].active.referenceCannotAttackTurn,holder.referenceCannotAttackTurn);
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+    }
     const invalid=port(before);
     assert.equal(invalid.dispatch('you',{...action,selections:{recoilBonus:['other']}}).ok,false);
     assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(before));

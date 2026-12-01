@@ -1739,7 +1739,11 @@ function requests(g,actor,card,effect){
  if(m==='MASS_BOARD_BONUS'&&effect.plan.optional)
   add('stadiumBonus','CARD',g.stadium?[{id:'discard-stadium',name:'スタジアムをトラッシュして追加ダメージ'}]:[],0,g.stadium?1:0);
  if(m==='ATTACK_DISCARD_STADIUM'&&effect.plan.optional)add('stadiumDiscard','CARD',g.stadium?[{id:'discard-stadium',name:'スタジアムをトラッシュする'}]:[],0,g.stadium?1:0);
- if(m==='ATTACK_OPTIONAL_RECOIL_BONUS')add('recoilBonus','CARD',[{id:'accept-recoil',name:'追加ダメージを与え、自分にもダメージ'}],0,1);
+ if(m==='ATTACK_OPTIONAL_RECOIL_BONUS'){
+  const name=effect.plan.consequence==='lock'?'追加ダメージを与え、次の自分の番にワザを使えなくする':
+   effect.plan.consequence==='return'?'追加ダメージを与え、自分の山札にもどす':'追加ダメージを与え、自分にもダメージ';
+  add('recoilBonus','CARD',[{id:'accept-recoil',name}],0,1);
+ }
  if(m==='SWITCH_SELF_ATTACK'||m==='ATTACK_MULTI_STATUS'&&effect.plan.switchSelf){
   const bench=p.bench.filter(c=>!effect.plan.type||record(c).facts.types.includes(effect.plan.type));
   add('targetIds','POKEMON',bench.map(c=>({instanceId:id(c),name:c.name})),effect.plan.optional?0:Math.min(1,bench.length),Math.min(1,bench.length));
@@ -3806,7 +3810,11 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'ATTACK_OPTIONAL_RECOIL_BONUS':{
    const accepted=ids('recoilBonus').length>0;
    damage(g,actor,o.active,plan.base+(accepted?plan.bonus:0));
-   if(accepted)command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
+   if(accepted){
+    if(plan.consequence==='lock')card.referenceCannotAttackTurn=g.turnNumber+2;
+    else if(plan.consequence==='return'){returnStack(g,p,card,'deck');shuffle(g,p);}
+    else command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
+   }
    break;
   }
   case 'SCALED_ATTACK_DAMAGE':

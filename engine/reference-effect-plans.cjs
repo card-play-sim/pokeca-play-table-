@@ -277,6 +277,11 @@ function additionalAttackPlan(entry,text){
  const optionalStadium=text.match(/^のぞむなら、場に出ているスタジアムをトラッシュする。その場合、([1-9]\d{0,2})ダメージ追加。$/);
  if(optionalStadium&&base!==null&&printed.endsWith('+'))
   return {mechanic:'MASS_BOARD_BONUS',commands:['DISCARD','DAMAGE'],predicate:'stadiumPresent',discardStadium:true,optional:true,base,bonus:Number(optionalStadium[1]),sharedWording:true};
+ const optionalBonus=text.match(/^のぞむなら、([1-9]\d{0,2})ダメージ追加。その場合、(次の自分の番、このポケモンはワザが使えない|このポケモンと、ついているすべてのカードを、自分の山札にもどして切る)。$/);
+ if(optionalBonus&&base!==null&&printed.endsWith('+')){
+  const consequence=optionalBonus[2].startsWith('次の')?'lock':'return';
+  return {mechanic:'ATTACK_OPTIONAL_RECOIL_BONUS',commands:['DAMAGE',...(consequence==='lock'?['ADD_STATE']:['RETURN_TO_DECK','SHUFFLE_DECK'])],base,bonus:Number(optionalBonus[1]),consequence,sharedWording:true};
+ }
  const recoilBonus=text.match(/^のぞむなら、([1-9]\d{0,2})ダメージ追加。その場合、このポケモンにも([1-9]\d{0,2})ダメージ。$/);
  if(recoilBonus&&base!==null&&printed.endsWith('+'))
   return {mechanic:'ATTACK_OPTIONAL_RECOIL_BONUS',commands:['DAMAGE'],base,bonus:Number(recoilBonus[1]),recoil:Number(recoilBonus[2])};
