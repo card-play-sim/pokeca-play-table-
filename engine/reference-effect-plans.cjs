@@ -81,6 +81,10 @@ function additionalAttackPlan(entry,text){
  if(printed==='0'&&knockoutCost)return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'requiredBasicHand',commands:['DISCARD','ADD_STATE'],type:knockoutCost[1],count:Number(knockoutCost[2]),base:0,knockout:true,sharedWording:true};
  const replaceDamage=text.match(/^次の自分の番、このポケモンの「([^」]+)」のダメージは「([1-9]\d{0,2})」になる。$/);
  if(printed==='0'&&replaceDamage)return {mechanic:'ATTACK_NEXT_NAMED_DAMAGE_SET',commands:['ADD_STATE'],attackName:replaceDamage[1],amount:Number(replaceDamage[2]),sharedWording:true};
+ if(printed==='0'&&text==='このポケモンをねむりにする。自分の手札が6枚になるように、山札を引く。')
+  return {mechanic:'MASS_EFFECT_SEQUENCE',commands:['STATUS_CONDITION','DRAW'],steps:[{op:'status',side:'own',status:'ASLEEP'},{op:'drawToLimit',limit:6}],origin:null,activeOnly:false,sharedWording:true};
+ if(printed==='0'&&text==='このポケモンについているエネルギーを、すべてトラッシュする。自分のベンチポケモン1匹のHPを、すべて回復する。')
+  return {mechanic:'MASS_HEAL_SCOPE',commands:['DISCARD','HEAL'],scope:'bench',choice:true,type:null,amount:'all',discardSourceEnergy:true,sharedWording:true};
  const weakness=text.match(/^次の自分の番の終わりまで、このワザを受けたポケモンの弱点は\[([草炎水雷超闘悪鋼竜無色]+)\]タイプになる。\[弱点は「×2」でダメージ計算をする。\]$/);
  if(printed==='0'&&weakness&&['草','炎','水','雷','超','闘','悪','鋼','竜','無色'].includes(weakness[1]))
   return {mechanic:'ATTACK_TEMPORARY_WEAKNESS',commands:['ADD_STATE'],type:weakness[1],sharedWording:true};

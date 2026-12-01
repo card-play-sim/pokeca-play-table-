@@ -3133,6 +3133,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
      case 'blindDiscardOpponent':if(!(step.side==='opponent'&&action.type==='attack_turn'&&defender.referenceProtection?.opponentTurn===g.turnNumber))resolveBlindHand(g,actor,o,ids('sequenceBlind'),'discard');break;
      case 'draw':draw(g,p,step.amount);break;
      case 'drawIfHand':if(p.hand.length>=step.threshold)draw(g,p,step.amount);break;
+     case 'drawToLimit':if(p.hand.length<step.limit)draw(g,p,Math.min(p.deck.length,step.limit-p.hand.length));break;
      case 'revealHand':event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});break;
      case 'peekTop':event(g,actor,'REVEAL',{cardIds:o.deck.slice(0,step.amount).map(id),fromZone:'deck',privateTo:actor});break;
      case 'mill':{const side=step.side==='opponent'?o:p,discarded=side.deck.splice(0,step.amount);side.discard.push(...discarded);event(g,actor,'DISCARD',{cardIds:discarded.map(id),fromZone:'deck',playerId:side.id});break;}
@@ -3293,6 +3294,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   case 'MASS_HEAL_SCOPE':
    if(action.type==='attack_turn'&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+   if(plan.discardSourceEnergy)discardSelectedAttachment(g,actor,p,[card],card.energyCards.map(id));
    for(const mon of scopeHealTargets(p,o,plan))if(mon.damage>0&&(!plan.choice||ids('cards').includes(id(mon))))heal(g,find(g,id(mon)).player.id,mon,plan.amount==='all'?mon.damage:plan.amount);
    break;
   case 'MASS_HEAL_OWN':{

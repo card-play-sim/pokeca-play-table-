@@ -831,6 +831,9 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='SUPPORTER_MEGA_HEAL_RETURN_ENERGY')reserve(r=>mon(r,null,0)&&verifiedMegaRecord(r),'active');
  if(m==='HEAL_ACTIVE_DAMAGE'&&plan.team)reserve(r=>mon(r,null,0)&&r.name.startsWith(plan.team+'の'),'active');
  if(m==='HEAL_ACTIVE_DAMAGE'&&plan.minimumEnergy)for(let i=0;i<plan.minimumEnergy;i++)reserve(isBasicEnergy,'deck');
+ if(m==='MASS_HEAL_SCOPE'&&plan.discardSourceEnergy){
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench'))return Object.assign(requirements,{boardBonusBlocked:'NO_DISCARD_HEAL_BENCH_FIXTURE'});
+ }
  if(m==='MASS_HEAL_SCOPE'&&plan.type)reserve(r=>mon(r,plan.type,0),plan.scope==='active'&&source.category!=='pokemon'?'active':'bench');
  if(m==='ABILITY_SWITCH_OWN'&&plan.requiresOwnMega&&!reserve(r=>mon(r,null,0)&&!verifiedMegaRecord(r),'bench'))return Object.assign(requirements,{teamBoostBlocked:'NO_NON_MEGA_SWITCH_FIXTURE'});
  const megaType=m==='ABILITY_SWITCH_OWN'&&plan.requiresOwnMega?'*':['MASS_HEAL_OWN','MASS_ENERGY_ROUTE'].includes(m)?plan.requiresMegaType:e.proofConditionalDamage?.mode==='megaType'?e.proofConditionalDamage.type:null;
@@ -6303,6 +6306,29 @@ function verifyCase(t, e, captureBrowserProof) {
         assert(drawn.every(c=>resolved.hand.some(x=>x.id===c.id)));
         ownCursor+=drawn.length;handCount+=drawn.length;
       }
+      if(step.op==='drawToLimit'){
+        const count=Math.min(own.deck.length-ownCursor,Math.max(0,step.limit-handCount));
+        const drawn=own.deck.slice(ownCursor,ownCursor+count);
+        assert(drawn.every(c=>resolved.hand.some(x=>x.id===c.id)));
+        assert.equal(resolved.hand.length,handCount+count);
+        ownCursor+=count;handCount+=count;
+        for(const size of [0,step.limit-1,step.limit,step.limit+1]){
+          const start=structuredClone(before),side=start.players[0];
+          while(side.hand.length>size)side.deck.unshift(side.hand.pop());
+          while(side.hand.length<size&&side.deck.length)side.hand.push(side.deck.shift());
+          assert.equal(side.hand.length,size);
+          const expected=side.deck.slice(0,Math.min(side.deck.length,Math.max(0,step.limit-size))).map(c=>c.id);
+          const trial=port(start);assert(trial.dispatch('you',action).ok);
+          const end=trial.getSnapshot();assert.equal(end.players[0].hand.length,size+expected.length);
+          assert(expected.every(id=>end.players[0].hand.some(c=>c.id===id)));
+          const events=end.history.slice(start.history.length).map(h=>h.details);
+          const asleep=events.findIndex(x=>x?.command==='STATUS_CONDITION'&&x.status==='ASLEEP'&&x.targetInstanceId===side.active.id);
+          assert(asleep>=0);
+          if(expected.length)assert(events.findIndex(x=>x?.command==='DRAW'&&x.cardIds?.some(id=>expected.includes(id)))>asleep);
+          assert.deepEqual(S.identities(start),S.identities(end));
+          assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.deepEqual(trial.getSnapshot(),end);
+        }
+      }
       if(step.op==='revealHand')assert(effectEvents.some(x=>x?.command==='REVEAL'&&x.fromZone==='hand'&&x.privateTo==='you'&&JSON.stringify(x.cardIds)===JSON.stringify(other.hand.map(c=>c.id))));
       if(step.op==='peekTop')assert(effectEvents.some(x=>x?.command==='REVEAL'&&x.fromZone==='deck'&&x.privateTo==='you'&&JSON.stringify(x.cardIds)===JSON.stringify(other.deck.slice(otherCursor,otherCursor+step.amount).map(c=>c.id))));
       if(step.op==='mill'){
@@ -7018,6 +7044,22 @@ function verifyCase(t, e, captureBrowserProof) {
     for(const mon of eligible){
       const next=after.players.flatMap(p=>[p.active,...p.bench]).find(c=>c?.id===mon.id);
       assert(next);assert.equal(next.damage,plan.amount==='all'?0:Math.max(0,mon.damage-plan.amount));
+    }
+    if(plan.discardSourceEnergy){
+      const source=own.active,remaining=after.players[0].active;
+      assert(source.energyCards.length>0);
+      assert.equal(remaining.energyCards.length,0);
+      assert(source.energyCards.every(c=>after.players[0].discard.some(x=>x.id===c.id)));
+      const events=after.history.slice(before.history.length).map(h=>h.details);
+      const healIndex=events.findIndex(x=>x?.command==='HEAL'&&!x.reference&&eligible.some(c=>c.id===x.targetInstanceId));
+      assert(healIndex>=0);
+      for(const c of source.energyCards)assert(events.findIndex(x=>x?.command==='DISCARD'&&!x.reference&&x.cardIds?.includes(c.id))>=0&&events.findIndex(x=>x?.command==='DISCARD'&&!x.reference&&x.cardIds?.includes(c.id))<healIndex);
+      const empty=structuredClone(before),side=empty.players[0];
+      for(const mon of side.bench)mon.damage=0;
+      const trial=port(empty);assert(trial.dispatch('you',{...action,selections:{...action.selections,cards:[]}}).ok);
+      const end=trial.getSnapshot();assert.equal(end.players[0].active.energyCards.length,0);
+      assert.deepEqual(S.identities(empty),S.identities(end));
+      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.deepEqual(trial.getSnapshot(),end);
     }
   }
   if(e.plan.mechanic==='MASS_HAND_FLOW'){
