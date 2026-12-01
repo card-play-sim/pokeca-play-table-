@@ -442,9 +442,26 @@ for(const [id,entry] of prior302Public){
 }
 const priorBatchSupersedes=row=>previousBatchBlockers.get(String(row.id))?.reason===row.reason;
 const priorSupersedes = row => (prior302Public.get(String(row.id))?.reason===row.reason)||(prior301Public.get(String(row.id))?.reason===row.reason)||priorBatchSupersedes(row)||(String(row.id)==='46452'&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'||['45962','50930'].includes(String(row.id))&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE')&&priorPublicRecords.has(String(row.id));
+// Exact four-shard execution and all ten Pixel 5 battle slots after paired placement.
+const verifiedPairedDependencies = new Map([
+  ["50356","556ccf91e8334234b21a17a18a24c32e52a4a0ba3f2bc98408efd33738738129"],
+  ["50521","eca53a10b46cc3d7b1507fa22b5d98ff93a867f449a0911f65351ffafa63259e"],
+  ["50377","a032efbd762ac94936f1f413fe28164d7662e6799faae4d6ef99b6e4adb4ff23"],
+  ["50525","fd40e5b248e2de6a3579b3511486718164252a19f24c0f2b80574ae038d93572"],
+  ["50408","2b613033a09e93b3f416b9966f78423e1a7943f56c3a94e01c9c022804903890"],
+  ["50544","e8f4ecb4c1b0c95792620ad7bd367c60cee38b7549df63edd4a6352fc7fd7b3b"],
+]);
+function repairedPairedDependency(row){
+  const id=String(row.id),hash=verifiedPairedDependencies.get(id);
+  if(!hash||row.reason!=='EXECUTION_EVIDENCE_INCOMPLETE')return false;
+  assert(connected.has(id),'Re-executed Stadium dependency missing: '+id);
+  assert.equal(compiledDigest(connected.get(id)),hash,'Re-executed Stadium dependency changed: '+id);
+  return true;
+}
 // Issue #291 / PR #306 verified every slot of these previously deferred
 // exact records, including Pixel 5 battle and offline restore.
 const verifiedDeferred291 = new Map([
+  ...verifiedPairedDependencies,
   ["46415","8d2022bd259b73755b617ab558fa4ccf668d0fc0b4d82953064074e2d8240e2c"],
   ["45609","a936a93a653aa8eabb333ec4f27bb1a7530fc9e390ffb28fcc17f5f5d3266cb6"],
   ["45676","db4edc9d57c055f293803ccc32d6560acc8734b1c025c4a90bb0e87ba1b4fb4b"],
@@ -1827,7 +1844,7 @@ for (const row of checkpoint.blockers) {
     const repairedRetryBadge=String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'&&next.baseCommit==='47a1fff07182ae67dc133963201b85b8d12b291c'&&require('../reports/official-effect-continuation/atomic-battle-connection.json').entries.some(e=>String(e.officialCardId)==='50293'&&e.state==='QUALIFIED_PREPUBLICATION')&&connected.get('50293')?.mainPlan?.mechanic==='TOOL_RETRY_BADGE';
     assert(row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||row.reason==='DEFERRED_EXACT_TARGET_SCOPE'||repairedRetryBadge||repairedExactEngineFailure(row)||repairedCurrentEngineFailure(row),'Earlier hard blocker cannot be superseded: '+row.id);
     assert(!next.blockers.some(b=>String(b.id)===String(row.id)),'Later candidate is still blocked: '+row.id);
-  } else if (!priorSupersedes(row)) assert(!connected.has(String(row.id)), 'Withheld candidate must stay out of the release: '+row.id);
+  } else if (!repairedPairedDependency(row)&&!priorSupersedes(row)) assert(!connected.has(String(row.id)), 'Withheld candidate must stay out of the release: '+row.id);
 }
 for (const row of next.blockers) {
   assert(!laterIds.has(String(row.id)),'Later candidate cannot also be withheld: '+row.id);
@@ -1844,7 +1861,7 @@ for (const row of next.blockers) {
   } else assert(!connected.has(id),'Later withheld candidate must stay out of release: '+id);
 }
 for (const id of ids) {
-  assert(!withheld.has(id)||laterIds.has(id)||checkpoint.blockers.some(row=>String(row.id)===id&&priorSupersedes(row)), 'Qualified print cannot also be withheld: '+id);
+  assert(!withheld.has(id)||laterIds.has(id)||checkpoint.blockers.some(row=>String(row.id)===id&&(repairedPairedDependency(row)||priorSupersedes(row))), 'Qualified print cannot also be withheld: '+id);
   const print = printable.get(id);
   assert(print, 'Not in official searchable catalog: '+id);
   // Current regulation prints and *officially catalogued basic Energy
