@@ -1699,6 +1699,17 @@ async def main():
      if plan['mode']=='search':
       assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' and not ev['details'].get('reference') for ev in events)
       assert not any(ev.get('details',{}).get('command')=='REVEAL' and not ev['details'].get('reference') for ev in events)
+    if m=='MASS_COUNT_COIN_DAMAGE' and f['e']['plan'].get('selectedTarget'):
+     plan=f['e']['plan'];own,opponent=before['players']
+     selected=option['action']['targetIds']
+     assert len(selected)==1 and selected[0] in {c['id'] for c in [opponent['active'],*opponent['bench']]}
+     count=await page.evaluate("(args)=>args.cards.filter(c=>Pokeca.getReferenceEffectRecord(c).name.includes(args.name)).length",{'cards':[own['active'],*own['bench']],'name':plan['name']})
+     tosses=[ev['details']['heads'] for ev in events if ev.get('details',{}).get('command')=='COIN_FLIP' and isinstance(ev['details'].get('heads'),bool)]
+     assert len(tosses)==count
+     hits=[ev['details'] for ev in events if ev.get('details',{}).get('command')=='DAMAGE' and not ev['details'].get('reference')]
+     assert len(hits)==1 and hits[0]['targetInstanceId']==selected[0]
+     if selected[0]!=opponent['active']['id']:
+      assert hits[0]['amount']==sum(tosses)*plan['unit']
     if m=='MASS_COUNTER_GRAMMAR':
      plan=f['e']['plan'];other=before['players'][1];own=before['players'][0];sel=option['action'].get('selections',{})
      pool=[other['active'],*other['bench']]

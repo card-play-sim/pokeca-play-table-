@@ -408,6 +408,11 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(m==='ATTACK_DISCARD_DEFENDER_ENERGY'&&plan.defenderEx)
   reserve(r=>mon(r,null,0)&&r.name.endsWith('ex')&&!r.abilities.length,'active',1);
  if(m==='MASS_COUNT_COIN_DAMAGE'){
+  if(plan.metric==='ownNamedBoard'){
+   const teammate=reserve(r=>mon(r,null,0)&&r.name.includes(plan.name),'bench');
+   const target=reserve(r=>mon(r,null,0)&&!r.facts.teraBenchProtection&&!r.abilities.length,'bench',1);
+   if(!teammate||!target)return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_BOARD_COIN_WITNESS'});
+  }
   if(plan.metric==='ownTypedBoard')reserve(r=>mon(r,plan.type,0),'bench');
   if(plan.metric==='ownTypedEnergy'){
    const typed=r=>isBasicEnergy(r)&&typeOf(r)===plan.type;
@@ -9132,7 +9137,9 @@ function verifyCase(t, e, captureBrowserProof) {
   if(e.plan.mechanic==='MASS_COUNT_COIN_DAMAGE'){
     const plan=e.plan,action=t.action||o.action,[own,other]=before.players;
     assert([own.active,other.active].every(c=>c.energyCards.every(a=>!a.isSpecial)));
-    const count=plan.metric==='fixed'?3:plan.metric==='ownTypedBoard'?[own.active,...own.bench].filter(c=>E.getReferenceEffectRecord(c).facts.types.includes(plan.type)).length:
+    const count=plan.metric==='fixed'?3:plan.metric==='ownNamedBoard'?
+      [own.active,...own.bench].filter(c=>E.getReferenceEffectRecord(c).name.includes(plan.name)).length:
+      plan.metric==='ownTypedBoard'?[own.active,...own.bench].filter(c=>E.getReferenceEffectRecord(c).facts.types.includes(plan.type)).length:
       plan.metric==='ownTypedEnergy'?own.active.energyCards.filter(c=>c.energyType===plan.type).length:
       plan.metric==='bothActiveEnergy'?own.active.energyCards.length+other.active.energyCards.length:other.bench.length;
     assert(count>0);
@@ -9146,12 +9153,26 @@ function verifyCase(t, e, captureBrowserProof) {
     if(plan.metric==='fixed')assert.equal(seeds.size,4);
     for(const [hits,seed] of seeds){
       const start={...before,referenceRngState:seed},replay=port(start);
-      assert(replay.dispatch('you',action).ok);
+      const selected=plan.selectedTarget?{...action,targetIds:[other.active.id]}:action;
+      assert(replay.dispatch('you',selected).ok);
       const end=replay.getSnapshot(),flips=end.history.slice(start.history.length).map(x=>x.details).filter(x=>x?.command==='COIN_FLIP'&&typeof x.heads==='boolean');
       assert.equal(flips.length,count);
       let state=seed;
       for(const toss of flips){state=(Math.imul(state,1664525)+1013904223)>>>0;assert.equal(toss.heads,state<0x80000000);}
-      verifyPrintedAttack(start,end,e,plan.base+(plan.bonuses?plan.bonuses[hits]:hits*plan.unit));
+      const amount=plan.base+(plan.bonuses?plan.bonuses[hits]:hits*plan.unit);
+      verifyPrintedAttack(start,end,e,amount);
+      if(plan.selectedTarget){
+        const bench=other.bench.find(c=>{const r=E.getReferenceEffectRecord(c);return !r.facts.teraBenchProtection&&!r.abilities.length;});
+        assert(bench);
+        const targetTrial=port(start),targetAction={...action,targetIds:[bench.id]};
+        assert(targetTrial.dispatch('you',targetAction).ok);
+        const outcome=targetTrial.getSnapshot(),events=outcome.history.slice(start.history.length).map(ev=>ev.details);
+        assert(events.some(d=>d?.command==='DAMAGE'&&d.targetInstanceId===bench.id&&d.amount===amount));
+        assert(!events.some(d=>d?.command==='DAMAGE'&&d.targetInstanceId===other.active.id));
+        assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(outcome)));
+        assert(targetTrial.restoreSession(targetTrial.getResumeSnapshot()).ok);
+        assert.equal(JSON.stringify(targetTrial.getSnapshot()),JSON.stringify(outcome));
+      }
       assert.deepEqual(S.identities(start),S.identities(end));
       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
       assert.deepEqual(replay.getSnapshot(),end);

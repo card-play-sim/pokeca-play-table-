@@ -158,6 +158,9 @@ function additionalAttackPlan(entry,text){
  const tierCoin=text.match(/^コインを3回投げる。オモテが1回なら、([1-9]\d{0,2})ダメージ追加。オモテが2回なら、([1-9]\d{0,2})ダメージ追加。すべてオモテなら、([1-9]\d{0,2})ダメージ追加。$/);
  if(tierCoin&&base!==null&&printed.endsWith('+'))
   return {mechanic:'MASS_COUNT_COIN_DAMAGE',commands:['COIN_FLIP','DAMAGE'],metric:'fixed',flips:3,base,bonuses:[0,...tierCoin.slice(1).map(Number)],sharedWording:true};
+ const namedBoardCoin=text.match(/^相手のポケモンを1匹選び、自分の場の、名前に「([^「」]{1,40})」とつくポケモンの数ぶんコインを投げる。選んだポケモンに、オモテの数×([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ if(namedBoardCoin&&printed==='0')
+  return {mechanic:'MASS_COUNT_COIN_DAMAGE',commands:['COIN_FLIP','DAMAGE'],metric:'ownNamedBoard',name:namedBoardCoin[1],unit:Number(namedBoardCoin[2]),base:0,selectedTarget:true,sharedWording:true};
  const typedBoardCoin=text.match(/^自分の場の\[([草炎水雷超闘悪鋼竜無色])\]ポケモンの数ぶんコインを投げ、オモテの数×([1-9]\d{0,2})ダメージ。$/);
  if(typedBoardCoin&&printed===typedBoardCoin[2]+'×')
   return {mechanic:'MASS_COUNT_COIN_DAMAGE',commands:['COIN_FLIP','DAMAGE'],metric:'ownTypedBoard',type:typedBoardCoin[1],unit:Number(typedBoardCoin[2]),base:0,sharedWording:true};
