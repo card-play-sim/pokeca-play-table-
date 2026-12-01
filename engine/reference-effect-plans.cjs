@@ -1452,6 +1452,14 @@ function plan(entry,kind){
  if(kind==='ATTACK'&&prizeDiscard&&/^\d{1,3}\+$/.test(String(entry.damage).normalize('NFKC')))
   return {mechanic:'ATTACK_PRIZE_BONUS_DISCARD',commands:['DAMAGE','DISCARD'],base:parseInt(entry.damage,10),unit:Number(prizeDiscard[1]),sharedWording:true};
  // Cost-paid abilities use physical hand cards, never normal energy attachment.
+ const benchFromEnemyHand=generic.match(/^(?:(自分の番に1回使える。|自分の番に、このカードを手札から出して進化させたとき、1回使える。))?相手の手札を見て、その中から、?(HPが「([1-9]\d{0,2})」以下の)?たねポケモンを(1枚|[2-5]枚まで|好きなだけ)選び、相手のベンチに出す。$/);
+ if(benchFromEnemyHand&&((kind==='ATTACK'&&!benchFromEnemyHand[1]&&/^\d+$/.test(String(entry.damage)))||(kind==='ABILITY'&&benchFromEnemyHand[1]))){
+  const [,trigger,,hp,count]=benchFromEnemyHand;
+  return {mechanic:'INSPECTED_OPPONENT_HAND_TRANSFER',commands:[...(kind==='ATTACK'&&Number(entry.damage)>0?['DAMAGE']:[]),'REVEAL','BENCH_FROM_ZONE'],filter:'basicPokemon',destination:'bench',limit:count==='好きなだけ'?null:Number.parseInt(count,10),optional:count!=='1枚',...(hp?{maxHp:Number(hp)}:{}),...(trigger?.includes('進化')?{origin:'evolve'}:{}),sharedWording:true};
+ }
+ const discardForCounters=generic.match(/^このポケモンについているエネルギーをすべてトラッシュし、相手のポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);
+ if(kind==='ATTACK'&&String(entry.damage)==='0'&&discardForCounters)
+  return {mechanic:'MASS_PLACE_COUNTERS',commands:['DISCARD','PLACE_DAMAGE_COUNTERS'],target:'choice',amount:Number(discardForCounters[1]),discardSourceEnergy:true,sharedWording:true};
  const inspectedHand=generic.match(/^相手の手札を見て、その中から(カード|グッズ|エネルギー)を([1-9])(枚|枚まで)選び、(トラッシュする|相手の山札の下にもどす)。$/);
  const inspectedAll=generic==='相手の手札を見て、その中にある「グッズ」と「ポケモンのどうぐ」を、すべてトラッシュする。';
  if((kind==='ATTACK'&&/^\d+$/.test(String(entry.damage))||kind==='MAIN'&&['item','supporter'].includes(entry.category))&&(inspectedHand||inspectedAll)){

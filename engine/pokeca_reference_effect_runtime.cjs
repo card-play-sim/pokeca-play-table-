@@ -1503,7 +1503,9 @@ function mixedTopCategory(c,plan){
  return null;
 }
 function inspectedHandCandidate(c,plan){
- const category=record(c)?.category;
+ const printed=record(c),category=printed?.category;
+ if(plan.filter==='basicPokemon')return category==='pokemon'&&printed.facts.basic&&
+  (plan.maxHp===undefined||printed.facts.hp<=plan.maxHp);
  return plan.filter==='any'||plan.filter==='itemTool'&&['item','tool'].includes(category)||plan.filter===category;
 }
 function attachedMovePool(p,o,card,plan){
@@ -1850,7 +1852,9 @@ function requests(g,actor,card,effect){
  }
  if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'){
   const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));
-  const count=plan.all?pool.length:Math.min(plan.limit,pool.length);
+  const count=plan.destination==='bench'?
+   Math.min(plan.limit??pool.length,pool.length,Math.max(0,benchLimit(g,o)-o.bench.length)):
+   plan.all?pool.length:Math.min(plan.limit,pool.length);
   cardRequest('opponentCards',pool,plan.optional?0:count,count);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
  }
@@ -2302,6 +2306,10 @@ function abilityCheck(g,actor,card,a,action){
  }
  if(['ABILITY_COIN_FORCE_SWITCH','REPELLENT'].includes(m))assert(opponent(g,actor).bench.length>0,'NO_OPPONENT_BENCH');
  if(m==='ABILITY_EVOLVE_FORCE_SWITCH')assert(opponent(g,actor).bench.some(c=>!a.plan.maxRemainingHp||(c.hp-(c.damage||0)>0&&c.hp-(c.damage||0)<=a.plan.maxRemainingHp)),'NO_OPPONENT_BENCH');
+ if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'&&a.plan.destination==='bench'){
+  const other=opponent(g,actor);
+  assert(other.hand.length>0&&other.bench.length<benchLimit(g,other),'NO_OPPONENT_HAND_BENCH_TARGET');
+ }
  if(m==='DECK_ORDER_SELECT')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
  if(m==='ABILITY_SEARCH_TYPED_EVOLUTION')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
  if(m==='ABILITY_DRAW_CARDS')assert(p.deck.length>0,'ABILITY_DRAW_DECK_EMPTY');
@@ -3428,6 +3436,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(!statusApplies)break;
    const targets=plan.target==='active'?[o.active]:plan.target==='damagedOpponent'?field(o).filter(c=>c.damage>0):plan.target==='bothAbility'?[...field(p),...field(o)].filter(c=>record(c).abilities.length>0):field(o).filter(c=>plan.target==='all'||ids('target').includes(id(c)));
    if(plan.selfKnockout)markDirectKnockout(g,actor,card,m);
+   if(plan.discardSourceEnergy)discardSelectedAttachment(g,actor,p,[card],card.energyCards.map(id));
    for(const mon of targets)counters(g,actor,mon,plan.amount,{attack:action.type==='attack_turn'});
    break;
   }
@@ -3454,6 +3463,14 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(action.type==='attack_turn'&&o.active.referenceProtection?.opponentTurn===g.turnNumber)break;
    event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
    const chosen=ids('opponentCards'),moved=[];
+   if(plan.destination==='bench'){
+    for(const ident of chosen){
+     const card=o.hand.find(c=>id(c)===ident&&inspectedHandCandidate(c,plan));
+     assert(card,'INSPECTED_HAND_SELECTION_CHANGED');
+     bench(g,o,card,false,'hand');
+    }
+    break;
+   }
    for(const ident of chosen){
     const index=o.hand.findIndex(c=>id(c)===ident&&inspectedHandCandidate(c,plan));
     assert(index>=0,'INSPECTED_HAND_SELECTION_CHANGED');moved.push(o.hand.splice(index,1)[0]);

@@ -1023,6 +1023,10 @@ async def main():
      assert [c['id'] for c in resolved['hand']]==[c['id'] for c in other['hand'] if c['id'] not in picked]+[c['id'] for c in other['deck'][:draw_count]]
      assert any(ev.get('details',{}).get('command')=='REVEAL' and ev['details'].get('privateTo')=='you' and ev['details'].get('cardIds')==[c['id'] for c in other['hand']] for ev in events)
      if plan['destination']=='discard': assert set(picked)<={c['id'] for c in resolved['discard']}
+     elif plan['destination']=='bench':
+      assert [c['id'] for c in resolved['bench']]==[c['id'] for c in other['bench']]+picked
+      assert all(c['entryWindow']==-1 for c in resolved['bench'] if c['id'] in picked)
+      assert await page.evaluate("(p)=>p.cards.every(c=>{const r=Pokeca.getReferenceEffectRecord(c);return r?.facts.basic&&(p.hp===null||r.facts.hp<=p.hp)})",{'cards':[c for c in other['hand'] if c['id'] in picked],'hp':plan.get('maxHp')})
      else: assert [c['id'] for c in resolved['deck']]==[c['id'] for c in other['deck'][draw_count:]]+picked
     if m=='ATTACK_BASIC_ENERGY_MOVE':
      own=before['players'][0];resolved=after['players'][0]
@@ -1712,6 +1716,13 @@ async def main():
      assert total>0
     if m=='MASS_PLACE_COUNTERS':
      plan=f['e']['plan']
+     if plan.get('discardSourceEnergy'):
+      old=before['players'][0]['active'];new=after['players'][0]
+      paid={c['id'] for c in old['energyCards']}
+      assert paid and not new['active']['energyCards'] and paid<={c['id'] for c in new['discard']}
+      counter=next(i for i,ev in enumerate(events) if ev.get('details',{}).get('command')=='PLACE_DAMAGE_COUNTERS')
+      discarded={ident for ev in events[:counter] if ev.get('details',{}).get('command')=='DISCARD' and ev['details'].get('sourceInstanceId')==old['id'] for ident in ev['details']['cardIds']}
+      assert paid==discarded
      own=before['players'][0];other=before['players'][1];targets=[other['active'],*other['bench']]
      if plan['target']=='all': ids=[c['id'] for c in targets]
      elif plan['target']=='active': ids=[other['active']['id']]
