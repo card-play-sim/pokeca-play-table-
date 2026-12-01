@@ -36,10 +36,11 @@ module.exports=function(fixed,records,{catalog=null}={}){
    for(const row of records){
     const pokemon=row.category==='pokemon',wantsEntry=row.abilities?.some(a=>a.plan?.origin==='activeEntry');
     const wantsRetreat=row.abilities?.some(a=>['PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT'].includes(a.plan?.mechanic));
+    const wantsBenchProtection=row.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_TEAM_ATTACK_PROTECTION'&&a.plan.maxAttackerEnergy!==undefined);
     const wantsMill=row.attacks?.some(a=>['COIN_UNTIL_TAILS_MILL','DECK_ORDER_SELECT'].includes(a.plan?.mechanic));
     const teamTool=row.mainPlan?.mechanic==='TOOL_NAMED_TEAM_MAX_HP'?row.mainPlan:null;
     const statusTool=row.mainPlan?.mechanic==='TOOL_STATUS_ATTACK_BOOST';
-    add(row,row.mainPlan?.paired||statusTool?4:wantsEntry||wantsRetreat||wantsMill||teamTool?3:1);
+    add(row,row.mainPlan?.paired||statusTool?4:wantsBenchProtection?3:wantsEntry||wantsRetreat||wantsMill||teamTool?3:1);
     if(teamTool){
      const suitable=legal.filter(r=>r.facts.basic&&r.name.startsWith(teamTool.team+'の')&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0));
      const names=[...new Map(suitable.map(r=>[r.name,r])).values()].slice(0,2);
@@ -58,15 +59,15 @@ module.exports=function(fixed,records,{catalog=null}={}){
      while(child.facts?.stage>0){
       const parent=(byName.get(child.facts.evolvesFrom)||[]).find(r=>r.facts?.stage===child.facts.stage-1);
       const fossil=child.facts.stage===1&&!parent?catalog.find(r=>r.category==='item'&&r.name===child.facts.evolvesFrom&&r.mainPlan?.mechanic==='TRAINER_FOSSIL_BASIC'):null;
-      if(fossil){add(fossil,2);break;}
+      if(fossil){add(fossil,wantsBenchProtection?4:2);break;}
       assert(parent,'MATCH_EVOLUTION_PARENT_MISSING:'+child.name);
-      add(parent,wantsEntry||wantsRetreat||wantsMill?4:2);child=parent;
+      add(parent,wantsEntry||wantsRetreat||wantsMill||wantsBenchProtection?4:2);child=parent;
      }
      const types=new Set([...row.attacks.flatMap(a=>a.cost||[]),...row.abilities.flatMap(a=>[a.plan?.type,a.plan?.energyType])].filter(t=>['草','炎','水','雷','超','闘','悪','鋼'].includes(t)));
      for(const type of types){
       const energy=catalog.find(r=>r.category==='energy'&&r.name==='基本'+type+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
       assert(energy?.officialCardId,'MATCH_BASIC_ENERGY_PRINT_MISSING:'+type);
-      add(energy,wantsEntry||wantsRetreat||wantsMill?10:4);
+      add(energy,wantsEntry||wantsRetreat||wantsMill||wantsBenchProtection?10:4);
      }
      if(wantsEntry){
       const swap=catalog.find(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH');
