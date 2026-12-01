@@ -432,7 +432,7 @@ async def main():
     ai=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions');assert option['action'] in ai
     hand_ability=(kind=='ability' and
                   any(card['id']==ident for card in before['players'][0]['hand']))
-    if m in ('PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL'):
+    if m in ('PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_CHECKUP_BURN_BOOST'):
      await page.locator('#end-turn').tap()
     elif hand_ability:
      await page.locator(f'#self-hand [data-card-id="{ident}"]').tap()
@@ -497,6 +497,13 @@ async def main():
                 for ev in after['history'])
      assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' for ev in after['history'])
     events=after['history'][len(before.get('history',[])):]
+    if m=='PASSIVE_CHECKUP_BURN_BOOST':
+     holder=before['players'][0]['active'];old=before['players'][1]['active'];new=after['players'][1]['active']
+     assert holder['id']==ident and old['id']==new['id'] and old['statusCondition']=='BURNED'
+     counters=2+f['e']['plan']['amount']
+     assert new['damage']==old['damage']+counters*10
+     assert sum(ev.get('details',{}).get('mechanic')=='POKEMON_CHECKUP_BURN' and ev['details'].get('targetInstanceId')==old['id'] and ev['details'].get('counterCount')==counters for ev in events)==1
+     assert sum(ev.get('details',{}).get('command')=='CHECKUP_COIN_FLIP' and ev['details'].get('targetInstanceId')==old['id'] and ev['details'].get('status')=='BURNED' for ev in events)==1
     if m=='PASSIVE_CHECKUP_SLEEP_HEAL':
      old=before['players'][0]['active'];new=after['players'][0]['active']
      assert old['id']==ident==new['id'] and old['statusCondition']==new['statusCondition']=='ASLEEP'

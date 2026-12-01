@@ -295200,6 +295200,170 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "47022",
+      "name": "ブーバーン",
+      "deckName": "ブーバーン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47022",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9/047022_P_BUBAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "やきこがす",
+          "cost": [
+            "炎",
+            "炎",
+            "無色"
+          ],
+          "damage": "90",
+          "text": "コインを1回投げオモテなら、相手のバトルポケモンをやけどにする。",
+          "effectId": "reference-47022-attack-0",
+          "plan": {
+            "mechanic": "MASS_COIN_OUTCOME",
+            "commands": [
+              "COIN_FLIP",
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "flips": 1,
+            "base": 90,
+            "status": "BURNED",
+            "when": "all",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マグマのはどう",
+          "text": "このポケモンがいるかぎり、相手のやけどのポケモンは、やけどでのせるダメカンの数が3個多くなる。",
+          "effectId": "reference-47022-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_CHECKUP_BURN_BOOST",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "amount": 3,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "ブーバー",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47022.json",
+        "sha256": "6adebc94df398d6256ffa304f482c0752ee17a1969e16803c823c02a83616955",
+        "htmlSha256": "6adebc94df398d6256ffa304f482c0752ee17a1969e16803c823c02a83616955",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48808",
+      "name": "ブーバーン",
+      "deckName": "ブーバーン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48808",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048808_P_BUBAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "やきこがす",
+          "cost": [
+            "炎",
+            "炎",
+            "無色"
+          ],
+          "damage": "90",
+          "text": "コインを1回投げオモテなら、相手のバトルポケモンをやけどにする。",
+          "effectId": "reference-48808-attack-0",
+          "plan": {
+            "mechanic": "MASS_COIN_OUTCOME",
+            "commands": [
+              "COIN_FLIP",
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "flips": 1,
+            "base": 90,
+            "status": "BURNED",
+            "when": "all",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マグマのはどう",
+          "text": "このポケモンがいるかぎり、相手のやけどのポケモンは、やけどでのせるダメカンの数が3個多くなる。",
+          "effectId": "reference-48808-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_CHECKUP_BURN_BOOST",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "amount": 3,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "ブーバー",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48808.json",
+        "sha256": "a438119ec50cc2fd2852537686008862c257e02f1d2d67d3db99b32b8dfb702f",
+        "htmlSha256": "a438119ec50cc2fd2852537686008862c257e02f1d2d67d3db99b32b8dfb702f",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [

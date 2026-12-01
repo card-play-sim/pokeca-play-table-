@@ -1513,6 +1513,7 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_RULE_ABILITY_SUPPRESSION',commands:['ADD_STATE'],exceptPrism:'future',sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンが、相手の「ポケモンex」からワザのダメージを受けてきぜつしても、相手はサイドをとれない。')
   return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,exOnly:true,denyAll:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のやけどのポケモンは、やけどでのせるダメカンの数が3個多くなる。")return {mechanic:'PASSIVE_CHECKUP_BURN_BOOST',commands:['ADD_STATE'],amount:3,sharedWording:true};
  const poisonAura=kind==='ABILITY'&&generic.match(/^このポケモンがバトル場にいるかぎり、相手のどくのポケモンは、どくでのせるダメカンの数が([1-9])個多くなる。$/);
  if(poisonAura)return {mechanic:'PASSIVE_CHECKUP_POISON_BOOST',commands:['ADD_STATE'],amount:Number(poisonAura[1]),sharedWording:true};
  if(kind==='ATTACK'&&/^\d+$/.test(String(entry.damage))&&generic==='自分のトラッシュからエネルギーを1枚選び、このポケモンにつける。')
