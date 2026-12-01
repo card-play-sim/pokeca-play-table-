@@ -6059,6 +6059,79 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "50037",
+      "name": "ジーランス",
+      "deckName": "ジーランス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50037",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050037_P_JIRANSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ひれカッター",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "30",
+          "text": "",
+          "effectId": "reference-50037-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きおくにもぐる",
+          "text": "このポケモンがいるかぎり、自分の進化しているポケモン全員は、進化前に持っていたワザを、すべて使える。［ワザを使うためのエネルギーは必要。］",
+          "effectId": "reference-50037-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50037.json",
+        "sha256": "1e9134175a35a440f2c2fdeb730aa731db9d9c8947aa292a6ec9531d66513131",
+        "htmlSha256": "1e9134175a35a440f2c2fdeb730aa731db9d9c8947aa292a6ec9531d66513131",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "50038",
       "name": "カメテテ",
       "deckName": "カメテテ",
@@ -13364,6 +13437,79 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "45180",
+      "name": "ジーランス",
+      "deckName": "ジーランス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45180",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5K/045180_P_JIRANSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ひれカッター",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "30",
+          "text": "",
+          "effectId": "reference-45180-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きおくにもぐる",
+          "text": "このポケモンがいるかぎり、自分の進化しているポケモン全員は、進化前に持っていたワザを、すべて使える。［ワザを使うためのエネルギーは必要。］",
+          "effectId": "reference-45180-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45180.json",
+        "sha256": "306bb2703e8efba87550aadbda08ed116adb5a7cc49646d81362f44690168889",
+        "htmlSha256": "306bb2703e8efba87550aadbda08ed116adb5a7cc49646d81362f44690168889",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "45183",
       "name": "ドロバンコ",
       "deckName": "ドロバンコ",
@@ -18172,6 +18318,79 @@
         "path": "data/effect-extensions/evidence/45516.json",
         "sha256": "fc806204f2989b0db30b20eb1601391c6a7b214e27352703d553736a55561e67",
         "htmlSha256": "fc806204f2989b0db30b20eb1601391c6a7b214e27352703d553736a55561e67",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45520",
+      "name": "ジーランス",
+      "deckName": "ジーランス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45520",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5K/045520_P_JIRANSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ひれカッター",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "30",
+          "text": "",
+          "effectId": "reference-45520-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きおくにもぐる",
+          "text": "このポケモンがいるかぎり、自分の進化しているポケモン全員は、進化前に持っていたワザを、すべて使える。［ワザを使うためのエネルギーは必要。］",
+          "effectId": "reference-45520-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45520.json",
+        "sha256": "f40adb390c1d19e98b01023baa30781c26be5ac21a6299f34562d1942354b799",
+        "htmlSha256": "f40adb390c1d19e98b01023baa30781c26be5ac21a6299f34562d1942354b799",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
@@ -38366,6 +38585,79 @@
         "path": "data/effect-extensions/evidence/46738.json",
         "sha256": "0d3d4b332f3955da64c3491ed239d9c443df27b89b1ff5ad53cc0ca4b403a280",
         "htmlSha256": "0d3d4b332f3955da64c3491ed239d9c443df27b89b1ff5ad53cc0ca4b403a280",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46740",
+      "name": "ジーランス",
+      "deckName": "ジーランス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46740",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046740_P_JIRANSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ひれカッター",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "30",
+          "text": "",
+          "effectId": "reference-46740-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きおくにもぐる",
+          "text": "このポケモンがいるかぎり、自分の進化しているポケモン全員は、進化前に持っていたワザを、すべて使える。［ワザを使うためのエネルギーは必要。］",
+          "effectId": "reference-46740-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46740.json",
+        "sha256": "cabc39545ef6752503ed79a359da6c0b7fbf44c60f7985a4048f9992c2f4791c",
+        "htmlSha256": "cabc39545ef6752503ed79a359da6c0b7fbf44c60f7985a4048f9992c2f4791c",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
@@ -302808,11 +303100,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50037",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50473",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -302868,11 +303155,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "45180",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "45248",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -302889,11 +303171,6 @@
     },
     {
       "officialCardId": "45274",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45520",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -302949,11 +303226,6 @@
     },
     {
       "officialCardId": "46473",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "46740",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },

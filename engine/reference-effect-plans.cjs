@@ -1141,6 +1141,8 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],attackOnly:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、特殊エネルギーがついている相手のポケモンから、ワザのダメージや効果を受けない。')
   return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],attackOnly:true,damage:true,attackerSpecialEnergy:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分の進化しているポケモン全員は、進化前に持っていたワザを、すべて使える。[ワザを使うためのエネルギーは必要。]')
+  return {mechanic:'PASSIVE_EVOLUTION_ATTACKS',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。')
   return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],attackOnly:true,damage:true,attackerTera:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンは、相手のワザや特性の効果を受けない。")return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],sharedWording:true};

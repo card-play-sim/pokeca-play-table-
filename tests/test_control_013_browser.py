@@ -662,6 +662,13 @@ async def main():
       assert target['referenceNamedAttackLock']['turn']==before['turnNumber']+1
     if kind=='attack':
      attack_print=await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId",before['players'][0]['active'])
+     if m=='PASSIVE_EVOLUTION_ATTACKS':
+      stack=before['players'][0]['active']
+      holder_prints=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
+      assert r['officialCardId'] in holder_prints and len(stack['evolutionCards'])==2
+      assert option['action'].get('evolutionAttackId')
+      attack_print=stack['validationBase']['validationReference']['officialCardId']
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
      assert any(event['type']=='attack' and event.get('details',{}).get('effectId')==(trigger or f['e'])['effectId']
                 and event['details'].get('referenceOfficialCardId')==attack_print for event in events)
      if m=='ATTACK_BENCH_STACK_RETURN' and f['e']['plan'].get('previousNamedAttack'):
