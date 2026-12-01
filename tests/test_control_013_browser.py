@@ -204,6 +204,45 @@ async def main():
       save_receipt()
      if local_partial:save_partial()
      continue
+    if m=='PASSIVE_ALTERNATE_EVOLUTION':
+     # Verify the genuine alternative evolution via the existing hand UI.
+     start=await snap();action=option['action']
+     assert start['players'][0]['active']['id']==ident
+     assert action['targetInstanceId']==ident and action['type']=='evolve'
+     assert await page.evaluate("(a)=>Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId===a",r['officialCardId'])
+     for mode in ('first','entry','wrong'):
+      negative=json.loads(json.dumps(start));bad=dict(action)
+      if mode=='first':negative['turnNumber']=1
+      elif mode=='entry':negative['players'][0]['active']['enteredTurn']=negative['turnNumber']
+      else:bad['cardId']=f['deniedEvolutionId']
+      await load_game(negative)
+      assert await page.evaluate("""a=>{
+       const p=PokecaMobile.port,g=p.getSnapshot();
+       const match=x=>x.type==='evolve'&&x.cardId===a.cardId&&x.targetInstanceId===a.targetInstanceId;
+       return !Pokeca.getLegalActions(g,'you').actions.some(match)&&!p.dispatch('you',a).ok&&JSON.stringify(p.getSnapshot())===JSON.stringify(g);
+      }""",bad),mode
+     await load_game(start)
+     assert await page.evaluate("""a=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions.some(x=>x.type==='evolve'&&x.cardId===a.cardId&&x.targetInstanceId===a.targetInstanceId)""",action)
+     await page.locator(f'#self-hand [data-card-id="{action["cardId"]}"]').tap()
+     target=page.locator(f'#self-active [data-card-id="{ident}"]')
+     await target.evaluate("el=>{if(!el.classList.contains('legal-target'))throw Error('ALTERNATE_EVOLUTION_TARGET_NOT_HIGHLIGHTED')}")
+     await target.tap()
+     await page.wait_for_function("a=>PokecaMobile.port.getSnapshot().players[0].active.evolutionCards?.some(c=>c.id===a)",arg=action['cardId'])
+     after=await snap()
+     assert after['players'][0]['active']['id']==ident
+     assert after['players'][0]['active']['evolvedTurn']==start['turnNumber']
+     assert not any(c['id']==action['cardId'] for c in after['players'][0]['hand'])
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready()
+     assert await snap()==after
+     await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:
+      assert not errors,errors
+      save_receipt()
+     if local_partial:save_partial()
+     continue
     if m=='PASSIVE_EARLY_EVOLUTION':
      # Exercise the actual hand-to-field evolution action, not a manual
      # activation of the continuous ability. Bench evolution must fail.
