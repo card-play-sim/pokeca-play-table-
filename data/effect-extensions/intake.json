@@ -32149,66 +32149,6 @@
       }
     },
     {
-      "officialCardId": "46550",
-      "name": "ミルタンク",
-      "deckName": "ミルタンク",
-      "set": "OFFICIAL_PAGE_REFERENCE",
-      "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46550",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVM/046550_P_MIRUTANKU.jpg",
-      "category": "pokemon",
-      "deckPrintAdopted": false,
-      "attacks": [
-        {
-          "name": "ころがる",
-          "cost": [
-            "無色"
-          ],
-          "damage": "20",
-          "text": ""
-        },
-        {
-          "name": "モーモーローリング",
-          "cost": [
-            "無色",
-            "無色"
-          ],
-          "damage": "100",
-          "text": "このワザは、前の自分の番に、このポケモンが「ころがる」を使っていなければ使えない。"
-        }
-      ],
-      "abilities": [],
-      "rulesText": [],
-      "text": "",
-      "facts": {
-        "hp": 130,
-        "evolvesFrom": null,
-        "retreatCost": 2,
-        "types": [
-          "無色"
-        ],
-        "weakness": {
-          "types": [
-            "闘"
-          ],
-          "value": "×2"
-        },
-        "resistance": null,
-        "stage": 0,
-        "basic": true,
-        "prizeCount": 1,
-        "rulePokemon": false,
-        "teraBenchProtection": false
-      },
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46550.json",
-        "sha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
-        "htmlSha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
-        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
-    {
       "officialCardId": "46554",
       "name": "カクレオン",
       "deckName": "カクレオン",
@@ -239908,6 +239848,530 @@
         "sha256": "1620d86ebf585372322fee1faa165151a10b1a1b0720bd0bf7f65c78312107fe",
         "htmlSha256": "1620d86ebf585372322fee1faa165151a10b1a1b0720bd0bf7f65c78312107fe",
         "textSha256": "c4d7a911d091207eec3f9c95926d6103ceeb7e0ec781105d8421ade3f79606c5"
+      }
+    },
+    {
+      "officialCardId": "46366",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46366",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046366_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46366.json",
+        "sha256": "dde53894a758f5937483750e1d1185b0a3eca9a0ae9ae9ecbfa0909434e251ba",
+        "htmlSha256": "dde53894a758f5937483750e1d1185b0a3eca9a0ae9ae9ecbfa0909434e251ba",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46644",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46644",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046644_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46644.json",
+        "sha256": "f6eb5c410aeb693f0881fd385969ddd7597d92e9e13bb7452af06c0d87cb0964",
+        "htmlSha256": "f6eb5c410aeb693f0881fd385969ddd7597d92e9e13bb7452af06c0d87cb0964",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46654",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46654",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046654_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46654.json",
+        "sha256": "be5dc4ab48709891b8cb4f2d7d1420f475e9c97ef83e16d2f093b8fa23d83baf",
+        "htmlSha256": "be5dc4ab48709891b8cb4f2d7d1420f475e9c97ef83e16d2f093b8fa23d83baf",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48901",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48901",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048901_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48901.json",
+        "sha256": "172ad37577c40cf06f78405bc115b9558c8b4bf4b899a1f5829047029578a58a",
+        "htmlSha256": "172ad37577c40cf06f78405bc115b9558c8b4bf4b899a1f5829047029578a58a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46550",
+      "name": "ミルタンク",
+      "deckName": "ミルタンク",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46550",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVM/046550_P_MIRUTANKU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ころがる",
+          "cost": [
+            "無色"
+          ],
+          "damage": "20",
+          "text": ""
+        },
+        {
+          "name": "モーモーローリング",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "このワザは、前の自分の番に、このポケモンが「ころがる」を使っていなければ使えない。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46550.json",
+        "sha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
+        "htmlSha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46387",
+      "name": "トゲキッス",
+      "deckName": "トゲキッス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46387",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046387_P_TOGEKISSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スピードウイング",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ワンダーキッス",
+          "text": "このポケモンがいるかぎり、相手のバトルポケモンがきぜつするたび、自分はコインを1回投げる。オモテなら、サイドを1枚多くとる。この効果は、この特性を持つポケモンが何匹いても、重ならない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "トゲチック",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46387.json",
+        "sha256": "41d6c6a3224092c63b85d296653980cedc7250a89e2539fde01be2fa8afb5c81",
+        "htmlSha256": "41d6c6a3224092c63b85d296653980cedc7250a89e2539fde01be2fa8afb5c81",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48588",
+      "name": "トゲキッス",
+      "deckName": "トゲキッス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48588",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048588_P_TOGEKISSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スピードウイング",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ワンダーキッス",
+          "text": "このポケモンがいるかぎり、相手のバトルポケモンがきぜつするたび、自分はコインを1回投げる。オモテなら、サイドを1枚多くとる。この効果は、この特性を持つポケモンが何匹いても、重ならない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "トゲチック",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48588.json",
+        "sha256": "3cb8b6d65f4bed61f7bbfe36ce60b8139efdf364730e0bf0d9d73d78b6176c1a",
+        "htmlSha256": "3cb8b6d65f4bed61f7bbfe36ce60b8139efdf364730e0bf0d9d73d78b6176c1a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49009",
+      "name": "トゲキッス",
+      "deckName": "トゲキッス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49009",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049009_P_TOGEKISSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スピードウイング",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ワンダーキッス",
+          "text": "このポケモンがいるかぎり、相手のバトルポケモンがきぜつするたび、自分はコインを1回投げる。オモテなら、サイドを1枚多くとる。この効果は、この特性を持つポケモンが何匹いても、重ならない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "トゲチック",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49009.json",
+        "sha256": "e48aa0f5045ad028267df71d3245b6662a1ac7d4494dde1da0f773c5596451a8",
+        "htmlSha256": "e48aa0f5045ad028267df71d3245b6662a1ac7d4494dde1da0f773c5596451a8",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49963",
+      "name": "トゲキッス",
+      "deckName": "トゲキッス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49963",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049963_P_TOGEKISSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スピードウイング",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ワンダーキッス",
+          "text": "このポケモンがいるかぎり、相手のバトルポケモンがきぜつするたび、自分はコインを1回投げる。オモテなら、サイドを1枚多くとる。この効果は、この特性を持つポケモンが何匹いても、重ならない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "トゲチック",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49963.json",
+        "sha256": "e0a2a3e60c5f03a24f33d0c7bbd2c62f5a8324691eebb041c53d71837dd6aae4",
+        "htmlSha256": "e0a2a3e60c5f03a24f33d0c7bbd2c62f5a8324691eebb041c53d71837dd6aae4",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     }
   ],

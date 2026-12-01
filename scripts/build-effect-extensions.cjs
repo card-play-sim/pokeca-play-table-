@@ -15,7 +15,7 @@ function requiresHijAttackScope(plan){
    plan.mechanic==='FIXED_COIN_HITS'&&Object.hasOwn(plan,'base');
 }
 function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
- const records=[],blocked=[...(intake.blocked||[])],seen=new Set(),base=new Set(JSON.parse(fs.readFileSync('data/reference-effects/catalog.json')).records.map(r=>r.officialCardId));
+ const records=[],officialTeraPrints=[],blocked=[...(intake.blocked||[])],seen=new Set(),base=new Set(JSON.parse(fs.readFileSync('data/reference-effects/catalog.json')).records.map(r=>r.officialCardId));
  const hijIds=new Set(JSON.parse(fs.readFileSync('data/deck-building/catalog.json')).records
   .filter(row=>row.legality==='printed-hij'&&['H','I','J'].includes(row.regulationMark))
   .map(row=>row.officialCardId));
@@ -37,6 +37,11 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
     const record=compile({records:[row]}).records[0],effects=row.category==='pokemon'?[...record.attacks,...record.abilities]:[{plan:record.mainPlan}];
     if(effects.some(e=>!e.plan))throw Error('UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN');
     if(effects.some(e=>['COIN_UNTIL_TAILS_DAMAGE','ACTIVE_TOP_SUPPORTER_SEARCH'].includes(e.plan.mechanic)||requiresHijAttackScope(e.plan))&&!hijIds.has(ident))throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');
+    // Keep the immutable intake representation while deriving the printed
+    // Tera rule from the same authenticated detail page used by the compiler.
+    if(row.category==='pokemon'&&body.includes('ベンチにいるかぎり、ワザのダメージを受けない。')&&
+      require('./parse-official-pokemon-energy.cjs').parse(body,{enableTeraRule:true}).facts.teraBenchProtection)
+      officialTeraPrints.push(ident);
     records.push(record);continue;
    }
    const section=body.match(/<h2[^>]*>(グッズ|サポート|スタジアム|ポケモンのどうぐ)<\/h2>((?:\s*<p[^>]*>.*?<\/p>)+)/s),categories={'グッズ':'item','サポート':'supporter','スタジアム':'stadium','ポケモンのどうぐ':'tool'};
@@ -69,7 +74,7 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
    records.push(record);
   }catch(e){blocked.push({officialCardId:ident,status:'BLOCKED',reason:e.message});}
  }
- return {schemaVersion:1,scope:'SUPPLEMENTAL_OFFICIAL_REFERENCES_NOT_DECK_ADOPTION',records,blocked};
+ return {schemaVersion:1,scope:'SUPPLEMENTAL_OFFICIAL_REFERENCES_NOT_DECK_ADOPTION',records,blocked,officialTeraPrints:officialTeraPrints.sort()};
 }
 function parseCombinedStadiumSides(body){
  const printBlock=body.match(/<div class="subtext-list">([\s\S]*?)<\/div>/)?.[1];

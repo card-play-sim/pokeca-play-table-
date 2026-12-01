@@ -662,6 +662,12 @@ async def main():
       assert target['referenceNamedAttackLock']['turn']==before['turnNumber']+1
     if kind=='attack':
      attack_print=await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId",before['players'][0]['active'])
+     if m=='PASSIVE_EVOLUTION_ATTACKS':
+      stack=before['players'][0]['active']
+      assert len(stack['evolutionCards'])==2
+      assert option['action'].get('evolutionAttackId')
+      attack_print=stack['validationBase']['validationReference']['officialCardId']
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
      assert any(event['type']=='attack' and event.get('details',{}).get('effectId')==(trigger or f['e'])['effectId']
                 and event['details'].get('referenceOfficialCardId')==attack_print for event in events)
      if m=='ATTACK_BENCH_STACK_RETURN' and f['e']['plan'].get('previousNamedAttack'):
@@ -826,6 +832,18 @@ async def main():
       assert any(a['effectId']==f['e']['effectId'] for a in r['abilities'])
       if m=='PASSIVE_CONDITIONAL_DAMAGE' and f['e']['plan']['mode']=='attachedEnergy':
        assert before['players'][0]['active']['hp']==r['facts']['hp']+f['e']['plan']['hpBonus']
+     elif m=='PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE':
+      holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
+      assert holders.count(r['officialCardId'])==2
+      target=before['players'][1]['active']
+      tosses=[ev['details'] for ev in events if ev.get('details',{}).get('command')=='COIN_FLIP'
+              and ev['details'].get('mechanic')==m and ev['details'].get('targetInstanceId')==target['id']]
+      assert len(tosses)==1 and isinstance(tosses[0]['heads'],bool)
+      knockout=next(ev for ev in events if ev['type']=='knockout' and ev['details'].get('cardId')==target['id'])
+      assert knockout['details']['prizeCount']==target['prizeCount']+int(tosses[0]['heads'])
+     elif m=='PASSIVE_EVOLUTION_ATTACKS':
+      holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
+      assert r['officialCardId'] in holders
      elif not trigger or m in ('PASSIVE_DYNAMIC_MAX_HP','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','PASSIVE_NAMED_PRIZE_DISCOUNT','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_CONTEXT_COST_DISCOUNT'):
       assert attack_print==r['officialCardId']
       if m=='PASSIVE_CONTEXT_COST_DISCOUNT':
@@ -836,6 +854,34 @@ async def main():
       assert defender_print==r['officialCardId'],('DEFENDER_CURRENT_PRINT_MISMATCH',defender_print,r['officialCardId'])
       if m=='PASSIVE_FULL_HP_SURVIVAL' and not r['facts']['basic']:
        assert before['players'][1]['active']['evolutionCards'], 'LEGAL_EVOLUTION_STACK_REQUIRED'
+    if m=='PASSIVE_OPPONENT_EFFECT_IMMUNITY' and f['e']['plan'].get('attackerTera'):
+     target=before['players'][1]['active']
+     assert await page.evaluate('c=>Pokeca.getReferenceEffectRecord(c)?.facts.teraBenchProtection',before['players'][0]['active'])
+     assert after['players'][1]['active']['damage']==target['damage']
+     assert 'referenceCannotRetreatTurn' not in after['players'][1]['active']
+     assert any(event.get('details',{}).get('command')=='DAMAGE' and event['details'].get('targetInstanceId')==target['id']
+                and event['details'].get('amount')==0 for event in events)
+    if m=='ATTACK_TEMPORARY_WEAKNESS' and int(f['e']['damage'])>0:
+     limit={'through':before['turnNumber']+2,'type':f['e']['plan']['type']}
+     assert after['players'][1]['active']['referenceTemporaryWeakness']==limit
+     assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+    if m=='ATTACK_DISABLE_DEFENDER' and f['e']['plan'].get('basicOnly'):
+     assert before['players'][1]['active']['id']==after['players'][1]['active']['id']
+     assert after['players'][1]['active']['referenceCannotAttackTurn']==before['turnNumber']+1
+    if m=='ATTACK_CONDITIONAL_DAMAGE_PROTECTION' and f['e']['plan'].get('prism'):
+     assert after['players'][0]['active']['referenceBasicDamageProtection']=={
+      'turn':before['turnNumber']+1,'prism':f['e']['plan']['prism']}
+    if m=='MASS_BOARD_BONUS' and f['e']['plan'].get('requiresPreviousOwnNamedAttack'):
+     old=before['players'][0]['active']
+     assert any(ev['type']=='attack' and ev['player']=='you' and ev['turnNumber']==before['turnNumber']-2
+                and ev.get('details',{}).get('attackerInstanceId')==old['id']
+                and ev['details'].get('attackName')==f['e']['plan']['name'] for ev in before['history'])
+     assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+    if m=='REPELLENT' and f['e']['plan'].get('attackOptional'):
+     other=before['players'][1]
+     assert after['players'][1]['active']['id']==other['active']['id']
+     assert after['pendingReferenceChoice']=={'kind':'SWITCH','playerId':other['id'],
+      'options':[mon['id'] for mon in other['bench']],'attackEffectId':f['e']['effectId']}
     if m=='ATTACK_NAMED_NEXT_DAMAGE_BOOST':
      plan=f['e']['plan']
      assert after['players'][0]['active']['referenceNamedNextDamageBoost']=={'turn':before['turnNumber']+2,'attackName':plan['attackName'],'amount':plan['amount']}
@@ -1281,14 +1327,23 @@ async def main():
      count=min(plan['count'],len(original))
      assert len(chosen)==count
      owner=before['players'][i];resolved=after['players'][i];drawn=[]
+     shuffled=plan.get('peekShuffle') and option['action']['selections'].get('peekShuffle')==['shuffle']
      if not plan['search'] and i==1 and option['action']['type']=='attack_turn' and after['turnPlayer']==owner['id'] and len(result)==len(original)-1:
-      drawn=[chosen[0]]
-      assert drawn[0] not in [card['id'] for card in owner['hand']]
-      assert drawn[0] in [card['id'] for card in resolved['hand']]
+      if shuffled:
+       drawn=[card['id'] for card in resolved['hand'] if card['id'] not in {c['id'] for c in owner['hand']}]
+       assert len(drawn)==1
+      else:
+       drawn=[chosen[0]]
+       assert drawn[0] not in [card['id'] for card in owner['hand']]
+       assert drawn[0] in [card['id'] for card in resolved['hand']]
      assert sorted(result+drawn)==sorted(original)
      if plan['search']:assert result[:count]==chosen
-     else:assert result==(chosen+original[count:])[len(drawn):]
-     assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' for ev in events)==plan['search']
+     elif not shuffled:assert result==(chosen+original[count:])[len(drawn):]
+     assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' for ev in events)==bool(plan['search'] or shuffled)
+     if plan.get('peekShuffle'):
+      assert chosen==original[:count]
+      assert any(ev.get('details',{}).get('command')=='REVEAL' and ev['details'].get('privateTo')=='you'
+                 and ev['details'].get('cardIds')==chosen for ev in events)
      assert any(ev.get('details',{}).get('command')=='RETURN_TO_DECK' and ev['details'].get('position')=='top' and ev['details'].get('playerId')==owner['id'] and ev['details'].get('cardIds')==chosen for ev in events)
     if m=='SUPPORTER_ORDERED_BOTTOM_DRAW':
      action=option['action'];chosen=action['selections']['cards'];plan=f['e']['plan']
@@ -1547,6 +1602,14 @@ async def main():
      healed=[ev['details'] for ev in events if ev.get('details',{}).get('command')=='HEAL' and ev['details'].get('amount',0)>0]
      assert healed
      if plan['choice']:assert {ev['targetInstanceId'] for ev in healed}==set(chosen)
+     if plan.get('discardSourceEnergy'):
+      own=before['players'][0];resolved=after['players'][0]
+      source_energy={card['id'] for card in own['active']['energyCards']}
+      assert source_energy and not resolved['active']['energyCards']
+      assert source_energy<={card['id'] for card in resolved['discard']}
+      recovery=next(i for i,ev in enumerate(events) if ev.get('details',{}).get('command')=='HEAL')
+      assert source_energy<={card for ev in events[:recovery] if ev.get('details',{}).get('command')=='DISCARD'
+                             for card in ev['details'].get('cardIds',[])}
     if m=='MASS_HAND_FLOW':
      plan=f['e']['plan'];mode=plan['mode']
      if mode.startswith('reset'):
@@ -1603,7 +1666,7 @@ async def main():
      else:assert side['active']['id']==source['id']
     if m=='MASS_HAND_ACQUISITION':
      plan=f['e']['plan'];own=before['players'][0];resolved=after['players'][0];selection=option['action'].get('selections',{})
-     count=min(plan['amount'],len(own['deck']))
+     count=min(len(own['bench']) if plan.get('benchLimitSearch') else plan['amount'],len(own['deck']))
      picked=([x['id'] for x in own['deck'][-count:][::-1]] if plan['mode']=='bottom' else [x['id'] for x in own['deck'][:count]] if plan['mode']=='draw' else selection['cards'])
      assert picked and set(picked)<={x['id'] for x in resolved['hand']}
      assert len(resolved['hand'])==len(own['hand'])+len(picked)
