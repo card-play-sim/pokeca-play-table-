@@ -594,7 +594,7 @@ function requests(g,actor,card,effect){
   cardRequest('energy',eligible,Math.min(1,eligible.length),
     Math.min((m==='ATTACK_SPREAD_DAMAGE'?effect.plan.discardAttached:effect.plan.count),eligible.length));
  }
- if(['ATTACK_DISCARD_DEFENDER_ENERGY','ATTACK_COIN_DISCARD_DEFENDER_ENERGY','ABILITY_COIN_DISCARD_DEFENDER_ENERGY'].includes(m)){
+ if(['ATTACK_DISCARD_DEFENDER_ENERGY','ATTACK_COIN_DISCARD_DEFENDER_ENERGY'].includes(m)){
   const plan=effect.plan;
   const eligible=plan.defenderEx&&!record(o.active).name.endsWith('ex')?[]:(o.active.energyCards||[]).filter(energy=>(!plan.specialOnly||energy.isSpecial)&&(!plan.type||selectedAttachmentUnits(o.active,energy,plan)>0));
   const count=Math.min(1,eligible.length);
@@ -1025,6 +1025,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='MULLIGAN')return {...action,drawCount:value};
  if(choice.kind==='CIRCULATOR')return {...action,...value};
  if(choice.kind==='DECK_POKEMON_SEARCH')return {...action,deckCardId:value};
+ if(choice.kind==='ABILITY_COIN_ENERGY_CHOICE')return {...action,energyId:value};
  return {...action,benchInstanceId:value};
 }
 function preflight(g,actor,action){
@@ -1672,7 +1673,7 @@ function applyPlan(g,actor,card,effect,action){
    discardSelectedAttachment(g,actor,p,[card],ids('energy'));
    break;
   case 'ABILITY_COIN_DISCARD_DEFENDER_ENERGY':
-   if(coin(g,actor))discardSelectedAttachment(g,actor,o,[o.active],ids('energy'),{pokemonEffect:true});
+   if(coin(g,actor))g.pendingReferenceChoice={kind:'ABILITY_COIN_ENERGY_CHOICE',playerId:actor,sourceInstanceId:id(card),effectId:effect.effectId,targetInstanceId:id(o.active),options:o.active.energyCards.map(id)};
    break;
   case 'ATTACK_DISCARD_DEFENDER_ENERGY':
   case 'ATTACK_COIN_DISCARD_DEFENDER_ENERGY':
@@ -2315,6 +2316,18 @@ function execute(g,actor,action){
     o.active.statusCondition='CONFUSED';event(g,actor,'STATUS_CONDITION',{status:'CONFUSED',targetInstanceId:id(o.active)});
    }
   }
+  else if(choice.kind==='ABILITY_COIN_ENERGY_CHOICE'){
+   const o=opponent(g,actor),source=find(g,choice.sourceInstanceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
+   assert(source?.player===p&&effect?.plan?.mechanic==='ABILITY_COIN_DISCARD_DEFENDER_ENERGY'&&used(p,source.card,effect)&&id(o.active)===choice.targetInstanceId,'INVALID_COIN_ENERGY_SOURCE');
+   const index=o.active.energyCards.findIndex(c=>id(c)===action.energyId);
+   assert(index>=0,'COIN_ENERGY_TARGET_CHANGED');
+   if(!opponentPokemonEffectBlocked(g,actor,o.active)){
+    if(effect.plan.destination==='hand'){
+     o.hand.push(o.active.energyCards.splice(index,1)[0]);
+     event(g,actor,'RETURN_TO_HAND',{cardIds:[action.energyId],sourceInstanceId:id(o.active),fromZone:'attached',toPlayer:o.id});
+    }else discardSelectedAttachment(g,actor,o,[o.active],[action.energyId],{pokemonEffect:true});
+   }
+  }
   else if(choice.kind==='DECK_POKEMON_SEARCH')finishCoinPokemonSearch(g,p,action.deckCardId);
   else switchMon(g,p,action.benchInstanceId);
   delete g.pendingReferenceChoice;
@@ -2497,6 +2510,13 @@ function validateGame(g){
  if(choice?.kind==='ABILITY_COIN_FORCE_SWITCH'){
   const owner=player(g,choice.playerId),source=find(g,choice.sourceInstanceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId),options=opponent(g,choice.playerId).bench.map(id);
   assert(choice.playerId===g.turnPlayer&&source?.player===owner&&effect?.plan?.mechanic==='ABILITY_COIN_FORCE_SWITCH'&&used(owner,source.card,effect)&&options.length>0&&JSON.stringify(choice.options)===JSON.stringify(options),'INVALID_COIN_SWITCH_STATE');
+ }
+ if(choice?.kind==='ABILITY_COIN_ENERGY_CHOICE'){
+  const owner=player(g,choice.playerId),source=find(g,choice.sourceInstanceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId),target=opponent(g,choice.playerId).active;
+  const options=(target?.energyCards||[]).map(id);
+  const usedEvent=g.history.findLast(h=>h.type==='ability_used'&&h.player===choice.playerId&&h.turnNumber===g.turnNumber&&h.details?.effectId===choice.effectId);
+  const flip=g.history.slice(0,g.history.lastIndexOf(usedEvent)).findLast(h=>h.player===choice.playerId&&h.turnNumber===g.turnNumber&&h.details?.command==='COIN_FLIP'&&typeof h.details.heads==='boolean');
+  assert(choice.playerId===g.turnPlayer&&source?.player===owner&&effect?.plan?.mechanic==='ABILITY_COIN_DISCARD_DEFENDER_ENERGY'&&used(owner,source.card,effect)&&id(target)===choice.targetInstanceId&&options.length>0&&JSON.stringify(choice.options)===JSON.stringify(options)&&usedEvent&&flip?.details.heads===true,'INVALID_COIN_ENERGY_STATE');
  }
  if(choice?.kind==='DECK_POKEMON_SEARCH'){
   const owner=player(g,choice.playerId);
