@@ -42,6 +42,9 @@ function record(card){
  if(!ref)return null;
  const r=records.get(String(ref.officialCardId));
  if(!r||r.name!==ref.officialName||r.deckName!==print.name||r.set!==ref.set||r.cardNumber!==ref.cardNumber||ref.sourceSha256!==r.source.sha256||ref.imageSourceUrl!==r.imageSourceUrl)throw Error('REFERENCE_PRINT_CONFLICT:'+print.name);
+ const halves=r.facts?.combinedStadium;
+ if(halves?(!['left','right'].includes(ref.combinedHalf)||ref.collectorNumber!==halves[ref.combinedHalf].collectorNumber):ref.combinedHalf!==undefined||ref.collectorNumber!==undefined)
+  throw Error('REFERENCE_COMBINED_HALF_CONFLICT:'+print.name);
  if(print.officialCardId!=null||print.catalogCardId!=null||ref.adopted!==false)throw Error('REFERENCE_CANNOT_ADOPT_PRINT');
  return fossilInPlay(card)&&r.mainPlan?.mechanic==='TRAINER_FOSSIL_BASIC'?fossilFieldRecord(r):r;
 }
@@ -60,7 +63,17 @@ function connected(plan){return !!plan&&!unresolved.has(plan.mechanic)&&(plan.me
 function event(g,a,command,details={}){g.history.push({turnNumber:g.turnNumber,player:a,type:'effect_command',details:{command,...copy(details)}});}
 function emit(g,a,plan,extra={}){for(const command of plan.commands)event(g,a,command,{reference:true,...extra});}
 function command(g,a,cmd,context={}){functions().Effects.apply(g,cmd,{playerId:a,sourceType:'POKEMON',actionType:'ATTACK',...context});}
-function stadium(g){return record(g.stadium)?.mainPlan?.mechanic;}
+function pairedStadiumCards(left,right){
+ const first=record(left),second=record(right);
+ return !!first?.mainPlan?.paired&&first===second&&id(left)!==id(right)&&left.validationReference.combinedHalf!==right.validationReference.combinedHalf;
+}
+function stadium(g){
+ const plan=record(g.stadium)?.mainPlan;
+ return plan?.paired&&!pairedStadiumCards(g.stadium,g.referenceStadiumPair)?undefined:plan?.mechanic;
+}
+function stadiumPartners(p,card){
+ return p.hand.filter(candidate=>candidate.kind==='stadium'&&pairedStadiumCards(card,candidate));
+}
 function benchLimit(g,p){
  return g.referenceEffectValidation&&stadium(g)==='STADIUM_ZERO_AREA'&&field(p).some(c=>record(c)?.facts.teraBenchProtection===true)?8:5;
 }
@@ -117,15 +130,20 @@ function neutralCenterDamageGuard(g,actor,source,target){
 function discardReturnAllowed(c){
  return record(c)?.mainPlan?.mechanic!=='STADIUM_NEUTRAL_CENTER';
 }
+function stadiumSuppressesAbility(mechanic,facts){
+ return mechanic==='WATCHTOWER'&&facts.types?.includes('無色')||
+  mechanic==='SUPPRESS_RULE_ABILITIES'&&facts.rulePokemon||
+  mechanic==='STADIUM_PAIRED_EVOLVED_SUPPRESSION'&&Number.isInteger(facts.stage)&&facts.stage>0;
+}
 function abilityEnabled(g,card,ability=null){
  const r=record(card),s=stadium(g);
- if(s==='WATCHTOWER'&&r?.facts.types?.includes('無色')||s==='SUPPRESS_RULE_ABILITIES'&&r?.facts.rulePokemon)return false;
+ if(r&&stadiumSuppressesAbility(s,r.facts))return false;
  if(r?.facts.rulePokemon&&inPlay(g).some(({player:side,card:holder})=>side.active===holder&&record(holder)?.abilities.some(a=>a.plan?.mechanic==='PASSIVE_RULE_ABILITY_SUPPRESSION'&&hasPrism(record(holder),a.plan.exceptPrism)&&!hasPrism(r,a.plan.exceptPrism)&&abilityEnabled(g,holder,a))))return false;
  if(ability?.plan?.selfKnockout&&inPlay(g).some(({card:holder})=>record(holder)?.abilities.some(a=>a.plan?.mechanic==='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION'&&connected(a.plan)&&abilityEnabled(g,holder,a))))return false;
  const owner=inPlay(g).find(entry=>entry.card===card);
  if(owner?.player.active===card){
   const adversary=opponent(g,owner.player.id).active,source=record(adversary);
-  const suppressorEnabled=source&&!(s==='WATCHTOWER'&&source.facts.types?.includes('無色')||s==='SUPPRESS_RULE_ABILITIES'&&source.facts.rulePokemon);
+  const suppressorEnabled=source&&!stadiumSuppressesAbility(s,source.facts);
   if(suppressorEnabled)for(const a of source.abilities){
    if(a.plan?.mechanic==='ACTIVE_OPPONENT_ABILITY_SUPPRESSION'&&connected(a.plan)&&ability?.name!==a.plan.exceptAbilityName)return false;
   }
@@ -262,6 +280,7 @@ function benchCounterGuard(g,actor,card,sourceType='POKEMON'){
 }
 function stadiumPlacementAllowed(g,card,plan,currentName){
  if(card.kind!=='stadium'||g.stadium?.name===card.name)return false;
+ if(plan?.paired&&!stadiumPartners(player(g,g.turnPlayer),card).length)return false;
  if(plan?.mechanic==='STADIUM_NAMED_UPGRADE_HP')return !!g.stadium&&currentName===plan.replaces;
  return g.stadiumPlayedTurn!==g.turnNumber;
 }
@@ -924,10 +943,11 @@ function noteAttackPrizeReduction(g,actor,mon,defender,actualDamage,previousDama
   if(plan.mechanic!=='PASSIVE_ATTACK_PRIZE_REDUCTION'||plan.self&&holder!==mon||plan.partner&&!field(owner).some(c=>record(c)?.name===plan.partner)||plan.targetType&&!record(mon).facts.types.includes(plan.targetType)||plan.exOnly&&!attackSource?.name.endsWith('ex')||plan.nonStack&&seen.has(a.name))continue;
   seen.add(a.name);bonus.push({amount:plan.denyAll?record(mon).facts.prizeCount:plan.amount,sourceOfficialCardId:record(holder).officialCardId});
  }
- if(!tools.length&&!legacy&&!bonus.length)return;
+ const stadiumReduction=attackEffectActors.get(g)===actor&&stadium(g)==='STADIUM_PAIRED_PRIZE_REDUCTION'&&record(mon).facts.types.includes('無色')?record(g.stadium).officialCardId:null;
+ if(!tools.length&&!legacy&&!bonus.length&&!stadiumReduction)return;
  g.referenceAttackPrizeReductions||=[];
  if(g.referenceAttackPrizeReductions.some(x=>x.holderId===id(mon)))return;
- g.referenceAttackPrizeReductions.push({holderId:id(mon),ownerId:owner.id,attackerId:actor,turn:g.turnNumber,...(bonus.length?{bonus}:{}),tools:tools.map(t=>({attachmentId:id(t),sourceOfficialCardId:record(t).officialCardId,amount:record(t).mainPlan.amount})),legacy:legacy?{attachmentId:id(legacy),sourceOfficialCardId:record(legacy).officialCardId}:null});
+ g.referenceAttackPrizeReductions.push({holderId:id(mon),ownerId:owner.id,attackerId:actor,turn:g.turnNumber,...(bonus.length?{bonus}:{}),...(stadiumReduction?{stadiumReduction}:{}),tools:tools.map(t=>({attachmentId:id(t),sourceOfficialCardId:record(t).officialCardId,amount:record(t).mainPlan.amount})),legacy:legacy?{attachmentId:id(legacy),sourceOfficialCardId:record(legacy).officialCardId}:null});
 }
 function applyAttackPrizeReductions(g,actor){
  const pending=g.referenceAttackPrizeReductions||[];
@@ -947,6 +967,10 @@ function applyAttackPrizeReductions(g,actor){
   for(const reduction of entry.bonus||[]){
    amount+=reduction.amount;
    event(g,owner.id,'ADD_STATE',{mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',targetInstanceId:id(card),sourceOfficialCardId:reduction.sourceOfficialCardId,amount:reduction.amount});
+  }
+  if(entry.stadiumReduction&&stadium(g)==='STADIUM_PAIRED_PRIZE_REDUCTION'&&record(g.stadium).officialCardId===entry.stadiumReduction){
+   amount++;
+   event(g,owner.id,'ADD_STATE',{mechanic:'STADIUM_PAIRED_PRIZE_REDUCTION',targetInstanceId:id(card),sourceOfficialCardId:entry.stadiumReduction,amount:1});
   }
   if(amount)card.prizeCount=Math.max(0,record(card).facts.prizeCount-amount);
  }
@@ -1369,11 +1393,14 @@ function attackGuardApplies(g,p,o,plan){
   default:throw Error('UNRECOGNIZED_ATTACK_GUARD');
  }
 }
+function moveStadiumToDiscard(g){
+ const cards=[g.stadium,...(g.referenceStadiumPair?[g.referenceStadiumPair]:[])];
+ player(g,g.stadiumOwner).discard.push(...cards);
+ g.stadium=null;g.stadiumOwner=null;delete g.referenceStadiumPair;
+ return cards.map(id);
+}
 function discardCurrentStadium(g,actor){
- const stadium=g.stadium;
- player(g,g.stadiumOwner).discard.push(stadium);
- g.stadium=null;g.stadiumOwner=null;
- event(g,actor,'DISCARD',{cardIds:[id(stadium)],fromZone:'stadium'});
+ event(g,actor,'DISCARD',{cardIds:moveStadiumToDiscard(g),fromZone:'stadium'});
 }
 function boardBonusApplies(g,p,o,plan){
  const facts=record(o.active).facts;
@@ -1595,6 +1622,7 @@ function requests(g,actor,card,effect){
  const p=player(g,actor),o=opponent(g,actor),m=effect.plan?.mechanic,out=[];
  const add=(key,kind,candidates,min,max,extra={})=>out.push({key,kind,min,max,candidates:copy(candidates),...extra});
  const own=field(p),opp=field(o),cardRequest=(key,list,min,max)=>add(key,'CARD',list.map(c=>{const r=record(c);return r?.category==='pokemon'?{...c,basic:r.facts.basic,stage:r.facts.stage}:c;}),min,max);
+ if(effect.plan?.paired)cardRequest('stadiumPartner',stadiumPartners(p,card),1,1);
  const deckRequest=(key,list,min,max,scope)=>{
   cardRequest(key,list,min,max);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
@@ -2818,7 +2846,7 @@ function energyAttached(g,actor,target,details){
  event(g,actor,'ATTACH_ENERGY',{...details,targetInstanceId:id(target)});
  return details.fromZone==='hand'&&reactToHandEnergy(g,actor,target);
 }
-function heal(g,actor,mon,requested){assert(mon&&find(g,id(mon))?.player.id===actor&&Number.isSafeInteger(requested)&&requested>0,'INVALID_HEAL_TARGET');const amount=Math.min(mon.damage||0,requested);mon.damage-=amount;event(g,actor,'HEAL',{targetInstanceId:id(mon),amount});return amount;}
+function heal(g,actor,mon,requested){assert(mon&&find(g,id(mon))?.player.id===actor&&Number.isSafeInteger(requested)&&requested>0,'INVALID_HEAL_TARGET');const amount=Math.min(mon.damage||0,stadium(g)==='STADIUM_PAIRED_DOUBLE_HEAL'?requested*2:requested);mon.damage-=amount;event(g,actor,'HEAL',{targetInstanceId:id(mon),amount});return amount;}
 function attackBonusApplies(predicate,own,defender){
  const print=record(defender);
  switch(predicate){
@@ -3983,13 +4011,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     for(const status of plan.statuses||[plan.status])applySpecialStatus(g,actor,mon,status,{attack:true,...(plan.poisonCounters?{poisonCounters:plan.poisonCounters}:{})});
    }
    if(m==='ATTACK_DRAW')draw(g,p,plan.draw);
-   if(m==='ATTACK_DISCARD_STADIUM'&&g.stadium&&(!plan.optional||ids('stadiumDiscard').length>0)){
-    const stadiumCard=g.stadium;
-    player(g,g.stadiumOwner).discard.push(stadiumCard);
-    g.stadium=null;
-    g.stadiumOwner=null;
-    event(g,actor,'DISCARD',{cardIds:[id(stadiumCard)],fromZone:'stadium'});
-   }
+   if(m==='ATTACK_DISCARD_STADIUM'&&g.stadium&&(!plan.optional||ids('stadiumDiscard').length>0))discardCurrentStadium(g,actor);
    if(m==='ATTACK_REVEAL_OPPONENT_HAND')
     event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
    if(m==='NO_NEXT_ATTACK')card.referenceCannotAttackTurn=g.turnNumber+2;
@@ -4583,9 +4605,9 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    }
    for(const x of chosen){
     const ident=id(x.card);
-    if(x.zone==='stadium'){x.owner.discard.push(g.stadium);g.stadium=null;g.stadiumOwner=null;}
-    else x.owner.discard.push(x.holder[x.zone].splice(x.holder[x.zone].findIndex(c=>id(c)===ident),1)[0]);
-    event(g,actor,'DISCARD',{cardIds:[ident],fromZone:x.zone==='stadium'?'stadium':'attached',ownerId:x.owner.id,...(x.holder?{sourceInstanceId:id(x.holder)}:{})});
+    const cardIds=x.zone==='stadium'?moveStadiumToDiscard(g):[ident];
+    if(x.zone!=='stadium')x.owner.discard.push(x.holder[x.zone].splice(x.holder[x.zone].findIndex(c=>id(c)===ident),1)[0]);
+    event(g,actor,'DISCARD',{cardIds,fromZone:x.zone==='stadium'?'stadium':'attached',ownerId:x.owner.id,...(x.holder?{sourceInstanceId:id(x.holder)}:{})});
    }
    break;
   }
@@ -4850,7 +4872,15 @@ function execute(g,actor,action){
   p.hand.splice(i,1);
   if(action.type==='attach_tool'){find(g,action.targetInstanceId).card.tools=[card];if(['TOOL_KO_SEARCH','TOOL_HEAVY_BATON','TOOL_END_TURN_ENERGY','TOOL_RETRY_BADGE'].includes(r.mainPlan.mechanic))event(g,actor,'ADD_STATE',{sourceOfficialCardId:r.officialCardId,toolAttached:true});else emit(g,actor,r.mainPlan,{sourceOfficialCardId:r.officialCardId});g.history.push({turnNumber:g.turnNumber,player:actor,type:'attach_tool',details:{cardId:id(card),targetInstanceId:action.targetInstanceId}});}
   else if(action.type==='play_stadium'){
-   if(g.stadium)player(g,g.stadiumOwner).discard.push(g.stadium);g.stadium=card;g.stadiumOwner=actor;g.stadiumPlayedTurn=g.turnNumber;g.stadiumPlayedBy=actor;if(r.mainPlan.mechanic==='STADIUM_ACTIVE')event(g,actor,'ADD_STATE',{sourceOfficialCardId:r.officialCardId,stadiumPlaced:true});else emit(g,actor,r.mainPlan,{sourceOfficialCardId:r.officialCardId});g.history.push({turnNumber:g.turnNumber,player:actor,type:'stadium_played',details:{cardId:id(card),cardName:card.name}});
+   if(g.stadium)moveStadiumToDiscard(g);
+   if(r.mainPlan.paired){
+    const mateIndex=p.hand.findIndex(part=>id(part)===selected(action,'stadiumPartner')[0]);
+    assert(mateIndex>=0&&pairedStadiumCards(card,p.hand[mateIndex]),'STADIUM_PARTNER_CHANGED');
+    g.referenceStadiumPair=p.hand.splice(mateIndex,1)[0];
+   }
+   g.stadium=card;g.stadiumOwner=actor;g.stadiumPlayedTurn=g.turnNumber;g.stadiumPlayedBy=actor;
+   if(r.mainPlan.mechanic==='STADIUM_ACTIVE')event(g,actor,'ADD_STATE',{sourceOfficialCardId:r.officialCardId,stadiumPlaced:true});else emit(g,actor,r.mainPlan,{sourceOfficialCardId:r.officialCardId});
+   g.history.push({turnNumber:g.turnNumber,player:actor,type:'stadium_played',details:{cardId:id(card),cardName:card.name,...(g.referenceStadiumPair?{partnerId:id(g.referenceStadiumPair)}:{})}});
   }else {p.discard.push(card);if(action.type==='play_supporter'){p.turnLimits||={};p.turnLimits.supporterUsed=true;}applyPlan(g,actor,card,{plan:r.mainPlan},action);if(action.type==='play_supporter')g.history.push({turnNumber:g.turnNumber,player:actor,type:'supporter_used',details:{cardId:id(card),cardName:r.name,referenceOfficialCardId:r.officialCardId}});}
   refresh(g);functions().Core.resolveKnockouts(g,actor);
   if(['play_item','play_supporter'].includes(action.type)&&r.mainPlan.endTrainerTurn)finishTrainerTurn(g,actor);
@@ -5191,6 +5221,9 @@ function validateGame(g){
  if(g.referenceEffectValidation&&g.referenceRngState!==undefined)assert(Number.isInteger(g.referenceRngState)&&g.referenceRngState>=0&&g.referenceRngState<=0xffffffff,'INVALID_REFERENCE_RNG_STATE');
  const cards=g.players.flatMap(p=>[p.active,...p.bench,...p.hand,...p.deck,...p.discard,...(p.prizeCards||[])].filter(Boolean));
  if(g.stadium)cards.push(g.stadium);
+ if(g.referenceStadiumPair)cards.push(g.referenceStadiumPair);
+ if(record(g.stadium)?.mainPlan?.paired||g.referenceStadiumPair)
+  assert(g.referenceEffectValidation&&g.players.some(p=>p.id===g.stadiumOwner)&&pairedStadiumCards(g.stadium,g.referenceStadiumPair),'INVALID_COMBINED_STADIUM_STATE');
  const nested=cards.flatMap(c=>[c,...(c.evolutionCards||[]),...(c.energyCards||[]),...(c.tools||[])]);
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');

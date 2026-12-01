@@ -3,6 +3,13 @@ module.exports=function(fixed,records,{catalog=null}={}){
  const manifest=JSON.parse(JSON.stringify(fixed)),category=c=>({goods:'item',support:'supporter'}[c]||c);
  for(const [i,deck]of manifest.decks.entries()){
   deck.id='control-009-reference-'+i;deck.name='共通効果拡張検証 '+(i+1);
+  const pairs=new Set(records.filter(r=>r.mainPlan?.paired).map(r=>r.officialCardId));
+  const bindHalves=()=>{deck.cards=deck.cards.filter(c=>c.count).flatMap(card=>{
+   if(!pairs.has(card.referenceOfficialCardId))return [card];
+   const left=Math.ceil(card.count/2);
+   return [['left',left],['right',card.count-left]].filter(([,count])=>count).map(([referenceCombinedHalf,count])=>({...card,count,referenceCombinedHalf}));
+  });};
+
   if(catalog){
    const assert=require('node:assert/strict'),protectedNames=new Set(),byName=new Map();
    const legal=catalog.filter(r=>r.category==='pokemon'&&r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan));
@@ -32,7 +39,7 @@ module.exports=function(fixed,records,{catalog=null}={}){
     const wantsMill=row.attacks?.some(a=>['COIN_UNTIL_TAILS_MILL','DECK_ORDER_SELECT'].includes(a.plan?.mechanic));
     const teamTool=row.mainPlan?.mechanic==='TOOL_NAMED_TEAM_MAX_HP'?row.mainPlan:null;
     const statusTool=row.mainPlan?.mechanic==='TOOL_STATUS_ATTACK_BOOST';
-    add(row,statusTool?4:wantsEntry||wantsRetreat||wantsMill||teamTool?3:1);
+    add(row,row.mainPlan?.paired||statusTool?4:wantsEntry||wantsRetreat||wantsMill||teamTool?3:1);
     if(teamTool){
      const suitable=legal.filter(r=>r.facts.basic&&r.name.startsWith(teamTool.team+'の')&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0));
      const names=[...new Map(suitable.map(r=>[r.name,r])).values()].slice(0,2);
@@ -68,14 +75,19 @@ module.exports=function(fixed,records,{catalog=null}={}){
      }
     }
    }
-   deck.cards=deck.cards.filter(c=>c.count);
+   bindHalves();
    continue;
   }
   for(const row of records){
-   const source=deck.cards.find(c=>category(c.category)===(row.category==='stadium'?'item':row.category)&&c.count&&!c.referenceOfficialCardId)||deck.cards.find(c=>['item','supporter'].includes(category(c.category))&&c.count&&!c.referenceOfficialCardId);if(!source)throw Error('FIXTURE_CATEGORY_UNAVAILABLE:'+row.category);
-   source.count--;deck.cards.push({name:row.name,category:row.category,count:1,referenceOfficialCardId:row.officialCardId});
+   const count=row.mainPlan?.paired?2:1;
+   for(let position=0;position<count;position++){
+    const source=deck.cards.find(c=>category(c.category)===(row.category==='stadium'?'item':row.category)&&c.count&&!c.referenceOfficialCardId)||deck.cards.find(c=>['item','supporter'].includes(category(c.category))&&c.count&&!c.referenceOfficialCardId);
+    if(!source)throw Error('FIXTURE_CATEGORY_UNAVAILABLE:'+row.category);
+    source.count--;
+   }
+   deck.cards.push({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId});
   }
-  deck.cards=deck.cards.filter(c=>c.count);
+  bindHalves();
  }
  return manifest;
 };

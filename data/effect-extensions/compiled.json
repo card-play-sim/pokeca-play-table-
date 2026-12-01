@@ -300660,6 +300660,159 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50409",
+      "name": "伝説の海溝",
+      "deckName": "伝説の海溝",
+      "set": "M6",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50409",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050409_T_DENSETSUNOKAIKOU.jpg",
+      "category": "stadium",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [
+        "このカードは1枚だけでは出せず、自分の手札から2種類の「伝説の海溝」を組み合わせて、1枚のスタジアムとして場に出す。"
+      ],
+      "text": "おたがいのポケモン全員は、HPを回復するとき、回復するHPが2倍になる。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false,
+        "combinedStadium": {
+          "left": {
+            "set": "M6",
+            "collectorNumber": "071",
+            "collectorTotal": "076",
+            "side": "left"
+          },
+          "right": {
+            "set": "M6",
+            "collectorNumber": "072",
+            "collectorTotal": "076",
+            "side": "right"
+          }
+        }
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50409.json",
+        "sha256": "7e65fb495e77cd95a6efe8289fb5feb175ff5575e64ec0b2dc4363f67232ef11",
+        "htmlSha256": "7e65fb495e77cd95a6efe8289fb5feb175ff5575e64ec0b2dc4363f67232ef11",
+        "textSha256": "db88771b504531642416c33d7025ac5fc9c82848ab5786d8f15d42186300af80"
+      },
+      "mainPlan": {
+        "mechanic": "STADIUM_PAIRED_DOUBLE_HEAL",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "paired": true,
+        "sharedWording": true
+      }
+    },
+    {
+      "officialCardId": "50410",
+      "name": "伝説の山頂",
+      "deckName": "伝説の山頂",
+      "set": "M6",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50410",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050410_T_DENSETSUNOSANCHIXYOU.jpg",
+      "category": "stadium",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [
+        "このカードは1枚だけでは出せず、自分の手札から2種類の「伝説の山頂」を組み合わせて、1枚のスタジアムとして場に出す。"
+      ],
+      "text": "おたがいの[無色]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、とられるサイドは1枚少なくなる。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false,
+        "combinedStadium": {
+          "left": {
+            "set": "M6",
+            "collectorNumber": "073",
+            "collectorTotal": "076",
+            "side": "left"
+          },
+          "right": {
+            "set": "M6",
+            "collectorNumber": "074",
+            "collectorTotal": "076",
+            "side": "right"
+          }
+        }
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50410.json",
+        "sha256": "9d16aa2d06815f21f52fa66c6223ac867280115a1e5aeeb5c51cc7de060b68bb",
+        "htmlSha256": "9d16aa2d06815f21f52fa66c6223ac867280115a1e5aeeb5c51cc7de060b68bb",
+        "textSha256": "4d4975e1988d4b43e9989e26d613227c10c954cc40f9849e4a9f780e7446d8b7"
+      },
+      "mainPlan": {
+        "mechanic": "STADIUM_PAIRED_PRIZE_REDUCTION",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "paired": true,
+        "sharedWording": true
+      }
+    },
+    {
+      "officialCardId": "50411",
+      "name": "伝説の溶岩洞",
+      "deckName": "伝説の溶岩洞",
+      "set": "M6",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50411",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050411_T_DENSETSUNOYOUGANDOU.jpg",
+      "category": "stadium",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [
+        "このカードは1枚だけでは出せず、自分の手札から2種類の「伝説の溶岩洞」を組み合わせて、1枚のスタジアムとして場に出す。"
+      ],
+      "text": "おたがいの場の進化ポケモン全員は、特性がすべてなくなる。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false,
+        "combinedStadium": {
+          "left": {
+            "set": "M6",
+            "collectorNumber": "075",
+            "collectorTotal": "076",
+            "side": "left"
+          },
+          "right": {
+            "set": "M6",
+            "collectorNumber": "076",
+            "collectorTotal": "076",
+            "side": "right"
+          }
+        }
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50411.json",
+        "sha256": "57625540321dd6426198c1233969815e2cf672c9eb60f55c359ae1938136c8fa",
+        "htmlSha256": "57625540321dd6426198c1233969815e2cf672c9eb60f55c359ae1938136c8fa",
+        "textSha256": "e60484c7d8cba1ba8f1867db10330d3ab7d2d5b34be9eafe0737d99cf6c649b1"
+      },
+      "mainPlan": {
+        "mechanic": "STADIUM_PAIRED_EVOLVED_SUPPRESSION",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "paired": true,
+        "sharedWording": true
+      }
     }
   ],
   "blocked": [

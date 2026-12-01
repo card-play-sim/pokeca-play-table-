@@ -8,6 +8,7 @@ const bundle = fs.readFileSync("ui/engine.bundle.js", "utf8"),
   context = { window: {}, console, performance, Math, setTimeout };
 vm.runInNewContext(bundle, context);
 const E = context.window.Pokeca;
+const pairedStadiumScenario=require("../../tests/fixtures/paired-stadium-scenario.cjs");
 const prismPrints=E.getReferenceEffectCatalog().officialPrismPrints||{};
 const hasPrism=(r,tag)=>prismPrints[tag]?.includes(r?.officialCardId)===true;
 const extension = JSON.parse(
@@ -44,6 +45,7 @@ const fileDigests = [
   "engine/reference-effect-plans.cjs",
   "scripts/lib/shared-effect-engine-worker.cjs",
   "tests/fixtures/control-005-scenarios.js",
+  "tests/fixtures/paired-stadium-scenario.cjs",
   "tests/fixtures/control-009-scenarios.cjs",
   "tests/fixtures/control-010-scenarios.cjs",
   "data/fixed-test-decks.json",
@@ -1352,6 +1354,7 @@ function burnBoostFixture(p,sourceId,e){
  return checkupTurnFixture(port(g),sourceId);
 }
 function prepare(r, e, kind) {
+  if(e.plan.paired)return pairedStadiumScenario.prepare(E,fixed,records,r,port);
   const idx = e.effectIndex ?? 0,
     m = e.plan.mechanic;
   if(kind==='ability'&&m==='MASS_EFFECT_SEQUENCE'&&e.plan.steps.some(s=>s.op==='selfCounterBoost')){
@@ -4428,6 +4431,7 @@ function verifyCheckupSleepHeal(t,e){
 }
 function verifyCase(t, e, captureBrowserProof) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
   if(e.plan.mechanic==='ATTACK_DISCARD_ENERGY_TAKE_PRIZE'){
     const initial=t.port.getSnapshot(),option=effectOption(t,e),energy=initial.players[0].active.energyCards;
     if(!(option?.ok??option?.enabled)||!energy.length)return {status:'BLOCKED',reason:'NO_ENERGY_PRIZE_ATTACK'};

@@ -8,11 +8,15 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  const decks=order.map((index,i)=>manifest.decks[index].cards.flatMap(entry=>{
   const ident=String(entry.referenceOfficialCardId||referenceIds[entry.name]||R.catalog.defaultValidationReferences[entry.name]||''),record=R.referenceRecord(ident);
   if(!record||record.deckName!==entry.name||record.category!==entry.category||!Number.isInteger(entry.count)||entry.count<1)throw Error('REFERENCE_PRINT_BINDING:'+entry.name);
+  const halves=record.facts?.combinedStadium;
+  const half=entry.referenceCombinedHalf;
+  if(halves&&(!['left','right'].includes(half)||!halves[half])||!halves&&half!==undefined)
+   throw Error('REFERENCE_COMBINED_HALF_REQUIRED:'+entry.name);
   return Array.from({length:entry.count},(_,n)=>{
    const physical=`reference-${i}-${used.size}`;if(used.has(physical))throw Error('DUPLICATE_REFERENCE_PHYSICAL_ID');used.add(physical);
    const kind={pokemon:'pokemon',energy:'energy',goods:'trainer',item:'trainer',support:'trainer',supporter:'trainer',tool:'tool',stadium:'stadium'}[entry.category];
    const card={id:physical,name:entry.name,kind,verified:true,verificationScope:'EXACT_REFERENCE_FACTS_NOT_DECK_ADOPTION',identityStatus:'UNCONFIRMED',
-    validationReference:{officialCardId:ident,officialName:record.name,set:record.set,cardNumber:record.cardNumber,imageSourceUrl:record.imageSourceUrl,sourceSha256:record.source.sha256,adopted:false},
+    validationReference:{officialCardId:ident,officialName:record.name,set:record.set,cardNumber:record.cardNumber,imageSourceUrl:record.imageSourceUrl,sourceSha256:record.source.sha256,adopted:false,...(halves?{combinedHalf:half,collectorNumber:halves[half].collectorNumber}:{})},
     fixtureNote:'公式参照版の効果検証。正式採用版未確定。未接続効果は停止。'};
    if(kind==='pokemon')Object.assign(card,copy(record.facts),{species:entry.name,attacks:copy(record.attacks),abilities:copy(record.abilities),prizeCount:record.facts.prizeCount});
    else if(kind==='energy'){
