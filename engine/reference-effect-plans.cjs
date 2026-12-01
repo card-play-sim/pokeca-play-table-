@@ -303,6 +303,9 @@ function additionalAttackPlan(entry,text){
    }
    const namedDiscard=clause.match(/^自分のトラッシュに「([^「」]{1,40})」があるなら$/);
    if(namedDiscard)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'discardNamed',base,bonus,name:namedDiscard[1],sharedWording:true};
+   const benchPair=clause.match(/^自分のベンチに「([^「」]{1,40})」「([^「」]{1,40})」がいるなら$/);
+   if(benchPair&&benchPair[1]!==benchPair[2])
+    return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'ownBenchNamed',names:benchPair.slice(1),base,bonus,sharedWording:true};
    const patterns=[
     ['healedThisTurn',/^この番に?、このポケモンのHPを回復していたなら$/],
     ['evolvedFromThisTurn',/^この番に?、このポケモンが「([^「」]{1,40})」から進化していたなら$/,'name'],
