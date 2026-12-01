@@ -52452,67 +52452,6 @@
       }
     },
     {
-      "officialCardId": "45252",
-      "name": "テツノブジン",
-      "deckName": "テツノブジン",
-      "set": "OFFICIAL_PAGE_REFERENCE",
-      "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45252",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5M/045252_P_TETSUNOBUJIN.jpg",
-      "category": "pokemon",
-      "deckPrintAdopted": false,
-      "attacks": [
-        {
-          "name": "えんざん",
-          "cost": [
-            "超"
-          ],
-          "damage": "0",
-          "text": "自分の山札を上から4枚見て、好きな順番に入れ替えて、山札の上にもどす。"
-        },
-        {
-          "name": "マジェスティソード",
-          "cost": [
-            "超",
-            "超",
-            "無色"
-          ],
-          "damage": "100+",
-          "text": "この番、手札から「未来」のサポートを出して使っていたなら、100ダメージ追加。"
-        }
-      ],
-      "abilities": [],
-      "rulesText": [],
-      "text": "",
-      "facts": {
-        "hp": 130,
-        "evolvesFrom": null,
-        "retreatCost": 2,
-        "types": [
-          "超"
-        ],
-        "weakness": {
-          "types": [
-            "鋼"
-          ],
-          "value": "×2"
-        },
-        "resistance": null,
-        "stage": 0,
-        "basic": true,
-        "prizeCount": 1,
-        "rulePokemon": false,
-        "teraBenchProtection": false
-      },
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/45252.json",
-        "sha256": "74962de2793f2fcab12767fd48800c6cb0c299545e22b16ec6fc72b2c54b5903",
-        "htmlSha256": "74962de2793f2fcab12767fd48800c6cb0c299545e22b16ec6fc72b2c54b5903",
-        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
-    {
       "officialCardId": "45253",
       "name": "テツノカシラex",
       "deckName": "テツノカシラex",
@@ -240839,6 +240778,132 @@
         "path": "data/effect-extensions/evidence/47047.json",
         "sha256": "879a2e90afc1395db61df36eb612a21da85cab190c6b9cdaf5133a972f87259d",
         "htmlSha256": "879a2e90afc1395db61df36eb612a21da85cab190c6b9cdaf5133a972f87259d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50279",
+      "name": "トリデプス",
+      "deckName": "トリデプス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50279",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050279_P_TORIDEPUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ぶちかます",
+          "cost": [
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "160",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "たいこのぼうへき",
+          "text": "このポケモンがベンチにいるかぎり、自分のポケモン全員は、ついているエネルギーが2個以下の相手のポケモンからワザのダメージを受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "タテトプス",
+        "retreatCost": 4,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50279.json",
+        "sha256": "53f7488bb6586c977247228a922bfff4cd9780b51dbe035d8ea239fffe49f661",
+        "htmlSha256": "53f7488bb6586c977247228a922bfff4cd9780b51dbe035d8ea239fffe49f661",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50311",
+      "name": "トリデプス",
+      "deckName": "トリデプス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50311",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050311_P_TORIDEPUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ぶちかます",
+          "cost": [
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "160",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "たいこのぼうへき",
+          "text": "このポケモンがベンチにいるかぎり、自分のポケモン全員は、ついているエネルギーが2個以下の相手のポケモンからワザのダメージを受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "タテトプス",
+        "retreatCost": 4,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50311.json",
+        "sha256": "9939ef8fd1b4ce4f876babcdcaadcb798bcf7dd95c8da0f2adfbb9f7a967ab79",
+        "htmlSha256": "9939ef8fd1b4ce4f876babcdcaadcb798bcf7dd95c8da0f2adfbb9f7a967ab79",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     }
