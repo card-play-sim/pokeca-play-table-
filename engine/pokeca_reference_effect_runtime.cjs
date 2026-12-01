@@ -112,10 +112,10 @@ function grantedAttacks(g,mon){
  });
 }
 function usableAttacks(g,mon){return [...(record(mon)?.attacks||[]),...grantedAttacks(g,mon)];}
-function previousDeclaredNamedAttack(g,actor,name){
+function previousDeclaredNamedAttack(g,actor,name,attackerInstanceId){
  const turn=g.turnNumber-2,events=g.history.filter(h=>h.turnNumber===turn&&h.player===actor);
  if(events.some(h=>h.details?.command==='CONFUSION_ATTACK_FAILED'||h.details?.command==='ATTACK_FAILED'))return false;
- return events.some(h=>h.type==='attack'&&records.get(String(h.details?.referenceOfficialCardId))?.attacks.some(a=>a.effectId===h.details.effectId&&a.name===name));
+ return events.some(h=>h.type==='attack'&&(attackerInstanceId===undefined||h.details?.attackerInstanceId===attackerInstanceId)&&records.get(String(h.details?.referenceOfficialCardId))?.attacks.some(a=>a.effectId===h.details.effectId&&a.name===name));
 }
 function attackForAction(g,mon,action){
  if(!Number.isInteger(action.attackIndex)||action.attackIndex<0)return null;
@@ -2549,7 +2549,7 @@ function preflight(g,actor,action){
    const energyLock=p.referenceEnergyThresholdLock;
    assert(energyLock?.turn!==g.turnNumber||energyLock.exemptIds.includes(id(mon))||energyUnits(mon).length>energyLock.maxEnergy,'ATTACK_DISABLED_BY_ENERGY_THRESHOLD');
    if(a.plan.previousNamedAttack)assert(!previousDeclaredNamedAttack(g,actor,a.plan.previousNamedAttack),'PREVIOUS_NAMED_ATTACK_LOCK');
-   if(a.plan.requiresPreviousOwnNamedAttack)assert(g.history.some(e=>e.type==='attack'&&e.player===p.id&&e.turnNumber===g.turnNumber-2&&e.details?.attackerInstanceId===id(mon)&&e.details.attackName===a.plan.name)&&!g.history.some(e=>e.player===p.id&&e.turnNumber===g.turnNumber-2&&['CONFUSION_ATTACK_FAILED','ATTACK_FAILED'].includes(e.details?.command)),'PREVIOUS_OWN_NAMED_ATTACK_REQUIRED');
+   if(a.plan.requiresPreviousOwnNamedAttack)assert(previousDeclaredNamedAttack(g,actor,a.plan.name,id(mon)),'PREVIOUS_OWN_NAMED_ATTACK_REQUIRED');
    assert(!['ASLEEP','PARALYZED'].includes(mon.statusCondition),'ATTACK_BLOCKED_BY_STATUS');
    if(!a.cost.every(t=>[...basicTypes,'無色'].includes(t)))stop(mon,a,'UNREVIEWED_ENERGY_SYMBOL');
    // Continuous Rocket Team ability: include the attacking Pokemon itself.

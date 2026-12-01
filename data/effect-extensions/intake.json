@@ -32149,66 +32149,6 @@
       }
     },
     {
-      "officialCardId": "46550",
-      "name": "ミルタンク",
-      "deckName": "ミルタンク",
-      "set": "OFFICIAL_PAGE_REFERENCE",
-      "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46550",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVM/046550_P_MIRUTANKU.jpg",
-      "category": "pokemon",
-      "deckPrintAdopted": false,
-      "attacks": [
-        {
-          "name": "ころがる",
-          "cost": [
-            "無色"
-          ],
-          "damage": "20",
-          "text": ""
-        },
-        {
-          "name": "モーモーローリング",
-          "cost": [
-            "無色",
-            "無色"
-          ],
-          "damage": "100",
-          "text": "このワザは、前の自分の番に、このポケモンが「ころがる」を使っていなければ使えない。"
-        }
-      ],
-      "abilities": [],
-      "rulesText": [],
-      "text": "",
-      "facts": {
-        "hp": 130,
-        "evolvesFrom": null,
-        "retreatCost": 2,
-        "types": [
-          "無色"
-        ],
-        "weakness": {
-          "types": [
-            "闘"
-          ],
-          "value": "×2"
-        },
-        "resistance": null,
-        "stage": 0,
-        "basic": true,
-        "prizeCount": 1,
-        "rulePokemon": false,
-        "teraBenchProtection": false
-      },
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/46550.json",
-        "sha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
-        "htmlSha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
-        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
-    {
       "officialCardId": "46554",
       "name": "カクレオン",
       "deckName": "カクレオン",
@@ -240139,6 +240079,66 @@
         "path": "data/effect-extensions/evidence/48901.json",
         "sha256": "172ad37577c40cf06f78405bc115b9558c8b4bf4b899a1f5829047029578a58a",
         "htmlSha256": "172ad37577c40cf06f78405bc115b9558c8b4bf4b899a1f5829047029578a58a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46550",
+      "name": "ミルタンク",
+      "deckName": "ミルタンク",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46550",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVM/046550_P_MIRUTANKU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ころがる",
+          "cost": [
+            "無色"
+          ],
+          "damage": "20",
+          "text": ""
+        },
+        {
+          "name": "モーモーローリング",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "このワザは、前の自分の番に、このポケモンが「ころがる」を使っていなければ使えない。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46550.json",
+        "sha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
+        "htmlSha256": "652146d8f5b3cad832dd10fbd418b0207cf025513c2cd75f9e3200fbf3e49e2f",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     }

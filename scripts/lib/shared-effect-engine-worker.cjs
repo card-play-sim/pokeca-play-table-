@@ -3149,7 +3149,14 @@ function prepare(r, e, kind) {
       if(!option?.action||!replay.dispatch('you',option.action).ok)return {blocked:'PRIOR_NAMED_ATTACK_REJECTED'};
       const marker=replay.getSnapshot().history.findLast(e=>e.type==='attack'&&e.details?.attackerInstanceId===own.active.id);
       if(!marker)return {blocked:'PRIOR_NAMED_ATTACK_HISTORY_MISSING'};
-      g.history.push(marker);
+      if(plan.requiresPreviousOwnNamedAttack){
+        const opponentTurn=replay.getSnapshot();
+        if(opponentTurn.turnPlayer!=='ai'||opponentTurn.pendingReferenceChoice||opponentTurn.pendingPrizeSelection||
+           !replay.dispatch('ai',{type:'end_turn'}).ok)return {blocked:'PREREQUISITE_ATTACK_TURN_DID_NOT_FINISH'};
+        frame.game=replay.getSnapshot();
+        assert.equal(frame.game.turnNumber,g.turnNumber);
+        assert.deepEqual(Array.from(S.identities(frame.game)),Array.from(S.identities(prior)));
+      } else g.history.push(marker);
     }
     if(plan.predicate==='ownBenchNamedEnergy'){
       const eligible=c=>c.kind==='energy'&&E.getReferenceEffectRecord(c)?.name===plan.name;
@@ -7836,10 +7843,22 @@ function verifyCase(t, e, captureBrowserProof) {
     assert.deepEqual(S.identities(before),S.identities(start));
     const replay=port(start);
     if(plan.requiresPreviousOwnNamedAttack){
-      assert.equal(replay.dispatch('you',action).ok,false);assert.deepEqual(replay.getSnapshot(),start);
+      const reject=trial=>{
+        const snapshot=JSON.stringify(trial.getSnapshot());
+        assert(!E.getLegalActions(trial.getSnapshot(),'you').actions.some(a=>a.type==='attack_turn'&&a.attackIndex===action.attackIndex));
+        assert.equal(trial.dispatch('you',action).ok,false);
+        assert.equal(JSON.stringify(trial.getSnapshot()),snapshot);
+      };
+      reject(replay);
       const noHistory=structuredClone(before);noHistory.history=noHistory.history.filter(h=>!(h.type==='attack'&&h.turnNumber===before.turnNumber-2&&h.player===own.id));
-      const trial=port(noHistory);assert.equal(trial.dispatch('you',action).ok,false);assert.deepEqual(trial.getSnapshot(),noHistory);
-      verifyPrintedAttack(before,after,e,plan.base);return {status:'SUCCEEDED'};
+      reject(port(noHistory));
+      const failed=structuredClone(before);
+      failed.history.push({turnNumber:failed.turnNumber-2,player:'you',type:'effect_command',details:{command:'CONFUSION_ATTACK_FAILED',targetInstanceId:failed.players[0].active.id}});
+      reject(port(failed));
+      verifyPrintedAttack(before,after,e,plan.base);
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+      return {status:'SUCCEEDED'};
     }
     if(!replay.dispatch('you',plan.optional?{...action,selections:{...action.selections,stadiumBonus:[]}}:action).ok)return {status:'BLOCKED',reason:'NEGATIVE_PREDICATE_ATTACK_UNPAYABLE'};
     // Special energy with damage penalty or a stadium modifier must not be
