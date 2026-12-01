@@ -1,7 +1,7 @@
 name: Issue122 next full battle batch with cumulative new common mechanics
 on:
   push:
-    branches: [parallel/05-followup-50279-50311]
+    branches: [parallel/05-fossil-exact-ai]
     paths:
       - '.github/workflows/issue122-next-full-batch.yml'
   workflow_dispatch:
@@ -18,7 +18,7 @@ jobs:
       INTAKE_LIMIT: '10000'
       POKECA_INTAKE_PARALLEL_REGRESSION: '1'
       POKECA_ENGINE_SHARDS: '4'
-      POKECA_INTAKE_REQUESTED_TARGETS: '45155,45163,45175,45235,45248,45251,45252,45268,45270,45273,45274,45406,45554,45701,45716,45719,45721,45726,45727,45737,45740,45774,45778,45794,45858,45892,45909,45915,45917,45920,45943,45948,45965,45968,45970,45978,45980,45983,45991,46005,46008,46010,46051,46209,46361,46363,46384,46398,46406,46408,46409,46414,46432,46473,46551,46643,46697,46706,46707,46720,46777,47048,47050,47063,47069,47090,47128,47225,47237,47247,47251,47317,47336,47372,47400,47417,47418,47425,47429,47435,47450,47462,47466,47472,47517,47522,47600,47681,47696,47742,47744,47750,47777,47801,47804,47809,47810,47816,47844,47846,47969,48053,48067,48248,48369,48374,48387,48408,48451,48454,48459,48494,48502,48518,48576,48584,48601,48602,48619,48620,48625,48634,48637,48695,48863,48895,48931,48932,49002,49055,49057,49066,49116,49137,49184,49186,49258,49276,49318,49647,49650,49659,49663,49672,49682,49699,49965,49981,50002,50020,50027,50050,50063,50079,50102,50117,50122,50123,50145,50150,50151,50152,50153,50193,50194,50226,50235,50244,50246,50252,50271,50279,50281,50288,50309,50311,50358,50369,50384,50473,50490,50586,50616,50628,50664,50669,50682,50688,50691,50699,50705,50709,50712,50858,50868,50871,50873,50875,50877,50880,50882,50885,50886,50888,50889,50894,50901,50905,50907,50914,50917,50918,50925,50926'
+      POKECA_INTAKE_REQUESTED_TARGETS: '50279,50311'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,13 +62,13 @@ jobs:
         run: |
           git diff --check
           mkdir -p reports/official-effect-continuation
-          cp work/card-auto-connect/candidate.json reports/official-effect-continuation/followup-214-candidate.json
+          cp work/card-auto-connect/candidate.json reports/official-effect-continuation/fossil-exact-ai-candidate.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence data/official-effect-intake ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
           if ! git diff --cached --quiet; then
             git commit -m 'checkpoint: cumulative new mechanics with complete candidate Chromium verification'
-            git push origin HEAD:parallel/05-followup-50279-50311
+            git push origin HEAD:parallel/05-fossil-exact-ai
           fi
       - uses: actions/upload-artifact@v4
         if: always()
