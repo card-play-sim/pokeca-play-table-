@@ -90,6 +90,12 @@ function additionalAttackPlan(entry,text){
  if(printed==='0'&&energyDiscardTarget)return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'optionalEnergyTarget',commands:['DISCARD','DAMAGE'],base:0,limit:Number(energyDiscardTarget[1]),unit:Number(energyDiscardTarget[2]),sharedWording:true};
  const prismMill=text.match(/^相手の山札を上から([1-9])枚トラッシュする。この番、手札から「(古代|未来)」のサポートを出して使っていたなら、さらに([1-9])枚トラッシュする。$/);
  if(printed==='0'&&prismMill)return {mechanic:'ATTACK_DISCARD_OPPONENT_DECK_TOP',commands:['DAMAGE','DISCARD'],amount:Number(prismMill[1]),bonus:Number(prismMill[3]),supporterPrism:prismMill[2]==='古代'?'ancient':'future',sharedWording:true};
+ const benchPrune=text.match(/^相手のベンチポケモンを([1-5])匹選ぶ。その後、選んでいない相手のベンチポケモン全員と、ついているすべてのカードを、相手の山札にもどして切る。$/);
+ if(printed==='0'&&benchPrune)return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:['RETURN_TO_DECK','SHUFFLE_DECK'],side:'opponent',zone:'deck',coin:false,keepUnreturned:true,count:Number(benchPrune[1]),sharedWording:true};
+ const activeDiscard=text.match(/^このポケモンについている「([^」]+)」を1枚選び、トラッシュする。その場合、相手のバトルポケモンと、ついているすべてのカードを、トラッシュする。$/);
+ if(printed==='0'&&activeDiscard)return {mechanic:'ATTACK_PAID_ACTIVE_STACK_DISCARD',commands:['DISCARD'],energyName:activeDiscard[1],sharedWording:true};
+ if(printed==='0'&&text==='相手のベンチポケモンにのっているダメカンを好きなだけ選び、相手のバトルポケモンにのせ替える。')
+  return {mechanic:'ATTACK_REDISTRIBUTE_BENCH_COUNTERS',commands:['MOVE_DAMAGE_COUNTERS'],sharedWording:true};
  const discardCounter=text.match(/^自分のトラッシュに、特性「([^「」]{1,40})」を持つポケモンが([1-9]\d?)枚以上あるなら、相手のポケモン全員に、それぞれダメカンを([1-9]\d?)個のせる。$/);
  if(printed==='0'&&discardCounter)return {mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'all',amount:Number(discardCounter[3]),activeOnly:false,predicate:'discardAbilityThreshold',name:discardCounter[1],threshold:Number(discardCounter[2]),sharedWording:true};
  const statusBenchCounters=text.match(/^相手のバトルポケモンが特殊状態なら、相手のベンチポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);

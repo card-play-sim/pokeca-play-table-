@@ -443,9 +443,15 @@ function fixtureResources(manifest,deckIndex,source,e){
  if(['ATTACK_HEAL_OWN_TARGET','ATTACK_MOVE_BENCH_COUNTERS'].includes(m)&&plan.prism&&!reserve(r=>mon(r,null,0)&&hasPrism(r,plan.prism),'bench'))
   return Object.assign(requirements,{boardBonusBlocked:'NO_PRISM_BENCH_RESOURCE'});
  if(m==='ATTACK_MOVE_BENCH_COUNTERS'&&plan.team)reserve(r=>mon(r,null,0)&&r.name.startsWith(plan.team+'の'),'bench');
+ if(m==='ATTACK_PAID_ACTIVE_STACK_DISCARD'&&!reserve(r=>r.category==='energy'&&r.name===plan.energyName,'deck'))
+  return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_ATTACK_COST_ENERGY'});
+ if(m==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS')for(let i=0;i<2;i++)
+  if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',1))return Object.assign(requirements,{teamBoostBlocked:'NO_MULTIPLE_COUNTER_SOURCE_FIXTURE'});
  if(m==='ATTACK_BENCH_STACK_RETURN'){
   const side=plan.side==='opponent'?1:0;
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',side)||!reserve(r=>isBasicEnergy(r),'deck',side))return Object.assign(requirements,{boardBonusBlocked:'NO_BENCH_STACK_RETURN_RESOURCES'});
+  if(plan.keepUnreturned)for(let i=1;i<=plan.count;i++)
+   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'deck',side))return Object.assign(requirements,{boardBonusBlocked:'NO_FULL_BENCH_PRUNE_FIXTURE'});
   if(plan.count===2&&(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',side)||!reserve(r=>isBasicEnergy(r),'deck',side)))return Object.assign(requirements,{boardBonusBlocked:'NO_SECOND_BENCH_STACK_RETURN_RESOURCE'});
  }
  if(m==='ATTACK_RETURN_ENERGY_SPREAD'&&plan.optional)reserve(r=>mon(r,null,0),'bench',1);
@@ -3500,9 +3506,31 @@ function prepare(r, e, kind) {
       g.stadium=zone.splice(zone.findIndex(eligible),1)[0];g.stadiumOwner=own.id;
     }
   }
+  if(m==='ATTACK_PAID_ACTIVE_STACK_DISCARD'){
+    const [own,other]=frame.game.players,energy=own.deck.find(c=>E.getReferenceEffectRecord(c)?.name===e.plan.energyName);
+    if(!energy||!other.bench.length)return {blocked:'NO_ACTIVE_STACK_DISCARD_FIXTURE'};
+    own.deck.splice(own.deck.indexOf(energy),1);own.active.energyCards.push(energy);
+    if(!other.active.energyCards.length){
+      const index=other.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
+      if(index<0)return {blocked:'NO_DEFENDER_STACK_ENERGY'};
+      other.active.energyCards.push(other.deck.splice(index,1)[0]);
+    }
+  }
+  if(m==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS'){
+    const side=frame.game.players[1];
+    if(side.bench.length<2||side.active.hp<=30)return {blocked:'NO_SAFE_MULTI_COUNTER_FIXTURE'};
+    side.bench[0].damage=20;side.bench[1].damage=10;
+  }
   if(m==='ATTACK_BENCH_STACK_RETURN'){
-    const side=frame.game.players[e.plan.side==='opponent'?1:0],targets=side.bench.slice(0,e.plan.count||1);
-    if(targets.length!==(e.plan.count||1))return {blocked:'NO_BENCH_RETURN_TARGET'};
+    const side=frame.game.players[e.plan.side==='opponent'?1:0],targetCount=e.plan.keepUnreturned?e.plan.count+1:e.plan.count||1;
+    if(e.plan.keepUnreturned)while(side.bench.length<targetCount){
+      const index=side.deck.findIndex(c=>c.kind==='pokemon'&&E.getReferenceEffectRecord(c).facts.basic);
+      if(index<0)return {blocked:'NO_BASIC_BENCH_PRUNE_PRINT'};
+      const [card]=side.deck.splice(index,1);
+      side.bench.push({...card,cardId:card.id,damage:0,energies:[],energyCards:[],tools:[],enteredTurn:0});
+    }
+    const targets=e.plan.keepUnreturned?side.bench:side.bench.slice(0,targetCount);
+    if(targets.length<targetCount)return {blocked:'NO_BENCH_RETURN_TARGET'};
     for(const target of targets){
       if(!target.energyCards.length){const i=side.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);if(i<0)return {blocked:'NO_BENCH_RETURN_ATTACHMENT'};target.energyCards.push(side.deck.splice(i,1)[0]);}
       target.energies=target.energyCards.map(c=>c.energyType);
@@ -4218,6 +4246,44 @@ function verifyCase(t, e) {
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(after)));
       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
     }
+    return {status:'SUCCEEDED'};
+  }
+  if(['ATTACK_PAID_ACTIVE_STACK_DISCARD','ATTACK_REDISTRIBUTE_BENCH_COUNTERS'].includes(e.plan.mechanic)||e.plan.keepUnreturned){
+    const start=t.port.getSnapshot(),[own,op]=start.players,option=effectOption(t,e),plan=e.plan;
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_CONNECTED_OPERATION'};
+    const action=option.action;
+    const replay=port(start);
+    if(plan.keepUnreturned){
+      const kept=op.bench.slice(0,plan.count),returned=op.bench.slice(plan.count);
+      assert(returned.length&&returned.every(c=>c.energyCards.length));
+      assert(replay.dispatch('you',{...action,selections:{returnBench:kept.map(c=>c.id)}}).ok);
+      const end=replay.getSnapshot(),side=end.players[1];
+      assert.deepEqual(Array.from(side.bench,c=>c.id),Array.from(kept,c=>c.id));
+      assert(returned.every(c=>[c,...(c.evolutionCards||[]),...c.energyCards,...(c.tools||[])].every(x=>side.deck.some(r=>r.id===x.id))));
+      assert.equal(end.history.slice(start.history.length).filter(h=>h.details?.command==='SHUFFLE_DECK'&&!h.details.reference).length,1);
+    }else if(plan.mechanic==='ATTACK_PAID_ACTIVE_STACK_DISCARD'){
+      assert(replay.dispatch('you',action).ok);
+      const end=replay.getSnapshot(),[a,b]=end.players;
+      assert(a.discard.some(c=>c.id===action.selections.energy[0]));
+      assert([op.active,...op.active.energyCards,...(op.active.evolutionCards||[]),...(op.active.tools||[])].every(c=>b.discard.some(x=>x.id===c.id)));
+      assert(!end.pendingPrizeSelection);
+      assert.deepEqual(Array.from(end.players,p=>p.prizes),Array.from(start.players,p=>p.prizes));
+      const shield=structuredClone(start);shield.players[1].active.referenceProtection={opponentTurn:shield.turnNumber};
+      const blocked=port(shield);assert(blocked.dispatch('you',action).ok);
+      assert.equal(blocked.getSnapshot().players[1].active.id,op.active.id);
+      assert(blocked.getSnapshot().players[0].discard.some(c=>c.id===action.selections.energy[0]));
+    }else{
+      const tokens=option.requests.find(r=>r.key==='moveCounters').candidates;
+      const picks=[op.bench[0],op.bench[1]].map(mon=>tokens.find(x=>x.sourceId===mon.id).id);
+      assert(replay.dispatch('you',{...action,selections:{moveCounters:picks}}).ok);
+      const end=replay.getSnapshot(),side=end.players[1];
+      assert.equal(side.active.damage,op.active.damage+20);
+      for(const [i,mon] of op.bench.entries())assert.equal(side.bench[i].damage,mon.damage-(i<2?10:0));
+      const invalid=port(start);assert.equal(invalid.dispatch('you',{...action,selections:{moveCounters:[picks[0],picks[0]]}}).ok,false);
+      assert.equal(JSON.stringify(invalid.getSnapshot()),JSON.stringify(start));
+    }
+    assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(replay.getSnapshot())));
+    assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
     return {status:'SUCCEEDED'};
   }
   if(e.plan.mechanic==='PASSIVE_CHECKUP_COUNTERS')return verifyCheckupCounters(t,e);

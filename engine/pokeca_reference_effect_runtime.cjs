@@ -1753,6 +1753,14 @@ function requests(g,actor,card,effect){
   const count=Math.min(effect.plan.amount,o.hand.length);
   add('blindHand','CARD',o.hand.map((_,i)=>({id:'hand-slot-'+i,name:'相手の手札 '+(i+1)})),count,count);
  }
+ if(m==='ATTACK_PAID_ACTIVE_STACK_DISCARD'){
+  const pool=card.energyCards.filter(c=>record(c)?.name===effect.plan.energyName),n=Math.min(1,pool.length);
+  cardRequest('energy',pool,n,n);
+ }
+ if(m==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS'){
+  const pool=benchCounterTokens(o);
+  add('moveCounters','CARD',pool,0,pool.length);
+ }
  if(m==='ATTACK_MOVE_BENCH_COUNTERS'){
   const sources=counterMoveSources(p,effect.plan),count=sources.length?1:0;
   cardRequest('counterSource',sources,count,count);
@@ -2701,6 +2709,9 @@ function chooseBenchSwitch(g,actor,owner,selectedId){
  switchMon(g,owner,selectedId);
  event(g,actor,'SELECT_BENCH_SWITCH',{playerId:owner.id,benchInstanceId:selectedId});
 }
+function benchCounterTokens(side){
+ return side.bench.flatMap(mon=>Array.from({length:Math.floor(mon.damage/10)},(_,i)=>({id:id(mon)+'-counter-'+i,name:mon.name+'のダメカン '+(i+1),sourceId:id(mon)})));
+}
 function moveDamageCounters(g,actor,source,target,count,{attack=false,max=3}={}){
  assert(source&&target&&source!==target,'COUNTER_MOVE_TARGET_INVALID');
  assert(Number.isInteger(count)&&count>=1&&count<=max,'COUNTER_MOVE_COUNT_INVALID');
@@ -3313,6 +3324,23 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(o.active.referenceProtection?.opponentTurn!==g.turnNumber&&!opponentPokemonEffectBlocked(g,actor,o.active))
     resolveBlindHand(g,actor,o,ids('blindHand'),plan.destination);
    break;
+  case 'ATTACK_PAID_ACTIVE_STACK_DISCARD':{
+   const index=card.energyCards.findIndex(c=>id(c)===ids('energy')[0]&&record(c)?.name===plan.energyName);
+   if(index<0)break;
+   const energy=card.energyCards.splice(index,1)[0];
+   p.discard.push(energy);
+   event(g,actor,'DISCARD',{cardIds:[id(energy)],fromZone:'attached',sourceInstanceId:id(card)});
+   const defender=o.active;
+   if(defender.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,defender)&&!energyAttackEffectGuard(g,actor,defender)&&!opponentPokemonEffectBlocked(g,actor,defender))
+    returnStack(g,o,defender,'discard');
+   break;
+  }
+  case 'ATTACK_REDISTRIBUTE_BENCH_COUNTERS':{
+   const selected=new Set(ids('moveCounters')),counts=new Map();
+   for(const token of benchCounterTokens(o))if(selected.has(token.id))counts.set(token.sourceId,(counts.get(token.sourceId)||0)+1);
+   for(const [source,amount] of counts)moveDamageCounters(g,actor,o.bench.find(c=>id(c)===source),o.active,amount,{attack:true,max:amount});
+   break;
+  }
   case 'ATTACK_MOVE_BENCH_COUNTERS':{
    const source=counterMoveSources(p,plan).find(c=>id(c)===ids('counterSource')[0]);
    const defender=plan.targetActive?o.active:target();
@@ -4088,7 +4116,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     if(previousDeclaredNamedAttack(g,actor,plan.previousNamedAttack))break;
     const chosen=ids('returnBench'),count=Math.min(plan.count,o.bench.length);
     assert(chosen.length===count&&new Set(chosen).size===count&&chosen.every(ident=>o.bench.some(c=>id(c)===ident)),'RETURN_BENCH_TARGET_CHANGED');
-    const targets=o.bench.filter(c=>chosen.includes(id(c)));
+    const targets=o.bench.filter(c=>chosen.includes(id(c))!==Boolean(plan.keepUnreturned));
     let moved=false;
     for(const target of targets){
      if(target.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,target)||energyAttackEffectGuard(g,actor,target)||opponentPokemonEffectBlocked(g,actor,target))continue;
