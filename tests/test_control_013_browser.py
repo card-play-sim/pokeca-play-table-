@@ -874,6 +874,24 @@ async def main():
   return damageProof(port.getSnapshot().history.slice(start.history.length),plan.base);
  }""",{'game':before,'action':option['action'],'plan':f['e']['plan'],'positiveEvents':events,'effectId':f['e']['effectId'],'printId':r['officialCardId']})
      assert proof,'DISCARD_ABILITY_THRESHOLD_BROWSER_POSITIVE_NEGATIVE_PROOF'
+    uses_named_stadium=(m in ('ATTACK_NAMED_STADIUM_SPREAD','TRAINER_DRAW_RETURN_SELF') or
+                        m=='MASS_BOARD_BONUS' and f['e']['plan'].get('predicate')=='stadiumContains')
+    if uses_named_stadium and before.get('referenceStadiumPair'):
+     pair=[before['stadium'],before['referenceStadiumPair']]
+     assert {card['validationReference']['combinedHalf'] for card in pair}=={'left','right'}
+     assert len({card['validationReference']['officialCardId'] for card in pair})==1
+     if m=='TRAINER_DRAW_RETURN_SELF':
+      old,new=before['players'][0],after['players'][0]
+      assert {ident,*[card['id'] for card in old['deck'][:f['e']['plan']['amount']]]} <= {card['id'] for card in new['hand']}
+      assert not any(card['id']==ident for card in new['discard'])
+      assert new['turnLimits']['supporterUsed']
+     else:
+      assert f['printedDamageEvents'] and all(event in events for event in f['printedDamageEvents'])
+      if m=='ATTACK_NAMED_STADIUM_SPREAD':
+       bench={card['id'] for card in before['players'][1]['bench']}
+       assert bench and bench=={event['details']['targetInstanceId'] for event in f['printedDamageEvents']
+                               if event['details'].get('amount')==f['e']['plan']['amount']
+                               and event['details'].get('targetInstanceId') in bench}
     if m=='MASS_BOARD_BONUS' and f['e']['plan'].get('discardStadium'):
      stadium_id=before['stadium']['id']
      owner=next(side for side in after['players'] if side['id']==before['stadiumOwner'])
