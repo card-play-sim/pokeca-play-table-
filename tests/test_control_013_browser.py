@@ -675,6 +675,14 @@ async def main():
       assert target['referenceNamedAttackLock']['turn']==before['turnNumber']+1
     if kind=='attack':
      attack_print=await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId",before['players'][0]['active'])
+     if m=='PASSIVE_TEAM_ATTACK_PROTECTION' and 'maxAttackerEnergy' in f['e']['plan']:
+      own,opponent=before['players']
+      maximum=f['e']['plan']['maxAttackerEnergy']
+      assert r['officialCardId'] in await page.evaluate("cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)",opponent['bench'])
+      assert len(own['active']['energyCards'])==maximum
+      target=opponent['active']
+      assert after['players'][1]['active']['id']==target['id'] and after['players'][1]['active']['damage']==target['damage']
+      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==target['id'] and ev['details'].get('amount')==0 for ev in events)
      if m=='PASSIVE_EVOLUTION_ATTACKS':
       stack=before['players'][0]['active']
       assert len(stack['evolutionCards'])==2
@@ -1833,7 +1841,7 @@ async def main():
      print('AI_POLICY_FAILURE',json.dumps({'turn':turn,'actor':actor,'result':result,'pending':state.get('pendingReferenceChoice'),'prize':state.get('pendingPrizeSelection')},ensure_ascii=False),flush=True)
     assert result['ok'],result
     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"');print('EXPANDED MATCH',seed,turn,actor,{'ok':result['ok'],'actions':result.get('actions')},flush=True)
-   final=await snap();assert final['status']=='finished';new_ids=all_official_ids;used=sorted({e.get('details',{}).get('sourceOfficialCardId') for e in final.get('history',[]) if e.get('details',{}).get('sourceOfficialCardId') in new_ids});match={'seed':seed,'winner':final['winner'],'turn':final['turnNumber'],'finished':True,'executedNewPrints':used}
+   final=await snap();assert final['status']=='finished';new_ids=all_official_ids;used=sorted({print_id for e in final.get('history',[]) for print_id in [e.get('details',{}).get('referenceOfficialCardId') if e.get('type')=='attack' else e.get('details',{}).get('sourceOfficialCardId')] if print_id in new_ids});match={'seed':seed,'winner':final['winner'],'turn':final['turnNumber'],'finished':True,'executedNewPrints':used}
    await c.set_offline(True);await page.reload();await ready();assert await snap()==final;await c.set_offline(False)
    attempted_matches.append(match)
    print('EXPANDED_MATCH_COVERAGE',json.dumps(match,ensure_ascii=False),flush=True)

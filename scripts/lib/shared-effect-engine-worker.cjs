@@ -2275,6 +2275,46 @@ function prepare(r, e, kind) {
     });
     return { port: port(frame.game), sourceId: frame.sourceId, kind: "attack", trigger };
   }
+  if(m==='PASSIVE_TEAM_ATTACK_PROTECTION'&&e.plan.maxAttackerEnergy!==undefined){
+    const legal=[...records.values()],max=e.plan.maxAttackerEnergy;
+    const line=evolutionLines(r,legal,true).next().value;
+    if(!line||line[0].mainPlan?.mechanic!=='TRAINER_FOSSIL_BASIC')return {blocked:'NO_AUTHENTIC_PROTECTION_FOSSIL_LINE'};
+    const plain=legal.filter(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&!c.facts.teraBenchProtection&&c.attacks.every(a=>a.plan));
+    const hit=entry=>entry.attacks.find(a=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=30&&Number(a.damage)<=60&&a.cost.length>0&&a.cost.length<=max&&a.cost.every(type=>type==='無色'));
+    const attacker=plain.find(hit);
+    const recipient=attacker&&plain.find(c=>c.name!==attacker.name&&c.facts.hp>Number(hit(attacker).damage)&&!c.facts.weakness?.types.some(type=>attacker.facts.types.includes(type))&&!c.facts.resistance?.types.some(type=>attacker.facts.types.includes(type)));
+    if(!recipient)return {blocked:'NO_ENERGY_PROTECTION_ATTACK_WITNESS'};
+    const attackIndex=attacker.attacks.indexOf(hit(attacker)),trigger={...hit(attacker),effectIndex:attackIndex};
+    const manifest=require("../../tests/fixtures/control-009-extension-manifest.cjs")(fixed,[...line,attacker,recipient],{catalog:legal});
+    const fixtureRequirements=line.map(c=>({side:1,zone:'hand',printId:c.officialCardId}));
+    const f=S.create(E,manifest,{cardName:attacker.deckName,category:'pokemon',officialCardId:attacker.officialCardId,kind:'attack',index:attackIndex,plan:trigger.plan,cost:trigger.cost,locations:[{deck:0}],defenderOfficialCardId:recipient.officialCardId,fixtureRequirements});
+    if(f.blocked)return f;
+    const pp=port(f.game),initial=Array.from(S.identities(f.game));
+    const end=actor=>pp.dispatch(actor,{type:'end_turn'}).ok;
+    const card=record=>pp.getSnapshot().players[1].hand.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===record.officialCardId);
+    if(!end('you'))return {blocked:'PROTECTION_INITIAL_TURN_REJECTED'};
+    const fossil=card(line[0]);
+    if(!fossil||!pp.dispatch('ai',{type:'play_item',cardId:fossil.id}).ok)return {blocked:'PROTECTION_FOSSIL_PLAY_REJECTED'};
+    for(const print of line.slice(1)){
+      if(!end('ai')||!end('you'))return {blocked:'PROTECTION_EVOLUTION_TURN_REJECTED'};
+      const child=card(print);
+      if(!child||!pp.dispatch('ai',{type:'evolve',cardId:child.id,targetInstanceId:fossil.id}).ok)return {blocked:'PROTECTION_EVOLUTION_REJECTED'};
+    }
+    if(!end('ai'))return {blocked:'PROTECTION_FINAL_TURN_REJECTED'};
+    const start=pp.getSnapshot(),own=start.players[0],attached=own.active.energyCards;
+    assert.deepEqual(Array.from(S.identities(start)),initial);
+    const hasBasic=c=>c.kind==='energy'&&!c.isSpecial;
+    for(const c of [...attached])if(!hasBasic(c))own.deck.push(attached.splice(attached.indexOf(c),1)[0]);
+    while(attached.length>max)own.deck.push(attached.pop());
+    while(attached.length<max){
+      const i=own.deck.findIndex(hasBasic);
+      if(i<0)return {blocked:'NO_PROTECTION_THRESHOLD_ENERGY'};
+      attached.push(own.deck.splice(i,1)[0]);
+    }
+    if(!own.deck.some(hasBasic))return {blocked:'NO_PROTECTION_UPPER_BOUND_ENERGY'};
+    own.active.energies=attached.map(c=>c.energyType);
+    return {port:port(start),kind:'attack',sourceId:f.sourceId,trigger,thresholdHolderId:fossil.id};
+  }
   if(m==='PASSIVE_TEAM_ATTACK_PROTECTION'){
     const legal=[...records.values()],proofs=[];
     const line=evolutionLines(r,legal).next().value;
@@ -5017,6 +5057,42 @@ function verifyCase(t, e, captureBrowserProof) {
       assert(hit&&!hit.details.prevented&&(hit.details.amount??hit.details.counterCount)>0);
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(result)));
       assert(proof.port.restoreSession(proof.port.getResumeSnapshot()).ok);
+    }
+    return {status:'SUCCEEDED'};
+  }
+  if(e.plan.mechanic==='PASSIVE_TEAM_ATTACK_PROTECTION'&&e.plan.maxAttackerEnergy!==undefined){
+    const holder=t.thresholdHolderId,max=e.plan.maxAttackerEnergy;
+    const option=effectOption(t,e);
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_PROTECTION_LEGAL_WITNESS'};
+    const action=option.action,before=t.port.getSnapshot(),target=before.players[1].active;
+    const protectedTrial=port(before);
+    assert(protectedTrial.dispatch('you',action).ok);
+    const after=protectedTrial.getSnapshot();
+    const effectEvents=after.history.slice(before.history.length).map(ev=>ev.details);
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(protectedTrial.restoreSession(protectedTrial.getResumeSnapshot()).ok);
+    assert(before.players[1].bench.some(c=>c.id===holder&&E.getReferenceEffectRecord(c).abilities.some(a=>a.effectId===e.effectId)));
+    assert.equal(before.players[0].active.energyCards.length,max);
+    assert(effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===target.id&&ev.amount===0));
+    assert.equal(after.players[1].active.damage,target.damage);
+    for(const mode of ['moreEnergy','holderActive']){
+      const start=structuredClone(before),[own,other]=start.players;
+      if(mode==='moreEnergy'){
+        const index=own.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
+        assert(index>=0);
+        own.active.energyCards.push(own.deck.splice(index,1)[0]);
+        own.active.energies=own.active.energyCards.map(c=>c.energyType);
+      }else{
+        const index=other.bench.findIndex(c=>c.id===holder);
+        assert(index>=0);
+        [other.active,other.bench[index]]=[other.bench[index],other.active];
+      }
+      const trial=port(start);assert(trial.dispatch('you',action).ok);
+      const end=trial.getSnapshot(),events=end.history.slice(start.history.length);
+      const damage=events.find(x=>x.details?.command==='DAMAGE'&&x.details.targetInstanceId===other.active.id);
+      assert(damage?.details.amount>0);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
     }
     return {status:'SUCCEEDED'};
   }

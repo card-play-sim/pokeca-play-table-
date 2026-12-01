@@ -186,6 +186,8 @@ function teamAttackProtected(g,actor,mon,damage=false){
  return field(owner).some(holder=>enabledAbilities(g,holder).some(a=>{
   const plan=a.plan;
   if(plan.mechanic!=='PASSIVE_TEAM_ATTACK_PROTECTION'||damage&&!plan.damage)return false;
+  if(plan.maxAttackerEnergy!==undefined)
+   return damage&&owner.bench.includes(holder)&&energyUnits(player(g,actor).active).length<=plan.maxAttackerEnergy;
   return plan.scope==='bench'?owner.bench.includes(mon):target.facts.basic&&target.name.startsWith('ロケット団の');
  }));
 }
