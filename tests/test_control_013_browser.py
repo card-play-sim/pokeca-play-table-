@@ -862,6 +862,8 @@ async def main():
       assert len(tosses)==1 and isinstance(tosses[0]['heads'],bool)
       knockout=next(ev for ev in events if ev['type']=='knockout' and ev['details'].get('cardId')==target['id'])
       assert knockout['details']['prizeCount']==target['prizeCount']+int(tosses[0]['heads'])
+     elif m=='PASSIVE_TEAM_ATTACK_PROTECTION' and 'maxAttackerEnergy' in f['e']['plan']:
+      pass  # Exact benched holder and protected damage were checked above.
      elif m=='PASSIVE_EVOLUTION_ATTACKS':
       holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
       assert r['officialCardId'] in holders
