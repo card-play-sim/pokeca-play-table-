@@ -1,7 +1,6 @@
 name: Incremental official effect intake
 on:
   # Accelerate only exact official print/effect intake; preserve all fail-closed gates.
-  # Scheduled checkpoints resume missing prints without changing existing decks.
   push:
     branches: [main, work/issue122-next-782-replay]
     paths:
@@ -29,8 +28,7 @@ on:
         required: true
   issue_comment:
     types: [created]
-  schedule:
-    - cron: "*/5 * * * *"
+  # Issue #291 keeps periodic intake paused during the existing release handoff.
 permissions:
   contents: write
   pull-requests: write

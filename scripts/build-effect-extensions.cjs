@@ -47,6 +47,7 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
     if(combined){
      const officialText=require('./parse-official-pokemon-energy.cjs').text(paragraphs[0]);
      assertCombinedStadium(row,officialText,combined[2],hash,body);
+     parseCombinedStadiumSides(body);
      blocked.push({officialCardId:ident,name,category:row.category,status:'BLOCKED',reason:'UNSUPPORTED_COMBINED_STADIUM_PLAY',text:officialText,rulesText:[combined[1]],source:row.source});
      continue;
     }
@@ -67,6 +68,22 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
  }
  return {schemaVersion:1,scope:'SUPPLEMENTAL_OFFICIAL_REFERENCES_NOT_DECK_ADOPTION',records,blocked};
 }
+function parseCombinedStadiumSides(body){
+ const printBlock=body.match(/<div class="subtext-list">([\s\S]*?)<\/div>/)?.[1];
+ if(!printBlock)throw Error('COMBINED_STADIUM_PRINT_BLOCK_MISSING');
+ const halves=printBlock.trim().split(/<br\s*\/?>/);
+ const readHalf=half=>{
+  const match=half.trim().match(/^<img src="\/assets\/images\/card\/regulation_logo_1\/([A-Z0-9]+)\.gif" class="img-regulation" alt="\1"\s*\/?>\s*(?:&nbsp;|\s)+([0-9]{3})(?:&nbsp;|\s)*\/(?:&nbsp;|\s)*([0-9]{3})(?:&nbsp;|\s)*<img src="\/assets\/images\/card\/rarity\/[a-z0-9_]+\.gif" width="[0-9]+"\s*\/?>\s*(?:&nbsp;|\s)+\(([左右])\)$/);
+  if(!match)throw Error('COMBINED_STADIUM_HALF_EVIDENCE_MISMATCH');
+  return {set:match[1],collectorNumber:match[2],collectorTotal:match[3],side:match[4]==='左'?'left':'right'};
+ };
+ if(halves.length!==2)throw Error('COMBINED_STADIUM_PAIR_EVIDENCE_REQUIRED');
+ const [left,right]=halves.map(readHalf);
+ if(left.side!=='left'||right.side!=='right'||left.set!==right.set||left.collectorTotal!==right.collectorTotal
+  ||Number(left.collectorNumber)<1||Number(right.collectorNumber)!==Number(left.collectorNumber)+1
+  ||Number(right.collectorNumber)>Number(right.collectorTotal))throw Error('COMBINED_STADIUM_PAIR_EVIDENCE_MISMATCH');
+ return {left,right};
+}
 function assertCombinedStadium(row,text,title,hash,body){
  if(row.name!==title||row.text!==text||row.source.textSha256!==hash(text))
   throw Error('COMBINED_STADIUM_OFFICIAL_TEXT_MISMATCH');
@@ -74,4 +91,4 @@ function assertCombinedStadium(row,text,title,hash,body){
   throw Error('IMAGE_REFERENCE_MISMATCH');
 }
 if(require.main===module){const result=build(JSON.parse(fs.readFileSync(input))),text=JSON.stringify(result,null,2)+'\n';if(fs.existsSync(output)){const indexed=new Map(result.records.map(r=>[r.officialCardId,r]));for(const prior of JSON.parse(fs.readFileSync(output)).records){const current=indexed.get(prior.officialCardId);if(!current||JSON.stringify(current)!==JSON.stringify(prior))throw Error('EXTENSION_IMMUTABLE_SOURCE_CONFLICT:'+prior.officialCardId+':'+(!current?'missing':'compiled facts differ')+': recompile evidence and review parser before adoption');}}if(process.argv.includes('--check')){if(fs.readFileSync(output,'utf8')!==text)throw Error('EXTENSION_DATA_STALE');}else{fs.mkdirSync(path.dirname(output),{recursive:true});const tmp=output+'.tmp';fs.writeFileSync(tmp,text);fs.renameSync(tmp,output);}console.log(JSON.stringify({accepted:result.records.length,blocked:result.blocked.length,output}));}
-module.exports={build};
+module.exports={build,parseCombinedStadiumSides};

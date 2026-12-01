@@ -26,9 +26,12 @@
    reserved.push({...requirement,card:c});
   }
   const reserveActive=reserved.find(x=>x.side===0&&x.zone==='active'),reserveDefender=reserved.find(x=>x.side===1&&x.zone==='active');
-  if(fieldSource)p.active=mon(source);else p.hand.push(source);
+  const sourceOnBench=fieldSource&&row.kind==='ability'&&row.plan.selfBenchOnly&&reserveActive;
+  if(sourceOnBench)p.bench.push(mon(source));
+  else if(fieldSource)p.active=mon(source);
+  else p.hand.push(source);
   if(reserveActive){
-   if(fieldSource)return {blocked:'FIXTURE_RESOURCE_WOULD_REPLACE_SOURCE'};
+   if(fieldSource&&!sourceOnBench)return {blocked:'FIXTURE_RESOURCE_WOULD_REPLACE_SOURCE'};
    p.active=mon(reserveActive.card);
   }
   for(const r of reserved.filter(r=>r.zone==='bench'))g.players[r.side].bench.push(mon(r.card));

@@ -167,6 +167,26 @@ async def main():
     await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
     if await toggle.count():await toggle.tap()
     else:await page.locator('#sheet-close').tap()
+    if m=='PASSIVE_HAND_ENERGY_REACTION' and f['e']['plan'].get('heal'):
+     start=await snap()
+     own=start['players'][0];holder=own['active']
+     assert holder['id']==ident
+     action=option['action'];energy=own['hand'][action['cardIndex']]
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert action in legal
+     await page.locator(f'#self-hand [data-card-id="{energy["id"]}"]').tap()
+     await page.locator(f'#self-active [data-card-id="{ident}"]').tap()
+     if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
+     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(start['history']))
+     end=await snap()
+     assert any(card['id']==energy['id'] for card in end['players'][0]['active']['energyCards'])
+     assert end['players'][0]['active']['damage']==max(0,holder['damage']-f['e']['plan']['amount'])
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready();assert await snap()==end;await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if local_partial:save_partial()
+     continue
     if m=='PASSIVE_CHECKUP_POISON_BOOST':
      # Verify both active and benched positions using the actual end-turn UI.
      # Neither a synthetic use_ability nor a reference summary counts.
@@ -179,12 +199,16 @@ async def main():
       assert holder['id']==ident
       assert enemy['active']['statusCondition']=='POISONED'
       await load_game(start)
+      # Each test load starts a new session. Keep AI paused for that specific
+      # session so its first action cannot race the offline-restore assertion.
+      await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
       before=await snap()
       assert await page.evaluate("(a)=>Pokeca.getReferenceEffectRecord(a.card)?.officialCardId===a.print",{'card':holder,'print':r['officialCardId']})
       action=option['action']
       assert action['type']=='end_turn'
       assert action in await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
       await page.locator('#end-turn').tap()
+      await page.locator('#confirm-ok').tap()
       await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().turnNumber>n",arg=before['turnNumber'])
       after=await snap()
       target=before['players'][1]['active']
@@ -202,6 +226,64 @@ async def main():
      if release_base:
       assert not errors,errors
       save_receipt()
+     if local_partial:save_partial()
+     continue
+    if f.get('enemyTrigger'):
+     before=await snap()
+     action=option['action'];proof=f['enemyTrigger']
+     assert before['turnPlayer']=='ai' and any(card['id']==ident for card in [before['players'][0]['active'],*before['players'][0]['bench']])
+     assert action in await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"ai").actions')
+     await page.locator('#menu-open').tap()
+     await page.get_by_role('button',name='相手AIの番を実行（練習版）',exact=True).tap()
+     if action['type']=='attack_turn':
+      await page.wait_for_function('target=>PokecaMobile.port.getSnapshot().history.some(row=>row.type==="knockout"&&row.details.cardId===target)',arg=proof['targetId'])
+     else:
+      await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().turnNumber>n||PokecaMobile.port.getSnapshot().status==="finished"',arg=before['turnNumber'])
+     end=await snap()
+     rows=end['history'][len(before['history']):]
+     assert proof['event'] in rows
+     if action['type']=='attach_energy':
+      assert any(row['details'].get('command')=='ATTACH_ENERGY' and row['player']=='ai' and row['details'].get('cardId')==proof['cardId'] and row['details'].get('targetInstanceId')==proof['targetId'] for row in rows)
+     elif action['type']=='attack_turn':
+      assert any(row['type']=='knockout' and row['details'].get('cardId')==proof['targetId'] and row['details'].get('prizeCount')==proof['prizeCount'] for row in rows)
+      assert end['players'][1]['prizes']==before['players'][1]['prizes']-proof['prizeCount']
+     else:
+      assert any(row['details'].get('command')=='SWITCH' and row['player']=='ai' for row in rows)
+      assert any(card['id']==proof['cardId'] for card in end['players'][1]['discard'])
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready();assert await snap()==end;await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:save_receipt()
+     if local_partial:save_partial()
+     continue
+    if m=='PASSIVE_RULE_ABILITY_SUPPRESSION':
+     start=await snap()
+     action=option['action']
+     assert start['players'][0]['active']['id']==ident and action['type']=='retreat'
+     async def target_effects():
+      return await page.evaluate('(targets)=>targets.map(t=>PokecaMobile.port.getCardInfo(t.player,t.cardId).entries.find(e=>e.id===t.abilityId).active)',f['abilityTargets'])
+     assert await target_effects()==[False,False]
+     assert action in await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     await page.locator(f'#self-active [data-card-id="{ident}"]').tap()
+     await page.locator('#pokemon-actions').get_by_role('button',name='にげる',exact=True).tap()
+     await page.locator(f'#selection-cards [data-selection-id="{action["benchInstanceId"]}"]').tap()
+     await page.locator('#selection-confirm').tap()
+     if option.get('energyRequest'):
+      for energy in action['energyIds']:
+       await page.locator(f'#selection-cards [data-selection-id="{energy}"]').tap()
+      await page.locator('#selection-confirm').tap()
+     await page.locator('#confirm-ok').tap()
+     await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].active.id===id',arg=action['benchInstanceId'])
+     end=await snap()
+     assert await target_effects()==[True,True]
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready()
+     assert await snap()==end and await target_effects()==[True,True]
+     await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:save_receipt()
      if local_partial:save_partial()
      continue
     if m=='PASSIVE_ALTERNATE_EVOLUTION':
@@ -412,7 +494,7 @@ async def main():
     ai=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions');assert option['action'] in ai
     hand_ability=(kind=='ability' and
                   any(card['id']==ident for card in before['players'][0]['hand']))
-    if m in ('PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL'):
+    if m in ('PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_CHECKUP_BURN_BOOST'):
      await page.locator('#end-turn').tap()
     elif hand_ability:
      await page.locator(f'#self-hand [data-card-id="{ident}"]').tap()
@@ -454,6 +536,28 @@ async def main():
     elif await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(before.get('history',[])))
     after=await snap();assert after!=before
+    if m=='ABILITY_COIN_ROUTE_ENERGY':
+     choice=after['pendingReferenceChoice']
+     old=before['players'][1]['active']
+     assert choice['kind']==m and choice['targetInstanceId']==old['id'] and len(choice['options'])>=2
+     assert choice['options']==[card['id'] for card in old['energyCards']]
+     assert not option['action'].get('selections') and not option['action'].get('energyId')
+     assert after['players'][1]['active']['energyCards']==old['energyCards']
+     picked=choice['options'][-1]
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True)
+     await page.reload()
+     await ready()
+     assert await snap()==after
+     await c.set_offline(False)
+     await page.locator(f'#reference-choice [data-selection-id="{picked}"]').tap()
+     await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
+     after=await snap()
+     destination=f['e']['plan']['destination']
+     assert picked in {card['id'] for card in after['players'][1][destination]}
+     assert [card['id'] for card in after['players'][1]['active']['energyCards']]==[card['id'] for card in old['energyCards'] if card['id']!=picked]
+     flips=[ev['details']['heads'] for ev in after['history'][len(before['history']):] if ev.get('details',{}).get('command')=='COIN_FLIP' and not ev['details'].get('reference')]
+     assert flips==[True]
     if m=='COIN_SEARCH_POKEMON':
      choice=after['pendingReferenceChoice']
      assert choice['kind']=='DECK_POKEMON_SEARCH'
@@ -477,6 +581,13 @@ async def main():
                 for ev in after['history'])
      assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' for ev in after['history'])
     events=after['history'][len(before.get('history',[])):]
+    if m=='PASSIVE_CHECKUP_BURN_BOOST':
+     holder=before['players'][0]['active'];old=before['players'][1]['active'];new=after['players'][1]['active']
+     assert holder['id']==ident and old['id']==new['id'] and old['statusCondition']=='BURNED'
+     counters=2+f['e']['plan']['amount']
+     assert new['damage']==old['damage']+counters*10
+     assert sum(ev.get('details',{}).get('mechanic')=='POKEMON_CHECKUP_BURN' and ev['details'].get('targetInstanceId')==old['id'] and ev['details'].get('counterCount')==counters for ev in events)==1
+     assert sum(ev.get('details',{}).get('command')=='CHECKUP_COIN_FLIP' and ev['details'].get('targetInstanceId')==old['id'] and ev['details'].get('status')=='BURNED' for ev in events)==1
     if m=='PASSIVE_CHECKUP_SLEEP_HEAL':
      old=before['players'][0]['active'];new=after['players'][0]['active']
      assert old['id']==ident==new['id'] and old['statusCondition']==new['statusCondition']=='ASLEEP'
@@ -1287,7 +1398,7 @@ async def main():
      assert picked
      for i,ident in enumerate(picked):
       assert any(c['id']==ident and c['kind']=='energy' and (plan.get('anyEnergy') or not c.get('isSpecial')) for c in before['players'][0][plan['zone']])
-      target=f['sourceId'] if plan['target']=='self' else selection['attachTo'+str(i if plan['multi'] else 0)][0]
+      target=f['sourceId'] if plan['target']=='self' else selection['attachTo'+str(i if plan.get('multi') else 0)][0]
       mon=next((c for c in [after['players'][0]['active'],*after['players'][0]['bench']] if c and c['id']==target),None)
       if plan.get('selfKnockout') and target==f['sourceId']:
        assert mon is None and any(c['id']==ident for c in after['players'][0]['discard'])

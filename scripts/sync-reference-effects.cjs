@@ -70,6 +70,7 @@ replaceOnceOrPresent("if (game.manualPrizeSelection && recipient.id === 'you' &&
 replaceOnceOrPresent('p.bench?.length > 5','p.bench?.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('Array.isArray(p.bench) && p.bench.length > 5','Array.isArray(p.bench) && p.bench.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('!Array.isArray(p.bench) || p.bench.length >= 5','!Array.isArray(p.bench) || p.bench.length >= (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchLimit(game,p):5)');
+if(!bundle.includes('markLiveCoinGame:'))bundle=bundle.replace('window.Pokeca={','window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,');
 if(!bundle.includes('isSelectionAllowed:'))bundle=bundle.replace('window.Pokeca={','window.Pokeca={isSelectionAllowed:req("pokeca_selection_constraints").allows,');
 if(!bundle.includes('resolveReferenceRequest:'))bundle=bundle.replace('window.Pokeca={','window.Pokeca={resolveReferenceRequest:req("pokeca_selection_constraints").resolve,');
 bundle=bundle.replace(

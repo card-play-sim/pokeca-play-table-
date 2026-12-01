@@ -442,7 +442,45 @@ for(const [id,entry] of prior302Public){
 }
 const priorBatchSupersedes=row=>previousBatchBlockers.get(String(row.id))?.reason===row.reason;
 const priorSupersedes = row => (prior302Public.get(String(row.id))?.reason===row.reason)||(prior301Public.get(String(row.id))?.reason===row.reason)||priorBatchSupersedes(row)||(String(row.id)==='46452'&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'||['45962','50930'].includes(String(row.id))&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE')&&priorPublicRecords.has(String(row.id));
-const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds])];
+// Issue #291 / PR #306 verified every slot of these previously deferred
+// exact records, including Pixel 5 battle and offline restore.
+const verifiedDeferred291 = new Map([
+  ["46415","8d2022bd259b73755b617ab558fa4ccf668d0fc0b4d82953064074e2d8240e2c"],
+  ["45609","a936a93a653aa8eabb333ec4f27bb1a7530fc9e390ffb28fcc17f5f5d3266cb6"],
+  ["45676","db4edc9d57c055f293803ccc32d6560acc8734b1c025c4a90bb0e87ba1b4fb4b"],
+  ["46717","60f922a2675ee7395ff5a8a561104640de97f5e2a6100637869c957e7b4e37ec"],
+  ["46787","b65d10cd5aed98036cb9a6b85f7b750e7a7c1a35784f83b791f24893b92b5e2a"],
+  ["47144","9f6fb29ee596ae33dcbc4cb022ffabdd22722d7a2ab1bb235407e849e623eb31"],
+  ["47145","15938a0f47b99bc344d780b573a0a89a007359adfca8dae5b4e20fc70e1fc8a8"],
+  ["45895","95ade9acdc76086a4c2f1e69dfe9fbb113bf0efb03ccad58feb3e63f2192ebbf"],
+  ["46047","9b123adb8085ff02fc2d3e40f4f9fca82b81bbf2f1a96fcb2ddcf05d32db18b7"],
+  ["46727","9c3513df99d3b12220fc025b0776f10c203a232bfc1c2d65f761336f88aca107"],
+  ["45894","b9985cba2863805ba02c044ec99fe11876fef2bb0f4d3bc7a70edbc445a4a03f"],
+  ["46726","792c02d324c499ae4ea5e88290416aa49cd60b7e99ab3bcf5ee5a9f7cc09b194"],
+  ["47839","121e0bce1609a61a94ac0029d7fdce8abdecd75d8eae5b4ddd1bdea55117ca15"],
+  ["48458","bb8fb7204ab6acfa91adbc5d950af57e32e9040a6984a5b78bddc7c8207bf44d"],
+  ["48595","97b8fa19939b70f716989367217e8e0d37d0f2a8863a99ba08893b231aa2cfe6"],
+  ["48596","52e954ee00e011ceaa955651d7156249cb4c36bf86e26dc73e7e80271d35c332"],
+  ["48998","89841fc15d565c93871601c8f3e82f27be701d1b532190292ad51cb6db5cbef1"],
+  ["49025","11e81654342977762dd6f4a360ffec308de15dcf67d89408cad1707c700f53fe"],
+  ["49026","d4698a8c0ecf04af609035963302773cc6596b59435618974a640c61f4d97513"],
+  ["49206","765409a2a3fd7dea671d43082618e45f7e5133b19593bc7f24535df89ea260b6"],
+  ["49282","f1511b389fe54cf592ac4111ef0a00309464df115e0f9cf1e120294a433173d4"],
+  ["48264","ef1ad94112cff8f85620529e69e81570612d481c45154e2b03eecb1e52273af8"],
+  ["49990","e70eca8095acab76ffbc7992bb41b88109498efee996dffab7d2dd7ecf95387b"],
+  ["50000","613d76ca1232fd652190d14142185bc5bdd9c73fda791e7eb15a64ff8446295c"],
+  ["50829","d079cd3bf76f8e4afc75b31bf627a4316426f0f72b396d7a3457667def220420"],
+  ["46046","dae60b0922b56162e036854417ed48c784864e08d0c6319613ec7ccafd6b0646"],
+  ["45912","b0b0439b0c56d455f0957216f0ff84dd266c4cc9a8dd181ba11894f0b8cebe9b"],
+  ["46057","bca60bfde48d181608483f27ccef8e652fe234cd10c921ceb37a7f7a6d71758b"],
+  ["46065","9868ad2ee93277f6c1ad22854a27293817096a854c65a6d23087d32d582ca862"],
+  ["46764","e8c2711fe1153dbacf4ffc463f958e756a2a09aac6377345f90df669d70747be"],
+  ["48376","4ef95a897c49f4846961b26a059b8b5a9f019fadb84f41dbf8f0899163fe673a"],
+  ["48503","18edd635077a0def0a88eb78efbf309135e6045023bac37812299ba9ecd619d7"],
+  ["48605","b4043a54076c890526ddbdfa29566625bb530abff91c1d541805fd9463fab231"],
+  ["49966","feec5564165c32274256cbb47740bdf57eb84324c2d302e1b1ddebd66b4d8530"],
+]);
+const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds,...verifiedDeferred291.keys()])];
 assert(ids.length > 0, 'Candidate batch must contain verified scoped prints');
 assert.equal(new Set(ids).size, ids.length, 'Duplicate candidate official print IDs');
 const withheld = new Set(checkpoint.blockers.map(row => String(row.id)));
@@ -1799,6 +1837,10 @@ for (const row of next.blockers) {
   if (currentIds.has(id)) {
     assert.equal(row.reason,'DEFERRED_EXACT_TARGET_SCOPE','Later hard blocker cannot be superseded: '+id);
     assert(!withheld.has(id),'Current candidate is still blocked: '+id);
+  } else if (verifiedDeferred291.has(id)) {
+    assert.equal(row.reason,'DEFERRED_EXACT_TARGET_SCOPE','Later hard blocker cannot be superseded: '+id);
+    assert(connected.has(id),'Exact re-executed print missing: '+id);
+    assert.equal(compiledDigest(connected.get(id)),verifiedDeferred291.get(id),'Exact re-executed print changed: '+id);
   } else assert(!connected.has(id),'Later withheld candidate must stay out of release: '+id);
 }
 for (const id of ids) {
