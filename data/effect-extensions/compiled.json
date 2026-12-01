@@ -304246,6 +304246,174 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50035",
+      "name": "ヤドン",
+      "deckName": "ヤドン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50035",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050035_P_YADON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ちょうねんりき",
+          "cost": [
+            "超",
+            "超",
+            "無色"
+          ],
+          "damage": "50",
+          "text": "",
+          "effectId": "reference-50035-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "まぬけがお",
+          "text": "このポケモンはこんらんにならない。",
+          "effectId": "reference-50035-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_STATUS_IMMUNITY",
+            "commands": [
+              "STATUS_CONDITION"
+            ],
+            "status": "CONFUSED",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50035.json",
+        "sha256": "eb813ae19e8de1c15b44638521582b31255f2c9a38f74922482b92b864524f4d",
+        "htmlSha256": "eb813ae19e8de1c15b44638521582b31255f2c9a38f74922482b92b864524f4d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47047",
+      "name": "メタグロス",
+      "deckName": "メタグロス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47047",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9/047047_P_METAGUROSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "たたきつぶす",
+          "cost": [
+            "超"
+          ],
+          "damage": "60",
+          "text": "",
+          "effectId": "reference-47047-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        },
+        {
+          "name": "ジョイントビーム",
+          "cost": [
+            "超",
+            "超"
+          ],
+          "damage": "130+",
+          "text": "自分のベンチに「ダンバル」「メタング」がいるなら、150ダメージ追加。",
+          "effectId": "reference-47047-attack-1",
+          "plan": {
+            "mechanic": "MASS_BOARD_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "predicate": "ownBenchNamed",
+            "names": [
+              "ダンバル",
+              "メタング"
+            ],
+            "base": 130,
+            "bonus": 150,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 170,
+        "evolvesFrom": "メタング",
+        "retreatCost": 3,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47047.json",
+        "sha256": "879a2e90afc1395db61df36eb612a21da85cab190c6b9cdaf5133a972f87259d",
+        "htmlSha256": "879a2e90afc1395db61df36eb612a21da85cab190c6b9cdaf5133a972f87259d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [

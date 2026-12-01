@@ -1024,18 +1024,21 @@ function fixtureResources(manifest,deckIndex,source,e){
    reserveEnergy(null,needed+1,1-deckIndex);
   }
   if(plan.predicate==='ownBenchNamed'||plan.predicate==='ownBenchContains'){
-   const named=r=>mon(r,null,null)&&(plan.predicate==='ownBenchNamed'?r.name===plan.name:r.name.includes(plan.name));
-   if(!reserve(r=>named(r)&&r.facts.basic,'bench')){
+   for(const name of plan.names||[plan.name]){
+    const named=r=>mon(r,null,null)&&(plan.predicate==='ownBenchNamed'?r.name===name:r.name.includes(name));
+    if(reserve(r=>named(r)&&r.facts.basic,'bench'))continue;
+    let chain;
     outer:for(const target of legal.filter(r=>named(r)&&!r.facts.basic).sort((a,b)=>a.facts.stage-b.facts.stage)){
-     for(const chain of evolutionLines(target,legal)){
-      if(tryReserveChain(manifest.decks[deckIndex],reservedPrints,deckIndex,chain,(i,r)=>ensure(i,r,requiredCopies(requirements,0,r.officialCardId)))){
-       requirements.push({side:0,zone:'bench',printId:chain[0].officialCardId});
-       for(const record of chain.slice(1))requirements.push({side:0,zone:'hand',printId:record.officialCardId});
-       requirements.namedBenchChain=chain.map(record=>record.officialCardId);
-       break outer;
+     for(const line of evolutionLines(target,legal)){
+      if(tryReserveChain(manifest.decks[deckIndex],reservedPrints,deckIndex,line,(i,r)=>ensure(i,r,requiredCopies(requirements,0,r.officialCardId)))){
+       chain=line;break outer;
       }
      }
     }
+    if(!chain)return Object.assign(requirements,{boardBonusBlocked:'NO_NAMED_BENCH_LINE:'+name});
+    requirements.push({side:0,zone:'bench',printId:chain[0].officialCardId});
+    for(const record of chain.slice(1))requirements.push({side:0,zone:'hand',printId:record.officialCardId});
+    (requirements.namedBenchChains||=[]).push(chain.map(record=>record.officialCardId));
    }
   }
   if(plan.predicate==='opponentType'||plan.predicate==='opponentResistance'||plan.predicate==='opponentTera'){
@@ -1994,7 +1997,7 @@ function prepare(r, e, kind) {
     return {...t,port:port(g),trigger};
   }
   if(m==='PASSIVE_STATUS_IMMUNITY'){
-    const witness=[...records.values()].filter(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&c.attacks.every(a=>a.plan)&&c.name!==r.name&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).find(({a})=>a.plan.mechanic==='ATTACK_APPLY_STATUS'&&a.plan.status===e.plan.status&&!a.plan.coin&&!a.plan.statuses&&!a.plan.defenderType&&Number(a.damage)<r.facts.hp&&a.cost.length>0);
+    const witness=[...records.values()].filter(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&c.attacks.every(a=>a.plan)&&c.name!==r.name&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).find(({a})=>((a.plan.mechanic==='ATTACK_APPLY_STATUS'&&a.plan.status===e.plan.status&&!a.plan.coin&&!a.plan.statuses&&!a.plan.defenderType)||(a.plan.mechanic==='CONFUSION'&&e.plan.status==='CONFUSED'))&&Number(a.damage)<r.facts.hp&&a.cost.length>0);
     if(!witness)return {blocked:'NO_STATUS_IMMUNITY_ATTACK'};
     const {c:attacker,a:attack,i:attackIndex}=witness,trigger={...attack,effectIndex:attackIndex};
     const manifest=require("../../tests/fixtures/control-009-extension-manifest.cjs")(fixed,[r,attacker],{catalog:[...records.values()]});
@@ -3210,8 +3213,8 @@ function prepare(r, e, kind) {
       if(evolved.blocked)return evolved;
       frame.game=evolved.port.getSnapshot();
     }
-    if(fixtureRequirements.namedBenchChain){
-      const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.namedBenchChain,false);
+    for(const chain of fixtureRequirements.namedBenchChains||[]){
+      const evolved=evolveTeraFixture(port(frame.game),chain,false);
       if(evolved.blocked)return evolved;
       frame.game=evolved.port.getSnapshot();
     }
@@ -7981,7 +7984,7 @@ function verifyCase(t, e, captureBrowserProof) {
     const plan=e.plan,action=t.action||o.action;
     const rec=c=>E.getReferenceEffectRecord(c);
     const matches=c=>plan.predicate==='opponentType'?rec(c).facts.types.includes(plan.type):plan.predicate==='opponentResistance'?!!rec(c).facts.resistance?.types.includes(plan.type):rec(c).facts.teraBenchProtection===true;
-    const nameMatches=c=>plan.predicate==='ownBenchNamed'?rec(c).name===plan.name:rec(c).name.includes(plan.name);
+    const nameMatches=c=>plan.predicate==='ownBenchNamed'?rec(c).name===(plan.names?.[0]||plan.name):rec(c).name.includes(plan.name);
     const positive=g=>{
       const [own,other]=g.players;
       switch(plan.predicate){
@@ -8016,7 +8019,8 @@ function verifyCase(t, e, captureBrowserProof) {
         case 'equalActiveEnergy':return own.active.energyCards.length===other.active.energyCards.length;
         case 'moreActiveEnergy':return own.active.energyCards.length>other.active.energyCards.length;
         case 'allDamagedBench':return own.bench.length>0&&own.bench.every(c=>c.damage>0);
-        case 'ownBenchNamed':case 'ownBenchContains':return own.bench.some(nameMatches);
+        case 'ownBenchNamed':return (plan.names||[plan.name]).every(name=>own.bench.some(c=>rec(c).name===name));
+        case 'ownBenchContains':return own.bench.some(nameMatches);
         case 'ownStadium':return !!g.stadium&&g.stadiumOwner===own.id;
         case 'stadiumContains':return !!g.stadium&&rec(g.stadium).name.includes(plan.name);
         case 'opponentType':case 'opponentResistance':case 'opponentTera':return matches(other.active);
