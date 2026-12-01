@@ -57898,6 +57898,92 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "45252",
+      "name": "テツノブジン",
+      "deckName": "テツノブジン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45252",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5M/045252_P_TETSUNOBUJIN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "えんざん",
+          "cost": [
+            "超"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から4枚見て、好きな順番に入れ替えて、山札の上にもどす。",
+          "effectId": "reference-45252-attack-0",
+          "plan": {
+            "mechanic": "DECK_ORDER_SELECT",
+            "commands": [
+              "REVEAL",
+              "RETURN_TO_DECK"
+            ],
+            "side": "own",
+            "count": 4,
+            "search": false,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "マジェスティソード",
+          "cost": [
+            "超",
+            "超",
+            "無色"
+          ],
+          "damage": "100+",
+          "text": "この番、手札から「未来」のサポートを出して使っていたなら、100ダメージ追加。",
+          "effectId": "reference-45252-attack-1",
+          "plan": {
+            "mechanic": "MASS_BOARD_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "predicate": "playedSupporter",
+            "supporterPrism": "future",
+            "base": 100,
+            "bonus": 100,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45252.json",
+        "sha256": "74962de2793f2fcab12767fd48800c6cb0c299545e22b16ec6fc72b2c54b5903",
+        "htmlSha256": "74962de2793f2fcab12767fd48800c6cb0c299545e22b16ec6fc72b2c54b5903",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "45253",
       "name": "テツノカシラex",
       "deckName": "テツノカシラex",
@@ -304414,6 +304500,336 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50279",
+      "name": "トリデプス",
+      "deckName": "トリデプス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50279",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050279_P_TORIDEPUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ぶちかます",
+          "cost": [
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "",
+          "effectId": "reference-50279-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "たいこのぼうへき",
+          "text": "このポケモンがベンチにいるかぎり、自分のポケモン全員は、ついているエネルギーが2個以下の相手のポケモンからワザのダメージを受けない。",
+          "effectId": "reference-50279-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_TEAM_ATTACK_PROTECTION",
+            "commands": [
+              "PREVENT_DAMAGE"
+            ],
+            "damage": true,
+            "maxAttackerEnergy": 2,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "タテトプス",
+        "retreatCost": 4,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50279.json",
+        "sha256": "53f7488bb6586c977247228a922bfff4cd9780b51dbe035d8ea239fffe49f661",
+        "htmlSha256": "53f7488bb6586c977247228a922bfff4cd9780b51dbe035d8ea239fffe49f661",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50311",
+      "name": "トリデプス",
+      "deckName": "トリデプス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50311",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050311_P_TORIDEPUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ぶちかます",
+          "cost": [
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "",
+          "effectId": "reference-50311-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "たいこのぼうへき",
+          "text": "このポケモンがベンチにいるかぎり、自分のポケモン全員は、ついているエネルギーが2個以下の相手のポケモンからワザのダメージを受けない。",
+          "effectId": "reference-50311-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_TEAM_ATTACK_PROTECTION",
+            "commands": [
+              "PREVENT_DAMAGE"
+            ],
+            "damage": true,
+            "maxAttackerEnergy": 2,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "タテトプス",
+        "retreatCost": 4,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50311.json",
+        "sha256": "9939ef8fd1b4ce4f876babcdcaadcb798bcf7dd95c8da0f2adfbb9f7a967ab79",
+        "htmlSha256": "9939ef8fd1b4ce4f876babcdcaadcb798bcf7dd95c8da0f2adfbb9f7a967ab79",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47804",
+      "name": "テッカニン",
+      "deckName": "テッカニン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47804",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/047804_P_TEKKANIN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "とんぼがえり",
+          "cost": [
+            "草",
+            "無色"
+          ],
+          "damage": "90",
+          "text": "このポケモンをベンチポケモンと入れ替える。",
+          "effectId": "reference-47804-attack-0",
+          "plan": {
+            "mechanic": "SWITCH_SELF_ATTACK",
+            "commands": [
+              "SWITCH"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "からぬけ",
+          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。自分の山札から「ヌケニン」を1枚選び、ベンチに出す。そして山札を切る。",
+          "effectId": "reference-47804-ability-0",
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "bench",
+            "category": "pokemon",
+            "names": [
+              "ヌケニン"
+            ],
+            "limit": 1,
+            "origin": "evolve",
+            "privateSearch": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": "ツチニン",
+        "retreatCost": 0,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47804.json",
+        "sha256": "57b26306f100d2f83105b8d55835c8ec90747eca2da02adc1ba564c713579238",
+        "htmlSha256": "57b26306f100d2f83105b8d55835c8ec90747eca2da02adc1ba564c713579238",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48451",
+      "name": "テッカニン",
+      "deckName": "テッカニン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48451",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/048451_P_TEKKANIN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "とんぼがえり",
+          "cost": [
+            "草",
+            "無色"
+          ],
+          "damage": "90",
+          "text": "このポケモンをベンチポケモンと入れ替える。",
+          "effectId": "reference-48451-attack-0",
+          "plan": {
+            "mechanic": "SWITCH_SELF_ATTACK",
+            "commands": [
+              "SWITCH"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "からぬけ",
+          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。自分の山札から「ヌケニン」を1枚選び、ベンチに出す。そして山札を切る。",
+          "effectId": "reference-48451-ability-0",
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "bench",
+            "category": "pokemon",
+            "names": [
+              "ヌケニン"
+            ],
+            "limit": 1,
+            "origin": "evolve",
+            "privateSearch": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": "ツチニン",
+        "retreatCost": 0,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48451.json",
+        "sha256": "fa373fbaa93e25d3d62b33e2f03e274abfcfcc80ffd438c2bcaa31045d1b21c5",
+        "htmlSha256": "fa373fbaa93e25d3d62b33e2f03e274abfcfcc80ffd438c2bcaa31045d1b21c5",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
@@ -305284,11 +305700,6 @@
     },
     {
       "officialCardId": "50669",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45252",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
