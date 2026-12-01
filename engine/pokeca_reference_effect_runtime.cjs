@@ -2060,10 +2060,12 @@ function requests(g,actor,card,effect){
  if(m==='SEARCH_MEGA_EVOLUTION_EX')deckRequest('cards',p.deck.filter(isMegaEvolutionEx),0,1);
  if(m==='DISCARD_ONE_DRAW_OPP_BENCH')cardRequest('discard',p.hand.filter(c=>id(c)!==id(card)),1,1);
  if(m==='SUPPORTER_DISCARD_ONE_DRAW_TO_SIX')cardRequest('discard',p.hand.filter(c=>id(c)!==id(card)),1,1);
+ if(m==='REPELLENT'&&effect.plan.attackOptional&&o.bench.length)add('opponentSwitch','CARD',[{id:'do',name:'入れ替える'},{id:'skip',name:'入れ替えない'}],1,1);
  if(m==='DECK_ORDER_SELECT'){
   const plan=effect.plan,deck=(plan.side==='own'?p:o).deck,count=Math.min(plan.count,deck.length),pool=plan.search?deck:deck.slice(0,count);
   if(plan.search)deckRequest('cards',pool,count,count);
   else {cardRequest('cards',pool,count,count);if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(pool)};}
+  if(plan.peekShuffle&&count)add('peekShuffle','CARD',[{id:'shuffle',name:'山札を切る'},{id:'keep',name:'そのままにする'}],1,1);
  }
  if(m==='SUPPORTER_ORDERED_BOTTOM_DRAW')cardRequest('cards',p.hand.filter(c=>id(c)!==id(card)),effect.plan.count,effect.plan.count);
  if(m==='RECYCLE_BASIC_ENERGY')cardRequest('cards',p.discard.filter(basicEnergy),1,Math.min(effect.plan.amount,p.discard.filter(basicEnergy).length));
@@ -2748,7 +2750,7 @@ function finishAttack(g,actor){
  // instead of allowing Core.resolveKnockouts to overwrite it.
  if(g.pendingReferenceChoice?.kind==='PROMOTE'&&g.pendingReferenceChoice.playerId===actor&&!player(g,actor).active){g.referenceAttackAwaitingPromotion=true;return;}
  delete g.referenceAttackAwaitingPromotion;
- if(g.pendingReferenceChoice?.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||g.pendingReferenceChoice?.kind==='TRAINER_HAND_TRIM'&&g.pendingReferenceChoice.effectId)return;
+ if(g.pendingReferenceChoice?.kind==='SWITCH'&&g.pendingReferenceChoice.attackEffectId||g.pendingReferenceChoice?.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||g.pendingReferenceChoice?.kind==='TRAINER_HAND_TRIM'&&g.pendingReferenceChoice.effectId)return;
  while(g.referenceReactions?.length){
   const reaction=g.referenceReactions.shift(),attacker=find(g,reaction.attackerId);
   if(reaction.kind==='TOOL_HEAVY_BATON'){
@@ -4422,6 +4424,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     owner.deck.splice(0,count,...moved);
    }
    event(g,actor,'RETURN_TO_DECK',{cardIds:chosen,position:'top',playerId:owner.id,privateTo:actor});
+   if(plan.peekShuffle&&ids('peekShuffle')[0]==='shuffle'&&count)shuffle(g,owner);
    break;
   }
   case 'SUPPORTER_ORDERED_BOTTOM_DRAW':{
@@ -4539,7 +4542,15 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    chooseBenchSwitch(g,actor,o,id(chosen));break;
   }
   case 'BOSS':chooseBenchSwitch(g,actor,o,ids('bench')[0]);break;
-  case 'REPELLENT':assert(o.bench.length>0,'NO_OPPONENT_BENCH');g.pendingReferenceChoice={kind:'SWITCH',playerId:o.id,options:o.bench.map(id)};break;
+  case 'REPELLENT':{
+   if(plan.attackOptional){
+    const defender=o.active;
+    if(Number(effect.damage)>0)damage(g,actor,defender,Number(effect.damage));
+    if(ids('opponentSwitch')[0]==='do'&&o.bench.length&&defender.damage<defender.hp&&defender.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,defender)&&!energyAttackEffectGuard(g,actor,defender)&&!opponentPokemonEffectBlocked(g,actor,defender))
+     g.pendingReferenceChoice={kind:'SWITCH',playerId:o.id,options:o.bench.map(id),attackEffectId:effect.effectId};
+   }else{assert(o.bench.length>0,'NO_OPPONENT_BENCH');g.pendingReferenceChoice={kind:'SWITCH',playerId:o.id,options:o.bench.map(id)};}
+   break;
+  }
   case 'RED_CARD':resetHand(g,o,3,true);break;
   case 'LILLIE':resetHand(g,p,p.prizes===6?8:6);break;
   case 'JUDGE':{const a=p.hand.splice(0),b=o.hand.splice(0);p.deck.push(...a);o.deck.push(...b);shuffle(g,p);shuffle(g,o);draw(g,p,4);draw(g,o,4);break;}
@@ -4861,7 +4872,7 @@ function execute(g,actor,action){
   else if(choice.kind==='TOOL_HEAVY_BATON'){if(!finishHeavyBaton(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}
   else switchMon(g,p,action.benchInstanceId);
   delete g.pendingReferenceChoice;
-  if(choice.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||choice.kind==='CIRCULATOR'||choice.kind==='TOOL_KO_SEARCH'||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='PROMOTE'&&g.referenceAttackAwaitingPromotion)finishAttack(g,g.referenceAttackTurnPending);
+  if(choice.kind==='SWITCH'&&choice.attackEffectId||choice.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||choice.kind==='CIRCULATOR'||choice.kind==='TOOL_KO_SEARCH'||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='PROMOTE'&&g.referenceAttackAwaitingPromotion)finishAttack(g,g.referenceAttackTurnPending);
  }else if(action.type==='use_stadium'){
   executeStadiumAction(g,actor,action);
  }else if(action.type==='evolve'){

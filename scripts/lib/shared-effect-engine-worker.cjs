@@ -6140,6 +6140,28 @@ function verifyCase(t, e, captureBrowserProof) {
     const last=port(alone);assert(last.dispatch('you',action).ok);const end=last.getSnapshot();assert.equal(end.status,'finished');assert.equal(end.winner,'ai');assert.deepEqual(Array.from(S.identities(alone)),Array.from(S.identities(end)));
     assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));assert(p.restoreSession(p.getResumeSnapshot()).ok);
   }
+  if(e.plan.mechanic==='REPELLENT'&&e.plan.attackOptional){
+    const action=t.action||o.action,op=before.players[1];
+    if(!op.bench.length)return {status:'BLOCKED',reason:'NO_OPTIONAL_SWITCH_BENCH'};
+    const choose=mode=>({...action,selections:{...action.selections,opponentSwitch:[mode]}});
+    const skip=port(before);assert(skip.dispatch('you',choose('skip')).ok);
+    const declined=skip.getSnapshot();assert.equal(declined.players[1].active.id,op.active.id);assert(!declined.pendingReferenceChoice);
+    verifyPrintedAttack(before,declined,e,Number(e.damage));
+    const trial=port(before);assert(trial.dispatch('you',choose('do')).ok);
+    const pending=trial.getSnapshot(),choice=pending.pendingReferenceChoice;
+    if(!choice)return {status:'BLOCKED',reason:'NO_SURVIVING_OPTIONAL_SWITCH_DEFENDER'};
+    assert.equal(choice.kind,'SWITCH');assert.equal(choice.playerId,'ai');
+    assert.equal(pending.players[1].active.id,op.active.id);
+    assert.deepEqual(Array.from(choice.options),Array.from(op.bench,c=>c.id));
+    assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.deepEqual(trial.getSnapshot(),pending);
+    for(const target of op.bench){
+      const replay=port(pending),selection={type:'resolve_reference_choice',benchInstanceId:target.id};
+      assert.equal(replay.dispatch('you',selection).ok,false);assert.equal(replay.dispatch('ai',{...selection,benchInstanceId:op.active.id}).ok,false);
+      assert(replay.dispatch('ai',selection).ok);const end=replay.getSnapshot();
+      assert.equal(end.players[1].active.id,target.id);assert(end.players[1].bench.some(c=>c.id===op.active.id));assert(!end.pendingReferenceChoice);
+      assert.deepEqual(S.identities(before),S.identities(end));assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    }
+  }
   if(e.plan.mechanic==='REPELLENT'&&t.kind==='ability'){
     const action=t.action||o.action,op=before.players[1],choice=after.pendingReferenceChoice;
     assert.equal(choice?.kind,'SWITCH');assert.equal(choice.playerId,'ai');
@@ -10274,7 +10296,20 @@ function verifyCase(t, e, captureBrowserProof) {
     const action=t.action||o.action;assert.equal(before.turnNumber,2);
     for(const turnNumber of [1,3,4,8]){const state=structuredClone(before);state.turnNumber=turnNumber;const replay=port(state);assert.equal(replay.dispatch('you',action).ok,false);assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(state));}
   }
-  if(e.plan.mechanic==='DECK_ORDER_SELECT'){
+  if(e.plan.mechanic==='DECK_ORDER_SELECT'&&e.plan.peekShuffle){
+    const action=t.action||o.action,owner=before.players[1],top=owner.deck[0];
+    if(!top)return {status:'BLOCKED',reason:'NO_PEEK_SHUFFLE_FIXTURE'};
+    for(const mode of ['keep','shuffle']){
+      const trial=port(before),selected={...action,selections:{...action.selections,cards:[top.id],peekShuffle:[mode]}};
+      assert(trial.dispatch('you',selected).ok);
+      const end=trial.getSnapshot(),events=end.history.slice(before.history.length).map(h=>h.details),side=end.players[1];
+      assert(events.some(x=>x?.command==='REVEAL'&&x.privateTo==='you'&&x.cardIds?.length===1&&x.cardIds[0]===top.id));
+      assert.equal(events.some(x=>x?.command==='SHUFFLE_DECK'&&!x.reference),mode==='shuffle');
+      if(mode==='keep'){assert(side.hand.some(c=>c.id===top.id));assert.deepEqual(Array.from(side.deck,c=>c.id),Array.from(owner.deck.slice(1),c=>c.id));}
+      assert.deepEqual(S.identities(before),S.identities(end));assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
+    }
+  }
+  if(e.plan.mechanic==='DECK_ORDER_SELECT'&&!e.plan.peekShuffle){
     const action=t.action||o.action,chosen=action.selections.cards,plan=e.plan,i=plan.side==='own'?0:1;
     const owner=before.players[i],original=Array.from(owner.deck,c=>c.id),count=Math.min(plan.count,original.length);
     assert(count>0);assert.equal(chosen.length,count);
