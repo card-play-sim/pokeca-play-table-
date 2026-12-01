@@ -1805,6 +1805,9 @@ async def main():
   await c.close()
   match=None
   attempted_matches=[]
+  fossil_line=any(f['e']['plan'].get('maxAttackerEnergy') is not None and
+                  f['e']['plan']['mechanic']=='PASSIVE_TEAM_ATTACK_PROTECTION'
+                  for f in json.loads((PREFIX/'browser-fixtures.json').read_text()))
   for seed in (2, 17, 101, 257, 1009, 8191, 65537, 104729):
    c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
    await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'#battle',wait_until='domcontentloaded')
@@ -1821,7 +1824,7 @@ async def main():
     await page.locator('#reference-import-choices button').first.wait_for(timeout=15000)
    except Exception:
     raise AssertionError(f"Reference deck import failed: status={await page.locator('#reference-import-status').inner_text()} sheet={await page.locator('#sheet-content').inner_text()} errors={errors}")
-   await page.evaluate('seed=>{let state=seed>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',seed);await page.locator('#reference-import-choices button').first.tap();await page.locator('#confirm-ok').tap();await finish_opening(page)
+   await page.evaluate('seed=>{let state=seed>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',seed);await page.locator('#reference-import-choices button').first.tap();await page.locator('#confirm-ok').tap();await finish_opening(page,bench=not fossil_line)
    await page.wait_for_function('!document.getElementById("sheet").open||document.getElementById("reference-choice")')
    for _ in range(10):
     pending=(await snap()).get('pendingReferenceChoice')

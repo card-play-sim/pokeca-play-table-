@@ -85,6 +85,9 @@ function scopedBoostAttack(r,scope){
  return r.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0)||(
   scope==='mega'&&verifiedMegaRecord(r)?r.attacks.find(a=>a.plan?.mechanic==='CONDITIONAL_ATTACK_BONUS'&&a.plan.predicate==='ownBenchDamaged'&&a.plan.base>0):null);
 }
+function boardSupporterMatches(record,plan){
+ return record?.category==='supporter'&&(plan.supporterPrism?hasPrism(record,plan.supporterPrism):plan.contains?record.name.includes(plan.name):record.name===plan.name);
+}
 function recoveryRecordAllowed(r,plan){return !(plan.zone==='discard'&&['hand','deck'].includes(plan.destination)&&r?.mainPlan?.discardRecoveryForbidden);}
 function massTransferCandidate(c,plan){
  const r=E.getReferenceEffectRecord(c);
@@ -982,7 +985,7 @@ function fixtureResources(manifest,deckIndex,source,e){
   }
   if(plan.predicate==='stadiumPresent')reserve(r=>r.category==='stadium'&&r.mainPlan?.mechanic==='JAMMING','deck');
   if(plan.predicate==='ownNamedEnergy')reserve(r=>r.category==='energy'&&r.name===plan.name,'deck');
-  if(plan.predicate==='playedSupporter')reserve(r=>r.category==='supporter'&&r.mainPlan?.mechanic==='MASS_HAND_FLOW'&&(plan.contains?r.name.includes(plan.name):r.name===plan.name),'hand');
+  if(plan.predicate==='playedSupporter')reserve(r=>boardSupporterMatches(r,plan)&&r.mainPlan?.mechanic===(plan.supporterPrism?'DECK_ORDER_SELECT':'MASS_HAND_FLOW'),'hand');
   if(plan.predicate==='ownBenchNamedEnergy'){
    const energy=reserve(r=>r.category==='energy'&&r.name===plan.name&&r.mainPlan,'deck');
    if(!energy)return Object.assign(requirements,{boardBonusBlocked:'NO_REGISTERED_NAMED_BENCH_ENERGY'});
@@ -3299,7 +3302,7 @@ function prepare(r, e, kind) {
       g.stadium=own.deck.splice(i,1)[0];g.stadiumOwner=own.id;
     }
     if(plan.predicate==='playedSupporter'){
-      const c=own.hand.find(c=>{const r=E.getReferenceEffectRecord(c);return r.category==='supporter'&&(plan.contains?r.name.includes(plan.name):r.name===plan.name);});
+      const c=own.hand.find(c=>{const r=E.getReferenceEffectRecord(c);return boardSupporterMatches(r,plan);});
       if(!c)return {blocked:'NO_MATCHING_SUPPORTER_FIXTURE'};
       const trainer=E.getReferenceEffectRecord(c).mainPlan;
       if(trainer.mode==='revealCount'&&!other.hand.some(c=>c.kind==='pokemon')){
@@ -3308,8 +3311,11 @@ function prepare(r, e, kind) {
         other.hand.push(other.deck.splice(index,1)[0]);
       }
 
-      const replay=port(g),option=replay.getHandOptions('you',c.id).find(o=>o.action?.type==='play_supporter'&&o.ok);
-      if(!option||!replay.dispatch('you',option.action).ok)return {blocked:'SUPPORTER_FIXTURE_REJECTED'};
+      const replay=port(g);
+      const option=plan.supporterPrism?
+        E.getLegalActions(replay.getSnapshot(),'you').actions.find(a=>a.type==='play_supporter'&&a.cardId===c.id):
+        replay.getHandOptions('you',c.id).find(o=>o.action?.type==='play_supporter'&&o.ok)?.action;
+      if(!option||!replay.dispatch('you',option).ok)return {blocked:'SUPPORTER_FIXTURE_REJECTED'};
       frame.game=replay.getSnapshot();
     }
     if(plan.predicate==='ownCounterThreshold'){
@@ -8065,7 +8071,7 @@ function verifyCase(t, e, captureBrowserProof) {
       const [own,other]=g.players;
       switch(plan.predicate){
         case 'previousOwnNamedAttack':return g.history.some(h=>h.type==='attack'&&h.player===own.id&&h.turnNumber===g.turnNumber-2&&h.details?.attackerInstanceId===own.active.id&&h.details.attackName===plan.name);
-        case 'playedSupporter':return g.history.some(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===g.turnNumber&&(plan.contains?h.details?.cardName?.includes(plan.name):h.details?.cardName===plan.name));
+        case 'playedSupporter':return g.history.some(h=>h.type==='supporter_used'&&h.player===own.id&&h.turnNumber===g.turnNumber&&boardSupporterMatches(records.get(String(h.details?.referenceOfficialCardId)),plan));
       case 'ownCounterThreshold':return own.active.damage>=plan.threshold*10;
         case 'healedThisTurn':return g.history.some(h=>h.turnNumber===g.turnNumber&&h.details?.command==='HEAL'&&h.details.amount>0&&h.details.targetInstanceId===own.active.id);
         case 'evolvedFromThisTurn':return own.active.evolvedTurn===g.turnNumber&&(own.active.evolutionCards?.at(-2)?.validationReference?.officialName||own.active.validationBase?.validationReference?.officialName)===plan.name;

@@ -1446,7 +1446,7 @@ function boardBonusApplies(g,p,o,plan){
   case 'playedSupporter':return g.history.some(e=>{
    if(e.type!=='supporter_used'||e.player!==p.id||e.turnNumber!==g.turnNumber)return false;
    const proof=records.get(String(e.details?.referenceOfficialCardId));
-   return proof?.category==='supporter'&&(plan.contains?proof.name.includes(plan.name):proof.name===plan.name);
+   return proof?.category==='supporter'&&(plan.supporterPrism?hasPrism(proof,plan.supporterPrism):plan.contains?proof.name.includes(plan.name):proof.name===plan.name);
   });
   case 'ownCounterThreshold':return p.active.damage>=plan.threshold*10;
   case 'healedThisTurn':return g.history.some(e=>e.turnNumber===g.turnNumber&&e.details?.command==='HEAL'&&e.details.targetInstanceId===id(p.active)&&e.details.amount>0);

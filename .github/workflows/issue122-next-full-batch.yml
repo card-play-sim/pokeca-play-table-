@@ -45,7 +45,7 @@ jobs:
       - name: Execute all remaining IDs through existing atomic official-to-battle pipeline
         run: |
           node scripts/run-atomic-official-battle-intake.cjs
-      - name: Verify candidate gameplay and exact benched protection holders
+      - name: Verify evolved bench search, Future Supporter bonus and fossil openings
         run: |
           pip install playwright==1.56.0
           python -m playwright install --with-deps chromium

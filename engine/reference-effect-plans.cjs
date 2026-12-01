@@ -284,6 +284,8 @@ function additionalAttackPlan(entry,text){
  // Exact printed board predicates. Unknown clauses never fall back to damage only.
  if(base!==null&&printed.endsWith('+')){
   const playedSupporter=text.match(/^この番に?、手札から(?:「([^「」]{1,40})」|、名前に「([^「」]{1,40})」とつくサポート)を出して使っていたなら、([1-9]\d{0,2})ダメージ追加。$/);
+  const prismSupporter=text.match(/^この番、手札から「(古代|未来)」のサポートを出して使っていたなら、([1-9]\d{0,2})ダメージ追加。$/);
+  if(prismSupporter)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'playedSupporter',supporterPrism:prismSupporter[1]==='古代'?'ancient':'future',base,bonus:Number(prismSupporter[2]),sharedWording:true};
   if(playedSupporter)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'playedSupporter',name:playedSupporter[1]||playedSupporter[2],contains:!!playedSupporter[2],base,bonus:Number(playedSupporter[3]),sharedWording:true};
   const priorAttack=text.match(/^前の自分の番に?、このポケモンが「([^「」]{1,40})」を使っていたなら、([1-9]\d{0,2})ダメージ追加。$/);
   if(priorAttack)return {mechanic:'MASS_BOARD_BONUS',commands:['DAMAGE'],predicate:'previousOwnNamedAttack',name:priorAttack[1],base,bonus:Number(priorAttack[2]),sharedWording:true};
@@ -1862,6 +1864,8 @@ function evolutionTransferFallback(entry,kind,text){
  if(transfer&&!transfer.activeOnly&&!transfer.repeated&&((transfer.mechanic==='MASS_ZONE_TRANSFER'&&transfer.destination==='hand')||transfer.mechanic==='MASS_ENERGY_ROUTE'&&(origin==='evolve'||!transfer.heal&&!transfer.oneEach)))return {...transfer,origin};
  if(origin==='bench')return null;
  // The same canonical transfer primitive handles named-team acceleration.
+ const namedBench=body.match(/^自分の山札から「([^「」]{1,40})」を1枚選び、ベンチに出す。そして山札を切る。$/);
+ if(namedBench)return {mechanic:'MASS_ZONE_TRANSFER',commands:['SEARCH_DECK','BENCH_FROM_ZONE','SHUFFLE_DECK'],zone:'deck',destination:'bench',category:'pokemon',names:[namedBench[1]],limit:1,origin:'evolve',privateSearch:true,sharedWording:true};
  const team=body.match(/^自分の(山札|トラッシュ|手札)から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を([1-9])枚まで選び、自分の「(マリィ|エリカ)のポケモン」に好きなようにつける。(そして山札を切る。)?$/);
  if(team&&Boolean(team[5])===(team[1]==='山札'))return {mechanic:'MASS_ENERGY_ROUTE',commands:[...(team[1]==='山札'?['SEARCH_DECK']:[]),'ATTACH_ENERGY',...(team[1]==='山札'?['SHUFFLE_DECK']:[])],zone:({'山札':'deck','トラッシュ':'discard','手札':'hand'})[team[1]],type:team[2],limit:Number(team[3]),target:'own',holderType:null,team:team[4],multi:true,heal:null,origin:'evolve',sharedWording:true};
  const fullDiscard=body.match(/^自分の(進化ポケモン全員|バトル場の\[草\]ポケモン)のHPを、すべて回復する。その後、回復したポケモンについているエネルギーを、すべてトラッシュする。$/);
