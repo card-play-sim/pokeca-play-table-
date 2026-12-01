@@ -84,6 +84,12 @@ function additionalAttackPlan(entry,text){
  const weakness=text.match(/^次の自分の番の終わりまで、このワザを受けたポケモンの弱点は\[([草炎水雷超闘悪鋼竜無色]+)\]タイプになる。\[弱点は「×2」でダメージ計算をする。\]$/);
  if(printed==='0'&&weakness&&['草','炎','水','雷','超','闘','悪','鋼','竜','無色'].includes(weakness[1]))
   return {mechanic:'ATTACK_TEMPORARY_WEAKNESS',commands:['ADD_STATE'],type:weakness[1],sharedWording:true};
+ const payCounters=text.match(/^このポケモンにダメカンを([1-9])個までのせ、のせた数×([1-9]\d{0,2})ダメージ。$/);
+ if(payCounters&&printed===payCounters[2]+'×')return {mechanic:'ATTACK_CHOSEN_SELF_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS','DAMAGE'],limit:Number(payCounters[1]),unit:Number(payCounters[2]),sharedWording:true};
+ const energyDiscardTarget=text.match(/^自分の手札からエネルギーを([1-9])枚までトラッシュし、その枚数×([1-9]\d{0,2})ダメージを、相手のポケモン1匹に与える。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ if(printed==='0'&&energyDiscardTarget)return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'optionalEnergyTarget',commands:['DISCARD','DAMAGE'],base:0,limit:Number(energyDiscardTarget[1]),unit:Number(energyDiscardTarget[2]),sharedWording:true};
+ const prismMill=text.match(/^相手の山札を上から([1-9])枚トラッシュする。この番、手札から「(古代|未来)」のサポートを出して使っていたなら、さらに([1-9])枚トラッシュする。$/);
+ if(printed==='0'&&prismMill)return {mechanic:'ATTACK_DISCARD_OPPONENT_DECK_TOP',commands:['DAMAGE','DISCARD'],amount:Number(prismMill[1]),bonus:Number(prismMill[3]),supporterPrism:prismMill[2]==='古代'?'ancient':'future',sharedWording:true};
  const discardCounter=text.match(/^自分のトラッシュに、特性「([^「」]{1,40})」を持つポケモンが([1-9]\d?)枚以上あるなら、相手のポケモン全員に、それぞれダメカンを([1-9]\d?)個のせる。$/);
  if(printed==='0'&&discardCounter)return {mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'all',amount:Number(discardCounter[3]),activeOnly:false,predicate:'discardAbilityThreshold',name:discardCounter[1],threshold:Number(discardCounter[2]),sharedWording:true};
  const statusBenchCounters=text.match(/^相手のバトルポケモンが特殊状態なら、相手のベンチポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);
@@ -91,6 +97,10 @@ function additionalAttackPlan(entry,text){
  const incomingBoost=text.match(/^(次の相手の番、このワザを受けたポケモンは、にげられない。)?次の自分の番、このワザを受けたポケモンが受けるワザのダメージは「\+([1-9]\d{0,2})」される。$/);
  const selfIncomingBoost=text.match(/^次の相手の番、このポケモンが受けるワザのダメージは「\+([1-9]\d{0,2})」される。$/);
  if(/^\d+$/.test(printed)&&(incomingBoost||selfIncomingBoost))return {mechanic:'ATTACK_NEXT_INCOMING_BOOST',commands:[...(Number(printed)>0?['DAMAGE']:[]),'ADD_STATE'],side:incomingBoost?'opponent':'own',amount:Number(incomingBoost?incomingBoost[2]:selfIncomingBoost[1]),retreatLock:Boolean(incomingBoost?.[1]),sharedWording:true};
+ if(printed==='0'&&text==='おたがいの場のポケモン(このポケモンをのぞく)の中から、残りHPが一番少ないポケモンを1匹選び、きぜつさせる。')
+  return {mechanic:'ATTACK_DIRECT_KNOCKOUT',commands:['ADD_STATE'],mode:'leastRemainingHp',sharedWording:true};
+ const discardEnergyPrize=text.match(/^このポケモンについているエネルギーをすべてトラッシュし、自分のサイドを([1-3])枚とる。$/);
+ if(printed==='0'&&discardEnergyPrize)return {mechanic:'ATTACK_DISCARD_ENERGY_TAKE_PRIZE',commands:['DISCARD','ADD_STATE'],count:Number(discardEnergyPrize[1]),sharedWording:true};
  // Direct knockout effects are not attack damage.
  if(printed==='0'){
   if(text==='コインを1回投げオモテなら、相手のバトル場のたねポケモンをきぜつさせる。ウラなら、相手のベンチのたねポケモンを1匹選び、きぜつさせる。')

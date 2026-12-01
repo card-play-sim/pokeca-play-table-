@@ -545,6 +545,11 @@ function awardTrainerPrizeBonus(g,actor){
  assert(!pending||pending.playerId===actor,'TRAINER_PRIZE_PENDING_OTHER_PLAYER');
  const count=Math.min(candidate.amount,Math.max(0,p.prizeCards.length-(pending?.count||0)-base));
  if(!count)return;
+ const ids=takeReferencePrizes(g,p,count);
+ event(g,actor,'ADD_STATE',{mechanic:candidate.intrinsic?'ATTACK_EXTRA_PRIZE':'TRAINER_ATTACK_PRIZE_BONUS',targetInstanceId:candidate.targetId,sourceOfficialCardId:candidate.sourceOfficialCardId,extraPrizes:count,cardIds:ids,privateTo:actor});
+}
+function takeReferencePrizes(g,p,count){
+ const actor=p.id;
  const ids=[];
  if(g.manualPrizeSelection&&actor==='you'){
   p.prizeSlots||=p.prizeCards.map(id);g.pendingPrizeSelection||={playerId:actor,count:0};g.pendingPrizeSelection.count+=count;
@@ -555,7 +560,7 @@ function awardTrainerPrizeBonus(g,actor){
   }
   p.prizes=p.prizeCards.length;
  }
- event(g,actor,'ADD_STATE',{mechanic:candidate.intrinsic?'ATTACK_EXTRA_PRIZE':'TRAINER_ATTACK_PRIZE_BONUS',targetInstanceId:candidate.targetId,sourceOfficialCardId:candidate.sourceOfficialCardId,extraPrizes:count,cardIds:ids,privateTo:actor});
+ return ids;
 }
 function referenceCoreStep(g,actor,method){
  if(method==='resolveKnockouts')awardTrainerPrizeBonus(g,actor);
@@ -1583,11 +1588,17 @@ function requests(g,actor,card,effect){
   const pool=own.filter(c=>c.damage>0),n=Math.min(1,pool.length);
   cardRequest('healTarget',pool,n,n);
  }
+ if(m==='ATTACK_CHOSEN_SELF_COUNTERS')
+  add('selfCounters','CARD',Array.from({length:effect.plan.limit},(_,i)=>({id:'counters-'+(i+1),name:(i+1)+'個のせる'})),0,1);
  if(m==='ATTACK_ZONE_DISCARD_DAMAGE'){
   const q=effect.plan;
   if(q.mode==='requiredBasicHand'){
    const pool=p.hand.filter(c=>basicEnergy(c)&&c.energyType===q.type);
    const n=pool.length>=q.count?q.count:0;cardRequest('discardHand',pool,n,n);
+  }else if(q.mode==='optionalEnergyTarget'){
+   const pool=p.hand.filter(c=>c.kind==='energy');
+   cardRequest('discardHand',pool,0,Math.min(q.limit,pool.length));
+   cardRequest('damageTarget',opp,1,1);
   }else if(q.mode==='anyHand')cardRequest('discardHand',p.hand,0,p.hand.length);
   else if(q.mode==='optionalAllHand')add('discardAll','CARD',p.hand.length?[{id:'discard-all',name:'手札をすべてトラッシュ'}]:[],0,p.hand.length?1:0);
   else if(q.mode==='optionalDeckTop'){
@@ -1639,6 +1650,10 @@ function requests(g,actor,card,effect){
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
  if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
  if(m==='ANY_DAMAGE'||m==='ATTACK_SELECTED_ENERGY_DAMAGE')add('targetIds','POKEMON',opp.map(c=>({instanceId:id(c),name:c.name})),1,1);
+ if(m==='ATTACK_DIRECT_KNOCKOUT'&&effect.plan.mode==='leastRemainingHp'){
+  const pool=leastRemainingHpTargets(p,o,card),n=Math.min(1,pool.length);
+  add('targetIds','POKEMON',pool.map(c=>({instanceId:id(c),name:c.name})),n,n);
+ }
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&effect.plan.mode==='chosenCounters'){
   const eligible=opp.filter(c=>directKnockoutEligible(c,effect.plan));
   add('targetIds','POKEMON',eligible.map(c=>({instanceId:id(c),name:c.name})),Math.min(1,eligible.length),Math.min(1,eligible.length));
@@ -2891,6 +2906,11 @@ function discardSelectedAttachment(g,actor,owner,eligible,selection,{pokemonEffe
   event(g,actor,'DISCARD',{cardIds:[ident],sourceInstanceId:id(mon),fromZone:'attached'});
  }
 }
+function leastRemainingHpTargets(own,other,attacker){
+ const pool=[...field(own),...field(other)].filter(c=>c!==attacker);
+ const min=Math.min(...pool.map(c=>c.hp-c.damage));
+ return pool.filter(c=>c.hp-c.damage===min);
+}
 function directKnockoutEligible(mon,plan){
  if(!mon)return false;
  switch(plan.mode){
@@ -2946,7 +2966,22 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    else{event(g,actor,'SEARCH_DECK',{selectedCount:0,destination:plan.mode,privateTo:actor});shuffle(g,p);}
    return;
   }
+  case 'ATTACK_DISCARD_ENERGY_TAKE_PRIZE':{
+   const energy=card.energyCards.splice(0);
+   p.discard.push(...energy);
+   if(energy.length)event(g,actor,'DISCARD',{cardIds:energy.map(id),fromZone:'attached',sourceInstanceId:id(card)});
+   const count=Math.min(plan.count,p.prizeCards.length);
+   const taken=takeReferencePrizes(g,p,count);
+   event(g,actor,'ADD_STATE',{mechanic:m,prizesTaken:count,cardIds:taken,privateTo:actor});
+   if(p.prizes===0){g.status='finished';g.winner=actor;}
+   break;
+  }
   case 'ATTACK_DIRECT_KNOCKOUT':{
+   if(plan.mode==='leastRemainingHp'){
+    const chosen=leastRemainingHpTargets(p,o,card).find(c=>id(c)===action.targetIds?.[0]);
+    if(chosen)markDirectKnockout(g,actor,chosen,m,true);
+    break;
+   }
    if(plan.mode==='coinBasic'){
     if(coin(g,actor)){
      if(record(o.active).facts.basic)markDirectKnockout(g,actor,o.active,m);
@@ -3568,8 +3603,22 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    }
    break;
   }
+  case 'ATTACK_CHOSEN_SELF_COUNTERS':{
+   const chosen=ids('selfCounters')[0],count=chosen?Number(chosen.slice(9)):0;
+   const before=card.damage||0;
+   if(count)counters(g,actor,card,count,{attack:true});
+   damage(g,actor,o.active,((card.damage||0)-before)/10*plan.unit);
+   break;
+  }
   case 'ATTACK_ZONE_DISCARD_DAMAGE':{
    let amount=plan.base;
+   if(plan.mode==='optionalEnergyTarget'){
+    const chosen=ids('discardHand'),defender=field(o).find(c=>id(c)===ids('damageTarget')[0]);
+    assert(defender&&chosen.every(ident=>p.hand.some(c=>id(c)===ident&&c.kind==='energy')),'INVALID_ENERGY_DAMAGE_SELECTION');
+    moveChosen(g,p,'hand',chosen,'discard',false);
+    if(chosen.length)damage(g,actor,defender,chosen.length*plan.unit,{bench:defender!==o.active});
+    break;
+   }
    if(plan.mode==='requiredBasicHand'){
     const pool=p.hand.filter(c=>basicEnergy(c)&&c.energyType===plan.type),chosen=ids('discardHand');
     if(pool.length<plan.count){assert(chosen.length===0,'FAILED_HAND_COST_SELECTION');event(g,actor,'ATTACK_FAILED',{effectId:effect.effectId,predicate:'requiredBasicHand'});break;}
@@ -3983,7 +4032,12 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    }
    case 'ATTACK_DISCARD_OPPONENT_DECK_TOP':{
    damage(g,actor,o.active,Number(effect.damage)||0);
-   const moved=o.deck.splice(0,plan.amount);
+   const bonus=plan.supporterPrism&&g.history.some(e=>{
+    if(e.type!=='supporter_used'||e.player!==actor||e.turnNumber!==g.turnNumber)return false;
+    const supporter=records.get(String(e.details?.referenceOfficialCardId));
+    return supporter?.category==='supporter'&&hasPrism(supporter,plan.supporterPrism);
+   })?plan.bonus:0;
+   const moved=o.deck.splice(0,plan.amount+bonus);
    o.discard.push(...moved);
    event(g,actor,'DISCARD',{cardIds:moved.map(id),fromZone:'deck',owner:o.id});
    break;
