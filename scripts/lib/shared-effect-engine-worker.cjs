@@ -447,6 +447,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_ATTACK_COST_ENERGY'});
  if(m==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS')for(let i=0;i<2;i++)
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',1))return Object.assign(requirements,{teamBoostBlocked:'NO_MULTIPLE_COUNTER_SOURCE_FIXTURE'});
+ if(m==='ATTACK_ENERGY_THRESHOLD_LOCK'){
+  const candidate=r=>mon(r,null,0)&&!r.abilities.length&&r.facts.hp>Number(e.damage)&&!r.facts.weakness?.types.some(t=>source.facts.types.includes(t))&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&a.cost.length<=plan.maxEnergy&&a.cost.every(t=>t==='無色'));
+  if(!reserve(candidate,'active',1)||!reserve(candidate,'bench',1)||!reserve(r=>r.category==='energy'&&r.mainPlan?.mechanic==='ENERGY_ATTACK_EFFECT_GUARD'&&!r.mainPlan.holderType,'deck',1))return Object.assign(requirements,{teamBoostBlocked:'NO_THRESHOLD_ATTACKER_PAIR'});
+ }
  if(m==='ATTACK_BENCH_STACK_RETURN'){
   const side=plan.side==='opponent'?1:0;
   if(!reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',side)||!reserve(r=>isBasicEnergy(r),'deck',side))return Object.assign(requirements,{boardBonusBlocked:'NO_BENCH_STACK_RETURN_RESOURCES'});
@@ -4284,6 +4288,55 @@ function verifyCase(t, e) {
     }
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(replay.getSnapshot())));
     assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    return {status:'SUCCEEDED'};
+  }
+  if(e.plan.mechanic==='ATTACK_ENERGY_THRESHOLD_LOCK'){
+    const option=effectOption(t,e),start=t.port.getSnapshot(),plan=e.plan;
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_THRESHOLD_LOCK_ACTION'};
+    assert(t.port.dispatch('you',option.action).ok);
+    const locked=t.port.getSnapshot(),enemy=locked.players[1];
+    assert.equal(locked.turnPlayer,enemy.id);
+    assert.equal(enemy.referenceEnergyThresholdLock?.turn,locked.turnNumber);
+    assert.equal(enemy.referenceEnergyThresholdLock?.maxEnergy,plan.maxEnergy);
+    assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);
+    for(const swap of [false,true])for(const count of [plan.maxEnergy,plan.maxEnergy+1]){
+      const state=structuredClone(locked),side=state.players[1];
+      if(swap)[side.active,side.bench[0]]=[side.bench[0],side.active];
+      side.deck.push(...side.active.energyCards.splice(0));
+      const energy=side.deck.filter(c=>c.kind==='energy'&&!c.isSpecial).slice(0,count);
+      if(energy.length<count)return {status:'BLOCKED',reason:'NO_THRESHOLD_PAYMENT_FIXTURE'};
+      side.deck=side.deck.filter(c=>!energy.includes(c));side.active.energyCards.push(...energy);
+      const index=E.getReferenceEffectRecord(side.active).attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&a.cost.length<=plan.maxEnergy&&a.cost.every(t=>t==='無色'));
+      if(index<0){if(swap)continue;return {status:'BLOCKED',reason:'NO_THRESHOLD_ATTACK_FIXTURE'};}
+      const replay=port(state),action={type:'attack_turn',attackIndex:index},above=count>plan.maxEnergy;
+      const original=replay.getSnapshot();
+      assert.equal(replay.dispatch(enemy.id,action).ok,above);
+      if(!above){
+        assert.equal(JSON.stringify(replay.getSnapshot()),JSON.stringify(original));
+        delete side.referenceEnergyThresholdLock;
+        const control=port(state);assert(control.dispatch(enemy.id,action).ok);
+      }
+    }
+    for(const guardedBefore of [true,false]){
+      const base=structuredClone(start),side=base.players[1],holder=side.active;
+      const guard=side.deck.find(c=>E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='ENERGY_ATTACK_EFFECT_GUARD');
+      if(!guard)return {status:'BLOCKED',reason:'NO_MIST_ENERGY_THRESHOLD_FIXTURE'};
+      const index=E.getReferenceEffectRecord(holder).attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&a.cost.length<=plan.maxEnergy&&a.cost.every(t=>t==='無色'));
+      const required=E.getReferenceEffectRecord(holder).attacks[index].cost.length;
+      side.deck.push(...holder.energyCards.splice(0));
+      const basics=side.deck.filter(c=>c.kind==='energy'&&!c.isSpecial).slice(0,Math.max(0,required-1));
+      if(basics.length<required-1)return {status:'BLOCKED',reason:'NO_MIST_ENERGY_PAYMENT'};
+      side.deck=side.deck.filter(c=>c!==guard&&!basics.includes(c));
+      holder.energyCards.push(...basics);
+      if(guardedBefore)holder.energyCards.push(guard);else side.hand.push(guard);
+      const trial=port(base);assert(trial.dispatch('you',option.action).ok);
+      const mid=trial.getSnapshot(),enemy=mid.players[1];
+      if(!guardedBefore){
+        const attach={type:'attach_energy',cardIndex:enemy.hand.findIndex(c=>c.id===guard.id),target:'active'};
+        assert(trial.dispatch(enemy.id,attach).ok);
+      }
+      assert.equal(trial.dispatch(enemy.id,{type:'attack_turn',attackIndex:index}).ok,guardedBefore);
+    }
     return {status:'SUCCEEDED'};
   }
   if(e.plan.mechanic==='PASSIVE_CHECKUP_COUNTERS')return verifyCheckupCounters(t,e);

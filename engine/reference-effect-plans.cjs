@@ -96,6 +96,8 @@ function additionalAttackPlan(entry,text){
  if(printed==='0'&&activeDiscard)return {mechanic:'ATTACK_PAID_ACTIVE_STACK_DISCARD',commands:['DISCARD'],energyName:activeDiscard[1],sharedWording:true};
  if(printed==='0'&&text==='相手のベンチポケモンにのっているダメカンを好きなだけ選び、相手のバトルポケモンにのせ替える。')
   return {mechanic:'ATTACK_REDISTRIBUTE_BENCH_COUNTERS',commands:['MOVE_DAMAGE_COUNTERS'],sharedWording:true};
+ const energyLock=text.match(/^次の相手の番、ついているエネルギーが([1-9])個以下のポケモン全員は、ワザが使えない。\(新しく場に出したポケモンもふくむ。\)$/);
+ if(energyLock&&/^\d+$/.test(printed))return {mechanic:'ATTACK_ENERGY_THRESHOLD_LOCK',commands:[...(base?['DAMAGE']:[]),'ADD_STATE'],maxEnergy:Number(energyLock[1]),sharedWording:true};
  const discardCounter=text.match(/^自分のトラッシュに、特性「([^「」]{1,40})」を持つポケモンが([1-9]\d?)枚以上あるなら、相手のポケモン全員に、それぞれダメカンを([1-9]\d?)個のせる。$/);
  if(printed==='0'&&discardCounter)return {mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'all',amount:Number(discardCounter[3]),activeOnly:false,predicate:'discardAbilityThreshold',name:discardCounter[1],threshold:Number(discardCounter[2]),sharedWording:true};
  const statusBenchCounters=text.match(/^相手のバトルポケモンが特殊状態なら、相手のベンチポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);

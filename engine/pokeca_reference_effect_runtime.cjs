@@ -2451,6 +2451,8 @@ function preflight(g,actor,action){
   if(action.type==='attack_turn'){
    const mon=p.active,a=attackForAction(g,mon,action);assert(mon&&a,'ATTACK_MISSING');requirePlan(mon,a);
    assert(g.turnNumber!==1||openingAttackAllowed(g,actor,action),'FIRST_PLAYER_FIRST_TURN_ATTACK');assert(!a.plan.secondFirstTurn||g.turnNumber===2,'SECOND_PLAYER_FIRST_TURN_REQUIRED');assert(!(a.plan.noSecondPlayerFirstTurn&&g.turnNumber===2),'SECOND_PLAYER_FIRST_TURN_ATTACK_RESTRICTED');assert(mon.referenceCannotAttackTurn!==g.turnNumber,'ATTACK_DISABLED_THIS_TURN');assert(!(mon.referenceNamedAttackLock?.turn===g.turnNumber&&mon.referenceNamedAttackLock.attackName===a.name),'NAMED_ATTACK_LOCKED_THIS_TURN');assert(mon.referenceAttackLockUntilSwitch?.attackName!==a.name,'ATTACK_LOCKED_UNTIL_SWITCH');
+   const energyLock=p.referenceEnergyThresholdLock;
+   assert(energyLock?.turn!==g.turnNumber||energyLock.exemptIds.includes(id(mon))||energyUnits(mon).length>energyLock.maxEnergy,'ATTACK_DISABLED_BY_ENERGY_THRESHOLD');
    if(a.plan.previousNamedAttack)assert(!previousDeclaredNamedAttack(g,actor,a.plan.previousNamedAttack),'PREVIOUS_NAMED_ATTACK_LOCK');
    assert(!['ASLEEP','PARALYZED'].includes(mon.statusCondition),'ATTACK_BLOCKED_BY_STATUS');
    if(!a.cost.every(t=>[...basicTypes,'無色'].includes(t)))stop(mon,a,'UNREVIEWED_ENERGY_SYMBOL');
@@ -2971,6 +2973,15 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    for(const mon of targets){
     if(directKnockoutEligible(mon,plan))markDirectKnockout(g,actor,mon,m);
    }
+   break;
+  }
+  case 'ATTACK_ENERGY_THRESHOLD_LOCK':{
+   // The official Mist Energy ruling distinguishes protection present when
+   // the effect is received from protection attached on the following turn.
+   const exemptIds=field(o).filter(c=>energyAttackEffectGuard(g,actor,c)||opponentPokemonEffectBlocked(g,actor,c)||exAttackProtected(g,actor,c)||c.referenceProtection?.opponentTurn===g.turnNumber).map(id);
+   if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+   o.referenceEnergyThresholdLock={turn:g.turnNumber+1,maxEnergy:plan.maxEnergy,exemptIds};
+   event(g,actor,'ADD_STATE',{mechanic:m,targetPlayerId:o.id,turn:g.turnNumber+1,maxEnergy:plan.maxEnergy});
    break;
   }
   case 'ATTACK_NEXT_COIN_GATE':{
@@ -4933,6 +4944,7 @@ function onEndTurn(g,actor){
  const p=player(g,actor);
  if(p.referenceAttackPrizeBonus?.turn<=g.turnNumber)delete p.referenceAttackPrizeBonus;
  if(g.referencePrizeBonusCandidate?.turn<=g.turnNumber)delete g.referencePrizeBonusCandidate;
+ if(p.referenceEnergyThresholdLock?.turn<=g.turnNumber)delete p.referenceEnergyThresholdLock;
  if(p.referencePoisonRetreatLock&&p.referencePoisonRetreatLock.turn<=g.turnNumber)delete p.referencePoisonRetreatLock;
  for(const c of field(player(g,actor)))for(const energy of [...c.energyCards])if(record(energy)?.mainPlan?.mechanic==='IGNITION'){
   c.energyCards.splice(c.energyCards.indexOf(energy),1);player(g,actor).discard.push(energy);event(g,actor,'DISCARD',{cardIds:[id(energy)]});
