@@ -301213,6 +301213,322 @@
         "destination": "hand",
         "sharedWording": true
       }
+    },
+    {
+      "officialCardId": "46366",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46366",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046366_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。",
+          "effectId": "reference-46366-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_APPLY_STATUS",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "status": "ASLEEP"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。",
+          "effectId": "reference-46366-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_EFFECT_IMMUNITY",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "attackOnly": true,
+            "damage": true,
+            "attackerTera": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46366.json",
+        "sha256": "dde53894a758f5937483750e1d1185b0a3eca9a0ae9ae9ecbfa0909434e251ba",
+        "htmlSha256": "dde53894a758f5937483750e1d1185b0a3eca9a0ae9ae9ecbfa0909434e251ba",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46644",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46644",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046644_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。",
+          "effectId": "reference-46644-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_APPLY_STATUS",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "status": "ASLEEP"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。",
+          "effectId": "reference-46644-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_EFFECT_IMMUNITY",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "attackOnly": true,
+            "damage": true,
+            "attackerTera": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46644.json",
+        "sha256": "f6eb5c410aeb693f0881fd385969ddd7597d92e9e13bb7452af06c0d87cb0964",
+        "htmlSha256": "f6eb5c410aeb693f0881fd385969ddd7597d92e9e13bb7452af06c0d87cb0964",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46654",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46654",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046654_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。",
+          "effectId": "reference-46654-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_APPLY_STATUS",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "status": "ASLEEP"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。",
+          "effectId": "reference-46654-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_EFFECT_IMMUNITY",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "attackOnly": true,
+            "damage": true,
+            "attackerTera": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46654.json",
+        "sha256": "be5dc4ab48709891b8cb4f2d7d1420f475e9c97ef83e16d2f093b8fa23d83baf",
+        "htmlSha256": "be5dc4ab48709891b8cb4f2d7d1420f475e9c97ef83e16d2f093b8fa23d83baf",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48901",
+      "name": "ミロカロスex",
+      "deckName": "ミロカロスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48901",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048901_P_MIROKAROSUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒプノスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "相手のバトルポケモンをねむりにする。",
+          "effectId": "reference-48901-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_APPLY_STATUS",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "status": "ASLEEP"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらめくウロコ",
+          "text": "このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。",
+          "effectId": "reference-48901-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_EFFECT_IMMUNITY",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "attackOnly": true,
+            "damage": true,
+            "attackerTera": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 270,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48901.json",
+        "sha256": "172ad37577c40cf06f78405bc115b9558c8b4bf4b899a1f5829047029578a58a",
+        "htmlSha256": "172ad37577c40cf06f78405bc115b9558c8b4bf4b899a1f5829047029578a58a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
@@ -302231,5 +302547,128 @@
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     }
+  ],
+  "officialTeraPrints": [
+    "45171",
+    "45259",
+    "45530",
+    "45560",
+    "45589",
+    "45621",
+    "45675",
+    "45678",
+    "45685",
+    "45707",
+    "45713",
+    "45729",
+    "45756",
+    "45772",
+    "45856",
+    "45857",
+    "45859",
+    "45861",
+    "45862",
+    "45867",
+    "45868",
+    "45869",
+    "45870",
+    "45873",
+    "45890",
+    "45957",
+    "45958",
+    "45972",
+    "46027",
+    "46055",
+    "46164",
+    "46165",
+    "46166",
+    "46170",
+    "46176",
+    "46178",
+    "46181",
+    "46189",
+    "46210",
+    "46256",
+    "46269",
+    "46280",
+    "46310",
+    "46325",
+    "46327",
+    "46328",
+    "46335",
+    "46338",
+    "46373",
+    "46397",
+    "46412",
+    "46421",
+    "46645",
+    "46646",
+    "46647",
+    "46648",
+    "46655",
+    "46656",
+    "46659",
+    "46664",
+    "46681",
+    "46683",
+    "46687",
+    "46692",
+    "46702",
+    "46711",
+    "46713",
+    "46724",
+    "46730",
+    "46752",
+    "46754",
+    "46781",
+    "46787",
+    "46797",
+    "47121",
+    "47122",
+    "47123",
+    "47124",
+    "47125",
+    "47126",
+    "47127",
+    "47129",
+    "47130",
+    "47132",
+    "47133",
+    "47137",
+    "47138",
+    "47142",
+    "47144",
+    "47145",
+    "47147",
+    "47155",
+    "47157",
+    "47158",
+    "48539",
+    "48553",
+    "48566",
+    "48656",
+    "48667",
+    "48754",
+    "48798",
+    "48810",
+    "48812",
+    "48855",
+    "48865",
+    "48877",
+    "48878",
+    "48940",
+    "48954",
+    "48971",
+    "49000",
+    "49014",
+    "49015",
+    "49141",
+    "49144",
+    "49162",
+    "49202",
+    "49253",
+    "49282",
+    "49346",
+    "49994"
   ]
 }

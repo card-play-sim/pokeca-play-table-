@@ -1871,6 +1871,16 @@ function prepare(r, e, kind) {
     const basicEx=m==='PASSIVE_TYPED_ATTACK_IMMUNITY';
     const candidates=basicEx?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.name.endsWith('ex')!==Boolean(e.proofNonEx)&&c.officialCardId!==r.officialCardId&&c.attacks?.length&&c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan)&&c.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2)):[];
     const specialImmunity=effectImmunity&&e.plan.attackerSpecialEnergy;
+    const teraImmunity=effectImmunity&&e.plan.attackerTera;
+    const teraProof=teraImmunity?[...records.values()].filter(c=>
+      c.category==='pokemon'&&c.facts.basic&&c.facts.teraBenchProtection!==Boolean(e.proofNonTera)&&
+      !c.abilities.length&&c.attacks.every(a=>a.plan)
+    ).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).find(({a})=>
+      a.plan.mechanic==='RETREAT_LOCK_ATTACK'&&Number(a.damage)>0&&Number(a.damage)<=60&&
+      a.cost.length>0&&a.cost.every(type=>type==='無色')
+    ):null;
+    if(teraImmunity&&!teraProof)return {blocked:'NO_TERA_IMMUNITY_RETREAT_LOCK_PROOF'};
+
     const statusProof=specialImmunity?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&c.attacks.every(a=>a.plan)).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).find(({a})=>a.plan.mechanic==='ATTACK_APPLY_STATUS'&&!a.plan.defenderType&&Number(a.damage)>0&&Number(a.damage)<=60&&a.cost.length>0&&a.cost.every(t=>t==='無色')):null;
     const specialPayment=specialImmunity?[...records.values()].find(c=>c.category==='energy'&&c.mainPlan?.mechanic==='ENERGY_ATTACK_EFFECT_GUARD'&&!c.mainPlan.holderType):null;
     if(specialImmunity&&(!statusProof||!specialPayment))return {blocked:'NO_SPECIAL_IMMUNITY_STATUS_PROOF'};
@@ -1888,7 +1898,7 @@ function prepare(r, e, kind) {
     const proofType=e.proofAttackType||e.plan.attackerTypes?.[0];
     const typedFixtures=(typedReduction||auraReduction||outgoingReduction)?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts?.basic&&c.name!==r.name&&!c.abilities.length&&c.attacks.length&&c.attacks.every(a=>a.plan)&&!r.facts.weakness?.types.some(t=>c.facts.types.includes(t))&&!r.facts.resistance?.types.some(t=>c.facts.types.includes(t))&&(!typedReduction||(e.proofWrongType?!c.facts.types.some(t=>e.plan.attackerTypes.includes(t)):c.facts.types.includes(proofType)))).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).filter(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>(auraReduction?0:e.plan.amount)&&Number(a.damage)<(auraTarget?.facts.hp||r.facts.hp)&&a.cost.length>0&&a.cost.every(t=>t==='無色')):[];
     if((typedReduction||auraReduction||outgoingReduction)&&!typedFixtures.length)return {blocked:'NO_TYPED_REDUCTION_ATTACK_FIXTURE'};
-    const attacker=specialImmunity?statusProof.c:(typedReduction||auraReduction||outgoingReduction)?typedFixtures[0].c:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.c:counterAttacker):basicEx?candidates.sort((a,b)=>String(a.officialCardId).localeCompare(String(b.officialCardId)))[0]:records.get('45152'),attackIndex=specialImmunity?statusProof.i:(typedReduction||auraReduction||outgoingReduction)?typedFixtures[0].i:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.i:counterIndex):attacker?.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(!basicEx||Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2));
+    const attacker=teraImmunity?teraProof.c:specialImmunity?statusProof.c:(typedReduction||auraReduction||outgoingReduction)?typedFixtures[0].c:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.c:counterAttacker):basicEx?candidates.sort((a,b)=>String(a.officialCardId).localeCompare(String(b.officialCardId)))[0]:records.get('45152'),attackIndex=teraImmunity?teraProof.i:specialImmunity?statusProof.i:(typedReduction||auraReduction||outgoingReduction)?typedFixtures[0].i:effectImmunity?(proofDamageOnly?immunityAttacks[0]?.i:counterIndex):attacker?.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(!basicEx||Number(a.damage)<=60&&Array.isArray(a.cost)&&a.cost.length<=2));
     if(basicEx&&(!attacker?.facts.basic||attacker.name.endsWith('ex')===Boolean(e.proofNonEx)))return {blocked:'NO_EXACT_BASIC_EX_ATTACKER'};
     if(!(attackIndex>=0))return {blocked:'NO_RETALIATION_ATTACK_FIXTURE'};
     const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
@@ -9350,6 +9360,26 @@ function verifyCase(t, e, captureBrowserProof) {
     const allowed=port(g),legal=E.getLegalActions(allowed.getSnapshot(),'ai').actions.find(a=>a.type===action.type&&a.abilityId===action.abilityId&&a.sourceInstanceId===action.sourceInstanceId);
     assert(legal,'SUPPRESSION_MUST_END_ON_BENCH');assert(allowed.dispatch('ai',legal).ok);
     assert.deepEqual(S.identities(g),S.identities(allowed.getSnapshot()));
+  }
+  if(e.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&e.plan.attackerTera){
+    const target=before.players[1].active,defender=E.getReferenceEffectRecord(target);
+    assert(defender.abilities.some(a=>a.effectId===e.effectId));
+    assert(E.getReferenceEffectRecord(before.players[0].active).facts.teraBenchProtection);
+    assert.equal(t.trigger.plan.mechanic,'RETREAT_LOCK_ATTACK');
+    assert.equal(after.players[1].active.damage,target.damage);
+    assert.equal(after.players[1].active.referenceCannotRetreatTurn,undefined);
+    assert(effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===target.id&&ev.amount===0));
+    const negative=prepare(defender,{...e,proofNonTera:true},'ability');
+    if(negative.blocked)return {status:'BLOCKED',reason:negative.blocked};
+    const start=negative.port.getSnapshot(),option=effectOption(negative,e);
+    assert.equal(E.getReferenceEffectRecord(start.players[0].active).facts.teraBenchProtection,false);
+    assert(option&&negative.port.dispatch('you',option.action).ok);
+    const end=negative.port.getSnapshot();
+    verifyPrintedAttack(start,end,negative.trigger,Number(negative.trigger.damage));
+    assert.equal(end.players[1].active.referenceCannotRetreatTurn,start.turnNumber+1);
+    assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+    assert(negative.port.restoreSession(negative.port.getResumeSnapshot()).ok);
+    return {status:'SUCCEEDED'};
   }
   if(e.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&e.plan.attackerSpecialEnergy){
     const trigger=t.trigger,action=t.action||o.action,defender=before.players[1].active;

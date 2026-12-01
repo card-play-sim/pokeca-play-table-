@@ -175,11 +175,16 @@ function teamAttackProtected(g,actor,mon,damage=false){
   return plan.scope==='bench'?owner.bench.includes(mon):target.facts.basic&&target.name.startsWith('ロケット団の');
  }));
 }
+function matchesOpponentImmunity(plan,source,attack){
+ return plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&(!plan.attackOnly||attack)&&
+  (!plan.attackerSpecialEnergy||source?.energyCards.some(c=>c.isSpecial))&&
+  (!plan.attackerTera||record(source)?.facts.teraBenchProtection===true);
+}
 function opponentPokemonEffectBlocked(g,actor,mon,sourceType='POKEMON',attack=attackEffectActors.get(g)===actor){
  if(sourceType!=='POKEMON'||!mon)return false;
  if(attack&&(opponentBenchAttackProtected(g,actor,mon)||teamAttackProtected(g,actor,mon)))return true;
  const owner=find(g,id(mon))?.player;
- return Boolean(owner&&owner.id!==actor&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&(!a.plan.attackOnly||attack)&&(!a.plan.attackerSpecialEnergy||player(g,actor).active?.energyCards.some(c=>c.isSpecial))));
+ return Boolean(owner&&owner.id!==actor&&enabledAbilities(g,mon).some(a=>matchesOpponentImmunity(a.plan,player(g,actor).active,attack)));
 }
 function namedSupporterPlayedThisTurn(g,p,name){
  return g.history.some(e=>{
@@ -799,7 +804,7 @@ function damages(g,actor,mon,amount,{bench=false,ignore=false,skipWeakness=false
  const penalty=energyPenalty+(outgoing?.turn===g.turnNumber?outgoing.amount:0);
  if(find(g,id(mon))?.player.id!==actor)amount=Math.max(0,amount-penalty-opposingAttackReduction(g,other,source));
  if(!ignore){
-  if(attackEffectActors.get(g)===actor&&find(g,id(mon))?.player.id===other.id&&source.energyCards.some(c=>c.isSpecial)&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'&&a.plan.damage&&a.plan.attackerSpecialEnergy))return 0;
+  if(attackEffectActors.get(g)===actor&&find(g,id(mon))?.player.id===other.id&&enabledAbilities(g,mon).some(a=>a.plan.damage&&matchesOpponentImmunity(a.plan,source,true)))return 0;
   if(neutralCenterDamageGuard(g,actor,source,mon)||attackEffectActors.get(g)===actor&&teamAttackProtected(g,actor,mon,true))return 0;
   if(bench&&(opponentBenchAttackProtected(g,actor,mon)||enabledAbilities(g,mon).some(a=>a.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&!a.plan.opponentAttackEffects)))return 0;
   if(bench&&record(mon).facts.teraBenchProtection)return 0;

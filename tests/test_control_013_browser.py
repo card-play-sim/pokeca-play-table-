@@ -836,6 +836,13 @@ async def main():
       assert defender_print==r['officialCardId'],('DEFENDER_CURRENT_PRINT_MISMATCH',defender_print,r['officialCardId'])
       if m=='PASSIVE_FULL_HP_SURVIVAL' and not r['facts']['basic']:
        assert before['players'][1]['active']['evolutionCards'], 'LEGAL_EVOLUTION_STACK_REQUIRED'
+    if m=='PASSIVE_OPPONENT_EFFECT_IMMUNITY' and f['e']['plan'].get('attackerTera'):
+     target=before['players'][1]['active']
+     assert await page.evaluate('c=>Pokeca.getReferenceEffectRecord(c)?.facts.teraBenchProtection',before['players'][0]['active'])
+     assert after['players'][1]['active']['damage']==target['damage']
+     assert 'referenceCannotRetreatTurn' not in after['players'][1]['active']
+     assert any(event.get('details',{}).get('command')=='DAMAGE' and event['details'].get('targetInstanceId')==target['id']
+                and event['details'].get('amount')==0 for event in events)
     if m=='ATTACK_NAMED_NEXT_DAMAGE_BOOST':
      plan=f['e']['plan']
      assert after['players'][0]['active']['referenceNamedNextDamageBoost']=={'turn':before['turnNumber']+2,'attackName':plan['attackName'],'amount':plan['amount']}
