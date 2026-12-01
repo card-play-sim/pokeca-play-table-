@@ -6176,6 +6176,27 @@ function verifyCase(t, e, captureBrowserProof) {
       assert.equal(end.players[1].active.id,target.id);assert(end.players[1].bench.some(c=>c.id===op.active.id));assert(!end.pendingReferenceChoice);
       assert.deepEqual(S.identities(before),S.identities(end));assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
     }
+    if(Number(e.damage)>0){
+      const lethal=structuredClone(before),target=lethal.players[1].active;
+      target.damage=target.hp-10;
+      const test=port(lethal);
+      assert(test.dispatch('you',choose('do')).ok);
+      const pending=test.getSnapshot();
+      assert.equal(pending.pendingReferenceChoice?.kind,'SWITCH','SWITCH_MUST_PRECEDE_KNOCKOUT');
+      assert(!pending.pendingPrizeSelection);
+      assert(pending.players[1].active.damage>=target.hp);
+      const replacement=pending.pendingReferenceChoice.options[0];
+      assert(test.restoreSession(test.getResumeSnapshot()).ok);
+      assert(test.dispatch('ai',{type:'resolve_reference_choice',benchInstanceId:replacement}).ok);
+      const resolved=test.getSnapshot();
+      assert.equal(resolved.players[1].active.id,replacement);
+      assert(resolved.players[1].discard.some(c=>c.id===target.id));
+      const events=resolved.history.slice(pending.history.length);
+      const switched=events.findIndex(ev=>ev.details?.command==='SWITCH'&&ev.details.activeInstanceId===replacement);
+      const knockout=events.findIndex(ev=>ev.type==='knockout'&&ev.details?.cardId===target.id);
+      assert(switched>=0&&knockout>switched);
+      assert.deepEqual(S.identities(before),S.identities(resolved));
+    }
   }
   if(e.plan.mechanic==='REPELLENT'&&t.kind==='ability'){
     const action=t.action||o.action,op=before.players[1],choice=after.pendingReferenceChoice;

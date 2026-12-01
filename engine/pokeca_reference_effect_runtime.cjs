@@ -4546,7 +4546,8 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(plan.attackOptional){
     const defender=o.active;
     if(Number(effect.damage)>0)damage(g,actor,defender,Number(effect.damage));
-    if(ids('opponentSwitch')[0]==='do'&&o.bench.length&&defender.damage<defender.hp&&defender.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,defender)&&!energyAttackEffectGuard(g,actor,defender)&&!opponentPokemonEffectBlocked(g,actor,defender))
+    // Resolve the attack's switch before knockouts, even at zero remaining HP.
+    if(ids('opponentSwitch')[0]==='do'&&o.bench.length&&defender.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,defender)&&!energyAttackEffectGuard(g,actor,defender)&&!opponentPokemonEffectBlocked(g,actor,defender))
      g.pendingReferenceChoice={kind:'SWITCH',playerId:o.id,options:o.bench.map(id),attackEffectId:effect.effectId};
    }else{assert(o.bench.length>0,'NO_OPPONENT_BENCH');g.pendingReferenceChoice={kind:'SWITCH',playerId:o.id,options:o.bench.map(id)};}
    break;
@@ -5280,7 +5281,7 @@ function validateGame(g){
   const options=target.bench.map(id);
   assert(g.attackUsed&&g.referenceAttackTurnPending===attacker.id&&choice.playerId===target.id&&
     effect?.plan?.mechanic==='REPELLENT'&&effect.plan.attackOptional&&declared?.details?.effectId===effect.effectId&&
-    declared.details.attackerInstanceId===id(attacker.active)&&target.active&&target.active.damage<target.active.hp&&
+    declared.details.attackerInstanceId===id(attacker.active)&&target.active&&
     options.length>0&&JSON.stringify(options)===JSON.stringify(choice.options),'INVALID_ATTACK_SWITCH_STATE');
  }
 
