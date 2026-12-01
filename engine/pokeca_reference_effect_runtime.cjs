@@ -1475,7 +1475,7 @@ function boardBonusApplies(g,p,o,plan){
   case 'ownRemainingHp':return p.active.hp-p.active.damage<=plan.threshold;
   case 'equalActiveEnergy':return energyUnits(p.active).length===energyUnits(o.active).length;
   case 'moreActiveEnergy':return energyUnits(p.active).length>energyUnits(o.active).length;
-  case 'ownBenchNamed':return p.bench.some(c=>record(c).name===plan.name);
+  case 'ownBenchNamed':return (plan.names||[plan.name]).every(name=>p.bench.some(c=>record(c).name===name));
   case 'ownBenchContains':return p.bench.some(c=>record(c).name.includes(plan.name));
   case 'ownStadium':return !!g.stadium&&g.stadiumOwner===p.id;
   case 'stadiumContains':return !!g.stadium&&record(g.stadium).name.includes(plan.name);
