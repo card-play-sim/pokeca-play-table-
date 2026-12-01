@@ -210,3 +210,45 @@ require('./test-generic-official-ability-draw.cjs');
  assert.equal(compile({records:[{...row,abilities:[{name:'fixture',text:text+'さらに山札を引く。'}]}]}).records[0].abilities[0].plan,null);
  assert.equal(compile({records:[{...row,attacks:[{text,damage:'0',cost:[]}],abilities:[]}]}).records[0].attacks[0].plan,null);
 }
+
+// A production match uses a fresh cryptographic draw per resolved coin.
+// Preview and canonical resume must leave the entropy provider untouched.
+{
+  const source=catalog.records.find(r=>r.officialCardId==='49661');
+  if(source){
+    const attackIndex=source.attacks.findIndex(a=>a.plan?.mechanic==='COIN_PARALYZE_ATTACK');
+    const attack={...source.attacks[attackIndex],effectIndex:attackIndex};
+    const fixture=W.prepare(source,attack,'attack');
+    assert(!fixture.blocked,fixture.blocked);
+    let rolls=0;
+    c.crypto={getRandomValues(output){assert.equal(output.length,1);output[0]=rolls++;return output;}};
+    for(const actor of ['you','ai']){
+      let game=fixture.port.getSnapshot();
+      if(actor==='ai'){
+        const [owner,other]=game.players;
+        owner.id='ai';other.id='you';game.players=[other,owner];game.turnPlayer='ai';
+      }
+      const live=E.createUIPort({getGame:()=>game,setGame:next=>{game=next;}});
+      assert(live.loadGame(game).ok);
+      E.markLiveCoinGame(game);
+      const action={type:'attack_turn',attackIndex};
+      const before=rolls;
+      assert(live.canDispatch(actor,action));
+      assert.equal(rolls,before);
+      const result=live.dispatch(actor,action);
+      assert(result.ok,JSON.stringify(result));
+      const flips=live.getSnapshot().history.filter(h=>h.player===actor&&h.details?.command==='COIN_FLIP'&&typeof h.details.heads==='boolean');
+      assert.equal(flips.length,1);
+      assert.equal(flips[0].details.heads,actor==='you');
+      assert.equal(rolls,before+1);
+      const saved=live.getResumeSnapshot();
+      assert(live.restoreSession(saved).ok);
+      E.markLiveCoinGame(game);
+      assert.equal(rolls,before+1);
+      assert.equal(JSON.stringify(live.getSnapshot()),JSON.stringify(saved.game));
+      assert.equal(JSON.stringify(live.getResearchLog()),JSON.stringify(saved.research));
+    }
+    delete c.crypto;
+    console.log('LIVE_COIN_SECURE_DRAW_PREVIEW_AND_RESTORE_PASS');
+  }
+}

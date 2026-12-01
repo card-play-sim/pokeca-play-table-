@@ -167,6 +167,26 @@ async def main():
     await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
     if await toggle.count():await toggle.tap()
     else:await page.locator('#sheet-close').tap()
+    if m=='PASSIVE_HAND_ENERGY_REACTION' and f['e']['plan'].get('heal'):
+     start=await snap()
+     own=start['players'][0];holder=own['active']
+     assert holder['id']==ident
+     action=option['action'];energy=own['hand'][action['cardIndex']]
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert action in legal
+     await page.locator(f'#self-hand [data-card-id="{energy["id"]}"]').tap()
+     await page.locator(f'#self-active [data-card-id="{ident}"]').tap()
+     if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
+     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(start['history']))
+     end=await snap()
+     assert any(card['id']==energy['id'] for card in end['players'][0]['active']['energyCards'])
+     assert end['players'][0]['active']['damage']==max(0,holder['damage']-f['e']['plan']['amount'])
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True);await page.reload();await ready();assert await snap()==end;await c.set_offline(False)
+     if local_partial:assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if local_partial:save_partial()
+     continue
     if m=='PASSIVE_CHECKUP_POISON_BOOST':
      # Verify both active and benched positions using the actual end-turn UI.
      # Neither a synthetic use_ability nor a reference summary counts.
@@ -1287,7 +1307,7 @@ async def main():
      assert picked
      for i,ident in enumerate(picked):
       assert any(c['id']==ident and c['kind']=='energy' and (plan.get('anyEnergy') or not c.get('isSpecial')) for c in before['players'][0][plan['zone']])
-      target=f['sourceId'] if plan['target']=='self' else selection['attachTo'+str(i if plan['multi'] else 0)][0]
+      target=f['sourceId'] if plan['target']=='self' else selection['attachTo'+str(i if plan.get('multi') else 0)][0]
       mon=next((c for c in [after['players'][0]['active'],*after['players'][0]['bench']] if c and c['id']==target),None)
       if plan.get('selfKnockout') and target==f['sourceId']:
        assert mon is None and any(c['id']==ident for c in after['players'][0]['discard'])

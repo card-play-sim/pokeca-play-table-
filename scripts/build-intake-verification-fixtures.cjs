@@ -73,6 +73,24 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
         continue;
       }
+      if (e.plan.mechanic === "PASSIVE_HAND_ENERGY_REACTION" && e.plan.heal) {
+        if (W.verifyCase(W.prepare(r, e, kind), e).status !== "SUCCEEDED") continue;
+        const start=p.getSnapshot(), own=start.players[0], receiver=own.active;
+        const index=own.deck.findIndex(c=>c.kind==="energy"&&!c.isSpecial);
+        if(index<0||receiver.id!==t.sourceId)continue;
+        const [energy]=own.deck.splice(index,1);
+        own.hand.push(energy);
+        own.normalEnergyAttached=false;
+        receiver.damage=Math.min(100,receiver.hp-10);
+        if(!p.loadGame(start).ok)continue;
+        const game=p.getSnapshot(), action={type:"attach_energy",cardIndex:own.hand.length-1,target:"active"};
+        if(!p.canDispatch("you",action)||!p.dispatch("you",action).ok)continue;
+        const after=p.getSnapshot().players[0].active;
+        if(!after.energyCards.some(c=>c.id===energy.id)||after.damage!==Math.max(0,receiver.damage-e.plan.amount))continue;
+        fixtures.push({r,kind,e,sourceId:t.sourceId,game,option:{ok:true,action}});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       if (e.plan.mechanic === "PASSIVE_CHECKUP_POISON_BOOST") {
         // A continuous poison modifier has no manually activated ability.
         // Prove the existing real-engine positive/negative cases, then capture

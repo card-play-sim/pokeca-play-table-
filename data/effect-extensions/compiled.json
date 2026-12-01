@@ -294519,6 +294519,687 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "49335",
+      "name": "アオキのネッコアラ",
+      "deckName": "アオキのネッコアラ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49335",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049335_P_AOKINONEKKOARA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "いねむりドロー",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "このポケモンをねむりにする。自分の山札を2枚引く。",
+          "effectId": "reference-49335-attack-0",
+          "plan": {
+            "mechanic": "MASS_EFFECT_SEQUENCE",
+            "commands": [
+              "STATUS_CONDITION",
+              "DRAW"
+            ],
+            "steps": [
+              {
+                "op": "status",
+                "side": "own",
+                "status": "ASLEEP"
+              },
+              {
+                "op": "draw",
+                "amount": 2
+              }
+            ],
+            "origin": null,
+            "activeOnly": false,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "むきりょくチャージ",
+          "text": "このポケモンがベンチにいるなら、自分の番に1回使える。自分の手札からエネルギーを1枚選び、バトル場の「アオキのポケモン」につける。",
+          "effectId": "reference-49335-ability-0",
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "ATTACH_ENERGY"
+            ],
+            "zone": "hand",
+            "target": "ownActive",
+            "limit": 1,
+            "anyEnergy": true,
+            "team": "アオキ",
+            "selfBenchOnly": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49335.json",
+        "sha256": "a2501b2a05191a587beb265233d01985bf3b3bbfcc74355bcbd1f83ab2b148c9",
+        "htmlSha256": "a2501b2a05191a587beb265233d01985bf3b3bbfcc74355bcbd1f83ab2b148c9",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "48249",
+      "name": "マシマシラ",
+      "deckName": "マシマシラ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48249",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/048249_P_MASHIMASHIRA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコトリップ",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "60",
+          "text": "相手のバトルポケモンをこんらんにする。",
+          "effectId": "reference-48249-attack-0",
+          "plan": {
+            "mechanic": "CONFUSION",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "アドレナブレイン",
+          "text": "このポケモンに[悪]エネルギーがついているなら、自分の番に1回使える。自分の場のポケモン1匹にのっているダメカンを3個まで選び、相手の場のポケモン1匹にのせ替える。",
+          "effectId": "reference-48249-ability-0",
+          "plan": {
+            "mechanic": "ADRENA_BRAIN",
+            "commands": [
+              "MOVE_DAMAGE_COUNTERS"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48249.json",
+        "sha256": "107e9ada6a6ff31416b8b54e3fa3835b6ab155bc10132bd0062213aa0f757fb2",
+        "htmlSha256": "107e9ada6a6ff31416b8b54e3fa3835b6ab155bc10132bd0062213aa0f757fb2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45579",
+      "name": "カイロス",
+      "deckName": "カイロス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45579",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5a/045579_P_KAIROSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スロークランチ",
+          "cost": [
+            "草",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "このポケモンについているエネルギーを、すべてトラッシュする。次の相手の番の終わりに、このワザを受けたポケモンはきぜつする。",
+          "effectId": "reference-45579-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_DELAYED_END_TURN_EFFECT",
+            "commands": [
+              "DISCARD",
+              "ADD_STATE"
+            ],
+            "amount": 0,
+            "discardEnergy": true,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "かいりきホーン",
+          "cost": [
+            "草",
+            "無色",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-45579-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45579.json",
+        "sha256": "0eb18170f58bc4222da1fe0dc7bf1624f0b553d56a89ab19b4f4cb05a3dceedd",
+        "htmlSha256": "0eb18170f58bc4222da1fe0dc7bf1624f0b553d56a89ab19b4f4cb05a3dceedd",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45627",
+      "name": "カビゴン",
+      "deckName": "カビゴン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45627",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5a/045627_P_KABIGON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "はらごしらえ",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の手札からエネルギーを1枚選び、このポケモンにつける。その後、このポケモンのHPを「60」回復する。",
+          "effectId": "reference-45627-attack-0",
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "ATTACH_ENERGY",
+              "HEAL"
+            ],
+            "zone": "hand",
+            "target": "self",
+            "limit": 1,
+            "anyEnergy": true,
+            "heal": 60,
+            "healWithoutAttachment": true,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "ヘビーインパクト",
+          "cost": [
+            "無色",
+            "無色",
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "160",
+          "text": "",
+          "effectId": "reference-45627-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": null,
+        "retreatCost": 4,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45627.json",
+        "sha256": "77061f3a234037ffe2d7f17d73658632c28f7d338cd0ae014e04af54361fef26",
+        "htmlSha256": "77061f3a234037ffe2d7f17d73658632c28f7d338cd0ae014e04af54361fef26",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45662",
+      "name": "カイロス",
+      "deckName": "カイロス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45662",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5a/045662_P_KAIROSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スロークランチ",
+          "cost": [
+            "草",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "このポケモンについているエネルギーを、すべてトラッシュする。次の相手の番の終わりに、このワザを受けたポケモンはきぜつする。",
+          "effectId": "reference-45662-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_DELAYED_END_TURN_EFFECT",
+            "commands": [
+              "DISCARD",
+              "ADD_STATE"
+            ],
+            "amount": 0,
+            "discardEnergy": true,
+            "sharedWording": true
+          }
+        },
+        {
+          "name": "かいりきホーン",
+          "cost": [
+            "草",
+            "無色",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-45662-attack-1",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45662.json",
+        "sha256": "33818430e70ea4b958dd6be9780af79a50376b8ceb343c5edee8b6c0ebbd8b0a",
+        "htmlSha256": "33818430e70ea4b958dd6be9780af79a50376b8ceb343c5edee8b6c0ebbd8b0a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47075",
+      "name": "マギアナ",
+      "deckName": "マギアナ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47075",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9/047075_P_MAGIANA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スパイクドロー",
+          "cost": [
+            "無色"
+          ],
+          "damage": "20",
+          "text": "自分の山札を2枚引く。",
+          "effectId": "reference-47075-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_DRAW",
+            "commands": [
+              "DAMAGE",
+              "DRAW"
+            ],
+            "draw": 2
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "オートヒール",
+          "text": "このポケモンがバトル場にいるかぎり、自分の手札からエネルギーをポケモンにつけるたび、そのポケモンのHPを「90」回復する。",
+          "effectId": "reference-47075-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_HAND_ENERGY_REACTION",
+            "commands": [
+              "HEAL"
+            ],
+            "heal": true,
+            "amount": 90,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47075.json",
+        "sha256": "92f601be43db13502376836901e5eac7def3eeda78f0b969646f9379f378bd02",
+        "htmlSha256": "92f601be43db13502376836901e5eac7def3eeda78f0b969646f9379f378bd02",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45958",
+      "name": "ラプラスex",
+      "deckName": "ラプラスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45958",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7/045958_P_RAPURASUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "パワースプラッシュ",
+          "cost": [
+            "水"
+          ],
+          "damage": "40×",
+          "text": "このポケモンについているエネルギーの数×40ダメージ。",
+          "effectId": "reference-45958-attack-0",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "ownEnergy",
+            "type": null,
+            "unit": 40,
+            "base": 0
+          }
+        },
+        {
+          "name": "ラリマーレイン",
+          "cost": [
+            "水",
+            "超",
+            "鋼"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から20枚見て、その中からエネルギーを好きなだけ選び、自分のポケモンに好きなようにつける。残りのカードは山札にもどして切る。",
+          "effectId": "reference-45958-attack-1",
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "target": "own",
+            "limit": 20,
+            "anyEnergy": true,
+            "topWindow": 20,
+            "remainder": "shuffle",
+            "multi": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 220,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45958.json",
+        "sha256": "09dc669fa8587b67c08ab9b8b582e3a14f3f69d0b21be9bde73a9a35c87658e4",
+        "htmlSha256": "09dc669fa8587b67c08ab9b8b582e3a14f3f69d0b21be9bde73a9a35c87658e4",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46165",
+      "name": "ラプラスex",
+      "deckName": "ラプラスex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46165",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7/046165_P_RAPURASUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "パワースプラッシュ",
+          "cost": [
+            "水"
+          ],
+          "damage": "40×",
+          "text": "このポケモンについているエネルギーの数×40ダメージ。",
+          "effectId": "reference-46165-attack-0",
+          "plan": {
+            "mechanic": "SCALED_ATTACK_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "metric": "ownEnergy",
+            "type": null,
+            "unit": 40,
+            "base": 0
+          }
+        },
+        {
+          "name": "ラリマーレイン",
+          "cost": [
+            "水",
+            "超",
+            "鋼"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から20枚見て、その中からエネルギーを好きなだけ選び、自分のポケモンに好きなようにつける。残りのカードは山札にもどして切る。",
+          "effectId": "reference-46165-attack-1",
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "target": "own",
+            "limit": 20,
+            "anyEnergy": true,
+            "topWindow": 20,
+            "remainder": "shuffle",
+            "multi": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 220,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46165.json",
+        "sha256": "5660540d9a8aa96d407854f89b6a81144a772c315fca84c1d657960f00df7125",
+        "htmlSha256": "5660540d9a8aa96d407854f89b6a81144a772c315fca84c1d657960f00df7125",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
