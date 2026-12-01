@@ -664,8 +664,7 @@ async def main():
      attack_print=await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId",before['players'][0]['active'])
      if m=='PASSIVE_EVOLUTION_ATTACKS':
       stack=before['players'][0]['active']
-      holder_prints=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
-      assert r['officialCardId'] in holder_prints and len(stack['evolutionCards'])==2
+      assert len(stack['evolutionCards'])==2
       assert option['action'].get('evolutionAttackId')
       attack_print=stack['validationBase']['validationReference']['officialCardId']
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
@@ -833,6 +832,9 @@ async def main():
       assert any(a['effectId']==f['e']['effectId'] for a in r['abilities'])
       if m=='PASSIVE_CONDITIONAL_DAMAGE' and f['e']['plan']['mode']=='attachedEnergy':
        assert before['players'][0]['active']['hp']==r['facts']['hp']+f['e']['plan']['hpBonus']
+     elif m=='PASSIVE_EVOLUTION_ATTACKS':
+      holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
+      assert r['officialCardId'] in holders
      elif not trigger or m in ('PASSIVE_DYNAMIC_MAX_HP','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','PASSIVE_NAMED_PRIZE_DISCOUNT','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_CONTEXT_COST_DISCOUNT'):
       assert attack_print==r['officialCardId']
       if m=='PASSIVE_CONTEXT_COST_DISCOUNT':
