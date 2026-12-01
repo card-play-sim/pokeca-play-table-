@@ -31,6 +31,7 @@ test('switch and search choices are dispatched through one guarded path', () => 
 test('save and restore use the existing session contract', () => {
   assert.match(source, /port\.getResumeSnapshot\(\)/);
   assert.match(source, /store\.save\(snapshot\)/);
-  assert.match(source, /port\.restoreSession\(await store\.read\(item\.matchId\)\)/);
+  assert.match(source, /restoreLiveGame\(await store\.read\(item\.matchId\)\)/);
+  assert.match(source, /function restoreLiveGame\(snapshot\)\{\s*const result=port\.restoreSession\(snapshot\);\s*if\(result\.ok\)Pokeca\.markLiveCoinGame\(game\);\s*return result;/);
   assert.match(source, /if\(!result\.ok\)throw Error/);
 });
