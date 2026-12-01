@@ -1,7 +1,7 @@
 name: Issue122 integrate promotion regression and synchronize generated release
 on:
   push:
-    branches: [battle/issue122-counter-grammar-20261126, parallel/05-repair-309-4586f1e7]
+    branches: [battle/issue122-counter-grammar-20261126]
     paths:
       - '.github/workflows/issue122-promotion-bundle-sync.yml'
   workflow_dispatch:
