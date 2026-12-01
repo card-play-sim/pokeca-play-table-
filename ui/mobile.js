@@ -974,6 +974,21 @@ window.PokecaMobileBuild='258';
       }
       return;
     }
+    if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY'){
+      openSheet('オモテ：相手のバトルポケモンのエネルギーを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
+      const energies=getCard(choice.targetInstanceId)?.card?.energyCards||[];
+      for(const energyId of choice.options){
+        const energy=energies.find(card=>idOf(card)===energyId);
+        if(!energy)continue;
+        const item=button(energy.name,()=>{
+          if(dispatch('you',{type:'resolve_reference_choice',energyId}).ok){closeSheet();render();}
+        });
+        item.className='selection-card-art';item.dataset.selectionId=energyId;
+        item.setAttribute('aria-label',energy.name);item.innerHTML=selectionArt(energy);
+        $('reference-choice').append(item);
+      }
+      return;
+    }
     if(choice.kind==='TRAINER_COIN_ENERGY'){
       const search=choice.energyId===null;
       const owner=port.getSnapshot().players.find(player=>player.id==='you');

@@ -235647,6 +235647,242 @@
         "htmlSha256": "a438119ec50cc2fd2852537686008862c257e02f1d2d67d3db99b32b8dfb702f",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "48530",
+      "name": "ドクケイル",
+      "deckName": "ドクケイル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48530",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048530_P_DOKUKEIRU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ゆうやみどく",
+          "cost": [
+            "草",
+            "草"
+          ],
+          "damage": "100",
+          "text": "相手のバトルポケモンをどくとねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "さざめくかぜ",
+          "text": "自分の番に1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、相手の手札にもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "マユルド",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48530.json",
+        "sha256": "1d1fe420f95248e9d4dedca74e70b3fb39d5703a04e49fcdb53447a571eaa7a0",
+        "htmlSha256": "1d1fe420f95248e9d4dedca74e70b3fb39d5703a04e49fcdb53447a571eaa7a0",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49955",
+      "name": "ドクケイル",
+      "deckName": "ドクケイル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49955",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049955_P_DOKUKEIRU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ゆうやみどく",
+          "cost": [
+            "草",
+            "草"
+          ],
+          "damage": "100",
+          "text": "相手のバトルポケモンをどくとねむりにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "さざめくかぜ",
+          "text": "自分の番に1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、相手の手札にもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "マユルド",
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49955.json",
+        "sha256": "3e2a27732c7adb8bae0ef896462678011aba93f68381f257bffd9a98e3e2b595",
+        "htmlSha256": "3e2a27732c7adb8bae0ef896462678011aba93f68381f257bffd9a98e3e2b595",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47782",
+      "name": "ナカヌチャン",
+      "deckName": "ナカヌチャン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47782",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1L/047782_P_NAKANUCHIXYAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "なぐる",
+          "cost": [
+            "鋼"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "でたとこハンマー",
+          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、トラッシュする。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "カヌチャン",
+        "retreatCost": 2,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47782.json",
+        "sha256": "924749fcc36fe44247118ca0acf42fd1236ee86e0befd039423d7f3aaa726b6e",
+        "htmlSha256": "924749fcc36fe44247118ca0acf42fd1236ee86e0befd039423d7f3aaa726b6e",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49245",
+      "name": "ナカヌチャン",
+      "deckName": "ナカヌチャン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49245",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049245_P_NAKANUCHIXYAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "なぐる",
+          "cost": [
+            "鋼"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "でたとこハンマー",
+          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、トラッシュする。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "カヌチャン",
+        "retreatCost": 2,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49245.json",
+        "sha256": "adc7e94f0ae14767edcaa2cf6f0b3fc2d6e6e5a66fb43b9eed08e518ed3a5ff7",
+        "htmlSha256": "adc7e94f0ae14767edcaa2cf6f0b3fc2d6e6e5a66fb43b9eed08e518ed3a5ff7",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []

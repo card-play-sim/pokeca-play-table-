@@ -474,6 +474,28 @@ async def main():
     elif await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(before.get('history',[])))
     after=await snap();assert after!=before
+    if m=='ABILITY_COIN_ROUTE_ENERGY':
+     choice=after['pendingReferenceChoice']
+     old=before['players'][1]['active']
+     assert choice['kind']==m and choice['targetInstanceId']==old['id'] and len(choice['options'])>=2
+     assert choice['options']==[card['id'] for card in old['energyCards']]
+     assert not option['action'].get('selections') and not option['action'].get('energyId')
+     assert after['players'][1]['active']['energyCards']==old['energyCards']
+     picked=choice['options'][-1]
+     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+     await c.set_offline(True)
+     await page.reload()
+     await ready()
+     assert await snap()==after
+     await c.set_offline(False)
+     await page.locator(f'#reference-choice [data-selection-id="{picked}"]').tap()
+     await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
+     after=await snap()
+     destination=f['e']['plan']['destination']
+     assert picked in {card['id'] for card in after['players'][1][destination]}
+     assert [card['id'] for card in after['players'][1]['active']['energyCards']]==[card['id'] for card in old['energyCards'] if card['id']!=picked]
+     flips=[ev['details']['heads'] for ev in after['history'][len(before['history']):] if ev.get('details',{}).get('command')=='COIN_FLIP' and not ev['details'].get('reference')]
+     assert flips==[True]
     if m=='COIN_SEARCH_POKEMON':
      choice=after['pendingReferenceChoice']
      assert choice['kind']=='DECK_POKEMON_SEARCH'
