@@ -374,14 +374,24 @@ async def main():
      continue
     if m=='PASSIVE_EARLY_EVOLUTION':
      # Exercise the actual hand-to-field evolution action, not a manual
-     # activation of the continuous ability. Bench evolution must fail.
+     # activation of the continuous ability. Verify the printed condition.
      start=await snap();action=option['action']
      assert start['turnNumber']==1 and start['players'][0]['active']['id']==ident
      assert action['targetInstanceId']==ident and action['type']=='evolve'
      assert await page.evaluate("(a)=>Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId===a",r['officialCardId'])
      negative=json.loads(json.dumps(start));owner=negative['players'][0]
      assert owner['bench']
-     owner['active'],owner['bench'][0]=owner['bench'][0],owner['active']
+     partner=f['e']['plan'].get('requiredPartner')
+     if partner:
+      own_index=await page.evaluate("""name=>PokecaMobile.port.getSnapshot().players[0].bench.findIndex(
+       card=>Pokeca.getReferenceEffectRecord(card)?.name===name)""",partner)
+      opposing_index=await page.evaluate("""name=>PokecaMobile.port.getSnapshot().players[1].bench.findIndex(
+       card=>Pokeca.getReferenceEffectRecord(card)?.name!==name)""",partner)
+      assert own_index>=0 and opposing_index>=0
+      opposing=negative['players'][1]
+      owner['bench'][own_index],opposing['bench'][opposing_index]=opposing['bench'][opposing_index],owner['bench'][own_index]
+     else:
+      owner['active'],owner['bench'][0]=owner['bench'][0],owner['active']
      await load_game(negative)
      assert await page.evaluate("""a=>{
        const p=PokecaMobile.port,g=p.getSnapshot();
@@ -1574,9 +1584,21 @@ async def main():
      assert picked and picked<={card['id'] for card in before['players'][0][plan['zone']]}
      if plan['destination']=='bench':
       own=before['players'][0];resolved=after['players'][0]
-      assert len(picked)==1 and {c['id'] for c in resolved['bench']}=={c['id'] for c in own['bench']}|picked
-      assert await page.evaluate("(a)=>a.cards.every(c=>a.names.includes(Pokeca.getReferenceEffectRecord(c)?.name))",{'cards':[c for c in own['deck'] if c['id'] in picked],'names':plan['names']})
-      assert any(ev.get('details',{}).get('command')=='SEARCH_DECK' and ev['details'].get('destination')=='bench' for ev in events)
+      assert len(picked)==len(option['action']['selections']['cards'])
+      if plan['limit']==1:
+       assert len(picked)==1
+      assert len(picked)<=plan['limit']
+      assert len(resolved['bench'])==len(own['bench'])+len(picked)
+      assert {c['id'] for c in resolved['bench']}=={c['id'] for c in own['bench']}|picked
+      assert await page.evaluate('''args=>args.cards.every(c=>{
+       const record=Pokeca.getReferenceEffectRecord(c),p=args.plan;
+       return record?.category==='pokemon'&&(!p.names||p.names.includes(record.name))&&
+        (!p.nameContains||record.name.includes(p.nameContains))&&
+        (!p.type||record.facts.types.includes(p.type))&&
+        (p.stage==='evolved'?record.facts.stage>0:!Number.isInteger(p.stage)||record.facts.stage===p.stage);
+      })''',{'cards':[c for c in own[plan['zone']] if c['id'] in picked],'plan':plan})
+      assert any(ev.get('details',{}).get('command')=='SEARCH_DECK' and
+       ev['details'].get('destination')=='bench' and ev['details'].get('selectedCount')==len(picked) for ev in events)
      if plan.get('nameContains'):
       assert await page.evaluate("(args)=>args.cards.every(c=>{const r=Pokeca.getReferenceEffectRecord(c);return r.category===args.category&&r.name.includes(args.name);})",{'cards':[c for c in before['players'][0][plan['zone']] if c['id'] in picked],'name':plan['nameContains'],'category':plan['category']})
      if plan['category']=='pokemonOrBasicEnergy':

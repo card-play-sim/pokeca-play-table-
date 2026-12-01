@@ -2548,9 +2548,12 @@ function alternateEvolutionAllowed(g,actor,target,child){
  return Boolean(next?.facts.rulePokemon&&next.name.endsWith('ex')&&enabledAbilities(g,target).some(a=>a.plan.mechanic==='PASSIVE_ALTERNATE_EVOLUTION'&&next.facts.evolvesFrom===a.plan.baseName));
 }
 function earlyEvolutionAllowed(g,actor,target){
- if(!g.referenceEffectValidation||g.turnPlayer!==actor||target!==player(g,actor).active||target.evolvedTurn===g.turnNumber)return false;
+ if(!g.referenceEffectValidation||g.turnPlayer!==actor||target.evolvedTurn===g.turnNumber)return false;
+ const own=player(g,actor),ownField=field(own);
+ if(!ownField.includes(target))return false;
  if(inPlay(g).some(({card})=>record(card)?.abilities.some(a=>a.name==='しんげつ'&&abilityEnabled(g,card,a))))return false;
- return enabledAbilities(g,target).some(a=>a.plan.mechanic==='PASSIVE_EARLY_EVOLUTION');
+ return enabledAbilities(g,target).some(a=>a.plan.mechanic==='PASSIVE_EARLY_EVOLUTION'&&
+  (a.plan.requiredPartner?ownField.some(c=>record(c)?.name===a.plan.requiredPartner):target===own.active));
 }
 function preflight(g,actor,action){
  if(!g.referenceEffectValidation)return null;

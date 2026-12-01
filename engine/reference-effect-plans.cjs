@@ -1527,6 +1527,9 @@ function plan(entry,kind){
  // Match complete, verified attack text. Printed damage and counter/damage units are separate.
  if(kind==='ABILITY'&&generic==='このポケモンは、先攻プレイヤーの最初の番でも、ワザが使える。')
   return {mechanic:'PASSIVE_EARLY_ATTACK',commands:['ADD_STATE'],sharedWording:true};
+ const earlyEvolutionPartner=generic.match(/^自分の場に「([^「」]+)」がいるなら、このポケモンは、最初の自分の番や、出したばかりの番でも進化できる。$/);
+ if(kind==='ABILITY'&&earlyEvolutionPartner)
+  return {mechanic:'PASSIVE_EARLY_EVOLUTION',commands:['ADD_STATE'],requiredPartner:earlyEvolutionPartner[1],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、バトル場にいるかぎり、最初の自分の番や、出したばかりの番でも進化できる。')
   return {mechanic:'PASSIVE_EARLY_EVOLUTION',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ATTACK'&&Number(entry.damage)===0&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')
