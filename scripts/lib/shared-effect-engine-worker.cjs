@@ -4388,7 +4388,7 @@ function verifyCheckupSleepHeal(t,e){
  }
  return {status:'SUCCEEDED',checks:['LEGAL_ACTION_OR_PASSIVE_GUARD','INVALID_ACTION_ROLLBACK','AI_UI_LEGAL_PARITY','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE']};
 }
-function verifyCase(t, e) {
+function verifyCase(t, e, captureBrowserProof) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
   if(e.plan.mechanic==='ATTACK_DISCARD_ENERGY_TAKE_PRIZE'){
     const initial=t.port.getSnapshot(),option=effectOption(t,e),energy=initial.players[0].active.energyCards;
@@ -4756,6 +4756,10 @@ function verifyCase(t, e) {
       assert.equal(changes.some(h=>h.details?.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'&&h.details?.sourceOfficialCardId===E.getReferenceEffectRecord(holder).officialCardId&&h.details.targetInstanceId===targetId),enabled);
       assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      if(enabled&&captureBrowserProof){
+        const event=changes.find(h=>h.details?.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'&&h.details?.sourceOfficialCardId===E.getReferenceEffectRecord(holder).officialCardId&&h.details.targetInstanceId===targetId);
+        captureBrowserProof({game:start,action,event,targetId,prizeCount:expected});
+      }
     }
     return {status:'SUCCEEDED'};
   }
@@ -11118,6 +11122,9 @@ module.exports = {
   tryReserveChain,
   prepare,
   effectOption,
+  getReferenceEffectRecord: E.getReferenceEffectRecord,
+  getLegalActions: E.getLegalActions,
+  chooseBaseline: E.chooseBaseline,
   verifyCase,
   verifyPrintedDamage,
   version: "1",

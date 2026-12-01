@@ -115,14 +115,80 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
         continue;
       }
+      if(e.plan.mechanic==="PASSIVE_ATTACK_PRIZE_REDUCTION"){
+        let proof;
+        if(W.verifyCase(t,e,value=>{proof=value;}).status!=="SUCCEEDED"||!proof)continue;
+        if(!p.loadGame(proof.game).ok)continue;
+        const game=p.getSnapshot(),legalActions=W.getLegalActions(game,"ai").actions.filter(a=>a.type!=="draw");
+        if(!legalActions.length)continue;
+        const choice=W.chooseBaseline({legalActions,observation:p.getView("ai")});
+        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex)continue;
+        const {targetId,prizeCount,event}=proof;
+        fixtures.push({r,kind,e,sourceId:t.sourceId,game,option:{ok:true,action:choice},enemyTrigger:{targetId,prizeCount,event}});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
+      const enemyEnergyTrigger=e.plan.mechanic==="PASSIVE_HAND_ENERGY_REACTION"&&!e.plan.heal;
+      const enemySwitchTrigger=e.plan.mechanic==="PASSIVE_OPPONENT_SWITCH_REACTION";
+      if(enemyEnergyTrigger||enemySwitchTrigger){
+        if(W.verifyCase(W.prepare(r,e,kind),e).status!=="SUCCEEDED")continue;
+        const game=p.getSnapshot(),[own,other]=game.players,source=own.active;
+        if(source.id!==t.sourceId||!other.active||!other.bench.length&&enemySwitchTrigger)continue;
+        other.deck.push(...other.hand.splice(0),...other.active.energyCards.splice(0));
+        other.active.energies=[];
+        const index=other.deck.findIndex(card=>enemyEnergyTrigger?card.kind==="energy"&&!card.isSpecial:W.getReferenceEffectRecord(card)?.mainPlan?.mechanic==="SWITCH");
+        if(index<0)continue;
+        const [triggerCard]=other.deck.splice(index,1);
+        other.hand.push(triggerCard);
+        game.turnPlayer=other.id;game.referenceTurnOwner=other.id;
+        other.normalEnergyAttached=false;
+        if(!p.loadGame(game).ok)continue;
+        const start=p.getSnapshot();
+        const legalActions=W.getLegalActions(start,other.id).actions.filter(action=>action.type!=="draw");
+        const action=legalActions.length?W.chooseBaseline({legalActions,observation:p.getView(other.id)}):null;
+        if(!action||action.type!==(enemyEnergyTrigger?"attach_energy":"play_item")||
+          !p.dispatch(other.id,action).ok)continue;
+        const end=p.getSnapshot(),events=end.history.slice(start.history.length);
+        const target=enemyEnergyTrigger?(action.target==="active"?other.active:other.bench[action.target]):e.plan.amount?other.active:end.players[1].active;
+        const expected=events.find(event=>event.details?.targetInstanceId===target?.id&&
+          (e.plan.amount?event.details.command==="PLACE_DAMAGE_COUNTERS"&&event.details.counterCount===e.plan.amount:
+            event.details.command==="STATUS_CONDITION"&&event.details.status==="CONFUSED"));
+        if(!expected)continue;
+        fixtures.push({r,kind,e,sourceId:t.sourceId,game:start,option:{ok:true,action},enemyTrigger:{cardId:triggerCard.id,targetId:target.id,event:expected}});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
+      if (e.plan.mechanic === "PASSIVE_RULE_ABILITY_SUPPRESSION") {
+        if (W.verifyCase(W.prepare(r, e, kind), e).status !== "SUCCEEDED") continue;
+        const start=p.getSnapshot(),own=start.players[0],holder=own.active;
+        if(holder.id!==t.sourceId||!own.bench.length)continue;
+        const abilityTargets=start.players.map(side=>{
+          const target=side.bench.find(card=>W.getReferenceEffectRecord(card)?.abilities.some(ability=>ability.plan?.mechanic==="PASSIVE_FULL_HP_SURVIVAL"));
+          const ability=W.getReferenceEffectRecord(target)?.abilities.find(entry=>entry.plan?.mechanic==="PASSIVE_FULL_HP_SURVIVAL");
+          return target&&{player:side.id,cardId:target.id,abilityId:ability.effectId};
+        });
+        if(abilityTargets.some(x=>!x))continue;
+        const energy=own.deck.filter(c=>c.kind==="energy"&&!c.isSpecial).slice(0,holder.retreatCost);
+        if(energy.length<holder.retreatCost)continue;
+        own.deck=own.deck.filter(c=>!energy.includes(c));holder.energyCards.push(...energy);
+        if(!p.loadGame(start).ok)continue;
+        const game=p.getSnapshot(),option=p.getPokemonActions("you",t.sourceId).find(o=>o.kind==="retreat"&&o.enabled);
+        const active=(port,target)=>port.getCardInfo(target.player,target.cardId)?.entries.find(entry=>entry.id===target.abilityId)?.active;
+        if(!option||!abilityTargets.every(target=>active(p,target)===false)||!p.dispatch("you",option.action).ok)continue;
+        if(!abilityTargets.every(target=>active(p,target)===true))continue;
+        fixtures.push({r,kind,e,sourceId:t.sourceId,game,option,abilityTargets});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       if (e.plan.mechanic === "PASSIVE_ALTERNATE_EVOLUTION") {
         const verification = W.verifyCase(W.prepare(r, e, kind), e);
         if (verification.status !== "SUCCEEDED") continue;
         const game = p.getSnapshot(), holder = game.players[0].active;
         if (holder.id !== t.sourceId) continue;
-        const E = require("../engine/pokeca_reference_effect_runtime.cjs");
+        // The engine runtime has bundle-local dependencies. Resolve the
+        // fixture's exact physical reference against the same compiled data.
         const matches = (card, ex) => {
-          const record = E.record(card);
+          const record = W.getReferenceEffectRecord(card);
           return record?.facts.evolvesFrom === e.plan.baseName &&
             Boolean(record.facts.rulePokemon && record.name.endsWith("ex")) === ex;
         };
