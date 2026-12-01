@@ -1,8 +1,8 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_69C7FCE206C95F85:c5006c208da8c679d2d665d37d14323acae6b7e769a604138506f66bed0dba46",
   "taskFingerprint": "c5006c208da8c679d2d665d37d14323acae6b7e769a604138506f66bed0dba46",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "db4a547e-13c3-454e-a324-c3f2e994566d",
+  "executionFingerprint": "3d4b347c6c7a4ae704a8f6ff30d8a1336329108f09f535cc46a967ff79cbfcd4",
+  "attemptId": "5e177e52-727b-4681-bf79-88dca1c6a07d",
   "status": "BLOCKED",
   "result": {
     "status": "BLOCKED",
@@ -37,18 +37,51 @@
       },
       {
         "slot": "45609:attack:ボルトサイクロン:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+        "commands": [
+          "DAMAGE",
+          "MOVE_ENERGY"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "45676:attack:ボルトサイクロン:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+        "commands": [
+          "DAMAGE",
+          "MOVE_ENERGY"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46717:attack:ボルトサイクロン:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+        "commands": [
+          "DAMAGE",
+          "MOVE_ENERGY"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "47233:attack:ヒートサイクロン:0",
@@ -100,5 +133,5 @@
       }
     ]
   },
-  "checksum": "96bcc492338e400129b7924affd06ac865d6bf015faa5583124a2bcb38871c5f"
+  "checksum": "f23a0189d753252cf857ddc299bf5b0d7a78f0a188b1d7489359314cdb63ad7b"
 }

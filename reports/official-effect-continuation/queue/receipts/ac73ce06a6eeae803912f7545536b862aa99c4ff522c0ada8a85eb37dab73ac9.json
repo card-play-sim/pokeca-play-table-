@@ -1,20 +1,22 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_0113B8C659AE8D07:9e6b53757ad333dd2951a945143f2bc477902ccd0c3b0961999b9c64f28df0d8",
   "taskFingerprint": "9e6b53757ad333dd2951a945143f2bc477902ccd0c3b0961999b9c64f28df0d8",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "2cc4a1ce-71bd-4471-94f6-fe52cd102afa",
-  "status": "BLOCKED",
+  "executionFingerprint": "3d4b347c6c7a4ae704a8f6ff30d8a1336329108f09f535cc46a967ff79cbfcd4",
+  "attemptId": "01423c06-3948-48dc-a8fb-60c8a8e8a560",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47630:ability:しげきしんか:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_EARLY_EVOLUTION",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED"
       }
     ]
   },
-  "checksum": "3da41e474abec6b297d018c3652e503418a3aef36653e696792a57fce401ac1c"
+  "checksum": "1498cae39697bfc85d8223700d60701bafa8db6415ec428a1ea44e9487909071"
 }
