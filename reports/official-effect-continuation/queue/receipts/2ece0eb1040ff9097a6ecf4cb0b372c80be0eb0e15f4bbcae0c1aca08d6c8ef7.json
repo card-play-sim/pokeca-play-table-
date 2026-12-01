@@ -1,20 +1,29 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_0C482C006BA98166:1426c5a0122e6b538282e7619283c5eb6e8c4a9e30349f34c4191af1047cbca6",
   "taskFingerprint": "1426c5a0122e6b538282e7619283c5eb6e8c4a9e30349f34c4191af1047cbca6",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "87ddcf4d-8478-4a8a-bb8a-46c30896ba82",
-  "status": "BLOCKED",
+  "executionFingerprint": "6d8fc2724ba1a4277120a6cc83f6028dfcf4dca4498057a225d335cc47f87b30",
+  "attemptId": "250c8abb-bd4d-44ec-896a-ab01a73f6ac0",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "48249:ability:アドレナブレイン:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ADRENA_BRAIN",
+        "commands": [
+          "MOVE_DAMAGE_COUNTERS"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "4df2decc661e424f557e6400e7291bdd12b8f02f741833f1b4e88a087818f7d4"
+  "checksum": "6460bb81004619e0abff2fc28340357ae5208d6401b6753a5855d33412b68f7e"
 }
