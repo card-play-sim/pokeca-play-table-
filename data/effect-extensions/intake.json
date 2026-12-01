@@ -239412,6 +239412,120 @@
         "htmlSha256": "925c66baa3d71f5a3bc9482035b15c1eb2e172b4deb696cf18b7742384a6179c",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "50262",
+      "name": "ラムパルドex",
+      "deckName": "ラムパルドex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50262",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050262_P_RAMUPARUDOEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ランページハンマー",
+          "cost": [
+            "闘",
+            "闘"
+          ],
+          "damage": "150",
+          "text": "次の自分の番、このポケモンが使うワザの、相手のバトルポケモンへのダメージは「+150」される。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "はかいのずつき",
+          "text": "このポケモンがバトル場にいるなら、自分の番に1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、トラッシュする。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 330,
+        "evolvesFrom": "ズガイドス",
+        "retreatCost": 2,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50262.json",
+        "sha256": "11d3f9f91f86d27a86821789930ee2f33e9ceb3ec8c84bc84013c5b3193b586f",
+        "htmlSha256": "11d3f9f91f86d27a86821789930ee2f33e9ceb3ec8c84bc84013c5b3193b586f",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50318",
+      "name": "ラムパルドex",
+      "deckName": "ラムパルドex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50318",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050318_P_RAMUPARUDOEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ランページハンマー",
+          "cost": [
+            "闘",
+            "闘"
+          ],
+          "damage": "150",
+          "text": "次の自分の番、このポケモンが使うワザの、相手のバトルポケモンへのダメージは「+150」される。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "はかいのずつき",
+          "text": "このポケモンがバトル場にいるなら、自分の番に1回使える。コインを1回投げオモテなら、相手のバトルポケモンについているエネルギーを1個選び、トラッシュする。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 330,
+        "evolvesFrom": "ズガイドス",
+        "retreatCost": 2,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50318.json",
+        "sha256": "e965ad7a6af05d2ec6e08171526053efbfc4ff0869bd6eff0791ce8e7ed427a4",
+        "htmlSha256": "e965ad7a6af05d2ec6e08171526053efbfc4ff0869bd6eff0791ce8e7ed427a4",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []

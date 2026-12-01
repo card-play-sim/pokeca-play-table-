@@ -143,11 +143,15 @@ function exactBasicAttackPayment(cards,cost){
 // the deck and its protected IDs if any physical parent cannot be reserved.
 // Enumerate exact registered parent alternatives. Stage decreases strictly,
 // so no cyclic evolution or fabricated print can enter a fixture.
-function* evolutionLines(record,candidates){
+function* evolutionLines(record,candidates,allowFossil=false){
  if(record.facts.basic){yield [record];return;}
  for(const parent of candidates){
-  if(parent.category!=='pokemon'||parent.name!==record.facts.evolvesFrom||parent.facts.stage!==record.facts.stage-1)continue;
-  for(const prefix of evolutionLines(parent,candidates))yield [...prefix,record];
+  if(parent.name!==record.facts.evolvesFrom)continue;
+  if(allowFossil&&record.facts.stage===1&&parent.category==='item'&&parent.mainPlan?.mechanic==='TRAINER_FOSSIL_BASIC'){
+   yield [parent,record];continue;
+  }
+  if(parent.category!=='pokemon'||parent.facts.stage!==record.facts.stage-1)continue;
+  for(const prefix of evolutionLines(parent,candidates,allowFossil))yield [...prefix,record];
  }
 }
 function tryReserveChain(deck,reservedPrints,index,chain,ensure){
@@ -553,10 +557,15 @@ function fixtureResources(manifest,deckIndex,source,e){
   }
  }
  if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||(m==='MASS_BOARD_BONUS'&&plan.predicate==='evolvedFromThisTurn'||m==='ATTACK_OPPONENT_CHOOSES_DISCARD'&&plan.evolvedFrom)||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS'||m==='PASSIVE_CHECKUP_BURN_BOOST'||m==='ABILITY_COIN_ROUTE_ENERGY'&&plan.origin!=='evolve')&&!source.facts.basic){
-  for(const line of evolutionLines(source,legal)){
+  for(const line of evolutionLines(source,legal,m==='ABILITY_COIN_ROUTE_ENERGY')){
    if(!tryReserveChain(manifest.decks[deckIndex],reservedPrints,deckIndex,line.slice(0,-1),(i,r)=>ensure(i,r,requiredCopies(requirements,0,r.officialCardId))))continue;
    requirements.evolvedSourceChain=line.map(x=>x.officialCardId);
    for(const parent of line.slice(0,-1))requirements.push({side:0,zone:'hand',printId:parent.officialCardId});
+   if(line[0].category==='item'){
+    const swap=reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH','hand');
+    if(!swap)return Object.assign(requirements,{teamBoostBlocked:'NO_FOSSIL_FIXTURE_SWITCH'});
+    requirements.evolvedFossilSwitch=swap.officialCardId;
+   }
    break;
   }
  }
@@ -4027,6 +4036,31 @@ function prepare(r, e, kind) {
     const initial=Array.from(S.identities(frame.game)),energy=[...(child.energyCards||[])],tools=[...(child.tools||[])];
     const i=own.hand.findIndex(c=>E.getReferenceEffectRecord(c).officialCardId===chain[0]);
     if(i<0)return {blocked:'NO_EVOLVED_SOURCE_BASE'};
+    if(fixtureRequirements.evolvedFossilSwitch){
+      const root=own.hand[i],benchIndex=own.bench.findIndex(c=>E.getReferenceEffectRecord(c).facts.basic);
+      if(benchIndex<0||child.evolutionCards?.length)return {blocked:'NO_EXACT_FOSSIL_OPENING_FIELD'};
+      own.active=own.bench.splice(benchIndex,1)[0];
+      own.deck.push(...energy,...tools);
+      for(const key of ['cardId','damage','enteredTurn','evolvedTurn','energyCards','energies','tools','statusCondition','statusConditionInfo','evolutionCards','validationBase','entryWindow','referenceEvolutionWindow'])delete child[key];
+      own.hand.push(child);
+      const pp=port(frame.game);
+      const place={type:'play_item',cardId:root.id};
+      if(!pp.dispatch('you',place).ok)return {blocked:'EVOLVED_SOURCE_FOSSIL_ITEM_REJECTED'};
+      const placed=pp.getSnapshot(),first=placed.players[0].hand.find(c=>E.getReferenceEffectRecord(c).officialCardId===chain[1]);
+      const early={type:'evolve',cardId:first?.id,targetInstanceId:root.id};
+      assert(placed.players[0].bench.some(c=>c.id===root.id&&c.referenceFossilBase));
+      assert(first&&!pp.dispatch('you',early).ok);
+      for(const actor of ['you','ai']){
+        const end=E.getLegalActions(pp.getSnapshot(),actor).actions.find(a=>a.type==='end_turn');
+        if(!end||!pp.dispatch(actor,end).ok)return {blocked:'EVOLVED_SOURCE_FOSSIL_TURN_REJECTED'};
+      }
+      const evolved=evolveTeraFixture(pp,chain,false,0,'bench',root.id);
+      if(evolved.blocked)return evolved;
+      const swap=pp.getSnapshot().players[0].hand.find(c=>E.getReferenceEffectRecord(c).officialCardId===fixtureRequirements.evolvedFossilSwitch);
+      if(!swap||!pp.dispatch('you',{type:'play_item',cardId:swap.id,selections:{bench:[root.id]}}).ok)return {blocked:'EVOLVED_SOURCE_FOSSIL_SWITCH_REJECTED'};
+      assert.deepEqual(Array.from(S.identities(pp.getSnapshot())),initial);
+      return {port:pp,sourceId:root.id,kind};
+    }
     const base=own.hand.splice(i,1)[0];
     for(const key of ['cardId','damage','enteredTurn','evolvedTurn','energyCards','energies','tools','statusCondition','statusConditionInfo','evolutionCards','validationBase','entryWindow','referenceEvolutionWindow'])delete child[key];
     own.hand.push(child);

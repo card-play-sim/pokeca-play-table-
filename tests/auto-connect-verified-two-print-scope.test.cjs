@@ -471,6 +471,14 @@ const verifiedDeferred291 = new Map([
   ["50000","613d76ca1232fd652190d14142185bc5bdd9c73fda791e7eb15a64ff8446295c"],
   ["50829","d079cd3bf76f8e4afc75b31bf627a4316426f0f72b396d7a3457667def220420"],
   ["46046","dae60b0922b56162e036854417ed48c784864e08d0c6319613ec7ccafd6b0646"],
+  ["45912","b0b0439b0c56d455f0957216f0ff84dd266c4cc9a8dd181ba11894f0b8cebe9b"],
+  ["46057","bca60bfde48d181608483f27ccef8e652fe234cd10c921ceb37a7f7a6d71758b"],
+  ["46065","9868ad2ee93277f6c1ad22854a27293817096a854c65a6d23087d32d582ca862"],
+  ["46764","e8c2711fe1153dbacf4ffc463f958e756a2a09aac6377345f90df669d70747be"],
+  ["48376","4ef95a897c49f4846961b26a059b8b5a9f019fadb84f41dbf8f0899163fe673a"],
+  ["48503","18edd635077a0def0a88eb78efbf309135e6045023bac37812299ba9ecd619d7"],
+  ["48605","b4043a54076c890526ddbdfa29566625bb530abff91c1d541805fd9463fab231"],
+  ["49966","feec5564165c32274256cbb47740bdf57eb84324c2d302e1b1ddebd66b4d8530"],
 ]);
 const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds,...verifiedDeferred291.keys()])];
 assert(ids.length > 0, 'Candidate batch must contain verified scoped prints');
