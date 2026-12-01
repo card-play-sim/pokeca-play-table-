@@ -41,6 +41,20 @@ run('missing sources, edited originals, duplicate prints and unsupported effects
  const invalid=JSON.parse(JSON.stringify(manifest));invalid.decks[0].cards.at(-1).referenceOfficialCardId='44506';assert.throws(()=>E.createReferenceValidationMatch(invalid),/REFERENCE_PRINT_BINDING/);
  const huge=JSON.parse(JSON.stringify(manifest));huge.decks[0].cards[0].count=6000000;assert.throws(()=>E.createReferenceValidationMatch(huge),/REFERENCE_DECK_COUNT/);
 });
+run('combined stadium halves retain distinct official collector identities',()=>{
+ const {parseCombinedStadiumSides}=require('../scripts/build-effect-extensions.cjs');
+ for(const [id,left,right] of [['50409','071','072'],['50410','073','074'],['50411','075','076']]){
+  const {html}=JSON.parse(fs.readFileSync('data/effect-extensions/evidence/'+id+'.json'));
+  const half=(collectorNumber,side)=>({set:'M6',collectorNumber,collectorTotal:'076',side});
+  assert.deepEqual(parseCombinedStadiumSides(html),{left:half(left,'left'),right:half(right,'right')});
+  for(const invalid of [
+   html.replace('(右)','(左)'),
+   html.replace('(左)','(右)'),
+   html.replace('&nbsp;'+right+'&nbsp;/','&nbsp;'+left+'&nbsp;/'),
+   html.replace(/\(右\)\s*<\/div>/,'</div>'),
+  ])assert.throws(()=>parseCombinedStadiumSides(invalid),/COMBINED_STADIUM_/);
+ }
+});
 run('existing official intake, checkpoint importer and shared batch pipeline accept supplemental evidence',()=>{
  const {spawnSync}=require('node:child_process'),os=require('node:os'),path=require('node:path'),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pokeca-extension-pipeline-'));
  try{const exported=path.join(tmp,'export.json'),ndjson=path.join(tmp,'rows.ndjson'),registry=path.join(tmp,'registry.json'),batch=path.join(tmp,'batch.json');
