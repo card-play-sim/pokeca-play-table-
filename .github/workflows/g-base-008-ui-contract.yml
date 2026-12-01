@@ -107,6 +107,17 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/pokeca-gameplay-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/index.html -o /dev/null 2>/dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 0.25
+          done
+          if ! curl -fsS http://127.0.0.1:8765/index.html -o /dev/null; then
+            cat /tmp/pokeca-gameplay-server.log
+            exit 1
+          fi
           shard="${{ matrix.shard }}"
           if [ "$shard" -lt 4 ]; then
             POKECA_BROWSER_SHARD_COUNT=4 POKECA_BROWSER_SHARD_INDEX="$shard" python tests/test_control_013_browser.py
