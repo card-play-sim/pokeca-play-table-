@@ -66,14 +66,18 @@ replaceOnceOrPresent("if (game.turnNumber <= 2 || (target.enteredTurn ?? game.tu
  "if ((game.turnNumber <= 2 || (target.enteredTurn ?? game.turnNumber) >= game.turnNumber || target.evolvedTurn === game.turnNumber) && !require('./pokeca_reference_effect_runtime').earlyEvolutionAllowed(game,playerId,target)) errors.push('この番は進化できません');");
 replaceOnceOrPresent("card.evolvesFrom !== (target.species || target.name)) errors.push('進化先が一致しません');",
  "(card.evolvesFrom !== (target.species || target.name) && !require('./pokeca_reference_effect_runtime').alternateEvolutionAllowed(game,playerId,target,card))) errors.push('進化先が一致しません');");
-replaceOnceOrPresent("if (!Number.isInteger(prizeCount) || prizeCount < 1 || prizeCount > 3)",
- "if (!Number.isInteger(prizeCount) || prizeCount < (game.referenceEffectValidation ? 0 : 1) || prizeCount > 3)");
+const oldPrizeGuard="      const prizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(prizeCount) || prizeCount < 1 || prizeCount > 3)\n        throw Error('Invalid knockout prizeCount');";
+const referencePrizeGuard="      const prizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(prizeCount) || prizeCount < (game.referenceEffectValidation ? 0 : 1) || prizeCount > 3)\n        throw Error('Invalid knockout prizeCount');";
+const bonusPrizeGuard="      const basePrizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(basePrizeCount) || basePrizeCount < (game.referenceEffectValidation ? 0 : 1) || basePrizeCount > 3)\n        throw Error('Invalid knockout prizeCount');\n      const prizeCount = basePrizeCount + extraPrizes;";
+// Accept only the complete original, reference, or bonus guard. The old
+// partial anchor disappears once the bonus guard has already been generated.
+if(bundle.includes(oldPrizeGuard))replaceOnceOrPresent(oldPrizeGuard,referencePrizeGuard);
+replaceOnceOrPresent(referencePrizeGuard,bonusPrizeGuard);
+if(bundle.split(bonusPrizeGuard).length!==2||bundle.includes(oldPrizeGuard)||bundle.includes(referencePrizeGuard))throw Error('KNOCKOUT_PRIZE_GUARD_MISMATCH');
 replaceOnceOrPresent("if (game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards))",
  "if (prizeCount > 0 && game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards))");
 replaceOnceOrPresent('    for (const pokemon of knockedOut) {\n      if (defender.active === pokemon) defender.active = null;',
  '    for (const pokemon of knockedOut) {\n      const extraPrizes = game.referenceEffectValidation ? require("./pokeca_reference_effect_runtime").activeKnockoutPrizeBonus(game,defender,recipient,pokemon) : 0;\n      if (defender.active === pokemon) defender.active = null;');
-replaceOnceOrPresent("      const prizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(prizeCount) || prizeCount < (game.referenceEffectValidation ? 0 : 1) || prizeCount > 3)\n        throw Error('Invalid knockout prizeCount');",
- "      const basePrizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(basePrizeCount) || basePrizeCount < (game.referenceEffectValidation ? 0 : 1) || basePrizeCount > 3)\n        throw Error('Invalid knockout prizeCount');\n      const prizeCount = basePrizeCount + extraPrizes;");
 replaceOnceOrPresent('p.bench?.length > 5','p.bench?.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('Array.isArray(p.bench) && p.bench.length > 5','Array.isArray(p.bench) && p.bench.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)');
 replaceOnceOrPresent('!Array.isArray(p.bench) || p.bench.length >= 5','!Array.isArray(p.bench) || p.bench.length >= (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchLimit(game,p):5)');
