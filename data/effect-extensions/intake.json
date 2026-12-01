@@ -6811,69 +6811,6 @@
       }
     },
     {
-      "officialCardId": "50035",
-      "name": "ヤドン",
-      "deckName": "ヤドン",
-      "set": "OFFICIAL_PAGE_REFERENCE",
-      "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50035",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050035_P_YADON.jpg",
-      "category": "pokemon",
-      "deckPrintAdopted": false,
-      "attacks": [
-        {
-          "name": "ちょうねんりき",
-          "cost": [
-            "超",
-            "超",
-            "無色"
-          ],
-          "damage": "50",
-          "text": ""
-        }
-      ],
-      "abilities": [
-        {
-          "name": "まぬけがお",
-          "text": "このポケモンはこんらんにならない。"
-        }
-      ],
-      "rulesText": [],
-      "text": "",
-      "facts": {
-        "hp": 80,
-        "evolvesFrom": null,
-        "retreatCost": 2,
-        "types": [
-          "超"
-        ],
-        "weakness": {
-          "types": [
-            "悪"
-          ],
-          "value": "×2"
-        },
-        "resistance": {
-          "types": [
-            "闘"
-          ],
-          "value": "-30"
-        },
-        "stage": 0,
-        "basic": true,
-        "prizeCount": 1,
-        "rulePokemon": false,
-        "teraBenchProtection": false
-      },
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/50035.json",
-        "sha256": "eb813ae19e8de1c15b44638521582b31255f2c9a38f74922482b92b864524f4d",
-        "htmlSha256": "eb813ae19e8de1c15b44638521582b31255f2c9a38f74922482b92b864524f4d",
-        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
-    {
       "officialCardId": "50037",
       "name": "ジーランス",
       "deckName": "ジーランス",
@@ -240371,6 +240308,409 @@
         "path": "data/effect-extensions/evidence/49963.json",
         "sha256": "e0a2a3e60c5f03a24f33d0c7bbd2c62f5a8324691eebb041c53d71837dd6aae4",
         "htmlSha256": "e0a2a3e60c5f03a24f33d0c7bbd2c62f5a8324691eebb041c53d71837dd6aae4",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47918",
+      "name": "カブルモ",
+      "deckName": "カブルモ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47918",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047918_P_KABURUMO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "つのでつく",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "しげきしんか",
+          "text": "自分の場に「チョボマキ」がいるなら、このポケモンは、最初の自分の番や、出したばかりの番でも進化できる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 60,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47918.json",
+        "sha256": "f3baa6968bffc86614efb643220e0a43404991aef5480d3f77e3b177d3e88760",
+        "htmlSha256": "f3baa6968bffc86614efb643220e0a43404991aef5480d3f77e3b177d3e88760",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48005",
+      "name": "チョボマキ",
+      "deckName": "チョボマキ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48005",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/048005_P_CHIXYOBOMAKI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "とびだしヘッド",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "しげきしんか",
+          "text": "自分の場に「カブルモ」がいるなら、このポケモンは、最初の自分の番や、出したばかりの番でも進化できる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 60,
+        "evolvesFrom": null,
+        "retreatCost": 3,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48005.json",
+        "sha256": "52c9c9c4d0892877cea689fd174fd8707e98bd5e401aa1ef6cd82050473cbde2",
+        "htmlSha256": "52c9c9c4d0892877cea689fd174fd8707e98bd5e401aa1ef6cd82050473cbde2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "45973",
+      "name": "デンヂムシ",
+      "deckName": "デンヂムシ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45973",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7/045973_P_DENJIMUSHI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "へいれつにならぶ",
+          "cost": [
+            "雷"
+          ],
+          "damage": "0",
+          "text": "自分の山札から「デンヂムシ」を3枚まで選び、ベンチに出す。そして山札を切る。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": "アゴジムシ",
+        "retreatCost": 2,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45973.json",
+        "sha256": "7c0feb575fd822b8af6f95626d3740c7498d9ea764b2ead37104eb48f01baf10",
+        "htmlSha256": "7c0feb575fd822b8af6f95626d3740c7498d9ea764b2ead37104eb48f01baf10",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50220",
+      "name": "トロピウス",
+      "deckName": "トロピウス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50220",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050220_P_TOROPIUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かじつのかおり",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の山札を上から6枚見て、その中からポケモンを好きなだけ選び、相手に見せて、手札に加える。残りのカードは山札にもどして切る。"
+        },
+        {
+          "name": "ソーラービーム",
+          "cost": [
+            "草",
+            "無色"
+          ],
+          "damage": "60",
+          "text": ""
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50220.json",
+        "sha256": "9ecde97bcd940c169dc3daabc084ffb70ff3dc7c8e814d98a8fa7a42a3c8a969",
+        "htmlSha256": "9ecde97bcd940c169dc3daabc084ffb70ff3dc7c8e814d98a8fa7a42a3c8a969",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50254",
+      "name": "ランプラー",
+      "deckName": "ランプラー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50254",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050254_P_RANPURA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ふえるあかり",
+          "cost": [
+            "超"
+          ],
+          "damage": "0",
+          "text": "自分の山札から「ランプラー」を3枚まで選び、ベンチに出す。そして山札を切る。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "ヒトモシ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50254.json",
+        "sha256": "cd9fca37845b11eb29a633a577da28642620ce9761ef30a54614245413ac0da5",
+        "htmlSha256": "cd9fca37845b11eb29a633a577da28642620ce9761ef30a54614245413ac0da5",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50340",
+      "name": "アメタマ",
+      "deckName": "アメタマ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50340",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6/050340_P_AMETAMA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ふえる",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の山札から「アメタマ」を2枚まで選び、ベンチに出す。そして山札を切る。"
+        },
+        {
+          "name": "むしくい",
+          "cost": [
+            "草"
+          ],
+          "damage": "10",
+          "text": ""
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 50,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50340.json",
+        "sha256": "97e631562e03dde1d40c1aca8fa4633aa0355aca8151fe46413c3979bf8427b0",
+        "htmlSha256": "97e631562e03dde1d40c1aca8fa4633aa0355aca8151fe46413c3979bf8427b0",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48598",
+      "name": "ロトム",
+      "deckName": "ロトム",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48598",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048598_P_ROTOMU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ロトコール",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の山札から、名前に「ロトム」とつくポケモンを好きなだけ選び、ベンチに出す。そして山札を切る。"
+        },
+        {
+          "name": "ガジェットショー",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "30×",
+          "text": "自分のポケモン全員についている「ポケモンのどうぐ」の数×30ダメージ。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 60,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48598.json",
+        "sha256": "99ea2face858510143b79600adbe8170c4850344d61b0810a7a14d657f0c833b",
+        "htmlSha256": "99ea2face858510143b79600adbe8170c4850344d61b0810a7a14d657f0c833b",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     }
