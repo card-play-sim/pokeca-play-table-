@@ -1241,6 +1241,9 @@ function discardBenchCandidate(c,plan){
  const print=record(c);
  return c.kind==='pokemon'&&print?.facts.basic===true&&(plan.basicAny===true||print.name===plan.name||(!plan.name&&plan.maxHp!==undefined))&&(plan.maxHp===undefined||print.facts.hp<=plan.maxHp);
 }
+function massRouteLimit(other,plan){
+ return plan.opponentEnergyLimit?Math.min(plan.limit,field(other).reduce((total,mon)=>total+energyUnits(mon).length,0)):plan.limit;
+}
 function massRouteEnergy(p,plan){
  return ((plan.topWindow||plan.windowCount)?p[plan.zone].slice(0,plan.topWindow||plan.windowCount):p[plan.zone]).filter(c=>massRouteEnergyEligible(c,plan));
 }
@@ -1880,7 +1883,7 @@ function requests(g,actor,card,effect){
   else cardRequest('cards',p.hand,1,1);
  }
  if(m==='MASS_ENERGY_ROUTE'){
-  const plan=effect.plan,targets=massRouteTargets(p,card,plan),pool=targets.length?massRouteEnergy(p,plan):[],max=Math.min(plan.limit,plan.distinctEnergyTypes?new Set(pool.map(c=>c.energyType)).size:pool.length,plan.oneEach?targets.length:Infinity),min=plan.zone==='deck'?0:plan.allHolders?max:Math.min(1,max);
+  const plan=effect.plan,targets=massRouteTargets(p,card,plan),pool=targets.length?massRouteEnergy(p,plan):[],max=Math.min(massRouteLimit(o,plan),plan.distinctEnergyTypes?new Set(pool.map(c=>c.energyType)).size:pool.length,plan.oneEach?targets.length:Infinity),min=plan.zone==='deck'||plan.opponentEnergyLimit?0:plan.allHolders?max:Math.min(1,max);
   if(plan.zone==='deck')deckRequest('energy',pool,min,max,(plan.topWindow||plan.windowCount)?{limit:plan.topWindow||plan.windowCount}:undefined);
   else cardRequest('energy',pool,min,max);
   if(plan.distinctEnergyTypes)out.at(-1).constraints=[{kind:'distinct',field:'energyType',error:'MASS_ROUTE_DUPLICATE_ENERGY_TYPE'}];
@@ -3112,7 +3115,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(action.type==='attack_turn'&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    const energy=ids('energy'),targets=massRouteTargets(p,card,plan),healed=new Set();
    const inspected=plan.topWindow?p.deck.splice(0,plan.topWindow):null,source=inspected||p[plan.zone];
-   assert(new Set(energy).size===energy.length&&energy.length<=plan.limit&&energy.every(ident=>source.some(c=>id(c)===ident&&massRouteEnergyEligible(c,plan))),'MASS_ENERGY_ROUTE_SELECTION_CHANGED');
+   assert(new Set(energy).size===energy.length&&energy.length<=massRouteLimit(o,plan)&&energy.every(ident=>source.some(c=>id(c)===ident&&massRouteEnergyEligible(c,plan))),'MASS_ENERGY_ROUTE_SELECTION_CHANGED');
    if(plan.distinctEnergyTypes)assert(new Set(energy.map(ident=>source.find(c=>id(c)===ident).energyType)).size===energy.length,'MASS_ROUTE_DUPLICATE_ENERGY_TYPE');
    if(plan.windowCount)assert(energy.length<=plan.limit&&new Set(energy).size===energy.length&&energy.every(ident=>massRouteEnergy(p,plan).some(c=>id(c)===ident)),'MASS_ENERGY_WINDOW_SELECTION');
    if(plan.selfKnockout)markDirectKnockout(g,actor,card,m);

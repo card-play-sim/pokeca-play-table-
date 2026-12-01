@@ -98,6 +98,12 @@ function additionalAttackPlan(entry,text){
   return {mechanic:'ATTACK_REDISTRIBUTE_BENCH_COUNTERS',commands:['MOVE_DAMAGE_COUNTERS'],sharedWording:true};
  const energyLock=text.match(/^次の相手の番、ついているエネルギーが([1-9])個以下のポケモン全員は、ワザが使えない。\(新しく場に出したポケモンもふくむ。\)$/);
  if(energyLock&&/^\d+$/.test(printed))return {mechanic:'ATTACK_ENERGY_THRESHOLD_LOCK',commands:[...(base?['DAMAGE']:[]),'ADD_STATE'],maxEnergy:Number(energyLock[1]),sharedWording:true};
+ const opponentRoute=text.match(/^相手のポケモン全員についているエネルギーの数ぶんまで、自分のトラッシュから「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を選び、自分の\[([草炎水雷超闘悪鋼竜無色]+)\]ポケモンに好きなようにつける。$/);
+ if(printed==='0'&&opponentRoute&&['草','炎','水','雷','超','闘','悪','鋼','竜','無色'].includes(opponentRoute[2]))return {mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'discard',target:'own',type:opponentRoute[1],holderType:opponentRoute[2],limit:60,opponentEnergyLimit:true,multi:true,sharedWording:true};
+ const openingBench=text.match(/^このワザは、先攻プレイヤーの最初の番でも使える。自分の山札からたねポケモンを([1-5])枚まで選び、ベンチに出す。そして山札を切る。$/);
+ if(printed==='0'&&openingBench)return {mechanic:'SEARCH_BASIC_TO_BENCH_ATTACK',commands:['SEARCH_DECK','BENCH_FROM_ZONE','SHUFFLE_DECK'],limit:Number(openingBench[1]),firstTurnAllowed:true,batchSearch:true,sharedWording:true};
+ const secondBenchReturn=text.match(/^このワザは、後攻プレイヤーの最初の番にだけ使える。相手のベンチポケモンを([1-5])匹選び、そのポケモンと、ついているすべてのカードを、相手の山札にもどして切る。$/);
+ if(printed==='0'&&secondBenchReturn)return {mechanic:'ATTACK_BENCH_STACK_RETURN',commands:['RETURN_TO_DECK','SHUFFLE_DECK'],side:'opponent',zone:'deck',count:Number(secondBenchReturn[1]),coin:false,secondFirstTurn:true,sharedWording:true};
  const discardCounter=text.match(/^自分のトラッシュに、特性「([^「」]{1,40})」を持つポケモンが([1-9]\d?)枚以上あるなら、相手のポケモン全員に、それぞれダメカンを([1-9]\d?)個のせる。$/);
  if(printed==='0'&&discardCounter)return {mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'all',amount:Number(discardCounter[3]),activeOnly:false,predicate:'discardAbilityThreshold',name:discardCounter[1],threshold:Number(discardCounter[2]),sharedWording:true};
  const statusBenchCounters=text.match(/^相手のバトルポケモンが特殊状態なら、相手のベンチポケモン1匹に、ダメカンを([1-9]\d?)個のせる。$/);
