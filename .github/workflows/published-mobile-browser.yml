@@ -52,6 +52,10 @@ on:
         description: Optional full SHA of a previous main commit for intake replay
         required: false
         type: string
+      intake_replay_ids:
+        description: Optional comma-separated fixed-scope print IDs requiring fresh public battle evidence
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -59,7 +63,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python scripts/verify-public-intake-union.py --self-test
+      - run: |
+          python scripts/verify-public-intake-union.py --self-test
+          python scripts/audit-exact-target-completion.py --self-test
   published-mobile-browser:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
@@ -89,8 +95,16 @@ jobs:
           POKECA_BROWSER_SHARD_COUNT: '4'
           POKECA_BROWSER_SHARD_INDEX: ${{ matrix.intake-shard }}
           REQUESTED_BASE: ${{ inputs.intake_base || github.event.before }}
+          POKECA_INTAKE_REPLAY_IDS: ${{ inputs.intake_replay_ids }}
         run: |
-          base=${REQUESTED_BASE:-$(git rev-parse HEAD^1)}
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            export POKECA_INTAKE_REPLAY_IDS="$(git log -1 --format=%B | sed -n 's/^Public-Receipt-Replay: //p')"
+          fi
+          if [[ -n "$POKECA_INTAKE_REPLAY_IDS" && -z "$REQUESTED_BASE" ]]; then
+            base=$(git rev-parse HEAD)
+          else
+            base=${REQUESTED_BASE:-$(git rev-parse HEAD^1)}
+          fi
           [[ "$base" =~ ^[0-9a-f]{40}$ ]]
           git merge-base --is-ancestor "$base" HEAD
           POKECA_INTAKE_RELEASE_BASE="$base" python tests/test_control_013_browser.py
@@ -170,10 +184,18 @@ jobs:
       - name: Bind all four public shards to the exact compiled delta
         env:
           REQUESTED_BASE: ${{ inputs.intake_base || github.event.before }}
+          POKECA_INTAKE_REPLAY_IDS: ${{ inputs.intake_replay_ids }}
         run: |
           set -euo pipefail
-          base=${REQUESTED_BASE:-$(git rev-parse HEAD^1)}
-          python scripts/verify-public-intake-union.py "$RUNNER_TEMP/public-receipts" "$base" "$(git rev-parse HEAD)" "$RUNNER_TEMP/public-intake-union.json"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            export POKECA_INTAKE_REPLAY_IDS="$(git log -1 --format=%B | sed -n 's/^Public-Receipt-Replay: //p')"
+          fi
+          if [[ -n "$POKECA_INTAKE_REPLAY_IDS" && -z "$REQUESTED_BASE" ]]; then
+            base=$(git rev-parse HEAD)
+          else
+            base=${REQUESTED_BASE:-$(git rev-parse HEAD^1)}
+          fi
+          python scripts/verify-public-intake-union.py "$RUNNER_TEMP/public-receipts" "$base" "$(git rev-parse HEAD)" "$RUNNER_TEMP/public-intake-union.json" "$POKECA_INTAKE_REPLAY_IDS"
       - uses: actions/upload-artifact@v4
         with:
           name: public-intake-exact-union

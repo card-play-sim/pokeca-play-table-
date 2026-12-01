@@ -104,6 +104,9 @@ async def main():
            'publicUrl':delivery['base'],'results':cases,'success':False,'physicalAndroidVerified':False,
            'expectedSlots':[{'print':f['r']['officialCardId'],'effectKind':f['kind'],
                              'effectIndex':f['e'].get('effectIndex',0)} for f in fixtures]}
+  replay_ids=os.environ.get('POKECA_INTAKE_REPLAY_IDS')
+  if replay_ids:
+   receipt['replayIds']=sorted(replay_ids.split(','))
   receipt_path=ROOT/'artifacts/published-intake-battles.json'
   receipt_path.parent.mkdir(exist_ok=True)
   def save_receipt():

@@ -130,15 +130,17 @@ def check_scheduled_stop():
         return False
     return False
 
-def verify_delta_receipt(receipt, before, after):
+def verify_delta_receipt(receipt, before, after, target=()):
     require(receipt.get("state") == "PUBLIC_DELTA_VERIFIED" and receipt.get("publicUrl") == URL,
             "NOT_PUBLIC_DELTA_RECEIPT")
     ids = checked_ids(receipt["verifiedPrintIds"])
     delta = {k for k,v in after.items() if before.get(k) != v}
-    require(set(before) <= set(after) and ids == delta, "PUBLIC_DELTA_SCOPE_MISMATCH")
+    replay = checked_ids(receipt.get("replayIds", []))
+    require(replay <= set(target) & set(after), "PUBLIC_REPLAY_SCOPE_MISMATCH")
+    require(set(before) <= set(after) and ids == delta | replay, "PUBLIC_DELTA_SCOPE_MISMATCH")
     require(not receipt.get("automaticStopAuthorized") and not receipt.get("allCardsComplete"),
             "INVALID_DELTA_COMPLETION_CLAIM")
-    count = sum(len(after[k]["attacks"])+len(after[k]["abilities"]) if after[k]["category"]=="pokemon" else 1 for k in delta)
+    count = sum(len(after[k]["attacks"])+len(after[k]["abilities"]) if after[k]["category"]=="pokemon" else 1 for k in ids)
     require(receipt["verifiedSlots"] == count, "PUBLIC_DELTA_SLOT_COUNT_MISMATCH")
     return {k:after[k] for k in ids}
 
@@ -151,6 +153,14 @@ def self_test():
     assert audit({"2"},{"2":x},{"3":[x]})["remainingByThisAudit"] == 1
     receipt = {"state":"PUBLIC_DELTA_VERIFIED","publicUrl":URL,"verifiedPrintIds":["2"],"verifiedSlots":1}
     assert verify_delta_receipt(receipt,{},{"2":x}) == {"2":x}
+    replay = {**receipt,"replayIds":["2"]}
+    assert verify_delta_receipt(replay,{"2":x},{"2":x},{"2"})=={"2":x}
+    try:
+        verify_delta_receipt(replay,{"2":x},{"2":x},{})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("OUT_OF_SCOPE_AUDIT_REPLAY_ACCEPTED")
     for bad in ({**receipt,"verifiedPrintIds":["3"]},{**receipt,"verifiedSlots":0},
                 {**receipt,"automaticStopAuthorized":True},{**receipt,"verifiedPrintIds":["2","2"]}):
         try: verify_delta_receipt(bad,{},{"2":x})

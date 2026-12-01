@@ -29,8 +29,22 @@ const previous = releaseBase
       { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 })).records
       .map(record => [record.officialCardId, JSON.stringify(record)]))
   : null;
+const replayRequest = process.env.POKECA_INTAKE_REPLAY_IDS;
+const replayIds = replayRequest ? replayRequest.split(",") : [];
+const replay = new Set(replayIds);
+if (replay.size) {
+  const scope = new Set(JSON.parse(fs.readFileSync(
+    "reports/official-effect-continuation/fixed-2775-scope.json",
+  )).officialCardIds.map(String));
+  if (!previous || replay.size !== replayIds.length ||
+      replayIds.some(id => !/^[1-9][0-9]{0,7}$/.test(id) || !scope.has(id) || !raw.has(id)))
+    throw Error("INVALID_PUBLIC_INTAKE_REPLAY_SCOPE");
+}
 const selected = records.filter(record => raw.has(record.officialCardId) &&
-  (!previous || previous.get(record.officialCardId) !== JSON.stringify(record)));
+  (!previous || previous.get(record.officialCardId) !== JSON.stringify(record) ||
+    replay.has(String(record.officialCardId))));
+if (selected.filter(record => replay.has(String(record.officialCardId))).length !== replay.size)
+  throw Error("PUBLIC_INTAKE_REPLAY_PRINT_NOT_COMPILED");
 const missing = [];
 for (const r of selected) {
   const effects =
