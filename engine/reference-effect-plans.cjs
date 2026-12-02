@@ -672,6 +672,9 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンは、ワザを2回連続で使える。(1回目のワザで相手のバトルポケモンがきぜつしたなら、次のバトルポケモンが出たあと、2回目のワザを使う。)")return {"mechanic":"PASSIVE_DOUBLE_ATTACK","commands":["ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="対戦準備でポケモンをバトル場に出すとき、このカードが手札にあるなら、ウラにしてバトル場に出してよい。")return {"mechanic":"PASSIVE_OPENING_ACTIVE_EXCEPTION","commands":["ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンは、自分のベンチポケモンが持つワザを、すべて使える。[ワザを使うためのエネルギーは必要。]")return {"mechanic":"PASSIVE_BENCH_ATTACKS","commands":["ADD_STATE"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の手札が5枚なら、このポケモンがきぜつしても、相手はサイドをとれない。")return {"mechanic":"PASSIVE_HAND_FIVE_NO_PRIZE","commands":["ADD_STATE"],"handCount":5,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="相手の番に、このカードが相手のワザ・特性・グッズ・サポートの効果で山札からトラッシュされたとき、相手の山札を上から8枚トラッシュする。")return {"mechanic":"PASSIVE_DECK_DISCARD_MILL","commands":["DISCARD"],"amount":8,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、トラッシュせず、手札にもどす。(ポケモン以外のカードは、すべてトラッシュする。)")return {"mechanic":"PASSIVE_ATTACK_KO_RETURN","commands":["RETURN_TO_HAND"],"sharedWording":true};

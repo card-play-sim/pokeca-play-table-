@@ -1,7 +1,7 @@
 'use strict';
 const R=require('./pokeca_reference_effect_runtime');
 const copy=x=>JSON.parse(JSON.stringify(x));
-function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={}}={}){
+function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={},rejectSpecialOpening={}}={}){
  if(manifest?.decks?.length!==2||![0,1].includes(firstDeck))throw Error('REFERENCE_DECK_SCHEMA');
  for(const deck of manifest.decks){if(!Array.isArray(deck.cards)||deck.cards.some(c=>!Number.isInteger(c.count)||c.count<1||c.count>60)||deck.cards.reduce((n,c)=>n+c.count,0)!==60)throw Error('REFERENCE_DECK_COUNT');}
  const order=firstDeck?[1,0]:[0,1],used=new Set();
@@ -23,7 +23,7 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
   });
  }));
  if(decks.some(d=>d.length!==60))throw Error('REFERENCE_DECK_COUNT');
- const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench});
+ const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench,referenceOpeningExceptions:true,rejectSpecialOpening});
  if(!result.ok)return result;
  const g=result.game;g.referenceEffectValidation={schemaVersion:1,sourceDeckIds:order.map(i=>manifest.decks[i].id),adoptedPrints:0,referenceIds:copy({...R.catalog.defaultValidationReferences,...referenceIds}),coverageComplete:false};
  // Seed the persisted effect RNG once after opening setup, independently of AI decisions.

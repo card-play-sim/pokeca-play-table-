@@ -61,6 +61,30 @@ patchCoreOnce(
  "      if (game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards)) {",
  "      if(prizeCount===0){ /* no prize selection for a zero-prize knockout */ }\n      else if (game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards)) {",
  "no prize selection for a zero-prize knockout");
+patchCoreOnce(
+ "startingBench={},autoBenchBasics=false}={})",
+ "startingBench={},autoBenchBasics=false,referenceOpeningExceptions=false,rejectSpecialOpening={}}={})",
+ "referenceOpeningExceptions=false,rejectSpecialOpening={}");
+patchCoreOnce(
+ " const hasBasic=hand=>hand.some(c=>c.kind==='pokemon'&&c.basic===true);",
+ " const hasBasic=hand=>hand.some(c=>c.kind==='pokemon'&&c.basic===true);\n const activeEligible=c=>referenceOpeningExceptions?require('./pokeca_reference_effect_runtime').openingActiveEligible(c):c.kind==='pokemon'&&c.basic===true;",
+ "const activeEligible=c=>referenceOpeningExceptions?");
+patchCoreOnce(
+ "  let cards,hand;\n  for(let attempt=1;",
+ "  let cards,hand,remainingReject=rejectSpecialOpening?.[id]||0;\n  if(!Number.isSafeInteger(remainingReject)||remainingReject<0||remainingReject>=maxOpeningAttempts)throw Error('Invalid optional opening rejection count');\n  for(let attempt=1;",
+ "remainingReject=rejectSpecialOpening");
+patchCoreOnce(
+ "   if(hasBasic(hand))return {cards,hand,mulligans:attempt-1};",
+ "   if(hasBasic(hand))return {cards,hand,mulligans:attempt-1};\n   if(hand.some(activeEligible)){if(remainingReject>0){remainingReject--;continue;}return {cards,hand,mulligans:attempt-1};}",
+ "if(hand.some(activeEligible)){");
+patchCoreOnce(
+ "const defaultActiveId=selectedActive===undefined?hand.find(c=>c.kind==='pokemon'&&c.basic===true)?.id:selectedActive;",
+ "const defaultActiveId=selectedActive===undefined?(hand.find(c=>c.kind==='pokemon'&&c.basic===true)||hand.find(activeEligible))?.id:selectedActive;",
+ "||hand.find(activeEligible))?.id");
+patchCoreOnce(
+ "const index=selectedActive===undefined?hand.findIndex(c=>c.kind==='pokemon'&&c.basic===true):hand.findIndex(c=>c.id===selectedActive&&c.kind==='pokemon'&&c.basic===true);",
+ "const index=hand.findIndex(c=>c.id===defaultActiveId&&activeEligible(c));",
+ "c.id===defaultActiveId&&activeEligible(c)");
 if(process.argv.includes('--check')){
  if(bundle!==fs.readFileSync('ui/engine.bundle.js','utf8')||plans!==fs.readFileSync('data/reference-effects/plans.json','utf8'))throw Error('REFERENCE_BUNDLE_STALE');
 }else{fs.writeFileSync('ui/engine.bundle.js',bundle);fs.writeFileSync('data/reference-effects/plans.json',plans);}

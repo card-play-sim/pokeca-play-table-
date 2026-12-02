@@ -911,19 +911,27 @@ window.PokecaMobileBuild='258';
     // opening seven, mulligans, prizes and the AI's automatic placement.
     const seed=(Math.random()*4294967296)>>>0;
     const create=choices=>Pokeca.createReferenceValidationMatch(manifest,{referenceIds,rng:setupRng(seed),firstDeck,startingBench:{you:[]},...choices});
-    const preview=create({});if(!preview.ok)throw Error(preview.stage);
-    const player=preview.game.players.find(p=>p.id==='you');
-    const hand=[player.active,...player.hand];
+    let rejectCount=0,preview=create({});if(!preview.ok)throw Error(preview.stage);
+    let player=preview.game.players.find(p=>p.id==='you');
+    let hand=[player.active,...player.hand];
     if(hand.length!==7)throw Error('OPENING_HAND_COUNT');
     let activeId=null;const benchIds=new Set();
-    openSheet('対戦準備：最初の7枚から配置',`<p>バトル場にたねポケモンを1匹選んでください。ベンチは0〜5匹、任意です。確定前は選び直せます。</p><p>引き直し：自分${preview.mulligans.you}回 / AI ${preview.mulligans.ai}回</p><div id="opening-choices" class="selection-grid"></div><p id="opening-status"></p><div class="selection-footer"><button id="opening-clear">配置をすべて取消</button><button id="opening-start" class="primary" disabled>この配置で対戦開始</button></div>`);
+    openSheet('対戦準備：最初の7枚から配置',`<p>バトル場にたねポケモン、または初期配置を許可する特性を持つポケモンを1匹選んでください。ベンチは0〜5匹、任意です。確定前は選び直せます。</p><p id="opening-mulligans">引き直し：自分${preview.mulligans.you}回 / AI ${preview.mulligans.ai}回</p><div id="opening-reject-special"></div><div id="opening-choices" class="selection-grid"></div><p id="opening-status"></p><div class="selection-footer"><button id="opening-clear">配置をすべて取消</button><button id="opening-start" class="primary" disabled>この配置で対戦開始</button></div>`);
     const paint=()=>{
       const list=$('opening-choices');list.innerHTML='';
+      const basicCard=c=>c.kind==='pokemon'&&c.basic===true;
+      const exceptional=c=>c.kind==='pokemon'&&c.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION');
+      $('opening-mulligans').textContent='引き直し：自分'+preview.mulligans.you+'回 / AI '+preview.mulligans.ai+'回';
+      $('opening-reject-special').replaceChildren();
+      if(!hand.some(basicCard)&&hand.some(exceptional)&&rejectCount<99)$('opening-reject-special').append(button('特性を使わず引き直す',()=>{
+       const candidate=create({rejectSpecialOpening:{you:rejectCount+1}});if(!candidate.ok){toast('引き直し上限');return;}
+       rejectCount++;preview=candidate;player=preview.game.players.find(p=>p.id==='you');hand=[player.active,...player.hand];activeId=null;benchIds.clear();paint();
+      }));
       for(const card of hand){
-        const basic=card.kind==='pokemon'&&card.basic===true,wrapper=document.createElement('div');
+        const basic=basicCard(card),canActive=basic||exceptional(card),wrapper=document.createElement('div');
         wrapper.dataset.openingCard=card.id;
-        wrapper.innerHTML='<div class="discard-card">'+cardArt(card)+'</div><strong>'+esc(card.name)+'</strong><p>'+(activeId===card.id?'バトル場':benchIds.has(card.id)?'ベンチ':basic?'未配置':'開始準備では配置できません')+'</p>';
-        const active=button('バトル場に選ぶ',()=>{benchIds.delete(card.id);activeId=card.id;paint();},{disabled:!basic});active.dataset.openingActive=card.id;active.setAttribute('aria-pressed',String(activeId===card.id));
+        wrapper.innerHTML='<div class="discard-card">'+cardArt(card)+'</div><strong>'+esc(card.name)+'</strong><p>'+(activeId===card.id?'バトル場':benchIds.has(card.id)?'ベンチ':canActive?'未配置':'開始準備では配置できません')+'</p>';
+        const active=button('バトル場に選ぶ',()=>{benchIds.delete(card.id);activeId=card.id;paint();},{disabled:!canActive});active.dataset.openingActive=card.id;active.setAttribute('aria-pressed',String(activeId===card.id));
         const bench=button(benchIds.has(card.id)?'ベンチを取消':'ベンチに選ぶ',()=>{if(benchIds.has(card.id))benchIds.delete(card.id);else{if(activeId===card.id)activeId=null;benchIds.add(card.id);}paint();},{disabled:!basic||(!benchIds.has(card.id)&&benchIds.size>=5)});bench.dataset.openingBench=card.id;
         wrapper.append(active,bench);list.append(wrapper);
       }
@@ -935,7 +943,7 @@ window.PokecaMobileBuild='258';
       if(!activeId||aiPracticeRunning)return;
       const start=$('opening-start');start.disabled=true;
       try{
-        const candidate=create({startingActive:{you:activeId},startingBench:{you:[...benchIds]}});if(!candidate.ok)throw Error(candidate.stage);
+        const candidate=create({startingActive:{you:activeId},startingBench:{you:[...benchIds]},rejectSpecialOpening:{you:rejectCount}});if(!candidate.ok)throw Error(candidate.stage);
         if(!await protectBeforeNewMatch())return;
         fixedImageBoard=null;$('app').classList.remove('fixed-image-board');$('fixed-image-controls')?.remove();$('demo-open').disabled=false;
         selected=null;clearGesture();window.PokecaReferenceValidationStop=null;
@@ -946,6 +954,11 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    if(choice.kind==='DOUBLE_ATTACK_CONTINUE'){
+      openSheet('にれんげき','<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options)$('reference-choice').append(button(value?'2回目のワザを使う':'番を終える',()=>{if(dispatch('you',{type:'resolve_reference_choice',continueAttack:value}).ok){closeSheet();render();}}));
+      return;
+    }
     if(choice.kind==='ABILITY_EVOLVE_OPPONENT_HAND_ENERGY'){
       const foe=port.getSnapshot().players.find(p=>p.id!=='you');
       const hand=foe.hand||[];
