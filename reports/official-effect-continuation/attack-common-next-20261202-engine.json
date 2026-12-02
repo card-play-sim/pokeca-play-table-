@@ -22,7 +22,12 @@
     "50369",
     "49699",
     "47742",
-    "48584"
+    "48584",
+    "50288",
+    "50244",
+    "48619",
+    "48695",
+    "49981"
   ],
   "latestAttackCommonQualified": [
     "50628",
@@ -263,6 +268,143 @@
         "publicBattleVerified": []
       },
       "executionGaps": []
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "50288"
+        ],
+        "blockers": [],
+        "publicBattleVerified": []
+      },
+      "executionGaps": []
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "50244"
+        ],
+        "blockers": [
+          {
+            "id": "48619",
+            "reason": "ENGINE_EXECUTION_FAILED"
+          }
+        ],
+        "publicBattleVerified": []
+      },
+      "executionGaps": [
+        {
+          "id": "48619",
+          "kind": "attack",
+          "index": 0,
+          "slot": "48619:attack:タールキャノン:0",
+          "status": "FAILED",
+          "reason": "Values have same structure but are not reference-equal:\n\n... Skipped lines\n{\n  attackUsed: false,\n  effectStates: [],\n  history: [],\n  manualPrizeSelection: true,\n  mode: 'match',\n  phase: 'main',\n  players: [\n    {\n      active: {\n        abilities: [],\n        attacks: [\n          {\n            cost: [\n              '闘'\n            ],\n            damage: '0',\n            effectId: 'reference-48619-attack-0',\n            name: 'タールキャノン',\n            plan: {\n              amount: 140,\n              commands: [\n                'DAMAGE'\n              ],\n              count: 1,\n              discardBasicThreshold: 10,\n              discardBasicType: '闘',\n              mechanic: 'ATTACK_SPREAD_DAMAGE',\n              scope: 'opponent',\n              sharedWording: true\n            },\n            text: '相手のポケモン1匹に、140ダメージ。自分のトラッシュに「基本[闘]エネルギー」が10枚以上ないなら、このワザは失敗。［ベンチは弱点・抵抗力を計算しない。］'\n          },\n          {\n            cost: [\n              '闘',\n              '無色',\n              '無色',\n              '無色'\n            ],\n            damage: '220',\n            effectId: 'reference-48619-attack-1',\n            name: 'きょたいでつっこむ',\n            plan: {\n              commands: [\n                'DAMAGE',\n                'DISCARD'\n              ],\n              count: 3,\n              mechanic: 'ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'\n...}\n",
+          "details": {
+            "mechanic": "ATTACK_SPREAD_DAMAGE",
+            "stack": "AssertionError [ERR_ASSERTION]: Values have same structure but are not reference-equal:\n\n... Skipped lines\n{\n  attackUsed: false,\n  effectStates: [],\n  history: [],\n  manualPrizeSelection: true,\n  mode: 'match',\n  phase: 'main',\n  players: [\n    {\n      active: {\n        abilities: [],\n        attacks: [\n          {\n            cost: [\n              '闘'\n            ],\n            damage: '0',\n            effectId: 'reference-48619-attack-0',\n            name: 'タールキャノン',\n            plan: {\n              amount: 140,\n              commands: [\n                'DAMAGE'\n              ],\n              count: 1,\n              discardBasicThreshold: 10,\n              discardBasicType: '闘',\n              mechanic: 'ATTACK_SPREAD_DAMAGE',\n              scope: 'opponent',\n              sharedWording: true\n            },\n            text: '相手のポケモン1匹に、140ダメージ。自分のトラッシュに「基本[闘]エネルギー」が10枚以上ないなら、このワザは失敗。［ベンチは弱点・抵抗力を計算しない。］'\n          },\n          {\n            cost: [\n              '闘',\n              '無色',\n              '無色',\n              '無色'\n            ],\n            damage: '220',\n            effectId: 'reference-48619-attack-1',\n            name: 'きょたいでつっこむ',\n            plan: {\n              commands: [\n                'DAMAGE',\n                'DISCARD'\n              ],\n              count: 3,\n              mechanic: 'ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'\n...}\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:9008:14)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12330:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n "
+          }
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "48619"
+        ],
+        "blockers": [
+          {
+            "id": "50244",
+            "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+          }
+        ],
+        "publicBattleVerified": []
+      },
+      "executionGaps": []
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "47435",
+          "45737",
+          "50271",
+          "50309",
+          "47069",
+          "47237",
+          "47247",
+          "47251",
+          "48601",
+          "48634",
+          "48695",
+          "49057",
+          "49186",
+          "49965",
+          "49981",
+          "50002",
+          "49002",
+          "48053",
+          "47681",
+          "49184"
+        ],
+        "blockers": [
+          {
+            "id": "50907",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          }
+        ],
+        "publicBattleVerified": []
+      },
+      "executionGaps": [
+        {
+          "id": "50907",
+          "kind": "attack",
+          "index": 0,
+          "slot": "50907:attack:スキルコントロール:0",
+          "status": "BLOCKED",
+          "reason": "NO_EXACT_PUBLIC_COPY_SOURCE",
+          "details": null
+        }
+      ]
     }
-  ]
+  ],
+  "nextExactBrowserCandidateIds": [
+    "45909",
+    "49672",
+    "50369",
+    "49699",
+    "47742",
+    "48584",
+    "50288",
+    "50244",
+    "48619",
+    "47435",
+    "45737",
+    "50271",
+    "50309",
+    "47069",
+    "47237",
+    "47247",
+    "47251",
+    "48601",
+    "48634",
+    "48695",
+    "49057",
+    "49186",
+    "49965",
+    "49981",
+    "50002",
+    "49002",
+    "48053",
+    "47681",
+    "49184"
+  ],
+  "nextBrowserCandidateBase": "41b3b6803e435b7a09081ae9c41fc19ee14cdc30"
 }
