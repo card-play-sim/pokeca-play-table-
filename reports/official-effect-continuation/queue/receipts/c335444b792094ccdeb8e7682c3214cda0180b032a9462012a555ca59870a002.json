@@ -1,20 +1,22 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_956C61A80C1E129C:56aa4cffebf69f170255e11b96fcfc0ec4ff5daa408251c764f55dad516f1c34",
   "taskFingerprint": "56aa4cffebf69f170255e11b96fcfc0ec4ff5daa408251c764f55dad516f1c34",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "c4938362-405c-464a-bbd9-f1d965b448e7",
-  "status": "BLOCKED",
+  "executionFingerprint": "d238d3d4965ad045de640ce9a7e216cb47276854c7de514b73c55b80b4ebd183",
+  "attemptId": "5dbbeab1-529d-471d-9118-68c5687c9964",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "46550:attack:モーモーローリング:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "MASS_BOARD_BONUS",
+        "commands": [
+          "DAMAGE"
+        ],
+        "status": "SUCCEEDED"
       }
     ]
   },
-  "checksum": "c9bce865faeb0bf8e3c64517566f1e2d55c17d3b856284f29a471b9955fb6771"
+  "checksum": "1253bca3734e2b539d59bdec830228fb3dd332e871be7c5e69ae6e38c664cd43"
 }
