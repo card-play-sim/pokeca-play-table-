@@ -441,6 +441,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(plan.metric==='ownDiscardSupporterContains')reserve(r=>r.category==='supporter'&&r.name.includes(plan.name),'discard');
   if(plan.metric==='ownNamedOrExCount'&&![plan.name,plan.name+'ex'].includes(source.name))reserve(r=>mon(r,null,0)&&[plan.name,plan.name+'ex'].includes(r.name),'bench');
   if(plan.metric==='bothNameContainsCount'&&![plan.name,plan.secondName].some(n=>source.name.includes(n)))reserve(r=>mon(r,null,0)&&[plan.name,plan.secondName].some(n=>r.name.includes(n)),'bench');
+  if(plan.metric==='ownBenchMegaCount'){
+   if(!reserve(r=>verifiedMegaRecord(r)&&r.facts.basic,'bench'))return Object.assign(requirements,{boardBonusBlocked:'NO_BASIC_MEGA_COUNT_FIXTURE'});
+   if(!reserve(r=>mon(r,null,0)&&r.facts.rulePokemon&&r.facts.prizeCount===2&&r.name.endsWith('ex'),'bench'))return Object.assign(requirements,{boardBonusBlocked:'NO_ORDINARY_EX_COUNT_NEGATIVE_FIXTURE'});
+  }
   if(plan.metric==='ownBenchNamedCount'&&!reserve(r=>mon(r,null,0)&&r.name===plan.name,'bench')){
    outer:for(const target of legal.filter(r=>mon(r,null,'evolved')&&r.name===plan.name)){
     for(const chain of evolutionLines(target,legal)){
@@ -9634,6 +9638,7 @@ function verifyCase(t, e, captureBrowserProof) {
       ownDiscardSupporterContains:attackingSide.discard.filter(c=>E.getReferenceEffectRecord(c)?.category==='supporter'&&E.getReferenceEffectRecord(c).name.includes(e.plan.name)).length,
       ownNamedOrExCount:[attackingSide.active,...attackingSide.bench].filter(c=>[e.plan.name,e.plan.name+'ex'].includes(E.getReferenceEffectRecord(c).name)).length,
       bothNameContainsCount:[attackingSide.active,...attackingSide.bench,defendingSide.active,...defendingSide.bench].filter(c=>[e.plan.name,e.plan.secondName].some(n=>E.getReferenceEffectRecord(c).name.includes(n))).length,
+      ownBenchMegaCount:attackingSide.bench.filter(c=>verifiedMegaRecord(E.getReferenceEffectRecord(c))).length,
       ownBenchNamedCount:attackingSide.bench.filter(c=>E.getReferenceEffectRecord(c).name===e.plan.name).length,
       ownBenchTeamCounters:attackingSide.bench.filter(c=>E.getReferenceEffectRecord(c).name.startsWith(e.plan.team+'の')).reduce((n,c)=>n+c.damage/10,0),
       ownNamedTeamEnergy:[attackingSide.active,...attackingSide.bench].filter(c=>E.getReferenceEffectRecord(c).name.startsWith(e.plan.team+'の')).flatMap(c=>c.energyCards).filter(c=>!c.isSpecial&&c.energyType===e.plan.type).length,
@@ -9701,6 +9706,21 @@ function verifyCase(t, e, captureBrowserProof) {
       assert.deepEqual(S.identities(before),S.identities(zero));
       const replay=port(zero);assert(replay.dispatch('you',t.action||o.action).ok);
       verifyPrintedAttack(zero,replay.getSnapshot(),e,e.plan.base);
+    }
+    if(e.plan.metric==='ownBenchMegaCount'){
+      assert(metrics.ownBenchMegaCount>0,'NO_POSITIVE_MEGA_COUNT_FIXTURE');
+      assert(attackingSide.bench.some(c=>{const r=E.getReferenceEffectRecord(c);return r?.facts.rulePokemon&&r.facts.prizeCount===2&&r.name.endsWith('ex');}),'NO_ORDINARY_EX_NEGATIVE_FIXTURE');
+      const zero=JSON.parse(JSON.stringify(before)),own=zero.players[0];
+      for(let i=own.bench.length-1;i>=0;i--)if(verifiedMegaRecord(E.getReferenceEffectRecord(own.bench[i]))){
+        const mon=own.bench[i];
+        if(mon.energyCards.length||mon.tools.length||mon.evolutionCards?.length)return {status:'BLOCKED',reason:'NO_UNATTACHED_MEGA_NEGATIVE_FIXTURE'};
+        own.deck.push(own.bench.splice(i,1)[0]);
+      }
+      assert.deepEqual(S.identities(before),S.identities(zero));
+      const replay=port(zero);assert(replay.dispatch('you',t.action||o.action).ok);
+      verifyPrintedAttack(zero,replay.getSnapshot(),e,0);
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+      assert.deepEqual(p.getSnapshot(),after);
     }
     if (e.plan.metric === "ownTeamEnergy") assert(metrics.ownTeamEnergy>0);
     if(['ownBenchNamedCounters','ownAttachedBasicCards','ownAttachedSpecialCards','opponentAttachedSpecialCards','ownDistinctBasicTypes'].includes(e.plan.metric)){
