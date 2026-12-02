@@ -21,7 +21,7 @@ function run(E){
   while(g.pendingReferenceChoice){const a=g.pendingReferenceChoice.playerId;send(legal('resolve_reference_choice',x=>x.drawCount===0,a),a);}
   const own=()=>g.players[0],target=own().active.id,ex=own().bench.find(c=>cid(c)===id).id,tools=own().hand.filter(c=>cid(c)===tool).map(c=>c.id);
   resume();
-  for(const t of tools.slice(0,2)){const a=legal('attach_tool',a=>a.cardId===t&&a.targetInstanceId===target);assert(a,'ATTACH_LEGAL_MISSING:'+id+':'+t+':'+own().active.tools.length);send(a);}
+  for(const t of tools.slice(0,2)){const a=legal('attach_tool',a=>a.cardId===t&&a.targetInstanceId===target);assert(a,'ATTACH_LEGAL_MISSING:'+id+':'+t+':'+(own().active.tools||[]).length);send(a);}
   check(JSON.stringify(own().active.tools.map(c=>c.id))===JSON.stringify(tools.slice(0,2)),'TWO_PHYSICAL_TOOLS');resume();
   check(!legal('attach_tool',a=>a.cardId===tools[2]&&a.targetInstanceId===target),'THIRD_TOOL_FORBIDDEN');
   const before=JSON.stringify(g),bad=port.dispatch('you',{type:'attach_tool',cardId:tools[2],targetInstanceId:target});check(!bad.ok&&JSON.stringify(g)===before,'REJECT_AND_ROLLBACK');
