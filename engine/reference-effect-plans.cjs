@@ -672,6 +672,9 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎり[草]と[炎]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["草","炎"],sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","鋼"],requiresTool:'ブーストエナジー未来',sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎり[闘]と[超]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","超"],sharedWording:true};
  if(kind==='ABILITY'&&generic==="このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。")return {"mechanic":"PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION","commands":["ADD_STATE"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の山札から「イルカマンex」を1枚選び、このカードと入れ替える(ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ)。入れ替えたなら、このカードは山札にもどす。そして山札を切る。")return {"mechanic":"ABILITY_MIGHTY_CHANGE","commands":["SEARCH_DECK","ADD_STATE","RETURN_TO_DECK","SHUFFLE_DECK"],"origin":"benchReturn","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。")return {"mechanic":"PASSIVE_ACTIVE_HEAL_LOCK","commands":["ADD_STATE"],"sharedWording":true};
