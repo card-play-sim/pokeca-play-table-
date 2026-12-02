@@ -1847,13 +1847,20 @@ function prepare(r, e, kind) {
   }
   if (m === "PASSIVE_TYPED_ATTACK_IMMUNITY" && e.plan.attacker !== "basicEx") {
     const mega=e.plan.attacker==='mega';
-    const attacker = mega?(e.proofNonMega?records.get('49264'):[...records.values()].filter(c=>verifiedMegaRecord(c)&&c.facts.basic&&c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan)&&c.attacks.some(a=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0)).sort((a,b)=>a.attacks.find(x=>x.plan.mechanic==='VANILLA_DAMAGE'&&Number(x.damage)>0).cost.length-b.attacks.find(x=>x.plan.mechanic==='VANILLA_DAMAGE'&&Number(x.damage)>0).cost.length)[0]):records.get(e.plan.attacker==='ex'?'49264':'47301');
-    if(mega&&(!attacker||verifiedMegaRecord(attacker)===Boolean(e.proofNonMega)))return {blocked:'NO_EXACT_MEGA_IMMUNITY_ATTACKER'};
+    const damageAttack=a=>Number(a.damage)>0&&(a.plan?.mechanic==='VANILLA_DAMAGE'||
+      mega&&!e.proofNonMega&&['ATTACK_DAMAGE_REDUCTION','ATTACK_NAMED_NEXT_DAMAGE_BOOST'].includes(a.plan?.mechanic));
+    const chosen=mega?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts.basic&&
+      c.name.endsWith('ex')&&verifiedMegaRecord(c)!==Boolean(e.proofNonMega)&&
+      c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan)&&c.attacks.some(damageAttack))
+      .sort((a,b)=>a.attacks.find(damageAttack).cost.length-b.attacks.find(damageAttack).cost.length)[0]:null;
+    const attacker=mega?chosen:records.get(e.plan.attacker==='ex'?'49264':'47301');
+    if(mega&&!attacker)return {blocked:'NO_EXACT_MEGA_IMMUNITY_ATTACKER'};
     if(!attacker)return {blocked:'NO_IMMUNITY_ATTACKER'};
-    const attackIndex=attacker.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+    const attackIndex=attacker.attacks.findIndex(damageAttack);
     if(attackIndex<0)return {blocked:'NO_IMMUNITY_ATTACK'};
     const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
-    const manifest=require("../../tests/fixtures/control-009-extension-manifest.cjs")(fixed,[r]);
+    const manifest=require("../../tests/fixtures/control-009-extension-manifest.cjs")(
+      fixed,mega?[r,attacker]:[r],mega?{catalog:[...records.values()]}:undefined);
     const deck=manifest.decks[0],existing=deck.cards.find(c=>c.name===attacker.deckName);
     if(existing)existing.referenceOfficialCardId=attacker.officialCardId;
     else{
@@ -3990,11 +3997,7 @@ function prepare(r, e, kind) {
     const attack=printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(e.plan.prism?hasPrism(printed,e.plan.prism):e.plan.evolvedOnly||e.plan.attackerCondition||Number(a.damage)*(r.facts.weakness?.types.some(t=>printed.facts.types.includes(t))?2:1)<=e.plan.threshold));
     if(!attack)return {blocked:'NO_CONDITIONAL_PROTECTION_DAMAGE_FIXTURE'};
     if(!payExactFixtureAttack(other,target,attack))return {blocked:'NO_CONDITIONAL_PROTECTION_PAYMENT'};
-    if(fixtureRequirements.guardNegativeId){
-      const negative=other.bench.find(c=>E.getReferenceEffectRecord(c).officialCardId===fixtureRequirements.guardNegativeId);
-      const reply=negative&&E.getReferenceEffectRecord(negative).attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
-      if(!reply||!payExactFixtureAttack(other,negative,reply))return {blocked:'NO_GUARD_NEGATIVE_PAYMENT'};
-    }
+
   }
   if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
     if(e.plan.stage!==undefined){const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.defenderReturnChain,false,1,'active');if(evolved.blocked)return evolved;frame.game=evolved.port.getSnapshot();}
@@ -9083,10 +9086,18 @@ function verifyCase(t, e, captureBrowserProof) {
     }
     if(!tested)return {status:'BLOCKED',reason:'NO_CONDITIONAL_PROTECTION_POSITIVE_PROOF'};
     if(plan.attackerCondition==='ability'){
-      const negative=structuredClone(after),side=negative.players[1],i=side.bench.findIndex(c=>{const rec=E.getReferenceEffectRecord(c);return !rec.abilities.length&&rec.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);});
+      const negative=structuredClone(after),side=negative.players[1];
+      const i=side.bench.findIndex(c=>{const printed=E.getReferenceEffectRecord(c);return !printed.abilities.length&&printed.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);});
       if(i<0)return {status:'BLOCKED',reason:'NO_NON_ABILITY_NEGATIVE_PROOF'};
       [side.active,side.bench[i]]=[side.bench[i],side.active];
-      const rec=E.getReferenceEffectRecord(side.active),control=structuredClone(negative);delete control.players[0].active.referenceBasicDamageProtection;
+      const rec=E.getReferenceEffectRecord(side.active);
+      const reply=rec.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+      if(!reply||rec.abilities.length)return {status:'BLOCKED',reason:'NO_NON_ABILITY_NEGATIVE_ATTACK'};
+      side.deck.push(...side.bench[i].energyCards.splice(0));
+      side.bench[i].energies=[];
+      if(!payExactFixtureAttack(side,side.active,reply))return {status:'BLOCKED',reason:'NO_GUARD_NEGATIVE_PAYMENT'};
+      const control=structuredClone(negative);
+      delete control.players[0].active.referenceBasicDamageProtection;
       const move=E.getLegalActions(control,'ai').actions.find(a=>a.type==='attack_turn'&&rec.attacks[a.attackIndex].plan?.mechanic==='VANILLA_DAMAGE');
       if(!move)return {status:'BLOCKED',reason:'NO_NON_ABILITY_NEGATIVE_ATTACK'};
       const normal=hit(control,move);assert(normal>0);assert.equal(hit(negative,move),normal);
