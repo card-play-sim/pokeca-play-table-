@@ -138,7 +138,10 @@
  }
  function identities(g){
   const ids=[];function collect(c){if(!c)return;ids.push(c.id);for(const key of ['energyCards','tools','evolutionCards'])for(const nested of c[key]||[])collect(nested);}
-  for(const p of g.players)for(const c of [p.active,...p.bench,...p.hand,...p.deck,...p.discard,...p.prizeCards])collect(c);collect(g.stadium);collect(g.referenceStadiumPair);return ids.sort();
+  for(const p of g.players)for(const c of [p.active,...p.bench,...p.hand,...p.deck,...p.discard,...p.prizeCards])collect(c);collect(g.stadium);collect(g.referenceStadiumPair);
+  // Revealed opponent cards are temporarily outside all normal zones.
+  for(const c of g.referenceLateCopyWindow?.cards||[])collect(c);
+  return ids.sort();
  }
  function verify(E,frame,before,after,action){
   const checks=[],expect=(ok,label)=>{if(!ok)throw Error('EXPECTED_STATE_MISMATCH:'+label);checks.push(label);},m=frame.row.plan.mechanic,p=after.players[0],o=after.players[1],bp=before.players[0],bo=before.players[1],find=(g,ident)=>g.players.flatMap(x=>[x.active,...x.bench,...x.hand,...x.deck,...x.discard,...x.prizeCards]).find(c=>c?.id===ident);
