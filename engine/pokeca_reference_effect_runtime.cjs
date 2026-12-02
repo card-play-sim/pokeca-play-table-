@@ -3043,7 +3043,7 @@ function postCoinChoice(g,actor,source,effect,heads,picked=[]){
  if(limit<=picked.length)return null;
  const options=pool.filter(x=>!picked.includes(x));
  if(mode==='recover')options.push(null);
- return {kind:'COIN_POST_SELECTION',playerId:actor,sourceId:id(source),effectId:effect.effectId,turn:g.turnNumber,mode,heads,limit,picked,options};
+ return {kind:'COIN_POST_SELECTION',playerId:actor,sourceId:id(source),effectId:effect.effectId,turn:g.turnNumber,mode,heads,limit,picked,options,...(mode==='visibleDeck'?{inspection:opponent(g,actor).hand.map(c=>({id:id(c),name:record(c)?.name||c.name,officialCardId:record(c)?.officialCardId}))}:{})};
 }
 function postCoinSource(g,choice){
  const p=player(g,choice.playerId),source=field(p).find(c=>id(c)===choice.sourceId);
