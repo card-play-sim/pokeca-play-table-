@@ -6,6 +6,7 @@ const proof=JSON.parse(fs.readFileSync('data/effect-extensions/evidence/50914.js
 assert.equal(proof.url,'https://www.pokemon-card.com/card-search/details.php/card/50914');
 assert.equal(crypto.createHash('sha256').update(proof.html).digest('hex'),proof.htmlSha256);
 const runtime=fs.readFileSync('engine/pokeca_reference_effect_runtime.cjs','utf8');
+const selection=fs.readFileSync('engine/pokeca_selection_constraints.cjs','utf8');
 function load(src,req=()=>{throw Error("unexpected require")}){const module={exports:{}};new Function("require","module","exports",src)(req,module,module.exports);return module.exports;}
 function check(compile,parse,loadRuntime,proof){
  let count=0;const eq=(a,b,label)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(label+': '+JSON.stringify({a,b}));count++;};
@@ -19,7 +20,11 @@ function check(compile,parse,loadRuntime,proof){
  eq(ability(parsed.abilities[0].text+'相手の山札を1枚トラッシュする。'),null,'reject additional effect');eq(ability('このポケモンは、場にいるかぎり[雷]と[雷]の2つのタイプになる。'),null,'reject duplicate types');
  const make=(n,types,weakness=null,resistance=null,abilities=[])=>({...actual,officialCardId:n,name:n,deckName:n,abilities,attacks:[],facts:{...actual.facts,types,weakness,resistance,rulePokemon:false,prizeCount:1}});
  const lightning=make('fixture-lightning',['水'],{types:['雷'],value:'×2'}),steel=make('fixture-steel',['超'],{types:['鋼'],value:'×2'}),resist=make('fixture-resist',['草'],null,{types:['鋼'],value:'-30'}),both=make('fixture-both',['水'],{types:['雷'],value:'×2'},{types:['鋼'],value:'-30'}),neutral=make('fixture-neutral',['無色']),lock={...make('fixture-lock',['無色']),mainPlan:{mechanic:'SUPPRESS_RULE_ABILITIES'}},guard=make('fixture-guard',['水'],null,null,[{name:'guard',plan:{mechanic:'PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION',commands:['ADD_STATE'],condition:'attackerTypes',attackerTypes:['雷'],amount:30}}]);
- const R=loadRuntime([actual,lightning,steel,resist,both,neutral,lock,guard]);
+ const trainer=(n,plan)=>({...make(n,[]),category:'supporter',mainPlan:plan});
+ const search=type=>trainer('search-'+type,{mechanic:'MASS_ZONE_TRANSFER',commands:['SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],zone:'deck',category:'pokemon',type,limit:1,destination:'hand'});
+ const route=type=>trainer('route-'+type,{mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'discard',type:'鋼',holderType:type,limit:1,target:'own'});
+ const searches=['雷','鋼'].map(search),routes=['雷','鋼'].map(route);
+ const R=loadRuntime([actual,lightning,steel,resist,both,neutral,lock,guard,...searches,...routes]);
  const card=(r,id)=>({id,name:r.name,kind:'pokemon',types:[...r.facts.types],hp:r.facts.hp,damage:0,energyCards:[],tools:[],retreatCost:r.facts.retreatCost,validationReference:{officialCardId:r.officialCardId,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false}});
  let a=card(actual,'a'),b=card(neutral,'b'),g={turnNumber:3,turnPlayer:'you',history:[],players:[{id:'you',active:a,bench:[b],deck:[],hand:[],discard:[]},{id:'ai',active:card(lightning,'target'),bench:[],deck:[],hand:[],discard:[]}],referenceEffectValidation:{adoptedPrints:0}};
  const you=g.players[0],ai=g.players[1];
@@ -29,7 +34,24 @@ function check(compile,parse,loadRuntime,proof){
  you.referenceTypedDamageBoosts=[{turn:3,type:'雷',amount:20},{turn:3,type:'鋼',amount:10}];eq(R.damages(g,'you',ai.active,100),260,'two type boosts');delete you.referenceTypedDamageBoosts;
  g.stadium=card(lock,'stadium');eq(R.effectiveTypes(g,a),['鋼'],'ability suppressed');eq(R.damages(g,'you',ai.active,100),100,'suppressed lightning weakness');delete g.stadium;eq(R.effectiveTypes(g,a),['雷','鋼'],'ability restored');
  you.active=b;you.bench=[a];eq(R.effectiveTypes(g,a),['雷','鋼'],'bench dual');you.bench=[];you.hand=[a];eq(R.effectiveTypes(g,a),['鋼'],'hand printed');you.hand=[];you.deck=[a];eq(R.effectiveTypes(g,a),['鋼'],'deck printed');you.deck=[];you.discard=[a];eq(R.effectiveTypes(g,a),['鋼'],'discard printed');eq(R.reduced(a).types,['鋼'],'reduced reset');
- you.discard=[];you.active=a;you.bench=[b];const restored=JSON.parse(JSON.stringify(g));eq(R.effectiveTypes(restored,restored.players[0].active),['雷','鋼'],'serialized board recompute');return count;
+ you.discard=[];you.active=a;you.bench=[b];const restored=JSON.parse(JSON.stringify(g));eq(R.effectiveTypes(restored,restored.players[0].active),['雷','鋼'],'serialized board recompute');
+ // Actual selection enumerator and AI completion, against synthetic effects
+ // and authentic 50914 facts. Printed-type deck search must not leak dual type.
+ const trainerCard=(r,id)=>({...card(r,id),kind:'trainer',cardType:'SUPPORTER'});
+ you.deck=[card(actual,'deck-50914'),card(lightning,'deck-neutral')];you.hand=searches.map((r,i)=>trainerCard(r,'search'+i));
+ const option=(id)=>R.handOptions(g,'you',id).find(x=>x.key==='trainer');
+ const deckLightning=option('search0'),deckSteel=option('search1');
+ eq(deckLightning.requests[0].candidates.map(c=>c.id),[],'lightning search excludes printed steel');
+ eq(deckSteel.requests[0].candidates.map(c=>c.id),['deck-50914'],'steel search includes printed steel');
+ eq(R.completeAction(g,'you',deckLightning).selections.cards,[],'AI lightning search excludes printed steel');
+ eq(R.completeAction(g,'you',deckSteel).selections.cards,['deck-50914'],'AI steel search includes printed steel');
+ you.hand=routes.map((r,i)=>trainerCard(r,'route'+i));you.discard=[{id:'steel-energy',kind:'energy',energyType:'鋼'}];you.deck=[];
+ for(const ident of ['route0','route1']){
+  const opt=option(ident);eq(opt.requests.find(r=>r.key==='attachTo0').candidates.map(c=>c.id),['a'],'typed target '+ident);
+  eq(R.completeAction(g,'you',opt).selections.attachTo0,['a'],'AI typed target '+ident);
+ }
+ g.stadium=card(lock,'stadium');const off=option('route0');eq(off.requests.find(r=>r.key==='attachTo0').candidates,[],'suppression removes lightning target');eq(R.completeAction(g,'you',off).selections.energy,[],'AI suppression removes energy route');delete g.stadium;
+ return count;
 }
-const buildRuntime=(records)=>load(runtime,(name)=>{if(name==='./pokeca_reference_effect_data')return {records};if(name==='./pokeca_selection_constraints')return {};if(name==='./pokeca_effect_extensions')return {catalog:x=>x};throw Error('unexpected runtime dependency '+name);});
+const buildRuntime=(records)=>load(runtime,(name)=>{if(name==='./pokeca_reference_effect_data')return {records};if(name==='./pokeca_selection_constraints')return load(selection);if(name==='./pokeca_effect_extensions')return {catalog:x=>x};throw Error('unexpected runtime dependency '+name);});
 console.log('PASS dual-type isolated assertions: '+check(compile,parse,buildRuntime,proof));
