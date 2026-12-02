@@ -1,0 +1,38 @@
+{
+  "state": "PREPUBLICATION_LOCAL_BROWSER_VERIFIED",
+  "baseCommit": "43db0b1cb8917090f00861accb1bc5fc367882bc",
+  "qualifiedPrintIds": [
+    "50691"
+  ],
+  "browserCases": [
+    {
+      "print": "50691",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true,
+      "browserShard": 0
+    },
+    {
+      "print": "50691",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_OPPONENT_ACTIVE_HEAL_PREVENTION",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true,
+      "browserShard": 1
+    }
+  ],
+  "published": false
+}
