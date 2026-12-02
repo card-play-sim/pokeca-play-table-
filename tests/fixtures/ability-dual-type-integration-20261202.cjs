@@ -3,20 +3,27 @@
 // Applies only to the existing source files; never writes generated artifacts or deploys.
 function transplant(compiler,runtime){
  const once=(s,a,b)=>{if(s.split(a).length!==2)throw Error("anchor "+a.slice(0,120));return s.replace(a,b);};
- const grammar=String.raw` const fieldDualType=kind==='ABILITY'&&generic.match(/^このポケモンは、場にいるかぎり\[(草|炎|水|雷|超|闘|悪|鋼|竜|無色)\]と\[(草|炎|水|雷|超|闘|悪|鋼|竜|無色)\]の2つのタイプになる。$/);
+ const grammar=String.raw` if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎりもとのタイプに加え、自分のベンチポケモン全員と同じタイプも持つ。(2種類以上のタイプのポケモンがいるなら、それぞれのタイプも持つ。)")return {mechanic:'PASSIVE_SYNC_TYPES',commands:['ADD_STATE'],sharedWording:true};
+ const fieldDualType=kind==='ABILITY'&&generic.match(/^このポケモンは、場にいるかぎり\[(草|炎|水|雷|超|闘|悪|鋼|竜|無色)\]と\[(草|炎|水|雷|超|闘|悪|鋼|竜|無色)\]の2つのタイプになる。$/);
  if(fieldDualType&&fieldDualType[1]!==fieldDualType[2])return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:[fieldDualType[1],fieldDualType[2]],sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","鋼"],requiresTool:'ブーストエナジー未来',sharedWording:true};`;
  compiler=once(compiler," const generic=text.normalize('NFKC');"," const generic=text.normalize('NFKC');\n"+grammar);
- runtime=once(runtime,"const passive=new Set([","const passive=new Set(['PASSIVE_FIELD_DUAL_TYPE',");
+ runtime=once(runtime,"const passive=new Set([","const passive=new Set(['PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES',");
  const fn="function enabledAbilities(g,card){return record(card)?.abilities.filter(a=>connected(a.plan)&&abilityEnabled(g,card,a))||[];}";
  runtime=once(runtime,fn,fn+`
  // A continuous type ability is field-only. All callers use the current state,
  // not a cached card.types value that can survive movement or suppression.
  function effectiveTypes(g,card){
-  const printed=record(card)?.facts.types||[];
-  if(!card||!inPlay(g).some(x=>x.card===card))return printed;
-  const plan=enabledAbilities(g,card).map(a=>a.plan).find(p=>p.mechanic==='PASSIVE_FIELD_DUAL_TYPE'&&(!p.requiresTool||toolEnabled(g)&&(card.tools||[]).some(t=>record(t)?.name===p.requiresTool)));
-  return plan?[...plan.types]:[...printed];
+  const printed=record(card)?.facts.types||[],owner=inPlay(g).find(x=>x.card===card)?.player;
+  if(!card||!owner)return printed;
+  const intrinsic=c=>{
+   const base=record(c)?.facts.types||[];
+   const plan=enabledAbilities(g,c).map(a=>a.plan).find(p=>p.mechanic==='PASSIVE_FIELD_DUAL_TYPE'&&(!p.requiresTool||toolEnabled(g)&&(c.tools||[]).some(t=>record(t)?.name===p.requiresTool)));
+   return plan?[...plan.types]:[...base];
+  };
+  const own=intrinsic(card);
+  if(!enabledAbilities(g,card).some(a=>a.plan.mechanic==='PASSIVE_SYNC_TYPES'))return own;
+  return [...new Set([...own,...owner.bench.flatMap(intrinsic)])];
  }`);
  const needsG=['matchesNamedType','typedEnergyEffects','massRouteHolderEligible','massRouteTargets','scopeHealTargets','trainerConfusionTargets','massHealTargets','stackReturnTargets','darkChainTargets','stadiumPsychicCount','attackMetric','massContext','handAttachBenchTriggered','selfAttackRecycleCandidates'];
  for(const n of needsG)runtime=runtime.replace(new RegExp('\\b'+n+'\\(','g'),n+'(g,');
