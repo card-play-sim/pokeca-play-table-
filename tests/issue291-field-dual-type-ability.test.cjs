@@ -24,7 +24,13 @@ function check(compile,parse,loadRuntime,proof){
  const search=type=>trainer('search-'+type,{mechanic:'MASS_ZONE_TRANSFER',commands:['SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],zone:'deck',category:'pokemon',type,limit:1,destination:'hand'});
  const route=type=>trainer('route-'+type,{mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'discard',type:'鋼',holderType:type,limit:1,target:'own'});
  const searches=['雷','鋼'].map(search),routes=['雷','鋼'].map(route);
- const R=loadRuntime([actual,lightning,steel,resist,both,neutral,lock,guard,...searches,...routes]);
+ // The required tool is a synthetic isolated record, never admitted into a H/I/J deck.
+ const toolPlan=ability('このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。');
+ const holder=make('fixture-tool-holder',['鋼'],null,null,[{name:'デュアルコア',plan:toolPlan}]);
+ const requiredTool={...make('ブーストエナジー 未来',[]),category:'tool'};
+ const wrongTool={...make('ブーストエナジー 古代',[]),category:'tool'};
+ const jam={...make('fixture-jam',[]),category:'stadium',mainPlan:{mechanic:'JAMMING'}};
+ const R=loadRuntime([actual,lightning,steel,resist,both,neutral,lock,guard,...searches,...routes,holder,requiredTool,wrongTool,jam]);
  const card=(r,id)=>({id,name:r.name,kind:'pokemon',types:[...r.facts.types],hp:r.facts.hp,damage:0,energyCards:[],tools:[],retreatCost:r.facts.retreatCost,validationReference:{officialCardId:r.officialCardId,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false}});
  let a=card(actual,'a'),b=card(neutral,'b'),g={turnNumber:3,turnPlayer:'you',history:[],players:[{id:'you',active:a,bench:[b],deck:[],hand:[],discard:[]},{id:'ai',active:card(lightning,'target'),bench:[],deck:[],hand:[],discard:[]}],referenceEffectValidation:{adoptedPrints:0}};
  const you=g.players[0],ai=g.players[1];
@@ -51,6 +57,16 @@ function check(compile,parse,loadRuntime,proof){
   eq(R.completeAction(g,'you',opt).selections.attachTo0,['a'],'AI typed target '+ident);
  }
  g.stadium=card(lock,'stadium');const off=option('route0');eq(off.requests.find(r=>r.key==='attachTo0').candidates,[],'suppression removes lightning target');eq(R.completeAction(g,'you',off).selections.energy,[],'AI suppression removes energy route');delete g.stadium;
+ // Official FAQ: an attached named tool still satisfies the ability when
+ // the tool's own effect is suppressed. Attachment and effect are distinct.
+ const h=card(holder,'holder');you.active=h;you.bench=[];
+ eq(R.effectiveTypes(g,h),['鋼'],'required tool absent');
+ h.tools=[card(wrongTool,'wrong-tool')];eq(R.effectiveTypes(g,h),['鋼'],'different tool does not satisfy');
+ h.tools=[card(requiredTool,'required-tool')];eq(R.effectiveTypes(g,h),['闘','鋼'],'attached tool name with printed space');
+ g.stadium=card(jam,'jam');eq(R.effectiveTypes(g,h),['闘','鋼'],'JAMMING suppresses tool effects not attachment');
+ const saved=JSON.parse(JSON.stringify(g));eq(R.effectiveTypes(saved,saved.players[0].active),['闘','鋼'],'attachment condition after serialization');
+ h.tools=[];eq(R.effectiveTypes(g,h),['鋼'],'tool removed under JAMMING');delete g.stadium;
+ you.active=b;you.hand=[h];h.tools=[card(requiredTool,'outside-tool')];eq(R.effectiveTypes(g,h),['鋼'],'outside field retains printed type');
  return count;
 }
 const buildRuntime=(records)=>load(runtime,(name)=>{if(name==='./pokeca_reference_effect_data')return {records};if(name==='./pokeca_selection_constraints')return load(selection);if(name==='./pokeca_effect_extensions')return {catalog:x=>x};throw Error('unexpected runtime dependency '+name);});
