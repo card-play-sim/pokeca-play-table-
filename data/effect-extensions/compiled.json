@@ -306184,6 +306184,156 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50117",
+      "name": "デオキシス",
+      "deckName": "デオキシス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50117",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050117_P_DEOKISHISU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコプロテクト",
+          "cost": [
+            "超",
+            "超",
+            "無色"
+          ],
+          "damage": "80",
+          "text": "次の相手の番、このポケモンは特性を持つポケモンからワザのダメージを受けない。",
+          "effectId": "reference-50117-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_CONDITIONAL_DAMAGE_PROTECTION",
+            "commands": [
+              "DAMAGE",
+              "PREVENT_DAMAGE"
+            ],
+            "attackerCondition": "ability",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 3,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50117.json",
+        "sha256": "1a2fc988adc303478b6c900b066c599e186e0e4141afcbfbe249a6989d39dfb2",
+        "htmlSha256": "1a2fc988adc303478b6c900b066c599e186e0e4141afcbfbe249a6989d39dfb2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50886",
+      "name": "シンボラーex",
+      "deckName": "シンボラーex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50886",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050886_P_SHINBORAIEKKUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "パワーサイクロン",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": "このポケモンについているエネルギーを1個選び、ベンチポケモンにつけ替える。",
+          "effectId": "reference-50886-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+            "commands": [
+              "DAMAGE",
+              "MOVE_ENERGY"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "メガプロテクター",
+          "text": "このポケモンは、相手の「メガシンカex」からワザのダメージを受けない。",
+          "effectId": "reference-50886-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_TYPED_ATTACK_IMMUNITY",
+            "commands": [
+              "PREVENT_DAMAGE"
+            ],
+            "attacker": "mega",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 210,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50886.json",
+        "sha256": "252701300a3d848d0729e035dd30d59ac545b8e26904384265415b34dbfc3dda",
+        "htmlSha256": "252701300a3d848d0729e035dd30d59ac545b8e26904384265415b34dbfc3dda",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
