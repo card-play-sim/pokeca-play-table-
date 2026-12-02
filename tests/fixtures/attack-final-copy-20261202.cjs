@@ -6,7 +6,7 @@ function run(E){
  const cat=E.getReferenceEffectCatalog({includeExtensions:true}),map=new Map(cat.records.map(r=>[r.officialCardId,r]));
  const entry=(id,count)=>{const r=map.get(id);assert(r,'MISSING_COMPILED_PRINT:'+id);return {name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
  const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- const cid=c=>c?.validationReference?.officialCardId, physical=c=>c.id||c.cardId;
+ const cid=c=>c?E.getReferenceEffectRecord(c)?.officialCardId:undefined, physical=c=>c.id||c.cardId;
  const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
  const reports=[];
  for(const [id,base,scope] of [['47472','47471','opponentTop10'],['47522','47471','opponentTop10'],['49276','47471','opponentTop10'],['45978','45977','ownTopPokemon'],['47744','47743','ownTopSupporter']]){
@@ -30,12 +30,12 @@ function run(E){
     const send=(actor,a)=>{const z=port.dispatch(actor,a);assert(z.ok,'GATEWAY:'+id+':'+JSON.stringify({a,stage:z.stage,errors:z.errors}));actions++;};
     for(let n=0;n<18;n++){
      if(g.pendingReferenceChoice){assert(g.pendingReferenceChoice.kind==='MULLIGAN','UNEXPECTED_SETUP_CHOICE');send(g.pendingReferenceChoice.playerId,{type:'resolve_reference_choice',drawCount:0});continue;}
-     const actor=g.turnPlayer,p=g.players[0],o=g.players[1];
+     const actor=g.turnPlayer;let p=g.players[0],o=g.players[1];
      if(actor==='you'){
       const legal=E.getLegalActions(g,actor).actions;
       const evo=legal.find(a=>a.type==='evolve');
-      if(evo&&cid(p.active)===base)send(actor,evo);
-      if(!p.normalEnergyAttached){const k=p.hand.findIndex(c=>c.kind==='energy');if(k>=0)send(actor,{type:'attach_energy',cardIndex:k,target:'active'});}
+      if(evo&&cid(p.active)===base){send(actor,evo);p=g.players[0];o=g.players[1];}
+      if(!p.normalEnergyAttached){const k=p.hand.findIndex(c=>c.kind==='energy');if(k>=0){send(actor,{type:'attach_energy',cardIndex:k,target:'active'});p=g.players[0];o=g.players[1];}}
       if(cid(p.active)===id&&p.active.energyCards.length>=cost.length&&g.turnNumber>1){
        const ready=scope==='opponentTop10'?o.deck.slice(0,10).some(c=>cid(c)==='45770'):cid(p.deck[0])===extra;
        if(ready){chosen={seed,port,get:()=>g,send,getActions:()=>actions};}break;
