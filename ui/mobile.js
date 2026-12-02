@@ -946,6 +946,24 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    if(['DAMAGE_REACTION','ROTOM_EXCESS_TOOL','ABILITY_DRAW_OPTIONAL_BOTTOM','ABILITY_COIN_CHOOSE_STATUS','ABILITY_COIN_ENERGY_CHOICE'].includes(choice.kind)){
+      const own=port.getSnapshot().players.find(p=>p.id==='you');
+      const lookup=ident=>[...own.hand,...own.deck,...state.players.flatMap(p=>[p.active,...p.bench].filter(Boolean).flatMap(c=>[c,...(c.energyCards||[]),...(c.tools||[])]))].find(c=>idOf(c)===ident);
+      const statusNames={POISONED:'どく',BURNED:'やけど',CONFUSED:'こんらん'};
+      const titles={ROTOM_EXCESS_TOOL:'トラッシュするどうぐを選ぶ',ABILITY_DRAW_OPTIONAL_BOTTOM:'山札の下に戻すカードを選ぶ',ABILITY_COIN_CHOOSE_STATUS:'特殊状態を選ぶ',ABILITY_COIN_ENERGY_CHOICE:'エネルギーを選ぶ',DAMAGE_REACTION:'特性の効果を選ぶ'};
+      openSheet(titles[choice.kind],'<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const key={ROTOM_EXCESS_TOOL:'toolId',ABILITY_DRAW_OPTIONAL_BOTTOM:'handCardId',ABILITY_COIN_CHOOSE_STATUS:'status',ABILITY_COIN_ENERGY_CHOICE:'energyId',DAMAGE_REACTION:'reactionOption'}[choice.kind];
+        let card=typeof value==='string'?lookup(value):null,label=card?.name||statusNames[value]||(value===null?'選ばない':value==='yes'?'使う':value==='no'?'使わない':String(value));
+        if(choice.kind==='DAMAGE_REACTION'&&['koLightningMove','hitKoffingBench'].includes(choice.mode)){
+          const chosen=JSON.parse(value);label=chosen.length?chosen.map(x=>lookup(x)?.name||x).join(' / '):'選ばない';
+        }
+        const item=button(label,()=>{if(dispatch('you',{type:'resolve_reference_choice',[key]:value}).ok){closeSheet();render();}});
+        if(card){item.className='selection-card-art';item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);}
+        $('reference-choice').append(item);
+      }
+      return;
+    }
     if(choice.kind==='DECK_POKEMON_SEARCH'){
       openSheet('山札からポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
       const owner=port.getSnapshot().players.find(player=>player.id==='you');
