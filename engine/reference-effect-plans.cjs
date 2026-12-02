@@ -672,6 +672,12 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。")return {"mechanic":"PASSIVE_ACTIVE_HEAL_LOCK","commands":["ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の場に「テラスタル」のポケモンがいるなら、このポケモンが「すてみタックル」を使うためのエネルギーは、[超]エネルギー1個になる。")return {"mechanic":"PASSIVE_TERA_NAMED_COST","commands":["MODIFY_ATTACK_COST"],"attackName":"すてみタックル","cost":["超"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分の[水]ポケモンが使うワザの、相手のベンチポケモンへのダメージは「+30」される。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_BENCH_ATTACK_BOOST","commands":["MODIFY_DAMAGE"],"type":"水","amount":30,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンがにげるとき、相手はコインを1回投げる。ウラなら、にげるためのエネルギーはトラッシュせず、入れ替えをしない。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_RETREAT_COIN","commands":["COIN_FLIP","ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手が手札からポケモンを出して進化させるたび、そのポケモンにダメカンを4個のせる。この効果は、この特性を持つポケモンが何匹いても、重ならない。")return {"mechanic":"PASSIVE_HAND_EVOLUTION_COUNTERS","commands":["PLACE_DAMAGE_COUNTERS"],"amount":4,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の場に「バルビート」がいるなら、はたらく。このポケモンがいるかぎり、おたがいのバトルポケモンの弱点は「×3」で計算する。")return {"mechanic":"PASSIVE_WEAKNESS_MULTIPLIER","commands":["ADD_STATE"],"partnerName":"バルビート","multiplier":3,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の場に、ワザ「ネコにこばん」を持つポケモンが2匹以上いるなら、自分の番に1回使える。自分の山札を2枚引く。")return {"mechanic":"ABILITY_DRAW_CARDS","commands":["DRAW"],"amount":2,"requiresAttackName":"ネコにこばん","requiresAttackCount":2,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分のポケモンは、ワザ「ガッツファイト」を使うためのエネルギーが、[無色]エネルギー1個ぶん少なくなる。")return {"mechanic":"PASSIVE_NAMED_TEAM_COST_DISCOUNT","commands":["MODIFY_ATTACK_COST"],"attackName":"ガッツファイト","amount":1,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分のバトル場の「ヨワシ(『ポケモンex』をふくむ)」が、相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンにダメカンを3個のせる。")return {"mechanic":"PASSIVE_ACTIVE_HIT_RETALIATION","commands":["PLACE_DAMAGE_COUNTERS"],"mode":"namedTeam","names":["ヨワシ","ヨワシex"],"counterCount":3,"sharedWording":true};
