@@ -5,26 +5,26 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1649,
-      "missing": 53
+      "connected": 1668,
+      "missing": 34
     },
     "J": {
       "total": 870,
-      "connected": 819,
-      "missing": 51
+      "connected": 826,
+      "missing": 44
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1643,
-      "MECHANIC_REQUIRED": 7,
-      "ENGINE_CONNECTION_REQUIRED": 46,
+      "CONNECTED_UNTESTED": 1662,
+      "MECHANIC_REQUIRED": 5,
+      "ENGINE_CONNECTION_REQUIRED": 29,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 818,
-      "MECHANIC_REQUIRED": 5,
-      "ENGINE_CONNECTION_REQUIRED": 46,
+      "CONNECTED_UNTESTED": 825,
+      "MECHANIC_REQUIRED": 3,
+      "ENGINE_CONNECTION_REQUIRED": 41,
       "EXECUTION_PASS": 1
     }
   },
@@ -544,8 +544,8 @@
       "name": "ヨワシ",
       "mark": "J",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "ENGINE_CONNECTION_REQUIRED",
+      "reason": "NO_EFFECT_PLAN",
       "proof": "data/effect-extensions/evidence/50628.json"
     },
     {
@@ -1011,8 +1011,8 @@
       "name": "メタモン",
       "mark": "J",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "ENGINE_CONNECTION_REQUIRED",
+      "reason": "NO_EFFECT_PLAN",
       "proof": "data/effect-extensions/evidence/50705.json"
     },
     {
@@ -1724,8 +1724,8 @@
       "name": "ヒビキのウソッキー",
       "mark": "I",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "ENGINE_CONNECTION_REQUIRED",
+      "reason": "NO_EFFECT_PLAN",
       "proof": "data/effect-extensions/evidence/47336.json"
     },
     {
@@ -2062,8 +2062,7 @@
       "name": "ロケット団のミミッキュ",
       "mark": "I",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47435.json"
     },
     {
@@ -5102,8 +5101,7 @@
       "name": "ロケット団のミミッキュ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48601.json"
     },
     {
@@ -5928,8 +5926,7 @@
       "name": "ロケット団のミミッキュ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49057.json"
     },
     {
@@ -6861,8 +6858,7 @@
       "name": "トリミアン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49699.json"
     },
     {
@@ -6902,8 +6898,7 @@
       "name": "ロケット団のミミッキュ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49965.json"
     },
     {
@@ -7772,8 +7767,7 @@
       "name": "オトシドリ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50288.json"
     },
     {
@@ -8029,8 +8023,7 @@
       "name": "ギラティナ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50369.json"
     },
     {
@@ -8830,8 +8823,7 @@
       "name": "Nのゾロアークex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47069.json"
     },
     {
@@ -9095,8 +9087,7 @@
       "name": "Nのゾロアークex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47237.json"
     },
     {
@@ -9152,8 +9143,7 @@
       "name": "Nのゾロアークex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47247.json"
     },
     {
@@ -9177,8 +9167,7 @@
       "name": "Nのゾロアークex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47251.json"
     },
     {
@@ -10801,8 +10790,7 @@
       "name": "ゾロアーク",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47681.json"
     },
     {
@@ -10979,8 +10967,7 @@
       "name": "ダーテング",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47742.json"
     },
     {
@@ -12090,8 +12077,7 @@
       "name": "ゾロアーク",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48053.json"
     },
     {
@@ -13440,8 +13426,7 @@
       "name": "ロケット団のナッシー",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48584.json"
     },
     {
@@ -13529,8 +13514,7 @@
       "name": "セキタンザン",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48619.json"
     },
     {
@@ -13586,8 +13570,7 @@
       "name": "Nのゾロアークex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48634.json"
     },
     {
@@ -13803,8 +13786,7 @@
       "name": "バーベナとヘレナ",
       "mark": "I",
       "category": "support",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48695.json"
     },
     {
@@ -14621,8 +14603,7 @@
       "name": "ゾロアーク",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49184.json"
     },
     {
@@ -14630,8 +14611,7 @@
       "name": "Nのゾロアークex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49186.json"
     },
     {
@@ -15451,8 +15431,7 @@
       "name": "カバルドン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49672.json"
     },
     {
@@ -15749,8 +15728,7 @@
       "name": "バーベナとヘレナ",
       "mark": "I",
       "category": "support",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49981.json"
     },
     {
@@ -15862,8 +15840,7 @@
       "name": "Nのゾロアークex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50002.json"
     },
     {
@@ -16863,8 +16840,7 @@
       "name": "クワガノン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50244.json"
     },
     {
@@ -16952,8 +16928,7 @@
       "name": "フォクスライ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50271.json"
     },
     {
@@ -17153,8 +17128,7 @@
       "name": "フォクスライ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50309.json"
     },
     {
@@ -20685,21 +20659,21 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1819,
-        "MECHANIC_REQUIRED": 43,
-        "ENGINE_CONNECTION_REQUIRED": 2
+        "ENGINE_CONNECTED": 1822,
+        "MECHANIC_REQUIRED": 37,
+        "ENGINE_CONNECTION_REQUIRED": 5
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1649,
-        "MECHANIC_REQUIRED": 48,
+        "ENGINE_CONNECTED": 1668,
+        "MECHANIC_REQUIRED": 29,
         "ENGINE_CONNECTION_REQUIRED": 5
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 818,
-        "MECHANIC_REQUIRED": 46,
-        "ENGINE_CONNECTION_REQUIRED": 5
+        "ENGINE_CONNECTED": 825,
+        "MECHANIC_REQUIRED": 34,
+        "ENGINE_CONNECTION_REQUIRED": 10
       },
       "basicEnergyException": {
         "total": 638,
@@ -20707,7 +20681,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4924,
-    "unconnected": 149
+    "engineConnected": 4953,
+    "unconnected": 120
   }
 }

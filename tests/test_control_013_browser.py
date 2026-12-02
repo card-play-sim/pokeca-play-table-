@@ -596,6 +596,33 @@ async def main():
     elif await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(before.get('history',[])))
     after=await snap();assert after!=before
+    if m=='ATTACK_DEFERRED_COPY' and f['e']['plan'].get('publicScope'):
+     choice=after['pendingReferenceChoice']
+     assert choice['kind']=='ATTACK_DEFERRED_COPY_CHOICE' and choice['stage']=='pick'
+     chosen=await page.evaluate("""choice=>{
+      const cards=PokecaMobile.port.getSnapshot().players.flatMap(p=>[p.active,...p.bench]);
+      return choice.entries.find(entry=>{
+       const [id,effectId]=JSON.parse(entry.key),card=cards.find(c=>c?.id===id);
+       const move=card&&Pokeca.getReferenceEffectRecord(card).attacks.find(a=>a.effectId===effectId);
+       return move?.plan?.mechanic==='VANILLA_DAMAGE'&&Number(move.damage)>0;
+      });
+     }""",choice)
+     assert chosen
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert any(a.get('copyChoice')==chosen['key'] for a in legal)
+     await page.locator('#reference-choice').get_by_role('button',name=chosen['name']+'：'+chosen['effectName'],exact=True).tap()
+     await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.stage==="resolve"')
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert any(a.get('copyChoice')=='apply' for a in legal)
+     await page.locator('#reference-choice').get_by_role('button',name='効果を解決する',exact=True).tap()
+     confirm=page.locator('#confirm-ok')
+     if await confirm.is_visible():await confirm.tap()
+     await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.kind!=="ATTACK_DEFERRED_COPY_CHOICE"')
+     after=await snap()
+     events=after['history'][len(before['history']):]
+     copied_effect=json.loads(chosen['key'])[1]
+     assert any(ev.get('details',{}).get('sourceEffectId')==copied_effect for ev in events)
+     assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('amount',0)>0 for ev in events)
     if m=='ABILITY_COIN_ROUTE_ENERGY':
      choice=after['pendingReferenceChoice']
      old=before['players'][1]['active']

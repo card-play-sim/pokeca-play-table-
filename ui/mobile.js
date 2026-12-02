@@ -1018,6 +1018,11 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    if(choice.kind==='ATTACK_TRAINER_COIN_CHOICE'){
+      openSheet('ゆさぶるこぶし：オモテ','<p>カードの効果を解決します。</p><div class="menu-list" id="reference-choice"></div>');
+      $('reference-choice').append(button('効果を解決する',()=>{void resolveAction({kind:'trainer',action:{type:'resolve_reference_choice',trainerCardId:choice.base.cardId,...(choice.base.selections?{selections:choice.base.selections}:{})},requests:choice.requests});}));
+      return;
+    }
     if(choice.kind==='TOOL_RETRY_BADGE'){
       openSheet('リトライバッジ','<p id="retry-coin-results"></p><div class="menu-list" id="reference-choice"></div>');
       $('retry-coin-results').textContent='コインの結果：'+choice.results.map(v=>v?'オモテ':'ウラ').join('・');
@@ -1025,6 +1030,28 @@ window.PokecaMobileBuild='258';
         if(dispatch('you',{type:'resolve_reference_choice',retryDecision:decision}).ok){closeSheet();render();}
       }));
       return;
+    }
+    if(choice.kind==='ATTACK_BOTH_HAND_ENERGY'){
+      const owner=port.getSnapshot().players.find(p=>p.id==='you'),field=[owner.active,...owner.bench].filter(Boolean);
+      openSheet('ハッピープレゼント（残り'+(3-choice.picked.length)+'枚まで）','<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const pair=value===null?null:JSON.parse(value),energy=pair&&owner.hand.find(c=>idOf(c)===pair[0]),target=pair&&field.find(c=>idOf(c)===pair[1]);
+        $('reference-choice').append(button(value===null?'選択を終了':(energy?.name||'エネルギー')+' → '+(target?.name||'ポケモン'),()=>{if(dispatch('you',{type:'resolve_reference_choice',routeChoice:value}).ok){closeSheet();render();}}));
+      }return;
+    }
+    if(choice.kind==='ATTACK_DEFERRED_COPY_CHOICE'){
+      openSheet(choice.stage==='pick'?'コピーする効果を選ぶ':'コピーした効果の対象を選ぶ','<div id="copy-revealed"></div><div class="menu-list" id="reference-choice"></div>');
+      const revealed=$('copy-revealed');for(const card of choice.revealed||[]){const row=document.createElement('div');row.textContent=card.name;revealed.append(row);}
+      if(choice.stage==='pick'){for(const value of choice.options){const entry=choice.entries.find(x=>x.key===value);$('reference-choice').append(button(value===null?'コピーしない':entry.name+'：'+entry.effectName,()=>{if(dispatch('you',{type:'resolve_reference_choice',copyChoice:value}).ok){closeSheet();render();}}));}}
+      else $('reference-choice').append(button('効果を解決する',()=>{void resolveAction({kind:'attack',action:{type:'resolve_reference_choice',copyChoice:'apply'},requests:choice.requests});}));
+      return;
+    }
+    if(choice.kind==='ATTACK_COIN_SELF_SWAP'){
+      const owner=port.getSnapshot().players.find(p=>p.id==='you');
+      openSheet('どっきりへんしん：山札から選ぶ','<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options){const card=owner.deck.find(c=>idOf(c)===value);
+        $('reference-choice').append(button(value===null?'選ばない':card?.name||'ポケモン',()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}}));
+      }return;
     }
     if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
       const order=choice.mode==='order',owner=port.getSnapshot().players.find(player=>player.id==='you');
