@@ -43,11 +43,18 @@ function guardedEngine(E,counts){
   };
  };return api;
 }
-function verify(E,t,e){
- if(t.kind!=='attack'||!['ATTACK_DEFERRED_COPY','ATTACK_NEXT_NAMED_DAMAGE_SET'].includes(e.plan?.mechanic))return null;
- const mon=t.port.getSnapshot().players[0].active,record=E.getReferenceEffectRecord(mon),id=String(record?.officialCardId);
+function verifyRecord(E,record,kind,e){
+ if(kind!=='attack'||!['ATTACK_DEFERRED_COPY','ATTACK_NEXT_NAMED_DAMAGE_SET'].includes(e.plan?.mechanic))return null;
+ const id=String(record?.officialCardId);
  if(!copyIds.has(id)&&id!=='50914')return null;
- const effect=record.attacks[e.effectIndex];assert(effect&&effect.effectId===e.effectId&&effect.name===e.name&&effect.text===e.text,'EXACT_ATTACK_SLOT_MISMATCH');
+ const effect=record.attacks[e.effectIndex];
+ assert(effect&&effect.effectId===e.effectId&&effect.name===e.name&&effect.text===e.text,'EXACT_ATTACK_SLOT_MISMATCH');
+ // Reconfirm the selected official slot against the actual generated bundle.
+ const matches=E.getReferenceEffectCatalog({includeExtensions:true}).records.filter(r=>String(r.officialCardId)===id);
+ assert.equal(matches.length,1,'EXACT_ATTACK_BUNDLE_PRINT_MISSING_OR_DUPLICATE');
+ const registered=matches[0].attacks[e.effectIndex];
+ assert(registered&&registered.effectId===e.effectId&&registered.name===e.name&&registered.text===e.text,'EXACT_ATTACK_BUNDLE_SLOT_MISMATCH');
+ assert.equal(JSON.stringify(registered.plan),JSON.stringify(e.plan),'EXACT_ATTACK_BUNDLE_PLAN_MISMATCH');
  const copy=copyIds.has(id);
  assert(copy?e.plan.mechanic==='ATTACK_DEFERRED_COPY'&&e.plan.scope==='opponentTop10':e.plan.mechanic==='ATTACK_NEXT_NAMED_DAMAGE_SET','WRONG_EXACT_MECHANIC');
  const counts={actions:0,parity:0,rollbacks:0,restores:0};
@@ -58,13 +65,22 @@ function verify(E,t,e){
  assert(counts.parity>=2&&counts.rollbacks===2*counts.parity&&counts.restores>=2&&counts.actions>0,'INCOMPLETE_WORKER_PROOF');
  return {status:'SUCCEEDED',checks:['LEGAL_ACTION_OR_PASSIVE_GUARD','INVALID_ACTION_ROLLBACK','AI_UI_LEGAL_PARITY','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE'],details:{exactPrint:id,scenarios:rows,counts}};
 }
+function verify(E,t,e){
+ if(t.kind!=='attack'||!['ATTACK_DEFERRED_COPY','ATTACK_NEXT_NAMED_DAMAGE_SET'].includes(e.plan?.mechanic))return null;
+ return verifyRecord(E,E.getReferenceEffectRecord(t.port.getSnapshot().players[0].active),t.kind,e);
+}
 // Apply narrowly to the current candidate, not an old complete worker file.
 function integrate(source){
  assert(!source.includes("exactAttackProof"),"WORKER_ANCHOR_MISMATCH:ALREADY_APPLIED");
  const replace=(s,a,b)=>{assert.equal(s.split(a).length,2,'WORKER_ANCHOR_MISMATCH');return s.replace(a,b);};
  let out=replace(source,'  "tests/fixtures/control-005-scenarios.js",\n','  "tests/fixtures/control-005-scenarios.js",\n  "tests/fixtures/attack-final-worker-integration-20261202.cjs",\n  "tests/fixtures/attack-final-copy-20261202.cjs",\n  "tests/fixtures/attack-final-50914-20261202.cjs",\n');
  const a='function verifyCase(t, e, captureBrowserProof) {\n  if (t.blocked) return { status: "BLOCKED", reason: t.blocked };';
- out=replace(out,a,a+'\n  const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);\n  if(exactAttackProof)return exactAttackProof;');return out;
+ out=replace(out,a,a+'\n  const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);\n  if(exactAttackProof)return exactAttackProof;');
+ // The worker's official source/slot and cache-identity checks have already
+ // run before this point. Exact legal scenarios need no generic setup board.
+ const runAnchor='          ...verifyCase(prepare(r, effect, kind), effect),';
+ out=replace(out,runAnchor,'          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),');
+ return out;
 }
-module.exports={verify,integrate,identities,guardedEngine};
+module.exports={verify,verifyRecord,integrate,identities,guardedEngine};
 if(require.main===module){const p=path.resolve('scripts/lib/shared-effect-engine-worker.cjs'),src=fs.readFileSync(p,'utf8');const next=integrate(src);new (require('node:vm').Script)(next,{filename:p});fs.writeFileSync(p,next);console.log('EXACT_ATTACK_WORKER_INTEGRATION_APPLIED');}
