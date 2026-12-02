@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "scope": "LOCAL_IN_MEMORY_REAL_ENGINE_REGRESSION_NOT_RELEASE_RECEIPT",
+  "candidateBase": "dbed7ed0931607b7ba61f09104ea63b7c048c771",
+  "guardFixtureCommit": "479b544ed43053f9e0520ca0f0304273efe68135",
+  "dualTypeTransplant": "214435078244b74b4fc53fb4172f399e3eb10363",
+  "sourceIntakeCommit": "678393f70708005a4686119c7b843b3a399d7940",
+  "referenceFailedRun": 46880843234,
+  "referenceArtifactId": 15602317416,
+  "method": "Fetched candidate engine bundle and applied existing dual-type runtime transplant in memory. Reconstructed the four exact-print records from preserved intake and compiled plans observed in the failed Actions artifact. Executed saved guardedEngine and actual legal match fixtures in V8 with Node assertion semantics implemented in a local harness. No actual production worker run, no compiler/evidence hash rerun, no Chromium, no CI, no publish. This is diagnostic evidence, never an official receipt.",
+  "rows": [
+    {
+      "officialCardId": "47472",
+      "effectIndex": 0,
+      "mechanic": "ATTACK_DEFERRED_COPY",
+      "scenarios": [
+        {
+          "skip": false,
+          "seed": 2,
+          "actions": 9,
+          "restores": 2,
+          "result": "PASS"
+        },
+        {
+          "skip": true,
+          "seed": 2,
+          "actions": 8,
+          "restores": 1,
+          "result": "PASS"
+        }
+      ],
+      "guardCounts": {
+        "actions": 71,
+        "parity": 5,
+        "rollbacks": 10,
+        "restores": 3
+      }
+    },
+    {
+      "officialCardId": "47522",
+      "effectIndex": 0,
+      "mechanic": "ATTACK_DEFERRED_COPY",
+      "scenarios": [
+        {
+          "skip": false,
+          "seed": 2,
+          "actions": 9,
+          "restores": 2,
+          "result": "PASS"
+        },
+        {
+          "skip": true,
+          "seed": 2,
+          "actions": 8,
+          "restores": 1,
+          "result": "PASS"
+        }
+      ],
+      "guardCounts": {
+        "actions": 71,
+        "parity": 5,
+        "rollbacks": 10,
+        "restores": 3
+      }
+    },
+    {
+      "officialCardId": "49276",
+      "effectIndex": 0,
+      "mechanic": "ATTACK_DEFERRED_COPY",
+      "scenarios": [
+        {
+          "skip": false,
+          "seed": 2,
+          "actions": 9,
+          "restores": 2,
+          "result": "PASS"
+        },
+        {
+          "skip": true,
+          "seed": 2,
+          "actions": 8,
+          "restores": 1,
+          "result": "PASS"
+        }
+      ],
+      "guardCounts": {
+        "actions": 71,
+        "parity": 5,
+        "rollbacks": 10,
+        "restores": 3
+      }
+    },
+    {
+      "officialCardId": "50914",
+      "effectIndex": 0,
+      "mechanic": "ATTACK_NEXT_NAMED_DAMAGE_SET",
+      "scenarios": [
+        {
+          "gap": false,
+          "seed": 1,
+          "actions": 11,
+          "restores": 1,
+          "typeChecks": 3,
+          "result": "PASS"
+        },
+        {
+          "gap": true,
+          "seed": 1,
+          "actions": 13,
+          "restores": 2,
+          "typeChecks": 4,
+          "result": "PASS"
+        }
+      ],
+      "guardCounts": {
+        "actions": 24,
+        "parity": 4,
+        "rollbacks": 8,
+        "restores": 3
+      }
+    }
+  ],
+  "totals": {
+    "prints": 4,
+    "scenarios": 8,
+    "scenarioActions": 75,
+    "guardActionsIncludingOpeningSearch": 237,
+    "aiUiParity": 19,
+    "rejectedInvalidActions": 38,
+    "restores": 12
+  },
+  "formalPublicationIncrement": 0,
+  "remaining": "Run the existing exact engine gate on the integrated candidate; verify 50914 ability slot separately by owner 02; do not count these records until full existing publication criteria pass."
+}
