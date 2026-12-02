@@ -3045,8 +3045,10 @@ function postCoinEnergyContext(g,actor,source,plan,heads,picked=[]){
  const target=mode==='selfEnergyDiscard'?source:o.active;
  const pool=(target?.energyCards||[]).map(c=>({value:id(c),energyName:record(c)?.name||c.name,units:selectedAttachmentUnits(target,c,plan)})).filter(e=>e.units>0);
  const limit=Math.min(heads,pool.reduce((n,e)=>n+e.units,0)),chosen=pool.filter(e=>picked.includes(e.value)),sum=chosen.reduce((n,e)=>n+e.units,0);
- // Permit an overshooting multi-unit card, but never a redundant discard.
- const entries=pool.filter(e=>!picked.includes(e.value)&&sum+e.units-chosen.reduce((min,x)=>Math.min(min,x.units),Infinity)<limit);
+ // The official FAQ (9597) permits selecting a basic card and a two-unit
+ // special Energy for a two-unit discard. Stop after satisfying the quota,
+ // but permit the final physical card to overshoot it.
+ const entries=pool.filter(e=>!picked.includes(e.value));
  return {limit,options:sum<limit?entries.map(e=>e.value):[],inspection:entries};
 }
 function postCoinPool(g,actor,mode){
