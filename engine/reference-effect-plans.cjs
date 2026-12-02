@@ -699,9 +699,9 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&generic==="自分の番に、このカードが手札にあり、相手の場に2進化ポケモンがいるなら、1回使える。このカードをベンチに出す。")return {"mechanic":"EXCITE_DIVE","commands":["ABILITY_TRIGGER","BENCH_FROM_ZONE"],"requiresOpponentStage":2,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このカードが手札にあるなら、自分の番に1回使えて、使ったなら、このカードをトラッシュする。自分の山札を上から1枚見て、もとにもどす。")return {"mechanic":"ABILITY_HAND_PEEK_DISCARD","commands":["DISCARD","REVEAL"],"origin":"hand","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがベンチにいるなら、自分の番に1回使える。自分の山札を下から1枚トラッシュする。その後、このポケモンについているカードをすべてトラッシュし、このポケモンを山札の上にもどす。")return {"mechanic":"ABILITY_BENCH_SELF_TOP","commands":["DISCARD","RETURN_TO_DECK"],"selfBenchOnly":true,"sharedWording":true};
- if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎり[草]と[炎]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["草","炎"],sharedWording:true};
+ const fieldDualType=kind==='ABILITY'&&generic.match(/^このポケモンは、場にいるかぎり\[([草炎水雷超闘悪鋼竜無色])\]と\[([草炎水雷超闘悪鋼竜無色])\]の2つのタイプになる。$/);
+ if(fieldDualType&&fieldDualType[1]!==fieldDualType[2])return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:[fieldDualType[1],fieldDualType[2]],sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","鋼"],requiresTool:'ブーストエナジー未来',sharedWording:true};
- if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎり[闘]と[超]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","超"],sharedWording:true};
  if(kind==='ABILITY'&&generic==="このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。")return {"mechanic":"PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION","commands":["ADD_STATE"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の山札から「イルカマンex」を1枚選び、このカードと入れ替える(ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ)。入れ替えたなら、このカードは山札にもどす。そして山札を切る。")return {"mechanic":"ABILITY_MIGHTY_CHANGE","commands":["SEARCH_DECK","ADD_STATE","RETURN_TO_DECK","SHUFFLE_DECK"],"origin":"benchReturn","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。")return {"mechanic":"PASSIVE_ACTIVE_HEAL_LOCK","commands":["ADD_STATE"],"sharedWording":true};
