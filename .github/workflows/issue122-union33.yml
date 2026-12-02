@@ -16,7 +16,7 @@ jobs:
       POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
       POKECA_TEST_URL: 'http://127.0.0.1:8765/'
       POKECA_INTAKE_RELEASE_BASE: d3940d24f99ab16230e2482d79e42eeefae5e69f
-      POKECA_INTAKE_EXACT_TARGETS: '50705,50102,50682'
+      POKECA_INTAKE_EXACT_TARGETS: '47472,47522,49276'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +39,10 @@ jobs:
           done
           git show 214435078244b74b4fc53fb4172f399e3eb10363:tests/fixtures/ability-dual-type-integration-20261202.cjs > tests/fixtures/ability-dual-type-integration-20261202.cjs
           node tests/fixtures/ability-dual-type-integration-20261202.cjs
+          git show 2dff847eea2258c695729c1142ef4168c16b5ece:tests/fixtures/attack-final-worker-integration-20261202.cjs > tests/fixtures/attack-final-worker-integration-20261202.cjs
+          git show 13380db0f0a857f306dc177c2281bc333d096c51:tests/fixtures/attack-final-browser-integration-20261202.cjs > tests/fixtures/attack-final-browser-integration-20261202.cjs
+          node tests/fixtures/attack-final-worker-integration-20261202.cjs
+          node tests/fixtures/attack-final-browser-integration-20261202.cjs
           node --check engine/reference-effect-plans.cjs
           node --check engine/pokeca_reference_effect_runtime.cjs
           node <<'NODE'
@@ -79,13 +83,13 @@ jobs:
           const ctx={window:{},console,Math,performance,setTimeout};
           vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
           const E=ctx.window.Pokeca;
-          const rows=[
-            ...require('./tests/fixtures/attack-final-20261202.cjs')(E,['50705','50102']),
-            ...require('./tests/fixtures/attack-final-coin-selection-20261202.cjs')(E,['50682'])
-          ];
-          assert(rows.every(row=>row.result==='PASS'));
-          assert.deepEqual([...new Set(rows.map(row=>row.officialCardId))].sort(),['50102','50682','50705']);
-          assert.equal(rows.reduce((n,row)=>n+(row.scenarios?.length??1),0),4);
+          const rows=require('./tests/fixtures/attack-final-copy-20261202.cjs')(E,['47472','47522','49276']);
+          assert.equal(rows.length,6);
+          for(const id of ['47472','47522','49276']){
+            const exact=rows.filter(row=>row.officialCardId===id);
+            assert(exact.every(row=>row.result==='PASS'));
+            assert.deepEqual(exact.map(row=>row.skip).sort(),[false,true]);
+          }
           console.log(JSON.stringify(rows,null,2));
           NODE
       - name: Verify engine receipts and retain only qualified new records
@@ -130,10 +134,10 @@ jobs:
           node scripts/build-pwa-release.cjs --check
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs tests/test_control_013_browser.py tests/fixtures/attack-final*.cjs tests/fixtures/ability-dual-type-integration-20261202.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
+          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/attack-final*.cjs tests/fixtures/ability-dual-type-integration-20261202.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m "Stage three qualified attack handoff prints"
-          git push origin HEAD:refs/heads/parallel/05-release-handoff-next-3-20261203
+          git commit -m "Stage three qualified deferred-copy attack prints"
+          git push origin HEAD:refs/heads/parallel/05-release-handoff-copy-3-20261203
       - uses: actions/upload-artifact@v4
         if: always()
         with:
