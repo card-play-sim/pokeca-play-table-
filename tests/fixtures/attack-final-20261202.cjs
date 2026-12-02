@@ -3,13 +3,21 @@
 // game state, forced coin outcome, synthetic print, or relaxation of audits.
 // Run after these exact prints have passed the normal provenance compilation:
 //   node tests/fixtures/attack-final-20261202.cjs
-function run(E){
+function select(configs,ids){
+ if(ids===undefined)return configs;
+ if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)throw Error('INVALID_FIXTURE_ID_SELECTION');
+ const key=c=>Array.isArray(c)?c[0]:c;
+ if(ids.some(id=>!configs.some(c=>key(c)===id)))throw Error('UNKNOWN_FIXTURE_ID:'+ids.join(','));
+ return configs.filter(c=>ids.includes(key(c)));
+}
+function run(E,ids){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
  const cat=E.getReferenceEffectCatalog({includeExtensions:true}),map=new Map(cat.records.map(r=>[r.officialCardId,r]));
  const entry=(id,count)=>{const r=map.get(id);assert(r,'MISSING_COMPILED_PRINT:'+id);return {name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
  function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};}
  const reports=[];
- for(const id of ['50705','50102','47336','45248']){
+ const configs=['50705','50102','47336','45248'];
+ for(const id of select(configs,ids)){
   const row=map.get(id);assert(row,'MISSING_COMPILED_PRINT:'+id);
   const index=row.attacks.findIndex(a=>['ATTACK_COIN_SELF_SWAP','ATTACK_BOTH_HAND_ENERGY','ATTACK_DEFERRED_COPY'].includes(a.plan?.mechanic));
   assert(index>=0,'MISSING_ATTACK_PLAN:'+id);

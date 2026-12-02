@@ -1,7 +1,14 @@
 'use strict';
 // Legal matches, normal evolution/energy attachment and seeded fair RNG.
 // All coin sequences required; no direct mutation of match state.
-function run(E){
+function select(configs,ids){
+ if(ids===undefined)return configs;
+ if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)throw Error('INVALID_FIXTURE_ID_SELECTION');
+ const key=c=>Array.isArray(c)?c[0]:c;
+ if(ids.some(id=>!configs.some(c=>key(c)===id)))throw Error('UNKNOWN_FIXTURE_ID:'+ids.join(','));
+ return configs.filter(c=>ids.includes(key(c)));
+}
+function run(E,ids){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
  const cat=E.getReferenceEffectCatalog({includeExtensions:true}),map=new Map(cat.records.map(r=>[r.officialCardId,r]));
  const entry=(id,count)=>{const r=map.get(id);assert(r,'MISSING_COMPILED_PRINT:'+id);return {name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
@@ -9,7 +16,7 @@ function run(E){
  const cid=c=>c?E.getReferenceEffectRecord(c)?.officialCardId:undefined,physical=c=>c.id||c.cardId;
  const out=[];
  const configs=[['49699','ATTACK_BLIND_HAND_CHOICE',0],['50288','ATTACK_COIN_DECK_SELECT',2],['48584','ATTACK_DIRECT_KNOCKOUT',3],['47742','ATTACK_BENCH_STACK_RETURN',1],['50682','ATTACK_TRAINER_COIN_GATE',1]];
- for(const [id,mechanic,flips] of configs){
+ for(const [id,mechanic,flips] of select(configs,ids)){
   const passes=new Map();
   try{
    const row=map.get(id);assert(row,'MISSING_COMPILED_PRINT:'+id);

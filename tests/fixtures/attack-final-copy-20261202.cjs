@@ -1,7 +1,14 @@
 'use strict';
 // Legal evolution, normal energy attachment, copy selection via the existing gateway.
 // No direct state mutation or forced RNG. Run after normal provenance compilation.
-function run(E){
+function select(configs,ids){
+ if(ids===undefined)return configs;
+ if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)throw Error('INVALID_FIXTURE_ID_SELECTION');
+ const key=c=>Array.isArray(c)?c[0]:c;
+ if(ids.some(id=>!configs.some(c=>key(c)===id)))throw Error('UNKNOWN_FIXTURE_ID:'+ids.join(','));
+ return configs.filter(c=>ids.includes(key(c)));
+}
+function run(E,ids){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
  const cat=E.getReferenceEffectCatalog({includeExtensions:true}),map=new Map(cat.records.map(r=>[r.officialCardId,r]));
  const entry=(id,count)=>{const r=map.get(id);assert(r,'MISSING_COMPILED_PRINT:'+id);return {name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
@@ -9,7 +16,8 @@ function run(E){
  const cid=c=>c?E.getReferenceEffectRecord(c)?.officialCardId:undefined, physical=c=>c.id||c.cardId;
  const same=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
  const reports=[];
- for(const [id,base,scope] of [['47472','47471','opponentTop10'],['47522','47471','opponentTop10'],['49276','47471','opponentTop10'],['45978','45977','ownTopPokemon'],['47744','47743','ownTopSupporter']]){
+ const configs=[['47472','47471','opponentTop10'],['47522','47471','opponentTop10'],['49276','47471','opponentTop10'],['45978','45977','ownTopPokemon'],['47744','47743','ownTopSupporter']];
+ for(const [id,base,scope] of select(configs,ids)){
   for(const skip of scope==='opponentTop10'?[false,true]:[false]){
    const row=map.get(id);assert(row,'MISSING_COMPILED_PRINT:'+id);
    const index=row.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_DEFERRED_COPY'&&a.plan.scope===scope);
