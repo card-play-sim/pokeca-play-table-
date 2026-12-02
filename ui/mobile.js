@@ -1026,8 +1026,38 @@ window.PokecaMobileBuild='258';
       }));
       return;
     }
+    if(choice.kind==='ATTACK_COIN_STATUS_CHOICE'){
+      const labels={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'};
+      openSheet('オモテ：相手の特殊状態を選ぶ','<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const label=labels[value];
+        if(!label)continue;
+        $('reference-choice').append(button(label,()=>{
+          if(dispatch('you',{type:'resolve_reference_choice',statusChoice:value}).ok){closeSheet();render();}
+        }));
+      }
+      return;
+    }
+    if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH'){
+      openSheet('公開した相手の山札からベンチに出す','<p>公開カードを確認し、出すポケモンを選んでください。</p><div class="selection-grid" id="revealed-opponent-top"></div><div class="menu-list" id="reference-choice"></div>');
+      for(const card of choice.revealed){
+        const picked=choice.picked.includes(card.id),available=choice.options.includes(card.id);
+        const label=card.name+(picked?'（選択済み）':available?'':'（選択不可）');
+        const item=button(label,()=>{
+          if(dispatch('you',{type:'resolve_reference_choice',deckCardId:card.id}).ok){closeSheet();render();}
+        },{disabled:!available});
+        item.className='selection-card-art';item.dataset.selectionId=card.id;
+        item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);
+        const note=document.createElement('span');note.className='selection-choice-note';note.textContent=label;item.append(note);
+        $('revealed-opponent-top').append(item);
+      }
+      if(choice.options.includes(null))$('reference-choice').append(button('選択を終了して山札を切る',()=>{
+        if(dispatch('you',{type:'resolve_reference_choice',deckCardId:null}).ok){closeSheet();render();}
+      }));
+      return;
+    }
     if(choice.kind==='DECK_POKEMON_SEARCH'){
-      openSheet(choice.searchMode?(choice.searchMode==='energy'?'山札から基本エネルギーを選ぶ':'山札から好きなカードを選ぶ')+'（残り'+choice.remaining+'枚まで）':'山札からポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
+      openSheet(choice.searchMode?(choice.searchMode==='energy'?'山札から基本エネルギーを選ぶ':choice.searchMode==='bench'?'山札からベンチに出すポケモンを選ぶ':'山札から好きなカードを選ぶ')+'（残り'+choice.remaining+'枚まで）':'山札からポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
       const owner=port.getSnapshot().players.find(player=>player.id==='you');
       for(const cardId of choice.options){
         const card=owner.deck.find(candidate=>idOf(candidate)===cardId);
