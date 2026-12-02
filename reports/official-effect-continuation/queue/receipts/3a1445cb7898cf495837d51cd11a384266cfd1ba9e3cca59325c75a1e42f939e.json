@@ -1,20 +1,31 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_DA87AC8C309DEC77:c12efc48acffd7792463e985e634bcf3040a869866f941784ddf2dffd15139fa",
   "taskFingerprint": "c12efc48acffd7792463e985e634bcf3040a869866f941784ddf2dffd15139fa",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "4f88a0d5-bdd9-4864-bd0c-40d6a4daa252",
-  "status": "BLOCKED",
+  "executionFingerprint": "342618ffe5aa06ff1f85b241d0dd2d6b17ec17159cb34f4f14e4051ce8d30757",
+  "attemptId": "00af2f4c-5efd-4707-8c15-6b7ac9ab7bc7",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47787:attack:まんぷくミルク:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "MASS_COIN_OUTCOME",
+        "commands": [
+          "COIN_FLIP",
+          "DAMAGE",
+          "HEAL"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "cdc574b9bbd9b262146dfe4deee62445ed8c66dcfd20c039e1f28c4f5e24ba14"
+  "checksum": "93e5850edabc02ce0343391b07750af3dc66a5e2cc87234e42cc573d41ea14b7"
 }
