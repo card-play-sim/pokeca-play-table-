@@ -1,4 +1,4 @@
-name: Issue122 exact follow-up handoff qualification
+name: Issue122 exact third handoff qualification
 on:
   push:
     branches: [parallel/05-followup-handoffs-20261202]
@@ -30,15 +30,15 @@ jobs:
           set -euo pipefail
           dir=reports/official-effect-continuation
           qualification=$(mktemp -d)
-          cp "$dir/attack-common-next-20261202-engine.json" "$qualification/receipt.json"
-          cp "$dir/attack-common-next-20261202.patch" "$dir/repair-named-supporter-fixtures-20261202.patch" "$qualification/"
+          cp "$dir/third-followup-20261202-engine.json" "$qualification/receipt.json"
+          cp "$dir/third-followup-20261202.patch" "$qualification/"
           checkpoint="$qualification/receipt.json"
           base=$(node -p "require('$checkpoint').nextBrowserCandidateBase")
-          git fetch origin parallel/05-release-handoff-38-20261202
+          git fetch origin parallel/05-release-handoff-next-29-20261202
           test "$(git rev-parse FETCH_HEAD)" = "$base"
           git reset --hard "$base"
-          git apply --check "$qualification/attack-common-next-20261202.patch" "$qualification/repair-named-supporter-fixtures-20261202.patch"
-          git apply "$qualification/attack-common-next-20261202.patch" "$qualification/repair-named-supporter-fixtures-20261202.patch"
+          git apply --check "$qualification/third-followup-20261202.patch"
+          git apply "$qualification/third-followup-20261202.patch"
           git show "1bea7d3f:data/effect-extensions/intake.json" > "$qualification/prior-intake.json"
           export QUALIFICATION_DIR="$qualification"
           echo "POKECA_INTAKE_RELEASE_BASE=$base" >> "$GITHUB_ENV"
@@ -52,7 +52,7 @@ jobs:
           const receipt=read(process.env.QUALIFICATION_DIR+'/receipt.json');
           const prior=read(process.env.QUALIFICATION_DIR+'/prior-intake.json');
           const target=new Set(receipt.nextExactBrowserCandidateIds.map(String));
-          assert.equal(target.size,29);
+          assert.equal(target.size,11);
           const known=new Set(intake.records.map(r=>String(r.officialCardId)));
           for(const record of [...prior.records,...checkpoint.records]){
             const id=String(record.officialCardId);
@@ -93,15 +93,15 @@ jobs:
           node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-          git fetch origin parallel/05-release-handoff-38-20261202
+          git fetch origin parallel/05-release-handoff-next-29-20261202
           test "$(git rev-parse FETCH_HEAD)" = "$POKECA_INTAKE_RELEASE_BASE"
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git reset --mixed "$POKECA_INTAKE_RELEASE_BASE"
           git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs tests/test_control_013_browser.py data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m "Stage 29 battle-verified follow-up handoff prints"
-          git push origin HEAD:refs/heads/parallel/05-release-handoff-next-29-20261202
+          git commit -m "Stage 11 battle-verified attack and ability handoff prints"
+          git push origin HEAD:refs/heads/parallel/05-release-handoff-third-11-20261202
       - uses: actions/upload-artifact@v4
         if: always()
         with:
