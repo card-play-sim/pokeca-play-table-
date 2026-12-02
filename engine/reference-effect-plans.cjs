@@ -672,6 +672,9 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="自分の番に、このカードが手札にあり、相手の場に2進化ポケモンがいるなら、1回使える。このカードをベンチに出す。")return {"mechanic":"EXCITE_DIVE","commands":["ABILITY_TRIGGER","BENCH_FROM_ZONE"],"requiresOpponentStage":2,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このカードが手札にあるなら、自分の番に1回使えて、使ったなら、このカードをトラッシュする。自分の山札を上から1枚見て、もとにもどす。")return {"mechanic":"ABILITY_HAND_PEEK_DISCARD","commands":["DISCARD","REVEAL"],"origin":"hand","sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがベンチにいるなら、自分の番に1回使える。自分の山札を下から1枚トラッシュする。その後、このポケモンについているカードをすべてトラッシュし、このポケモンを山札の上にもどす。")return {"mechanic":"ABILITY_BENCH_SELF_TOP","commands":["DISCARD","RETURN_TO_DECK"],"selfBenchOnly":true,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎり[草]と[炎]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["草","炎"],sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","鋼"],requiresTool:'ブーストエナジー未来',sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎり[闘]と[超]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","超"],sharedWording:true};

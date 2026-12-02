@@ -1028,7 +1028,7 @@ function abilityOrigin(a){
  const text=String(a.text||'').replace(/\s+/g,'');
  if(a.plan?.selfBenchOnly)return {zones:['BENCH'],entry:false};
  if(text.startsWith('このポケモンは、ベンチにいるかぎり'))return {zones:['BENCH'],entry:false};
- if(text.includes('このカードが手札にあり'))return {zones:['HAND'],entry:false};
+ if(a.plan?.origin==='hand'||text.includes('このカードが手札にあり'))return {zones:['HAND'],entry:false};
  if(text.includes('このカードを手札からベンチに出したとき'))return {zones:['BENCH'],entry:true};
  if(a.plan?.origin==='benchReturn')return {zones:['BENCH'],entry:false};
  if(a.plan?.origin==='activeEntry')return {zones:['ACTIVE'],entry:false};
@@ -1117,7 +1117,9 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='REVERSAL_DRAW')assert(wasKnockedOut(g,actor)&&!p.turnLimits?.abilityNames?.REVERSAL_DRAW,'PREVIOUS_OPPONENT_KNOCKOUT_REQUIRED');
  if(m==='MEOWTH_ENTRY')assert(card.entryWindow===g.referenceActionSequence&&!p.turnLimits?.abilityNames?.MEOWTH_ENTRY,'BENCH_ENTRY_WINDOW_REQUIRED');
  if(m==='ADRENA_BRAIN'){if(a.plan.ownRocket)assert(field(p).length>1&&field(p).some(c=>record(c).name.startsWith('ロケット団の')&&(c.damage||0)>=10),'NO_ROCKET_COUNTER_MOVE');else assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');}
- if(m==='EXCITE_DIVE'){assert(p.bench.length<5,'BENCH_FULL');assert(field(p).some(c=>record(c).facts.prizeCount===3&&effectiveTypes(g,c).includes('無色')),'COLORLESS_MEGA_IN_PLAY_REQUIRED');}
+ if(m==='EXCITE_DIVE'){assert(p.bench.length<5,'BENCH_FULL');if(a.plan.requiresOpponentStage!==undefined)assert(field(opponent(g,actor)).some(c=>record(c)?.facts.stage===a.plan.requiresOpponentStage),'OPPONENT_STAGE_REQUIRED');else assert(field(p).some(c=>record(c).facts.prizeCount===3&&effectiveTypes(g,c).includes('無色')),'COLORLESS_MEGA_IN_PLAY_REQUIRED');}
+ if(m==='ABILITY_HAND_PEEK_DISCARD')assert(zone==='HAND'&&p.deck.length>0,'HAND_PEEK_DECK_EMPTY');
+ if(m==='ABILITY_BENCH_SELF_TOP')assert(zone==='BENCH'&&p.deck.length>0&&record(card).facts.basic&&!card.evolutionCards?.length,'BENCH_SELF_TOP_UNAVAILABLE');
  verifyRequests(g,actor,card,a,action);
 }
 function handles(action){return ['attack_turn','effect_attack','attack','use_ability','play_item','play_supporter','play_stadium','attach_tool','attach_energy','retreat','resolve_reference_choice'].includes(action.type);}
@@ -2254,6 +2256,23 @@ function applyPlan(g,actor,card,effect,action){
   case 'DASH':draw(g,p,2);p.turnLimits.abilityNames||={};p.turnLimits.abilityNames.DASH=true;break;
   case 'REVERSAL_DRAW':draw(g,p,3);p.turnLimits.abilityNames||={};p.turnLimits.abilityNames.REVERSAL_DRAW=true;break;
   case 'EXCITE_DIVE':bench(g,p,card,true);break;
+  case 'ABILITY_HAND_PEEK_DISCARD':{
+   const i=p.hand.indexOf(card);assert(i>=0&&p.deck.length>0,'HAND_PEEK_SOURCE');
+   p.discard.push(p.hand.splice(i,1)[0]);
+   event(g,actor,'DISCARD',{cardIds:[id(card)],fromZone:'hand'});
+   event(g,actor,'REVEAL',{cardIds:[id(p.deck[0])],fromZone:'deck',privateTo:actor,topOnly:true});
+   // The viewed card never leaves the deck or changes its position.
+   break;
+  }
+  case 'ABILITY_BENCH_SELF_TOP':{
+   const i=p.bench.indexOf(card);assert(i>=0&&p.deck.length>0&&record(card).facts.basic&&!card.evolutionCards?.length,'BENCH_SELF_TOP_SOURCE');
+   const bottom=p.deck.pop(),attached=[...(card.energyCards||[]),...(card.tools||[])];
+   p.discard.push(bottom);event(g,actor,'DISCARD',{cardIds:[id(bottom)],fromZone:'deck',position:'bottom'});
+   p.discard.push(...attached);if(attached.length)event(g,actor,'DISCARD',{cardIds:attached.map(id),fromZone:'attached',sourceInstanceId:id(card)});
+   p.bench.splice(i,1);p.deck.unshift(reduced(card));
+   event(g,actor,'RETURN_TO_DECK',{cardIds:[id(card)],fromZone:'bench',position:'top'});
+   break;
+  }
   case 'ADRENA_BRAIN':{
    const source=find(g,ids('source')[0]).card,to=find(g,ids('target')[0]).card,count=action.selections.count;moveDamageCounters(g,actor,source,to,count,{max:plan.ownRocket?1:3});break;
   }
