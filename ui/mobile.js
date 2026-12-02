@@ -1018,6 +1018,11 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    if(choice.kind==='ATTACK_TRAINER_COIN_CHOICE'){
+      openSheet('ゆさぶるこぶし：オモテ','<p>カードの効果を解決します。</p><div class="menu-list" id="reference-choice"></div>');
+      $('reference-choice').append(button('効果を解決する',()=>{void resolveAction({kind:'trainer',action:{type:'resolve_reference_choice',trainerCardId:choice.base.cardId,...(choice.base.selections?{selections:choice.base.selections}:{})},requests:choice.requests});}));
+      return;
+    }
     if(choice.kind==='TOOL_RETRY_BADGE'){
       openSheet('リトライバッジ','<p id="retry-coin-results"></p><div class="menu-list" id="reference-choice"></div>');
       $('retry-coin-results').textContent='コインの結果：'+choice.results.map(v=>v?'オモテ':'ウラ').join('・');
