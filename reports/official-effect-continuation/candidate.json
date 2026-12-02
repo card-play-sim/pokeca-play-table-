@@ -1,8 +1,15 @@
 {
-  "baseCommit": "43db0b1cb8917090f00861accb1bc5fc367882bc",
+  "baseCommit": "0c1f89c91d80011b6c68c96d7aae3d56a83967e4",
   "state": "PREPUBLICATION",
   "qualified": [
-    "50877"
+    "50628",
+    "50705",
+    "45248",
+    "47336",
+    "45978",
+    "50102",
+    "50682",
+    "47744"
   ],
   "blockers": [
     {
@@ -18,16 +25,52 @@
       "reason": "UNVERIFIED_HIJ_SCOPE"
     },
     {
+      "id": "45965",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "46406",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
       "id": "46432",
       "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
-      "id": "48695",
+      "id": "50858",
       "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
-      "id": "49981",
+      "id": "50894",
       "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "50901",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "50907",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "50925",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "47472",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "47522",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "49276",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "49659",
+      "reason": "ENGINE_EXECUTION_FAILED"
     }
   ],
   "publicBattleVerified": []
