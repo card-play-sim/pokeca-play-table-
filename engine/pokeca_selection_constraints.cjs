@@ -46,7 +46,13 @@ function resolve(request,requests,selections={}){
    out.candidates=out.candidates.filter(c=>!ids.includes(id(c)));
    out.max=Math.min(out.max,out.candidates.length);
   }
-  else if(rule.kind==='excludeSelectedField')out.candidates=out.candidates.filter(c=>!chosen.some(source=>source[rule.field]===id(c)));
+  else if(rule.kind==='excludeSelectedField'){
+   if(rule.index!==undefined){
+    if(!Number.isInteger(rule.index)||rule.index<0)throw Error('INVALID_SELECTION_SOURCE_INDEX');
+    const source=prior.candidates.find(c=>id(c)===ids[rule.index]);
+    if(source)out.candidates=out.candidates.filter(c=>source[rule.field]!==id(c));
+   }else out.candidates=out.candidates.filter(c=>!chosen.some(source=>source[rule.field]===id(c)));
+  }
   else if(rule.kind==='maxFromSelection'){
    if(!Number.isFinite(rule.divisor)||rule.divisor<=0)throw Error('INVALID_SELECTION_DIVISOR');
    if(chosen.length){

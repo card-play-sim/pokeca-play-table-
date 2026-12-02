@@ -939,6 +939,17 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ATTACK'){
+  const printed=String(entry.damage??'0').normalize('NFKC');
+  const move=generic.match(/^自分の場のポケモンについている(?:\[([草炎水雷超闘悪鋼])\])?エネルギーを好きなだけ選び、自分のポケモンに好きなようにつけ替える。$/);
+  if(move&&/^\d+$/.test(printed))return {mechanic:'MASS_ATTACHED_ENERGY_MOVE',commands:[...(Number(printed)>0?['DAMAGE']:[]),'MOVE_ENERGY'],source:'ownField',target:'ownOther',count:null,optional:true,basic:false,type:move[1]||null,multi:true,anyCount:true,perEnergyDestination:true,repeated:false,sharedWording:true};
+  if(printed==='0'&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の手札をすべてトラッシュし、山札を5枚引く。')return {mechanic:'ATTACK_DISCARD_HAND_DRAW',commands:['DISCARD','DRAW'],amount:5,firstTurnAllowed:true,sharedWording:true};
+  if(printed==='0'&&generic==='相手の手札を、オモテを見ないで5枚になるように、トラッシュする。')return {mechanic:'ATTACK_BLIND_HAND_CHOICE',commands:['DISCARD'],keep:5,destination:'discard',sharedWording:true};
+  const namedMill=generic.match(/^この番に、手札から「([^」]+)」を出して使っていたなら、相手の山札を上から([1-9])枚トラッシュする。$/);
+  if(namedMill&&/^\d+$/.test(printed))return {mechanic:'ATTACK_DISCARD_OPPONENT_DECK_TOP',commands:[...(Number(printed)>0?['DAMAGE']:[]),'DISCARD'],amount:0,bonus:Number(namedMill[2]),supporterName:namedMill[1],sharedWording:true};
+  const teamDiscard=generic.match(/^自分の手札から、名前に「([^」]+)」とつくサポートを好きなだけトラッシュし、その枚数×([1-9]\d{0,2})ダメージ。$/);
+  if(teamDiscard&&printed===teamDiscard[2]+'×')return {mechanic:'ATTACK_ZONE_DISCARD_DAMAGE',mode:'optionalNamedSupporterDamage',commands:['DISCARD','DAMAGE'],nameContains:teamDiscard[1],base:0,unit:Number(teamDiscard[2]),sharedWording:true};
+ }
  if(kind==='ATTACK'&&String(entry.damage??'0')==='0'){
   const attackSearch=(destination,limit,extra)=>({mechanic:'MASS_ZONE_TRANSFER',commands:['SEARCH_DECK',...(destination==='bench'?['BENCH_FROM_ZONE']:['REVEAL','ADD_TO_HAND']),'SHUFFLE_DECK'],zone:'deck',destination,category:'pokemon',limit,sharedWording:true,attackSearchBatch:true,...extra});
   if(generic==="自分の山札から、名前に「ロトム」とつくポケモンを好きなだけ選び、ベンチに出す。そして山札を切る。")return attackSearch('bench',60,{nameContains:'ロトム',privateSearch:true});

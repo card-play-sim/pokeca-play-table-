@@ -973,7 +973,13 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(!reserve(r=>r.category==='supporter'&&r.mainPlan.mechanic==='TRAINER_TOP_SELECT_DISCARD'&&hasPrism(r,plan.supporterPrism),'hand'))
    return Object.assign(requirements,{teamBoostBlocked:'NO_PLAYABLE_PRISM_SUPPORTER'});
  }
- if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&['optionalEnergyTarget','optionalEnergyBonus'].includes(plan.mode)){
+ if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&plan.mode==='optionalNamedSupporterDamage'){
+   for(let i=0;i<2;i++)if(!reserve(r=>r.category==='supporter'&&r.name.includes(plan.nameContains),'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_DAMAGE_FIXTURE'});
+  }
+  if(m==='ATTACK_DISCARD_OPPONENT_DECK_TOP'&&plan.supporterName){
+   if(!reserve(r=>r.category==='supporter'&&r.name===plan.supporterName&&r.mainPlan,'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_MILL_FIXTURE'});
+  }
+  if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&['optionalEnergyTarget','optionalEnergyBonus'].includes(plan.mode)){
   for(let i=0;i<plan.limit;i++)if(!reserve(isBasicEnergy,'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_OPTIONAL_ENERGY_HAND_FIXTURE'});
  }
  if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&plan.mode==='requiredBasicHand'){
@@ -3247,12 +3253,17 @@ function prepare(r, e, kind) {
     }
     for(const mon of targets)mon.damage=Math.min(mon.hp-10,e.plan.amount==='all'?70:Math.max(10,e.plan.amount+10));
   }
+  if(m==='ATTACK_BLIND_HAND_CHOICE'&&e.plan.keep!==undefined){
+    const other=frame.game.players[1];while(other.hand.length<e.plan.keep+2&&other.deck.length)other.hand.push(other.deck.shift());
+    if(other.hand.length<=e.plan.keep)return {blocked:'NO_BLIND_HAND_KEEP_BOUNDARY'};
+  }
   if(m==='ATTACK_ZONE_DISCARD_DAMAGE'){
     const own=frame.game.players[0],plan=e.plan;
     for(const energy of own.active.energyCards.filter(c=>c.isSpecial))own.deck.push(own.active.energyCards.splice(own.active.energyCards.indexOf(energy),1)[0]);
     if(!exactBasicAttackPayment(own.active.energyCards,e.cost||[]))return {blocked:'NO_ZONE_DISCARD_ATTACK_PAYMENT'};
     if(plan.mode==='requiredBasicHand'&&own.hand.filter(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===plan.type).length<plan.count)return {blocked:'NO_REQUIRED_BASIC_HAND_COST'};
     if(['optionalAllHand','anyHand'].includes(plan.mode)&&!own.hand.length)return {blocked:'NO_HAND_DISCARD_RESOURCE'};
+    if(plan.mode==='optionalNamedSupporterDamage'&&own.hand.filter(c=>{const q=E.getReferenceEffectRecord(c);return q?.category==='supporter'&&q.name.includes(plan.nameContains);}).length<2)return {blocked:'NO_NAMED_SUPPORTER_DAMAGE_BOUNDARY'};
     if(plan.mode==='optionalEnergyBonus'&&own.hand.filter(c=>c.kind==='energy').length<plan.limit)return {blocked:'NO_OPTIONAL_ENERGY_BONUS_BOUNDARY'};
     if(plan.mode==='optionalDeckTop'&&own.deck.length<plan.limit)return {blocked:'NO_FULL_DECK_DISCARD_BOUNDARY'};
   }
@@ -6927,7 +6938,17 @@ function verifyCase(t, e, captureBrowserProof) {
     }
     assert.equal(prior.normalEnergyAttached,resolved.normalEnergyAttached);
     assert.deepEqual(S.identities(before),S.identities(after));
-    if(plan.anyCount){
+    if(plan.perEnergyDestination){
+      const invalid=port(before),first=chosen[0],source=all.find(c=>c.energyCards.some(e=>e.id===first));
+      assert(source);assert.equal(invalid.dispatch('you',{...action,selections:{...action.selections,moveTo0:[source.id]}}).ok,false);assert.deepEqual(invalid.getSnapshot(),before);
+      const skip=port(before);assert(skip.dispatch('you',{...action,selections:{energy:[]}}).ok);assert(!skip.getSnapshot().history.slice(before.history.length).some(x=>x.details?.command==='MOVE_ENERGY'&&!x.details.reference));
+      assert(skip.restoreSession(skip.getResumeSnapshot()).ok);
+      const otherTarget=all.find(c=>c.id!==source.id);assert(otherTarget);
+      const subset=port(before);assert(subset.dispatch('you',{...action,selections:{energy:[first],moveTo0:[otherTarget.id]}}).ok);
+      const result=subset.getSnapshot(),resolved=[result.players[side].active,...result.players[side].bench];
+      assert(resolved.find(c=>c.id===otherTarget.id).energyCards.some(c=>c.id===first));
+      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(result)));assert(subset.restoreSession(subset.getResumeSnapshot()).ok);
+    }else if(plan.anyCount){
       const source=all.find(c=>c.id===t.sourceId);assert(source);
       if(plan.switchBeforeMove){assert(prior.bench.some(c=>c.id===source.id));assert.equal(source.entryWindow,before.referenceActionSequence);assert.equal(resolved.active.id,source.id);assert(resolved.bench.some(c=>c.id===prior.active.id));}
       else{assert.equal(prior.active.id,source.id);assert.equal(source.referenceActiveEntryWindow,before.referenceActionSequence);}
@@ -8085,6 +8106,11 @@ function verifyCase(t, e, captureBrowserProof) {
       }
       const special=pool.find(c=>c.isSpecial);
       if(special)prove(before,{discardHand:[special.id]},[special.id],q.base+q.unit);
+    }else if(q.mode==='optionalNamedSupporterDamage'){
+      const pool=own.hand.filter(c=>{const r=E.getReferenceEffectRecord(c);return r?.category==='supporter'&&r.name.includes(q.nameContains);});
+      assert(pool.length>=2);for(const n of new Set([0,1,pool.length])){const chosen=pool.slice(0,n).map(c=>c.id);prove(before,{discardHand:chosen},chosen,n*q.unit);}
+      const excluded=own.hand.find(c=>!pool.includes(c))||own.active;
+      for(const chosen of [[excluded.id],[pool[0].id,pool[0].id]]){const denied=port(before);assert.equal(denied.dispatch('you',{...action,selections:{discardHand:chosen}}).ok,false);assert.deepEqual(denied.getSnapshot(),before);}
     }else if(q.mode==='optionalAllHand'){
       prove(before,{discardAll:['discard-all']},Array.from(own.hand,c=>c.id),q.base+q.bonus);
       prove(before,{discardAll:[]},[],q.base);
@@ -8806,7 +8832,12 @@ function verifyCase(t, e, captureBrowserProof) {
     assert(o.requests[0].candidates.every(c=>/^hand-slot-\d+$/.test(c.id)&&!c.validationReference));
     const prior=defendingSide.hand;
     const moved=prior.filter(card=>!after.players[1].hand.some(now=>now.id===card.id));
-    assert.equal(moved.length,Math.min(e.plan.amount,prior.length));
+    assert.equal(moved.length,e.plan.keep!==undefined?Math.max(0,prior.length-e.plan.keep):Math.min(e.plan.amount,prior.length));
+    if(e.plan.keep!==undefined){
+      const action=t.action||o.action,short=structuredClone(before),other=short.players[1];other.deck.push(...other.hand.splice(e.plan.keep));
+      const replay=port(short);assert(replay.dispatch('you',{...action,selections:{...action.selections,blindHand:[]}}).ok);
+      assert.deepEqual(replay.getSnapshot().players[1].hand.map(c=>c.id),other.hand.map(c=>c.id));assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+    }
     assert(moved.every(card=>after.players[1][e.plan.destination].some(now=>now.id===card.id)));
     if(e.plan.destination==="deck") assert(effectEvents.some(step=>step?.command==="REVEAL"&&
       step.privateTo==="you"&&moved.every(card=>step.cardIds.includes(card.id))));
@@ -11162,6 +11193,18 @@ function verifyCase(t, e, captureBrowserProof) {
   }
   if (e.plan.mechanic === "ATTACK_DISCARD_OPPONENT_DECK_TOP") {
     verifyPrintedAttack(before, after, e, Number(e.damage) || 0);
+    if(e.plan.supporterName){
+      const card=before.players[0].hand.find(c=>{const r=E.getReferenceEffectRecord(c);return r?.category==='supporter'&&r.name===e.plan.supporterName;});
+      if(!card)return {status:'BLOCKED',reason:'NO_NAMED_SUPPORTER_MILL_PROOF'};
+      const activated=port(before),option=E.getLegalActions(activated.getSnapshot(),'you').actions.find(a=>a.type==='play_supporter'&&a.cardId===card.id);
+      if(!option||!activated.dispatch('you',option).ok)return {status:'BLOCKED',reason:'NAMED_SUPPORTER_MILL_ACTION_REJECTED'};
+      for(const current of [true,false]){const setup=activated.getSnapshot(),action=t.action||o.action;
+        if(!current)setup.history.findLast(h=>h.type==='supporter_used'&&h.player==='you').turnNumber-=2;
+        const replay=port(setup);assert(replay.dispatch('you',action).ok);
+        const end=replay.getSnapshot(),expected=setup.players[1].deck.slice(0,current?e.plan.bonus:0).map(c=>c.id);
+        assert.deepEqual(Array.from(end.players[1].discard.slice(setup.players[1].discard.length),c=>c.id),expected);assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+      }
+    }
     if(e.plan.supporterPrism){
       const card=before.players[0].hand.find(c=>hasPrism(E.getReferenceEffectRecord(c),e.plan.supporterPrism)&&E.getReferenceEffectRecord(c).category==='supporter');
       if(!card)return {status:'BLOCKED',reason:'NO_PRISM_SUPPORTER_PROOF'};
@@ -11177,7 +11220,8 @@ function verifyCase(t, e, captureBrowserProof) {
       }
     }
     const expected = before.players[1].deck.slice(0, e.plan.amount).map(card => card.id);
-    assert(expected.length > 0, "DISCARD_ATTACK_NEEDS_OPPONENT_DECK_FIXTURE");
+    assert(e.plan.supporterName||expected.length > 0, "DISCARD_ATTACK_NEEDS_OPPONENT_DECK_FIXTURE");
+    if(e.plan.supporterName)assert.equal(after.players[1].discard.length,before.players[1].discard.length);
     assert.deepEqual(Array.from(after.players[1].discard
       .slice(before.players[1].discard.length, before.players[1].discard.length + expected.length),
       card => card.id), Array.from(expected));
