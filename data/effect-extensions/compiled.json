@@ -304830,6 +304830,90 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "46361",
+      "name": "グレンアルマ",
+      "deckName": "グレンアルマ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46361",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046361_P_GURENARUMA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かえん",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "50",
+          "text": "",
+          "effectId": "reference-46361-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        },
+        {
+          "name": "グレンブラスター",
+          "cost": [
+            "炎",
+            "炎",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "このポケモンについている[炎]エネルギーをすべてトラッシュし、相手のベンチポケモン1匹に、180ダメージ。［ベンチは弱点・抵抗力を計算しない。］",
+          "effectId": "reference-46361-attack-1",
+          "plan": {
+            "mechanic": "ATTACK_SPREAD_DAMAGE",
+            "commands": [
+              "DISCARD",
+              "DAMAGE"
+            ],
+            "scope": "opponentBench",
+            "count": 1,
+            "amount": 180,
+            "discardAttached": "all",
+            "type": "炎",
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "カルボウ",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46361.json",
+        "sha256": "9033b5f569bf90b6acb20bdc510da31a0ed6c68be398259d47a423b08e92793e",
+        "htmlSha256": "9033b5f569bf90b6acb20bdc510da31a0ed6c68be398259d47a423b08e92793e",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [

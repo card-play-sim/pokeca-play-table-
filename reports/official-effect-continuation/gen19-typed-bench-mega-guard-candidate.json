@@ -1,0 +1,38 @@
+{
+  "baseCommit": "44d65604258a255ed88cb4a1c99887b566762df9",
+  "state": "PREPUBLICATION",
+  "qualified": [
+    "46361"
+  ],
+  "blockers": [
+    {
+      "id": "46432",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "44431",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "44446",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "44449",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "48695",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "49981",
+      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+    },
+    {
+      "id": "50886",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    }
+  ],
+  "publicBattleVerified": []
+}
