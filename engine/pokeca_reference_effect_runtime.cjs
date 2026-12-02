@@ -1279,6 +1279,22 @@ function swapOgerpon(g,actor,p,fieldId,discardId,plan){
  event(g,actor,'DISCARD',{cardIds:[fieldId],fromZone:'field'});
  event(g,actor,'ADD_STATE',{mechanic:'TRAINER_OGERPON_SWAP',targetInstanceId:discardId,transferred:true});
 }
+
+function bothHandEnergyChoice(g,sourceActor,sourceId,effectId,side,picked=[]){
+ const p=player(g,side),targets=field(p),used=new Set(picked.map(x=>x[0]));
+ const options=picked.length<3?p.hand.filter(c=>basicEnergy(c)&&!used.has(id(c))).flatMap(c=>targets.map(t=>JSON.stringify([id(c),id(t)]))):[];
+ return {kind:'ATTACK_BOTH_HAND_ENERGY',playerId:side,sourceActor,sourceId,effectId,picked:copy(picked),options:[...options,null]};
+}
+function bothHandEnergyCommit(g,choice){
+ const p=player(g,choice.playerId),selected=choice.picked;
+ assert(selected.length<=3&&new Set(selected.map(x=>x[0])).size===selected.length,'BOTH_HAND_ENERGY_DUPLICATE');
+ const route=selected.map(([e,t])=>({energy:p.hand.find(c=>id(c)===e&&basicEnergy(c)),target:field(p).find(c=>id(c)===t)}));
+ assert(route.every(x=>x.energy&&x.target),'BOTH_HAND_ENERGY_CHANGED');
+ for(const {energy,target} of route){p.hand.splice(p.hand.indexOf(energy),1);target.energyCards.push(energy);}
+ for(const {energy,target} of route)energyAttached(g,p.id,target,{energyId:id(energy),fromZone:'hand'});
+ event(g,choice.sourceActor,'ADD_STATE',{mechanic:'ATTACK_BOTH_HAND_ENERGY',sourceId:choice.sourceId,effectId:choice.effectId,completedPlayer:p.id,count:route.length});
+}
+
 function opponentTopBenchChoice(g,actor,sourceId,picked=[],effectId=null){
  const p=player(g,actor),o=opponent(g,actor),source=effectId?p.active:p.discard.find(c=>id(c)===sourceId),plan=effectId?record(source)?.attacks.find(a=>a.effectId===effectId)?.plan:record(source)?.mainPlan;
  assert(id(source)===sourceId&&plan?.mechanic===(effectId?'ATTACK_OPPONENT_TOP_BENCH':'TRAINER_OPPONENT_TOP_BENCH'),'OPPONENT_TOP_BENCH_SOURCE');
@@ -2425,6 +2441,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='ZERO_BENCH_DISCARD')return {...action,benchInstanceId:value};
  if(choice.kind==='CIRCULATOR'||choice.kind==='TOOL_HEAVY_BATON')return {...action,...value};
  if(choice.kind==='DECK_POKEMON_SEARCH'||choice.kind==='TOOL_KO_SEARCH')return {...action,deckCardId:value};
+ if(choice.kind==='ATTACK_BOTH_HAND_ENERGY')return {...action,routeChoice:value};
  if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE')return {...action,deckCardId:value};
  if(choice.kind==='ATTACK_COIN_STATUS_CHOICE')return {...action,statusChoice:value};
  if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
@@ -2934,7 +2951,7 @@ function finishAttack(g,actor){
  // instead of allowing Core.resolveKnockouts to overwrite it.
  if(g.pendingReferenceChoice?.kind==='PROMOTE'&&g.pendingReferenceChoice.playerId===actor&&!player(g,actor).active){g.referenceAttackAwaitingPromotion=true;return;}
  delete g.referenceAttackAwaitingPromotion;
- if(g.pendingReferenceChoice?.kind==='ABILITY_COIN_FORCE_SWITCH'&&g.pendingReferenceChoice.attackCoin||g.pendingReferenceChoice?.kind==='SWITCH'&&g.pendingReferenceChoice.attackEffectId||['ATTACK_COIN_BENCH_KNOCKOUT','ATTACK_COIN_BENCH_RETURN','ATTACK_COIN_STATUS_CHOICE','ATTACK_PRIVATE_DECK_CHOICE'].includes(g.pendingReferenceChoice?.kind)||g.pendingReferenceChoice?.kind==='TRAINER_OPPONENT_TOP_BENCH'&&g.pendingReferenceChoice.effectId||g.pendingReferenceChoice?.kind==='DECK_POKEMON_SEARCH'&&g.pendingReferenceChoice.searchMode==='bench'||g.pendingReferenceChoice?.kind==='TRAINER_HAND_TRIM'&&g.pendingReferenceChoice.effectId)return;
+ if(g.pendingReferenceChoice?.kind==='ABILITY_COIN_FORCE_SWITCH'&&g.pendingReferenceChoice.attackCoin||g.pendingReferenceChoice?.kind==='SWITCH'&&g.pendingReferenceChoice.attackEffectId||['ATTACK_COIN_BENCH_KNOCKOUT','ATTACK_COIN_BENCH_RETURN','ATTACK_COIN_STATUS_CHOICE','ATTACK_PRIVATE_DECK_CHOICE','ATTACK_BOTH_HAND_ENERGY'].includes(g.pendingReferenceChoice?.kind)||g.pendingReferenceChoice?.kind==='TRAINER_OPPONENT_TOP_BENCH'&&g.pendingReferenceChoice.effectId||g.pendingReferenceChoice?.kind==='DECK_POKEMON_SEARCH'&&g.pendingReferenceChoice.searchMode==='bench'||g.pendingReferenceChoice?.kind==='TRAINER_HAND_TRIM'&&g.pendingReferenceChoice.effectId)return;
  while(g.referenceReactions?.length){
   const reaction=g.referenceReactions.shift(),attacker=find(g,reaction.attackerId);
   if(reaction.kind==='TOOL_HEAVY_BATON'){
@@ -3824,6 +3841,9 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    const promote=g.pendingReferenceChoice?.kind==='PROMOTE';
    g.pendingReferenceChoice={kind:'ATTACK_PRIVATE_DECK_CHOICE',mode:'search',playerId:actor,ownerId:p.id,sourceId,effectId:effect.effectId,limit:plan.limit,picked:[],options:[...p.deck.map(id),null],promote:!!promote};
    break;
+  }
+  case 'ATTACK_BOTH_HAND_ENERGY':{
+   g.pendingReferenceChoice=bothHandEnergyChoice(g,actor,id(card),effect.effectId,o.id);break;
   }
   case 'ATTACK_TRAINER_COIN_GATE':{
    damage(g,actor,o.active,Number(effect.damage));
@@ -5167,6 +5187,16 @@ function execute(g,actor,action){
   else if(g.pendingReferenceChoice.kind==='PROMOTE'){
    promoteReferenceBench(g,p,p.bench.findIndex(c=>id(c)===action.benchInstanceId));
   }
+  else if(choice.kind==='ATTACK_BOTH_HAND_ENERGY'){
+   const value=action.routeChoice;assert(choice.options.includes(value),'BOTH_HAND_ENERGY_OPTION_CHANGED');
+   if(value!==null){
+    choice.picked.push(JSON.parse(value));
+    if(choice.picked.length<3){g.pendingReferenceChoice=bothHandEnergyChoice(g,choice.sourceActor,choice.sourceId,choice.effectId,actor,choice.picked);return {referenceEffect:true,adoptedPrint:false};}
+   }
+   bothHandEnergyCommit(g,choice);
+   if(actor!==choice.sourceActor){g.pendingReferenceChoice=bothHandEnergyChoice(g,choice.sourceActor,choice.sourceId,choice.effectId,choice.sourceActor);return {referenceEffect:true,adoptedPrint:false};}
+   delete g.pendingReferenceChoice;finishAttack(g,choice.sourceActor);return {referenceEffect:true,adoptedPrint:false};
+  }
   else if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
    const owner=player(g,choice.ownerId),selected=action.deckCardId;
    assert(choice.options.includes(selected),'PRIVATE_DECK_CHOICE_CHANGED');
@@ -5801,6 +5831,11 @@ function validateGame(g){
   assert(choice.sourceActor===g.turnPlayer&&plan?.mechanic==='TRAINER_HAND_TRIM'&&JSON.stringify(choice)===JSON.stringify(handTrimChoice(g,choice.sourceActor,choice.sourceId,plan)),'INVALID_TRAINER_HAND_TRIM_STATE');
   }
  }
+ if(choice?.kind==='ATTACK_BOTH_HAND_ENERGY'){
+  const a=choice.sourceActor,p=player(g,a),source=p.active,plan=record(source)?.attacks.find(x=>x.effectId===choice.effectId)?.plan,proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===a&&h.type==='attack'&&h.details.effectId===choice.effectId&&h.details.attackerInstanceId===choice.sourceId);
+  const owner=player(g,choice.playerId),completed=g.history.some(h=>h.turnNumber===g.turnNumber&&h.player===a&&h.details?.mechanic===choice.kind&&h.details.sourceId===choice.sourceId&&h.details.completedPlayer===opponent(g,a).id);
+  assert(g.referenceAttackTurnPending===a&&g.turnPlayer===a&&id(source)===choice.sourceId&&plan?.mechanic===choice.kind&&proof&&completed===(choice.playerId===a)&&choice.picked.length<3&&new Set(choice.picked.map(x=>x[0])).size===choice.picked.length&&choice.picked.every(([e,t])=>owner.hand.some(c=>id(c)===e&&basicEnergy(c))&&field(owner).some(c=>id(c)===t))&&JSON.stringify(choice)===JSON.stringify(bothHandEnergyChoice(g,a,choice.sourceId,choice.effectId,choice.playerId,choice.picked)),'INVALID_BOTH_HAND_ENERGY');
+ }
  if(choice?.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
   const owner=player(g,choice.ownerId),sourceOwner=player(g,choice.playerId),attack=g.history.findLast(h=>h.type==='attack'&&h.player===choice.playerId&&h.turnNumber===g.turnNumber);
   assert(g.referenceAttackTurnPending===choice.playerId&&choice.playerId===g.turnPlayer&&attack?.details.effectId===choice.effectId&&attack.details.attackerInstanceId===choice.sourceId&&Array.isArray(choice.picked)&&new Set(choice.picked).size===choice.picked.length,'INVALID_PRIVATE_DECK_CHOICE');
@@ -5907,7 +5942,7 @@ function projectView(view,viewer){
  if(choice?.kind==='TRAINER_HP_QUIZ')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,name:choice.name,...(choice.playerId===viewer?{options:choice.options}:{})};
  if(choice?.kind==='ATTACK_TRAINER_COIN_CHOICE'&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  if(choice?.kind==='TOOL_RETRY_BADGE'&&choice.playerId!==viewer)delete choice.attackAction;
- if(['ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
+ if(['ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players){if(p.prizeSlots){if(p.referenceFaceUpPrizes)p.faceUpPrizes=p.prizeSlots.map(x=>x?p.referenceFaceUpPrizes[x]||null:null);p.prizeSlots=p.prizeSlots.map(x=>x?true:null);}delete p.referenceFaceUpPrizes;}
  for(const e of view.history){
   if(['TRAINER_PRIZE_HAND_SWAP','ATTACK_PRIZE_REVEAL_BONUS'].includes(e.details?.mechanic)){delete e.details.prizeInstanceId;delete e.details.previousPrizeInstanceId;}

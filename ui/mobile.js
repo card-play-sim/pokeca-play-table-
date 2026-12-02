@@ -1031,6 +1031,14 @@ window.PokecaMobileBuild='258';
       }));
       return;
     }
+    if(choice.kind==='ATTACK_BOTH_HAND_ENERGY'){
+      const owner=port.getSnapshot().players.find(p=>p.id==='you'),field=[owner.active,...owner.bench].filter(Boolean);
+      openSheet('ハッピープレゼント（残り'+(3-choice.picked.length)+'枚まで）','<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const pair=value===null?null:JSON.parse(value),energy=pair&&owner.hand.find(c=>idOf(c)===pair[0]),target=pair&&field.find(c=>idOf(c)===pair[1]);
+        $('reference-choice').append(button(value===null?'選択を終了':(energy?.name||'エネルギー')+' → '+(target?.name||'ポケモン'),()=>{if(dispatch('you',{type:'resolve_reference_choice',routeChoice:value}).ok){closeSheet();render();}}));
+      }return;
+    }
     if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
       const order=choice.mode==='order',owner=port.getSnapshot().players.find(player=>player.id==='you');
       openSheet(order?'山札を上から順に選ぶ':'山札から好きなカードを選ぶ（残り'+(choice.limit-choice.picked.length)+'枚まで）','<div class="selection-grid" id="reference-choice"></div>');
