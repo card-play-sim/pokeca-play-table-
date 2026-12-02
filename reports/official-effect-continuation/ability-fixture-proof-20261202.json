@@ -1,0 +1,106 @@
+{
+  "candidate": {
+    "baseCommit": "296fb46f922d3e57fb679e2c456ea1cb13cc187d",
+    "state": "PREPUBLICATION",
+    "qualified": [
+      "45965",
+      "50894"
+    ],
+    "blockers": [
+      {
+        "id": "46406",
+        "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      },
+      {
+        "id": "46432",
+        "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      },
+      {
+        "id": "44431",
+        "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      },
+      {
+        "id": "44446",
+        "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      },
+      {
+        "id": "44449",
+        "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      },
+      {
+        "id": "48695",
+        "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      },
+      {
+        "id": "49981",
+        "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      }
+    ],
+    "publicBattleVerified": []
+  },
+  "browser": {
+    "url": "http://127.0.0.1:8765/#battle",
+    "browserShard": 0,
+    "totalFixtures": 4,
+    "newPrints": 2,
+    "cases": [
+      {
+        "print": "45965",
+        "effectKind": "attack",
+        "effectIndex": 0,
+        "category": "pokemon",
+        "pattern": "CONDITIONAL_ATTACK_BONUS",
+        "commands": [
+          "DAMAGE"
+        ],
+        "domExecuted": true,
+        "aiParity": true,
+        "offlineRestoreExact": true
+      },
+      {
+        "print": "45965",
+        "effectKind": "ability",
+        "effectIndex": 0,
+        "category": "pokemon",
+        "pattern": "PASSIVE_DAMAGE_THRESHOLD_IMMUNITY",
+        "commands": [
+          "PREVENT_DAMAGE"
+        ],
+        "domExecuted": true,
+        "aiParity": true,
+        "offlineRestoreExact": true
+      },
+      {
+        "print": "50894",
+        "effectKind": "attack",
+        "effectIndex": 0,
+        "category": "pokemon",
+        "pattern": "RECOIL_DAMAGE",
+        "commands": [
+          "DAMAGE"
+        ],
+        "domExecuted": true,
+        "aiParity": true,
+        "offlineRestoreExact": true
+      },
+      {
+        "print": "50894",
+        "effectKind": "ability",
+        "effectIndex": 0,
+        "category": "pokemon",
+        "pattern": "PASSIVE_IGNORE_ACTIVE_DEFENSE",
+        "commands": [
+          "DAMAGE"
+        ],
+        "domExecuted": true,
+        "aiParity": true,
+        "offlineRestoreExact": true
+      }
+    ],
+    "javascriptErrors": [],
+    "physicalAndroidVerified": false
+  },
+  "excludedSourcePrints": [
+    "46406"
+  ]
+}
