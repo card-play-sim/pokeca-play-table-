@@ -931,6 +931,10 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ATTACK'&&String(entry.damage??'0')==='0'){
+  const copyScope=[["自分のベンチの「Nのポケモン」が持つワザを1つ選び、このワザとして使う。","ownNBench"],["相手のバトル場の「テラスタル」のポケモンが持つワザを1つ選び、このワザとして使う。","opponentTera"],["相手のバトルポケモンが持つワザを1つ選び、このワザとして使う。","opponentActive"],["自分の手札が1枚もないなら、相手の場のポケモンが持つワザを1つ選び、このワザとして使う。","opponentFieldEmptyHand"],["相手のバトルポケモンが持っているワザを1つ選び、このワザとして使う。","opponentActive"],["相手のバトル場の「メガシンカex」が持つワザを1つ選び、このワザとして使う。","opponentMega"]].find(x=>x[0]===generic);
+  if(copyScope)return {mechanic:'ATTACK_COPY_PUBLIC_MOVE',scope:copyScope[1],commands:['ADD_STATE'],sharedWording:true};
+ }
  if(kind==='ATTACK'&&/^\d+$/.test(String(entry.damage??'0'))){
   const lock=[["場に出ている相手のスタジアムをトラッシュする。トラッシュした場合、次の相手の番、相手は手札からスタジアムを出せない。","opponentStadiumDiscard",false],["次の相手の番、相手は手札からポケモンを出して進化させられない。","evolve",false],["次の相手の番、相手は手札から特殊エネルギーを出してつけられず、スタジアムも出せない。","specialEnergyStadium",false],["次の相手の番、このワザを受けたポケモンは、手札から出すエネルギーをつけられない。","targetEnergy",false],["相手のバトルポケモンをどくにする。次の相手の番、このワザを受けたポケモンは、手札から出すエネルギーをつけられない。","targetEnergy",true],["次の自分の番、自分のポケモン全員は、ワザが使えない。(新しく場に出したポケモンもふくむ。)","ownAttacks",false]].find(x=>x[0]===generic);
   if(lock)return {mechanic:'ATTACK_HAND_ACTION_LOCK',mode:lock[1],poison:lock[2],commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),...(lock[1]==='opponentStadiumDiscard'?['DISCARD']:[]),...(lock[2]?['STATUS_CONDITION']:[]),'ADD_STATE'],sharedWording:true};
