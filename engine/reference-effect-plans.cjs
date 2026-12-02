@@ -672,6 +672,9 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、名前に「ロトム」とつく自分のポケモン全員は、それぞれ「ポケモンのどうぐ」を2枚までつけられる。(この特性がなくなったとき、多くついている「ポケモンのどうぐ」をトラッシュする。)")return {"mechanic":"PASSIVE_ROTOM_TOOL_CAP","commands":["ADD_STATE","DISCARD"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがバトル場にいるかぎり、相手は手札から特性を持つポケモン(「ロケット団のポケモン」をのぞく)を場に出せない。")return {"mechanic":"PASSIVE_ACTIVE_HAND_ENTRY_LOCK","commands":["ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に1回使える。自分の山札を1枚引く。その後、のぞむなら、自分の手札を1枚選び、山札の下にもどす。")return {"mechanic":"ABILITY_DRAW_OPTIONAL_BOTTOM","commands":["DRAW","RETURN_TO_DECK"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の番に、このカードが手札にあり、相手の場に2進化ポケモンがいるなら、1回使える。このカードをベンチに出す。")return {"mechanic":"EXCITE_DIVE","commands":["ABILITY_TRIGGER","BENCH_FROM_ZONE"],"requiresOpponentStage":2,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このカードが手札にあるなら、自分の番に1回使えて、使ったなら、このカードをトラッシュする。自分の山札を上から1枚見て、もとにもどす。")return {"mechanic":"ABILITY_HAND_PEEK_DISCARD","commands":["DISCARD","REVEAL"],"origin":"hand","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがベンチにいるなら、自分の番に1回使える。自分の山札を下から1枚トラッシュする。その後、このポケモンについているカードをすべてトラッシュし、このポケモンを山札の上にもどす。")return {"mechanic":"ABILITY_BENCH_SELF_TOP","commands":["DISCARD","RETURN_TO_DECK"],"selfBenchOnly":true,"sharedWording":true};
