@@ -1660,6 +1660,7 @@ function trainerStageTargets(g,p,mode){
 // the new card is stacked, and the old damage and attachments are retained.
 function trainerStageChange(g,p,mon,mode,chosen,destination='hand'){
  const devolving=mode==='devolve'||mode==='forcedDevolve';
+ if(devolving&&destination==='hand'&&fieldHandReturnBlocked(g,p))return;
  assert(trainerStageTargets(g,p,mode).includes(mon),'STAGE_CHANGE_TARGET');
  const pool=trainerStagePool(p,mon,mode);
  if((mode==='search'||mode==='attackSearch')&&!chosen){shuffle(g,p);return;}
@@ -4609,8 +4610,7 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false){
    if(o.bench.length)chooseBenchSwitch(g,actor,o,ids('opponentBench')[0]);
    break;
   case 'SUPPORTER_BASIC_SWITCH_CONFUSE':
-   chooseBenchSwitch(g,actor,o,ids('opponentBench')[0]);
-   applySpecialStatus(g,actor,o.active,'CONFUSED');
+   if(chooseBenchSwitch(g,actor,o,ids('opponentBench')[0])!==false)applySpecialStatus(g,actor,o.active,'CONFUSED');
    break;
   case 'SUPPORTER_SWITCH_EX_HEAL':{
    const previous=p.active;
@@ -5008,8 +5008,10 @@ function execute(g,actor,action){
    assert(index>=0,'COIN_ENERGY_TARGET_CHANGED');
    if(!opponentPokemonEffectBlocked(g,actor,target)){
     if(effect.plan.destination==='hand'){
-     if(!fieldHandReturnBlocked(g,o))o.hand.push(target.energyCards.splice(index,1)[0]);
-     event(g,actor,'RETURN_TO_HAND',{cardIds:[action.energyId],sourceInstanceId:id(target),fromZone:'attached',toPlayer:o.id});
+     if(!fieldHandReturnBlocked(g,o)){
+      o.hand.push(target.energyCards.splice(index,1)[0]);
+      event(g,actor,'RETURN_TO_HAND',{cardIds:[action.energyId],sourceInstanceId:id(target),fromZone:'attached',toPlayer:o.id});
+     }
     }else discardSelectedAttachment(g,actor,o,[target],[action.energyId]);
    }
   }
