@@ -1068,6 +1068,12 @@ function abilityOrigin(a){
  return {zones:['ACTIVE','BENCH'],entry:false};
 }
 function abilityZone(p,card){return p.hand.includes(card)?'HAND':p.active===card?'ACTIVE':p.bench.includes(card)?'BENCH':null;}
+const coinStatusOptions=['POISONED','BURNED','CONFUSED'];
+function statusCanReplace(previous,next){
+ // The current core stores one special condition; never silently erase a
+ // coexisting poison/burn condition. Defer that case to the multi-status core.
+ return !previous||previous===next||(['ASLEEP','PARALYZED','CONFUSED'].includes(previous)&&next==='CONFUSED');
+}
 function abilityCheck(g,actor,card,a,action){
  const p=player(g,actor),m=a.plan.mechanic;
  const origin=abilityOrigin(a),zone=abilityZone(p,card);
@@ -1079,6 +1085,9 @@ function abilityCheck(g,actor,card,a,action){
  if(a.plan.requiresTera)assert(field(p).some(c=>record(c).facts.teraBenchProtection===true),'TERA_POKEMON_REQUIRED');
  if(m==='MASS_EFFECT_SEQUENCE'&&a.plan.steps.every(s=>s.op==='healSelf'))assert(card.damage>0,'ABILITY_HEAL_UNAVAILABLE');
  assert(zone==='HAND'||abilityEnabled(g,card,a),'ABILITY_SUPPRESSED');
+ if(a.plan.origin==='teamActiveEntry')assert(p.active&&record(p.active)?.name===a.plan.triggerName&&p.active.referenceActiveEntryWindow===g.referenceActionSequence&&p.active.referenceActiveEntryTurn===g.turnNumber,'TEAM_ACTIVE_ENTRY_WINDOW_REQUIRED');
+ if(m==='ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS')assert(p.active&&(canHeal(g,p.active)||p.active.statusCondition),'NO_HEAL_OR_STATUS_TARGET');
+ if(m==='ABILITY_COIN_CHOOSE_STATUS')assert(opponent(g,actor).active,'NO_OPPONENT_ACTIVE');
  assert(!passive.has(m),'CONTINUOUS_ABILITY_NOT_DECLARABLE');assert(a.plan.repeated===true||!used(p,card,a),'ABILITY_ALREADY_USED');
  if(a.plan.requiresPlayedSupporter)assert(namedSupporterPlayedThisTurn(g,p,a.plan.requiresPlayedSupporter),'REQUIRED_SUPPORTER_NOT_PLAYED_THIS_TURN');
  if(m==='HAND_LIMIT_DRAW_ABILITY')assert(p.hand.length<a.plan.limit&&p.deck.length>0,'HAND_LIMIT_DRAW_UNAVAILABLE');
@@ -1160,6 +1169,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='MULLIGAN')return {...action,drawCount:value};
  if(choice.kind==='CIRCULATOR')return {...action,...value};
  if(choice.kind==='DECK_POKEMON_SEARCH')return {...action,deckCardId:value};
+ if(choice.kind==='ABILITY_COIN_CHOOSE_STATUS')return {...action,status:value};
  if(choice.kind==='ABILITY_COIN_ENERGY_CHOICE')return {...action,energyId:value};
  if(choice.kind==='ROTOM_EXCESS_TOOL')return {...action,toolId:value};
  if(choice.kind==='ABILITY_DRAW_OPTIONAL_BOTTOM')return {...action,handCardId:value};
@@ -1529,6 +1539,17 @@ function applyPlan(g,actor,card,effect,action){
   return;
  }
  switch(m){
+  case 'ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS':{
+   const target=p.active;
+   assert(target&&(canHeal(g,target)||target.statusCondition),'NO_HEAL_OR_STATUS_TARGET');
+   heal(g,actor,target,plan.amount);
+   if(target.statusCondition){const previous=target.statusCondition;target.statusCondition=null;delete target.statusConditionInfo;event(g,actor,'STATUS_CONDITION',{targetInstanceId:id(target),status:null,previous});}
+   break;
+  }
+  case 'ABILITY_COIN_CHOOSE_STATUS':{
+   if(coin(g,actor))g.pendingReferenceChoice={kind:m,playerId:actor,sourceInstanceId:id(card),effectId:effect.effectId,targetInstanceId:id(o.active),options:[...coinStatusOptions]};
+   break;
+  }
   case 'ABILITY_MIGHTY_CHANGE':mightyChange(g,p,card,ids('cards'));break;
   case 'ABILITY_ENTRY_SEARCH_SELF_TOOL':{
    const chosen=ids('cards');
@@ -2506,6 +2527,15 @@ function execute(g,actor,action){
     o.active.statusCondition='CONFUSED';event(g,actor,'STATUS_CONDITION',{status:'CONFUSED',targetInstanceId:id(o.active)});
    }
   }
+  else if(choice.kind==='ABILITY_COIN_CHOOSE_STATUS'){
+   const o=opponent(g,actor),source=find(g,choice.sourceInstanceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
+   assert(source?.player===p&&effect?.plan?.mechanic===choice.kind&&used(p,source.card,effect)&&id(o.active)===choice.targetInstanceId&&coinStatusOptions.includes(action.status),'INVALID_COIN_STATUS_SOURCE');
+   if(!opponentPokemonEffectBlocked(g,actor,o.active)){
+    assert(statusCanReplace(o.active.statusCondition,action.status),'MULTI_SPECIAL_CONDITION_CORE_REQUIRED');
+    o.active.statusCondition=action.status;delete o.active.statusConditionInfo;
+    event(g,actor,'STATUS_CONDITION',{status:action.status,targetInstanceId:id(o.active)});
+   }
+  }
   else if(choice.kind==='ABILITY_COIN_ENERGY_CHOICE'){
    const o=opponent(g,actor),source=find(g,choice.sourceInstanceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
    assert(source?.player===p&&effect?.plan?.mechanic==='ABILITY_COIN_DISCARD_DEFENDER_ENERGY'&&used(p,source.card,effect)&&id(o.active)===choice.targetInstanceId,'INVALID_COIN_ENERGY_SOURCE');
@@ -2594,7 +2624,7 @@ function afterAction(g,before,actor,action){
   if(returned&&record(returned)?.abilities.some(a=>a.plan?.origin==='benchReturn')){
    returned.referenceBenchReturnWindow=g.referenceActionSequence;returned.referenceBenchReturnTurn=g.turnNumber;
   }
-  if(active&&prior.active?.id!==id(active)&&prior.bench.some(c=>id(c)===id(active))&&record(active)?.abilities.some(a=>a.plan?.origin==='activeEntry')){
+  if(active&&prior.active?.id!==id(active)&&prior.bench.some(c=>id(c)===id(active))&&(record(active)?.abilities.some(a=>a.plan?.origin==='activeEntry')||field(player(g,actor)).some(holder=>enabledAbilities(g,holder).some(a=>a.plan.origin==='teamActiveEntry'&&a.plan.triggerName===record(active)?.name)))){
    active.referenceActiveEntryWindow=g.referenceActionSequence;active.referenceActiveEntryTurn=g.turnNumber;
   }
  }
@@ -2746,6 +2776,12 @@ function validateGame(g){
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');
  const choice=g.pendingReferenceChoice;
+ if(choice?.kind==='ABILITY_COIN_CHOOSE_STATUS'){
+  const owner=player(g,choice.playerId),source=find(g,choice.sourceInstanceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
+  const usedEvent=g.history.findLast(h=>h.type==='ability_used'&&h.player===choice.playerId&&h.turnNumber===g.turnNumber&&h.details?.effectId===choice.effectId);
+  const flip=g.history.slice(0,g.history.lastIndexOf(usedEvent)).findLast(h=>h.player===choice.playerId&&h.turnNumber===g.turnNumber&&h.details?.command==='COIN_FLIP');
+  assert(choice.playerId===g.turnPlayer&&source?.player===owner&&effect?.plan?.mechanic===choice.kind&&used(owner,source.card,effect)&&id(opponent(g,choice.playerId).active)===choice.targetInstanceId&&JSON.stringify(choice.options)===JSON.stringify(coinStatusOptions)&&usedEvent&&flip?.details.heads===true,'INVALID_COIN_STATUS_STATE');
+ }
  if(choice?.kind==='ROTOM_EXCESS_TOOL'){
   const target=find(g,choice.targetInstanceId);
   assert(target?.player.id===choice.playerId&&target.card.tools.length>toolCapacity(g,target.card)&&JSON.stringify(choice.options)===JSON.stringify(target.card.tools.map(id)),'INVALID_ROTOM_TOOL_CHOICE');

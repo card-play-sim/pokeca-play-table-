@@ -672,6 +672,9 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札からベンチに出したとき、1回使える。自分のバトルポケモンのHPを「30」回復し、特殊状態も1つ回復する。")return {"mechanic":"ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS","commands":["HEAL","STATUS_CONDITION"],"amount":30,"origin":"bench","sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に1回使える。コインを1回投げオモテなら、どく・やけど・こんらんの中から1つ選び、相手のバトルポケモンをその状態にする。")return {"mechanic":"ABILITY_COIN_CHOOSE_STATUS","commands":["COIN_FLIP","STATUS_CONDITION"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に、自分の「メガラティアスex」がベンチからバトル場に出たとき、1回使える。自分のベンチポケモンについているエネルギーを好きなだけ選び、バトルポケモンにつけ替える。")return {"mechanic":"MASS_ATTACHED_ENERGY_MOVE","commands":["MOVE_ENERGY"],"source":"ownBench","target":"ownActive","count":null,"optional":true,"basic":false,"type":null,"multi":false,"repeated":true,"anyCount":true,"origin":"teamActiveEntry","triggerName":"メガラティアスex","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、名前に「ロトム」とつく自分のポケモン全員は、それぞれ「ポケモンのどうぐ」を2枚までつけられる。(この特性がなくなったとき、多くついている「ポケモンのどうぐ」をトラッシュする。)")return {"mechanic":"PASSIVE_ROTOM_TOOL_CAP","commands":["ADD_STATE","DISCARD"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがバトル場にいるかぎり、相手は手札から特性を持つポケモン(「ロケット団のポケモン」をのぞく)を場に出せない。")return {"mechanic":"PASSIVE_ACTIVE_HAND_ENTRY_LOCK","commands":["ADD_STATE"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の番に1回使える。自分の山札を1枚引く。その後、のぞむなら、自分の手札を1枚選び、山札の下にもどす。")return {"mechanic":"ABILITY_DRAW_OPTIONAL_BOTTOM","commands":["DRAW","RETURN_TO_DECK"],"sharedWording":true};
