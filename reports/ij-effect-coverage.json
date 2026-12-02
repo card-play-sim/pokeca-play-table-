@@ -5,26 +5,26 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1668,
-      "missing": 34
+      "connected": 1670,
+      "missing": 32
     },
     "J": {
       "total": 870,
-      "connected": 826,
-      "missing": 44
+      "connected": 832,
+      "missing": 38
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1662,
+      "CONNECTED_UNTESTED": 1664,
       "MECHANIC_REQUIRED": 5,
-      "ENGINE_CONNECTION_REQUIRED": 29,
+      "ENGINE_CONNECTION_REQUIRED": 27,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 825,
-      "MECHANIC_REQUIRED": 3,
-      "ENGINE_CONNECTION_REQUIRED": 41,
+      "CONNECTED_UNTESTED": 831,
+      "MECHANIC_REQUIRED": 2,
+      "ENGINE_CONNECTION_REQUIRED": 36,
       "EXECUTION_PASS": 1
     }
   },
@@ -544,8 +544,7 @@
       "name": "ヨワシ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50628.json"
     },
     {
@@ -857,8 +856,7 @@
       "name": "ミュウex",
       "mark": "J",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50669.json"
     },
     {
@@ -1724,8 +1722,7 @@
       "name": "ヒビキのウソッキー",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47336.json"
     },
     {
@@ -10975,8 +10972,7 @@
       "name": "キュウコン",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47744.json"
     },
     {
@@ -17344,8 +17340,7 @@
       "name": "ブルンゲル",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50358.json"
     },
     {
@@ -20030,8 +20025,7 @@
       "name": "ウツボット",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50858.json"
     },
     {
@@ -20430,8 +20424,7 @@
       "name": "カラマネロ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50907.json"
     },
     {
@@ -20577,8 +20570,7 @@
       "name": "ペルシアン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50925.json"
     },
     {
@@ -20659,21 +20651,21 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1822,
-        "MECHANIC_REQUIRED": 37,
-        "ENGINE_CONNECTION_REQUIRED": 5
+        "ENGINE_CONNECTED": 1826,
+        "MECHANIC_REQUIRED": 35,
+        "ENGINE_CONNECTION_REQUIRED": 3
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1668,
+        "ENGINE_CONNECTED": 1670,
         "MECHANIC_REQUIRED": 29,
-        "ENGINE_CONNECTION_REQUIRED": 5
+        "ENGINE_CONNECTION_REQUIRED": 3
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 825,
-        "MECHANIC_REQUIRED": 34,
-        "ENGINE_CONNECTION_REQUIRED": 10
+        "ENGINE_CONNECTED": 831,
+        "MECHANIC_REQUIRED": 32,
+        "ENGINE_CONNECTION_REQUIRED": 6
       },
       "basicEnergyException": {
         "total": 638,
@@ -20681,7 +20673,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4953,
-    "unconnected": 120
+    "engineConnected": 4965,
+    "unconnected": 108
   }
 }

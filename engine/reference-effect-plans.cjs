@@ -939,6 +939,14 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==='自分の番に1回使える。自分の山札を1枚引く。その後、のぞむなら、自分の手札を1枚選び、山札の下にもどす。')
+  return {mechanic:'ABILITY_DRAW_OPTIONAL_BOTTOM',commands:['DRAW','RETURN_TO_DECK'],sharedWording:true};
+ if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札からベンチに出したとき、1回使える。自分のバトルポケモンのHPを「30」回復し、特殊状態も1つ回復する。')
+  return {mechanic:'ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS',commands:['HEAL','STATUS_CONDITION'],amount:30,origin:'bench',sharedWording:true};
+ if(kind==='ABILITY'&&generic==='自分の番に1回使える。コインを1回投げオモテなら、どく・やけど・こんらんの中から1つ選び、相手のバトルポケモンをその状態にする。')
+  return {mechanic:'ABILITY_COIN_CHOOSE_STATUS',commands:['COIN_FLIP','STATUS_CONDITION'],sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンは、自分のベンチポケモンが持つワザを、すべて使える。[ワザを使うためのエネルギーは必要。]')
+  return {mechanic:'PASSIVE_BENCH_ATTACKS',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'){
   const shared06=[["このポケモンは、相手のポケモンから「200」以上のワザのダメージを受けない。",{"mechanic":"PASSIVE_MIN_DAMAGE_IMMUNITY","commands":["PREVENT_DAMAGE"],"threshold":200}],["このポケモンがベンチにいるかぎり、おたがいのベンチの2進化ポケモンの特性は、すべてなくなる。",{"mechanic":"PASSIVE_STAGE_TWO_BENCH_SUPPRESSION","commands":["ADD_STATE"],"selfBenchOnly":true}],["相手のバトルポケモンが「ポケモンex」なら、このポケモンは、最初の自分の番や、出したばかりの番でも進化できる。",{"mechanic":"PASSIVE_EARLY_EVOLUTION","commands":["ADD_STATE"],"opponentActiveEx":true}],["このポケモンがいるかぎり、自分のバトル場の「ヨワシ(『ポケモンex』をふくむ)」が、相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンにダメカンを3個のせる。",{"mechanic":"PASSIVE_ACTIVE_HIT_RETALIATION","commands":["PLACE_DAMAGE_COUNTERS"],"mode":"namedTeam","names":["ヨワシ","ヨワシex"],"counterCount":3}],["場に自分のスタジアムが出ているなら、自分の番に1回使える。相手のバトルポケモンをどくとやけどにする。",{"mechanic":"MASS_EFFECT_SEQUENCE","commands":["STATUS_CONDITION"],"requiresOwnStadium":true,"steps":[{"op":"status","side":"opponent","status":"POISONED"},{"op":"status","side":"opponent","status":"BURNED"}]}],["このポケモンが使うワザのダメージは、抵抗力と、相手のバトルポケモンにかかっている効果を計算しない。",{"mechanic":"PASSIVE_IGNORE_ACTIVE_DEFENSE","commands":["DAMAGE"],"ignoreResistance":true}],["このポケモンがいるかぎり、自分のポケモンは、ワザ「ガッツファイト」を使うためのエネルギーが、[無色]エネルギー1個ぶん少なくなる。",{"mechanic":"PASSIVE_NAMED_TEAM_COST","commands":["MODIFY_ATTACK_COST"],"attackName":"ガッツファイト","amount":1}],["自分の場に、ワザ「ネコにこばん」を持つポケモンが2匹以上いるなら、自分の番に1回使える。自分の山札を2枚引く。",{"mechanic":"ABILITY_DRAW_CARDS","commands":["DRAW"],"amount":2,"requiredPrintedAttack":"ネコにこばん","requiredCount":2}]].find(x=>x[0]===generic);
   if(shared06)return {...shared06[1],sharedWording:true};

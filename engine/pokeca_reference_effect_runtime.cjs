@@ -124,7 +124,17 @@ function priorEvolutionAttacks(g,mon){
    evolutionAttackId:id(card)+':'+a.effectId,evolutionSourceOfficialCardId:source.officialCardId}));
  });
 }
-function usableAttacks(g,mon){return [...(record(mon)?.attacks||[]),...grantedAttacks(g,mon),...priorEvolutionAttacks(g,mon)];}
+passive.add('PASSIVE_BENCH_ATTACKS');
+function benchAttacks(g,mon){
+ const owner=find(g,id(mon))?.player;
+ if(!owner||owner.active!==mon||!enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_BENCH_ATTACKS'))return [];
+ return owner.bench.flatMap(holder=>{
+  const source=record(holder);
+  return (source?.attacks||[]).filter(a=>connected(a.plan)).map(a=>({...a,
+   evolutionAttackId:'bench:'+id(holder)+':'+a.effectId,evolutionSourceOfficialCardId:source.officialCardId}));
+ });
+}
+function usableAttacks(g,mon){return [...(record(mon)?.attacks||[]),...grantedAttacks(g,mon),...priorEvolutionAttacks(g,mon),...benchAttacks(g,mon)];}
 function previousDeclaredNamedAttack(g,actor,name,attackerInstanceId){
  const turn=g.turnNumber-2,events=g.history.filter(h=>h.turnNumber===turn&&h.player===actor);
  if(events.some(h=>h.details?.command==='CONFUSION_ATTACK_FAILED'||h.details?.command==='ATTACK_FAILED'))return false;
@@ -1430,7 +1440,7 @@ function lateCopyResolveChoice(g,base,key){
 function lateCopyStart(g,actor,card,effect,root){
  const p=player(g,actor),o=opponent(g,actor),scope=effect.plan.mechanic==='ATTACK_COPY_PUBLIC_MOVE'?'publicCopy':effect.plan.scope;
  assert(root||effect.plan.mechanic==='ATTACK_DEFERRED_COPY','INVALID_COPY_ROOT');
- const declarationId=root?.declarationId||effect.effectId,declarationPrintId=root?.declarationPrintId||record(card).officialCardId;
+ const declarationId=root?.declarationId||effect.effectId,declarationPrintId=root?.declarationPrintId||effect.evolutionSourceOfficialCardId||record(card).officialCardId;
  const base={kind:'ATTACK_DEFERRED_COPY_CHOICE',playerId:actor,sourceId:id(card),declarationId,declarationPrintId,scope,poolIds:[],depth:(root?.depth||0)+1};
  assert(base.depth<=1000,'COPY_CHAIN_LIMIT_SAFE_STOP');
  if(scope==='coinOpponentActive'&&!coin(g,actor,{mechanic:'ATTACK_DEFERRED_COPY',sourceId:id(card),effectId:declarationId}))return;
@@ -1445,7 +1455,7 @@ function lateCopyStart(g,actor,card,effect,root){
  else if(scope==='coinOpponentActive')base.poolIds=[id(o.active)];
  else if(scope==='publicCopy'){
   assert(typeof publicCopyMoves==='function','PUBLIC_COPY_BRIDGE_REQUIRED');
-  base.copyPrintId=effect.copySourceOfficialCardId||record(card).officialCardId;
+  base.copyPrintId=effect.copySourceOfficialCardId||effect.evolutionSourceOfficialCardId||record(card).officialCardId;
   base.copyEffectId=effect.copySourceEffectId||effect.effectId;
   const printed=records.get(String(base.copyPrintId))?.attacks.find(a=>a.effectId===base.copyEffectId);
   assert(printed,'PUBLIC_COPY_PRINT_MISSING');base.poolIds=[...new Set(publicCopyMoves(g,card,printed).map(x=>id(x.holder)))];
@@ -2391,6 +2401,11 @@ function requests(g,actor,card,effect){
  }
  if(m==='SUPPORTER_ORDERED_BOTTOM_DRAW')cardRequest('cards',p.hand.filter(c=>id(c)!==id(card)),effect.plan.count,effect.plan.count);
  if(m==='RECYCLE_BASIC_ENERGY')cardRequest('cards',p.discard.filter(basicEnergy),1,Math.min(effect.plan.amount,p.discard.filter(basicEnergy).length));
+ if(m==='ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS'){
+  const candidates=specialConditions(p.active).map(status=>({id:status,name:specialConditionNames[status]}));
+  const count=Math.min(1,candidates.length);
+  add('statusChoice','CARD',candidates,count,count);
+ }
  if(m==='HEAL_AND_CLEAR_STATUS'){
   cardRequest('cards',healStatusTargets(p,effect.plan),1,1);
   if(effect.plan.oneStatus){
@@ -2547,6 +2562,9 @@ function abilityCheck(g,actor,card,a,action){
  assert(!origin.entry||card.entryWindow===g.referenceActionSequence,'BENCH_ENTRY_WINDOW_REQUIRED');
  if(a.plan.origin==='evolve')assert(card.referenceEvolutionWindow===g.referenceActionSequence,'EVOLUTION_ENTRY_WINDOW_REQUIRED');
  if(a.plan.origin==='activeEntry')assert(g.turnPlayer===actor&&card.referenceActiveEntryWindow===g.referenceActionSequence&&card.referenceActiveEntryTurn===g.turnNumber,'ACTIVE_ENTRY_WINDOW_REQUIRED');
+ if(a.plan.mechanic==='ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS')
+  assert(p.active&&((p.active.damage||0)>0||specialConditions(p.active).length),'NO_HEAL_OR_STATUS_TARGET');
+ if(a.plan.mechanic==='ABILITY_DRAW_OPTIONAL_BOTTOM')assert(p.deck.length>0,'ABILITY_DRAW_DECK_EMPTY');
  if(a.plan.requiresTera)assert(field(p).some(c=>record(c).facts.teraBenchProtection===true),'TERA_POKEMON_REQUIRED');
  if(m==='MASS_EFFECT_SEQUENCE'&&a.plan.steps.every(s=>s.op==='healSelf'))assert(card.damage>0,'ABILITY_HEAL_UNAVAILABLE');
  assert(zone==='HAND'||abilityEnabled(g,card,a),'ABILITY_SUPPRESSED');
@@ -2645,13 +2663,13 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='ATTACK_BOTH_HAND_ENERGY')return {...action,routeChoice:value};
  if(choice.kind==='ATTACK_COIN_SELF_SWAP')return {...action,deckCardId:value};
  if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE')return {...action,deckCardId:value};
- if(choice.kind==='ATTACK_COIN_STATUS_CHOICE')return {...action,statusChoice:value};
+ if(['ATTACK_COIN_STATUS_CHOICE','ABILITY_COIN_CHOOSE_STATUS'].includes(choice.kind))return {...action,statusChoice:value};
  if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
  if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH')return {...action,deckCardId:value};
  if(choice.kind==='TRAINER_PRIZE_HAND_SWAP')return {...action,prizeSwap:value};
  if(choice.kind==='TRAINER_PRIZE_AGREEMENT')return {...action,agreementChoice:value};
  if(choice.kind==='TRAINER_HP_QUIZ')return {...action,answerHp:value};
- if(choice.kind==='TRAINER_HAND_TRIM')return {...action,handCardId:value};
+ if(['TRAINER_HAND_TRIM','ABILITY_DRAW_OPTIONAL_BOTTOM'].includes(choice.kind))return {...action,handCardId:value};
  if(choice.kind==='TRAINER_COIN_ENERGY')return choice.energyId===null?{...action,deckCardId:value}:{...action,targetInstanceId:value};
  return {...action,benchInstanceId:value};
 }
@@ -4092,6 +4110,26 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false,skipDeclaratio
   }
   case 'ATTACK_FUTURE_TEAM_GUARD':
    damage(g,actor,o.active,Number(effect.damage));card.referenceFutureTeamGuard={turn:g.turnNumber+1};break;
+  case 'ABILITY_DRAW_OPTIONAL_BOTTOM':{
+   draw(g,p,1);
+   g.pendingReferenceChoice={kind:m,playerId:actor,sourceId:id(card),effectId:effect.effectId,options:[...p.hand.map(id),null]};
+   break;
+  }
+  case 'ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS':{
+   const target=p.active,choice=ids('statusChoice')[0];
+   heal(g,actor,target,plan.amount);
+   if(choice){
+    removeSpecialCondition(target,choice);
+    event(g,actor,'STATUS_CONDITION',{targetInstanceId:id(target),status:null,previous:choice});
+   }
+   break;
+  }
+  case 'ABILITY_COIN_CHOOSE_STATUS':{
+   assert(o.active,'NO_OPPONENT_ACTIVE');
+   if(coin(g,actor,{mechanic:m,sourceInstanceId:id(card),effectId:effect.effectId}))
+    g.pendingReferenceChoice={kind:m,playerId:actor,sourceId:id(card),targetId:id(o.active),effectId:effect.effectId,options:['POISONED','BURNED','CONFUSED']};
+   break;
+  }
   case 'ATTACK_COIN_STATUS_CHOICE':{
    const target=o.active;damage(g,actor,target,Number(effect.damage));
    if(coin(g,actor)&&target.damage<target.hp&&target.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,target)&&!energyAttackEffectGuard(g,actor,target)&&!opponentPokemonEffectBlocked(g,actor,target))g.pendingReferenceChoice={kind:'ATTACK_COIN_STATUS_CHOICE',playerId:actor,sourceId:id(card),effectId:effect.effectId,targetId:id(target),options:[...specialConditionOrder]};
@@ -5433,6 +5471,11 @@ function execute(g,actor,action){
    if(choice.promote&&!owner.active&&owner.bench.length>1){g.pendingReferenceChoice={kind:'PROMOTE',playerId:actor,options:owner.bench.map(id)};g.referenceAttackAwaitingPromotion=true;return {referenceEffect:true,adoptedPrint:false};}
    finishAttack(g,actor);return {referenceEffect:true,adoptedPrint:false};
   }
+  else if(choice.kind==='ABILITY_COIN_CHOOSE_STATUS'){
+   const target=opponent(g,actor).active;
+   assert(id(target)===choice.targetId&&choice.options.includes(action.statusChoice),'ABILITY_COIN_STATUS_CHANGED');
+   if(!opponentPokemonEffectBlocked(g,actor,target))applySpecialStatus(g,actor,target,action.statusChoice);
+  }
   else if(choice.kind==='ATTACK_COIN_STATUS_CHOICE'){
    const target=opponent(g,actor).active;assert(id(target)===choice.targetId&&id(p.active)===choice.sourceId&&specialConditionOrder.includes(action.statusChoice),'ATTACK_COIN_STATUS_CHANGED');
    if(target.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,target))applySpecialStatus(g,actor,target,action.statusChoice,{attack:true});
@@ -5538,6 +5581,16 @@ function execute(g,actor,action){
    event(g,choice.sourceActor,'REVEAL',{mechanic:'TRAINER_HP_QUIZ',cardIds:[id(target)],officialCardId:r.officialCardId,name:r.name,hp:r.facts.hp,answerHp:action.answerHp,correct});
    draw(g,correct?p:owner,4);
    return {referenceEffect:true,adoptedPrint:false};
+  }
+  else if(choice.kind==='ABILITY_DRAW_OPTIONAL_BOTTOM'){
+   const chosen=action.handCardId;
+   assert(choice.options.includes(chosen),'DRAW_BOTTOM_HAND_CHANGED');
+   if(chosen!==null){
+    const index=p.hand.findIndex(c=>id(c)===chosen);
+    assert(index>=0,'DRAW_BOTTOM_HAND_CHANGED');
+    p.deck.push(...p.hand.splice(index,1));
+    event(g,actor,'RETURN_TO_DECK',{cardIds:[chosen],position:'bottom',fromZone:'hand',privateTo:actor});
+   }
   }
   else if(choice.kind==='TRAINER_HAND_TRIM'){
    if(choice.effectId){
@@ -6044,6 +6097,10 @@ function validateGame(g){
   const flips=g.history.filter(e=>e.turnNumber===g.turnNumber&&e.player===choice.playerId&&e.details?.command==='COIN_FLIP'&&typeof e.details.heads==='boolean'&&!e.details.reference).slice(-2);
   assert(choice.playerId===g.turnPlayer&&record(source)?.mainPlan?.mechanic==='TRAINER_COIN_ENERGY'&&flips.length===2&&flips.every(e=>e.details.heads)&&JSON.stringify(choice)===JSON.stringify(coinEnergyChoice(owner,choice.sourceId,choice.energyId)),'INVALID_COIN_ENERGY_STATE');
  }
+ if(choice?.kind==='ABILITY_DRAW_OPTIONAL_BOTTOM'){
+  const owner=player(g,choice.playerId),source=find(g,choice.sourceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
+  assert(choice.playerId===g.turnPlayer&&source?.player===owner&&effect?.plan?.mechanic===choice.kind&&used(owner,source.card,effect)&&JSON.stringify(choice.options)===JSON.stringify([...owner.hand.map(id),null]),'INVALID_DRAW_BOTTOM_CHOICE');
+ }
  if(choice?.kind==='TRAINER_HAND_TRIM'){
   if(choice.effectId){
    assert(g.referenceAttackTurnPending===choice.sourceActor&&g.history.some(h=>h.type==='attack'&&h.turnNumber===g.turnNumber&&h.player===choice.sourceActor&&h.details?.effectId===choice.effectId&&h.details.attackerInstanceId===choice.sourceId)&&JSON.stringify(choice)===JSON.stringify(attackHandTrimChoice(g,choice.sourceActor,choice.sourceId,choice.effectId)),'INVALID_ATTACK_HAND_TRIM_STATE');
@@ -6071,6 +6128,11 @@ function validateGame(g){
   }else{
    assert(choice.mode==='search'&&owner===sourceOwner&&choice.limit===3&&choice.picked.length<3&&choice.picked.every(x=>owner.hand.some(c=>id(c)===x))&&JSON.stringify(choice.options)===JSON.stringify([...owner.deck.map(id),null])&&Boolean(choice.promote)===(!owner.active&&owner.bench.length>1),'INVALID_PRIVATE_DECK_SEARCH');
   }
+ }
+ if(choice?.kind==='ABILITY_COIN_CHOOSE_STATUS'){
+  const owner=player(g,choice.playerId),source=find(g,choice.sourceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
+  const flip=g.history.findLast(h=>h.player===choice.playerId&&h.turnNumber===g.turnNumber&&h.details?.command==='COIN_FLIP'&&h.details?.mechanic===choice.kind&&h.details?.sourceInstanceId===choice.sourceId&&h.details?.effectId===choice.effectId);
+  assert(choice.playerId===g.turnPlayer&&source?.player===owner&&effect?.plan?.mechanic===choice.kind&&used(owner,source.card,effect)&&id(opponent(g,choice.playerId).active)===choice.targetId&&flip?.details.heads===true&&JSON.stringify(choice.options)===JSON.stringify(['POISONED','BURNED','CONFUSED']),'INVALID_ABILITY_COIN_STATUS_STATE');
  }
  if(choice?.kind==='ATTACK_COIN_STATUS_CHOICE'){
   const owner=player(g,choice.playerId),other=opponent(g,choice.playerId),source=owner.active,attack=g.history.findLast(h=>h.type==='attack'&&h.player===owner.id&&h.turnNumber===g.turnNumber),plan=record(source)?.attacks.find(a=>a.effectId===choice.effectId)?.plan;
@@ -6170,7 +6232,7 @@ function projectView(view,viewer){
  if(view.referenceLateCopyResolved)delete view.referenceLateCopyResolved;
  if(choice?.kind==='ATTACK_TRAINER_COIN_CHOICE'&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  if(choice?.kind==='TOOL_RETRY_BADGE'&&choice.playerId!==viewer)delete choice.attackAction;
- if(['ATTACK_COIN_SELF_SWAP','ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
+ if(['ATTACK_COIN_SELF_SWAP','ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY','ABILITY_DRAW_OPTIONAL_BOTTOM'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players){if(p.prizeSlots){if(p.referenceFaceUpPrizes)p.faceUpPrizes=p.prizeSlots.map(x=>x?p.referenceFaceUpPrizes[x]||null:null);p.prizeSlots=p.prizeSlots.map(x=>x?true:null);}delete p.referenceFaceUpPrizes;}
  for(const e of view.history){
   if(['TRAINER_PRIZE_HAND_SWAP','ATTACK_PRIZE_REVEAL_BONUS'].includes(e.details?.mechanic)){delete e.details.prizeInstanceId;delete e.details.previousPrizeInstanceId;}
