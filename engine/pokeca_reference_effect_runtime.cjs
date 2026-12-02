@@ -3032,6 +3032,23 @@ function spreadTargets(g,effect,own,other){
   return true;
  });
 }
+function postCoinEnergyMode(mode){return ['selfEnergyDiscard','opponentEnergyDiscard','deckRoute','discardRoute'].includes(mode);}
+function postCoinEnergyContext(g,actor,source,plan,heads,picked=[]){
+ const p=player(g,actor),o=opponent(g,actor),mode=plan.mode;
+ const route=mode==='deckRoute'||mode==='discardRoute';
+ if(route){
+  const zone=mode==='deckRoute'?'deck':'discard',pool=p[zone].filter(c=>basicEnergy(c)&&(!plan.type||c.energyType===plan.type)),targets=mode==='deckRoute'?field(p):p.bench;
+  const limit=Math.min(heads*(plan.multiplier||1),pool.length),used=new Set(picked.map(v=>JSON.parse(v)[0]));
+  const entries=pool.filter(c=>!used.has(id(c))).flatMap(energy=>targets.map(target=>({value:JSON.stringify([id(energy),id(target)]),energyId:id(energy),energyName:record(energy)?.name||energy.name,targetId:id(target),targetName:record(target)?.name||target.name})));
+  return {limit,options:picked.length<limit&&entries.length?[...entries.map(e=>e.value),null]:[],inspection:entries};
+ }
+ const target=mode==='selfEnergyDiscard'?source:o.active;
+ const pool=(target?.energyCards||[]).map(c=>({value:id(c),energyName:record(c)?.name||c.name,units:selectedAttachmentUnits(target,c,plan)})).filter(e=>e.units>0);
+ const limit=Math.min(heads,pool.reduce((n,e)=>n+e.units,0)),chosen=pool.filter(e=>picked.includes(e.value)),sum=chosen.reduce((n,e)=>n+e.units,0);
+ // Permit an overshooting multi-unit card, but never a redundant discard.
+ const entries=pool.filter(e=>!picked.includes(e.value)&&sum+e.units-chosen.reduce((min,x)=>Math.min(min,x.units),Infinity)<limit);
+ return {limit,options:sum<limit?entries.map(e=>e.value):[],inspection:entries};
+}
 function postCoinPool(g,actor,mode){
  const p=player(g,actor),o=opponent(g,actor);
  if(mode==='recover')return p.discard.filter(discardReturnAllowed).map(id);
@@ -3039,7 +3056,13 @@ function postCoinPool(g,actor,mode){
  return blindPrizeHandOptions(o).map(id);
 }
 function postCoinChoice(g,actor,source,effect,heads,picked=[]){
- const mode=effect.plan.mode,pool=postCoinPool(g,actor,mode),limit=Math.min(heads,pool.length);
+ const mode=effect.plan.mode;
+ if(postCoinEnergyMode(mode)){
+  const ctx=postCoinEnergyContext(g,actor,source,effect.plan,heads,picked);
+  if(!ctx.options.length)return null;
+  return {kind:'COIN_POST_SELECTION',playerId:actor,sourceId:id(source),effectId:effect.effectId,turn:g.turnNumber,mode,heads,limit:ctx.limit,picked,options:ctx.options,inspection:ctx.inspection};
+ }
+ const pool=postCoinPool(g,actor,mode),limit=Math.min(heads,pool.length);
  if(limit<=picked.length)return null;
  const options=pool.filter(x=>!picked.includes(x));
  if(mode==='recover')options.push(null);
@@ -3058,7 +3081,22 @@ function finishPostCoinSelection(g,actor,choice,value){
  const next=value===null?null:postCoinChoice(g,actor,source,effect,choice.heads,picked);
  if(next){g.pendingReferenceChoice=next;return;}
  delete g.pendingReferenceChoice;
- if(choice.mode==='recover')moveChosen(g,p,'discard',picked,'hand',true);
+ if(postCoinEnergyMode(choice.mode)){
+  if(choice.mode==='deckRoute'||choice.mode==='discardRoute'){
+   const zone=choice.mode==='deckRoute'?'deck':'discard';
+   for(const value of picked){
+    const [energyId,targetId]=JSON.parse(value),target=field(p).find(c=>id(c)===targetId),index=p[zone].findIndex(c=>id(c)===energyId&&basicEnergy(c)&&(!effect.plan.type||c.energyType===effect.plan.type));
+    assert(target&&index>=0&&(zone==='deck'||p.bench.includes(target)),'COIN_ENERGY_ROUTE_CHANGED');
+    target.energyCards||=[];target.energyCards.push(p[zone].splice(index,1)[0]);
+    energyAttached(g,actor,target,{cardId:energyId,energyId,fromZone:zone});
+   }
+   if(zone==='deck'){event(g,actor,'SEARCH_DECK',{selectedCount:picked.length,destination:'attached',privateTo:actor});shuffle(g,p);}
+  }else{
+   const owner=choice.mode==='selfEnergyDiscard'?p:o,target=choice.mode==='selfEnergyDiscard'?source:o.active;
+   discardSelectedAttachment(g,actor,owner,[target],picked);
+  }
+  refresh(g);
+ }else if(choice.mode==='recover')moveChosen(g,p,'discard',picked,'hand',true);
  else if(choice.mode==='visibleDeck'){
   moveChosen(g,o,'hand',picked,'deck',false);shuffle(g,o);
  }else resolveBlindHand(g,actor,o,picked,choice.mode==='blindDeck'?'deck':'discard');
@@ -3567,13 +3605,15 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    let heads=0;
    const details={mechanic:m,sourceId:id(card),effectId:effect.effectId};
    if(plan.untilTails){while(coin(g,actor,details)){assert(++heads<1000,'COIN_SEQUENCE_LIMIT_SAFE_STOP');}}
-   else for(let i=0;i<postCoinCount(p,plan);i++)if(coin(g,actor,details))heads++;
+   else for(let i=0;i<postCoinCount(p,plan);i++)if(coin(g,actor,details)!==Boolean(plan.tails))heads++;
    if(!plan.ability&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    if(plan.mode==='mill'){
     const discarded=o.deck.splice(0,heads*2);o.discard.push(...discarded);
     event(g,actor,'DISCARD',{cardIds:discarded.map(id),fromZone:'deck',playerId:o.id});
    }else{
-    const choice=postCoinChoice(g,actor,card,effect,heads);
+    const target=o.active,blocked=plan.mode==='opponentEnergyDiscard'&&(target.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,target)||energyAttackEffectGuard(g,actor,target)||opponentPokemonEffectBlocked(g,actor,target));
+    const choice=blocked?null:postCoinChoice(g,actor,card,effect,heads);
+    if(!choice&&plan.mode==='deckRoute'&&heads>0){event(g,actor,'SEARCH_DECK',{selectedCount:0,destination:'attached',privateTo:actor});shuffle(g,p);}
     if(choice){
      if(plan.mode==='visibleDeck')event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
      event(g,actor,'ADD_STATE',{...details,heads,limit:choice.limit,privateTo:actor});
@@ -5465,9 +5505,11 @@ function validateGame(g){
   const rolls=history.slice(0,receipt).filter(h=>h.details.command==='COIN_FLIP').map(h=>h.details.heads);
   const spec=effect.plan.untilTails?{untilTails:true}:{count:postCoinCount(p,effect.plan)};
   const group=spec.untilTails?rolls.slice(-(choice.heads+1)):rolls.slice(-spec.count);
-  assert(validRetryGroup(group,spec)&&group.filter(Boolean).length===choice.heads,'INVALID_COIN_POST_ROLLS');
+  assert(validRetryGroup(group,spec)&&group.filter(v=>v!==Boolean(effect.plan.tails)).length===choice.heads,'INVALID_COIN_POST_ROLLS');
   const picked=history.slice(receipt+1).filter(h=>h.details.command==='ADD_STATE').map(h=>h.details.picked);
-  assert(new Set(picked).size===picked.length&&picked.every(x=>postCoinPool(g,p.id,choice.mode).includes(x))&&JSON.stringify(choice)===JSON.stringify(postCoinChoice(g,p.id,source,effect,choice.heads,picked)),'INVALID_COIN_POST_SELECTION');
+  let prior=[];
+  for(const value of picked){const candidate=postCoinChoice(g,p.id,source,effect,choice.heads,prior);assert(value!==null&&candidate?.options.includes(value),'INVALID_COIN_POST_PICK');prior.push(value);}
+  assert(new Set(picked).size===picked.length&&JSON.stringify(choice)===JSON.stringify(postCoinChoice(g,p.id,source,effect,choice.heads,picked)),'INVALID_COIN_POST_SELECTION');
  }
  if(choice?.kind==='ABILITY_COIN_ROUTE_ENERGY'){
   const owner=player(g,choice.playerId),source=find(g,choice.sourceInstanceId),target=opponent(g,choice.playerId).active;
