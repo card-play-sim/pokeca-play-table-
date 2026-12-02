@@ -1,0 +1,129 @@
+diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
+index 0f6977fb..32202466 100644
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -9,7 +9,7 @@ const records=new Map(fullCatalog.records.map(r=>[r.officialCardId,r]));
+ const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
+ const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
+ const unresolved=new Set();
+-const passive=new Set(['PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
++const passive=new Set(['PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+ const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
+ function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
+ function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
+@@ -2347,7 +2347,7 @@ function abilityCheck(g,actor,card,a,action){
+  if(m==='DASH')assert(p.active===card&&!p.turnLimits?.abilityNames?.DASH,'DASH_ACTIVE_AND_SHARED_LIMIT');
+  if(m==='REVERSAL_DRAW')assert(wasKnockedOut(g,actor)&&!p.turnLimits?.abilityNames?.REVERSAL_DRAW,'PREVIOUS_OPPONENT_KNOCKOUT_REQUIRED');
+  if(m==='MEOWTH_ENTRY')assert(card.entryWindow===g.referenceActionSequence&&!p.turnLimits?.abilityNames?.MEOWTH_ENTRY,'BENCH_ENTRY_WINDOW_REQUIRED');
+- if(m==='ADRENA_BRAIN'){if(a.plan.ownRocket)assert(field(p).length>1&&field(p).some(c=>record(c).name.startsWith('ロケット団の')&&(c.damage||0)>=10),'NO_ROCKET_COUNTER_MOVE');else assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');}
++ if(m==='ADRENA_BRAIN'){assert(!counterMovesPrevented(g),'COUNTER_MOVES_PREVENTED');if(a.plan.ownRocket)assert(field(p).length>1&&field(p).some(c=>record(c).name.startsWith('ロケット団の')&&(c.damage||0)>=10),'NO_ROCKET_COUNTER_MOVE');else assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');}
+  if(m==='EXCITE_DIVE'){assert(p.bench.length<benchLimit(g,p),'BENCH_FULL');assert(field(p).some(c=>record(c).facts.prizeCount===3&&record(c).facts.types.includes('無色')),'COLORLESS_MEGA_IN_PLAY_REQUIRED');}
+  verifyRequests(g,actor,card,a,action);
+ }
+@@ -2864,10 +2864,14 @@ function chooseBenchSwitch(g,actor,owner,selectedId){
+ function benchCounterTokens(side){
+  return side.bench.flatMap(mon=>Array.from({length:Math.floor(mon.damage/10)},(_,i)=>({id:id(mon)+'-counter-'+i,name:mon.name+'のダメカン '+(i+1),sourceId:id(mon)})));
+ }
++function counterMovesPrevented(g){
++ return inPlay(g).some(({card})=>enabledAbilities(g,card).some(a=>a.plan.mechanic==='PASSIVE_COUNTER_MOVE_PREVENTION'));
++}
+ function moveDamageCounters(g,actor,source,target,count,{attack=false,max=3}={}){
+  assert(source&&target&&source!==target,'COUNTER_MOVE_TARGET_INVALID');
+  assert(Number.isInteger(count)&&count>=1&&count<=max,'COUNTER_MOVE_COUNT_INVALID');
+  assert((source.damage||0)>=count*10,'COUNTER_MOVE_SOURCE_INSUFFICIENT');
++ if(counterMovesPrevented(g))return;
+  if(benchCounterGuard(g,actor,target)||attack&&(target.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,target)))return;
+  if(attack&&energyAttackEffectGuard(g,actor,source))return;
+  if(opponentPokemonEffectBlocked(g,actor,source))return;
+diff --git a/engine/reference-effect-plans.cjs b/engine/reference-effect-plans.cjs
+index 6fc21aba..38ed00ef 100644
+--- a/engine/reference-effect-plans.cjs
++++ b/engine/reference-effect-plans.cjs
+@@ -1185,6 +1185,8 @@ function plan(entry,kind){
+   return {mechanic:'PASSIVE_EVOLUTION_ATTACKS',commands:['ADD_STATE'],sharedWording:true};
+  if(kind==='ABILITY'&&generic==='このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。')
+   return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],attackOnly:true,damage:true,attackerTera:true,sharedWording:true};
++ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、おたがいのポケモン全員にのっているダメカンは、別のポケモンにのせ替えられない。')
++  return {mechanic:'PASSIVE_COUNTER_MOVE_PREVENTION',commands:['ADD_STATE'],sharedWording:true};
+  if(kind==='ABILITY'&&generic==="このポケモンは、相手のワザや特性の効果を受けない。")return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],sharedWording:true};
+  const megaRoute=generic.match(/^自分の場に\[([草炎水雷超闘悪鋼竜無色])\]タイプの「メガシンカex」がいるなら、自分の番に何回でも使える。自分の手札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を1枚選び、ベンチの\[([草炎水雷超闘悪鋼竜無色])\]ポケモンにつける。$/);
+  if(kind==='ABILITY'&&megaRoute)return {mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'hand',type:megaRoute[2],limit:1,target:'bench',holderType:megaRoute[3],team:null,multi:false,heal:null,repeated:true,requiresMegaType:megaRoute[1],sharedWording:true};
+diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
+index 3a85fd64..ae48352c 100644
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -1458,6 +1458,28 @@ function removeStadiumFixture(game,zone='deck'){
+ }
+ function prepare(r, e, kind) {
+   if(e.plan.paired)return pairedStadiumScenario.prepare(E,fixed,records,r,port);
++  if(e.plan.mechanic==='PASSIVE_COUNTER_MOVE_PREVENTION'){
++    const catalog=[...records.values()];
++    const attacker=catalog.find(c=>c.facts?.basic&&c.attacks?.some(a=>a.plan?.mechanic==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS'));
++    const recipient=catalog.find(c=>c.category==='pokemon'&&c.facts.basic&&c.facts.hp>20&&!c.abilities.length&&c.attacks.every(a=>a.plan)&&c.name!==attacker?.name);
++    if(!attacker||!recipient)return {blocked:'NO_COUNTER_MOVE_PREVENTION_FIXTURE'};
++    const attackIndex=attacker.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS');
++    const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
++    const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[attacker,recipient,r],{catalog});
++    const frame=S.create(E,manifest,{cardName:attacker.deckName,category:'pokemon',officialCardId:attacker.officialCardId,kind:'attack',
++      index:attackIndex,plan:trigger.plan,cost:trigger.cost,locations:[{deck:0}],defenderOfficialCardId:recipient.officialCardId,
++      fixtureRequirements:[{side:1,zone:'bench',printId:r.officialCardId}]});
++    if(frame.blocked)return frame;
++    const side=frame.game.players[1],holder=side.bench.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===r.officialCardId);
++    const source=side.bench.find(c=>c!==holder&&c.hp>10);
++    if(!holder||!source)return {blocked:'NO_COUNTER_MOVE_PREVENTION_BENCH'};
++    source.damage=10;
++    const battle=port(frame.game),t={port:battle,sourceId:frame.sourceId,kind:'attack',trigger,holderId:holder.id,counterSourceId:source.id};
++    const option=effectOption(t,e),token=option?.requests?.find(req=>req.key==='moveCounters')?.candidates.find(c=>c.sourceId===source.id);
++    if(!(option?.ok??option?.enabled)||!token)return {blocked:'NO_COUNTER_MOVE_PREVENTION_ACTION'};
++    t.option={...option,action:{...option.action,selections:{...option.action.selections,moveCounters:[token.id]}}};
++    return t;
++  }
+   if(e.plan.mechanic==='PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE'){
+     const catalog=[...records.values()];
+     const middle=catalog.find(c=>c.category==='pokemon'&&c.facts.stage===1&&c.name===r.facts.evolvesFrom&&c.attacks.every(a=>a.plan)&&
+@@ -5012,6 +5034,27 @@ function verifyCase(t, e, captureBrowserProof) {
+     }
+     return {status:'SUCCEEDED'};
+   }
++  if(e.plan.mechanic==='PASSIVE_COUNTER_MOVE_PREVENTION'){
++    const start=t.port.getSnapshot(),side=start.players[1],action=effectOption(t,e).action;
++    for(const prevention of [true,false]){
++      const state=structuredClone(start),op=state.players[1];
++      if(!prevention){
++        const [holder]=op.bench.splice(op.bench.findIndex(c=>c.id===t.holderId),1);
++        const physical={...holder};
++        for(const key of ['energyCards','energies','tools','evolutionCards','damage','cardId','enteredTurn','evolvedTurn','statusCondition'])delete physical[key];
++        op.hand.push(physical);
++      }
++      const trial=port(state);
++      assert(trial.dispatch('you',action).ok);
++      const end=trial.getSnapshot(),result=end.players[1],source=result.bench.find(c=>c.id===t.counterSourceId);
++      assert.equal(source.damage,prevention?10:0);
++      assert.equal(result.active.damage,side.active.damage+(prevention?0:10));
++      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
++      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
++      assert.deepEqual(trial.getSnapshot(),end);
++    }
++    return {status:'SUCCEEDED'};
++  }
+   if(e.plan.mechanic==='PASSIVE_CHECKUP_COUNTERS')return verifyCheckupCounters(t,e);
+   if(e.plan.mechanic==='PASSIVE_CHECKUP_SLEEP_HEAL')return verifyCheckupSleepHeal(t,e);
+   if(e.plan.mechanic==='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION'){
+diff --git a/tests/test_control_013_browser.py b/tests/test_control_013_browser.py
+index bcd22b3e..7d42ac41 100644
+--- a/tests/test_control_013_browser.py
++++ b/tests/test_control_013_browser.py
+@@ -864,6 +864,13 @@ async def main():
+       assert knockout['details']['prizeCount']==target['prizeCount']+int(tosses[0]['heads'])
+      elif m=='PASSIVE_TEAM_ATTACK_PROTECTION' and 'maxAttackerEnergy' in f['e']['plan']:
+       pass  # Exact benched holder and protected damage were checked above.
++     elif m=='PASSIVE_COUNTER_MOVE_PREVENTION':
++      old,new=before['players'][1],after['players'][1]
++      holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',old['bench'])
++      assert r['officialCardId'] in holders
++      assert option['action']['selections']['moveCounters']
++      assert [(c['id'],c['damage']) for c in [old['active'],*old['bench']]]==[(c['id'],c['damage']) for c in [new['active'],*new['bench']]]
++      assert not any(ev.get('details',{}).get('command')=='MOVE_DAMAGE_COUNTERS' and not ev['details'].get('reference') for ev in events)
+      elif m=='PASSIVE_EVOLUTION_ATTACKS':
+       holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
+       assert r['officialCardId'] in holders
