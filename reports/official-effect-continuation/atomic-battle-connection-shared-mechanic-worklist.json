@@ -431,24 +431,6 @@
       "effectSlots": 2
     },
     {
-      "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_90F37C75A9134ABA2C1D",
-      "category": "pokemon",
-      "effectKind": "ability",
-      "exampleOfficialText": "このポケモンがいるかぎり、おたがいのポケモン全員にのっているダメカンは、別のポケモンにのせ替えられない。",
-      "printedDamage": null,
-      "energyCost": [],
-      "officialCardIds": [
-        "50473",
-        "50152"
-      ],
-      "officialEvidencePaths": [
-        "data/effect-extensions/evidence/50473.json",
-        "data/effect-extensions/evidence/50152.json"
-      ],
-      "printCount": 2,
-      "effectSlots": 2
-    },
-    {
       "sharedTaskId": "OFFICIAL_SHARED_MECHANIC_AB492E4D4F94F4E11FD3",
       "category": "pokemon",
       "effectKind": "ability",
@@ -2520,5 +2502,5 @@
       "effectSlots": 1
     }
   ],
-  "unfinishedPrints": 189
+  "unfinishedPrints": 187
 }
