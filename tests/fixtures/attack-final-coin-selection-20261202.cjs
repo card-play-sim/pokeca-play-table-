@@ -91,7 +91,7 @@ function run(E){
       selected=action?.deckCardId;
      }else{action=legal.find(a=>a.benchInstanceId===chosenTarget);selected=chosenTarget;}
      assert(action,'AI_CHOICE_MISSING:'+id);send('you',action);
-     for(let n=0;n<8&&g.pendingReferenceChoice;n++){const actor=g.pendingReferenceChoice.playerId;resume();const next=E.getLegalActions(g,actor).actions[0];assert(next,'FOLLOWUP_CHOICE_MISSING');send(actor,next);}
+     for(let n=0;n<8&&(g.pendingReferenceChoice||g.pendingPrizeSelection);n++){const actor=(g.pendingReferenceChoice||g.pendingPrizeSelection).playerId;resume();const next=E.getLegalActions(g,actor).actions[0];assert(next,'FOLLOWUP_CHOICE_MISSING');send(actor,next);}
      if(id==='50288')assert(g.players[0].bench.length===oldBench+1&&g.players[0].bench.some(c=>physical(c)===selected),'BENCH_SEARCH_EFFECT');
      if(id==='48584')assert(g.players[1].discard.some(c=>physical(c)===selected)&&g.players[0].prizes===oldPrizes-1,'KNOCKOUT_PRIZE_EFFECT');
      if(id==='47742')assert([...g.players[1].deck,...g.players[1].hand].some(c=>physical(c)===selected)&&!g.players[1].bench.some(c=>physical(c)===selected),'RETURN_STACK_EFFECT');
