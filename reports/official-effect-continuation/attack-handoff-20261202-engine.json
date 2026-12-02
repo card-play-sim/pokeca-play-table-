@@ -1,0 +1,273 @@
+{
+  "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+  "state": "PREPUBLICATION",
+  "qualified": [
+    "50384",
+    "50664",
+    "50709",
+    "45719",
+    "46384",
+    "47048",
+    "47090",
+    "47400",
+    "45794",
+    "46409",
+    "48248",
+    "45251",
+    "45273",
+    "45701",
+    "45740",
+    "45892",
+    "45948",
+    "45970",
+    "45980",
+    "45983",
+    "46005",
+    "46010",
+    "46414",
+    "46720",
+    "50252",
+    "50699",
+    "50873",
+    "50875",
+    "50889",
+    "50905",
+    "50917",
+    "47418",
+    "47466",
+    "47777",
+    "48374",
+    "48576",
+    "48620",
+    "48625"
+  ],
+  "blockers": [
+    {
+      "id": "44431",
+      "reason": "UNVERIFIED_HIJ_SCOPE"
+    },
+    {
+      "id": "44446",
+      "reason": "UNVERIFIED_HIJ_SCOPE"
+    },
+    {
+      "id": "44449",
+      "reason": "UNVERIFIED_HIJ_SCOPE"
+    },
+    {
+      "id": "45909",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "46432",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "49672",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "49699",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "50244",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "50288",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "50369",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "47742",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "48584",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "48619",
+      "reason": "ENGINE_EXECUTION_FAILED"
+    },
+    {
+      "id": "48695",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    },
+    {
+      "id": "49981",
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+    }
+  ],
+  "publicBattleVerified": [],
+  "sourceBranch": "parallel/05-followup-handoffs-20261202",
+  "sourcePatch": "reports/official-effect-continuation/attack-handoff-20261202.patch",
+  "integratedAttackHead": "98b4ca949513d2d02d9786d57cae8ab82f8c22fe",
+  "pendingConflictingHandoffs": {
+    "ability": "ffc64beda489ffd02717b46c86b1b5d6f367ad86",
+    "commonEngine": "74c5940538bcbb5db32e73cd4faa050a5ba63367"
+  },
+  "compilation": {
+    "newPrints": 53,
+    "previousRecordsPreserved": true
+  },
+  "engine": {
+    "shards": 4,
+    "slots": 68,
+    "elapsedMs": 7046,
+    "failures": [],
+    "completed": [
+      {
+        "shard": 0,
+        "status": "fulfilled",
+        "slots": 17
+      },
+      {
+        "shard": 1,
+        "status": "fulfilled",
+        "slots": 17
+      },
+      {
+        "shard": 2,
+        "status": "fulfilled",
+        "slots": 17
+      },
+      {
+        "shard": 3,
+        "status": "fulfilled",
+        "slots": 17
+      }
+    ]
+  },
+  "executionGaps": [
+    {
+      "id": "45909",
+      "kind": "attack",
+      "index": 0,
+      "slot": "45909:attack:けったくテンタクル:0",
+      "status": "BLOCKED",
+      "reason": "NO_FORCED_SWITCH_DAMAGE_FIXTURE",
+      "details": null
+    },
+    {
+      "id": "46432",
+      "kind": "attack",
+      "index": 0,
+      "slot": "46432:attack:ファミリーマーチ:0",
+      "status": "BLOCKED",
+      "reason": "NO_NAMED_BENCH_SEARCH_TARGET:イッカネズミex",
+      "details": null
+    },
+    {
+      "id": "49672",
+      "kind": "attack",
+      "index": 0,
+      "slot": "49672:attack:たつまきふんしゃ:0",
+      "status": "BLOCKED",
+      "reason": "NAMED_SUPPORTER_MILL_ACTION_REJECTED",
+      "details": null
+    },
+    {
+      "id": "49699",
+      "kind": "attack",
+      "index": 0,
+      "slot": "49699:attack:ハンドカット:0",
+      "status": "FAILED",
+      "reason": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'reference-1-93',\n    'reference-1-95',\n    'reference-1-76',\n    'reference-1-79',\n    'reference-1-81',\n+   'reference-1-108'\n  ]\n",
+      "details": {
+        "mechanic": "ATTACK_BLIND_HAND_CHOICE",
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'reference-1-93',\n    'reference-1-95',\n    'reference-1-76',\n    'reference-1-79',\n    'reference-1-81',\n+   'reference-1-108'\n  ]\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:8882:14)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12196:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+      }
+    },
+    {
+      "id": "50244",
+      "kind": "attack",
+      "index": 1,
+      "slot": "50244:attack:ギガレールガン:1",
+      "status": "FAILED",
+      "reason": "The expression evaluated to a falsy value:\n\n  assert(changes.some(event => event.details?.command === \"DAMAGE\" &&\n",
+      "details": {
+        "mechanic": "ATTACK_GUARDED_DAMAGE",
+        "stack": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(changes.some(event => event.details?.command === \"DAMAGE\" &&\n\n    at verifyPrintedAttack (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:4687:3)\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:8194:5)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12196:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+      }
+    },
+    {
+      "id": "50288",
+      "kind": "attack",
+      "index": 0,
+      "slot": "50288:attack:おとどけチャレンジ:0",
+      "status": "BLOCKED",
+      "reason": "NO_COIN_DECK_SELECTION_FIXTURE",
+      "details": null
+    },
+    {
+      "id": "50369",
+      "kind": "attack",
+      "index": 0,
+      "slot": "50369:attack:カオスクローラー:0",
+      "status": "BLOCKED",
+      "reason": "NO_LOW_DAMAGE_ATTACKER",
+      "details": null
+    },
+    {
+      "id": "47742",
+      "kind": "attack",
+      "index": 0,
+      "slot": "47742:attack:とっぷうがえし:0",
+      "status": "FAILED",
+      "reason": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'reference-1-69',\n    'reference-1-60',\n    'reference-1-77',\n    'reference-1-74'\n  ]\n",
+      "details": {
+        "mechanic": "ATTACK_BENCH_STACK_RETURN",
+        "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'reference-1-69',\n    'reference-1-60',\n    'reference-1-77',\n    'reference-1-74'\n  ]\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:6523:18)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12196:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+      }
+    },
+    {
+      "id": "48584",
+      "kind": "attack",
+      "index": 0,
+      "slot": "48584:attack:トライキネシス:0",
+      "status": "FAILED",
+      "reason": "The expression evaluated to a falsy value:\n\n  assert(effectEvents.some(h=>h?.command==='ADD_STATE'&&h.directKnockout===true&&h.targetInstanceId===mon.id))\n",
+      "details": {
+        "mechanic": "ATTACK_DIRECT_KNOCKOUT",
+        "stack": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(effectEvents.some(h=>h?.command==='ADD_STATE'&&h.directKnockout===true&&h.targetInstanceId===mon.id))\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:9621:7)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12196:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+      }
+    },
+    {
+      "id": "48619",
+      "kind": "attack",
+      "index": 0,
+      "slot": "48619:attack:タールキャノン:0",
+      "status": "FAILED",
+      "reason": "The expression evaluated to a falsy value:\n\n  assert(chosen.length>0)\n",
+      "details": {
+        "mechanic": "ATTACK_SPREAD_DAMAGE",
+        "stack": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert(chosen.length>0)\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:8999:5)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12196:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+      }
+    },
+    {
+      "id": "48695",
+      "kind": "supporter",
+      "index": 0,
+      "slot": "48695:supporter:バーベナとヘレナ:0",
+      "status": "BLOCKED",
+      "reason": "NO_PRIZE_BONUS_EXACT_LINE:Nのゾロアークex",
+      "details": null
+    },
+    {
+      "id": "49981",
+      "kind": "supporter",
+      "index": 0,
+      "slot": "49981:supporter:バーベナとヘレナ:0",
+      "status": "BLOCKED",
+      "reason": "NO_PRIZE_BONUS_EXACT_LINE:Nのゾロアークex",
+      "details": null
+    }
+  ],
+  "generatedLegalBrowserSlots": 63,
+  "browser": "BLOCKED_LOCAL_CHROMIUM_BINARY_MISSING"
+}
