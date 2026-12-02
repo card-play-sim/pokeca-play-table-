@@ -964,6 +964,8 @@ function plan(entry,kind){
   if(printed==="30"&&generic==="次の自分の番、このワザを受けたポケモンがきぜつしたとき、サイドを2枚多くとる。")return {"mechanic":"ATTACK_DELAYED_PRIZE_BONUS","commands":["DAMAGE","ADD_STATE"],"amount":2,"sharedWording":true};
   if(printed==="80"&&generic==="次の相手の番、このワザを受けたポケモンに、相手が手札からエネルギーをつけたなら、相手の番は終わる。")return {"mechanic":"ATTACK_HAND_ENERGY_END_TURN","commands":["DAMAGE","ADD_STATE"],"sharedWording":true};
   if(printed==="0"&&generic==="相手のトラッシュからエネルギーを3枚まで選び、相手のポケモンに好きなようにつける。")return {"mechanic":"ATTACK_OPPONENT_DISCARD_ENERGY_ROUTE","commands":["ATTACH_ENERGY"],"limit":3,"sharedWording":true};
+  if(printed==="0"&&generic==="自分または相手の山札を上から3枚見て、好きな順番に入れ替えて、山札の上にもどす。")return {"mechanic":"ATTACK_CHOSEN_DECK_ORDER","commands":["REVEAL","RETURN_TO_DECK"],"count":3,"sharedWording":true};
+  if(printed==="0"&&generic==="このポケモンと、ついているすべてのカードを、自分の山札にもどす。その後、山札から好きなカードを3枚まで選び、手札に加える。そして山札を切る。")return {"mechanic":"ATTACK_SELF_RETURN_SEARCH","commands":["RETURN_TO_DECK","SEARCH_DECK","ADD_TO_HAND","SHUFFLE_DECK"],"limit":3,"sharedWording":true};
   if(printed==='260'&&generic==='このポケモンに「ボルト[雷]エネルギー」がついていないなら、このワザは失敗。')return {mechanic:'ATTACK_GUARDED_DAMAGE',commands:['DAMAGE'],predicate:'ownAttachedNamedEnergy',energyName:'ボルト雷エネルギー',sharedWording:true};
   if(printed==='250'&&generic==='ダメージを与える前に、このポケモンについている「ポケモンのどうぐ」をトラッシュする。トラッシュできないなら、このワザは失敗。')return {mechanic:'ATTACK_OWN_TOOL_COST',commands:['DISCARD','DAMAGE'],sharedWording:true};
   if(printed==='40+'&&generic==='自分の手札から「マキシの熱血」を好きなだけ相手に見せて、その枚数×100ダメージ追加。その後、見せた「マキシの熱血」を山札にもどして切る。')return {mechanic:'ATTACK_NAMED_SUPPORTER_REVEAL_BONUS',commands:['REVEAL','DAMAGE','RETURN_TO_DECK','SHUFFLE_DECK'],name:'マキシの熱血',base:40,unit:100,returnDeck:true,sharedWording:true};

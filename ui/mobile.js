@@ -1026,6 +1026,19 @@ window.PokecaMobileBuild='258';
       }));
       return;
     }
+    if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
+      const order=choice.mode==='order',owner=port.getSnapshot().players.find(player=>player.id==='you');
+      openSheet(order?'山札を上から順に選ぶ':'山札から好きなカードを選ぶ（残り'+(choice.limit-choice.picked.length)+'枚まで）','<div class="selection-grid" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const card=order?choice.revealed.find(c=>c.id===value):owner.deck.find(c=>idOf(c)===value);
+        if(!card&&value!==null)continue;
+        const label=card?.name||'選択を終了して山札を切る';
+        const item=button(label,()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}});
+        if(card){item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);}
+        $('reference-choice').append(item);
+      }
+      return;
+    }
     if(choice.kind==='ATTACK_COIN_STATUS_CHOICE'){
       const labels={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'};
       openSheet('オモテ：相手の特殊状態を選ぶ','<div class="menu-list" id="reference-choice"></div>');
