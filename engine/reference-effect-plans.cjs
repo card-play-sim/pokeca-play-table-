@@ -672,6 +672,11 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="自分の場に、ワザ「ネコにこばん」を持つポケモンが2匹以上いるなら、自分の番に1回使える。自分の山札を2枚引く。")return {"mechanic":"ABILITY_DRAW_CARDS","commands":["DRAW"],"amount":2,"requiresAttackName":"ネコにこばん","requiresAttackCount":2,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分のポケモンは、ワザ「ガッツファイト」を使うためのエネルギーが、[無色]エネルギー1個ぶん少なくなる。")return {"mechanic":"PASSIVE_NAMED_TEAM_COST_DISCOUNT","commands":["MODIFY_ATTACK_COST"],"attackName":"ガッツファイト","amount":1,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分のバトル場の「ヨワシ(『ポケモンex』をふくむ)」が、相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンにダメカンを3個のせる。")return {"mechanic":"PASSIVE_ACTIVE_HIT_RETALIATION","commands":["PLACE_DAMAGE_COUNTERS"],"mode":"namedTeam","names":["ヨワシ","ヨワシex"],"counterCount":3,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札から「ポケモンのどうぐ」を1枚選び、このポケモンにつける。そして山札を切る。")return {"mechanic":"ABILITY_ENTRY_SEARCH_SELF_TOOL","commands":["SEARCH_DECK","ADD_STATE","SHUFFLE_DECK"],"origin":"bench","sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の手札から「基本[水]エネルギー」を2枚まで選び、このポケモンにつける。")return {"mechanic":"MASS_ENERGY_ROUTE","commands":["ATTACH_ENERGY"],"zone":"hand","type":"水","limit":2,"target":"self","holderType":null,"team":null,"multi":false,"heal":null,"origin":"benchReturn","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがベンチにいるかぎり、おたがいのベンチの2進化ポケモンの特性は、すべてなくなる。")return {mechanic:'PASSIVE_BENCH_STAGE_TWO_SUPPRESSION',commands:['ADD_STATE'],selfBenchOnly:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンは、相手のポケモンから「200」以上のワザのダメージを受けない。")return {mechanic:'PASSIVE_DAMAGE_THRESHOLD_IMMUNITY',commands:['PREVENT_DAMAGE'],threshold:200,sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンが使うワザのダメージは、抵抗力と、相手のバトルポケモンにかかっている効果を計算しない。")return {mechanic:'PASSIVE_IGNORE_ACTIVE_DEFENSE',commands:['DAMAGE'],skipResistance:true,sharedWording:true};
