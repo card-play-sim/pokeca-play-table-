@@ -1,35 +1,74 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_42F0BC2E1E9A3DDA:57939c7a71b191db9831a5fe67fe009b1b8edbe6fae330001ead8667c57b8004",
   "taskFingerprint": "57939c7a71b191db9831a5fe67fe009b1b8edbe6fae330001ead8667c57b8004",
-  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
-  "attemptId": "8a05ecbf-84a3-4dc6-9419-4d1111292873",
-  "status": "BLOCKED",
+  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
+  "attemptId": "2b1d4c69-8c79-4145-9e89-46eba2b8ce66",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50037:ability:きおくにもぐる:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "PHYSICAL_EVOLUTION_STACK",
+          "PRINTED_COST_AND_ATTACK",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "45180:ability:きおくにもぐる:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "PHYSICAL_EVOLUTION_STACK",
+          "PRINTED_COST_AND_ATTACK",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "45520:ability:きおくにもぐる:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "PHYSICAL_EVOLUTION_STACK",
+          "PRINTED_COST_AND_ATTACK",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46740:ability:きおくにもぐる:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_EVOLUTION_ATTACKS",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "PHYSICAL_EVOLUTION_STACK",
+          "PRINTED_COST_AND_ATTACK",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "14a577903e2865d4216f031f3787cc91bae6798c1e615b33b637369e1b40d917"
+  "checksum": "d08af63942f622a88fe76b8c63ee0f6aef0f357690347fb2284a08392681e0a3"
 }
