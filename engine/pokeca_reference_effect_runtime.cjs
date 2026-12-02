@@ -130,11 +130,31 @@ function previousDeclaredNamedAttack(g,actor,name,attackerInstanceId){
  if(events.some(h=>h.details?.command==='CONFUSION_ATTACK_FAILED'||h.details?.command==='ATTACK_FAILED'))return false;
  return events.some(h=>h.type==='attack'&&(attackerInstanceId===undefined||h.details?.attackerInstanceId===attackerInstanceId)&&records.get(String(h.details?.referenceOfficialCardId))?.attacks.some(a=>a.effectId===h.details.effectId&&a.name===name));
 }
+function publicCopyMoves(g,mon,declaration){
+ const owner=find(g,id(mon))?.player;
+ if(!owner||declaration.plan?.mechanic!=='ATTACK_COPY_PUBLIC_MOVE')return [];
+ const other=opponent(g,owner.id),scope=declaration.plan.scope;
+ const pool=scope==='ownNBench'?owner.bench.filter(c=>record(c)?.name.startsWith('Nの')):
+  scope==='opponentFieldEmptyHand'?(owner.hand.length===0?field(other):[]):
+  scope==='opponentTera'?(record(other.active)?.facts.teraBenchProtection?[other.active]:[]):
+  scope==='opponentMega'?(isMegaEvolutionEx(other.active)?[other.active]:[]):
+  scope==='opponentActive'?[other.active]:[];
+ return pool.filter(Boolean).flatMap(holder=>(record(holder)?.attacks||[]).map(move=>({holder,move,copyId:id(holder)+':'+move.effectId})));
+}
+function resolvedPublicCopy(declaration,entry){
+ if(!entry)return declaration;
+ const {holder,move,copyId}=entry;
+ return {...move,effectId:declaration.effectId,cost:declaration.cost,copyAttackId:copyId,copySourceOfficialCardId:record(holder).officialCardId,copySourceEffectId:move.effectId,copyDeclared:declaration};
+}
 function attackForAction(g,mon,action){
  if(!Number.isInteger(action.attackIndex)||action.attackIndex<0)return null;
  const a=usableAttacks(g,mon)[action.attackIndex];
- return a&&(a.toolAttackId||null)===(action.toolAttackId||null)&&
-  (a.evolutionAttackId||null)===(action.evolutionAttackId||null)?a:null;
+ if(!a||(a.toolAttackId||null)!==(action.toolAttackId||null)||(a.evolutionAttackId||null)!==(action.evolutionAttackId||null))return null;
+ if(a.plan?.mechanic!=='ATTACK_COPY_PUBLIC_MOVE')return action.copyAttackId==null?a:null;
+ const options=publicCopyMoves(g,mon,a);
+ if(action.copyAttackId==null)return options.length===0?a:null;
+ const chosen=options.find(x=>x.copyId===action.copyAttackId);
+ return chosen?resolvedPublicCopy(a,chosen):null;
 }
 function neutralCenterDamageGuard(g,actor,source,target){
  if(stadium(g)!=='STADIUM_NEUTRAL_CENTER'||find(g,id(target))?.player.id!==opponent(g,actor).id)return false;
@@ -362,6 +382,7 @@ function pays(mon,cost){
  return match(0,units);
 }
 function cost(g,mon,attack){
+ attack=attack.copyDeclared||attack;
  const override=attack.plan?.costOverride;
  const eligible=override&&(override.condition==='damaged'?mon.damage>0:override.condition==='status'?Boolean(mon.statusCondition):false);
  const owner=inPlay(g).find(x=>x.card===mon)?.player;
@@ -1159,7 +1180,8 @@ function validRetryGroup(results,spec){
 }
 function finishDeclaredAttack(g,actor,card,effect,action,{skipConfusion=false,results=null,failedConfusion=false}={}){
  // Resolution can evolve the attacker in place. Keep the declared print.
- const referenceOfficialCardId=effect.toolSourceOfficialCardId||effect.evolutionSourceOfficialCardId||record(card).officialCardId;
+ const declared=effect.copyDeclared||effect;
+ const referenceOfficialCardId=declared.toolSourceOfficialCardId||declared.evolutionSourceOfficialCardId||record(card).officialCardId;
  const recycle=selfAttackRecycleCandidates(card),historyStart=g.history.length;
  delete g.referencePrizeBonusCandidate;
  if(failedConfusion){counters(g,actor,card,3);event(g,actor,'CONFUSION_ATTACK_FAILED',{targetInstanceId:id(card)});}
@@ -1168,11 +1190,11 @@ function finishDeclaredAttack(g,actor,card,effect,action,{skipConfusion=false,re
   g.referencePrizeBonusAttackActor=actor;
   declaredPrizeEffects.set(g,effect.plan);
   attackEffectActors.set(g,actor);
-  try{applyPlan(g,actor,card,effect,action,skipConfusion);if(results)assert(retryReplay.get(g).results.length===0,'RETRY_GROUP_UNUSED');}
+  try{applyPlan(g,actor,card,effect,action,skipConfusion);if(effect.copyDeclared&&g.pendingReferenceChoice)throw Error('COPIED_ATTACK_PENDING_CHOICE_REQUIRES_BRIDGE');if(results)assert(retryReplay.get(g).results.length===0,'RETRY_GROUP_UNUSED');}
   finally{declaredPrizeEffects.delete(g);attackEffectActors.delete(g);retryReplay.delete(g);delete g.referencePrizeBonusAttackActor;}
  }
  resolveSelfAttackRecycle(g,actor,recycle,historyStart);
- g.history.push({turnNumber:g.turnNumber,player:actor,type:'attack',details:{effectId:effect.effectId,referenceOfficialCardId,attackName:effect.name,attackerInstanceId:id(card)}});
+ g.history.push({turnNumber:g.turnNumber,player:actor,type:'attack',details:{effectId:effect.effectId,referenceOfficialCardId,attackName:declared.name,attackerInstanceId:id(card),...(effect.copyDeclared?{copiedAttackName:effect.name,copiedSourceOfficialCardId:effect.copySourceOfficialCardId,copiedSourceEffectId:effect.copySourceEffectId}: {})}});
  refresh(g);finishAttack(g,actor);
 }
 function repeatAttackAbility(g,card,{enabled=false}={}){
@@ -2550,7 +2572,7 @@ function stadiumActions(g,actor){
 function openingAttackAllowed(g,actor,action){
  if(!g.referenceEffectValidation||action.type!=='attack_turn'||g.turnPlayer!==actor)return false;
  const mon=player(g,actor).active,effect=mon&&attackForAction(g,mon,action);
- return Boolean(effect&&(effect.plan?.firstTurnAllowed||enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_EARLY_ATTACK')));
+ return Boolean(effect&&((effect.copyDeclared||effect).plan?.firstTurnAllowed||enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_EARLY_ATTACK')));
 }
 function alternateEvolutionAllowed(g,actor,target,child){
  if(!g.referenceEffectValidation||g.turnPlayer!==actor||!field(player(g,actor)).includes(target))return false;
@@ -2593,7 +2615,8 @@ function preflight(g,actor,action){
   if(action.type==='attack'||action.type==='effect_attack')throw Error('REFERENCE_ATTACK_TURN_ACTION_REQUIRED');
   if(action.type==='attack_turn'){
    const mon=p.active,a=attackForAction(g,mon,action);assert(mon&&a,'ATTACK_MISSING');requirePlan(mon,a);
-   assert(g.turnNumber!==1||openingAttackAllowed(g,actor,action),'FIRST_PLAYER_FIRST_TURN_ATTACK');assert(!a.plan.secondFirstTurn||g.turnNumber===2,'SECOND_PLAYER_FIRST_TURN_REQUIRED');assert(!(a.plan.noSecondPlayerFirstTurn&&g.turnNumber===2),'SECOND_PLAYER_FIRST_TURN_ATTACK_RESTRICTED');assert(mon.referenceCannotAttackTurn!==g.turnNumber,'ATTACK_DISABLED_THIS_TURN');assert(!(mon.referenceNamedAttackLock?.turn===g.turnNumber&&mon.referenceNamedAttackLock.attackName===a.name),'NAMED_ATTACK_LOCKED_THIS_TURN');assert(mon.referenceAttackLockUntilSwitch?.attackName!==a.name,'ATTACK_LOCKED_UNTIL_SWITCH');
+   if(a.copyDeclared)assert(a.plan.mechanic!=='ATTACK_COPY_PUBLIC_MOVE','COPY_CHAIN_RULING_REQUIRED');
+   assert(g.turnNumber!==1||openingAttackAllowed(g,actor,action),'FIRST_PLAYER_FIRST_TURN_ATTACK');assert(!a.plan.secondFirstTurn||g.turnNumber===2,'SECOND_PLAYER_FIRST_TURN_REQUIRED');assert(!(a.plan.noSecondPlayerFirstTurn&&g.turnNumber===2),'SECOND_PLAYER_FIRST_TURN_ATTACK_RESTRICTED');assert(mon.referenceCannotAttackTurn!==g.turnNumber,'ATTACK_DISABLED_THIS_TURN');assert(!(mon.referenceNamedAttackLock?.turn===g.turnNumber&&mon.referenceNamedAttackLock.attackName===(a.copyDeclared||a).name),'NAMED_ATTACK_LOCKED_THIS_TURN');assert(mon.referenceAttackLockUntilSwitch?.attackName!==(a.copyDeclared||a).name,'ATTACK_LOCKED_UNTIL_SWITCH');
    const energyLock=p.referenceEnergyThresholdLock;
    assert(energyLock?.turn!==g.turnNumber||energyLock.exemptIds.includes(id(mon))||energyUnits(mon).length>energyLock.maxEnergy,'ATTACK_DISABLED_BY_ENERGY_THRESHOLD');
    if(a.plan.previousNamedAttack)assert(!previousDeclaredNamedAttack(g,actor,a.plan.previousNamedAttack),'PREVIOUS_NAMED_ATTACK_LOCK');
@@ -3120,6 +3143,11 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    for(const mon of targets){
     if(directKnockoutEligible(mon,plan))markDirectKnockout(g,actor,mon,m);
    }
+   break;
+  }
+  case 'ATTACK_COPY_PUBLIC_MOVE':{
+   assert(!effect.copyDeclared&&publicCopyMoves(g,card,effect).length===0,'COPY_SOURCE_REQUIRED');
+   event(g,actor,'ATTACK_FAILED',{effectId:effect.effectId,predicate:'noCopySource'});
    break;
   }
   case 'ATTACK_HAND_ACTION_LOCK':{
@@ -5193,7 +5221,13 @@ function pokemonActions(g,actor,ident){
  if(fossilInPlay(mon))out.push({kind:'fossil_discard',label:'化石をトラッシュする',action:{type:'discard_fossil',sourceInstanceId:id(mon)},requests:[]});
  if(p.active===mon){
   out.push(...stadiumActions(g,actor));
-  usableAttacks(g,mon).forEach((a,index)=>out.push({kind:'attack',label:a.name,damage:Number.parseInt(a.damage,10)||0,action:{type:'attack_turn',attackIndex:index,...(a.toolAttackId?{toolAttackId:a.toolAttackId}:{}),...(a.evolutionAttackId?{evolutionAttackId:a.evolutionAttackId}:{})},requests:requests(g,actor,mon,a),referenceEffect:a}));
+  usableAttacks(g,mon).forEach((a,index)=>{
+   const action={type:'attack_turn',attackIndex:index,...(a.toolAttackId?{toolAttackId:a.toolAttackId}:{}),...(a.evolutionAttackId?{evolutionAttackId:a.evolutionAttackId}:{})};
+   const copies=publicCopyMoves(g,mon,a);
+   const add=(effect,label,extra={})=>out.push({kind:'attack',label,damage:Number.parseInt(effect.damage,10)||0,action:{...action,...extra},requests:requests(g,actor,mon,effect),referenceEffect:effect});
+   if(copies.length){for(const entry of copies)add(resolvedPublicCopy(a,entry),a.name+' → '+record(entry.holder).name+'：'+entry.move.name,{copyAttackId:entry.copyId});}
+   else add(a,a.name);
+  });
   for(const target of p.bench){
    if(fossilInPlay(mon)||mon.referenceCannotRetreatTurn===g.turnNumber||poisonRetreatLocked(g,p,mon))break;
    const cards=mon.energyCards||[],required=mon.retreatCost;
