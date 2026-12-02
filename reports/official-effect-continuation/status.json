@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "registryHash": "aa9ba2864d37abf86c894e1bda0f7b42b29dd243fe72ceb981c25c0f2afc7e60",
-  "classifiedRegistryHash": "aa9ba2864d37abf86c894e1bda0f7b42b29dd243fe72ceb981c25c0f2afc7e60",
+  "registryHash": "96a7ca16905affca26a94ec552830c2f52c997c9dd06ad5581c848990bb33301",
+  "classifiedRegistryHash": "96a7ca16905affca26a94ec552830c2f52c997c9dd06ad5581c848990bb33301",
   "fullReplayDeferred": false,
   "source": "OFFICIAL_SAVED_HTML_HASH_AND_EXISTING_COMPILER",
   "referenceOnly": true,
@@ -42,10 +42,10 @@
     },
     "pokemon": {
       "prints": 3681,
-      "compiled": 3431,
-      "notImplemented": 225,
+      "compiled": 3433,
+      "notImplemented": 223,
       "blocked": 25,
-      "executionVerifiedPrints": 952
+      "executionVerifiedPrints": 953
     },
     "energy": {
       "prints": 681,
@@ -573,11 +573,6 @@
     },
     {
       "officialCardId": "45406",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50473",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
@@ -1257,11 +1252,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50152",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50153",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -1767,7 +1757,7 @@
     "compiler": [
       {
         "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
-        "count": 228
+        "count": 226
       },
       {
         "reason": "OUTSIDE_HIJ_MECHANIC_SCOPE",
@@ -1782,25 +1772,25 @@
   "queue": {
     "processed": 0,
     "stopped": false,
-    "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
+    "executionFingerprint": "0e5d14f758f0be31b9697ccca5421ee4cc44c404b8f80dbf234c2a2c060d0d4c",
     "staleSuccesses": 0,
     "inputBlocked": 0,
-    "seq": 272169,
+    "seq": 274497,
     "totalJobs": 776,
     "counts": {
       "PENDING": 0,
       "RUNNING": 0,
-      "SUCCEEDED": 616,
+      "SUCCEEDED": 617,
       "FAILED": 0,
-      "BLOCKED": 160
+      "BLOCKED": 159
     },
     "categories": {
       "pokemon": {
         "PENDING": 0,
         "RUNNING": 0,
-        "SUCCEEDED": 533,
+        "SUCCEEDED": 534,
         "FAILED": 0,
-        "BLOCKED": 138
+        "BLOCKED": 137
       },
       "supporter": {
         "PENDING": 0,

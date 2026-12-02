@@ -4,11 +4,11 @@
   "source": "EXACT_OFFICIAL_HTML_ID_IMAGE_EFFECT_AND_ENGINE_RECEIPTS",
   "publicBattleVerified": false,
   "finalization": "ONLY_AFTER_REQUIRED_CI_MAIN_PAGES_AND_PUBLISHED_BATTLE",
-  "totalSelected": 189,
-  "qualifiedForPublication": 2,
+  "totalSelected": 187,
+  "qualifiedForPublication": 0,
   "workRemaining": 187,
   "counts": {
-    "QUALIFIED_PREPUBLICATION": 2,
+    "QUALIFIED_PREPUBLICATION": 0,
     "NEEDS_ENGINE_EXECUTION": 3,
     "NEEDS_SHARED_MECHANIC": 184,
     "NEEDS_OFFICIAL_PARSER": 0,
@@ -2616,10 +2616,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50152",
-      "state": "QUALIFIED_PREPUBLICATION"
-    },
-    {
       "officialCardId": "50153",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -2673,10 +2669,6 @@
       "officialCardId": "50384",
       "state": "NEEDS_SHARED_MECHANIC",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50473",
-      "state": "QUALIFIED_PREPUBLICATION"
     },
     {
       "officialCardId": "50490",
@@ -3106,7 +3098,7 @@
     {
       "officialCardId": "48695",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "49057",
@@ -3146,7 +3138,7 @@
     {
       "officialCardId": "49981",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "50002",
@@ -3386,7 +3378,7 @@
     {
       "officialCardId": "46432",
       "state": "NEEDS_ENGINE_EXECUTION",
-      "reason": "DEFERRED_EXACT_TARGET_SCOPE"
+      "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
     },
     {
       "officialCardId": "46473",
