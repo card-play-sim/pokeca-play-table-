@@ -16,7 +16,7 @@
   ],
   "blockers": [],
   "publicBattleVerified": [],
-  "nextBrowserCandidateBase": "d2f958099e92435a2af71c3baa1bd1458079434e",
+  "nextBrowserCandidateBase": "d66ffab0d75d030cd0afb7a704955d367a6e7414",
   "nextExactBrowserCandidateIds": [
     "50628",
     "45248",
@@ -28,12 +28,14 @@
     "50858",
     "50907",
     "50925",
-    "47744"
+    "47744",
+    "50358"
   ],
   "repairedFromAbilityOwner": [
     "50669",
     "45943",
-    "46398"
+    "46398",
+    "50358"
   ],
   "blockingPrintsFromOriginal15": {
     "prerequisite": [
@@ -43,6 +45,17 @@
       "44431",
       "44446",
       "44449"
+    ]
+  },
+  "previousBrowserRun": {
+    "id": 46871229030,
+    "slotsPassed": 21,
+    "slotsFailed": [
+      {
+        "id": "50669",
+        "kind": "ability",
+        "reason": "browser fixture applied defender identity assertion to the attacking ability holder"
+      }
     ]
   }
 }
