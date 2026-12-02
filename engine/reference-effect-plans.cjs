@@ -1328,9 +1328,9 @@ function plan(entry,kind){
   return {mechanic:'ATTACK_OPTIONAL_RETURN_POKEMON',commands:['DAMAGE','RETURN_TO_HAND','DISCARD'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、相手のたねポケモンの「ポケモンex」からワザのダメージを受けない。')
   return {mechanic:'PASSIVE_TYPED_ATTACK_IMMUNITY',commands:['PREVENT_DAMAGE'],attacker:'basicEx',sharedWording:true};
- const passiveImmune=generic.match(/^このポケモンは、相手の(特性を持つポケモン|「ポケモンex」)からワザのダメージを受けない。$/);
+ const passiveImmune=generic.match(/^このポケモンは、相手の(特性を持つポケモン|「ポケモンex」|「メガシンカex」)からワザのダメージを受けない。$/);
  if(kind==='ABILITY'&&passiveImmune)
-  return {mechanic:'PASSIVE_TYPED_ATTACK_IMMUNITY',commands:['PREVENT_DAMAGE'],attacker:passiveImmune[1]==='特性を持つポケモン'?'ability':'ex',sharedWording:true};
+  return {mechanic:'PASSIVE_TYPED_ATTACK_IMMUNITY',commands:['PREVENT_DAMAGE'],attacker:passiveImmune[1]==='特性を持つポケモン'?'ability':passiveImmune[1]==='「メガシンカex」'?'mega':'ex',sharedWording:true};
  const typedBerry=generic.match(/^このカードをつけているポケモンが、相手の\[([草炎水雷超闘悪鋼竜]|無色)\]ポケモンからワザのダメージを受けるとき、そのダメージは「-([1-9]\d{0,2})」され、このカードをトラッシュする。$/);
  if(kind==='MAIN'&&entry.category==='tool'&&typedBerry)
   return {mechanic:'TOOL_TYPED_DAMAGE_REDUCTION_DISCARD',commands:['MODIFY_DAMAGE','DISCARD'],attackerType:typedBerry[1],amount:Number(typedBerry[2]),sharedWording:true};

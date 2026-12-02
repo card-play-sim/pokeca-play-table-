@@ -1470,6 +1470,8 @@ async def main():
      assert any(ev.get('details',{}).get('mechanic')=='PASSIVE_FULL_HP_SURVIVAL' and ev['details'].get('effectId')==f['e']['effectId'] for ev in events)
      assert before['players'][0]['prizes']==after['players'][0]['prizes']
     if m=='PASSIVE_TYPED_ATTACK_IMMUNITY':
+     if f['e']['plan']['attacker']=='mega':
+      assert await page.evaluate("c=>{const r=Pokeca.getReferenceEffectRecord(c);return r.facts.prizeCount===3&&r.facts.rulePokemon&&r.name.startsWith('メガ')&&r.name.endsWith('ex')}",before['players'][0]['active'])
      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==before['players'][1]['active']['id'] and ev['details'].get('amount')==0 for ev in events)
      assert before['players'][1]['active']['damage']==after['players'][1]['active']['damage']
     if m=='TRAINER_SWITCH_OR_EX_V_BOOST':
