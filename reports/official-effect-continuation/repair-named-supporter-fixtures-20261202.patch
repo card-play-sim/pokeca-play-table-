@@ -1,0 +1,58 @@
+diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
+index 647c7271..ba833b9d 100644
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -977,7 +977,19 @@ function fixtureResources(manifest,deckIndex,source,e){
+    for(let i=0;i<2;i++)if(!reserve(r=>r.category==='supporter'&&r.name.includes(plan.nameContains),'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_DAMAGE_FIXTURE'});
+   }
+   if(m==='ATTACK_DISCARD_OPPONENT_DECK_TOP'&&plan.supporterName){
+-   if(!reserve(r=>r.category==='supporter'&&r.name===plan.supporterName&&r.mainPlan,'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_MILL_FIXTURE'});
++   const supporter=reserve(r=>r.category==='supporter'&&r.name===plan.supporterName&&r.mainPlan,'hand');
++   if(!supporter)return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_MILL_FIXTURE'});
++   if(supporter.mainPlan.mechanic==='RECOVER_TYPED_DISCARD'){
++    const type=supporter.mainPlan.type;
++    const recovery=reserve(r=>isBasicEnergy(r)&&typeOf(r)===type,'discard');
++    if(!recovery||!ensure(deckIndex,recovery,kindAttackCost(e,type)+1))
++      return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_SUPPORTER_RECOVERY_RESOURCE'});
++   }
++  }
++  if(m==='ATTACK_SWITCH_THEN_DAMAGE'&&plan.supporterName){
++   if(!reserve(r=>r.category==='supporter'&&r.name===plan.supporterName&&r.mainPlan?.mechanic==='TRAINER_HAND_TRIM','hand')||
++      !reserve(r=>mon(r,null,0)&&!r.abilities.length,'bench',1))
++    return Object.assign(requirements,{teamBoostBlocked:'NO_FORCED_SWITCH_SUPPORTER_RESOURCES'});
+   }
+   if(m==='ATTACK_ZONE_DISCARD_DAMAGE'&&['optionalEnergyTarget','optionalEnergyBonus'].includes(plan.mode)){
+   for(let i=0;i<plan.limit;i++)if(!reserve(isBasicEnergy,'hand'))return Object.assign(requirements,{teamBoostBlocked:'NO_OPTIONAL_ENERGY_HAND_FIXTURE'});
+@@ -4625,6 +4637,23 @@ function prepare(r, e, kind) {
+   }
+   if(e.plan.firstTurnAllowed||e.proofOpeningAttack||m==='PASSIVE_EARLY_EVOLUTION')frame.game.turnNumber=1;
+   if(m==='ATTACK_SUPPORTER_LOCK')frame.game.turnNumber=2;
++  if(m==='ATTACK_SWITCH_THEN_DAMAGE'&&e.plan.supporterName){
++    const [own,other]=frame.game.players;
++    const supporter=own.hand.find(c=>E.getReferenceEffectRecord(c)?.name===e.plan.supporterName);
++    if(!supporter)return {blocked:'NO_FORCED_SWITCH_SUPPORTER'};
++    const limit=E.getReferenceEffectRecord(supporter).mainPlan.limit;
++    if(other.hand.length<=limit&&other.deck.length)
++      other.hand.push(...other.deck.splice(0,limit+1-other.hand.length));
++    const replay=port(frame.game);
++    const option=replay.getHandOptions('you',supporter.id).find(o=>o.ok&&o.action?.type==='play_supporter');
++    if(!option||!replay.dispatch('you',option.action).ok)return {blocked:'FORCED_SWITCH_SUPPORTER_REJECTED'};
++    const choice=replay.getSnapshot().pendingReferenceChoice;
++    if(choice?.kind!=='TRAINER_HAND_TRIM'||choice.playerId!==other.id||
++       !replay.dispatch(other.id,{type:'resolve_reference_choice',handCardId:choice.options[0]}).ok||
++       replay.getSnapshot().pendingReferenceChoice)
++      return {blocked:'FORCED_SWITCH_SUPPORTER_TRIM_REJECTED'};
++    frame.game=replay.getSnapshot();
++  }
+   const p = port(frame.game);
+   if(m==='PASSIVE_CHECKUP_BURN_BOOST')return burnBoostFixture(p,frame.sourceId,e);
+   if(m==='PASSIVE_CHECKUP_COUNTERS')return checkupTurnFixture(p,frame.sourceId);
+@@ -11244,7 +11273,7 @@ function verifyCase(t, e, captureBrowserProof) {
+       for(const current of [true,false]){const setup=activated.getSnapshot(),action=t.action||o.action;
+         if(!current)setup.history.findLast(h=>h.type==='supporter_used'&&h.player==='you').turnNumber-=2;
+         const replay=port(setup);assert(replay.dispatch('you',action).ok);
+-        const end=replay.getSnapshot(),expected=setup.players[1].deck.slice(0,current?e.plan.bonus:0).map(c=>c.id);
++        const end=replay.getSnapshot(),expected=Array.from(setup.players[1].deck.slice(0,current?e.plan.bonus:0),c=>c.id);
+         assert.deepEqual(Array.from(end.players[1].discard.slice(setup.players[1].discard.length),c=>c.id),expected);assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+       }
+     }
