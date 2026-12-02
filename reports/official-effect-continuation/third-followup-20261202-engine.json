@@ -1,0 +1,48 @@
+{
+  "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+  "state": "PREPUBLICATION",
+  "qualified": [
+    "50628",
+    "45248",
+    "46398",
+    "47336",
+    "50669",
+    "45943",
+    "45978",
+    "50858",
+    "50907",
+    "50925",
+    "47744"
+  ],
+  "blockers": [],
+  "publicBattleVerified": [],
+  "nextBrowserCandidateBase": "d2f958099e92435a2af71c3baa1bd1458079434e",
+  "nextExactBrowserCandidateIds": [
+    "50628",
+    "45248",
+    "46398",
+    "47336",
+    "50669",
+    "45943",
+    "45978",
+    "50858",
+    "50907",
+    "50925",
+    "47744"
+  ],
+  "repairedFromAbilityOwner": [
+    "50669",
+    "45943",
+    "46398"
+  ],
+  "blockingPrintsFromOriginal15": {
+    "prerequisite": [
+      "46432"
+    ],
+    "outsideFixedScope": [
+      "44431",
+      "44446",
+      "44449"
+    ]
+  }
+}
