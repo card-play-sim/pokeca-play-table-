@@ -6704,6 +6704,78 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "50473",
+      "name": "ミネズミ",
+      "deckName": "ミネズミ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50473",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050473_P_MINEZUMI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かみつく",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": "",
+          "effectId": "reference-50473-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "かんしのめ",
+          "text": "このポケモンがいるかぎり、おたがいのポケモン全員にのっているダメカンは、別のポケモンにのせ替えられない。",
+          "effectId": "reference-50473-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_COUNTER_MOVE_PREVENTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50473.json",
+        "sha256": "26d8d77578de9d8be3c4619fb4ae299a75cc128f80fd3aa0d1ad59717907151d",
+        "htmlSha256": "26d8d77578de9d8be3c4619fb4ae299a75cc128f80fd3aa0d1ad59717907151d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "50474",
       "name": "スペシャルレッドカード",
       "deckName": "スペシャルレッドカード",
@@ -306414,6 +306486,78 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50152",
+      "name": "ミネズミ",
+      "deckName": "ミネズミ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50152",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050152_P_MINEZUMI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かみつく",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": "",
+          "effectId": "reference-50152-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "かんしのめ",
+          "text": "このポケモンがいるかぎり、おたがいのポケモン全員にのっているダメカンは、別のポケモンにのせ替えられない。",
+          "effectId": "reference-50152-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_COUNTER_MOVE_PREVENTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50152.json",
+        "sha256": "4145d6f5966ab08af826225836b975f4c32b7aad3173d755c25c3a50495bd888",
+        "htmlSha256": "4145d6f5966ab08af826225836b975f4c32b7aad3173d755c25c3a50495bd888",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
@@ -306894,11 +307038,6 @@
     },
     {
       "officialCardId": "45406",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50473",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },

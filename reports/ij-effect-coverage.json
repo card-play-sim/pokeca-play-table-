@@ -10,8 +10,8 @@
     },
     "J": {
       "total": 870,
-      "connected": 807,
-      "missing": 63
+      "connected": 809,
+      "missing": 61
     }
   },
   "counts": {
@@ -22,9 +22,9 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 806,
-      "MECHANIC_REQUIRED": 9,
-      "ENGINE_CONNECTION_REQUIRED": 54,
+      "CONNECTED_UNTESTED": 808,
+      "MECHANIC_REQUIRED": 8,
+      "ENGINE_CONNECTION_REQUIRED": 53,
       "EXECUTION_PASS": 1
     }
   },
@@ -7404,8 +7404,7 @@
       "name": "ミネズミ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50152.json"
     },
     {
@@ -19328,8 +19327,7 @@
       "name": "ミネズミ",
       "mark": "J",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50473.json"
     },
     {
@@ -20720,8 +20718,8 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 806,
-        "MECHANIC_REQUIRED": 63
+        "ENGINE_CONNECTED": 808,
+        "MECHANIC_REQUIRED": 61
       },
       "basicEnergyException": {
         "total": 638,
@@ -20729,7 +20727,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4884,
-    "unconnected": 189
+    "engineConnected": 4886,
+    "unconnected": 187
   }
 }
