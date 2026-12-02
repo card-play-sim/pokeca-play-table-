@@ -441,6 +441,10 @@ function fixtureResources(manifest,deckIndex,source,e){
   if(plan.metric==='ownDiscardSupporterContains')reserve(r=>r.category==='supporter'&&r.name.includes(plan.name),'discard');
   if(plan.metric==='ownNamedOrExCount'&&![plan.name,plan.name+'ex'].includes(source.name))reserve(r=>mon(r,null,0)&&[plan.name,plan.name+'ex'].includes(r.name),'bench');
   if(plan.metric==='bothNameContainsCount'&&![plan.name,plan.secondName].some(n=>source.name.includes(n)))reserve(r=>mon(r,null,0)&&[plan.name,plan.secondName].some(n=>r.name.includes(n)),'bench');
+  if(plan.metric==='ownBenchNameContainsCount'){
+   if(!reserve(r=>r.category==='item'&&r.mainPlan?.mechanic==='TRAINER_FOSSIL_BASIC'&&r.name.includes(plan.name),'hand'))return Object.assign(requirements,{boardBonusBlocked:'NO_REGISTERED_FOSSIL_COUNT_FIXTURE'});
+   if(!reserve(r=>mon(r,null,0)&&!r.name.includes(plan.name),'bench'))return Object.assign(requirements,{boardBonusBlocked:'NO_ORDINARY_BENCH_COUNT_NEGATIVE_FIXTURE'});
+  }
   if(plan.metric==='ownBenchMegaCount'){
    if(!reserve(r=>verifiedMegaRecord(r)&&r.facts.basic,'bench'))return Object.assign(requirements,{boardBonusBlocked:'NO_BASIC_MEGA_COUNT_FIXTURE'});
    if(!reserve(r=>mon(r,null,0)&&r.facts.rulePokemon&&r.facts.prizeCount===2&&r.name.endsWith('ex'),'bench'))return Object.assign(requirements,{boardBonusBlocked:'NO_ORDINARY_EX_COUNT_NEGATIVE_FIXTURE'});
@@ -4098,6 +4102,14 @@ function prepare(r, e, kind) {
     if(!(plan.scope==='both'?frame.game.players:[own]).some(side=>side.deck.slice(0,plan.limit).some(filter)))return {blocked:'NO_MILL_POSITIVE_FIXTURE'};
   }
   if (m === "SCALED_ATTACK_DAMAGE") {
+    if(e.plan.metric==='ownBenchNameContainsCount'){
+      const side=frame.game.players[0],fossil=side.hand.find(c=>{const r=E.getReferenceEffectRecord(c);return r?.mainPlan?.mechanic==='TRAINER_FOSSIL_BASIC'&&r.name.includes(e.plan.name);});
+      if(!fossil)return {blocked:'NO_FOSSIL_IN_HAND_COUNT_FIXTURE'};
+      const pp=port(frame.game);
+      if(!pp.dispatch('you',{type:'play_item',cardId:fossil.id}).ok)return {blocked:'FOSSIL_COUNT_LEGAL_ENTRY_REJECTED'};
+      frame.game=pp.getSnapshot();
+      assert(frame.game.players[0].bench.some(c=>c.id===fossil.id&&c.referenceFossilBase));
+    }
     if(fixtureRequirements.namedBenchChain){
       const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.namedBenchChain,false);
       if(evolved.blocked)return evolved;
@@ -9638,6 +9650,7 @@ function verifyCase(t, e, captureBrowserProof) {
       ownDiscardSupporterContains:attackingSide.discard.filter(c=>E.getReferenceEffectRecord(c)?.category==='supporter'&&E.getReferenceEffectRecord(c).name.includes(e.plan.name)).length,
       ownNamedOrExCount:[attackingSide.active,...attackingSide.bench].filter(c=>[e.plan.name,e.plan.name+'ex'].includes(E.getReferenceEffectRecord(c).name)).length,
       bothNameContainsCount:[attackingSide.active,...attackingSide.bench,defendingSide.active,...defendingSide.bench].filter(c=>[e.plan.name,e.plan.secondName].some(n=>E.getReferenceEffectRecord(c).name.includes(n))).length,
+      ownBenchNameContainsCount:attackingSide.bench.filter(c=>E.getReferenceEffectRecord(c)?.name.includes(e.plan.name)).length,
       ownBenchMegaCount:attackingSide.bench.filter(c=>verifiedMegaRecord(E.getReferenceEffectRecord(c))).length,
       ownBenchNamedCount:attackingSide.bench.filter(c=>E.getReferenceEffectRecord(c).name===e.plan.name).length,
       ownBenchTeamCounters:attackingSide.bench.filter(c=>E.getReferenceEffectRecord(c).name.startsWith(e.plan.team+'の')).reduce((n,c)=>n+c.damage/10,0),
@@ -9706,6 +9719,19 @@ function verifyCase(t, e, captureBrowserProof) {
       assert.deepEqual(S.identities(before),S.identities(zero));
       const replay=port(zero);assert(replay.dispatch('you',t.action||o.action).ok);
       verifyPrintedAttack(zero,replay.getSnapshot(),e,e.plan.base);
+    }
+    if(e.plan.metric==='ownBenchNameContainsCount'){
+      const matches=attackingSide.bench.filter(c=>E.getReferenceEffectRecord(c)?.name.includes(e.plan.name));
+      assert(matches.length>0&&matches.every(c=>c.referenceFossilBase&&!c.evolutionCards?.length),'NO_LEGAL_FOSSIL_COUNT_POSITIVE_FIXTURE');
+      assert(attackingSide.bench.some(c=>!E.getReferenceEffectRecord(c)?.name.includes(e.plan.name)),'NO_ORDINARY_BENCH_NEGATIVE_FIXTURE');
+      const replay=port(before);
+      for(const c of matches)assert(replay.dispatch('you',{type:'discard_fossil',sourceInstanceId:c.id}).ok);
+      const zero=replay.getSnapshot();
+      assert.deepEqual(S.identities(before),S.identities(zero));
+      assert(replay.dispatch('you',t.action||o.action).ok);
+      verifyPrintedAttack(zero,replay.getSnapshot(),e,e.plan.base);
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+      assert.deepEqual(p.getSnapshot(),after);
     }
     if(e.plan.metric==='ownBenchMegaCount'){
       assert(metrics.ownBenchMegaCount>0,'NO_POSITIVE_MEGA_COUNT_FIXTURE');
