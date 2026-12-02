@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-03",
+  "candidate": "dbed7ed0931607b7ba61f09104ea63b7c048c771",
+  "attackIntegration": "2dff847eea2258c695729c1142ef4168c16b5ece",
+  "abilityTransplant": "ed92eb42fd815f65e9b78baf9579927acf69e3a9",
+  "scope": "Actual patched worker.run function extracted from candidate source; actual engine bundle with in-memory compiler output and runtime transplant. Local in-memory filesystem/cache and FNV-1a hashing only. Not the full worker module, normal build, authoritative SHA receipts, Chromium or publication.",
+  "status": "SUCCEEDED",
+  "cases": [
+    {
+      "slot": "47472:attack:0",
+      "status": "SUCCEEDED",
+      "mechanic": "ATTACK_DEFERRED_COPY",
+      "scenarios": [
+        {
+          "skip": false,
+          "seed": 2,
+          "actions": 9,
+          "restores": 2,
+          "result": "PASS"
+        },
+        {
+          "skip": true,
+          "seed": 2,
+          "actions": 8,
+          "restores": 1,
+          "result": "PASS"
+        }
+      ],
+      "counts": {
+        "actions": 71,
+        "parity": 5,
+        "rollbacks": 10,
+        "restores": 3
+      }
+    },
+    {
+      "slot": "47522:attack:0",
+      "status": "SUCCEEDED",
+      "mechanic": "ATTACK_DEFERRED_COPY",
+      "scenarios": [
+        {
+          "skip": false,
+          "seed": 2,
+          "actions": 9,
+          "restores": 2,
+          "result": "PASS"
+        },
+        {
+          "skip": true,
+          "seed": 2,
+          "actions": 8,
+          "restores": 1,
+          "result": "PASS"
+        }
+      ],
+      "counts": {
+        "actions": 71,
+        "parity": 5,
+        "rollbacks": 10,
+        "restores": 3
+      }
+    },
+    {
+      "slot": "49276:attack:0",
+      "status": "SUCCEEDED",
+      "mechanic": "ATTACK_DEFERRED_COPY",
+      "scenarios": [
+        {
+          "skip": false,
+          "seed": 2,
+          "actions": 9,
+          "restores": 2,
+          "result": "PASS"
+        },
+        {
+          "skip": true,
+          "seed": 2,
+          "actions": 8,
+          "restores": 1,
+          "result": "PASS"
+        }
+      ],
+      "counts": {
+        "actions": 71,
+        "parity": 5,
+        "rollbacks": 10,
+        "restores": 3
+      }
+    },
+    {
+      "slot": "50914:attack:0",
+      "status": "SUCCEEDED",
+      "mechanic": "ATTACK_NEXT_NAMED_DAMAGE_SET",
+      "scenarios": [
+        {
+          "gap": false,
+          "seed": 1,
+          "actions": 11,
+          "restores": 1,
+          "result": "PASS"
+        },
+        {
+          "gap": true,
+          "seed": 1,
+          "actions": 13,
+          "restores": 2,
+          "result": "PASS"
+        }
+      ],
+      "counts": {
+        "actions": 24,
+        "parity": 4,
+        "rollbacks": 8,
+        "restores": 3
+      }
+    }
+  ],
+  "genericFallbackCalls": 0,
+  "totals": {
+    "attackSlots": 4,
+    "scenarios": 8,
+    "guardedActions": 237,
+    "parity": 19,
+    "rollbacks": 38,
+    "restores": 12
+  },
+  "formalPublicationIncrement": 0
+}
