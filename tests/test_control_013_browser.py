@@ -864,6 +864,20 @@ async def main():
       assert knockout['details']['prizeCount']==target['prizeCount']+int(tosses[0]['heads'])
      elif m=='PASSIVE_TEAM_ATTACK_PROTECTION' and 'maxAttackerEnergy' in f['e']['plan']:
       pass  # Exact benched holder and protected damage were checked above.
+     elif m=='PASSIVE_COUNTER_MOVE_PREVENTION':
+      old,new=before['players'][1],after['players'][1]
+      holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',old['bench'])
+      assert r['officialCardId'] in holders
+      assert option['action']['selections']['moveCounters']
+      assert [(c['id'],c['damage']) for c in [old['active'],*old['bench']]]==[(c['id'],c['damage']) for c in [new['active'],*new['bench']]]
+      assert not any(ev.get('details',{}).get('command')=='MOVE_DAMAGE_COUNTERS' and not ev['details'].get('reference') for ev in events)
+     elif m=='PASSIVE_OPPONENT_ACTIVE_HEAL_PREVENTION':
+      old,new=before['players'][0],after['players'][0]
+      holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][1]['bench'])
+      assert r['officialCardId'] in holders
+      assert old['active']['damage']>0 and new['active']['damage']==old['active']['damage']
+      new_bench={c['id']:c['damage'] for c in new['bench']}
+      assert any(c['damage']>new_bench[c['id']] for c in old['bench'])
      elif m=='PASSIVE_EVOLUTION_ATTACKS':
       holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
       assert r['officialCardId'] in holders

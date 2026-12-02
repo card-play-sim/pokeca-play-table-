@@ -1458,6 +1458,46 @@ function removeStadiumFixture(game,zone='deck'){
 }
 function prepare(r, e, kind) {
   if(e.plan.paired)return pairedStadiumScenario.prepare(E,fixed,records,r,port);
+  if(e.plan.mechanic==='PASSIVE_COUNTER_MOVE_PREVENTION'){
+    const catalog=[...records.values()];
+    const attacker=catalog.find(c=>c.facts?.basic&&c.attacks?.some(a=>a.plan?.mechanic==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS'));
+    const recipient=catalog.find(c=>c.category==='pokemon'&&c.facts.basic&&c.facts.hp>20&&!c.abilities.length&&c.attacks.every(a=>a.plan)&&c.name!==attacker?.name);
+    if(!attacker||!recipient)return {blocked:'NO_COUNTER_MOVE_PREVENTION_FIXTURE'};
+    const attackIndex=attacker.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_REDISTRIBUTE_BENCH_COUNTERS');
+    const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
+    const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[attacker,recipient,r],{catalog});
+    const frame=S.create(E,manifest,{cardName:attacker.deckName,category:'pokemon',officialCardId:attacker.officialCardId,kind:'attack',
+      index:attackIndex,plan:trigger.plan,cost:trigger.cost,locations:[{deck:0}],defenderOfficialCardId:recipient.officialCardId,
+      fixtureRequirements:[{side:1,zone:'bench',printId:r.officialCardId}]});
+    if(frame.blocked)return frame;
+    const side=frame.game.players[1],holder=side.bench.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===r.officialCardId);
+    const source=side.bench.find(c=>c!==holder&&c.hp>10);
+    if(!holder||!source)return {blocked:'NO_COUNTER_MOVE_PREVENTION_BENCH'};
+    source.damage=10;
+    const battle=port(frame.game),t={port:battle,sourceId:frame.sourceId,kind:'attack',trigger,holderId:holder.id,counterSourceId:source.id};
+    const option=effectOption(t,e),token=option?.requests?.find(req=>req.key==='moveCounters')?.candidates.find(c=>c.sourceId===source.id);
+    if(!(option?.ok??option?.enabled)||!token)return {blocked:'NO_COUNTER_MOVE_PREVENTION_ACTION'};
+    t.option={...option,action:{...option.action,selections:{...option.action.selections,moveCounters:[token.id]}}};
+    return t;
+  }
+  if(e.plan.mechanic==='PASSIVE_OPPONENT_ACTIVE_HEAL_PREVENTION'){
+    const catalog=[...records.values()];
+    const attacker=catalog.find(c=>c.category==='pokemon'&&c.facts.basic&&c.facts.hp>30&&
+      c.attacks.some(a=>a.plan?.mechanic==='ATTACK_HEAL_TEAM'&&!Number(a.damage)&&a.plan.amount<=30));
+    if(!attacker)return {blocked:'NO_TEAM_HEAL_ATTACK_FIXTURE'};
+    const attackIndex=attacker.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_HEAL_TEAM'&&!Number(a.damage)&&a.plan.amount<=30);
+    const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
+    const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[attacker,r],{catalog});
+    const frame=S.create(E,manifest,{cardName:attacker.deckName,category:'pokemon',officialCardId:attacker.officialCardId,kind:'attack',
+      index:attackIndex,plan:trigger.plan,cost:trigger.cost,locations:[{deck:0}],
+      fixtureRequirements:[{side:1,zone:'bench',printId:r.officialCardId}]});
+    if(frame.blocked)return frame;
+    const [own,other]=frame.game.players,endangered=own.bench.find(c=>c.hp>trigger.plan.amount);
+    const holder=other.bench.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===r.officialCardId);
+    if(!endangered||!holder)return {blocked:'NO_HEAL_PREVENTION_BENCH'};
+    own.active.damage=trigger.plan.amount;endangered.damage=trigger.plan.amount;
+    return {port:port(frame.game),sourceId:frame.sourceId,kind:'attack',trigger,holderId:holder.id,injuredBenchId:endangered.id};
+  }
   if(e.plan.mechanic==='PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE'){
     const catalog=[...records.values()];
     const middle=catalog.find(c=>c.category==='pokemon'&&c.facts.stage===1&&c.name===r.facts.evolvesFrom&&c.attacks.every(a=>a.plan)&&
@@ -5009,6 +5049,48 @@ function verifyCase(t, e, captureBrowserProof) {
       }
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
       assert(trial.restoreSession(trial.getResumeSnapshot()).ok);assert.deepEqual(trial.getSnapshot(),end);
+    }
+    return {status:'SUCCEEDED'};
+  }
+  if(e.plan.mechanic==='PASSIVE_COUNTER_MOVE_PREVENTION'){
+    const start=t.port.getSnapshot(),side=start.players[1],action=effectOption(t,e).action;
+    for(const prevention of [true,false]){
+      const state=structuredClone(start),op=state.players[1];
+      if(!prevention){
+        const [holder]=op.bench.splice(op.bench.findIndex(c=>c.id===t.holderId),1);
+        const physical={...holder};
+        for(const key of ['energyCards','energies','tools','evolutionCards','damage','cardId','enteredTurn','evolvedTurn','statusCondition'])delete physical[key];
+        op.hand.push(physical);
+      }
+      const trial=port(state);
+      assert(trial.dispatch('you',action).ok);
+      const end=trial.getSnapshot(),result=end.players[1],source=result.bench.find(c=>c.id===t.counterSourceId);
+      assert.equal(source.damage,prevention?10:0);
+      assert.equal(result.active.damage,side.active.damage+(prevention?0:10));
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
+      assert.deepEqual(trial.getSnapshot(),end);
+    }
+    return {status:'SUCCEEDED'};
+  }
+  if(e.plan.mechanic==='PASSIVE_OPPONENT_ACTIVE_HEAL_PREVENTION'){
+    const start=t.port.getSnapshot(),option=effectOption(t,e);
+    if(!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_LEGAL_TEAM_HEAL_ATTACK'};
+    for(const prevention of [true,false]){
+      const state=structuredClone(start),op=state.players[1];
+      if(!prevention){
+        const [holder]=op.bench.splice(op.bench.findIndex(c=>c.id===t.holderId),1);
+        const physical={...holder};
+        for(const key of ['energyCards','energies','tools','evolutionCards','damage','cardId','enteredTurn','evolvedTurn','statusCondition'])delete physical[key];
+        op.hand.push(physical);
+      }
+      const trial=port(state);assert(trial.dispatch('you',option.action).ok);
+      const end=trial.getSnapshot(),own=end.players[0];
+      assert.equal(own.active.damage,prevention?t.trigger.plan.amount:0);
+      assert.equal(own.bench.find(c=>c.id===t.injuredBenchId).damage,0);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
+      assert.deepEqual(trial.getSnapshot(),end);
     }
     return {status:'SUCCEEDED'};
   }

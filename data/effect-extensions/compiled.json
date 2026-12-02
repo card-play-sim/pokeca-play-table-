@@ -6704,6 +6704,78 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "50473",
+      "name": "ミネズミ",
+      "deckName": "ミネズミ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50473",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050473_P_MINEZUMI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かみつく",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": "",
+          "effectId": "reference-50473-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "かんしのめ",
+          "text": "このポケモンがいるかぎり、おたがいのポケモン全員にのっているダメカンは、別のポケモンにのせ替えられない。",
+          "effectId": "reference-50473-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_COUNTER_MOVE_PREVENTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50473.json",
+        "sha256": "26d8d77578de9d8be3c4619fb4ae299a75cc128f80fd3aa0d1ad59717907151d",
+        "htmlSha256": "26d8d77578de9d8be3c4619fb4ae299a75cc128f80fd3aa0d1ad59717907151d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "50474",
       "name": "スペシャルレッドカード",
       "deckName": "スペシャルレッドカード",
@@ -12669,6 +12741,85 @@
         "path": "data/effect-extensions/evidence/50687.json",
         "sha256": "afd12c37bcf7d92506357774a926147f6fc65e4f1cc475b99b5a4bfe84ebad86",
         "htmlSha256": "afd12c37bcf7d92506357774a926147f6fc65e4f1cc475b99b5a4bfe84ebad86",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50691",
+      "name": "イベルタル",
+      "deckName": "イベルタル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50691",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050691_P_IBERUTARU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ダークカッター",
+          "cost": [
+            "悪",
+            "無色",
+            "無色"
+          ],
+          "damage": "90",
+          "text": "",
+          "effectId": "reference-50691-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ライフバインド",
+          "text": "このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。",
+          "effectId": "reference-50691-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_ACTIVE_HEAL_PREVENTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50691.json",
+        "sha256": "e794ea52cee214703ce589987636c214fd01eed6fc36ba850cc139b97b9ee435",
+        "htmlSha256": "e794ea52cee214703ce589987636c214fd01eed6fc36ba850cc139b97b9ee435",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
@@ -306414,6 +306565,78 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50152",
+      "name": "ミネズミ",
+      "deckName": "ミネズミ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50152",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050152_P_MINEZUMI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かみつく",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": "",
+          "effectId": "reference-50152-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "かんしのめ",
+          "text": "このポケモンがいるかぎり、おたがいのポケモン全員にのっているダメカンは、別のポケモンにのせ替えられない。",
+          "effectId": "reference-50152-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_COUNTER_MOVE_PREVENTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50152.json",
+        "sha256": "4145d6f5966ab08af826225836b975f4c32b7aad3173d755c25c3a50495bd888",
+        "htmlSha256": "4145d6f5966ab08af826225836b975f4c32b7aad3173d755c25c3a50495bd888",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
@@ -306898,11 +307121,6 @@
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
-      "officialCardId": "50473",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
       "officialCardId": "50384",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
@@ -306924,11 +307142,6 @@
     },
     {
       "officialCardId": "50664",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "50691",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },

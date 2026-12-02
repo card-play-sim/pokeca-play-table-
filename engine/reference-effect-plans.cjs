@@ -1185,6 +1185,8 @@ function plan(entry,kind){
   return {mechanic:'PASSIVE_EVOLUTION_ATTACKS',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、相手の「テラスタル」のポケモンからワザのダメージや効果を受けない。')
   return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],attackOnly:true,damage:true,attackerTera:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、おたがいのポケモン全員にのっているダメカンは、別のポケモンにのせ替えられない。')
+  return {mechanic:'PASSIVE_COUNTER_MOVE_PREVENTION',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンは、相手のワザや特性の効果を受けない。")return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',commands:['ADD_STATE'],sharedWording:true};
  const megaRoute=generic.match(/^自分の場に\[([草炎水雷超闘悪鋼竜無色])\]タイプの「メガシンカex」がいるなら、自分の番に何回でも使える。自分の手札から「基本\[([草炎水雷超闘悪鋼])\]エネルギー」を1枚選び、ベンチの\[([草炎水雷超闘悪鋼竜無色])\]ポケモンにつける。$/);
  if(kind==='ABILITY'&&megaRoute)return {mechanic:'MASS_ENERGY_ROUTE',commands:['ATTACH_ENERGY'],zone:'hand',type:megaRoute[2],limit:1,target:'bench',holderType:megaRoute[3],team:null,multi:false,heal:null,repeated:true,requiresMegaType:megaRoute[1],sharedWording:true};
@@ -1377,6 +1379,8 @@ function plan(entry,kind){
   if(aura)return {mechanic:'PASSIVE_TEAM_ATTACK_BOOST',commands:['MODIFY_DAMAGE'],amount:Number(aura[8]),team:aura[2]||null,types:[aura[3],aura[4],aura[5],aura[6]].filter(Boolean),evolvedSource:!!aura[6],evolvedTarget:aura[7]==='場の進化ポケモン',nonStack:!!aura[9],sharedWording:true};
  }
  if(kind==='ABILITY'&&generic==="相手のトラッシュに、名前に「アクロマ」とつくカードがあるなら、このポケモンが「トライフロスト」を使うためのエネルギーは、[無色]エネルギー1個になる。")return {mechanic:'PASSIVE_CONTEXT_COST_DISCOUNT',commands:['MODIFY_ATTACK_COST'],mode:'opponentDiscardNameContains',name:'アクロマ',attackName:'トライフロスト',replacementCost:['無色'],sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。')
+  return {mechanic:'PASSIVE_OPPONENT_ACTIVE_HEAL_PREVENTION',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンはねむりにならない。')return {mechanic:'PASSIVE_STATUS_IMMUNITY',commands:['STATUS_CONDITION'],status:'ASLEEP',sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンはこんらんにならない。')return {mechanic:'PASSIVE_STATUS_IMMUNITY',commands:['STATUS_CONDITION'],status:'CONFUSED',sharedWording:true};
  // Exact continuous Colorless cost reductions; typed requirements are never waived.
