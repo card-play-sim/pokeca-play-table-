@@ -7,7 +7,7 @@ const records=new Map(fullCatalog.records.map(r=>[r.officialCardId,r]));
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
 const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
 const unresolved=new Set();
-const passive=new Set(["PASSIVE_ACTIVE_HEAL_LOCK","PASSIVE_TERA_NAMED_COST","PASSIVE_BENCH_ATTACK_BOOST","PASSIVE_RETREAT_COIN","PASSIVE_HAND_EVOLUTION_COUNTERS","PASSIVE_WEAKNESS_MULTIPLIER",'PASSIVE_NAMED_TEAM_COST_DISCOUNT','PASSIVE_BENCH_STAGE_TWO_SUPPRESSION','PASSIVE_DAMAGE_THRESHOLD_IMMUNITY','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+const passive=new Set(['PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION',"PASSIVE_ACTIVE_HEAL_LOCK","PASSIVE_TERA_NAMED_COST","PASSIVE_BENCH_ATTACK_BOOST","PASSIVE_RETREAT_COIN","PASSIVE_HAND_EVOLUTION_COUNTERS","PASSIVE_WEAKNESS_MULTIPLIER",'PASSIVE_NAMED_TEAM_COST_DISCOUNT','PASSIVE_BENCH_STAGE_TWO_SUPPRESSION','PASSIVE_DAMAGE_THRESHOLD_IMMUNITY','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
 const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
 function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
 function record(card){
@@ -60,6 +60,48 @@ function opponentPokemonEffectBlocked(g,actor,mon,sourceType='POKEMON'){
  if(sourceType!=='POKEMON'||!mon)return false;
  const owner=find(g,id(mon))?.player;
  return Boolean(owner&&owner.id!==actor&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_OPPONENT_EFFECT_IMMUNITY'));
+}
+function mightySoulRestricted(card){
+ return !!record(card)?.abilities.some(a=>a.plan?.mechanic==='PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION');
+}
+function mightyChangePool(p){
+ return p.deck.filter(c=>record(c)?.category==='pokemon'&&record(c).name==='イルカマンex'&&record(c).facts.stage===1);
+}
+// A normal evolution changes the top print, while the underlying physical
+// Basic remains the field instance. Apply the same representation here,
+// without creating an evolution event or resetting attachments/effects.
+function mightyChange(g,p,mon,chosen){
+ const source=record(mon),stack=mon.evolutionCards;
+ assert(p.bench.includes(mon)&&source?.name==='イルカマン'&&source.abilities.some(a=>a.plan?.mechanic==='ABILITY_MIGHTY_CHANGE')&&Array.isArray(stack)&&stack.length===1&&mon.validationBase,'MIGHTY_CHANGE_SOURCE');
+ assert(chosen.length<=1,'MIGHTY_CHANGE_COUNT');
+ if(chosen.length){
+  const next=mightyChangePool(p).find(c=>id(c)===chosen[0]);
+  assert(next,'MIGHTY_CHANGE_TARGET');
+  const oldTop=stack[0],nextRecord=record(next);
+  p.deck.splice(p.deck.indexOf(next),1);
+  stack[0]=next;
+  p.deck.push(reduced(oldTop));
+  for(const key of ['name','species','hp','stage','attacks','abilities','retreatCost','types','weakness','resistance','rulePokemon','evolvesFrom','teraBenchProtection','prizeCount','basic']){
+   if(next[key]!==undefined)mon[key]=copy(next[key]);
+   else if(nextRecord.facts[key]!==undefined)mon[key]=copy(nextRecord.facts[key]);
+   else delete mon[key];
+  }
+  mon.name=next.name;mon.species=next.species||next.name;mon.attacks=copy(nextRecord.attacks);mon.abilities=copy(nextRecord.abilities);
+  event(g,p.id,'ADD_STATE',{mechanic:'ABILITY_MIGHTY_CHANGE',targetInstanceId:id(mon),outgoingPrintId:id(oldTop),incomingPrintId:id(next)});
+  event(g,p.id,'RETURN_TO_DECK',{cardIds:[id(oldTop)]});
+ }
+ event(g,p.id,'SEARCH_DECK',{selectedCount:chosen.length,destination:'replacement',privateTo:p.id});
+ shuffle(g,p);
+}
+function assertMightySoulTransitions(g,before,actor,action){
+ for(const {player:side,card:mon} of inPlay(g)){
+  if(!mightySoulRestricted(mon))continue;
+  const topId=id(current(mon));
+  const prior=field(player(before,side.id)).find(c=>id(c)===id(mon));
+  if(prior&&id(current(prior))===topId)continue;
+  const source=prior&&record(prior)?.abilities.find(a=>a.effectId===action.abilityId&&a.plan?.mechanic==='ABILITY_MIGHTY_CHANGE');
+  assert(side.id===actor&&action.type==='use_ability'&&action.sourceInstanceId===id(mon)&&source&&selected(action,'cards').length===1&&selected(action,'cards')[0]===topId&&player(before,actor).deck.some(c=>id(c)===topId),'MIGHTY_SOUL_ENTRY_RESTRICTED');
+ }
 }
 function namedSupporterPlayedThisTurn(g,p,name){
  return g.history.some(e=>{
@@ -802,6 +844,7 @@ function requests(g,actor,card,effect){
    }
   }
  }
+ if(m==='ABILITY_MIGHTY_CHANGE')deckRequest('cards',mightyChangePool(p),0,Math.min(1,mightyChangePool(p).length));
  if(m==='ABILITY_ENTRY_SEARCH_SELF_TOOL'){
   const pool=p.deck.filter(c=>record(c)?.category==='tool');
   deckRequest('cards',pool,0,Math.min(1,pool.length));
@@ -1041,6 +1084,7 @@ function abilityCheck(g,actor,card,a,action){
   assert(p.deck.length>0,'ABILITY_DRAW_DECK_EMPTY');
   assert(!a.plan.requiresAttackName||field(p).filter(c=>record(c)?.attacks.some(x=>x.name===a.plan.requiresAttackName)).length>=a.plan.requiresAttackCount,'ABILITY_NAMED_ATTACK_COUNT_REQUIRED');
  }
+ if(m==='ABILITY_MIGHTY_CHANGE')assert(p.deck.length>0&&record(card)?.name==='イルカマン'&&card.evolutionCards?.length===1&&card.validationBase,'MIGHTY_CHANGE_SOURCE');
  if(m==='ABILITY_ENTRY_SEARCH_SELF_TOOL')assert(p.deck.length>0&&!(card.tools||[]).length,'ABILITY_TOOL_SEARCH_UNAVAILABLE');
  if(m==='ABILITY_HAND_COST_EFFECT'){
   assert(p.hand.some(c=>handCostMatches(c,a.plan)),'HAND_ABILITY_COST_REQUIRED');
@@ -1092,6 +1136,10 @@ function preflight(g,actor,action){
   }
   const automatic=unconnectedAutomatic(g);if(automatic)throw Error('UNCONNECTED_EFFECT:'+JSON.stringify(automatic));
   const p=player(g,actor),o=opponent(g,actor);
+  if(['evolve','bench_basic','play_active_basic'].includes(action.type)){
+   const entering=p.hand.find(c=>id(c)===action.cardId);
+   assert(!mightySoulRestricted(entering),'MIGHTY_SOUL_ENTRY_RESTRICTED');
+  }
   if(!handles(action))return {handled:false,errors:[]};
   assert(g.status==='active'&&g.phase==='main'&&g.turnPlayer===actor&&!g.attackUsed,'REFERENCE_ACTION_NOT_ALLOWED');
   if(action.type==='attack'||action.type==='effect_attack')throw Error('REFERENCE_ATTACK_TURN_ACTION_REQUIRED');
@@ -1185,6 +1233,7 @@ function preflight(g,actor,action){
  }catch(e){return {handled:handles(action),errors:[e.message]};}
 }
 function bench(g,p,card,fromHand){
+ assert(!mightySoulRestricted(card),'MIGHTY_SOUL_ENTRY_RESTRICTED');
  const index=(fromHand?p.hand:p.deck).findIndex(c=>id(c)===id(card));assert(index>=0&&p.bench.length<5,'BENCH_SOURCE');
  (fromHand?p.hand:p.deck).splice(index,1);Object.assign(card,{cardId:id(card),damage:0,energies:[],energyCards:[],enteredTurn:g.turnNumber});p.bench.push(card);onBench(g,p,card,fromHand);
 }
@@ -1433,6 +1482,7 @@ function applyPlan(g,actor,card,effect,action){
   return;
  }
  switch(m){
+  case 'ABILITY_MIGHTY_CHANGE':mightyChange(g,p,card,ids('cards'));break;
   case 'ABILITY_ENTRY_SEARCH_SELF_TOOL':{
    const chosen=ids('cards');
    assert(chosen.length<=1&&!(card.tools||[]).length,'ABILITY_TOOL_ATTACHMENT_CHANGED');
@@ -2446,6 +2496,9 @@ function applyHandEvolutionCounters(g,before,actor){
 }
 function afterAction(g,before,actor,action){
  if(!g.referenceEffectValidation)return;
+ // All action routes, including non-reference evolution handlers, pass the
+ // transactional post-action check. Throwing here rolls an illegal move back.
+ assertMightySoulTransitions(g,before,actor,action);
  g.referenceActionSequence=(g.referenceActionSequence||0)+1;
  // Only a real own-turn bench-to-active transition opens this one-action window.
  if(g.turnPlayer===actor&&before.turnPlayer===actor&&g.turnNumber===before.turnNumber&&!g.referenceAttackTurnPending&&!['attack','attack_turn','effect_attack'].includes(action.type)){
@@ -2511,7 +2564,7 @@ function pokemonActions(g,actor,ident){
 function handOptions(g,actor,ident){
  const p=player(g,actor),card=p.hand.find(c=>id(c)===ident);if(!card)return [];
  const out=[];
- if(card.kind==='pokemon'){
+ if(card.kind==='pokemon'&&!mightySoulRestricted(card)){
   if(card.basic){out.push({key:'bench',label:'ベンチに出す',action:{type:'bench_basic',cardId:ident}});out.push({key:'active',label:'バトル場に出す',action:{type:'play_active_basic',cardId:ident}});}
   else for(const c of field(p))out.push({key:id(c),label:'進化する',action:{type:'evolve',cardId:ident,targetInstanceId:id(c)}});
   for(const a of abilityActions(g,actor,card))if(abilityOrigin(a.referenceEffect).zones.includes('HAND'))out.push({...a,key:'hand-ability:'+a.action.abilityId});

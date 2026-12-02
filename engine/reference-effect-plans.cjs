@@ -672,6 +672,8 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。")return {"mechanic":"PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION","commands":["ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の山札から「イルカマンex」を1枚選び、このカードと入れ替える(ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ)。入れ替えたなら、このカードは山札にもどす。そして山札を切る。")return {"mechanic":"ABILITY_MIGHTY_CHANGE","commands":["SEARCH_DECK","ADD_STATE","RETURN_TO_DECK","SHUFFLE_DECK"],"origin":"benchReturn","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。")return {"mechanic":"PASSIVE_ACTIVE_HEAL_LOCK","commands":["ADD_STATE"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の場に「テラスタル」のポケモンがいるなら、このポケモンが「すてみタックル」を使うためのエネルギーは、[超]エネルギー1個になる。")return {"mechanic":"PASSIVE_TERA_NAMED_COST","commands":["MODIFY_ATTACK_COST"],"attackName":"すてみタックル","cost":["超"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分の[水]ポケモンが使うワザの、相手のベンチポケモンへのダメージは「+30」される。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_BENCH_ATTACK_BOOST","commands":["MODIFY_DAMAGE"],"type":"水","amount":30,"sharedWording":true};
