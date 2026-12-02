@@ -20,7 +20,7 @@ function run(E){
    for(const positive of id==='50369'?[true]:[false,true]){
     const extras=positive?(id==='50244'?['50299']:id==='45909'?['45937']:id==='48619'?[research?.officialCardId]:id==='49672'?[research?.officialCardId,'49706']:[]):[];
     assert(extras.every(Boolean),'MISSING_SUPPORTER');
-    const opponentId=id==='50244'?'47847':id==='49672'||id==='48619'?'48330':'46548';
+    const opponentId=id==='50244'?'47847':id==='49672'||id==='48619'?'47327':'46548';
     const manifest={decks:[{id:'source-'+id,cards:[...family.map(r=>entry(r.officialCardId,4)),...extras.map(i=>entry(i,4)),entry(energyId,60-4*(family.length+extras.length))]},{id:'target-'+id,cards:[entry(opponentId,4),...(id==='45909'?[entry('45770',4)]:[]),entry('49463',id==='45909'?52:56)]}]};
     let chosen=null;
     for(let seed=1;seed<=400&&!chosen;seed++){
