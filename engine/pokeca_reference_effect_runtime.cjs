@@ -782,7 +782,7 @@ function scopedAttackBoost(g,p,o,source){
  return (p.referenceScopedAttackBoosts||[]).filter(x=>x.turn===g.turnNumber&&(x.scope==='nonRule'?!record(source).facts.rulePokemon:x.scope==='mega'&&isMegaEvolutionEx(source))).reduce((n,x)=>n+(x.unit?x.unit*Math.max(0,6-o.prizes):x.amount),0);
 }
 function conditionalDamagePrevented(state,turn,attackerFacts,amount){
- return state?.turn===turn&&(state.evolvedOnly===true&&attackerFacts.stage>0||Number.isInteger(state.threshold)&&amount<=state.threshold);
+ return state?.turn===turn&&(state.evolvedOnly===true&&state.reduction===undefined&&attackerFacts.stage>0||Number.isInteger(state.threshold)&&amount<=state.threshold);
 }
 function exAttackProtected(g,actor,mon){
  const state=mon?.referenceExAttackProtection,attacker=player(g,actor).active;
@@ -843,8 +843,12 @@ function damages(g,actor,mon,amount,{bench=false,ignore=false,skipWeakness=false
   if(bench&&find(g,id(mon))?.player.id===other.id&&typedEnergyEffects(mon,'benchGuard').length)return 0;
   if(bench&&!record(mon).facts.rulePokemon&&field(other).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='BENCH_NON_RULE_PROTECTION')))return 0;
   if(mon.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,mon))return 0;
-  if(find(g,id(mon))?.player.id===other.id&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_TYPED_ATTACK_IMMUNITY'&&(a.plan.attacker==='basicEx'?record(source).facts.basic&&record(source).name.endsWith('ex'):a.plan.attacker==='ex'?record(source).name.endsWith('ex'):record(source).abilities.some(x=>abilityEnabled(g,source,x)))))return 0;
-  if(find(g,id(mon))?.player.id===other.id&&mon.referenceBasicDamageProtection?.turn===g.turnNumber&&(mon.referenceBasicDamageProtection.allAttackers===true||mon.referenceBasicDamageProtection.prism&&hasPrism(record(source),mon.referenceBasicDamageProtection.prism)||!mon.referenceBasicDamageProtection.prism&&!mon.referenceBasicDamageProtection.evolvedOnly&&mon.referenceBasicDamageProtection.threshold===undefined&&record(source).facts.basic&&(!mon.referenceBasicDamageProtection.exceptType||!record(source).facts.types.includes(mon.referenceBasicDamageProtection.exceptType))))return 0;
+  if(find(g,id(mon))?.player.id===other.id&&enabledAbilities(g,mon).some(a=>a.plan.mechanic==='PASSIVE_TYPED_ATTACK_IMMUNITY'&&(a.plan.attacker==='basicEx'?record(source).facts.basic&&record(source).name.endsWith('ex'):a.plan.attacker==='ex'?record(source).name.endsWith('ex'):a.plan.attacker==='mega'?isMegaEvolutionEx(source):record(source).abilities.some(x=>abilityEnabled(g,source,x)))))return 0;
+  const conditional=mon.referenceBasicDamageProtection;
+  if(find(g,id(mon))?.player.id===other.id&&conditional?.turn===g.turnNumber&&
+     (conditional.attackerCondition==='ability'&&record(source).abilities.some(a=>abilityEnabled(g,source,a))||
+      conditional.attackerCondition==='burned'&&hasSpecialCondition(source,'BURNED')))return 0;
+  if(find(g,id(mon))?.player.id===other.id&&mon.referenceBasicDamageProtection?.turn===g.turnNumber&&(mon.referenceBasicDamageProtection.allAttackers===true||mon.referenceBasicDamageProtection.prism&&hasPrism(record(source),mon.referenceBasicDamageProtection.prism)||!mon.referenceBasicDamageProtection.prism&&!mon.referenceBasicDamageProtection.attackerCondition&&!mon.referenceBasicDamageProtection.evolvedOnly&&mon.referenceBasicDamageProtection.threshold===undefined&&record(source).facts.basic&&(!mon.referenceBasicDamageProtection.exceptType||!record(source).facts.types.includes(mon.referenceBasicDamageProtection.exceptType))))return 0;
  }
  if(!bench){
   const r=record(mon),types=record(source).facts.types||[];
@@ -880,6 +884,9 @@ function damages(g,actor,mon,amount,{bench=false,ignore=false,skipWeakness=false
   }
   if(mon.referenceDamageReduction?.turn===g.turnNumber)
    amount=Math.max(0,amount-mon.referenceDamageReduction.amount);
+  const conditional=mon.referenceBasicDamageProtection;
+  if(conditional?.turn===g.turnNumber&&conditional.evolvedOnly&&Number.isInteger(conditional.reduction)&&record(source).facts.stage>0)
+   amount=Math.max(0,amount-conditional.reduction);
  }
  if(!ignore&&find(g,id(mon))?.player.id===other.id&&conditionalDamagePrevented(mon.referenceBasicDamageProtection,g.turnNumber,record(source).facts,amount))return 0;
  if(ignore&&!skipWeakness&&!opponentPokemonEffectBlocked(g,actor,mon)&&typesConflictForIgnore(g,own,mon,source))stop(mon,{name:'弱点変更との相互作用'},'OFFICIAL_WEAKNESS_MODIFICATION_RULING_REQUIRED');
@@ -2938,6 +2945,8 @@ function attackMetric(plan,own,other){
  if(plan.metric==='ownDiscardSupporterContains')return own.discard.filter(c=>record(c)?.category==='supporter'&&record(c).name.includes(plan.name)).length;
  if(plan.metric==='ownNamedOrExCount')return field(own).filter(c=>[plan.name,plan.name+'ex'].includes(record(c).name)).length;
  if(plan.metric==='bothNameContainsCount')return [...field(own),...field(other)].filter(c=>[plan.name,plan.secondName].some(n=>record(c).name.includes(n))).length;
+ if(plan.metric==='ownBenchNameContainsCount')return own.bench.filter(c=>record(c)?.name.includes(plan.name)).length;
+ if(plan.metric==='ownBenchMegaCount')return own.bench.filter(isMegaEvolutionEx).length;
  if(plan.metric==='ownBenchNamedCount')return own.bench.filter(c=>record(c).name===plan.name).length;
  if(plan.metric==='ownBenchTypedCounters')return own.bench.filter(c=>record(c).facts.types.includes(plan.type)).reduce((n,c)=>n+(c.damage||0)/10,0);
  if(plan.metric==='ownBenchTeamCounters')return own.bench.filter(c=>record(c).name.startsWith(plan.team+'の')).reduce((n,c)=>n+(c.damage||0)/10,0);
@@ -3632,7 +3641,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   case 'ATTACK_CONDITIONAL_DAMAGE_PROTECTION':
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
-   card.referenceBasicDamageProtection={turn:g.turnNumber+1,...(plan.prism?{prism:plan.prism}:plan.evolvedOnly?{evolvedOnly:true}:{threshold:plan.threshold})};
+   card.referenceBasicDamageProtection={turn:g.turnNumber+1,...(plan.prism?{prism:plan.prism}:plan.attackerCondition?{attackerCondition:plan.attackerCondition}:plan.evolvedOnly?{evolvedOnly:true,...(plan.reduction?{reduction:plan.reduction}:{})}:{threshold:plan.threshold})};
    break;
   case 'ATTACK_PEEK_OPTIONAL_DISCARD':{
    const chosen=ids('peekDiscard'),top=p.deck[0];
@@ -5511,7 +5520,7 @@ function statuses(g){
   if(card.referenceExtraStatuses)for(const status of card.referenceExtraStatuses)add('special-'+status,specialConditionNames[status],'特殊状態','特殊状態の解除まで');
   if(card.referenceExAttackProtection&&g.turnNumber<=card.referenceExAttackProtection.opponentTurn)add('ex-attack-protection','ポケモンexのワザのダメージ・効果を受けない','アセロラのいたずら','次の相手の番の終わりまで');
   if(card.referenceProtection&&g.turnNumber<=card.referenceProtection.opponentTurn)add('protection','ワザのダメージ・効果を受けない','あなをほる','次の相手の番の終わりまで');
-  if(card.referenceBasicDamageProtection&&g.turnNumber<=card.referenceBasicDamageProtection.turn)add('basic-protection',card.referenceBasicDamageProtection.prism==='ancient'?'古代のポケモンからワザのダメージを受けない':card.referenceBasicDamageProtection.evolvedOnly?'進化ポケモンのワザのダメージを受けない':Number.isInteger(card.referenceBasicDamageProtection.threshold)?card.referenceBasicDamageProtection.threshold+'以下のワザのダメージを受けない':card.referenceBasicDamageProtection.allAttackers?'ワザのダメージを受けない':card.referenceBasicDamageProtection.exceptType?card.referenceBasicDamageProtection.exceptType+'以外のたねポケモンのワザのダメージを受けない':'たねポケモンのワザのダメージを受けない','前の番のワザ','次の相手の番の終わりまで');
+  if(card.referenceBasicDamageProtection&&g.turnNumber<=card.referenceBasicDamageProtection.turn)add('basic-protection',card.referenceBasicDamageProtection.prism==='ancient'?'古代のポケモンからワザのダメージを受けない':card.referenceBasicDamageProtection.attackerCondition==='ability'?'特性を持つポケモンのワザのダメージを受けない':card.referenceBasicDamageProtection.attackerCondition==='burned'?'やけどのポケモンのワザのダメージを受けない':card.referenceBasicDamageProtection.evolvedOnly?(card.referenceBasicDamageProtection.reduction?'進化ポケモンのワザのダメージ-'+card.referenceBasicDamageProtection.reduction:'進化ポケモンのワザのダメージを受けない'):Number.isInteger(card.referenceBasicDamageProtection.threshold)?card.referenceBasicDamageProtection.threshold+'以下のワザのダメージを受けない':card.referenceBasicDamageProtection.allAttackers?'ワザのダメージを受けない':card.referenceBasicDamageProtection.exceptType?card.referenceBasicDamageProtection.exceptType+'以外のたねポケモンのワザのダメージを受けない':'たねポケモンのワザのダメージを受けない','前の番のワザ','次の相手の番の終わりまで');
   if(card.referenceNextHitRetaliation?.turn===g.turnNumber)add('next-hit-retaliation',card.referenceNextHitRetaliation.reflect?'受けたダメージぶんのダメカンを返す':'ダメカン'+card.referenceNextHitRetaliation.counterCount+'個で反撃','前の番のワザ','この番の終わりまで');
   if(card.referenceNextCoinGate?.turn===g.turnNumber)add('next-coin-gate','ワザ使用時コイン'+card.referenceNextCoinGate.flips+'回すべてオモテ','相手のワザ','この番の終わりまで');
   if(card.referenceIncomingDamageBoost&&g.turnNumber<=card.referenceIncomingDamageBoost.turn)add('attack-incoming-boost','受けるワザのダメージ ＋'+card.referenceIncomingDamageBoost.amount,'前の番のワザ','対象の番の終わりまで');

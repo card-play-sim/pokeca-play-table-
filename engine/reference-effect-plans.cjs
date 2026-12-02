@@ -488,6 +488,12 @@ function additionalAttackPlan(entry,text){
  const bothNames=text.match(/^おたがいの場の、名前に「([^「」]{1,40})」または「([^「」]{1,40})」とつくポケモンの数×([1-9]\d{0,2})ダメージ。$/);
  if(bothNames&&printed===bothNames[3]+'×')
   return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'bothNameContainsCount',name:bothNames[1],secondName:bothNames[2],unit:Number(bothNames[3]),base:0,sharedWording:true};
+ const benchNameContains=text.match(/^名前に「([^「」]{1,40})」とつく自分のベンチポケモンの数×([1-9]\d{0,2})ダメージ追加。$/);
+ if(benchNameContains&&benchNameContains[1]==='古びた'&&base!==null&&printed.endsWith('+'))
+  return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownBenchNameContainsCount',name:benchNameContains[1],unit:Number(benchNameContains[2]),base,sharedWording:true};
+ const benchMega=text.match(/^自分のベンチの「メガシンカex」の数×([1-9]\d{0,2})ダメージ。$/);
+ if(benchMega&&printed===benchMega[1]+'×')
+  return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownBenchMegaCount',unit:Number(benchMega[1]),base:0,sharedWording:true};
  const benchNamed=text.match(/^自分のベンチの「([^「」]{1,40})」の数×([1-9]\d{0,2})ダメージ追加。$/);
  if(benchNamed&&base!==null&&printed.endsWith('+'))
   return {mechanic:'SCALED_ATTACK_DAMAGE',commands:['DAMAGE'],metric:'ownBenchNamedCount',name:benchNamed[1],unit:Number(benchNamed[2]),base,sharedWording:true};
@@ -541,6 +547,10 @@ function additionalAttackPlan(entry,text){
  const deal=base?['DAMAGE']:[];
  if(/^\d+$/.test(printed)&&text==='次の相手の番、このポケモンは進化ポケモンからワザのダメージを受けない。')
   return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],evolvedOnly:true,sharedWording:true};
+ const conditionalGuard=text.match(/^次の相手の番、このポケモンは(特性を持つ|やけどの)ポケモンからワザのダメージを受けない。$/);
+ if(conditionalGuard&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],attackerCondition:conditionalGuard[1]==='特性を持つ'?'ability':'burned',sharedWording:true};
+ const evolvedReduction=text.match(/^次の相手の番、このポケモンが進化ポケモンから受けるワザのダメージは「-([1-9]\d{0,2})」される。$/);
+ if(evolvedReduction&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],evolvedOnly:true,reduction:Number(evolvedReduction[1]),sharedWording:true};
  const damageLimit=text.match(/^次の相手の番、このポケモンは「([1-9]\d{0,2})」以下のワザのダメージを受けない。$/);
  if(damageLimit&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],threshold:Number(damageLimit[1]),sharedWording:true};
  if(printed==='0'&&text==='自分の山札を上から1枚見て、もとにもどす。のぞむなら、そのカードをトラッシュする。')
@@ -606,8 +616,8 @@ function additionalAttackPlan(entry,text){
  if(damagedSpread&&base>0&&/^\d+$/.test(printed))
   return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DAMAGE'],scope:'opponentBench',count:Number(damagedSpread[1]),amount:Number(damagedSpread[2]),requiresDamage:true,sharedWording:true};
  // Exact compound attack: discard attached units, then damage selected targets.
- const typedAllSpread=text.match(/^このポケモンについている\[([草炎水雷超闘悪鋼])\]エネルギーをすべてトラッシュし、相手のポケモン([1-5])匹に、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
- if(typedAllSpread&&printed==='0')return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DISCARD','DAMAGE'],scope:'opponent',count:Number(typedAllSpread[2]),amount:Number(typedAllSpread[3]),discardAttached:'all',type:typedAllSpread[1],sharedWording:true};
+ const typedAllSpread=text.match(/^このポケモンについている\[([草炎水雷超闘悪鋼])\]エネルギーをすべてトラッシュし、相手の(ポケモン|ベンチポケモン)([1-5])匹に、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
+ if(typedAllSpread&&printed==='0')return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:['DISCARD','DAMAGE'],scope:typedAllSpread[2]==='ベンチポケモン'?'opponentBench':'opponent',count:Number(typedAllSpread[3]),amount:Number(typedAllSpread[4]),discardAttached:'all',type:typedAllSpread[1],sharedWording:true};
  const discardSpread=text.match(/^このポケモンについているエネルギーを(すべて|[1-9]個(?:選び、)?)(?:トラッシュし、)(相手のポケモン|相手のベンチポケモン)([1-5]匹)(に|にも)、(?:それぞれ)?([1-9]\d{0,2})ダメージ。\[ベンチは弱点・抵抗力を計算しない。\]$/);
  if(discardSpread&&/^\d+$/.test(printed)&&((discardSpread[4]==='にも')===(base>0))&&!(discardSpread[2]==='相手のポケモン'&&base>0))
   return {mechanic:'ATTACK_SPREAD_DAMAGE',commands:[...new Set([...deal,'DISCARD','DAMAGE'])],scope:discardSpread[2]==='相手のポケモン'?'opponent':'opponentBench',count:Number.parseInt(discardSpread[3],10),amount:Number(discardSpread[5]),discardAttached:discardSpread[1]==='すべて'?'all':Number.parseInt(discardSpread[1],10),sharedWording:true};
@@ -1336,9 +1346,9 @@ function plan(entry,kind){
   return {mechanic:'ATTACK_OPTIONAL_RETURN_POKEMON',commands:['DAMAGE','RETURN_TO_HAND','DISCARD'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンは、相手のたねポケモンの「ポケモンex」からワザのダメージを受けない。')
   return {mechanic:'PASSIVE_TYPED_ATTACK_IMMUNITY',commands:['PREVENT_DAMAGE'],attacker:'basicEx',sharedWording:true};
- const passiveImmune=generic.match(/^このポケモンは、相手の(特性を持つポケモン|「ポケモンex」)からワザのダメージを受けない。$/);
+ const passiveImmune=generic.match(/^このポケモンは、相手の(特性を持つポケモン|「ポケモンex」|「メガシンカex」)からワザのダメージを受けない。$/);
  if(kind==='ABILITY'&&passiveImmune)
-  return {mechanic:'PASSIVE_TYPED_ATTACK_IMMUNITY',commands:['PREVENT_DAMAGE'],attacker:passiveImmune[1]==='特性を持つポケモン'?'ability':'ex',sharedWording:true};
+  return {mechanic:'PASSIVE_TYPED_ATTACK_IMMUNITY',commands:['PREVENT_DAMAGE'],attacker:passiveImmune[1]==='特性を持つポケモン'?'ability':passiveImmune[1]==='「メガシンカex」'?'mega':'ex',sharedWording:true};
  const typedBerry=generic.match(/^このカードをつけているポケモンが、相手の\[([草炎水雷超闘悪鋼竜]|無色)\]ポケモンからワザのダメージを受けるとき、そのダメージは「-([1-9]\d{0,2})」され、このカードをトラッシュする。$/);
  if(kind==='MAIN'&&entry.category==='tool'&&typedBerry)
   return {mechanic:'TOOL_TYPED_DAMAGE_REDUCTION_DISCARD',commands:['MODIFY_DAMAGE','DISCARD'],attackerType:typedBerry[1],amount:Number(typedBerry[2]),sharedWording:true};

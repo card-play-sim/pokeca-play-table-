@@ -241669,6 +241669,312 @@
         "htmlSha256": "b586ea69553254aa3751da51555dfb999fb4029f87793a84828b7c26ac8943fe",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "46361",
+      "name": "グレンアルマ",
+      "deckName": "グレンアルマ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46361",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046361_P_GURENARUMA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かえん",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "50",
+          "text": ""
+        },
+        {
+          "name": "グレンブラスター",
+          "cost": [
+            "炎",
+            "炎",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "このポケモンについている[炎]エネルギーをすべてトラッシュし、相手のベンチポケモン1匹に、180ダメージ。［ベンチは弱点・抵抗力を計算しない。］"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "カルボウ",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46361.json",
+        "sha256": "9033b5f569bf90b6acb20bdc510da31a0ed6c68be398259d47a423b08e92793e",
+        "htmlSha256": "9033b5f569bf90b6acb20bdc510da31a0ed6c68be398259d47a423b08e92793e",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50226",
+      "name": "ヒードラン",
+      "deckName": "ヒードラン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50226",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050226_P_HIDORAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "こがす",
+          "cost": [
+            "炎"
+          ],
+          "damage": "0",
+          "text": "相手のバトルポケモンをやけどにする。"
+        },
+        {
+          "name": "ようがんウォール",
+          "cost": [
+            "炎",
+            "炎",
+            "無色"
+          ],
+          "damage": "120",
+          "text": "次の相手の番、このポケモンはやけどのポケモンからワザのダメージを受けない。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": null,
+        "retreatCost": 4,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50226.json",
+        "sha256": "bf5b706ae285acce27eb84a3ea1b4725a922d5cf0c1a590dcc84e2a15967c2ff",
+        "htmlSha256": "bf5b706ae285acce27eb84a3ea1b4725a922d5cf0c1a590dcc84e2a15967c2ff",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50235",
+      "name": "ジーランス",
+      "deckName": "ジーランス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50235",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050235_P_JIRANSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "フォッシルビート",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10+",
+          "text": "名前に「古びた」とつく自分のベンチポケモンの数×30ダメージ追加。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50235.json",
+        "sha256": "db3c9256b53ef282307d4a47defa572b4a0e7f7f713e3e2961398bddae39eb7a",
+        "htmlSha256": "db3c9256b53ef282307d4a47defa572b4a0e7f7f713e3e2961398bddae39eb7a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50281",
+      "name": "ドータクン",
+      "deckName": "ドータクン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50281",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050281_P_DOTAKUN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ひっぱたく",
+          "cost": [
+            "鋼"
+          ],
+          "damage": "40",
+          "text": ""
+        },
+        {
+          "name": "メタルブロック",
+          "cost": [
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "120",
+          "text": "次の相手の番、このポケモンが進化ポケモンから受けるワザのダメージは「-100」される。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "ドーミラー",
+        "retreatCost": 3,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50281.json",
+        "sha256": "5b6a3726169a3d26c851026cd2721ad2bdf33da3fe9614cb9f3026e91ac358b0",
+        "htmlSha256": "5b6a3726169a3d26c851026cd2721ad2bdf33da3fe9614cb9f3026e91ac358b0",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50888",
+      "name": "ヤレユータン",
+      "deckName": "ヤレユータン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50888",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050888_P_YAREYUTAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "はりたおす",
+          "cost": [
+            "超"
+          ],
+          "damage": "20",
+          "text": ""
+        },
+        {
+          "name": "けんじゃのしれい",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "60×",
+          "text": "自分のベンチの「メガシンカex」の数×60ダメージ。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50888.json",
+        "sha256": "996ebf6119e9b484bb832c22e6cc4d0fba4511612af678283faedb31f23ffcaf",
+        "htmlSha256": "996ebf6119e9b484bb832c22e6cc4d0fba4511612af678283faedb31f23ffcaf",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
