@@ -526,6 +526,19 @@ function fixtureResources(manifest,deckIndex,source,e){
     }
    }
    if(!requirements.protectionAttackerChain)return Object.assign(requirements,{boardBonusBlocked:'NO_EVOLVED_PROTECTION_ATTACKER'});
+  }else if(plan.attackerCondition){
+   const validAttacker=r=>r.category==='pokemon'&&r.facts.basic&&r.facts.hp>fixtureTypeDamage(e,source,r)+20&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+   const target=reserve(r=>validAttacker(r)&&(plan.attackerCondition==='ability'?r.abilities.length>0&&r.abilities.every(a=>a.plan&&!a.plan.mechanic.startsWith('PASSIVE_')):!r.abilities.length),'active',1);
+   if(!target)return Object.assign(requirements,{boardBonusBlocked:'NO_CONDITIONAL_GUARD_ATTACKER'});
+   const reply=target.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+   if(!ensureAttackCost(target,1-deckIndex,reply))return Object.assign(requirements,{boardBonusBlocked:'NO_CONDITIONAL_GUARD_PAYMENT'});
+   if(plan.attackerCondition==='ability'){
+     const normal=reserve(r=>validAttacker(r)&&!r.abilities.length,'bench',1);
+     if(!normal)return Object.assign(requirements,{boardBonusBlocked:'NO_NON_ABILITY_ATTACKER_NEGATIVE'});
+     const attack=normal.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+     if(!ensureAttackCost(normal,1-deckIndex,attack))return Object.assign(requirements,{boardBonusBlocked:'NO_NON_ABILITY_ATTACKER_PAYMENT'});
+     requirements.guardNegativeId=normal.officialCardId;
+   }
   }else if(plan.prism){
    const target=reserve(r=>r.category==='pokemon'&&r.facts.basic&&hasPrism(r,plan.prism)&&!r.abilities.length&&r.facts.hp>fixtureTypeDamage(e,source,r)&&r.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0),'active',1);
    if(!target)return Object.assign(requirements,{boardBonusBlocked:'NO_PRISM_PROTECTION_ATTACKER'});
@@ -3961,9 +3974,14 @@ function prepare(r, e, kind) {
       if(evolved.blocked)return evolved;frame.game=evolved.port.getSnapshot();
     }
     const other=frame.game.players[1],target=other.active,printed=E.getReferenceEffectRecord(target);
-    const attack=printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(e.plan.prism?hasPrism(printed,e.plan.prism):e.plan.evolvedOnly||Number(a.damage)*(r.facts.weakness?.types.some(t=>printed.facts.types.includes(t))?2:1)<=e.plan.threshold));
+    const attack=printed.attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&(e.plan.prism?hasPrism(printed,e.plan.prism):e.plan.evolvedOnly||e.plan.attackerCondition||Number(a.damage)*(r.facts.weakness?.types.some(t=>printed.facts.types.includes(t))?2:1)<=e.plan.threshold));
     if(!attack)return {blocked:'NO_CONDITIONAL_PROTECTION_DAMAGE_FIXTURE'};
     if(!payExactFixtureAttack(other,target,attack))return {blocked:'NO_CONDITIONAL_PROTECTION_PAYMENT'};
+    if(fixtureRequirements.guardNegativeId){
+      const negative=other.bench.find(c=>E.getReferenceEffectRecord(c).officialCardId===fixtureRequirements.guardNegativeId);
+      const reply=negative&&E.getReferenceEffectRecord(negative).attacks.find(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
+      if(!reply||!payExactFixtureAttack(other,negative,reply))return {blocked:'NO_GUARD_NEGATIVE_PAYMENT'};
+    }
   }
   if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
     if(e.plan.stage!==undefined){const evolved=evolveTeraFixture(port(frame.game),fixtureRequirements.defenderReturnChain,false,1,'active');if(evolved.blocked)return evolved;frame.game=evolved.port.getSnapshot();}
@@ -8996,20 +9014,42 @@ function verifyCase(t, e, captureBrowserProof) {
     assert.equal(source.referenceBasicDamageProtection.turn,before.turnNumber+1);
     delete baseline.players[0].active.referenceBasicDamageProtection;
     if(plan.prism)assert.equal(source.referenceBasicDamageProtection.prism,plan.prism);
-    else if(plan.evolvedOnly)assert.equal(source.referenceBasicDamageProtection.evolvedOnly,true);
+    else if(plan.attackerCondition)assert.equal(source.referenceBasicDamageProtection.attackerCondition,plan.attackerCondition);
+    else if(plan.evolvedOnly){assert.equal(source.referenceBasicDamageProtection.evolvedOnly,true);if(plan.reduction)assert.equal(source.referenceBasicDamageProtection.reduction,plan.reduction);}
     else assert.equal(source.referenceBasicDamageProtection.threshold,plan.threshold);
     const attacker=E.getReferenceEffectRecord(baseline.players[1].active);
     if(plan.evolvedOnly&&attacker.facts.stage<1)return {status:'BLOCKED',reason:'NO_EVOLVED_ATTACKER_PROOF'};
+    const guarded=structuredClone(after);
+    if(plan.attackerCondition==='burned'){
+      for(const state of [baseline,guarded]){
+        const target=state.players[1].active;target.statusCondition='BURNED';delete target.statusConditionInfo;delete target.referenceExtraStatuses;
+      }
+    }
     const actions=E.getLegalActions(baseline,'ai').actions.filter(a=>a.type==='attack_turn'&&attacker.attacks[a.attackIndex].plan.mechanic==='VANILLA_DAMAGE');
     const hit=(state,action)=>{const replay=port(state);if(!replay.dispatch('ai',action).ok)return undefined;return replay.getSnapshot().history.slice(state.history.length).find(h=>h.details?.command==='DAMAGE'&&h.details.targetInstanceId===source.id)?.details.amount;};
     let tested=false;
     for(const action of actions){
       const normal=hit(baseline,action);if(!(normal>0))continue;
-      const expected=(plan.prism?hasPrism(attacker,plan.prism):plan.evolvedOnly||normal<=plan.threshold)?0:normal;
-      assert.equal(hit(after,action),expected);assert.equal(hit({...after,turnNumber:after.turnNumber+2},action),normal);
-      if(expected===0)tested=true;
+      const expected=plan.reduction?Math.max(0,normal-plan.reduction):(plan.attackerCondition|| (plan.prism?hasPrism(attacker,plan.prism):plan.evolvedOnly||normal<=plan.threshold))?0:normal;
+      assert.equal(hit(guarded,action),expected);assert.equal(hit({...guarded,turnNumber:guarded.turnNumber+2},action),normal);
+      if(expected<normal)tested=true;
+      if(plan.attackerCondition==='burned'){
+        const clear=structuredClone(guarded),target=clear.players[1].active;
+        target.statusCondition=null;delete target.statusConditionInfo;delete target.referenceExtraStatuses;
+        const clearBaseline=structuredClone(clear);delete clearBaseline.players[0].active.referenceBasicDamageProtection;
+        const unprotected=hit(clearBaseline,action);assert(unprotected>0);assert.equal(hit(clear,action),unprotected);
+      }
     }
     if(!tested)return {status:'BLOCKED',reason:'NO_CONDITIONAL_PROTECTION_POSITIVE_PROOF'};
+    if(plan.attackerCondition==='ability'){
+      const negative=structuredClone(after),side=negative.players[1],i=side.bench.findIndex(c=>{const rec=E.getReferenceEffectRecord(c);return !rec.abilities.length&&rec.attacks.some(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);});
+      if(i<0)return {status:'BLOCKED',reason:'NO_NON_ABILITY_NEGATIVE_PROOF'};
+      [side.active,side.bench[i]]=[side.bench[i],side.active];
+      const rec=E.getReferenceEffectRecord(side.active),control=structuredClone(negative);delete control.players[0].active.referenceBasicDamageProtection;
+      const move=E.getLegalActions(control,'ai').actions.find(a=>a.type==='attack_turn'&&rec.attacks[a.attackIndex].plan?.mechanic==='VANILLA_DAMAGE');
+      if(!move)return {status:'BLOCKED',reason:'NO_NON_ABILITY_NEGATIVE_ATTACK'};
+      const normal=hit(control,move);assert(normal>0);assert.equal(hit(negative,move),normal);
+    }
     assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.deepEqual(p.getSnapshot(),after);
   }
   if(e.plan.mechanic==='ATTACK_PEEK_OPTIONAL_DISCARD'){

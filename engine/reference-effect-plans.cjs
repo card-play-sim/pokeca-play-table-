@@ -539,6 +539,10 @@ function additionalAttackPlan(entry,text){
  const deal=base?['DAMAGE']:[];
  if(/^\d+$/.test(printed)&&text==='次の相手の番、このポケモンは進化ポケモンからワザのダメージを受けない。')
   return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],evolvedOnly:true,sharedWording:true};
+ const conditionalGuard=text.match(/^次の相手の番、このポケモンは(特性を持つ|やけどの)ポケモンからワザのダメージを受けない。$/);
+ if(conditionalGuard&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],attackerCondition:conditionalGuard[1]==='特性を持つ'?'ability':'burned',sharedWording:true};
+ const evolvedReduction=text.match(/^次の相手の番、このポケモンが進化ポケモンから受けるワザのダメージは「-([1-9]\d{0,2})」される。$/);
+ if(evolvedReduction&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],evolvedOnly:true,reduction:Number(evolvedReduction[1]),sharedWording:true};
  const damageLimit=text.match(/^次の相手の番、このポケモンは「([1-9]\d{0,2})」以下のワザのダメージを受けない。$/);
  if(damageLimit&&/^\d+$/.test(printed))return {mechanic:'ATTACK_CONDITIONAL_DAMAGE_PROTECTION',commands:[...deal,'PREVENT_DAMAGE'],threshold:Number(damageLimit[1]),sharedWording:true};
  if(printed==='0'&&text==='自分の山札を上から1枚見て、もとにもどす。のぞむなら、そのカードをトラッシュする。')
