@@ -939,8 +939,28 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'){
+  const shared06=[["このポケモンは、相手のポケモンから「200」以上のワザのダメージを受けない。",{"mechanic":"PASSIVE_MIN_DAMAGE_IMMUNITY","commands":["PREVENT_DAMAGE"],"threshold":200}],["このポケモンがベンチにいるかぎり、おたがいのベンチの2進化ポケモンの特性は、すべてなくなる。",{"mechanic":"PASSIVE_STAGE_TWO_BENCH_SUPPRESSION","commands":["ADD_STATE"],"selfBenchOnly":true}],["相手のバトルポケモンが「ポケモンex」なら、このポケモンは、最初の自分の番や、出したばかりの番でも進化できる。",{"mechanic":"PASSIVE_EARLY_EVOLUTION","commands":["ADD_STATE"],"opponentActiveEx":true}],["このポケモンがいるかぎり、自分のバトル場の「ヨワシ(『ポケモンex』をふくむ)」が、相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンにダメカンを3個のせる。",{"mechanic":"PASSIVE_ACTIVE_HIT_RETALIATION","commands":["PLACE_DAMAGE_COUNTERS"],"mode":"namedTeam","names":["ヨワシ","ヨワシex"],"counterCount":3}],["場に自分のスタジアムが出ているなら、自分の番に1回使える。相手のバトルポケモンをどくとやけどにする。",{"mechanic":"MASS_EFFECT_SEQUENCE","commands":["STATUS_CONDITION"],"requiresOwnStadium":true,"steps":[{"op":"status","side":"opponent","status":"POISONED"},{"op":"status","side":"opponent","status":"BURNED"}]}],["このポケモンが使うワザのダメージは、抵抗力と、相手のバトルポケモンにかかっている効果を計算しない。",{"mechanic":"PASSIVE_IGNORE_ACTIVE_DEFENSE","commands":["DAMAGE"],"ignoreResistance":true}],["このポケモンがいるかぎり、自分のポケモンは、ワザ「ガッツファイト」を使うためのエネルギーが、[無色]エネルギー1個ぶん少なくなる。",{"mechanic":"PASSIVE_NAMED_TEAM_COST","commands":["MODIFY_ATTACK_COST"],"attackName":"ガッツファイト","amount":1}],["自分の場に、ワザ「ネコにこばん」を持つポケモンが2匹以上いるなら、自分の番に1回使える。自分の山札を2枚引く。",{"mechanic":"ABILITY_DRAW_CARDS","commands":["DRAW"],"amount":2,"requiredPrintedAttack":"ネコにこばん","requiredCount":2}]].find(x=>x[0]===generic);
+  if(shared06)return {...shared06[1],sharedWording:true};
+ }
  if(kind==='ATTACK'){
   const printed=String(entry.damage??'0').normalize('NFKC');
+  if(printed==='0'){
+   const publicCopyText={
+    '自分のベンチの「Nのポケモン」が持つワザを1つ選び、このワザとして使う。':'ownNBench',
+    '相手のバトル場の「テラスタル」のポケモンが持つワザを1つ選び、このワザとして使う。':'opponentTera',
+    '相手のバトルポケモンが持つワザを1つ選び、このワザとして使う。':'opponentActive',
+    '自分の手札が1枚もないなら、相手の場のポケモンが持つワザを1つ選び、このワザとして使う。':'opponentFieldEmptyHand',
+    '相手のバトルポケモンが持っているワザを1つ選び、このワザとして使う。':'opponentActive',
+    '相手のバトル場の「メガシンカex」が持つワザを1つ選び、このワザとして使う。':'opponentMega'
+   };
+   if(Object.hasOwn(publicCopyText,generic))return {mechanic:'ATTACK_DEFERRED_COPY',scope:'publicCopy',publicScope:publicCopyText[generic],commands:['ADD_STATE'],sharedWording:true};
+  }
+  if(printed==="0"&&generic==="相手の山札を上から10枚オモテにする。のぞむなら、その中にあるポケモンが持つワザを1つ選び、このワザとして使う。オモテにしたカードは山札にもどして切る。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"opponentTop10",commands:["REVEAL","SHUFFLE_DECK","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="コインを1回投げオモテなら、相手のバトルポケモンが持つワザを1つ選び、このワザとして使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"coinOpponentActive",commands:["COIN_FLIP","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="自分の山札を上から1枚トラッシュし、そのカードがポケモン(「ルールを持つポケモン」をのぞく)なら、そのポケモンが持っているワザを1つ選び、このワザとして使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"ownTopPokemon",commands:["DISCARD","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="自分の山札を上から1枚トラッシュし、そのカードがサポートなら、その効果を、このワザの効果として使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"ownTopSupporter",commands:["DISCARD","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="相手の手札を見る。のぞむなら、その中にあるサポートを1枚選び、その効果を、このワザの効果として使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"opponentHandSupporter",commands:["REVEAL","ADD_STATE"],sharedWording:true};
   if(printed==="0"&&generic==="自分の手札が30枚なら、自分のサイドを2枚とる。その後、自分の手札をすべて山札にもどして切る。")return {"mechanic":"ATTACK_HAND_COUNT_PRIZES","commands":["ADD_STATE","RETURN_TO_DECK","SHUFFLE_DECK"],"threshold":30,"count":2,"sharedWording":true};
   if(printed==="0"&&generic==="自分の山札を上から3枚トラッシュし、その中からカードを1枚選び、相手に見せて、手札に加える。")return {"mechanic":"ATTACK_TOP_DISCARD_RECOVER","commands":["DISCARD","REVEAL","ADD_TO_HAND"],"limit":3,"amount":1,"sharedWording":true};
   if(printed==="120"&&generic==="次の相手の番、このポケモンはワザのダメージを受けない。前の自分の番に、自分のポケモンが「カオスクローラー」を使っていたなら、このワザは使えない。")return {"mechanic":"ATTACK_CONDITIONAL_DAMAGE_PROTECTION","commands":["DAMAGE","PREVENT_DAMAGE"],"allAttackers":true,"previousNamedAttack":"カオスクローラー","sharedWording":true};
@@ -960,6 +980,9 @@ function plan(entry,kind){
   if(printed==="0"&&generic==="自分の山札からたねポケモンを1枚選び、ベンチに出す。そして山札を切る。その後、このポケモンについているエネルギーを1個選び、新しく出したポケモンにつけ替える。")return {"mechanic":"ATTACK_BENCH_SEARCH_MOVE_ENERGY","commands":["SEARCH_DECK","BENCH_FROM_ZONE","SHUFFLE_DECK","MOVE_ENERGY"],"sharedWording":true};
   if(printed==="0"&&generic==="相手のバトルポケモンをこんらんにする。相手の場のポケモンにのっているダメカンを好きなだけ選び、相手の場のポケモンに好きなようにのせ替える。")return {"mechanic":"ATTACK_OPPONENT_COUNTER_ROUTE","commands":["STATUS_CONDITION","MOVE_DAMAGE_COUNTERS"],"sharedWording":true};
   if(printed==="0"&&generic==="相手の山札を上から5枚オモテにして、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。残りのカードは山札にもどして切る。")return {"mechanic":"ATTACK_OPPONENT_TOP_BENCH","commands":["REVEAL","BENCH_FROM_ZONE","SHUFFLE_DECK"],"limit":5,"sharedWording":true};
+  if(printed==="0"&&generic==="おたがいのプレイヤーは、のぞむなら、それぞれ自分の手札から基本エネルギーを3枚まで選び、自分のポケモンに好きなようにつける。(相手から行う。)")return {mechanic:'ATTACK_BOTH_HAND_ENERGY',commands:['ATTACH_ENERGY'],limit:3,sharedWording:true};
+  if(printed==="0"&&generic==="コインを1回投げオモテなら、自分の山札からポケモンを1枚選び、このポケモンと入れ替える(ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ)。入れ替えたなら、このカードは山札にもどす。そして山札を切る。")return {mechanic:'ATTACK_COIN_SELF_SWAP',commands:['COIN_FLIP','SEARCH_DECK','SWITCH','RETURN_TO_DECK','SHUFFLE_DECK'],sharedWording:true};
+  if(printed==="60"&&generic==="次の相手の番、相手は手札からトレーナーズを出して使うたび、使う前にコインを1回投げる。ウラなら、そのカードは使ったことにならず、トラッシュする。")return {mechanic:'ATTACK_TRAINER_COIN_GATE',commands:['DAMAGE','ADD_STATE'],sharedWording:true};
   if(printed==="30"&&generic==="次の自分の番、このワザを受けたポケモンがきぜつしたとき、サイドを2枚多くとる。")return {"mechanic":"ATTACK_DELAYED_PRIZE_BONUS","commands":["DAMAGE","ADD_STATE"],"amount":2,"sharedWording":true};
   if(printed==="80"&&generic==="次の相手の番、このワザを受けたポケモンに、相手が手札からエネルギーをつけたなら、相手の番は終わる。")return {"mechanic":"ATTACK_HAND_ENERGY_END_TURN","commands":["DAMAGE","ADD_STATE"],"sharedWording":true};
   if(printed==="0"&&generic==="相手のトラッシュからエネルギーを3枚まで選び、相手のポケモンに好きなようにつける。")return {"mechanic":"ATTACK_OPPONENT_DISCARD_ENERGY_ROUTE","commands":["ATTACH_ENERGY"],"limit":3,"sharedWording":true};
