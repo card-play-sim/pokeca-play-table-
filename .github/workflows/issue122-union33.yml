@@ -15,8 +15,8 @@ jobs:
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
       POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
       POKECA_TEST_URL: 'http://127.0.0.1:8765/'
-      POKECA_INTAKE_RELEASE_BASE: dbed7ed0931607b7ba61f09104ea63b7c048c771
-      POKECA_INTAKE_EXACT_TARGETS: '50705,50102,47472,47522,49276,50682,50914,46363,46643,48863,45268,46777,49116,50020,50926'
+      POKECA_INTAKE_RELEASE_BASE: d3940d24f99ab16230e2482d79e42eeefae5e69f
+      POKECA_INTAKE_EXACT_TARGETS: '50705,50102,50682'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +33,7 @@ jobs:
           git fetch origin parallel/05-release-handoff-third-12-20261202 parallel/01-final-attacks-20261202 parallel/02-abilities
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
           mkdir -p work/card-auto-connect tests/fixtures
+          git show 98877012704adbb445aff47c659d1152ef55cc70:tests/fixtures/restore-qualified-compiler-baseline-20261203.cjs > work/card-auto-connect/restore-baseline.cjs
           for file in attack-final-20261202.cjs attack-final-copy-20261202.cjs attack-final-coin-selection-20261202.cjs attack-final-50914-20261202.cjs attack-final-next-7-20261202.cjs; do
             git show "72441419e1fcfe65efed2b85938e2cf838aa858e:tests/fixtures/$file" > "tests/fixtures/$file"
           done
@@ -48,7 +49,7 @@ jobs:
           const targets=new Set(process.env.POKECA_INTAKE_EXACT_TARGETS.split(','));
           const previous=new Map(old.records.map(r=>[String(r.officialCardId),r]));
           const known=new Set(intake.records.map(r=>String(r.officialCardId)));
-          assert.equal(targets.size,15);
+          assert.equal(targets.size,3);
           for(const id of targets)assert(!previous.has(id),'ALREADY_COMPILED:'+id);
           for(const r of checkpoint.records){
             const id=String(r.officialCardId);
@@ -68,16 +69,30 @@ jobs:
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           git diff --binary > work/card-auto-connect/next-handoff-source.patch
-      - name: Reuse exact seven-print legal gateway fixtures
+      - name: Reuse saved legal gateway fixtures for the three qualified prints
         id: legal
         continue-on-error: true
         run: |
           set -euo pipefail
-          node tests/fixtures/attack-final-next-7-20261202.cjs | tee work/card-auto-connect/next-seven-legal.json
+          node <<'NODE' | tee work/card-auto-connect/next-three-legal.json
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+          const ctx={window:{},console,Math,performance,setTimeout};
+          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca;
+          const rows=[
+            ...require('./tests/fixtures/attack-final-20261202.cjs')(E,['50705','50102']),
+            ...require('./tests/fixtures/attack-final-coin-selection-20261202.cjs')(E,['50682'])
+          ];
+          assert(rows.every(row=>row.result==='PASS'));
+          assert.deepEqual([...new Set(rows.map(row=>row.officialCardId))].sort(),['50102','50682','50705']);
+          assert.equal(rows.reduce((n,row)=>n+(row.scenarios?.length??1),0),4);
+          console.log(JSON.stringify(rows,null,2));
+          NODE
       - name: Verify engine receipts and retain only qualified new records
         run: |
           set -euo pipefail
           node scripts/stage-card-auto-connect.cjs "$POKECA_INTAKE_RELEASE_BASE" work/card-auto-connect
+          node work/card-auto-connect/restore-baseline.cjs
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
@@ -117,8 +132,8 @@ jobs:
           git config user.email github-actions@users.noreply.github.com
           git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs tests/test_control_013_browser.py tests/fixtures/attack-final*.cjs tests/fixtures/ability-dual-type-integration-20261202.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m "Stage exact next 15 attack and dual-type handoff prints"
-          git push origin HEAD:refs/heads/parallel/05-release-handoff-next-15-20261202
+          git commit -m "Stage three qualified attack handoff prints"
+          git push origin HEAD:refs/heads/parallel/05-release-handoff-next-3-20261203
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -126,7 +141,7 @@ jobs:
           path: |
             work/card-auto-connect/candidate.json
             work/card-auto-connect/execution-gaps.json
-            work/card-auto-connect/next-seven-legal.json
+            work/card-auto-connect/next-three-legal.json
             work/card-auto-connect/next-*-source.patch
             work/card-auto-connect/engine-shard-*.log
             artifacts/candidate-*
