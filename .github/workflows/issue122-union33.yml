@@ -1,22 +1,20 @@
-name: Issue122 union 33 verified print qualification
+name: Issue122 exact saved handoff qualification
 on:
   push:
-    branches: [battle/issue122-union33-20261127]
+    branches: [parallel/05-followup-handoffs-20261202]
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
-concurrency:
-  group: issue122-union33
-  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 60
     env:
-      INTAKE_LIMIT: '10000'
       POKECA_ENGINE_SHARDS: '4'
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
+      POKECA_TEST_URL: 'http://127.0.0.1:8765/'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,89 +22,80 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify exact merged source and preserve latest compiled baseline
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore exact saved sources and select only qualified handoff IDs
         run: |
           set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          # Merge ONLY the independently qualified source changes, never stale generated records.
-          git cherry-pick --no-commit 6d96316639ea5336fde0c503c41e9c9ed1a76ab0 18105192ed1f0f7081c81fe2b9588199c10f457b 5b30541bdb56a8cff6ed6b5706487f64fa6be4cf 3b6a5e7c04fae4cfc10993bb6c8bf7b3140b8bf8 161ef8c74020cdb19ec04fc518a0caf6d7760aa6 ba4c7baf3b77d385bcc26a6d50405dc047b9352c c9b04fe37e4a1e867a484a17358d74879f4179f5
-          node --check engine/reference-effect-plans.cjs
-          node --check engine/pokeca_reference_effect_runtime.cjs
-          node --check scripts/lib/shared-effect-engine-worker.cjs
-          python -m py_compile tests/test_control_013_browser.py
-          mkdir -p artifacts
+          dir=reports/official-effect-continuation
+          checkpoint="$dir/attack-handoff-20261202-engine.json"
+          base=$(node -p "require('./$checkpoint').baseCommit")
+          test "$(git rev-parse origin/main)" = "$base"
+          git apply --check "$dir/attack-handoff-20261202.patch"
+          git apply "$dir/attack-handoff-20261202.patch"
+          echo "POKECA_INTAKE_RELEASE_BASE=$base" >> "$GITHUB_ENV"
+          echo "QUALIFIED_CHECKPOINT=$checkpoint" >> "$GITHUB_ENV"
+          node <<'NODE'
+          const fs=require('node:fs'), assert=require('node:assert/strict');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const p='data/effect-extensions/intake.json';
+          const intake=read(p), old=read('data/effect-extensions/compiled.json');
+          const checkpoint=read('data/official-effect-intake/checkpoint.json');
+          const receipt=read('reports/official-effect-continuation/attack-handoff-20261202-engine.json');
+          const target=new Set(receipt.qualified.map(String));
+          assert.equal(target.size,38);
+          const known=new Set(intake.records.map(r=>String(r.officialCardId)));
+          intake.records.push(...checkpoint.records.filter(r=>target.has(String(r.officialCardId))&&!known.has(String(r.officialCardId))));
+          const compiled=require('./scripts/build-effect-extensions.cjs').build(intake);
+          const previous=new Set(old.records.map(r=>String(r.officialCardId)));
+          const outside=new Set(compiled.records.filter(r=>!previous.has(String(r.officialCardId))&&!target.has(String(r.officialCardId))).map(r=>String(r.officialCardId)));
+          intake.records=intake.records.filter(r=>!outside.has(String(r.officialCardId)));
+          fs.writeFileSync(p,JSON.stringify(intake,null,2)+'\n');
+          NODE
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
-          git restore --source=HEAD -- data/effect-extensions/compiled.json
-      - name: Execute all remaining prints with final regression
-        run: node scripts/run-atomic-official-battle-intake.cjs
-      - name: Preserve every published record and recover exact previously qualified IDs
+      - name: Verify engine receipts on the exact reduced release input
         run: |
-          mkdir -p artifacts
+          set -euo pipefail
+          node scripts/stage-card-auto-connect.cjs "$POKECA_INTAKE_RELEASE_BASE" work/card-auto-connect
           node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
-          const p='data/effect-extensions/compiled.json',base='0986e6b169224cb2d020e7c708ae46709f248b2c';
-          const read=(ref,path=p)=>JSON.parse(execFileSync('git',['show',ref+':'+path],{encoding:'utf8',maxBuffer:64*1024*1024}));
-          const before=read(base).records,rows=JSON.parse(fs.readFileSync(p)).records,now=new Map(rows.map(r=>[String(r.officialCardId),r])),old=new Set(before.map(r=>String(r.officialCardId)));
-          assert.equal(rows.length,now.size);for(const r of before)assert.deepEqual(now.get(String(r.officialCardId)),r,'PUBLISHED_RECORD_CHANGED:'+r.officialCardId);
-          const required=['45239','45557','46462','47769','48427','48848','49134','49645','50060','50363','50372','50378','50397','50524','47034','47345','48630','48950','49968','50230','50303','46025','46026','46273','47644','48018','48913'].filter(id=>!old.has(id));
-          const added=[...now.keys()].filter(id=>!old.has(id)).sort();
+          const assert=require('node:assert/strict');
+          const baseline=require('./'+process.env.QUALIFIED_CHECKPOINT);
           const candidate=require('./work/card-auto-connect/candidate.json');
-          const verified=new Set(candidate.qualified.map(String));
-          for(const id of added)assert(verified.has(id),'NEW_PRINT_WITHOUT_CURRENT_ENGINE_RECEIPT:'+id);
-          const missing=required.filter(id=>!now.has(id));
-          const out={base,required,added,missing,count:added.length};fs.writeFileSync('artifacts/union33-exact-delta.json',JSON.stringify(out,null,2)+'\n');
-          console.log('EXECUTION_PROOF_EXACT_DELTA',JSON.stringify(out));
-          assert.equal(missing.length,0,'PREVIOUSLY_QUALIFIED_PRINT_MISSING');
-          console.log('TARGET_RECOVERY',required.length-missing.length,'of',required.length,'; minimum 30 print target:',added.length>=30);
-          assert(added.length>0,'NO_NEW_PRINT_QUALIFIED');
+          assert.deepEqual(candidate.qualified.map(String).sort(),baseline.qualified.map(String).sort());
           NODE
-          node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-      - name: All exact new slots in Chromium and completed imported-deck match
+      - name: Verify four Chromium battle shards, AI parity and saved state
         run: |
           set -euo pipefail
           pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/union-http.log 2>&1 &
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/intake-http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
-          export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          export POKECA_INTAKE_RELEASE_BASE=$(git rev-parse HEAD)
-          test -s "$POKECA_INTAKE_PREFIX/example-decks.json" || { echo "EXACT_CANDIDATE_DECK_MANIFEST_MISSING"; exit 1; }
-          export POKECA_BROWSER_SHARD_COUNT=4
-          export POKECA_BROWSER_SLOTS_ONLY=1
-          pids=()
-          for shard in 0 1 2 3; do
-            POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="union33-$shard" python tests/test_control_013_browser.py >"artifacts/union33-$shard.log" 2>&1 &
-            pids+=("$!")
-          done
-          rv=0
-          for pid in "${pids[@]}"; do wait "$pid" || rv=1; done
-          for f in artifacts/union33-*.log; do tail -n 15 "$f"; done
-          test "$rv" = 0
-          unset POKECA_BROWSER_SLOTS_ONLY
-          POKECA_BROWSER_SHARD_INDEX=0 POKECA_INTAKE_ARTIFACT=union33-full-ai python tests/test_control_013_browser.py >artifacts/union33-full-ai.log 2>&1 || { tail -n 30 artifacts/union33-full-ai.log; exit 1; }
-      - name: Save verified candidate without overwriting main
+          bash scripts/run-intake-candidate-browser-shards.sh candidate
+      - name: Save exact verified release on a main-based branch
         run: |
           set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          cp artifacts/union33-exact-delta.json reports/official-effect-continuation/
-          cp work/card-auto-connect/candidate.json reports/official-effect-continuation/union33-candidate.json
-          git add engine scripts tests data/effect-extensions data/official-effect-intake data/reference-effects/plans.json ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git reset --mixed "$POKECA_INTAKE_RELEASE_BASE"
+          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m 'checkpoint: verified union of 33 prints'
-          git push origin "HEAD:refs/heads/battle/issue122-union33-qualified-$GITHUB_RUN_ID"
+          git commit -m "Release 38 battle-verified attack handoff prints"
+          git push origin HEAD:refs/heads/parallel/05-release-handoff-38-20261202
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: union33-evidence
+          name: exact-handoff-qualification
           path: |
-            artifacts/
-            work/card-auto-connect/
-          if-no-files-found: warn
+            work/card-auto-connect/candidate.json
+            work/card-auto-connect/execution-gaps.json
+            work/card-auto-connect/engine-shard-*.log
+            artifacts/candidate-*
