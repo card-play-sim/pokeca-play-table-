@@ -1969,6 +1969,7 @@ function requests(g,actor,card,effect){
   if(rocket)out.at(-1).dependencies=[{kind:'excludeSelectedField',key:'source',field:'id'}];
   add('count','COUNT',[],1,rocket?1:3,{dependencies:[{kind:'maxFromSelection',key:'source',field:'damage',divisor:10}]});
  }
+ if(m==='ATTACK_TOP_DISCARD_RECOVER'){const plan=effect.plan,window=deckWindow(p.deck,plan),count=Math.min(plan.amount,window.length);deckRequest('cards',window,count,count,plan);}
  if(m==='TRAINER_TOP_SELECT_DISCARD'){
   const plan=effect.plan,window=deckWindow(p.deck,plan),count=Math.min(plan.amount,window.length);
   deckRequest('cards',window,count,count,plan);
@@ -3655,7 +3656,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   case 'ATTACK_CONDITIONAL_DAMAGE_PROTECTION':
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
-   card.referenceBasicDamageProtection={turn:g.turnNumber+1,...(plan.prism?{prism:plan.prism}:plan.attackerCondition?{attackerCondition:plan.attackerCondition}:plan.evolvedOnly?{evolvedOnly:true,...(plan.reduction?{reduction:plan.reduction}:{})}:{threshold:plan.threshold})};
+   card.referenceBasicDamageProtection={turn:g.turnNumber+1,...(plan.allAttackers?{allAttackers:true,exceptType:null}:plan.prism?{prism:plan.prism}:plan.attackerCondition?{attackerCondition:plan.attackerCondition}:plan.evolvedOnly?{evolvedOnly:true,...(plan.reduction?{reduction:plan.reduction}:{})}:{threshold:plan.threshold})};
    break;
   case 'ATTACK_PEEK_OPTIONAL_DISCARD':{
    const chosen=ids('peekDiscard'),top=p.deck[0];
@@ -3686,6 +3687,32 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(chosen.length){discardSelectedAttachment(g,actor,p,[card],chosen);for(const mon of o.bench)damage(g,actor,mon,plan.amount,{bench:true});}
    break;
   }
+  case 'ATTACK_HAND_COUNT_PRIZES':{
+   if(p.hand.length===plan.threshold){
+    const count=Math.min(plan.count,p.prizeCards.length),taken=takeReferencePrizes(g,p,count);
+    event(g,actor,'ADD_STATE',{mechanic:m,prizesTaken:count,cardIds:taken,privateTo:actor});
+    if(g.pendingPrizeSelection?.playerId===actor){g.referenceHandResetAfterPrize={actor,turn:g.turnNumber};break;}
+   }
+   resetHand(g,p,0);
+   if(p.prizes===0){g.status='finished';g.winner=actor;}
+   break;
+  }
+  case 'ATTACK_TOP_DISCARD_RECOVER':{
+   const top=deckWindow(p.deck,plan),chosen=ids('cards');
+   assert(chosen.length===Math.min(plan.amount,top.length)&&chosen.every(ident=>top.some(c=>id(c)===ident)),'TOP_DISCARD_RECOVER_SELECTION_CHANGED');
+   p.deck.splice(0,top.length);p.discard.push(...top);
+   if(top.length)event(g,actor,'DISCARD',{cardIds:top.map(id),fromZone:'deck'});
+   if(chosen.length){const i=p.discard.findIndex(c=>id(c)===chosen[0]);assert(i>=0,'TOP_DISCARD_RECOVER_MISSING');p.hand.push(p.discard.splice(i,1)[0]);event(g,actor,'REVEAL',{cardIds:chosen,fromZone:'discard'});event(g,actor,'ADD_TO_HAND',{cardIds:chosen,fromZone:'discard'});}
+   break;
+  }
+  case 'ATTACK_PREVIOUS_OTHER_PRISM_BONUS':{
+   const events=g.history.filter(h=>h.turnNumber===g.turnNumber-2&&h.player===actor);
+   const used=events.some(h=>h.type==='attack'&&h.details?.attackerInstanceId&&h.details.attackerInstanceId!==id(card)&&hasPrism(records.get(String(h.details.referenceOfficialCardId)),plan.prism));
+   const failed=events.some(h=>h.details?.command==='ATTACK_FAILED'||h.details?.command==='CONFUSION_ATTACK_FAILED');
+   damage(g,actor,o.active,plan.base+(used&&!failed?plan.bonus:0));break;
+  }
+  case 'ATTACK_PREVIOUS_PRIZE_BONUS':
+   damage(g,actor,o.active,plan.base+plan.unit*(o.referencePrizeTakenByTurn?.[g.turnNumber-1]||0));break;
   case 'ATTACK_PRIZE_COUNT_WIN':
    if(p.prizes===plan.threshold){g.status='finished';g.winner=actor;event(g,actor,'ADD_STATE',{mechanic:m,win:true});}
    break;
@@ -5096,6 +5123,20 @@ function afterAction(g,before,actor,action){
  }
  if(action.type==='evolve'){
   const c=find(g,action.targetInstanceId)?.card;if(c){clearSpecialConditions(c);c.referenceEvolutionWindow=g.referenceActionSequence;c.validationBase||=reduced(current(find(before,action.targetInstanceId).card));for(const k of ['referenceProtection','referenceExAttackProtection','referenceBasicDamageProtection','referenceNextCoinGate','referenceNextHitRetaliation','referenceCannotAttackTurn','referenceNamedAttackLock','referenceTemporaryWeakness','referenceNextNamedDamageSet','referenceNamedNextDamageBoost','referenceCannotRetreatTurn','referenceDamageReduction','referenceIncomingDamageBoost','referenceOutgoingDamagePenalty','referenceAttackLockUntilSwitch','referenceDelayedEndTurn','referenceHandEnergyTrap','referenceNoWeaknessTurn'])delete c[k];}
+ }
+ // Record actual prize acquisition, not printed knockout prize value.
+ for(const side of g.players){
+  const prior=player(before,side.id),taken=prior.prizes-side.prizes;
+  if(taken>0&&Number.isInteger(taken)){
+   side.referencePrizeTakenByTurn||={};
+   const turn=before.turnNumber;
+   side.referencePrizeTakenByTurn[turn]=(side.referencePrizeTakenByTurn[turn]||0)+taken;
+   for(const key of Object.keys(side.referencePrizeTakenByTurn))if(Number(key)<turn-3)delete side.referencePrizeTakenByTurn[key];
+  }
+ }
+ if(g.referenceHandResetAfterPrize&&!g.pendingPrizeSelection&&action.type==='take_prizes'){
+  const pending=g.referenceHandResetAfterPrize;delete g.referenceHandResetAfterPrize;
+  resetHand(g,player(g,pending.actor),0);
  }
  if(g.referenceSimultaneousKnockout&&(action.type==='take_prizes'||action.type==='resolve_reference_choice'))finishSimultaneousKnockouts(g);
  retainEvolutionConfusion(g,before);

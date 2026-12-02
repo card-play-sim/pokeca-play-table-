@@ -941,6 +941,11 @@ function plan(entry,kind){
  const generic=text.normalize('NFKC');
  if(kind==='ATTACK'){
   const printed=String(entry.damage??'0').normalize('NFKC');
+  if(printed==="0"&&generic==="自分の手札が30枚なら、自分のサイドを2枚とる。その後、自分の手札をすべて山札にもどして切る。")return {"mechanic":"ATTACK_HAND_COUNT_PRIZES","commands":["ADD_STATE","RETURN_TO_DECK","SHUFFLE_DECK"],"threshold":30,"count":2,"sharedWording":true};
+  if(printed==="0"&&generic==="自分の山札を上から3枚トラッシュし、その中からカードを1枚選び、相手に見せて、手札に加える。")return {"mechanic":"ATTACK_TOP_DISCARD_RECOVER","commands":["DISCARD","REVEAL","ADD_TO_HAND"],"limit":3,"amount":1,"sharedWording":true};
+  if(printed==="120"&&generic==="次の相手の番、このポケモンはワザのダメージを受けない。前の自分の番に、自分のポケモンが「カオスクローラー」を使っていたなら、このワザは使えない。")return {"mechanic":"ATTACK_CONDITIONAL_DAMAGE_PROTECTION","commands":["DAMAGE","PREVENT_DAMAGE"],"allAttackers":true,"previousNamedAttack":"カオスクローラー","sharedWording":true};
+  if(printed==="30+"&&generic==="前の自分の番、このポケモン以外の「古代」のポケモンがワザを使っていたなら、150ダメージ追加。")return {"mechanic":"ATTACK_PREVIOUS_OTHER_PRISM_BONUS","commands":["DAMAGE"],"base":30,"bonus":150,"prism":"ancient","sharedWording":true};
+  if(printed==="80+"&&generic==="前の相手の番に、相手がとったサイドの枚数×60ダメージ追加。")return {"mechanic":"ATTACK_PREVIOUS_PRIZE_BONUS","commands":["DAMAGE"],"base":80,"unit":60,"sharedWording":true};
   if(printed==='260'&&generic==='このポケモンに「ボルト[雷]エネルギー」がついていないなら、このワザは失敗。')return {mechanic:'ATTACK_GUARDED_DAMAGE',commands:['DAMAGE'],predicate:'ownAttachedNamedEnergy',energyName:'ボルト雷エネルギー',sharedWording:true};
   if(printed==='250'&&generic==='ダメージを与える前に、このポケモンについている「ポケモンのどうぐ」をトラッシュする。トラッシュできないなら、このワザは失敗。')return {mechanic:'ATTACK_OWN_TOOL_COST',commands:['DISCARD','DAMAGE'],sharedWording:true};
   if(printed==='40+'&&generic==='自分の手札から「マキシの熱血」を好きなだけ相手に見せて、その枚数×100ダメージ追加。その後、見せた「マキシの熱血」を山札にもどして切る。')return {mechanic:'ATTACK_NAMED_SUPPORTER_REVEAL_BONUS',commands:['REVEAL','DAMAGE','RETURN_TO_DECK','SHUFFLE_DECK'],name:'マキシの熱血',base:40,unit:100,returnDeck:true,sharedWording:true};
