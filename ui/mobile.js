@@ -946,6 +946,18 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    if(choice.kind==='ABILITY_EVOLVE_OPPONENT_HAND_ENERGY'){
+      const foe=port.getSnapshot().players.find(p=>p.id!=='you');
+      const hand=foe.hand||[];
+      openSheet('相手の手札を確認・エネルギーを選ぶ','<div id="reference-hand-inspection"></div><div class="menu-list" id="reference-choice"></div>');
+      for(const c of hand){const item=document.createElement('div');item.className='selection-card-art';item.setAttribute('aria-label',c.name);item.innerHTML=selectionArt(c);$('reference-hand-inspection').append(item);}
+      for(const value of choice.options){
+        const pair=value===null?null:JSON.parse(value),energy=pair&&hand.find(c=>idOf(c)===pair[0]),target=pair&&[foe.active,...foe.bench].find(c=>idOf(c)===pair[1]);
+        const label=pair?(energy?.name||'エネルギー')+' → '+(target?.name||'ポケモン'):'確認して終了';
+        $('reference-choice').append(button(label,()=>{if(dispatch('you',{type:'resolve_reference_choice',energyOption:value}).ok){closeSheet();render();}}));
+      }
+      return;
+    }
     if(['DAMAGE_REACTION','ROTOM_EXCESS_TOOL','ABILITY_DRAW_OPTIONAL_BOTTOM','ABILITY_COIN_CHOOSE_STATUS','ABILITY_COIN_ENERGY_CHOICE'].includes(choice.kind)){
       const own=port.getSnapshot().players.find(p=>p.id==='you');
       const lookup=ident=>[...own.hand,...own.deck,...state.players.flatMap(p=>[p.active,...p.bench].filter(Boolean).flatMap(c=>[c,...(c.energyCards||[]),...(c.tools||[])]))].find(c=>idOf(c)===ident);

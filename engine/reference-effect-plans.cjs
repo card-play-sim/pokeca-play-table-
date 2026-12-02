@@ -672,6 +672,11 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎりもとのタイプに加え、自分のベンチポケモン全員と同じタイプも持つ。(2種類以上のタイプのポケモンがいるなら、それぞれのタイプも持つ。)")return {"mechanic":"PASSIVE_SYNC_TYPES","commands":["ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からエネルギーを1枚選び、相手のポケモンにつける。")return {"mechanic":"ABILITY_EVOLVE_OPPONENT_HAND_ENERGY","commands":["REVEAL","ATTACH_ENERGY"],"origin":"evolve","sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分のポケモン全員についている「基本[草]エネルギー」は、それぞれ[草]エネルギー2個ぶんとしてはたらく。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_GRASS_ENERGY_DOUBLE","commands":["ADD_STATE"],"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="自分の番に1回使える。このポケモンから進化するカードを、自分の手札から1枚選び、このポケモンにのせて進化させる。その後、進化させたポケモンに、ダメカンを2個のせる。(最初の自分の番には使えない。)")return {"mechanic":"ABILITY_SELF_EVOLVE","commands":["ADD_STATE","PLACE_DAMAGE_COUNTERS"],"zone":"hand","noFirst":true,"counters":2,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンの残りHPが「30」以下なら、自分の番に1回使える。自分の山札から「ケンホロウ(『ポケモンex』をふくむ)」を1枚選び、この「マメパト」にのせて進化させる。そして山札を切る。")return {"mechanic":"ABILITY_SELF_EVOLVE","commands":["SEARCH_DECK","ADD_STATE","SHUFFLE_DECK"],"zone":"deck","threshold":30,"name":"ケンホロウ","skipStage":true,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札から出して進化させたときと、このポケモンがバトル場で相手のワザのダメージを受けてきぜつしたとき、それぞれ1回使える。相手の山札を上から2枚トラッシュする。")return {"mechanic":"ABILITY_EVOLVE_KO_MILL","commands":["DISCARD"],"reaction":"koMill","origin":"evolve","amount":2,"activeOnly":true,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンについているエネルギーを1個選び、トラッシュする。")return {"mechanic":"PASSIVE_DAMAGE_REACTION","commands":["DISCARD"],"reaction":"hitEnergyDiscard","activeOnly":true,"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。")return {"mechanic":"PASSIVE_DAMAGE_REACTION","commands":["COIN_FLIP","ADD_STATE"],"reaction":"koCoinKnockout","sharedWording":true};
