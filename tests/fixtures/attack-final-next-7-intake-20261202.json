@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "scope": "SUPPLEMENTAL_OFFICIAL_REFERENCES_NOT_DECK_ADOPTION",
+  "records": [
+    {
+      "officialCardId": "50705",
+      "name": "メタモン",
+      "deckName": "メタモン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50705",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050705_P_METAMON.jpg",
+      "deckPrintAdopted": false,
+      "category": "pokemon",
+      "text": "",
+      "attacks": [
+        {
+          "name": "どっきりへんしん",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "コインを1回投げオモテなら、自分の山札からポケモンを1枚選び、このポケモンと入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたなら、このカードは山札にもどす。そして山札を切る。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50705.json",
+        "sha256": "4ff978c0134e9fba8f476b3f6f4e5f8bfc7787ed3404e9761a9275251c2798fc",
+        "htmlSha256": "4ff978c0134e9fba8f476b3f6f4e5f8bfc7787ed3404e9761a9275251c2798fc",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50102",
+      "name": "デリバード",
+      "deckName": "デリバード",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50102",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050102_P_DERIBADO.jpg",
+      "deckPrintAdopted": false,
+      "category": "pokemon",
+      "text": "",
+      "attacks": [
+        {
+          "name": "ハッピープレゼント",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "おたがいのプレイヤーは、のぞむなら、それぞれ自分の手札から基本エネルギーを3枚まで選び、自分のポケモンに好きなようにつける。（相手から行う。）"
+        },
+        {
+          "name": "はばたく",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "40",
+          "text": ""
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50102.json",
+        "sha256": "d54df76027550694b892e322dfe8e26ed052ed6de32fa950f368467205c74cbe",
+        "htmlSha256": "d54df76027550694b892e322dfe8e26ed052ed6de32fa950f368467205c74cbe",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47472",
+      "name": "ロケット団のペルシアンex",
+      "deckName": "ロケット団のペルシアンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47472",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047472_P_ROKETTODANNOPERUSHIANEX.jpg",
+      "deckPrintAdopted": false,
+      "category": "pokemon",
+      "text": "",
+      "attacks": [
+        {
+          "name": "こうまんしれい",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手の山札を上から10枚オモテにする。のぞむなら、その中にあるポケモンが持つワザを1つ選び、このワザとして使う。オモテにしたカードは山札にもどして切る。"
+        },
+        {
+          "name": "クルーエルスラッシュ",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": "相手のバトルポケモンをこんらんにする。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "ロケット団のニャース",
+        "retreatCost": 2,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47472.json",
+        "sha256": "4545f943a7faa6cbe3af7a924861e069119a257a669bf0951b2fd8fe422a75f6",
+        "htmlSha256": "4545f943a7faa6cbe3af7a924861e069119a257a669bf0951b2fd8fe422a75f6",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47522",
+      "name": "ロケット団のペルシアンex",
+      "deckName": "ロケット団のペルシアンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47522",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047522_P_ROKETTODANNOPERUSHIANEX.jpg",
+      "deckPrintAdopted": false,
+      "category": "pokemon",
+      "text": "",
+      "attacks": [
+        {
+          "name": "こうまんしれい",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手の山札を上から10枚オモテにする。のぞむなら、その中にあるポケモンが持つワザを1つ選び、このワザとして使う。オモテにしたカードは山札にもどして切る。"
+        },
+        {
+          "name": "クルーエルスラッシュ",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": "相手のバトルポケモンをこんらんにする。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "ロケット団のニャース",
+        "retreatCost": 2,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47522.json",
+        "sha256": "d7c5622d2214eb489b8e3d3b40b4299a4a7731ad1adf576c188d8b560b76e0e2",
+        "htmlSha256": "d7c5622d2214eb489b8e3d3b40b4299a4a7731ad1adf576c188d8b560b76e0e2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49276",
+      "name": "ロケット団のペルシアンex",
+      "deckName": "ロケット団のペルシアンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49276",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049276_P_ROKETTODANNOPERUSHIANEX.jpg",
+      "deckPrintAdopted": false,
+      "category": "pokemon",
+      "text": "",
+      "attacks": [
+        {
+          "name": "こうまんしれい",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "相手の山札を上から10枚オモテにする。のぞむなら、その中にあるポケモンが持つワザを1つ選び、このワザとして使う。オモテにしたカードは山札にもどして切る。"
+        },
+        {
+          "name": "クルーエルスラッシュ",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": "相手のバトルポケモンをこんらんにする。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "ロケット団のニャース",
+        "retreatCost": 2,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49276.json",
+        "sha256": "75d02a2ca21c4c3e1e8c9c04c02e7c3fe5c48f0907fe2a9235049f420726b0e6",
+        "htmlSha256": "75d02a2ca21c4c3e1e8c9c04c02e7c3fe5c48f0907fe2a9235049f420726b0e6",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50682",
+      "name": "ガマゲロゲ",
+      "deckName": "ガマゲロゲ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50682",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050682_P_GAMAGEROGE.jpg",
+      "deckPrintAdopted": false,
+      "category": "pokemon",
+      "text": "",
+      "attacks": [
+        {
+          "name": "ゆさぶるこぶし",
+          "cost": [
+            "闘"
+          ],
+          "damage": "60",
+          "text": "次の相手の番、相手は手札からトレーナーズを出して使うたび、使う前にコインを1回投げる。ウラなら、そのカードは使ったことにならず、トラッシュする。"
+        },
+        {
+          "name": "メガトンパンチ",
+          "cost": [
+            "闘",
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "180",
+          "text": ""
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "ガマガル",
+        "retreatCost": 3,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50682.json",
+        "sha256": "64b45c057d26f4e80bbc358d2f85bc7ef56631346ae7cea203807d226464c61b",
+        "htmlSha256": "64b45c057d26f4e80bbc358d2f85bc7ef56631346ae7cea203807d226464c61b",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50914",
+      "name": "トゲデマルex",
+      "deckName": "トゲデマルex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50914",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050914_P_TOGEDEMARUIEKKUSU.jpg",
+      "deckPrintAdopted": false,
+      "category": "pokemon",
+      "text": "",
+      "attacks": [
+        {
+          "name": "ぜんりょくニードル",
+          "cost": [
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "180",
+          "text": "次の自分の番、このポケモンの「ぜんりょくニードル」のダメージは「60」になる。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダブルタイプ",
+          "text": "このポケモンは、場にいるかぎり[雷]と[鋼]の2つのタイプになる。"
+        }
+      ],
+      "rulesText": [],
+      "facts": {
+        "hp": 170,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50914.json",
+        "sha256": "b1f12592f03966f12e15fa454a8197613debaeba5640b7925acd25dc109b0ef8",
+        "htmlSha256": "b1f12592f03966f12e15fa454a8197613debaeba5640b7925acd25dc109b0ef8",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "blocked": []
+}
