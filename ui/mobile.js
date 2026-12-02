@@ -1039,6 +1039,13 @@ window.PokecaMobileBuild='258';
         $('reference-choice').append(button(value===null?'選択を終了':(energy?.name||'エネルギー')+' → '+(target?.name||'ポケモン'),()=>{if(dispatch('you',{type:'resolve_reference_choice',routeChoice:value}).ok){closeSheet();render();}}));
       }return;
     }
+    if(choice.kind==='ATTACK_COIN_SELF_SWAP'){
+      const owner=port.getSnapshot().players.find(p=>p.id==='you');
+      openSheet('どっきりへんしん：山札から選ぶ','<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options){const card=owner.deck.find(c=>idOf(c)===value);
+        $('reference-choice').append(button(value===null?'選ばない':card?.name||'ポケモン',()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}}));
+      }return;
+    }
     if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
       const order=choice.mode==='order',owner=port.getSnapshot().players.find(player=>player.id==='you');
       openSheet(order?'山札を上から順に選ぶ':'山札から好きなカードを選ぶ（残り'+(choice.limit-choice.picked.length)+'枚まで）','<div class="selection-grid" id="reference-choice"></div>');

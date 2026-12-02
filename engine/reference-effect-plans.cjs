@@ -962,6 +962,7 @@ function plan(entry,kind){
   if(printed==="0"&&generic==="相手のバトルポケモンをこんらんにする。相手の場のポケモンにのっているダメカンを好きなだけ選び、相手の場のポケモンに好きなようにのせ替える。")return {"mechanic":"ATTACK_OPPONENT_COUNTER_ROUTE","commands":["STATUS_CONDITION","MOVE_DAMAGE_COUNTERS"],"sharedWording":true};
   if(printed==="0"&&generic==="相手の山札を上から5枚オモテにして、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。残りのカードは山札にもどして切る。")return {"mechanic":"ATTACK_OPPONENT_TOP_BENCH","commands":["REVEAL","BENCH_FROM_ZONE","SHUFFLE_DECK"],"limit":5,"sharedWording":true};
   if(printed==="0"&&generic==="おたがいのプレイヤーは、のぞむなら、それぞれ自分の手札から基本エネルギーを3枚まで選び、自分のポケモンに好きなようにつける。(相手から行う。)")return {mechanic:'ATTACK_BOTH_HAND_ENERGY',commands:['ATTACH_ENERGY'],limit:3,sharedWording:true};
+  if(printed==="0"&&generic==="コインを1回投げオモテなら、自分の山札からポケモンを1枚選び、このポケモンと入れ替える(ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ)。入れ替えたなら、このカードは山札にもどす。そして山札を切る。")return {mechanic:'ATTACK_COIN_SELF_SWAP',commands:['COIN_FLIP','SEARCH_DECK','SWITCH','RETURN_TO_DECK','SHUFFLE_DECK'],sharedWording:true};
   if(printed==="60"&&generic==="次の相手の番、相手は手札からトレーナーズを出して使うたび、使う前にコインを1回投げる。ウラなら、そのカードは使ったことにならず、トラッシュする。")return {mechanic:'ATTACK_TRAINER_COIN_GATE',commands:['DAMAGE','ADD_STATE'],sharedWording:true};
   if(printed==="30"&&generic==="次の自分の番、このワザを受けたポケモンがきぜつしたとき、サイドを2枚多くとる。")return {"mechanic":"ATTACK_DELAYED_PRIZE_BONUS","commands":["DAMAGE","ADD_STATE"],"amount":2,"sharedWording":true};
   if(printed==="80"&&generic==="次の相手の番、このワザを受けたポケモンに、相手が手札からエネルギーをつけたなら、相手の番は終わる。")return {"mechanic":"ATTACK_HAND_ENERGY_END_TURN","commands":["DAMAGE","ADD_STATE"],"sharedWording":true};

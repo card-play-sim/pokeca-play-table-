@@ -1135,7 +1135,7 @@ function retrySpec(g,p,card,plan){
  if(['COMBO','COIN_UNTIL_TAILS_DAMAGE','COIN_UNTIL_TAILS_MILL'].includes(m))return {untilTails:true};
  if(['FIXED_COIN_HITS','MASS_COIN_OUTCOME'].includes(m))return {count:plan.flips};
  if(['COIN_FAILURE_DAMAGE','COIN_BONUS_DAMAGE','COIN_PARALYZE_ATTACK','COIN_PROTECT','ATTACK_COIN_DISCARD_DEFENDER_ENERGY'].includes(m))return {count:1};
- if(m==='ATTACK_COIN_STATUS_CHOICE'||m==='ATTACK_BENCH_STACK_RETURN'&&plan.coin)return {count:1};
+ if(m==='ATTACK_COIN_STATUS_CHOICE'||m==='ATTACK_COIN_SELF_SWAP'||m==='ATTACK_BENCH_STACK_RETURN'&&plan.coin)return {count:1};
  if(m==='ATTACK_COIN_DECK_SELECT'&&plan.allFlips)return {count:plan.allFlips};
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&plan.mode==='coinAllChoice')return {count:plan.flips};
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&plan.mode==='coinBasic'||m==='ABILITY_COIN_FORCE_SWITCH'&&plan.attackCoin)return {count:1};
@@ -1293,6 +1293,44 @@ function bothHandEnergyCommit(g,choice){
  for(const {energy,target} of route){p.hand.splice(p.hand.indexOf(energy),1);target.energyCards.push(energy);}
  for(const {energy,target} of route)energyAttached(g,p.id,target,{energyId:id(energy),fromZone:'hand'});
  event(g,choice.sourceActor,'ADD_STATE',{mechanic:'ATTACK_BOTH_HAND_ENERGY',sourceId:choice.sourceId,effectId:choice.effectId,completedPlayer:p.id,count:route.length});
+}
+
+
+function selfSwapCandidates(p){
+ return p.deck.filter(c=>c.kind==='pokemon'&&record(c)&&!record(c).abilities.some(a=>a.name==='マイティソウル'));
+}
+function selfSwapChoice(g,actor,source,effectId){
+ const p=player(g,actor);return {kind:'ATTACK_COIN_SELF_SWAP',playerId:actor,sourceId:id(source),effectId,options:[...selfSwapCandidates(p).map(id),null]};
+}
+function finishSelfSwap(g,actor,choice,selected){
+ const p=player(g,actor),old=p.active;
+ assert(id(old)===choice.sourceId,'SELF_SWAP_SOURCE_CHANGED');
+ if(selected!==null){
+  const incoming=selfSwapCandidates(p).find(c=>id(c)===selected);assert(incoming,'SELF_SWAP_TARGET_CHANGED');
+  const oldRecord=record(old),r=record(incoming),oldId=id(old),evolved=!!old.evolutionCards?.length;
+  const outgoing=reduced(evolved?old.evolutionCards.at(-1):old);
+  const keys=new Set(['damage','energies','energyCards','tools','enteredTurn','evolvedTurn','entryWindow','statusCondition','statusConditionInfo']);
+  const stateKey=k=>keys.has(k)||k.startsWith('reference')&&k!=='referenceFossilBase';
+  const replacement={...incoming,cardId:evolved?oldId:id(incoming)};
+  if(evolved)replacement.id=oldId;
+  for(const k of Object.keys(old))if(stateKey(k))replacement[k]=old[k];
+  for(const k of Object.keys(outgoing))if(stateKey(k))delete outgoing[k];
+  delete outgoing.cardId;
+  replacement.evolutionCards=evolved?[...old.evolutionCards.slice(0,-1),copy(incoming)]:[];
+  if(evolved)replacement.validationBase=old.validationBase;
+  replacement.hp=r.facts.hp;replacement.basic=r.facts.basic;replacement.stage=r.facts.stage;replacement.retreatCost=r.facts.retreatCost;replacement.prizeCount=r.facts.prizeCount;
+  p.deck.splice(p.deck.indexOf(incoming),1);p.deck.push(outgoing);p.active=replacement;
+  const uses=p.turnLimits?.abilityUses||{},names=p.turnLimits?.referenceSwapAbilityNames||{},inherited=[...new Set([...(names[oldId]||[]),...oldRecord.abilities.filter(a=>uses[oldId+':'+a.effectId]).map(a=>a.name)])];
+  for(const k of Object.keys(uses))if(k.startsWith(oldId+':'))delete uses[k];
+  delete names[oldId];if(inherited.length)names[id(replacement)]=inherited;
+  for(const a of r.abilities)if(inherited.includes(a.name))uses[id(replacement)+':'+a.effectId]=true;
+  p.turnLimits||={};p.turnLimits.abilityUses=uses;p.turnLimits.referenceSwapAbilityNames=names;
+  const remap=v=>Array.isArray(v)?v.map(remap):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,remap(x)])):v===oldId?id(replacement):v;
+  if(Array.isArray(g.effectStates))g.effectStates=g.effectStates.map(remap);
+  event(g,actor,'SWITCH',{mechanic:choice.kind,oldInstanceId:oldId,newInstanceId:id(replacement),transferred:true});
+  event(g,actor,'RETURN_TO_DECK',{mechanic:choice.kind,cardIds:[id(outgoing)],fromZone:'field'});
+ }
+ shuffle(g,p);
 }
 
 function opponentTopBenchChoice(g,actor,sourceId,picked=[],effectId=null){
@@ -2442,6 +2480,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='CIRCULATOR'||choice.kind==='TOOL_HEAVY_BATON')return {...action,...value};
  if(choice.kind==='DECK_POKEMON_SEARCH'||choice.kind==='TOOL_KO_SEARCH')return {...action,deckCardId:value};
  if(choice.kind==='ATTACK_BOTH_HAND_ENERGY')return {...action,routeChoice:value};
+ if(choice.kind==='ATTACK_COIN_SELF_SWAP')return {...action,deckCardId:value};
  if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE')return {...action,deckCardId:value};
  if(choice.kind==='ATTACK_COIN_STATUS_CHOICE')return {...action,statusChoice:value};
  if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
@@ -2951,7 +2990,7 @@ function finishAttack(g,actor){
  // instead of allowing Core.resolveKnockouts to overwrite it.
  if(g.pendingReferenceChoice?.kind==='PROMOTE'&&g.pendingReferenceChoice.playerId===actor&&!player(g,actor).active){g.referenceAttackAwaitingPromotion=true;return;}
  delete g.referenceAttackAwaitingPromotion;
- if(g.pendingReferenceChoice?.kind==='ABILITY_COIN_FORCE_SWITCH'&&g.pendingReferenceChoice.attackCoin||g.pendingReferenceChoice?.kind==='SWITCH'&&g.pendingReferenceChoice.attackEffectId||['ATTACK_COIN_BENCH_KNOCKOUT','ATTACK_COIN_BENCH_RETURN','ATTACK_COIN_STATUS_CHOICE','ATTACK_PRIVATE_DECK_CHOICE','ATTACK_BOTH_HAND_ENERGY'].includes(g.pendingReferenceChoice?.kind)||g.pendingReferenceChoice?.kind==='TRAINER_OPPONENT_TOP_BENCH'&&g.pendingReferenceChoice.effectId||g.pendingReferenceChoice?.kind==='DECK_POKEMON_SEARCH'&&g.pendingReferenceChoice.searchMode==='bench'||g.pendingReferenceChoice?.kind==='TRAINER_HAND_TRIM'&&g.pendingReferenceChoice.effectId)return;
+ if(g.pendingReferenceChoice?.kind==='ABILITY_COIN_FORCE_SWITCH'&&g.pendingReferenceChoice.attackCoin||g.pendingReferenceChoice?.kind==='SWITCH'&&g.pendingReferenceChoice.attackEffectId||['ATTACK_COIN_BENCH_KNOCKOUT','ATTACK_COIN_BENCH_RETURN','ATTACK_COIN_STATUS_CHOICE','ATTACK_PRIVATE_DECK_CHOICE','ATTACK_BOTH_HAND_ENERGY','ATTACK_COIN_SELF_SWAP'].includes(g.pendingReferenceChoice?.kind)||g.pendingReferenceChoice?.kind==='TRAINER_OPPONENT_TOP_BENCH'&&g.pendingReferenceChoice.effectId||g.pendingReferenceChoice?.kind==='DECK_POKEMON_SEARCH'&&g.pendingReferenceChoice.searchMode==='bench'||g.pendingReferenceChoice?.kind==='TRAINER_HAND_TRIM'&&g.pendingReferenceChoice.effectId)return;
  while(g.referenceReactions?.length){
   const reaction=g.referenceReactions.shift(),attacker=find(g,reaction.attackerId);
   if(reaction.kind==='TOOL_HEAVY_BATON'){
@@ -3844,6 +3883,11 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   }
   case 'ATTACK_BOTH_HAND_ENERGY':{
    g.pendingReferenceChoice=bothHandEnergyChoice(g,actor,id(card),effect.effectId,o.id);break;
+  }
+  case 'ATTACK_COIN_SELF_SWAP':{
+   if(coin(g,actor,{mechanic:m,sourceId:id(card),effectId:effect.effectId})){
+    if(selfSwapCandidates(p).length)g.pendingReferenceChoice=selfSwapChoice(g,actor,card,effect.effectId);else shuffle(g,p);
+   }break;
   }
   case 'ATTACK_TRAINER_COIN_GATE':{
    damage(g,actor,o.active,Number(effect.damage));
@@ -5197,6 +5241,9 @@ function execute(g,actor,action){
    if(actor!==choice.sourceActor){g.pendingReferenceChoice=bothHandEnergyChoice(g,choice.sourceActor,choice.sourceId,choice.effectId,choice.sourceActor);return {referenceEffect:true,adoptedPrint:false};}
    delete g.pendingReferenceChoice;finishAttack(g,choice.sourceActor);return {referenceEffect:true,adoptedPrint:false};
   }
+  else if(choice.kind==='ATTACK_COIN_SELF_SWAP'){
+   finishSelfSwap(g,actor,choice,action.deckCardId);delete g.pendingReferenceChoice;refresh(g);finishAttack(g,actor);return {referenceEffect:true,adoptedPrint:false};
+  }
   else if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
    const owner=player(g,choice.ownerId),selected=action.deckCardId;
    assert(choice.options.includes(selected),'PRIVATE_DECK_CHOICE_CHANGED');
@@ -5836,6 +5883,10 @@ function validateGame(g){
   const owner=player(g,choice.playerId),completed=g.history.some(h=>h.turnNumber===g.turnNumber&&h.player===a&&h.details?.mechanic===choice.kind&&h.details.sourceId===choice.sourceId&&h.details.completedPlayer===opponent(g,a).id);
   assert(g.referenceAttackTurnPending===a&&g.turnPlayer===a&&id(source)===choice.sourceId&&plan?.mechanic===choice.kind&&proof&&completed===(choice.playerId===a)&&choice.picked.length<3&&new Set(choice.picked.map(x=>x[0])).size===choice.picked.length&&choice.picked.every(([e,t])=>owner.hand.some(c=>id(c)===e&&basicEnergy(c))&&field(owner).some(c=>id(c)===t))&&JSON.stringify(choice)===JSON.stringify(bothHandEnergyChoice(g,a,choice.sourceId,choice.effectId,choice.playerId,choice.picked)),'INVALID_BOTH_HAND_ENERGY');
  }
+ if(choice?.kind==='ATTACK_COIN_SELF_SWAP'){
+  const p=player(g,choice.playerId),plan=record(p.active)?.attacks.find(x=>x.effectId===choice.effectId)?.plan,flip=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===p.id&&h.details?.mechanic===choice.kind&&h.details.command==='COIN_FLIP'&&h.details.sourceId===choice.sourceId&&h.details.effectId===choice.effectId);
+  assert(g.referenceAttackTurnPending===p.id&&g.turnPlayer===p.id&&id(p.active)===choice.sourceId&&plan?.mechanic===choice.kind&&flip?.details.heads===true&&JSON.stringify(choice)===JSON.stringify(selfSwapChoice(g,p.id,p.active,choice.effectId)),'INVALID_COIN_SELF_SWAP');
+ }
  if(choice?.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
   const owner=player(g,choice.ownerId),sourceOwner=player(g,choice.playerId),attack=g.history.findLast(h=>h.type==='attack'&&h.player===choice.playerId&&h.turnNumber===g.turnNumber);
   assert(g.referenceAttackTurnPending===choice.playerId&&choice.playerId===g.turnPlayer&&attack?.details.effectId===choice.effectId&&attack.details.attackerInstanceId===choice.sourceId&&Array.isArray(choice.picked)&&new Set(choice.picked).size===choice.picked.length,'INVALID_PRIVATE_DECK_CHOICE');
@@ -5942,7 +5993,7 @@ function projectView(view,viewer){
  if(choice?.kind==='TRAINER_HP_QUIZ')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,name:choice.name,...(choice.playerId===viewer?{options:choice.options}:{})};
  if(choice?.kind==='ATTACK_TRAINER_COIN_CHOICE'&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  if(choice?.kind==='TOOL_RETRY_BADGE'&&choice.playerId!==viewer)delete choice.attackAction;
- if(['ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
+ if(['ATTACK_COIN_SELF_SWAP','ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players){if(p.prizeSlots){if(p.referenceFaceUpPrizes)p.faceUpPrizes=p.prizeSlots.map(x=>x?p.referenceFaceUpPrizes[x]||null:null);p.prizeSlots=p.prizeSlots.map(x=>x?true:null);}delete p.referenceFaceUpPrizes;}
  for(const e of view.history){
   if(['TRAINER_PRIZE_HAND_SWAP','ATTACK_PRIZE_REVEAL_BONUS'].includes(e.details?.mechanic)){delete e.details.prizeInstanceId;delete e.details.previousPrizeInstanceId;}
