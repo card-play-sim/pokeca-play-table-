@@ -20,6 +20,11 @@ function integrate(input){
 module.exports={integrate,paths};
 if(require.main===module){
  const out=integrate(paths.map(p=>fs.readFileSync(p,'utf8')));
+ // Compile the actual full patched Python file in memory before writing any of
+ // the four files. A syntax failure leaves every original file untouched.
+ const check=require('node:child_process').spawnSync(process.env.PYTHON||'python',['-c','import sys; compile(sys.stdin.read(), sys.argv[1], "exec")',paths[2]],{input:out[2],encoding:'utf8'});
+ if(check.error)throw check.error;
+ if(check.status!==0)throw Error('COPY_BROWSER_PYTHON_SYNTAX_FAILED:'+check.stderr);
  for(let i=0;i<paths.length;i++)fs.writeFileSync(paths[i],out[i]);
  console.log('EXACT_COPY_BROWSER_INTEGRATION_APPLIED');
 }
