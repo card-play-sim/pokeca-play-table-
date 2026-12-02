@@ -497,7 +497,45 @@ const verifiedDeferred291 = new Map([
   ["48605","b4043a54076c890526ddbdfa29566625bb530abff91c1d541805fd9463fab231"],
   ["49966","feec5564165c32274256cbb47740bdf57eb84324c2d302e1b1ddebd66b4d8530"],
 ]);
-const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds,...verifiedDeferred291.keys()])];
+// PR #320 candidate run 46868746328 verified every slot of these exact records
+// in the engine and all four Chromium shards, including AI parity and save restoration.
+const verifiedHandoff320 = new Map([
+  ["47435",{"hash":"88ef68a7b508a4898e0795f50824251b20bb4f5f5c8b16929adf60af623516f1","earlier":null,"later":null}],
+  ["45737",{"hash":"65c8d95eeb3d80e7f183e92e85606eaff0cf8844175c343834f232d9d18a6d16","earlier":null,"later":null}],
+  ["45909",{"hash":"d89eabfc0b88ea9221d2cc55a5e9aa9682b24f71b9b786bbf1598721f794ca0c","earlier":null,"later":null}],
+  ["49672",{"hash":"1641efb3f61bd8af0b8c665c5b22201b60a4b46ae8726853fd14bd60931d23a6","earlier":null,"later":null}],
+  ["49699",{"hash":"913018f6be3dd9413a835ef4257e33bad8d3e9dca9097ca606ed6ff722073038","earlier":null,"later":null}],
+  ["50244",{"hash":"91e8430af3fb07c8658e30bdb7f6278972e1f4a4e8eb331e2bc2fb0a3e4ab402","earlier":null,"later":null}],
+  ["50271",{"hash":"21f860317abc3f2b8cc7cabe80f8f23de627d7d25a52c06549ef64e64698a4a1","earlier":null,"later":null}],
+  ["50288",{"hash":"6a0cd1dd36d52eda2eb33ec7144006088e2ad0c57a9a3be235bbc0f81f424c2d","earlier":null,"later":null}],
+  ["50309",{"hash":"190e88bde548f9aedce6828d03b73fc86e3e8a594ef63250ac1858b15db61033","earlier":null,"later":null}],
+  ["50369",{"hash":"930384d1fdf4cec8adabc7c288bf1c5cc9a8a8ada82530c4bc918de698de4d5e","earlier":null,"later":null}],
+  ["47069",{"hash":"43ea411b73241bfed5b4ab0415a4884484baf558cece50d867f091d3851cd71f","earlier":null,"later":null}],
+  ["47237",{"hash":"c058418b24fe606957ce5e17133b7e7be4ea5dcf9e0cdc5bdf71f125798bd1c2","earlier":null,"later":null}],
+  ["47247",{"hash":"9c4959c109ed1dd0af2a4bf75633ec44f0c53e582b265816d85449d210a47a66","earlier":null,"later":null}],
+  ["47251",{"hash":"02675e64d0a44df53d6ae32a7a22f9cf17908c595fa6e7480c6f4765b14c1b87","earlier":null,"later":null}],
+  ["47742",{"hash":"6cd77986c9e3e1b20c695d853d490ff86bb0855ad7195b5ae4d1c9fe482a9a36","earlier":null,"later":null}],
+  ["48584",{"hash":"9cc3db148646c2a905544303b6687bda6cb43bfd8139465eda384f2834bb155a","earlier":null,"later":null}],
+  ["48601",{"hash":"8718c4022f7f2131ffcbbf6b388e47ba383fc73bd3636d1a0c62b83fdfffa533","earlier":null,"later":null}],
+  ["48619",{"hash":"2e844fa2491f22f6a6fb034c1c600d90239b30eb894e6bcb4385404c47c6a31d","earlier":null,"later":null}],
+  ["48634",{"hash":"1984291972ccf0e48506171c5dcf354329b881e3f025c9ce40b0ccb36526b21e","earlier":null,"later":null}],
+  ["48695",{"hash":"ea17eb0201f6608cf86cf89d44bc265dd610ae226f2fad2dd9e99dff1bf6a773","earlier":"EXECUTION_EVIDENCE_INCOMPLETE","later":"DEFERRED_EXACT_TARGET_SCOPE"}],
+  ["49057",{"hash":"a594b15515efc76e8476204bde7439f533a2b63466ca89ccff0fedf0ca9df4cb","earlier":null,"later":null}],
+  ["49186",{"hash":"937229848a489a581a73752e3942a92465e14752a5e5cbd9710de535e067c33d","earlier":null,"later":null}],
+  ["49965",{"hash":"92382c6a54824ed6281001de6c85af33b0cffe5aeb6dbebde42be08131facbed","earlier":null,"later":null}],
+  ["49981",{"hash":"ebf05aea59bd6a52774c2492de089ca3d554166ef62953523cd21fd02f047e9f","earlier":"EXECUTION_EVIDENCE_INCOMPLETE","later":"DEFERRED_EXACT_TARGET_SCOPE"}],
+  ["50002",{"hash":"fe711105b8dbe98ae5b1cfc3e3b4d45f1bebc0a8ea5a1e8033ff00bd33fa7d25","earlier":null,"later":null}],
+  ["49002",{"hash":"653fbf436ff8a797066ead131bed9cee6f6b39e66bddaadaa9b05abe939ee04b","earlier":null,"later":null}],
+  ["48053",{"hash":"ddc83cc6c97aeba146fcbcb161b4666fc10be8a8cd71fb303538d0ee833e5a1b","earlier":null,"later":null}],
+  ["47681",{"hash":"d18f51b8ab4f81b4161172b2c07112cbc86b5be86a677accee31b18475838772","earlier":null,"later":null}],
+  ["49184",{"hash":"c25a36146d862237a77b88788c42fa8eec50df2be2f6dc248b082cb7e7fb541e","earlier":null,"later":null}],
+]);
+for(const [id,receipt] of verifiedHandoff320){
+  assert(connected.has(id),'Verified handoff print missing: '+id);
+  assert.equal(compiledDigest(connected.get(id)),receipt.hash,'Verified handoff print changed: '+id);
+}
+const handoffSupersedes=(row,checkpoint)=>verifiedHandoff320.get(String(row.id))?.[checkpoint]===row.reason;
+const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds,...verifiedDeferred291.keys(),...verifiedHandoff320.keys()])];
 assert(ids.length > 0, 'Candidate batch must contain verified scoped prints');
 assert.equal(new Set(ids).size, ids.length, 'Duplicate candidate official print IDs');
 const withheld = new Set(checkpoint.blockers.map(row => String(row.id)));
@@ -1844,7 +1882,7 @@ for (const row of checkpoint.blockers) {
     const repairedRetryBadge=String(row.id)==='50293'&&row.reason==='ENGINE_EXECUTION_FAILED'&&next.baseCommit==='47a1fff07182ae67dc133963201b85b8d12b291c'&&require('../reports/official-effect-continuation/atomic-battle-connection.json').entries.some(e=>String(e.officialCardId)==='50293'&&e.state==='QUALIFIED_PREPUBLICATION')&&connected.get('50293')?.mainPlan?.mechanic==='TOOL_RETRY_BADGE';
     assert(row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'||row.reason==='DEFERRED_EXACT_TARGET_SCOPE'||repairedRetryBadge||repairedExactEngineFailure(row)||repairedCurrentEngineFailure(row),'Earlier hard blocker cannot be superseded: '+row.id);
     assert(!next.blockers.some(b=>String(b.id)===String(row.id)),'Later candidate is still blocked: '+row.id);
-  } else if (!repairedPairedDependency(row)&&!priorSupersedes(row)) assert(!connected.has(String(row.id)), 'Withheld candidate must stay out of the release: '+row.id);
+  } else if (!repairedPairedDependency(row)&&!priorSupersedes(row)&&!handoffSupersedes(row,'earlier')) assert(!connected.has(String(row.id)), 'Withheld candidate must stay out of the release: '+row.id);
 }
 for (const row of next.blockers) {
   assert(!laterIds.has(String(row.id)),'Later candidate cannot also be withheld: '+row.id);
@@ -1858,10 +1896,10 @@ for (const row of next.blockers) {
     assert.equal(row.reason,'DEFERRED_EXACT_TARGET_SCOPE','Later hard blocker cannot be superseded: '+id);
     assert(connected.has(id),'Exact re-executed print missing: '+id);
     assert.equal(compiledDigest(connected.get(id)),verifiedDeferred291.get(id),'Exact re-executed print changed: '+id);
-  } else assert(!connected.has(id),'Later withheld candidate must stay out of release: '+id);
+  } else if(!handoffSupersedes(row,'later')) assert(!connected.has(id),'Later withheld candidate must stay out of release: '+id);
 }
 for (const id of ids) {
-  assert(!withheld.has(id)||laterIds.has(id)||checkpoint.blockers.some(row=>String(row.id)===id&&(repairedPairedDependency(row)||priorSupersedes(row))), 'Qualified print cannot also be withheld: '+id);
+  assert(!withheld.has(id)||laterIds.has(id)||checkpoint.blockers.some(row=>String(row.id)===id&&(repairedPairedDependency(row)||priorSupersedes(row)||handoffSupersedes(row,'earlier'))), 'Qualified print cannot also be withheld: '+id);
   const print = printable.get(id);
   assert(print, 'Not in official searchable catalog: '+id);
   // Current regulation prints and *officially catalogued basic Energy
