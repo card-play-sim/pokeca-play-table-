@@ -52,7 +52,7 @@ jobs:
           const receipt=read(process.env.QUALIFICATION_DIR+'/receipt.json');
           const prior=read(process.env.QUALIFICATION_DIR+'/prior-intake.json');
           const target=new Set(receipt.nextExactBrowserCandidateIds.map(String));
-          assert.equal(target.size,11);
+          assert.equal(target.size,12);
           const known=new Set(intake.records.map(r=>String(r.officialCardId)));
           for(const record of [...prior.records,...checkpoint.records]){
             const id=String(record.officialCardId);
@@ -100,8 +100,8 @@ jobs:
           git reset --mixed "$POKECA_INTAKE_RELEASE_BASE"
           git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs tests/test_control_013_browser.py data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m "Stage 11 battle-verified attack and ability handoff prints"
-          git push origin HEAD:refs/heads/parallel/05-release-handoff-third-11-20261202
+          git commit -m "Stage 12 battle-verified attack and ability handoff prints"
+          git push origin HEAD:refs/heads/parallel/05-release-handoff-third-12-20261202
       - uses: actions/upload-artifact@v4
         if: always()
         with:
