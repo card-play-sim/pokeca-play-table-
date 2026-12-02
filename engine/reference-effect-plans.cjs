@@ -941,6 +941,11 @@ function plan(entry,kind){
  const generic=text.normalize('NFKC');
  if(kind==='ATTACK'){
   const printed=String(entry.damage??'0').normalize('NFKC');
+  if(printed==="0"&&generic==="相手の山札を上から10枚オモテにする。のぞむなら、その中にあるポケモンが持つワザを1つ選び、このワザとして使う。オモテにしたカードは山札にもどして切る。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"opponentTop10",commands:["REVEAL","SHUFFLE_DECK","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="コインを1回投げオモテなら、相手のバトルポケモンが持つワザを1つ選び、このワザとして使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"coinOpponentActive",commands:["COIN_FLIP","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="自分の山札を上から1枚トラッシュし、そのカードがポケモン(「ルールを持つポケモン」をのぞく)なら、そのポケモンが持っているワザを1つ選び、このワザとして使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"ownTopPokemon",commands:["DISCARD","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="自分の山札を上から1枚トラッシュし、そのカードがサポートなら、その効果を、このワザの効果として使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"ownTopSupporter",commands:["DISCARD","ADD_STATE"],sharedWording:true};
+  if(printed==="0"&&generic==="相手の手札を見る。のぞむなら、その中にあるサポートを1枚選び、その効果を、このワザの効果として使う。")return {mechanic:'ATTACK_DEFERRED_COPY',scope:"opponentHandSupporter",commands:["REVEAL","ADD_STATE"],sharedWording:true};
   if(printed==="0"&&generic==="自分の手札が30枚なら、自分のサイドを2枚とる。その後、自分の手札をすべて山札にもどして切る。")return {"mechanic":"ATTACK_HAND_COUNT_PRIZES","commands":["ADD_STATE","RETURN_TO_DECK","SHUFFLE_DECK"],"threshold":30,"count":2,"sharedWording":true};
   if(printed==="0"&&generic==="自分の山札を上から3枚トラッシュし、その中からカードを1枚選び、相手に見せて、手札に加える。")return {"mechanic":"ATTACK_TOP_DISCARD_RECOVER","commands":["DISCARD","REVEAL","ADD_TO_HAND"],"limit":3,"amount":1,"sharedWording":true};
   if(printed==="120"&&generic==="次の相手の番、このポケモンはワザのダメージを受けない。前の自分の番に、自分のポケモンが「カオスクローラー」を使っていたなら、このワザは使えない。")return {"mechanic":"ATTACK_CONDITIONAL_DAMAGE_PROTECTION","commands":["DAMAGE","PREVENT_DAMAGE"],"allAttackers":true,"previousNamedAttack":"カオスクローラー","sharedWording":true};

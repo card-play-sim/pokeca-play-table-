@@ -1039,6 +1039,13 @@ window.PokecaMobileBuild='258';
         $('reference-choice').append(button(value===null?'選択を終了':(energy?.name||'エネルギー')+' → '+(target?.name||'ポケモン'),()=>{if(dispatch('you',{type:'resolve_reference_choice',routeChoice:value}).ok){closeSheet();render();}}));
       }return;
     }
+    if(choice.kind==='ATTACK_DEFERRED_COPY_CHOICE'){
+      openSheet(choice.stage==='pick'?'コピーする効果を選ぶ':'コピーした効果の対象を選ぶ','<div id="copy-revealed"></div><div class="menu-list" id="reference-choice"></div>');
+      const revealed=$('copy-revealed');for(const card of choice.revealed||[]){const row=document.createElement('div');row.textContent=card.name;revealed.append(row);}
+      if(choice.stage==='pick'){for(const value of choice.options){const entry=choice.entries.find(x=>x.key===value);$('reference-choice').append(button(value===null?'コピーしない':entry.name+'：'+entry.effectName,()=>{if(dispatch('you',{type:'resolve_reference_choice',copyChoice:value}).ok){closeSheet();render();}}));}}
+      else $('reference-choice').append(button('効果を解決する',()=>{void resolveAction({kind:'attack',action:{type:'resolve_reference_choice',copyChoice:'apply'},requests:choice.requests});}));
+      return;
+    }
     if(choice.kind==='ATTACK_COIN_SELF_SWAP'){
       const owner=port.getSnapshot().players.find(p=>p.id==='you');
       openSheet('どっきりへんしん：山札から選ぶ','<div class="menu-list" id="reference-choice"></div>');
