@@ -672,6 +672,9 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンがベンチにいるかぎり、おたがいのベンチの2進化ポケモンの特性は、すべてなくなる。")return {mechanic:'PASSIVE_BENCH_STAGE_TWO_SUPPRESSION',commands:['ADD_STATE'],selfBenchOnly:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンは、相手のポケモンから「200」以上のワザのダメージを受けない。")return {mechanic:'PASSIVE_DAMAGE_THRESHOLD_IMMUNITY',commands:['PREVENT_DAMAGE'],threshold:200,sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンが使うワザのダメージは、抵抗力と、相手のバトルポケモンにかかっている効果を計算しない。")return {mechanic:'PASSIVE_IGNORE_ACTIVE_DEFENSE',commands:['DAMAGE'],skipResistance:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='この番、手札から「アンズの秘技」を出して使っていたなら、自分の番に1回使える。自分の手札が8枚になるように、山札を引く。')return {mechanic:'HAND_LIMIT_DRAW_ABILITY',commands:['DRAW'],limit:8,requiresPlayedSupporter:'アンズの秘技',sharedWording:true};
  if(kind==='ABILITY'&&generic==='この番に、手札から「カナリィ」を出して使っていたなら、自分の番に1回使える。自分の山札から「基本[雷]エネルギー」を2枚まで選び、このポケモンにつける。そして山札を切る。')return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK'],zone:'deck',type:'雷',limit:2,target:'self',holderType:null,team:null,multi:false,heal:null,requiresPlayedSupporter:'カナリィ',sharedWording:true};
  if(kind==='ABILITY'&&generic==='自分の番に何回でも使える。自分の場の「ロケット団のポケモン」にのっているダメカンを1個選び、自分の別のポケモンにのせ替える。')return {mechanic:'ADRENA_BRAIN',commands:['MOVE_DAMAGE_COUNTERS'],ownRocket:true,repeated:true,sharedWording:true};
