@@ -1133,6 +1133,7 @@ function retrySpec(g,p,card,plan){
  if(['COIN_FAILURE_DAMAGE','COIN_BONUS_DAMAGE','COIN_PARALYZE_ATTACK','COIN_PROTECT','ATTACK_COIN_DISCARD_DEFENDER_ENERGY'].includes(m))return {count:1};
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&plan.mode==='coinBasic'||m==='ABILITY_COIN_FORCE_SWITCH'&&plan.attackCoin)return {count:1};
  if(m==='ATTACK_MULTI_STATUS'&&plan.coin)return {count:1};
+ if(m==='ATTACK_NAMED_BOARD_COIN_MILL')return {count:field(p).filter(c=>record(c).name===plan.name).length};
  if(m==='ATTACK_ATTACHED_ENERGY_COINS')return {count:energyUnits(card).length};
  if(m==='MASS_COUNT_COIN_DAMAGE'&&!plan.tails){
   const count=plan.metric==='fixed'?plan.flips:plan.metric==='ownNamedBoard'?field(p).filter(c=>record(c).name.includes(plan.name)).length:plan.metric==='ownTypedBoard'?field(p).filter(c=>record(c).facts.types.includes(plan.type)).length:plan.metric==='ownTypedEnergy'?energyUnits(card).filter(unit=>unit.includes(plan.type)).length:plan.metric==='bothActiveEnergy'?energyUnits(card).length+energyUnits(o.active).length:plan.metric==='opponentBench'?o.bench.length:null;
@@ -1433,6 +1434,7 @@ function attackGuardApplies(g,p,o,plan){
   case 'opponentPrizeCounts':return plan.prizes.includes(o.prizes);
   case 'handCountsEqual':return p.hand.length===o.hand.length;
   case 'ownHandCount':return p.hand.length===plan.threshold;
+  case 'ownAttachedNamedEnergy':return (p.active.energyCards||[]).some(c=>record(c)?.name===plan.energyName||record(c)?.name==='ボルト[雷]エネルギー'&&plan.energyName==='ボルト雷エネルギー');
   case 'stadium':return Boolean(g.stadium);
   default:throw Error('UNRECOGNIZED_ATTACK_GUARD');
  }
@@ -1753,8 +1755,10 @@ function requests(g,actor,card,effect){
  if(m==='MASS_BOARD_BONUS'&&effect.plan.optional)
   add('stadiumBonus','CARD',g.stadium?[{id:'discard-stadium',name:'スタジアムをトラッシュして追加ダメージ'}]:[],0,g.stadium?1:0);
  if(m==='ATTACK_DISCARD_STADIUM'&&effect.plan.optional)add('stadiumDiscard','CARD',g.stadium?[{id:'discard-stadium',name:'スタジアムをトラッシュする'}]:[],0,g.stadium?1:0);
+ if(m==='ATTACK_OWN_TOOL_COST'){const pool=card.tools||[],n=Math.min(1,pool.length);cardRequest('ownToolCost',pool,n,n);}
+ if(m==='ATTACK_NAMED_SUPPORTER_REVEAL_BONUS'){const plan=effect.plan,pool=p.hand.filter(c=>record(c)?.category==='supporter'&&record(c).name===plan.name);cardRequest('revealCards',pool,0,Math.min(plan.limit??pool.length,pool.length));}
  if(m==='ATTACK_OPTIONAL_RECOIL_BONUS'){
-  const name=effect.plan.consequence==='lock'?'追加ダメージを与え、次の自分の番にワザを使えなくする':
+  const name=effect.plan.status?'自分にもダメージを与え、相手をマヒにする':effect.plan.consequence==='lock'?'追加ダメージを与え、次の自分の番にワザを使えなくする':
    effect.plan.consequence==='return'?'追加ダメージを与え、自分の山札にもどす':'追加ダメージを与え、自分にもダメージ';
   add('recoilBonus','CARD',[{id:'accept-recoil',name}],0,1);
  }
@@ -3657,6 +3661,30 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
    card.referenceBasicDamageProtection={turn:g.turnNumber+1,exceptType:plan.exceptType};
    break;
+  case 'ATTACK_OWN_TOOL_COST':{
+   const chosen=ids('ownToolCost'),tools=card.tools||[];
+   if(!tools.length){event(g,actor,'ATTACK_FAILED',{effectId:effect.effectId,predicate:'ownTool'});break;}
+   assert(chosen.length===1&&tools.some(t=>id(t)===chosen[0]),'INVALID_OWN_TOOL_COST');
+   p.discard.push(tools.splice(tools.findIndex(t=>id(t)===chosen[0]),1)[0]);
+   event(g,actor,'DISCARD',{cardIds:chosen,sourceInstanceId:id(card),fromZone:'attached'});
+   refresh(g);
+   damage(g,actor,o.active,Number(effect.damage));break;
+  }
+  case 'ATTACK_NAMED_SUPPORTER_REVEAL_BONUS':{
+   const chosen=ids('revealCards'),cards=chosen.map(ident=>p.hand.find(c=>id(c)===ident&&record(c)?.category==='supporter'&&record(c).name===plan.name));
+   assert(cards.every(Boolean)&&new Set(chosen).size===chosen.length&&chosen.length<=(plan.limit??p.hand.length),'INVALID_NAMED_SUPPORTER_REVEAL');
+   if(cards.length)event(g,actor,'REVEAL',{cardIds:chosen,fromZone:'hand'});
+   damage(g,actor,o.active,plan.base+cards.length*plan.unit);
+   if(plan.returnDeck&&cards.length){moveChosen(g,p,'hand',chosen,'deck',false);shuffle(g,p);}
+   break;
+  }
+  case 'ATTACK_NAMED_BOARD_COIN_MILL':{
+   const count=field(p).filter(c=>record(c).name===plan.name).length;
+   let heads=0;for(let i=0;i<count;i++)if(coin(g,actor))heads++;
+   const moved=o.deck.splice(0,heads*plan.unit);o.discard.push(...moved);
+   if(moved.length)event(g,actor,'DISCARD',{cardIds:moved.map(id),fromZone:'deck',playerId:o.id});
+   break;
+  }
   case 'ATTACK_DISCARD_TOOL_BEFORE_DAMAGE':{
    const defender=o.active;
    let discardedTool=false;
@@ -3850,6 +3878,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     if(plan.consequence==='lock')card.referenceCannotAttackTurn=g.turnNumber+2;
     else if(plan.consequence==='return'){returnStack(g,p,card,'deck');shuffle(g,p);}
     else command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
+    if(plan.status&&o.active.damage<o.active.hp&&o.active.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,o.active)&&!energyAttackEffectGuard(g,actor,o.active)&&!opponentPokemonEffectBlocked(g,actor,o.active))applySpecialStatus(g,actor,o.active,plan.status,{attack:true});
    }
    break;
   }
@@ -4045,6 +4074,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   }
   case 'ATTACK_NEXT_NAMED_DAMAGE_SET':
+   if(Number(effect.damage)>0){const prev=card.referenceNextNamedDamageSet;damage(g,actor,o.active,prev?.turn===g.turnNumber&&prev.attackName===effect.name?prev.amount:Number(effect.damage));}
    card.referenceNextNamedDamageSet={turn:g.turnNumber+2,attackName:plan.attackName,amount:plan.amount};
    event(g,actor,'ADD_STATE',{mechanic:m,targetInstanceId:id(card),turn:g.turnNumber+2});
    break;

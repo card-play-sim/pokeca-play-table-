@@ -941,6 +941,13 @@ function plan(entry,kind){
  const generic=text.normalize('NFKC');
  if(kind==='ATTACK'){
   const printed=String(entry.damage??'0').normalize('NFKC');
+  if(printed==='260'&&generic==='このポケモンに「ボルト[雷]エネルギー」がついていないなら、このワザは失敗。')return {mechanic:'ATTACK_GUARDED_DAMAGE',commands:['DAMAGE'],predicate:'ownAttachedNamedEnergy',energyName:'ボルト雷エネルギー',sharedWording:true};
+  if(printed==='250'&&generic==='ダメージを与える前に、このポケモンについている「ポケモンのどうぐ」をトラッシュする。トラッシュできないなら、このワザは失敗。')return {mechanic:'ATTACK_OWN_TOOL_COST',commands:['DISCARD','DAMAGE'],sharedWording:true};
+  if(printed==='40+'&&generic==='自分の手札から「マキシの熱血」を好きなだけ相手に見せて、その枚数×100ダメージ追加。その後、見せた「マキシの熱血」を山札にもどして切る。')return {mechanic:'ATTACK_NAMED_SUPPORTER_REVEAL_BONUS',commands:['REVEAL','DAMAGE','RETURN_TO_DECK','SHUFFLE_DECK'],name:'マキシの熱血',base:40,unit:100,returnDeck:true,sharedWording:true};
+  if(printed==='20+'&&generic==='のぞむなら、自分の手札から「マキシの熱血」を1枚選び、相手に見せる。その場合、120ダメージ追加。')return {mechanic:'ATTACK_NAMED_SUPPORTER_REVEAL_BONUS',commands:['REVEAL','DAMAGE'],name:'マキシの熱血',base:20,unit:120,limit:1,sharedWording:true};
+  if(printed==='130'&&generic==='のぞむなら、このポケモンにも60ダメージを与え、相手のバトルポケモンをマヒにする。')return {mechanic:'ATTACK_OPTIONAL_RECOIL_BONUS',commands:['DAMAGE','STATUS_CONDITION'],base:130,bonus:0,recoil:60,status:'PARALYZED',sharedWording:true};
+  if(printed==='180'&&generic==='次の自分の番、このポケモンの「ぜんりょくニードル」のダメージは「60」になる。')return {mechanic:'ATTACK_NEXT_NAMED_DAMAGE_SET',commands:['DAMAGE','ADD_STATE'],attackName:'ぜんりょくニードル',amount:60,sharedWording:true};
+  if(printed==='0'&&generic==='自分の場の「イッカネズミ」の数ぶんコインを投げ、オモテの数×2枚ぶん、相手の山札を上からトラッシュする。')return {mechanic:'ATTACK_NAMED_BOARD_COIN_MILL',commands:['COIN_FLIP','DISCARD'],name:'イッカネズミ',unit:2,sharedWording:true};
   const move=generic.match(/^自分の場のポケモンについている(?:\[([草炎水雷超闘悪鋼])\])?エネルギーを好きなだけ選び、自分のポケモンに好きなようにつけ替える。$/);
   if(move&&/^\d+$/.test(printed))return {mechanic:'MASS_ATTACHED_ENERGY_MOVE',commands:[...(Number(printed)>0?['DAMAGE']:[]),'MOVE_ENERGY'],source:'ownField',target:'ownOther',count:null,optional:true,basic:false,type:move[1]||null,multi:true,anyCount:true,perEnergyDestination:true,repeated:false,sharedWording:true};
   if(printed==='0'&&generic==='このワザは、先攻プレイヤーの最初の番でも使える。自分の手札をすべてトラッシュし、山札を5枚引く。')return {mechanic:'ATTACK_DISCARD_HAND_DRAW',commands:['DISCARD','DRAW'],amount:5,firstTurnAllowed:true,sharedWording:true};
