@@ -1614,7 +1614,7 @@ function trainerStageTargets(g,p,mode){
   if(mode==='attackSearch')return mon===p.active;
   if(mode==='attackFieldSearch')return true;
   if(mode==='devolve'||mode==='forcedDevolve')return (mode==='forcedDevolve'||r.facts.types.includes('超'))&&!!mon.validationBase&&!!mon.evolutionCards?.length;
-  if(mode==='skip')return g.turnNumber>2&&r.facts.basic&&(mon.enteredTurn??g.turnNumber)<g.turnNumber&&mon.evolvedTurn!==g.turnNumber&&trainerStagePool(p,mon,mode).length>0;
+  if(mode==='skip')return !handActionLocked(p,'evolve',g.turnNumber)&&g.turnNumber>2&&r.facts.basic&&(mon.enteredTurn??g.turnNumber)<g.turnNumber&&mon.evolvedTurn!==g.turnNumber&&trainerStagePool(p,mon,mode).length>0;
   return p.deck.length>0&&[...records.values()].some(child=>trainerEvolutionMatch(r,child,mode));
  });
 }
@@ -1634,6 +1634,7 @@ function trainerStageChange(g,p,mon,mode,chosen,destination='hand'){
   removed=mon.evolutionCards.splice(index);p[destination].push(...removed);
  }else{
   const zone=mode==='skip'?'hand':'deck',index=p[zone].findIndex(c=>id(c)===chosen);
+  assert(zone!=='hand'||!handActionLocked(p,'evolve',g.turnNumber),'HAND_EVOLUTION_LOCKED_THIS_TURN');
   assert(index>=0,'EVOLUTION_SOURCE_CHANGED');
   if(!mon.evolutionCards?.length)mon.validationBase=reduced(mon);
   assert(mon.validationBase,'EVOLUTION_BASE_METADATA_MISSING');
@@ -2565,6 +2566,7 @@ function earlyEvolutionAllowed(g,actor,target){
   (a.plan.requiredPartner?ownField.some(c=>record(c)?.name===a.plan.requiredPartner):target===own.active));
 }
 function handActionLocked(p,key,turn){return p.referenceHandActionLocks?.[key]===turn;}
+function handEnergyAllowed(g,p,target,energy){return target.referenceHandEnergyLockTurn!==g.turnNumber&&(!energy.isSpecial||!handActionLocked(p,'specialEnergy',g.turnNumber));}
 function preflight(g,actor,action){
  if(!g.referenceEffectValidation)return null;
  try{
@@ -2621,8 +2623,7 @@ function preflight(g,actor,action){
    const mon=[...field(p),...p.hand].find(c=>id(c)===action.sourceInstanceId),a=record(mon)?.abilities.find(a=>a.effectId===action.abilityId);assert(mon&&a,'ABILITY_MISSING');requirePlan(mon,a);abilityCheck(g,actor,mon,a,action);
   }else if(action.type==='attach_energy'){
    const card=p.hand[action.cardIndex],mon=action.target==='active'?p.active:p.bench[action.target],r=record(card);assert(card?.kind==='energy'&&mon&&!p.normalEnergyAttached,'ENERGY_ATTACHMENT_NOT_ALLOWED');
-   assert(!card.isSpecial||!handActionLocked(p,'specialEnergy',g.turnNumber),'HAND_SPECIAL_ENERGY_LOCKED_THIS_TURN');
-   assert(mon.referenceHandEnergyLockTurn!==g.turnNumber,'TARGET_HAND_ENERGY_LOCKED_THIS_TURN');
+   assert(handEnergyAllowed(g,p,mon,card),'HAND_ENERGY_ATTACHMENT_LOCKED_THIS_TURN');
    if(!connected(r?.mainPlan))stop(card,{name:r?.name||card.name},'SPECIAL_ENERGY_EFFECT_NOT_CONNECTED');if(r.mainPlan.mechanic==='ROCKET_ENERGY')assert(record(mon).name.startsWith('ロケット団の'),'ROCKET_POKEMON_ONLY');
    verifyHandAttachBench(g,actor,card,mon,action);
   }else if(action.type==='discard_fossil'){
@@ -3285,6 +3286,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     const target=plan.target==='self'?card:targets.find(c=>id(c)===ids('attachTo'+(plan.multi?i:0))[0]);
     const index=source.findIndex(c=>id(c)===ident&&massRouteEnergyEligible(c,plan));
     assert(target&&index>=0,'MASS_ENERGY_ROUTE_CHANGED');
+    assert(plan.zone!=='hand'||handEnergyAllowed(g,p,target,source[index]),'HAND_ENERGY_ATTACHMENT_LOCKED_THIS_TURN');
     target.energyCards.push(source.splice(index,1)[0]);
     energyAttached(g,actor,target,{energyId:ident,fromZone:plan.zone});
     healed.add(target);
@@ -3714,6 +3716,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     const index=p.hand.findIndex(c=>id(c)===energyId&&basicEnergy(c));
     const target=plan.target==='self'?card:field(p).find(c=>id(c)===ids('attachTo')[0]);
     assert(index>=0&&target,'HAND_BASIC_ENERGY_ATTACHMENT_CHANGED');
+    assert(handEnergyAllowed(g,p,target,p.hand[index]),'HAND_ENERGY_ATTACHMENT_LOCKED_THIS_TURN');
     const energy=p.hand.splice(index,1)[0];
     target.energyCards||=[];target.energyCards.push(energy);
     energyAttached(g,actor,target,{energyId,fromZone:'hand',sourceOfficialCardId:record(card).officialCardId});
@@ -4229,6 +4232,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     for(const ident of energy){
      const index=p[plan.zone].findIndex(c=>id(c)===ident&&basicEnergy(c)&&(!plan.type||c.energyType===plan.type));
      assert(index>=0,'ACCELERATION_ENERGY_CHANGED');
+     assert(plan.zone!=='hand'||handEnergyAllowed(g,p,target,p[plan.zone][index]),'HAND_ENERGY_ATTACHMENT_LOCKED_THIS_TURN');
      target.energyCards.push(p[plan.zone].splice(index,1)[0]);
      energyAttached(g,actor,target,{energyId:ident,fromZone:plan.zone});
     }
@@ -4423,6 +4427,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'ABILITY_ATTACH_SELF_DRAW':{
    const index=p.hand.findIndex(c=>id(c)===ids('energy')[0]&&basicEnergy(c)&&c.energyType===plan.type);
    assert(index>=0,'ABILITY_TYPED_ENERGY_CHANGED');
+   assert(handEnergyAllowed(g,p,card,p.hand[index]),'HAND_ENERGY_ATTACHMENT_LOCKED_THIS_TURN');
    const energy=p.hand.splice(index,1)[0];
    card.energyCards||=[];card.energyCards.push(energy);
    energyAttached(g,actor,card,{energyId:id(energy),fromZone:'hand',sourceOfficialCardId:record(card).officialCardId});
@@ -5345,7 +5350,20 @@ function validateGame(g){
  const nested=cards.flatMap(c=>[c,...(c.evolutionCards||[]),...(c.energyCards||[]),...(c.tools||[])]);
  if(!g.referenceEffectValidation){assert(!nested.some(c=>c.validationReference),'REFERENCE_MODE_REQUIRED');return;}
  assert(g.referenceEffectValidation.adoptedPrints===0,'REFERENCE_ADOPTION_FORBIDDEN');
- for(const p of g.players)validateFaceUpPrizes(g,p);
+ for(const p of g.players){
+  validateFaceUpPrizes(g,p);
+  if(p.referenceHandActionLocks!==undefined){
+   assert(p.referenceHandActionLocks&&typeof p.referenceHandActionLocks==='object'&&!Array.isArray(p.referenceHandActionLocks),'INVALID_HAND_ACTION_LOCK_STATE');
+   for(const [key,turn] of Object.entries(p.referenceHandActionLocks)){
+    assert(['attack','evolve','stadium','specialEnergy'].includes(key)&&Number.isSafeInteger(turn)&&turn>=g.turnNumber&&turn<=g.turnNumber+2,'INVALID_HAND_ACTION_LOCK_STATE');
+    assert(g.history.some(h=>h.details?.mechanic==='ATTACK_HAND_ACTION_LOCK'&&h.details.key===key&&h.details.targetPlayerId===p.id&&h.details.turn===turn),'INVALID_HAND_ACTION_LOCK_SOURCE');
+   }
+  }
+  for(const mon of field(p))if(mon.referenceHandEnergyLockTurn!==undefined){
+   const turn=mon.referenceHandEnergyLockTurn;
+   assert(Number.isSafeInteger(turn)&&turn>=g.turnNumber&&turn<=g.turnNumber+1&&g.history.some(h=>h.details?.mechanic==='ATTACK_HAND_ACTION_LOCK'&&h.details.mode==='targetEnergy'&&h.details.targetInstanceId===id(mon)&&h.details.turn===turn),'INVALID_HAND_ENERGY_LOCK_STATE');
+  }
+ }
  const choice=g.pendingReferenceChoice;
  if(choice?.kind==='ABILITY_COIN_ROUTE_ENERGY'){
   const owner=player(g,choice.playerId),source=find(g,choice.sourceInstanceId),target=opponent(g,choice.playerId).active;
@@ -5515,6 +5533,7 @@ function statuses(g){
  const out=[];
  for(const {player:p,card} of inPlay(g)){
   const r=record(card),add=(suffix,label,effect,duration)=>out.push({id:'reference-'+id(card)+'-'+suffix,short:label,label,scope:'POKEMON',targetInstanceId:id(card),playerId:p.id,sourceCard:r.name,sourceEffect:effect,start:'公式参照版の効果解決時',duration,removal:'ベンチへの移動・進化・期限終了など、エンジンの条件に従う',condition:'参照ID '+r.officialCardId,description:label});
+  if(card.referenceHandEnergyLockTurn>=g.turnNumber)add('hand-energy-lock','手札からのエネルギー装着不可','前の番のワザ','対象の番の終わりまで');
   if(card.referenceExtraStatuses)for(const status of card.referenceExtraStatuses)add('special-'+status,specialConditionNames[status],'特殊状態','特殊状態の解除まで');
   if(card.referenceExAttackProtection&&g.turnNumber<=card.referenceExAttackProtection.opponentTurn)add('ex-attack-protection','ポケモンexのワザのダメージ・効果を受けない','アセロラのいたずら','次の相手の番の終わりまで');
   if(card.referenceProtection&&g.turnNumber<=card.referenceProtection.opponentTurn)add('protection','ワザのダメージ・効果を受けない','あなをほる','次の相手の番の終わりまで');
@@ -5529,6 +5548,8 @@ function statuses(g){
  for(const p of g.players)if(p.referenceEndHandDiscard?.turn===g.turnNumber)out.push({id:'reference-end-hand-discard-'+p.id,short:'番の終わりに手札確認',label:'手札5枚以上なら全トラッシュ',scope:'PLAYER',playerId:p.id,sourceCard:'ネリネ',sourceEffect:'サポート',start:'カード使用時',duration:'この番の終わり',removal:'番終了時に解決',condition:'手札5枚以上',description:'この番の終わりに手札が5枚以上あるなら、すべてトラッシュする'});
  for(const p of g.players)if(p.referencePoisonRetreatLock?.turn===g.turnNumber)out.push({id:'reference-poison-retreat-lock-'+p.id,short:'どくならにげられない',label:'どくのポケモンはにげられない',scope:'PLAYER',playerId:p.id,sourceCard:'ホミカの演奏',sourceEffect:'サポート',start:'次の相手の番',duration:'この番の終わりまで',removal:'番終了時',condition:'にげる時点でどく',description:'この番、どくのポケモンはにげられない'});
  for(const state of g.referenceItemLock||[])if(g.turnNumber===state.turnNumber)out.push({id:'reference-item-lock-'+state.playerId,short:'グッズ不可',label:'グッズ使用不可',scope:'PLAYER',playerId:state.playerId,sourceCard:'スボミー',sourceEffect:'むずむずかふん',start:'前の番のワザ解決時',duration:'この番の終わりまで',removal:'期限終了',condition:'このプレイヤーの番',description:'手札からグッズを出して使えない'});
+ const lockNames={attack:'ワザ使用不可',evolve:'手札からの進化不可',stadium:'手札からスタジアム不可',specialEnergy:'手札から特殊エネルギー装着不可'};
+ for(const p of g.players)for(const [key,turn] of Object.entries(p.referenceHandActionLocks||{}))if(turn>=g.turnNumber)out.push({id:'reference-hand-action-lock-'+p.id+'-'+key,short:lockNames[key],label:lockNames[key],scope:'PLAYER',playerId:p.id,sourceCard:'前の番のワザ',sourceEffect:'行動制限',start:'ワザ解決時',duration:'対象の番の終わりまで',removal:'期限終了',condition:'対象の番',description:lockNames[key]});
  const name={WATCHTOWER:'無色ポケモンの特性なし',NIGHT_MINE:'テラスタルのワザの無色コスト＋1',RUINS:'悪以外のたねをベンチに出すとダメカン2個',JAMMING:'どうぐの効果なし',SUPPRESS_RULE_ABILITIES:'ルールを持つポケモンの特性なし'}[stadium(g)];
  if(name)out.push({id:'reference-stadium',short:name,label:name,scope:'FIELD',sourceCard:g.stadium.name,sourceEffect:'スタジアム',start:'スタジアムが場に出たとき',duration:'このスタジアムが場にあるかぎり',removal:'場を離れたとき',condition:'公式参照版',description:name});
  return out;
