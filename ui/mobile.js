@@ -1066,7 +1066,7 @@ window.PokecaMobileBuild='258';
       }
       return;
     }
-    if(choice.kind==='ATTACK_COIN_STATUS_CHOICE'){
+    if(['ATTACK_COIN_STATUS_CHOICE','ABILITY_COIN_CHOOSE_STATUS'].includes(choice.kind)){
       const labels={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'};
       openSheet('オモテ：相手の特殊状態を選ぶ','<div class="menu-list" id="reference-choice"></div>');
       for(const value of choice.options){
@@ -1075,6 +1075,20 @@ window.PokecaMobileBuild='258';
         $('reference-choice').append(button(label,()=>{
           if(dispatch('you',{type:'resolve_reference_choice',statusChoice:value}).ok){closeSheet();render();}
         }));
+      }
+      return;
+    }
+    if(choice.kind==='ABILITY_DRAW_OPTIONAL_BOTTOM'){
+      const own=port.getSnapshot().players.find(p=>p.id==='you');
+      openSheet('山札の下に戻すカードを選ぶ','<div class="menu-list" id="reference-choice"></div>');
+      for(const value of choice.options){
+        const card=own.hand.find(c=>idOf(c)===value);
+        if(!card&&value!==null)continue;
+        const item=button(card?.name||'戻さない',()=>{
+          if(dispatch('you',{type:'resolve_reference_choice',handCardId:value}).ok){closeSheet();render();}
+        });
+        if(card)item.dataset.selectionId=value;
+        $('reference-choice').append(item);
       }
       return;
     }

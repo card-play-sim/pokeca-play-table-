@@ -596,14 +596,42 @@ async def main():
     elif await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(before.get('history',[])))
     after=await snap();assert after!=before
-    if m=='ATTACK_DEFERRED_COPY' and f['e']['plan'].get('publicScope'):
+    if m=='ABILITY_DRAW_OPTIONAL_BOTTOM':
+     drawn=before['players'][0]['deck'][0]['id']
+     assert drawn in after['pendingReferenceChoice']['options']
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert any(a.get('handCardId')==drawn for a in legal)
+     await page.locator(f'#reference-choice [data-selection-id="{drawn}"]').tap()
+     await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
+     after=await snap()
+     assert [c['id'] for c in after['players'][0]['deck']]==[c['id'] for c in before['players'][0]['deck'][1:]]+[drawn]
+    if m=='ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS':
+     active=before['players'][0]['active'];result=after['players'][0]['active']
+     selected=set(option['action']['selections']['statusChoice'])
+     statuses={active['statusCondition'],*active.get('referenceExtraStatuses',[])}
+     assert len(selected)==1 and selected<=statuses
+     assert {result['statusCondition'],*result.get('referenceExtraStatuses',[])}==statuses-selected
+     assert result['damage']==max(0,active['damage']-f['e']['plan']['amount'])
+    if m=='ABILITY_COIN_CHOOSE_STATUS':
+     choice=after['pendingReferenceChoice']
+     assert choice['kind']==m and choice['options']==['POISONED','BURNED','CONFUSED']
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert any(a.get('statusChoice')=='BURNED' for a in legal)
+     await page.locator('#reference-choice').get_by_role('button',name='やけど',exact=True).tap()
+     await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
+     after=await snap()
+     assert after['turnNumber']==before['turnNumber'] and after['turnPlayer']==before['turnPlayer']
+     assert any(ev.get('details',{}).get('status')=='BURNED' for ev in after['history'][len(before['history']):])
+    if m=='ATTACK_DEFERRED_COPY' and f['e']['plan']['scope']!='opponentTop10':
      choice=after['pendingReferenceChoice']
      assert choice['kind']=='ATTACK_DEFERRED_COPY_CHOICE' and choice['stage']=='pick'
      chosen=await page.evaluate("""choice=>{
-      const cards=PokecaMobile.port.getSnapshot().players.flatMap(p=>[p.active,...p.bench]);
+      const cards=PokecaMobile.port.getSnapshot().players.flatMap(p=>[p.active,...p.bench,...p.hand,...p.discard]);
       return choice.entries.find(entry=>{
        const [id,effectId]=JSON.parse(entry.key),card=cards.find(c=>c?.id===id);
-       const move=card&&Pokeca.getReferenceEffectRecord(card).attacks.find(a=>a.effectId===effectId);
+       const printed=card&&Pokeca.getReferenceEffectRecord(card);
+       if(effectId.startsWith('supporter:'))return printed?.mainPlan?.mechanic==='DRAW_CARDS';
+       const move=printed?.attacks.find(a=>a.effectId===effectId);
        return move?.plan?.mechanic==='VANILLA_DAMAGE'&&Number(move.damage)>0;
       });
      }""",choice)
@@ -622,7 +650,10 @@ async def main():
      events=after['history'][len(before['history']):]
      copied_effect=json.loads(chosen['key'])[1]
      assert any(ev.get('details',{}).get('sourceEffectId')==copied_effect for ev in events)
-     assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('amount',0)>0 for ev in events)
+     if copied_effect.startswith('supporter:'):
+      assert any(ev.get('details',{}).get('command')=='DRAW' and ev['details'].get('cardIds') for ev in events)
+      assert not any(ev['type']=='supporter_used' for ev in events)
+     else:assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('amount',0)>0 for ev in events)
     if m=='ABILITY_COIN_ROUTE_ENERGY':
      choice=after['pendingReferenceChoice']
      old=before['players'][1]['active']
@@ -715,6 +746,12 @@ async def main():
       assert len(stack['evolutionCards'])==2
       assert option['action'].get('evolutionAttackId')
       attack_print=stack['validationBase']['validationReference']['officialCardId']
+      assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
+     if m=='PASSIVE_BENCH_ATTACKS':
+      assert option['action']['evolutionAttackId'].startswith('bench:')
+      donor=next(c for c in before['players'][0]['bench'] if option['action']['evolutionAttackId'].startswith('bench:'+c['id']+':'))
+      attack_print=await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId",donor)
+      assert any(c['id']==donor['id'] for c in after['players'][0]['bench'])
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
      assert any(event['type']=='attack' and event.get('details',{}).get('effectId')==(trigger or f['e'])['effectId']
                 and event['details'].get('referenceOfficialCardId')==attack_print for event in events)
@@ -901,6 +938,9 @@ async def main():
      elif m=='PASSIVE_EVOLUTION_ATTACKS':
       holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
       assert r['officialCardId'] in holders
+     elif m=='PASSIVE_BENCH_ATTACKS':
+      holder=await page.evaluate("card=>Pokeca.getReferenceEffectRecord(card)?.officialCardId",before['players'][0]['active'])
+      assert holder==r['officialCardId']
      elif not trigger or m in ('PASSIVE_DYNAMIC_MAX_HP','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','PASSIVE_NAMED_PRIZE_DISCOUNT','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_CONTEXT_COST_DISCOUNT'):
       assert attack_print==r['officialCardId']
       if m=='PASSIVE_CONTEXT_COST_DISCOUNT':
