@@ -939,6 +939,10 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎりもとのタイプに加え、自分のベンチポケモン全員と同じタイプも持つ。(2種類以上のタイプのポケモンがいるなら、それぞれのタイプも持つ。)")return {mechanic:'PASSIVE_SYNC_TYPES',commands:['ADD_STATE'],sharedWording:true};
+ const fieldDualType=kind==='ABILITY'&&generic.match(/^このポケモンは、場にいるかぎり\[(草|炎|水|雷|超|闘|悪|鋼|竜|無色)\]と\[(草|炎|水|雷|超|闘|悪|鋼|竜|無色)\]の2つのタイプになる。$/);
+ if(fieldDualType&&fieldDualType[1]!==fieldDualType[2])return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:[fieldDualType[1],fieldDualType[2]],sharedWording:true};
+ if(kind==='ABILITY'&&generic==="このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。")return {mechanic:'PASSIVE_FIELD_DUAL_TYPE',commands:['ADD_STATE'],types:["闘","鋼"],requiresTool:'ブーストエナジー未来',sharedWording:true};
  if(kind==='ABILITY'&&generic==='自分の番に1回使える。自分の山札を1枚引く。その後、のぞむなら、自分の手札を1枚選び、山札の下にもどす。')
   return {mechanic:'ABILITY_DRAW_OPTIONAL_BOTTOM',commands:['DRAW','RETURN_TO_DECK'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札からベンチに出したとき、1回使える。自分のバトルポケモンのHPを「30」回復し、特殊状態も1つ回復する。')

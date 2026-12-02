@@ -75,6 +75,39 @@ for (const r of selected) {
       continue;
     const count = fixtures.length;
     try {
+      if(kind==='attack'&&e.plan.mechanic==='ATTACK_DEFERRED_COPY'&&e.plan.scope==='opponentTop10'&&['47472','47522','49276'].includes(String(r.officialCardId))){
+        const vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
+        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+        const E=ctx.window.Pokeca;
+        let captured;
+        const counts={actions:0,parity:0,rollbacks:0,restores:0};
+        const guarded=require('../tests/fixtures/attack-final-worker-integration-20261202.cjs').guardedEngine(E,counts);
+        const rows=require('../tests/fixtures/attack-final-copy-20261202.cjs')(guarded,[String(r.officialCardId)],v=>{if(captured)throw Error('DUPLICATE_COPY_CAPTURE');captured=v;});
+        const assert=require('node:assert/strict');
+        assert(captured&&captured.id===String(r.officialCardId)&&rows.length===2&&rows.every(v=>v.result==='PASS'));
+        assert.deepEqual(rows.map(v=>v.skip).sort(),[false,true]);
+        assert.equal(captured.option.action.attackIndex,e.effectIndex);
+        assert.equal(E.getReferenceEffectRecord(captured.game.players[0].active).attacks[e.effectIndex].effectId,e.effectId);
+        fixtures.push({r,kind,e,sourceId:captured.sourceId,game:captured.game,option:captured.option});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
+      if(kind==='attack'&&e.plan.mechanic==='ATTACK_NEXT_NAMED_DAMAGE_SET'&&String(r.officialCardId)==='50914'){
+        const vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
+        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+        const E=ctx.window.Pokeca,assert=require('node:assert/strict');
+        let captured;
+        const counts={actions:0,parity:0,rollbacks:0,restores:0};
+        const guarded=require('../tests/fixtures/attack-final-worker-integration-20261202.cjs').guardedEngine(E,counts);
+        const rows=require('../tests/fixtures/attack-final-50914-20261202.cjs')(guarded,v=>{assert(!captured);captured=v;});
+        assert(captured&&captured.id==='50914'&&rows.length===2&&rows.every(v=>v.result==='PASS'));
+        assert.deepEqual(rows.map(v=>v.gap).sort(),[false,true]);
+        assert.equal(captured.option.action.attackIndex,e.effectIndex);
+        assert.equal(E.getReferenceEffectRecord(captured.game.players[0].active).attacks[e.effectIndex].effectId,e.effectId);
+        fixtures.push({r,kind,e,sourceId:captured.sourceId,game:captured.game,option:captured.option});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       const t = W.prepare(r, e, kind);
       if (t.blocked || !t.port) continue;
       const p = t.port;
