@@ -1,5 +1,5 @@
 diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
-index b1ad5c9b..6b6fc9e5 100644
+index b1ad5c9b..62ead5b2 100644
 --- a/engine/pokeca_reference_effect_runtime.cjs
 +++ b/engine/pokeca_reference_effect_runtime.cjs
 @@ -124,7 +124,17 @@ function priorEvolutionAttacks(g,mon){
@@ -51,16 +51,17 @@ index b1ad5c9b..6b6fc9e5 100644
   if(m==='HEAL_AND_CLEAR_STATUS'){
    cardRequest('cards',healStatusTargets(p,effect.plan),1,1);
    if(effect.plan.oneStatus){
-@@ -2547,6 +2562,8 @@ function abilityCheck(g,actor,card,a,action){
+@@ -2547,6 +2562,9 @@ function abilityCheck(g,actor,card,a,action){
   assert(!origin.entry||card.entryWindow===g.referenceActionSequence,'BENCH_ENTRY_WINDOW_REQUIRED');
   if(a.plan.origin==='evolve')assert(card.referenceEvolutionWindow===g.referenceActionSequence,'EVOLUTION_ENTRY_WINDOW_REQUIRED');
   if(a.plan.origin==='activeEntry')assert(g.turnPlayer===actor&&card.referenceActiveEntryWindow===g.referenceActionSequence&&card.referenceActiveEntryTurn===g.turnNumber,'ACTIVE_ENTRY_WINDOW_REQUIRED');
 + if(a.plan.mechanic==='ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS')
 +  assert(p.active&&((p.active.damage||0)>0||specialConditions(p.active).length),'NO_HEAL_OR_STATUS_TARGET');
++ if(a.plan.mechanic==='ABILITY_DRAW_OPTIONAL_BOTTOM')assert(p.deck.length>0,'ABILITY_DRAW_DECK_EMPTY');
   if(a.plan.requiresTera)assert(field(p).some(c=>record(c).facts.teraBenchProtection===true),'TERA_POKEMON_REQUIRED');
   if(m==='MASS_EFFECT_SEQUENCE'&&a.plan.steps.every(s=>s.op==='healSelf'))assert(card.damage>0,'ABILITY_HEAL_UNAVAILABLE');
   assert(zone==='HAND'||abilityEnabled(g,card,a),'ABILITY_SUPPRESSED');
-@@ -2645,7 +2662,7 @@ function referenceChoiceAction(choice,value){
+@@ -2645,13 +2663,13 @@ function referenceChoiceAction(choice,value){
   if(choice.kind==='ATTACK_BOTH_HAND_ENERGY')return {...action,routeChoice:value};
   if(choice.kind==='ATTACK_COIN_SELF_SWAP')return {...action,deckCardId:value};
   if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE')return {...action,deckCardId:value};
@@ -69,10 +70,22 @@ index b1ad5c9b..6b6fc9e5 100644
   if(choice.kind==='TRAINER_COIN_COUNTER')return {...action,targetInstanceId:value};
   if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH')return {...action,deckCardId:value};
   if(choice.kind==='TRAINER_PRIZE_HAND_SWAP')return {...action,prizeSwap:value};
-@@ -4092,6 +4109,21 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false,skipDeclaratio
+  if(choice.kind==='TRAINER_PRIZE_AGREEMENT')return {...action,agreementChoice:value};
+  if(choice.kind==='TRAINER_HP_QUIZ')return {...action,answerHp:value};
+- if(choice.kind==='TRAINER_HAND_TRIM')return {...action,handCardId:value};
++ if(['TRAINER_HAND_TRIM','ABILITY_DRAW_OPTIONAL_BOTTOM'].includes(choice.kind))return {...action,handCardId:value};
+  if(choice.kind==='TRAINER_COIN_ENERGY')return choice.energyId===null?{...action,deckCardId:value}:{...action,targetInstanceId:value};
+  return {...action,benchInstanceId:value};
+ }
+@@ -4092,6 +4110,26 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false,skipDeclaratio
    }
    case 'ATTACK_FUTURE_TEAM_GUARD':
     damage(g,actor,o.active,Number(effect.damage));card.referenceFutureTeamGuard={turn:g.turnNumber+1};break;
++  case 'ABILITY_DRAW_OPTIONAL_BOTTOM':{
++   draw(g,p,1);
++   g.pendingReferenceChoice={kind:m,playerId:actor,sourceId:id(card),effectId:effect.effectId,options:[...p.hand.map(id),null]};
++   break;
++  }
 +  case 'ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS':{
 +   const target=p.active,choice=ids('statusChoice')[0];
 +   heal(g,actor,target,plan.amount);
@@ -91,7 +104,7 @@ index b1ad5c9b..6b6fc9e5 100644
    case 'ATTACK_COIN_STATUS_CHOICE':{
     const target=o.active;damage(g,actor,target,Number(effect.damage));
     if(coin(g,actor)&&target.damage<target.hp&&target.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,target)&&!energyAttackEffectGuard(g,actor,target)&&!opponentPokemonEffectBlocked(g,actor,target))g.pendingReferenceChoice={kind:'ATTACK_COIN_STATUS_CHOICE',playerId:actor,sourceId:id(card),effectId:effect.effectId,targetId:id(target),options:[...specialConditionOrder]};
-@@ -5433,6 +5465,11 @@ function execute(g,actor,action){
+@@ -5433,6 +5471,11 @@ function execute(g,actor,action){
     if(choice.promote&&!owner.active&&owner.bench.length>1){g.pendingReferenceChoice={kind:'PROMOTE',playerId:actor,options:owner.bench.map(id)};g.referenceAttackAwaitingPromotion=true;return {referenceEffect:true,adoptedPrint:false};}
     finishAttack(g,actor);return {referenceEffect:true,adoptedPrint:false};
    }
@@ -103,7 +116,35 @@ index b1ad5c9b..6b6fc9e5 100644
    else if(choice.kind==='ATTACK_COIN_STATUS_CHOICE'){
     const target=opponent(g,actor).active;assert(id(target)===choice.targetId&&id(p.active)===choice.sourceId&&specialConditionOrder.includes(action.statusChoice),'ATTACK_COIN_STATUS_CHANGED');
     if(target.referenceProtection?.opponentTurn!==g.turnNumber&&!exAttackProtected(g,actor,target))applySpecialStatus(g,actor,target,action.statusChoice,{attack:true});
-@@ -6072,6 +6109,11 @@ function validateGame(g){
+@@ -5539,6 +5582,16 @@ function execute(g,actor,action){
+    draw(g,correct?p:owner,4);
+    return {referenceEffect:true,adoptedPrint:false};
+   }
++  else if(choice.kind==='ABILITY_DRAW_OPTIONAL_BOTTOM'){
++   const chosen=action.handCardId;
++   assert(choice.options.includes(chosen),'DRAW_BOTTOM_HAND_CHANGED');
++   if(chosen!==null){
++    const index=p.hand.findIndex(c=>id(c)===chosen);
++    assert(index>=0,'DRAW_BOTTOM_HAND_CHANGED');
++    p.deck.push(...p.hand.splice(index,1));
++    event(g,actor,'RETURN_TO_DECK',{cardIds:[chosen],position:'bottom',fromZone:'hand',privateTo:actor});
++   }
++  }
+   else if(choice.kind==='TRAINER_HAND_TRIM'){
+    if(choice.effectId){
+     const index=p.hand.findIndex(c=>id(c)===action.handCardId);assert(index>=0,'HAND_TRIM_CARD_CHANGED');
+@@ -6044,6 +6097,10 @@ function validateGame(g){
+   const flips=g.history.filter(e=>e.turnNumber===g.turnNumber&&e.player===choice.playerId&&e.details?.command==='COIN_FLIP'&&typeof e.details.heads==='boolean'&&!e.details.reference).slice(-2);
+   assert(choice.playerId===g.turnPlayer&&record(source)?.mainPlan?.mechanic==='TRAINER_COIN_ENERGY'&&flips.length===2&&flips.every(e=>e.details.heads)&&JSON.stringify(choice)===JSON.stringify(coinEnergyChoice(owner,choice.sourceId,choice.energyId)),'INVALID_COIN_ENERGY_STATE');
+  }
++ if(choice?.kind==='ABILITY_DRAW_OPTIONAL_BOTTOM'){
++  const owner=player(g,choice.playerId),source=find(g,choice.sourceId),effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
++  assert(choice.playerId===g.turnPlayer&&source?.player===owner&&effect?.plan?.mechanic===choice.kind&&used(owner,source.card,effect)&&JSON.stringify(choice.options)===JSON.stringify([...owner.hand.map(id),null]),'INVALID_DRAW_BOTTOM_CHOICE');
++ }
+  if(choice?.kind==='TRAINER_HAND_TRIM'){
+   if(choice.effectId){
+    assert(g.referenceAttackTurnPending===choice.sourceActor&&g.history.some(h=>h.type==='attack'&&h.turnNumber===g.turnNumber&&h.player===choice.sourceActor&&h.details?.effectId===choice.effectId&&h.details.attackerInstanceId===choice.sourceId)&&JSON.stringify(choice)===JSON.stringify(attackHandTrimChoice(g,choice.sourceActor,choice.sourceId,choice.effectId)),'INVALID_ATTACK_HAND_TRIM_STATE');
+@@ -6072,6 +6129,11 @@ function validateGame(g){
     assert(choice.mode==='search'&&owner===sourceOwner&&choice.limit===3&&choice.picked.length<3&&choice.picked.every(x=>owner.hand.some(c=>id(c)===x))&&JSON.stringify(choice.options)===JSON.stringify([...owner.deck.map(id),null])&&Boolean(choice.promote)===(!owner.active&&owner.bench.length>1),'INVALID_PRIVATE_DECK_SEARCH');
    }
   }
@@ -115,14 +156,25 @@ index b1ad5c9b..6b6fc9e5 100644
   if(choice?.kind==='ATTACK_COIN_STATUS_CHOICE'){
    const owner=player(g,choice.playerId),other=opponent(g,choice.playerId),source=owner.active,attack=g.history.findLast(h=>h.type==='attack'&&h.player===owner.id&&h.turnNumber===g.turnNumber),plan=record(source)?.attacks.find(a=>a.effectId===choice.effectId)?.plan;
    const flip=g.history.slice(0,g.history.lastIndexOf(attack)).findLast(h=>h.player===owner.id&&h.turnNumber===g.turnNumber&&h.details?.command==='COIN_FLIP'&&typeof h.details.heads==='boolean');
+@@ -6170,7 +6232,7 @@ function projectView(view,viewer){
+  if(view.referenceLateCopyResolved)delete view.referenceLateCopyResolved;
+  if(choice?.kind==='ATTACK_TRAINER_COIN_CHOICE'&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
+  if(choice?.kind==='TOOL_RETRY_BADGE'&&choice.playerId!==viewer)delete choice.attackAction;
+- if(['ATTACK_COIN_SELF_SWAP','ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
++ if(['ATTACK_COIN_SELF_SWAP','ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY','ABILITY_DRAW_OPTIONAL_BOTTOM'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
+  for(const p of view.players){if(p.prizeSlots){if(p.referenceFaceUpPrizes)p.faceUpPrizes=p.prizeSlots.map(x=>x?p.referenceFaceUpPrizes[x]||null:null);p.prizeSlots=p.prizeSlots.map(x=>x?true:null);}delete p.referenceFaceUpPrizes;}
+  for(const e of view.history){
+   if(['TRAINER_PRIZE_HAND_SWAP','ATTACK_PRIZE_REVEAL_BONUS'].includes(e.details?.mechanic)){delete e.details.prizeInstanceId;delete e.details.previousPrizeInstanceId;}
 diff --git a/engine/reference-effect-plans.cjs b/engine/reference-effect-plans.cjs
-index 6c756bb0..a4f8d83d 100644
+index 6c756bb0..0a68ecd5 100644
 --- a/engine/reference-effect-plans.cjs
 +++ b/engine/reference-effect-plans.cjs
-@@ -939,6 +939,12 @@ function plan(entry,kind){
+@@ -939,6 +939,14 @@ function plan(entry,kind){
   if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
   const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
   const generic=text.normalize('NFKC');
++ if(kind==='ABILITY'&&generic==='自分の番に1回使える。自分の山札を1枚引く。その後、のぞむなら、自分の手札を1枚選び、山札の下にもどす。')
++  return {mechanic:'ABILITY_DRAW_OPTIONAL_BOTTOM',commands:['DRAW','RETURN_TO_DECK'],sharedWording:true};
 + if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札からベンチに出したとき、1回使える。自分のバトルポケモンのHPを「30」回復し、特殊状態も1つ回復する。')
 +  return {mechanic:'ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS',commands:['HEAL','STATUS_CONDITION'],amount:30,origin:'bench',sharedWording:true};
 + if(kind==='ABILITY'&&generic==='自分の番に1回使える。コインを1回投げオモテなら、どく・やけど・こんらんの中から1つ選び、相手のバトルポケモンをその状態にする。')
@@ -133,7 +185,7 @@ index 6c756bb0..a4f8d83d 100644
    const shared06=[["このポケモンは、相手のポケモンから「200」以上のワザのダメージを受けない。",{"mechanic":"PASSIVE_MIN_DAMAGE_IMMUNITY","commands":["PREVENT_DAMAGE"],"threshold":200}],["このポケモンがベンチにいるかぎり、おたがいのベンチの2進化ポケモンの特性は、すべてなくなる。",{"mechanic":"PASSIVE_STAGE_TWO_BENCH_SUPPRESSION","commands":["ADD_STATE"],"selfBenchOnly":true}],["相手のバトルポケモンが「ポケモンex」なら、このポケモンは、最初の自分の番や、出したばかりの番でも進化できる。",{"mechanic":"PASSIVE_EARLY_EVOLUTION","commands":["ADD_STATE"],"opponentActiveEx":true}],["このポケモンがいるかぎり、自分のバトル場の「ヨワシ(『ポケモンex』をふくむ)」が、相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンにダメカンを3個のせる。",{"mechanic":"PASSIVE_ACTIVE_HIT_RETALIATION","commands":["PLACE_DAMAGE_COUNTERS"],"mode":"namedTeam","names":["ヨワシ","ヨワシex"],"counterCount":3}],["場に自分のスタジアムが出ているなら、自分の番に1回使える。相手のバトルポケモンをどくとやけどにする。",{"mechanic":"MASS_EFFECT_SEQUENCE","commands":["STATUS_CONDITION"],"requiresOwnStadium":true,"steps":[{"op":"status","side":"opponent","status":"POISONED"},{"op":"status","side":"opponent","status":"BURNED"}]}],["このポケモンが使うワザのダメージは、抵抗力と、相手のバトルポケモンにかかっている効果を計算しない。",{"mechanic":"PASSIVE_IGNORE_ACTIVE_DEFENSE","commands":["DAMAGE"],"ignoreResistance":true}],["このポケモンがいるかぎり、自分のポケモンは、ワザ「ガッツファイト」を使うためのエネルギーが、[無色]エネルギー1個ぶん少なくなる。",{"mechanic":"PASSIVE_NAMED_TEAM_COST","commands":["MODIFY_ATTACK_COST"],"attackName":"ガッツファイト","amount":1}],["自分の場に、ワザ「ネコにこばん」を持つポケモンが2匹以上いるなら、自分の番に1回使える。自分の山札を2枚引く。",{"mechanic":"ABILITY_DRAW_CARDS","commands":["DRAW"],"amount":2,"requiredPrintedAttack":"ネコにこばん","requiredCount":2}]].find(x=>x[0]===generic);
    if(shared06)return {...shared06[1],sharedWording:true};
 diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
-index cf159f65..1df76e64 100644
+index cf159f65..25ef2dbe 100644
 --- a/scripts/lib/shared-effect-engine-worker.cjs
 +++ b/scripts/lib/shared-effect-engine-worker.cjs
 @@ -263,12 +263,46 @@ function fixtureResources(manifest,deckIndex,source,e){
@@ -240,11 +292,33 @@ index cf159f65..1df76e64 100644
    if(m==='ATTACK_SWITCH_THEN_DAMAGE'&&e.plan.supporterName){
      const [own,other]=frame.game.players;
      const supporter=own.hand.find(c=>E.getReferenceEffectRecord(c)?.name===e.plan.supporterName);
-@@ -5857,17 +5928,110 @@ function verifyCase(t, e, captureBrowserProof) {
+@@ -5857,17 +5928,132 @@ function verifyCase(t, e, captureBrowserProof) {
    const after = p.getSnapshot();
    const [attackingSide, defendingSide] = before.players;
    const effectEvents = after.history.slice(before.history.length).map(event => event.details);
 -  if(e.plan.mechanic==='ATTACK_DEFERRED_COPY'&&e.plan.publicScope){
++  if(e.plan.mechanic==='ABILITY_DRAW_OPTIONAL_BOTTOM'){
++    const own=before.players[0],mid=after.players[0],drawn=own.deck[0],pending=after.pendingReferenceChoice;
++    assert(drawn&&pending?.kind===e.plan.mechanic);
++    assert.deepEqual(Array.from(mid.deck,c=>c.id),Array.from(own.deck.slice(1),c=>c.id));
++    assert(mid.hand.some(c=>c.id===drawn.id));
++    assert.equal(p.getView('ai').pendingReferenceChoice.options,undefined);
++    for(const handCardId of [drawn.id,null]){
++      const replay=port(after),resolve={type:'resolve_reference_choice',handCardId};
++      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
++      assert(E.getLegalActions(after,own.id).actions.some(a=>a.type===resolve.type&&a.handCardId===handCardId));
++      assert.equal(replay.dispatch(own.id,{...resolve,handCardId:'forged'}).ok,false);
++      assert(replay.dispatch(own.id,resolve).ok);
++      const end=replay.getSnapshot(),side=end.players[0];
++      assert.equal(side.hand.some(c=>c.id===drawn.id),handCardId===null);
++      assert.deepEqual(Array.from(side.deck,c=>c.id),[...Array.from(mid.deck,c=>c.id),...(handCardId?[handCardId]:[])]);
++      const events=end.history.slice(after.history.length);
++      assert.equal(events.filter(h=>h.details?.command==='RETURN_TO_DECK'&&!h.details.reference).length,handCardId?1:0);
++      assert(!events.some(h=>h.details?.command==='SHUFFLE_DECK'&&!h.details.reference));
++      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
++      assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
++    }
++  }
 +  if(e.plan.mechanic==='ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS'){
 +    const own=before.players[0],target=own.active,action=t.action||o.action;
 +    const checks=new Map([['BURNED','POISONED'],['POISONED','BURNED']]);
@@ -355,7 +429,7 @@ index cf159f65..1df76e64 100644
      if(!copy)return {status:'BLOCKED',reason:'NO_EXECUTABLE_PUBLIC_COPY_MOVE'};
      const trial=port(after),actor=own.id;
      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
-@@ -5880,7 +6044,11 @@ function verifyCase(t, e, captureBrowserProof) {
+@@ -5880,7 +6066,11 @@ function verifyCase(t, e, captureBrowserProof) {
      const apply=E.getLegalActions(resolve,actor).actions.find(a=>a.type==='resolve_reference_choice'&&a.copyChoice==='apply');
      assert(apply&&trial.dispatch(actor,apply).ok);
      const end=trial.getSnapshot(),events=end.history.slice(before.history.length);
@@ -369,14 +443,23 @@ index cf159f65..1df76e64 100644
      assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(end)));
      assert(trial.restoreSession(trial.getResumeSnapshot()).ok);
 diff --git a/tests/test_control_013_browser.py b/tests/test_control_013_browser.py
-index 8f6b8bc5..60a00381 100644
+index 8f6b8bc5..b1381ac6 100644
 --- a/tests/test_control_013_browser.py
 +++ b/tests/test_control_013_browser.py
-@@ -596,14 +596,33 @@ async def main():
+@@ -596,14 +596,42 @@ async def main():
      elif await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
      await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(before.get('history',[])))
      after=await snap();assert after!=before
 -    if m=='ATTACK_DEFERRED_COPY' and f['e']['plan'].get('publicScope'):
++    if m=='ABILITY_DRAW_OPTIONAL_BOTTOM':
++     drawn=before['players'][0]['deck'][0]['id']
++     assert drawn in after['pendingReferenceChoice']['options']
++     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
++     assert any(a.get('handCardId')==drawn for a in legal)
++     await page.locator(f'#reference-choice [data-selection-id="{drawn}"]').tap()
++     await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
++     after=await snap()
++     assert [c['id'] for c in after['players'][0]['deck']]==[c['id'] for c in before['players'][0]['deck'][1:]]+[drawn]
 +    if m=='ABILITY_ENTRY_ACTIVE_HEAL_ONE_STATUS':
 +     active=before['players'][0]['active'];result=after['players'][0]['active']
 +     selected=set(option['action']['selections']['statusChoice'])
@@ -409,7 +492,7 @@ index 8f6b8bc5..60a00381 100644
         return move?.plan?.mechanic==='VANILLA_DAMAGE'&&Number(move.damage)>0;
        });
       }""",choice)
-@@ -622,7 +641,10 @@ async def main():
+@@ -622,7 +650,10 @@ async def main():
       events=after['history'][len(before['history']):]
       copied_effect=json.loads(chosen['key'])[1]
       assert any(ev.get('details',{}).get('sourceEffectId')==copied_effect for ev in events)
@@ -421,7 +504,7 @@ index 8f6b8bc5..60a00381 100644
      if m=='ABILITY_COIN_ROUTE_ENERGY':
       choice=after['pendingReferenceChoice']
       old=before['players'][1]['active']
-@@ -716,6 +738,12 @@ async def main():
+@@ -716,6 +747,12 @@ async def main():
        assert option['action'].get('evolutionAttackId')
        attack_print=stack['validationBase']['validationReference']['officialCardId']
        assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
@@ -434,8 +517,18 @@ index 8f6b8bc5..60a00381 100644
       assert any(event['type']=='attack' and event.get('details',{}).get('effectId')==(trigger or f['e'])['effectId']
                  and event['details'].get('referenceOfficialCardId')==attack_print for event in events)
       if m=='ATTACK_BENCH_STACK_RETURN' and f['e']['plan'].get('previousNamedAttack'):
+@@ -901,6 +938,9 @@ async def main():
+      elif m=='PASSIVE_EVOLUTION_ATTACKS':
+       holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
+       assert r['officialCardId'] in holders
++     elif m=='PASSIVE_BENCH_ATTACKS':
++      holder=await page.evaluate("card=>Pokeca.getReferenceEffectRecord(card)?.officialCardId",before['players'][0]['active'])
++      assert holder==r['officialCardId']
+      elif not trigger or m in ('PASSIVE_DYNAMIC_MAX_HP','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','PASSIVE_NAMED_PRIZE_DISCOUNT','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_CONTEXT_COST_DISCOUNT'):
+       assert attack_print==r['officialCardId']
+       if m=='PASSIVE_CONTEXT_COST_DISCOUNT':
 diff --git a/ui/mobile.js b/ui/mobile.js
-index e832623f..9505fe06 100644
+index e832623f..ec9a437c 100644
 --- a/ui/mobile.js
 +++ b/ui/mobile.js
 @@ -1066,7 +1066,7 @@ window.PokecaMobileBuild='258';
@@ -447,3 +540,24 @@ index e832623f..9505fe06 100644
        const labels={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'};
        openSheet('オモテ：相手の特殊状態を選ぶ','<div class="menu-list" id="reference-choice"></div>');
        for(const value of choice.options){
+@@ -1078,6 +1078,20 @@ window.PokecaMobileBuild='258';
+       }
+       return;
+     }
++    if(choice.kind==='ABILITY_DRAW_OPTIONAL_BOTTOM'){
++      const own=port.getSnapshot().players.find(p=>p.id==='you');
++      openSheet('山札の下に戻すカードを選ぶ','<div class="menu-list" id="reference-choice"></div>');
++      for(const value of choice.options){
++        const card=own.hand.find(c=>idOf(c)===value);
++        if(!card&&value!==null)continue;
++        const item=button(card?.name||'戻さない',()=>{
++          if(dispatch('you',{type:'resolve_reference_choice',handCardId:value}).ok){closeSheet();render();}
++        });
++        if(card)item.dataset.selectionId=value;
++        $('reference-choice').append(item);
++      }
++      return;
++    }
+     if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH'){
+       openSheet('公開した相手の山札からベンチに出す','<p>公開カードを確認し、出すポケモンを選んでください。</p><div class="selection-grid" id="revealed-opponent-top"></div><div class="menu-list" id="reference-choice"></div>');
+       for(const card of choice.revealed){
