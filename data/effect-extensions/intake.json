@@ -245853,6 +245853,180 @@
         "htmlSha256": "cd10e78cfeed6f2c8eb40a7b160d9d9b00dbd2b4529e7bf7c0aa0d2d6cbf1a31",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "50705",
+      "name": "メタモン",
+      "deckName": "メタモン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50705",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050705_P_METAMON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "どっきりへんしん",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "0",
+          "text": "コインを1回投げオモテなら、自分の山札からポケモンを1枚選び、このポケモンと入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたなら、このカードは山札にもどす。そして山札を切る。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50705.json",
+        "sha256": "4ff978c0134e9fba8f476b3f6f4e5f8bfc7787ed3404e9761a9275251c2798fc",
+        "htmlSha256": "4ff978c0134e9fba8f476b3f6f4e5f8bfc7787ed3404e9761a9275251c2798fc",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50102",
+      "name": "デリバード",
+      "deckName": "デリバード",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50102",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050102_P_DERIBADO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ハッピープレゼント",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "おたがいのプレイヤーは、のぞむなら、それぞれ自分の手札から基本エネルギーを3枚まで選び、自分のポケモンに好きなようにつける。（相手から行う。）"
+        },
+        {
+          "name": "はばたく",
+          "cost": [
+            "無色",
+            "無色"
+          ],
+          "damage": "40",
+          "text": ""
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50102.json",
+        "sha256": "d54df76027550694b892e322dfe8e26ed052ed6de32fa950f368467205c74cbe",
+        "htmlSha256": "d54df76027550694b892e322dfe8e26ed052ed6de32fa950f368467205c74cbe",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50682",
+      "name": "ガマゲロゲ",
+      "deckName": "ガマゲロゲ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50682",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050682_P_GAMAGEROGE.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ゆさぶるこぶし",
+          "cost": [
+            "闘"
+          ],
+          "damage": "60",
+          "text": "次の相手の番、相手は手札からトレーナーズを出して使うたび、使う前にコインを1回投げる。ウラなら、そのカードは使ったことにならず、トラッシュする。"
+        },
+        {
+          "name": "メガトンパンチ",
+          "cost": [
+            "闘",
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "180",
+          "text": ""
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "ガマガル",
+        "retreatCost": 3,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50682.json",
+        "sha256": "64b45c057d26f4e80bbc358d2f85bc7ef56631346ae7cea203807d226464c61b",
+        "htmlSha256": "64b45c057d26f4e80bbc358d2f85bc7ef56631346ae7cea203807d226464c61b",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
