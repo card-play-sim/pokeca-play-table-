@@ -19,7 +19,10 @@
   "repairedAndEngineQualified": [
     "45909",
     "49672",
-    "50369"
+    "50369",
+    "49699",
+    "47742",
+    "48584"
   ],
   "latestAttackCommonQualified": [
     "50628",
@@ -246,6 +249,20 @@
           }
         }
       ]
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "49699",
+          "47742",
+          "48584"
+        ],
+        "blockers": [],
+        "publicBattleVerified": []
+      },
+      "executionGaps": []
     }
   ]
 }
