@@ -675,6 +675,14 @@ async def main():
       assert target['referenceNamedAttackLock']['turn']==before['turnNumber']+1
     if kind=='attack':
      attack_print=await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId",before['players'][0]['active'])
+     if m=='PASSIVE_TEAM_ATTACK_PROTECTION' and 'maxAttackerEnergy' in f['e']['plan']:
+      own,opponent=before['players']
+      maximum=f['e']['plan']['maxAttackerEnergy']
+      assert r['officialCardId'] in await page.evaluate("cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)",opponent['bench'])
+      assert len(own['active']['energyCards'])==maximum
+      target=opponent['active']
+      assert after['players'][1]['active']['id']==target['id'] and after['players'][1]['active']['damage']==target['damage']
+      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==target['id'] and ev['details'].get('amount')==0 for ev in events)
      if m=='PASSIVE_EVOLUTION_ATTACKS':
       stack=before['players'][0]['active']
       assert len(stack['evolutionCards'])==2
@@ -854,6 +862,8 @@ async def main():
       assert len(tosses)==1 and isinstance(tosses[0]['heads'],bool)
       knockout=next(ev for ev in events if ev['type']=='knockout' and ev['details'].get('cardId')==target['id'])
       assert knockout['details']['prizeCount']==target['prizeCount']+int(tosses[0]['heads'])
+     elif m=='PASSIVE_TEAM_ATTACK_PROTECTION' and 'maxAttackerEnergy' in f['e']['plan']:
+      pass  # Exact benched holder and protected damage were checked above.
      elif m=='PASSIVE_EVOLUTION_ATTACKS':
       holders=await page.evaluate('cards=>cards.map(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId)',before['players'][0]['bench'])
       assert r['officialCardId'] in holders
@@ -958,9 +968,18 @@ async def main():
      assert any(event.get('details',{}).get('fromZone')=='stadium' and stadium_id in event['details'].get('cardIds',[]) for event in events)
     if m=='ATTACK_OPTIONAL_RECOIL_BONUS':
      assert option['action']['selections']['recoilBonus']==['accept-recoil']
-     assert any(event.get('details',{}).get('command')=='DAMAGE'
-                and event['details'].get('targetInstanceId')==before['players'][0]['active']['id']
-                and event['details'].get('amount')==f['e']['plan']['recoil'] for event in events)
+     plan=f['e']['plan'];holder=before['players'][0]['active'];resolved=after['players'][0]
+     if plan.get('consequence')=='lock':
+      assert resolved['active']['id']==holder['id']
+      assert resolved['active']['referenceCannotAttackTurn']==before['turnNumber']+2
+     elif plan.get('consequence')=='return':
+      stack={c['id'] for c in [holder,*holder['energyCards'],*holder.get('tools',[]),*holder.get('evolutionCards',[])]}
+      assert stack<={c['id'] for c in resolved['deck']}
+      assert not resolved['active'] or resolved['active']['id']!=holder['id']
+      assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' and not ev['details'].get('reference') for ev in events)
+     else:
+      assert any(event.get('details',{}).get('command')=='DAMAGE' and event['details'].get('targetInstanceId')==holder['id']
+                 and event['details'].get('amount')==plan['recoil'] for event in events)
     if m=='ATTACK_SPREAD_DAMAGE' and (f['e']['plan'].get('requiresDamage') or f['e']['plan'].get('prizeUnit')):
      plan=f['e']['plan'];other=before['players'][1]
      expected={mon['id']:(6-other['prizes'])*plan['prizeUnit'] for mon in other['bench']} if plan.get('prizeUnit') else {
@@ -1703,6 +1722,17 @@ async def main():
      if plan['mode']=='search':
       assert any(ev.get('details',{}).get('command')=='SHUFFLE_DECK' and not ev['details'].get('reference') for ev in events)
       assert not any(ev.get('details',{}).get('command')=='REVEAL' and not ev['details'].get('reference') for ev in events)
+    if m=='MASS_COUNT_COIN_DAMAGE' and f['e']['plan'].get('selectedTarget'):
+     plan=f['e']['plan'];own,opponent=before['players']
+     selected=option['action']['targetIds']
+     assert len(selected)==1 and selected[0] in {c['id'] for c in [opponent['active'],*opponent['bench']]}
+     count=await page.evaluate("(args)=>args.cards.filter(c=>Pokeca.getReferenceEffectRecord(c).name.includes(args.name)).length",{'cards':[own['active'],*own['bench']],'name':plan['name']})
+     tosses=[ev['details']['heads'] for ev in events if ev.get('details',{}).get('command')=='COIN_FLIP' and isinstance(ev['details'].get('heads'),bool)]
+     assert len(tosses)==count
+     hits=[ev['details'] for ev in events if ev.get('details',{}).get('command')=='DAMAGE' and not ev['details'].get('reference')]
+     assert len(hits)==1 and hits[0]['targetInstanceId']==selected[0]
+     if selected[0]!=opponent['active']['id']:
+      assert hits[0]['amount']==sum(tosses)*plan['unit']
     if m=='MASS_COUNTER_GRAMMAR':
      plan=f['e']['plan'];other=before['players'][1];own=before['players'][0];sel=option['action'].get('selections',{})
      pool=[other['active'],*other['bench']]
@@ -1806,6 +1836,9 @@ async def main():
   await c.close()
   match=None
   attempted_matches=[]
+  fossil_line=any(f['e']['plan'].get('maxAttackerEnergy') is not None and
+                  f['e']['plan']['mechanic']=='PASSIVE_TEAM_ATTACK_PROTECTION'
+                  for f in json.loads((PREFIX/'browser-fixtures.json').read_text()))
   for seed in (2, 17, 101, 257, 1009, 8191, 65537, 104729):
    c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
    await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'#battle',wait_until='domcontentloaded')
@@ -1822,7 +1855,7 @@ async def main():
     await page.locator('#reference-import-choices button').first.wait_for(timeout=15000)
    except Exception:
     raise AssertionError(f"Reference deck import failed: status={await page.locator('#reference-import-status').inner_text()} sheet={await page.locator('#sheet-content').inner_text()} errors={errors}")
-   await page.evaluate('seed=>{let state=seed>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',seed);await page.locator('#reference-import-choices button').first.tap();await page.locator('#confirm-ok').tap();await finish_opening(page)
+   await page.evaluate('seed=>{let state=seed>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',seed);await page.locator('#reference-import-choices button').first.tap();await page.locator('#confirm-ok').tap();await finish_opening(page,bench=not fossil_line)
    await page.wait_for_function('!document.getElementById("sheet").open||document.getElementById("reference-choice")')
    for _ in range(10):
     pending=(await snap()).get('pendingReferenceChoice')
@@ -1844,7 +1877,7 @@ async def main():
      print('AI_POLICY_FAILURE',json.dumps({'turn':turn,'actor':actor,'result':result,'pending':state.get('pendingReferenceChoice'),'prize':state.get('pendingPrizeSelection')},ensure_ascii=False),flush=True)
     assert result['ok'],result
     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"');print('EXPANDED MATCH',seed,turn,actor,{'ok':result['ok'],'actions':result.get('actions')},flush=True)
-   final=await snap();assert final['status']=='finished';new_ids=all_official_ids;used=sorted({e.get('details',{}).get('sourceOfficialCardId') for e in final.get('history',[]) if e.get('details',{}).get('sourceOfficialCardId') in new_ids});match={'seed':seed,'winner':final['winner'],'turn':final['turnNumber'],'finished':True,'executedNewPrints':used}
+   final=await snap();assert final['status']=='finished';new_ids=all_official_ids;used=sorted({print_id for e in final.get('history',[]) for print_id in [e.get('details',{}).get('referenceOfficialCardId') if e.get('type')=='attack' else e.get('details',{}).get('sourceOfficialCardId')] if print_id in new_ids});match={'seed':seed,'winner':final['winner'],'turn':final['turnNumber'],'finished':True,'executedNewPrints':used}
    await c.set_offline(True);await page.reload();await ready();assert await snap()==final;await c.set_offline(False)
    attempted_matches.append(match)
    print('EXPANDED_MATCH_COVERAGE',json.dumps(match,ensure_ascii=False),flush=True)

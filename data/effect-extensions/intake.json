@@ -240843,226 +240843,55 @@
       }
     },
     {
-      "officialCardId": "47050",
-      "name": "リーリエのアブリボン",
-      "deckName": "リーリエのアブリボン",
+      "officialCardId": "50279",
+      "name": "トリデプス",
+      "deckName": "トリデプス",
       "set": "OFFICIAL_PAGE_REFERENCE",
       "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47050",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9/047050_P_RIRIENOABURIBON.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50279",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050279_P_TORIDEPUSU.jpg",
       "category": "pokemon",
       "deckPrintAdopted": false,
       "attacks": [
         {
-          "name": "マジカルショット",
+          "name": "ぶちかます",
           "cost": [
-            "超"
-          ],
-          "damage": "50",
-          "text": ""
-        }
-      ],
-      "abilities": [
-        {
-          "name": "おさそいウインク",
-          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。"
-        }
-      ],
-      "rulesText": [],
-      "text": "",
-      "facts": {
-        "hp": 70,
-        "evolvesFrom": "リーリエのアブリー",
-        "retreatCost": 0,
-        "types": [
-          "超"
-        ],
-        "weakness": {
-          "types": [
-            "鋼"
-          ],
-          "value": "×2"
-        },
-        "resistance": null,
-        "stage": 1,
-        "basic": false,
-        "prizeCount": 1,
-        "rulePokemon": false,
-        "teraBenchProtection": false
-      },
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47050.json",
-        "sha256": "c41c0e162c82b9250fbc57680b26afeac99b8ea06895b5eecef697a4ec120558",
-        "htmlSha256": "c41c0e162c82b9250fbc57680b26afeac99b8ea06895b5eecef697a4ec120558",
-        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
-    {
-      "officialCardId": "47225",
-      "name": "リーリエのアブリボン",
-      "deckName": "リーリエのアブリボン",
-      "set": "OFFICIAL_PAGE_REFERENCE",
-      "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47225",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9/047225_P_RIRIENOABURIBON.jpg",
-      "category": "pokemon",
-      "deckPrintAdopted": false,
-      "attacks": [
-        {
-          "name": "マジカルショット",
-          "cost": [
-            "超"
-          ],
-          "damage": "50",
-          "text": ""
-        }
-      ],
-      "abilities": [
-        {
-          "name": "おさそいウインク",
-          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。"
-        }
-      ],
-      "rulesText": [],
-      "text": "",
-      "facts": {
-        "hp": 70,
-        "evolvesFrom": "リーリエのアブリー",
-        "retreatCost": 0,
-        "types": [
-          "超"
-        ],
-        "weakness": {
-          "types": [
-            "鋼"
-          ],
-          "value": "×2"
-        },
-        "resistance": null,
-        "stage": 1,
-        "basic": false,
-        "prizeCount": 1,
-        "rulePokemon": false,
-        "teraBenchProtection": false
-      },
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47225.json",
-        "sha256": "940b72284528d0d3cbaafb42fb5f2024275c0fab5e24a8b2bc7617f02d9d2a88",
-        "htmlSha256": "940b72284528d0d3cbaafb42fb5f2024275c0fab5e24a8b2bc7617f02d9d2a88",
-        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
-    {
-      "officialCardId": "48602",
-      "name": "レイスポス",
-      "deckName": "レイスポス",
-      "set": "OFFICIAL_PAGE_REFERENCE",
-      "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48602",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048602_P_REISUPOSU.jpg",
-      "category": "pokemon",
-      "deckPrintAdopted": false,
-      "attacks": [
-        {
-          "name": "ホロウショット",
-          "cost": [
-            "超"
-          ],
-          "damage": "30",
-          "text": ""
-        },
-        {
-          "name": "ファントムビット",
-          "cost": [
-            "超",
-            "超",
+            "鋼",
+            "鋼",
             "無色"
           ],
-          "damage": "0",
-          "text": "このポケモンについているエネルギーをすべてトラッシュし、相手のポケモン1匹に、ダメカンを12個のせる。"
+          "damage": "160",
+          "text": ""
         }
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "name": "たいこのぼうへき",
+          "text": "このポケモンがベンチにいるかぎり、自分のポケモン全員は、ついているエネルギーが2個以下の相手のポケモンからワザのダメージを受けない。"
+        }
+      ],
       "rulesText": [],
       "text": "",
       "facts": {
-        "hp": 120,
-        "evolvesFrom": null,
-        "retreatCost": 1,
+        "hp": 160,
+        "evolvesFrom": "タテトプス",
+        "retreatCost": 4,
         "types": [
-          "超"
+          "鋼"
         ],
         "weakness": {
           "types": [
-            "悪"
+            "炎"
           ],
           "value": "×2"
         },
         "resistance": {
           "types": [
-            "闘"
+            "草"
           ],
           "value": "-30"
         },
-        "stage": 0,
-        "basic": true,
-        "prizeCount": 1,
-        "rulePokemon": false,
-        "teraBenchProtection": false
-      },
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/48602.json",
-        "sha256": "9f5795e50e8c3ff015ab37b2a13e033fbd68998bb12f327cfe1f9aa676a1abc2",
-        "htmlSha256": "9f5795e50e8c3ff015ab37b2a13e033fbd68998bb12f327cfe1f9aa676a1abc2",
-        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      }
-    },
-    {
-      "officialCardId": "49055",
-      "name": "リーリエのアブリボン",
-      "deckName": "リーリエのアブリボン",
-      "set": "OFFICIAL_PAGE_REFERENCE",
-      "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49055",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049055_P_RIRIENOABURIBON.jpg",
-      "category": "pokemon",
-      "deckPrintAdopted": false,
-      "attacks": [
-        {
-          "name": "マジカルショット",
-          "cost": [
-            "超"
-          ],
-          "damage": "50",
-          "text": ""
-        }
-      ],
-      "abilities": [
-        {
-          "name": "おさそいウインク",
-          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からたねポケモンを好きなだけ選び、相手のベンチに出す。"
-        }
-      ],
-      "rulesText": [],
-      "text": "",
-      "facts": {
-        "hp": 70,
-        "evolvesFrom": "リーリエのアブリー",
-        "retreatCost": 0,
-        "types": [
-          "超"
-        ],
-        "weakness": {
-          "types": [
-            "鋼"
-          ],
-          "value": "×2"
-        },
-        "resistance": null,
-        "stage": 1,
+        "stage": 2,
         "basic": false,
         "prizeCount": 1,
         "rulePokemon": false,
@@ -241070,61 +240899,118 @@
       },
       "source": {
         "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/49055.json",
-        "sha256": "1c2a6889ac671c593315b21f2e4b7761dbcd176351153066475a145ceb1bc71b",
-        "htmlSha256": "1c2a6889ac671c593315b21f2e4b7761dbcd176351153066475a145ceb1bc71b",
+        "path": "data/effect-extensions/evidence/50279.json",
+        "sha256": "53f7488bb6586c977247228a922bfff4cd9780b51dbe035d8ea239fffe49f661",
+        "htmlSha256": "53f7488bb6586c977247228a922bfff4cd9780b51dbe035d8ea239fffe49f661",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
     {
-      "officialCardId": "47969",
-      "name": "バルジーナ",
-      "deckName": "バルジーナ",
+      "officialCardId": "50311",
+      "name": "トリデプス",
+      "deckName": "トリデプス",
       "set": "OFFICIAL_PAGE_REFERENCE",
       "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47969",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047969_P_BARUJINA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50311",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050311_P_TORIDEPUSU.jpg",
       "category": "pokemon",
       "deckPrintAdopted": false,
       "attacks": [
         {
-          "name": "カッターウインド",
+          "name": "ぶちかます",
           "cost": [
-            "無色",
-            "無色",
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "160",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "たいこのぼうへき",
+          "text": "このポケモンがベンチにいるかぎり、自分のポケモン全員は、ついているエネルギーが2個以下の相手のポケモンからワザのダメージを受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "タテトプス",
+        "retreatCost": 4,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50311.json",
+        "sha256": "9939ef8fd1b4ce4f876babcdcaadcb798bcf7dd95c8da0f2adfbb9f7a967ab79",
+        "htmlSha256": "9939ef8fd1b4ce4f876babcdcaadcb798bcf7dd95c8da0f2adfbb9f7a967ab79",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47804",
+      "name": "テッカニン",
+      "deckName": "テッカニン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47804",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/047804_P_TEKKANIN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "とんぼがえり",
+          "cost": [
+            "草",
             "無色"
           ],
           "damage": "90",
-          "text": ""
+          "text": "このポケモンをベンチポケモンと入れ替える。"
         }
       ],
       "abilities": [
         {
-          "name": "えものをねらう",
-          "text": "自分の番に1回使える。相手の手札を見て、その中から、HPが「70」以下のたねポケモンを1枚選び、相手のベンチに出す。"
+          "name": "からぬけ",
+          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。自分の山札から「ヌケニン」を1枚選び、ベンチに出す。そして山札を切る。"
         }
       ],
       "rulesText": [],
       "text": "",
       "facts": {
-        "hp": 110,
-        "evolvesFrom": "バルチャイ",
-        "retreatCost": 1,
+        "hp": 80,
+        "evolvesFrom": "ツチニン",
+        "retreatCost": 0,
         "types": [
-          "悪"
+          "草"
         ],
         "weakness": {
           "types": [
-            "雷"
+            "炎"
           ],
           "value": "×2"
         },
-        "resistance": {
-          "types": [
-            "闘"
-          ],
-          "value": "-30"
-        },
+        "resistance": null,
         "stage": 1,
         "basic": false,
         "prizeCount": 1,
@@ -241133,61 +241019,55 @@
       },
       "source": {
         "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47969.json",
-        "sha256": "d26368f0eafdd1c79fb5b6f122c1092d4e6718215fbb917dddbb93eeba09bce8",
-        "htmlSha256": "d26368f0eafdd1c79fb5b6f122c1092d4e6718215fbb917dddbb93eeba09bce8",
+        "path": "data/effect-extensions/evidence/47804.json",
+        "sha256": "57b26306f100d2f83105b8d55835c8ec90747eca2da02adc1ba564c713579238",
+        "htmlSha256": "57b26306f100d2f83105b8d55835c8ec90747eca2da02adc1ba564c713579238",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },
     {
-      "officialCardId": "47600",
-      "name": "バルジーナ",
-      "deckName": "バルジーナ",
+      "officialCardId": "48451",
+      "name": "テッカニン",
+      "deckName": "テッカニン",
       "set": "OFFICIAL_PAGE_REFERENCE",
       "cardNumber": "",
-      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47600",
-      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/047600_P_BARUJINA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48451",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/048451_P_TEKKANIN.jpg",
       "category": "pokemon",
       "deckPrintAdopted": false,
       "attacks": [
         {
-          "name": "カッターウインド",
+          "name": "とんぼがえり",
           "cost": [
-            "無色",
-            "無色",
+            "草",
             "無色"
           ],
           "damage": "90",
-          "text": ""
+          "text": "このポケモンをベンチポケモンと入れ替える。"
         }
       ],
       "abilities": [
         {
-          "name": "えものをねらう",
-          "text": "自分の番に1回使える。相手の手札を見て、その中から、HPが「70」以下のたねポケモンを1枚選び、相手のベンチに出す。"
+          "name": "からぬけ",
+          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。自分の山札から「ヌケニン」を1枚選び、ベンチに出す。そして山札を切る。"
         }
       ],
       "rulesText": [],
       "text": "",
       "facts": {
-        "hp": 110,
-        "evolvesFrom": "バルチャイ",
-        "retreatCost": 1,
+        "hp": 80,
+        "evolvesFrom": "ツチニン",
+        "retreatCost": 0,
         "types": [
-          "悪"
+          "草"
         ],
         "weakness": {
           "types": [
-            "雷"
+            "炎"
           ],
           "value": "×2"
         },
-        "resistance": {
-          "types": [
-            "闘"
-          ],
-          "value": "-30"
-        },
+        "resistance": null,
         "stage": 1,
         "basic": false,
         "prizeCount": 1,
@@ -241196,9 +241076,9 @@
       },
       "source": {
         "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/47600.json",
-        "sha256": "b586ea69553254aa3751da51555dfb999fb4029f87793a84828b7c26ac8943fe",
-        "htmlSha256": "b586ea69553254aa3751da51555dfb999fb4029f87793a84828b7c26ac8943fe",
+        "path": "data/effect-extensions/evidence/48451.json",
+        "sha256": "fa373fbaa93e25d3d62b33e2f03e274abfcfcc80ffd438c2bcaa31045d1b21c5",
+        "htmlSha256": "fa373fbaa93e25d3d62b33e2f03e274abfcfcc80ffd438c2bcaa31045d1b21c5",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     }

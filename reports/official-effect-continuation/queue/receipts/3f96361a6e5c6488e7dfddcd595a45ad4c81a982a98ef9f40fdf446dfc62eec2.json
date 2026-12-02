@@ -1,12 +1,13 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_F3D670B7C3B487A5:c095f12fd71f825271202deac9eb442cb443e93dcda03bd66ebf94cb8cf50ccf",
   "taskFingerprint": "c095f12fd71f825271202deac9eb442cb443e93dcda03bd66ebf94cb8cf50ccf",
-  "executionFingerprint": "cfac64397181ff2334555bf1595b336443e92e2f4d70f7d138654d83e5465a46",
-  "attemptId": "6d6f6f70-7d83-4751-ad2b-cdfde6adb90f",
-  "status": "SUCCEEDED",
+  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
+  "attemptId": "4e6fdcc5-4518-476d-9036-74d011e12c41",
+  "status": "BLOCKED",
   "result": {
-    "status": "SUCCEEDED",
+    "status": "BLOCKED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
+    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50698:attack:シールドプレス:1",
@@ -58,53 +59,20 @@
       },
       {
         "slot": "47408:attack:フレイムバリア:0",
-        "mechanic": "ATTACK_DAMAGE_REDUCTION",
-        "commands": [
-          "DAMAGE",
-          "ADD_STATE"
-        ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       },
       {
         "slot": "47516:attack:フレイムバリア:0",
-        "mechanic": "ATTACK_DAMAGE_REDUCTION",
-        "commands": [
-          "DAMAGE",
-          "ADD_STATE"
-        ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       },
       {
         "slot": "47528:attack:フレイムバリア:0",
-        "mechanic": "ATTACK_DAMAGE_REDUCTION",
-        "commands": [
-          "DAMAGE",
-          "ADD_STATE"
-        ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       }
     ]
   },
-  "checksum": "1e492bdd804501319cde1a579dacd24280ddf6d7a47ce46606e8903e4261363e"
+  "checksum": "ab767b2544edea23bea0a9a1611930bd938c11b3d5ac6739438df4807383448a"
 }

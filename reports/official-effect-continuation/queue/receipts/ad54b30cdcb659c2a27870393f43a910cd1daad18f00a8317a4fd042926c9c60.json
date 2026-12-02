@@ -1,22 +1,20 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_C88D8428F2F5F223:93def83094f16a160444ab63ba519e4d6cd100fd6150d03cdbbc6a730c5a38f9",
   "taskFingerprint": "93def83094f16a160444ab63ba519e4d6cd100fd6150d03cdbbc6a730c5a38f9",
-  "executionFingerprint": "cfac64397181ff2334555bf1595b336443e92e2f4d70f7d138654d83e5465a46",
-  "attemptId": "8dd374c8-4f7e-4a83-a369-9bb2f3a6477f",
-  "status": "SUCCEEDED",
+  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
+  "attemptId": "e71ad0ce-41e3-444b-b424-f3ee84bf6a6c",
+  "status": "BLOCKED",
   "result": {
-    "status": "SUCCEEDED",
+    "status": "BLOCKED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
+    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47075:ability:オートヒール:0",
-        "mechanic": "PASSIVE_HAND_ENERGY_REACTION",
-        "commands": [
-          "HEAL"
-        ],
-        "status": "SUCCEEDED"
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       }
     ]
   },
-  "checksum": "116d717818eb9f7c270cf51200872027860a44d63d4269a6523f30771f0b9891"
+  "checksum": "a5dfb9f1c8e6536873cf896a86dedda02d764457118ced07aebd60be1d8b0b2c"
 }

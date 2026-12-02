@@ -1,78 +1,35 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_FFEB7E2B16356185:8dde7de1b4264a8644ac211e31933083d7cfb37fee3d24af50aba1479feca2f4",
   "taskFingerprint": "8dde7de1b4264a8644ac211e31933083d7cfb37fee3d24af50aba1479feca2f4",
-  "executionFingerprint": "cfac64397181ff2334555bf1595b336443e92e2f4d70f7d138654d83e5465a46",
-  "attemptId": "daa94fb0-3eb4-4e4a-a7be-f717b69af8dd",
-  "status": "SUCCEEDED",
+  "executionFingerprint": "f45e4e5f5cdd2308356a092fadd90f106d701fd39f440d590ca5dd2a5c50e470",
+  "attemptId": "1678188d-d90d-4621-bb73-a6949bfd596d",
+  "status": "BLOCKED",
   "result": {
-    "status": "SUCCEEDED",
+    "status": "BLOCKED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
+    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45912:attack:ダーティヘッド:0",
-        "mechanic": "ATTACK_NAMED_NEXT_TURN_LOCK",
-        "commands": [
-          "DAMAGE",
-          "ADD_STATE"
-        ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       },
       {
         "slot": "46057:attack:ダーティヘッド:0",
-        "mechanic": "ATTACK_NAMED_NEXT_TURN_LOCK",
-        "commands": [
-          "DAMAGE",
-          "ADD_STATE"
-        ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       },
       {
         "slot": "46065:attack:ダーティヘッド:0",
-        "mechanic": "ATTACK_NAMED_NEXT_TURN_LOCK",
-        "commands": [
-          "DAMAGE",
-          "ADD_STATE"
-        ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       },
       {
         "slot": "46764:attack:ダーティヘッド:0",
-        "mechanic": "ATTACK_NAMED_NEXT_TURN_LOCK",
-        "commands": [
-          "DAMAGE",
-          "ADD_STATE"
-        ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "BLOCKED",
+        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
       }
     ]
   },
-  "checksum": "e2970345d94115581e8d2b3d08e2c4ba6b2316a4924471cd87a08c25b705e526"
+  "checksum": "ae16cdecc63306e27c7d46354418a9c15af93fc65d9b2333cf9404744f2e140c"
 }

@@ -18,7 +18,7 @@ jobs:
       INTAKE_LIMIT: '10000'
       POKECA_INTAKE_PARALLEL_REGRESSION: '1'
       POKECA_ENGINE_SHARDS: '4'
-      POKECA_INTAKE_REQUESTED_TARGETS: '45270,45554,47050,47225,49055,47969,47600,48602'
+      POKECA_INTAKE_REQUESTED_TARGETS: '45270,45554,47050,47225,49055,47969,47600,48602,50151,50193,45917,45716'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,7 +62,7 @@ jobs:
         run: |
           git diff --check
           mkdir -p reports/official-effect-continuation
-          cp work/card-auto-connect/candidate.json reports/official-effect-continuation/opponent-bench-and-counters-candidate.json
+          cp work/card-auto-connect/candidate.json reports/official-effect-continuation/gen19-integrated-candidate.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence data/official-effect-intake ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
