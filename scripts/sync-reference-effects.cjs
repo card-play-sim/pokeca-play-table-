@@ -37,6 +37,30 @@ bundle=bundle.replace(
  'add({type:\'resolve_reference_choice\',...(game.pendingReferenceChoice.kind===\'MULLIGAN\'?{drawCount:value}:game.pendingReferenceChoice.kind===\'CIRCULATOR\'?value:{benchInstanceId:value})})',
  "add(require('./pokeca_reference_effect_runtime').referenceChoiceAction(game.pendingReferenceChoice,value))");
 bundle=bundle.replace('getReferenceEffectCatalog:()=>JSON.parse(JSON.stringify(req(\'pokeca_reference_effect_data\')))',"getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data')))");
+// Keep the shipped core and reference-source changes in the existing bundle
+// synchronization step. Idempotent exact anchors reject upstream drift.
+function patchCoreOnce(before,after,marker){
+ if(bundle.includes(marker))return;
+ const i=bundle.indexOf(before);
+ if(i<0||bundle.indexOf(before,i+before.length)>=0)throw Error('REFERENCE_KO_CORE_ANCHOR:'+marker);
+ bundle=bundle.slice(0,i)+after+bundle.slice(i+before.length);
+}
+patchCoreOnce(
+ "    for (const pokemon of knockedOut) {\n      if (defender.active === pokemon)",
+ "    for (const pokemon of knockedOut) {\n      const referenceDisposition=game.referenceEffectValidation?require('./pokeca_reference_effect_runtime').knockoutDisposition(game,defender,pokemon):null;\n      if (defender.active === pokemon)",
+ "const referenceDisposition=game.referenceEffectValidation?");
+patchCoreOnce(
+ "        defender.discard.push(...energy.map(R.reduced),R.reduced(pokemon));",
+ "        R.discardKnockedOut(game,defender,pokemon,referenceDisposition);",
+ "R.discardKnockedOut(game,defender,pokemon,referenceDisposition);");
+patchCoreOnce(
+ "const prizeCount = pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount;\n      if (!Number.isInteger(prizeCount) || prizeCount < 1 || prizeCount > 3)",
+ "const prizeCount = referenceDisposition?referenceDisposition.prizeCount:(pokemon.prizeCount === undefined ? 1 : pokemon.prizeCount);\n      if (!Number.isInteger(prizeCount) || prizeCount < (referenceDisposition?0:1) || prizeCount > 3)",
+ "const prizeCount = referenceDisposition?referenceDisposition.prizeCount:");
+patchCoreOnce(
+ "      if (game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards)) {",
+ "      if(prizeCount===0){ /* no prize selection for a zero-prize knockout */ }\n      else if (game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards)) {",
+ "no prize selection for a zero-prize knockout");
 if(process.argv.includes('--check')){
  if(bundle!==fs.readFileSync('ui/engine.bundle.js','utf8')||plans!==fs.readFileSync('data/reference-effects/plans.json','utf8'))throw Error('REFERENCE_BUNDLE_STALE');
 }else{fs.writeFileSync('ui/engine.bundle.js',bundle);fs.writeFileSync('data/reference-effects/plans.json',plans);}

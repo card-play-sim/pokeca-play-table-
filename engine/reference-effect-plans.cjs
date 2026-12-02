@@ -672,6 +672,9 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="自分の手札が5枚なら、このポケモンがきぜつしても、相手はサイドをとれない。")return {"mechanic":"PASSIVE_HAND_FIVE_NO_PRIZE","commands":["ADD_STATE"],"handCount":5,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="相手の番に、このカードが相手のワザ・特性・グッズ・サポートの効果で山札からトラッシュされたとき、相手の山札を上から8枚トラッシュする。")return {"mechanic":"PASSIVE_DECK_DISCARD_MILL","commands":["DISCARD"],"amount":8,"sharedWording":true};
+ if(kind==='ABILITY'&&generic==="このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、トラッシュせず、手札にもどす。(ポケモン以外のカードは、すべてトラッシュする。)")return {"mechanic":"PASSIVE_ATTACK_KO_RETURN","commands":["RETURN_TO_HAND"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンは、場にいるかぎりもとのタイプに加え、自分のベンチポケモン全員と同じタイプも持つ。(2種類以上のタイプのポケモンがいるなら、それぞれのタイプも持つ。)")return {"mechanic":"PASSIVE_SYNC_TYPES","commands":["ADD_STATE"],"sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からエネルギーを1枚選び、相手のポケモンにつける。")return {"mechanic":"ABILITY_EVOLVE_OPPONENT_HAND_ENERGY","commands":["REVEAL","ATTACH_ENERGY"],"origin":"evolve","sharedWording":true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分のポケモン全員についている「基本[草]エネルギー」は、それぞれ[草]エネルギー2個ぶんとしてはたらく。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_GRASS_ENERGY_DOUBLE","commands":["ADD_STATE"],"sharedWording":true};
