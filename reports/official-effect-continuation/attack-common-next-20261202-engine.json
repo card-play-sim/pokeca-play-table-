@@ -1,0 +1,251 @@
+{
+  "base": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+  "worktrees": {
+    "latestAttack": "6d198a2b88e1394bb10b37e990fe4092049e34b2",
+    "latestAbility": "49731a253a63d75b5e4ca05663e08cb0f02f8b8f",
+    "latestCommon": "74c5940538bcbb5db32e73cd4faa050a5ba63367"
+  },
+  "appliedSourcePatches": [
+    "attack-handoff-20261202.patch",
+    "attack-common-next-20261202.patch",
+    "repair-named-supporter-fixtures-20261202.patch"
+  ],
+  "remainingAbilityMergeConflicts": {
+    "runtime": 65,
+    "worker": 25,
+    "compiler": 3,
+    "ui": 1
+  },
+  "repairedAndEngineQualified": [
+    "45909",
+    "49672",
+    "50369"
+  ],
+  "latestAttackCommonQualified": [
+    "50628",
+    "45248",
+    "47336",
+    "45978",
+    "47744"
+  ],
+  "publicationQualified": [],
+  "results": [
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "45909"
+        ],
+        "blockers": [
+          {
+            "id": "49672",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          }
+        ],
+        "publicBattleVerified": []
+      },
+      "executionGaps": [
+        {
+          "id": "49672",
+          "kind": "attack",
+          "index": 0,
+          "slot": "49672:attack:たつまきふんしゃ:0",
+          "status": "BLOCKED",
+          "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+          "details": [
+            "INSUFFICIENT_VERIFIED_ENERGY"
+          ]
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "49672"
+        ],
+        "blockers": [],
+        "publicBattleVerified": []
+      },
+      "executionGaps": []
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "50369"
+        ],
+        "blockers": [],
+        "publicBattleVerified": []
+      },
+      "executionGaps": []
+    },
+    {
+      "candidate": {
+        "baseCommit": "1bea7d3fef620508ac1baf93351bbc07dd9f9d2e",
+        "state": "PREPUBLICATION",
+        "qualified": [
+          "50628",
+          "45248",
+          "47336",
+          "45978",
+          "47744"
+        ],
+        "blockers": [
+          {
+            "id": "45965",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          },
+          {
+            "id": "46406",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          },
+          {
+            "id": "50858",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          },
+          {
+            "id": "50894",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          },
+          {
+            "id": "50901",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          },
+          {
+            "id": "50925",
+            "reason": "EXECUTION_EVIDENCE_INCOMPLETE"
+          },
+          {
+            "id": "47472",
+            "reason": "ENGINE_EXECUTION_FAILED"
+          },
+          {
+            "id": "47522",
+            "reason": "ENGINE_EXECUTION_FAILED"
+          },
+          {
+            "id": "49276",
+            "reason": "ENGINE_EXECUTION_FAILED"
+          },
+          {
+            "id": "49659",
+            "reason": "ENGINE_EXECUTION_FAILED"
+          }
+        ],
+        "publicBattleVerified": []
+      },
+      "executionGaps": [
+        {
+          "id": "45965",
+          "kind": "ability",
+          "index": 0,
+          "slot": "45965:ability:てっぺきシェル:0",
+          "status": "BLOCKED",
+          "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+          "details": []
+        },
+        {
+          "id": "46406",
+          "kind": "ability",
+          "index": 0,
+          "slot": "46406:ability:ねんちゃくしばり:0",
+          "status": "BLOCKED",
+          "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+          "details": []
+        },
+        {
+          "id": "50858",
+          "kind": "ability",
+          "index": 0,
+          "slot": "50858:ability:アシッドトラップ:0",
+          "status": "BLOCKED",
+          "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+          "details": [
+            "OWN_STADIUM_REQUIRED"
+          ]
+        },
+        {
+          "id": "50894",
+          "kind": "ability",
+          "index": 0,
+          "slot": "50894:ability:きたえたうで:0",
+          "status": "BLOCKED",
+          "reason": "NO_DEFENSE_BYPASS_ATTACK",
+          "details": null
+        },
+        {
+          "id": "50901",
+          "kind": "ability",
+          "index": 0,
+          "slot": "50901:ability:みなぎるおうえん:0",
+          "status": "BLOCKED",
+          "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+          "details": []
+        },
+        {
+          "id": "50925",
+          "kind": "ability",
+          "index": 0,
+          "slot": "50925:ability:おおばんこばん:0",
+          "status": "BLOCKED",
+          "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+          "details": [
+            "PRINTED_ATTACK_FIELD_REQUIREMENT"
+          ]
+        },
+        {
+          "id": "47472",
+          "kind": "attack",
+          "index": 0,
+          "slot": "47472:attack:こうまんしれい:0",
+          "status": "FAILED",
+          "reason": "Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    'reference-0-0',\n    'reference-0-1',\n    'reference-0-10',\n    'reference-0-11',\n...\n    'reference-1-104',\n+   'reference-1-105',\n    'reference-1-106',\n    'reference-1-107',\n+   'reference-1-108',\n    'reference-1-109',\n+   'reference-1-110',\n    'reference-1-111',\n    'reference-1-112',\n    'reference-1-113',\n    'reference-1-114',\n    'reference-1-115',\n...\n    'reference-1-63',\n+   'reference-1-64',\n+   'reference-1-65',\n    'reference-1-66',\n+   'reference-1-67',\n    'reference-1-68',\n    'reference-1-69',\n    'reference-1-70',\n    'reference-1-71',\n    'reference-1-72',\n...\n    'reference-1-77',\n+   'reference-1-78',\n+   'reference-1-79',\n    'reference-1-80',\n+   'reference-1-81',\n    'reference-1-82',\n    'reference-1-83',\n    'reference-1-84',\n    'reference-1-85',\n    'reference-1-86',\n...\n    'reference-1-91',\n+   'reference-1-92',\n    'reference-1-93',\n    'reference-1-94',\n    'reference-1-95',\n    'reference-1-96',\n    'reference-1-97',\n",
+          "details": {
+            "mechanic": "ATTACK_DEFERRED_COPY",
+            "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    'reference-0-0',\n    'reference-0-1',\n    'reference-0-10',\n    'reference-0-11',\n...\n    'reference-1-104',\n+   'reference-1-105',\n    'reference-1-106',\n    'reference-1-107',\n+   'reference-1-108',\n    'reference-1-109',\n+   'reference-1-110',\n    'reference-1-111',\n    'reference-1-112',\n    'reference-1-113',\n    'reference-1-114',\n    'reference-1-115',\n...\n    'reference-1-63',\n+   'reference-1-64',\n+   'reference-1-65',\n    'reference-1-66',\n+   'reference-1-67',\n    'reference-1-68',\n    'reference-1-69',\n    'reference-1-70',\n    'reference-1-71',\n    'reference-1-72',\n...\n    'reference-1-77',\n+   'reference-1-78',\n+   'reference-1-79',\n    'reference-1-80',\n+   'reference-1-81',\n    'reference-1-82',\n    'reference-1-83',\n    'reference-1-84',\n    'reference-1-85',\n    'reference-1-86',\n...\n    'reference-1-91',\n+   'reference-1-92',\n    'reference-1-93',\n    'reference-1-94',\n    'reference-1-95',\n    'reference-1-96',\n    'reference-1-97',\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12110:10)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12225:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+          }
+        },
+        {
+          "id": "47522",
+          "kind": "attack",
+          "index": 0,
+          "slot": "47522:attack:こうまんしれい:0",
+          "status": "FAILED",
+          "reason": "Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    'reference-0-0',\n    'reference-0-1',\n    'reference-0-10',\n    'reference-0-11',\n...\n    'reference-1-104',\n+   'reference-1-105',\n    'reference-1-106',\n    'reference-1-107',\n+   'reference-1-108',\n    'reference-1-109',\n+   'reference-1-110',\n    'reference-1-111',\n    'reference-1-112',\n    'reference-1-113',\n    'reference-1-114',\n    'reference-1-115',\n...\n    'reference-1-63',\n+   'reference-1-64',\n+   'reference-1-65',\n    'reference-1-66',\n+   'reference-1-67',\n    'reference-1-68',\n    'reference-1-69',\n    'reference-1-70',\n    'reference-1-71',\n    'reference-1-72',\n...\n    'reference-1-77',\n+   'reference-1-78',\n+   'reference-1-79',\n    'reference-1-80',\n+   'reference-1-81',\n    'reference-1-82',\n    'reference-1-83',\n    'reference-1-84',\n    'reference-1-85',\n    'reference-1-86',\n...\n    'reference-1-91',\n+   'reference-1-92',\n    'reference-1-93',\n    'reference-1-94',\n    'reference-1-95',\n    'reference-1-96',\n    'reference-1-97',\n",
+          "details": {
+            "mechanic": "ATTACK_DEFERRED_COPY",
+            "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    'reference-0-0',\n    'reference-0-1',\n    'reference-0-10',\n    'reference-0-11',\n...\n    'reference-1-104',\n+   'reference-1-105',\n    'reference-1-106',\n    'reference-1-107',\n+   'reference-1-108',\n    'reference-1-109',\n+   'reference-1-110',\n    'reference-1-111',\n    'reference-1-112',\n    'reference-1-113',\n    'reference-1-114',\n    'reference-1-115',\n...\n    'reference-1-63',\n+   'reference-1-64',\n+   'reference-1-65',\n    'reference-1-66',\n+   'reference-1-67',\n    'reference-1-68',\n    'reference-1-69',\n    'reference-1-70',\n    'reference-1-71',\n    'reference-1-72',\n...\n    'reference-1-77',\n+   'reference-1-78',\n+   'reference-1-79',\n    'reference-1-80',\n+   'reference-1-81',\n    'reference-1-82',\n    'reference-1-83',\n    'reference-1-84',\n    'reference-1-85',\n    'reference-1-86',\n...\n    'reference-1-91',\n+   'reference-1-92',\n    'reference-1-93',\n    'reference-1-94',\n    'reference-1-95',\n    'reference-1-96',\n    'reference-1-97',\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12110:10)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12225:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+          }
+        },
+        {
+          "id": "49276",
+          "kind": "attack",
+          "index": 0,
+          "slot": "49276:attack:こうまんしれい:0",
+          "status": "FAILED",
+          "reason": "Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    'reference-0-0',\n    'reference-0-1',\n    'reference-0-10',\n    'reference-0-11',\n...\n    'reference-1-104',\n+   'reference-1-105',\n    'reference-1-106',\n    'reference-1-107',\n+   'reference-1-108',\n    'reference-1-109',\n+   'reference-1-110',\n    'reference-1-111',\n    'reference-1-112',\n    'reference-1-113',\n    'reference-1-114',\n    'reference-1-115',\n...\n    'reference-1-63',\n+   'reference-1-64',\n+   'reference-1-65',\n    'reference-1-66',\n+   'reference-1-67',\n    'reference-1-68',\n    'reference-1-69',\n    'reference-1-70',\n    'reference-1-71',\n    'reference-1-72',\n...\n    'reference-1-77',\n+   'reference-1-78',\n+   'reference-1-79',\n    'reference-1-80',\n+   'reference-1-81',\n    'reference-1-82',\n    'reference-1-83',\n    'reference-1-84',\n    'reference-1-85',\n    'reference-1-86',\n...\n    'reference-1-91',\n+   'reference-1-92',\n    'reference-1-93',\n    'reference-1-94',\n    'reference-1-95',\n    'reference-1-96',\n    'reference-1-97',\n",
+          "details": {
+            "mechanic": "ATTACK_DEFERRED_COPY",
+            "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    'reference-0-0',\n    'reference-0-1',\n    'reference-0-10',\n    'reference-0-11',\n...\n    'reference-1-104',\n+   'reference-1-105',\n    'reference-1-106',\n    'reference-1-107',\n+   'reference-1-108',\n    'reference-1-109',\n+   'reference-1-110',\n    'reference-1-111',\n    'reference-1-112',\n    'reference-1-113',\n    'reference-1-114',\n    'reference-1-115',\n...\n    'reference-1-63',\n+   'reference-1-64',\n+   'reference-1-65',\n    'reference-1-66',\n+   'reference-1-67',\n    'reference-1-68',\n    'reference-1-69',\n    'reference-1-70',\n    'reference-1-71',\n    'reference-1-72',\n...\n    'reference-1-77',\n+   'reference-1-78',\n+   'reference-1-79',\n    'reference-1-80',\n+   'reference-1-81',\n    'reference-1-82',\n    'reference-1-83',\n    'reference-1-84',\n    'reference-1-85',\n    'reference-1-86',\n...\n    'reference-1-91',\n+   'reference-1-92',\n    'reference-1-93',\n    'reference-1-94',\n    'reference-1-95',\n    'reference-1-96',\n    'reference-1-97',\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12110:10)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12225:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+          }
+        },
+        {
+          "id": "49659",
+          "kind": "ability",
+          "index": 0,
+          "slot": "49659:ability:とうしのおたけび:0",
+          "status": "FAILED",
+          "reason": "Expected values to be strictly equal:\n\ntrue !== false\n",
+          "details": {
+            "mechanic": "PASSIVE_EARLY_EVOLUTION",
+            "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\ntrue !== false\n\n    at verifyCase (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:5743:39)\n    at Object.run (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-engine-worker.cjs:12225:14)\n    at process.<anonymous> (/workspace/scratch/e1a4cbf5b10e/repo/scripts/lib/shared-effect-worker-entry.cjs:20:35)\n    at process.emit (node:events:514:28)\n    at emit (node:internal/child_process:1020:14)\n    at process.processTicksAndRejections (node:internal/process/task_queues:91:21)"
+          }
+        }
+      ]
+    }
+  ]
+}
