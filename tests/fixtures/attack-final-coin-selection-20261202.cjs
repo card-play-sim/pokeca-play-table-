@@ -76,7 +76,7 @@ function run(E){
      const key=heads?'H':'T';if(!passes.has(key))passes.set(key,{seed,actions,restores,key});
      continue;
     }
-    const rolls=g.history.filter(x=>x.turnNumber===turn&&x.details?.command==='COIN_FLIP').map(x=>x.details.heads);
+    const rolls=g.history.filter(x=>x.turnNumber===turn&&x.details?.command==='COIN_FLIP'&&typeof x.details.heads==='boolean').map(x=>x.details.heads);
     assert(rolls.length===flips,'COIN_COUNT:'+id+':'+rolls.length);const key=rolls.map(x=>x?'H':'T').join('')||'blind';
     if(id==='49699'){
      assert(!g.pendingReferenceChoice&&g.players[1].hand.length===6&&g.players[1].discard.length===opponentDiscard+opponentHand-5,'BLIND_DISCARD_RESULT');
