@@ -1128,7 +1128,7 @@ function retrySpec(g,p,card,plan){
  if(m==='ATTACK_MULTI_STATUS'&&plan.coin)return {count:1};
  if(m==='ATTACK_ATTACHED_ENERGY_COINS')return {count:energyUnits(card).length};
  if(m==='MASS_COUNT_COIN_DAMAGE'&&!plan.tails){
-  const count=plan.metric==='fixed'?plan.flips:plan.metric==='ownTypedBoard'?field(p).filter(c=>record(c).facts.types.includes(plan.type)).length:plan.metric==='ownTypedEnergy'?energyUnits(card).filter(unit=>unit.includes(plan.type)).length:plan.metric==='bothActiveEnergy'?energyUnits(card).length+energyUnits(o.active).length:plan.metric==='opponentBench'?o.bench.length:null;
+  const count=plan.metric==='fixed'?plan.flips:plan.metric==='ownNamedBoard'?field(p).filter(c=>record(c).name.includes(plan.name)).length:plan.metric==='ownTypedBoard'?field(p).filter(c=>record(c).facts.types.includes(plan.type)).length:plan.metric==='ownTypedEnergy'?energyUnits(card).filter(unit=>unit.includes(plan.type)).length:plan.metric==='bothActiveEnergy'?energyUnits(card).length+energyUnits(o.active).length:plan.metric==='opponentBench'?o.bench.length:null;
   assert(Number.isInteger(count)&&count>=0,'INVALID_BOARD_COIN_COUNT');return {count};
  }
  return null;
@@ -1505,7 +1505,9 @@ function mixedTopCategory(c,plan){
  return null;
 }
 function inspectedHandCandidate(c,plan){
- const category=record(c)?.category;
+ const printed=record(c),category=printed?.category;
+ if(plan.filter==='basicPokemon')return category==='pokemon'&&printed.facts.basic&&
+  (plan.maxHp===undefined||printed.facts.hp<=plan.maxHp);
  return plan.filter==='any'||plan.filter==='itemTool'&&['item','tool'].includes(category)||plan.filter===category;
 }
 function attachedMovePool(p,o,card,plan){
@@ -1729,7 +1731,7 @@ function requests(g,actor,card,effect){
  if(m==='TRAINER_HP_QUIZ')cardRequest('quizCard',p.hand.filter(c=>c.kind==='pokemon'&&Number.isInteger(record(c)?.facts.hp)),1,1);
  if(m==='TRAINER_POKEMON_EXCHANGE'){const pool=p.hand.filter(c=>c.kind==='pokemon');cardRequest('returnCards',pool,1,Math.min(effect.plan.limit,pool.length));}
  if(['BENCH_COUNTER_DAMAGE','BENCH_EX_DAMAGE'].includes(m))add('targetIds','POKEMON',o.bench.filter(c=>m!=='BENCH_EX_DAMAGE'||record(c).facts.rulePokemon).map(c=>({instanceId:id(c),name:c.name})),1,1);
- if(m==='ANY_DAMAGE'||m==='ATTACK_SELECTED_ENERGY_DAMAGE')add('targetIds','POKEMON',opp.map(c=>({instanceId:id(c),name:c.name})),1,1);
+ if(m==='ANY_DAMAGE'||m==='ATTACK_SELECTED_ENERGY_DAMAGE'||m==='MASS_COUNT_COIN_DAMAGE'&&effect.plan.selectedTarget)add('targetIds','POKEMON',opp.map(c=>({instanceId:id(c),name:c.name})),1,1);
  if(m==='ATTACK_DIRECT_KNOCKOUT'&&effect.plan.mode==='leastRemainingHp'){
   const pool=leastRemainingHpTargets(p,o,card),n=Math.min(1,pool.length);
   add('targetIds','POKEMON',pool.map(c=>({instanceId:id(c),name:c.name})),n,n);
@@ -1741,7 +1743,11 @@ function requests(g,actor,card,effect){
  if(m==='MASS_BOARD_BONUS'&&effect.plan.optional)
   add('stadiumBonus','CARD',g.stadium?[{id:'discard-stadium',name:'スタジアムをトラッシュして追加ダメージ'}]:[],0,g.stadium?1:0);
  if(m==='ATTACK_DISCARD_STADIUM'&&effect.plan.optional)add('stadiumDiscard','CARD',g.stadium?[{id:'discard-stadium',name:'スタジアムをトラッシュする'}]:[],0,g.stadium?1:0);
- if(m==='ATTACK_OPTIONAL_RECOIL_BONUS')add('recoilBonus','CARD',[{id:'accept-recoil',name:'追加ダメージを与え、自分にもダメージ'}],0,1);
+ if(m==='ATTACK_OPTIONAL_RECOIL_BONUS'){
+  const name=effect.plan.consequence==='lock'?'追加ダメージを与え、次の自分の番にワザを使えなくする':
+   effect.plan.consequence==='return'?'追加ダメージを与え、自分の山札にもどす':'追加ダメージを与え、自分にもダメージ';
+  add('recoilBonus','CARD',[{id:'accept-recoil',name}],0,1);
+ }
  if(m==='SWITCH_SELF_ATTACK'||m==='ATTACK_MULTI_STATUS'&&effect.plan.switchSelf){
   const bench=p.bench.filter(c=>!effect.plan.type||record(c).facts.types.includes(effect.plan.type));
   add('targetIds','POKEMON',bench.map(c=>({instanceId:id(c),name:c.name})),effect.plan.optional?0:Math.min(1,bench.length),Math.min(1,bench.length));
@@ -1852,7 +1858,9 @@ function requests(g,actor,card,effect){
  }
  if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'){
   const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));
-  const count=plan.all?pool.length:Math.min(plan.limit,pool.length);
+  const count=plan.destination==='bench'?
+   Math.min(plan.limit??pool.length,pool.length,Math.max(0,benchLimit(g,o)-o.bench.length)):
+   plan.all?pool.length:Math.min(plan.limit,pool.length);
   cardRequest('opponentCards',pool,plan.optional?0:count,count);
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
  }
@@ -2304,6 +2312,10 @@ function abilityCheck(g,actor,card,a,action){
  }
  if(['ABILITY_COIN_FORCE_SWITCH','REPELLENT'].includes(m))assert(opponent(g,actor).bench.length>0,'NO_OPPONENT_BENCH');
  if(m==='ABILITY_EVOLVE_FORCE_SWITCH')assert(opponent(g,actor).bench.some(c=>!a.plan.maxRemainingHp||(c.hp-(c.damage||0)>0&&c.hp-(c.damage||0)<=a.plan.maxRemainingHp)),'NO_OPPONENT_BENCH');
+ if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'&&a.plan.destination==='bench'){
+  const other=opponent(g,actor);
+  assert(other.hand.length>0&&other.bench.length<benchLimit(g,other),'NO_OPPONENT_HAND_BENCH_TARGET');
+ }
  if(m==='DECK_ORDER_SELECT')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
  if(m==='ABILITY_SEARCH_TYPED_EVOLUTION')assert(p.deck.length>0,'ABILITY_SEARCH_DECK_EMPTY');
  if(m==='ABILITY_DRAW_CARDS')assert(p.deck.length>0,'ABILITY_DRAW_DECK_EMPTY');
@@ -3430,6 +3442,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(!statusApplies)break;
    const targets=plan.target==='active'?[o.active]:plan.target==='damagedOpponent'?field(o).filter(c=>c.damage>0):plan.target==='bothAbility'?[...field(p),...field(o)].filter(c=>record(c).abilities.length>0):field(o).filter(c=>plan.target==='all'||ids('target').includes(id(c)));
    if(plan.selfKnockout)markDirectKnockout(g,actor,card,m);
+   if(plan.discardSourceEnergy)discardSelectedAttachment(g,actor,p,[card],card.energyCards.map(id));
    for(const mon of targets)counters(g,actor,mon,plan.amount,{attack:action.type==='attack_turn'});
    break;
   }
@@ -3456,6 +3469,14 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    if(action.type==='attack_turn'&&o.active.referenceProtection?.opponentTurn===g.turnNumber)break;
    event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
    const chosen=ids('opponentCards'),moved=[];
+   if(plan.destination==='bench'){
+    for(const ident of chosen){
+     const card=o.hand.find(c=>id(c)===ident&&inspectedHandCandidate(c,plan));
+     assert(card,'INSPECTED_HAND_SELECTION_CHANGED');
+     bench(g,o,card,false,'hand');
+    }
+    break;
+   }
    for(const ident of chosen){
     const index=o.hand.findIndex(c=>id(c)===ident&&inspectedHandCandidate(c,plan));
     assert(index>=0,'INSPECTED_HAND_SELECTION_CHANGED');moved.push(o.hand.splice(index,1)[0]);
@@ -3696,7 +3717,7 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
    break;
   case 'MASS_COUNT_COIN_DAMAGE':{
    const count=plan.metric==='fixed'?plan.flips:
-    plan.metric==='ownTypedBoard'?field(p).filter(c=>record(c).facts.types.includes(plan.type)).length:
+    plan.metric==='ownNamedBoard'?field(p).filter(c=>record(c).name.includes(plan.name)).length:plan.metric==='ownTypedBoard'?field(p).filter(c=>record(c).facts.types.includes(plan.type)).length:
     plan.metric==='ownTypedEnergy'?energyUnits(card).filter(unit=>unit.includes(plan.type)).length:
     plan.metric==='bothActiveEnergy'?energyUnits(card).length+energyUnits(o.active).length:
     plan.metric==='opponentBench'?o.bench.length:null;
@@ -3706,7 +3727,10 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
     const heads=coin(g,plan.tails?o.id:actor);
     if(plan.tails?!heads:heads)hits++;
    }
-   damage(g,actor,o.active,plan.base+(plan.bonuses?plan.bonuses[hits]:hits*plan.unit),{skipWeakness:!!plan.skipWeakness,skipResistance:!!plan.skipResistance});
+   const target=plan.selectedTarget?field(o).find(c=>id(c)===action.targetIds?.[0]):o.active;
+   assert(target,'MISSING_COIN_DAMAGE_TARGET');
+   damage(g,actor,target,plan.base+(plan.bonuses?plan.bonuses[hits]:hits*plan.unit),{
+    bench:o.bench.includes(target),skipWeakness:!!plan.skipWeakness,skipResistance:!!plan.skipResistance});
    break;
   }
   case 'ATTACK_ATTACHED_ENERGY_COINS':{
@@ -3805,7 +3829,11 @@ function applyPlan(g,actor,card,effect,action,skipConfusion=false){
   case 'ATTACK_OPTIONAL_RECOIL_BONUS':{
    const accepted=ids('recoilBonus').length>0;
    damage(g,actor,o.active,plan.base+(accepted?plan.bonus:0));
-   if(accepted)command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
+   if(accepted){
+    if(plan.consequence==='lock')card.referenceCannotAttackTurn=g.turnNumber+2;
+    else if(plan.consequence==='return'){returnStack(g,p,card,'deck');shuffle(g,p);}
+    else command(g,actor,{command:'DAMAGE',amount:plan.recoil},{targetIds:[id(card)]});
+   }
    break;
   }
   case 'SCALED_ATTACK_DAMAGE':
