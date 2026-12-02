@@ -1932,7 +1932,7 @@ function requests(g,actor,card,effect){
  if(m==='ATTACK_BENCH_SEARCH_MOVE_ENERGY'){
   const pool=p.bench.length<benchLimit(g,p)?p.deck.filter(c=>c.kind==='pokemon'&&record(c)?.facts.basic):[];
   deckRequest('cards',pool,0,Math.min(1,pool.length));
-  const energies=card.energyCards||[];cardRequest('energy',energies,0,Math.min(1,energies.length));
+  const energies=pool.length?card.energyCards||[]:[];cardRequest('energy',energies,0,Math.min(1,energies.length));
   if(pool.length&&energies.length)out.at(-1).dependencies=[{kind:'countFromSelection',key:'cards',threshold:1,count:1}];
  }
  if(m==='ATTACK_OPPONENT_COUNTER_ROUTE'){
@@ -5673,6 +5673,7 @@ function validateGame(g){
  if(choice?.kind==='TRAINER_OPPONENT_TOP_BENCH'){
   const history=g.history.filter(e=>e.turnNumber===g.turnNumber&&e.player===choice.playerId&&e.details?.mechanic===choice.kind&&e.details.sourceId===choice.sourceId);
   const reveal=history.findLast(e=>e.details.command==='REVEAL')?.details.cards,picked=history.filter(e=>e.details.command==='ADD_STATE').map(e=>e.details.picked);
+  if(choice.effectId)assert(g.referenceAttackTurnPending===choice.playerId&&g.history.some(h=>h.type==='attack'&&h.player===choice.playerId&&h.turnNumber===g.turnNumber&&h.details?.effectId===choice.effectId&&h.details.attackerInstanceId===choice.sourceId),'INVALID_ATTACK_OPPONENT_TOP_BENCH_SOURCE');
   assert(choice.playerId===g.turnPlayer&&choice.options.length>1&&JSON.stringify(reveal)===JSON.stringify(choice.revealed)&&JSON.stringify(picked)===JSON.stringify(choice.picked)&&JSON.stringify(choice)===JSON.stringify(opponentTopBenchChoice(g,choice.playerId,choice.sourceId,picked,choice.effectId)),'INVALID_OPPONENT_TOP_BENCH_STATE');
  }
  if(choice?.kind==='TRAINER_PRIZE_HAND_SWAP'){
