@@ -170,6 +170,55 @@ async def main():
     await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
     if await toggle.count():await toggle.tap()
     else:await page.locator('#sheet-close').tap()
+    if f.get('followupProof'):
+     proof=f['followupProof']
+     assert proof['id']==str(r['officialCardId'])
+     assert len(proof['trace'])==(3 if proof['id']!='50691' else 2)
+     for step in proof['trace']:
+      await load_game(step['before'])
+      if await page.locator('#sheet[open] #sheet-close').is_visible():await page.locator('#sheet-close').tap()
+      await page.locator('#menu-open').tap()
+      toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+      if await toggle.count():await toggle.tap()
+      else:await page.locator('#sheet-close').tap()
+      await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
+      before=await snap()
+      assert before==step['before']
+      a=step['action'];opt=step['option'];typ=a['type']
+      assert a in await page.evaluate("Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions")
+      if typ=='play_supporter':
+       await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+       await page.locator('#hand-actions [data-action-type="play_supporter"]').tap()
+      else:
+       source=a.get('sourceInstanceId',before['players'][0]['active']['id'])
+       zone='#self-active' if source==before['players'][0]['active']['id'] else '#self-bench'
+       await page.locator(zone+' [data-card-id="'+source+'"]').tap()
+       if typ=='use_ability':
+        await page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=opt['label']).tap()
+       else:
+        assert typ=='attack_turn'
+        await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
+        await page.locator('#attack-actions [data-attack-index="'+str(a['attackIndex'])+'"]').tap()
+      await select_effect_targets(page,opt)
+      n=len(before['history'])
+      await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=n,timeout=12000)
+      if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
+      await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=n)
+      end=await snap();expected=step['after']
+      assert end['players']==expected['players'],('FOLLOWUP_PLAYER_STATE_MISMATCH',proof['id'],typ)
+      for key in ('stadium','pendingReferenceChoice','turnNumber','turnPlayer','status'):
+       assert end.get(key)==expected.get(key),('FOLLOWUP_STATE_MISMATCH',key)
+      wanted=[h for h in expected['history'][n:] if h.get('details',{}).get('command') in ('HEAL','PLACE_DAMAGE_COUNTERS')]
+      assert wanted and all(h in end['history'][n:] for h in wanted),('FOLLOWUP_EFFECT_EVENT_MISMATCH',proof['id'],typ)
+      await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+      await c.set_offline(True);await page.reload();await ready()
+      assert await snap()==end,('FOLLOWUP_OFFLINE_RESTORE',proof['id'],typ)
+      await c.set_offline(False)
+     assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:save_receipt()
+     if local_partial:save_partial()
+     continue
     if f.get('residual'):
      proof=f['residual']
      assert proof['id']==str(r['officialCardId']) and proof['effectId']==f['e']['effectId'] and proof['mechanic']==m
@@ -497,7 +546,13 @@ async def main():
      negative=json.loads(json.dumps(start));owner=negative['players'][0]
      assert owner['bench']
      partner=f['e']['plan'].get('requiredPartner')
-     if partner:
+     if f['e']['plan'].get('opponentActiveEx'):
+      opposing=negative['players'][1]
+      assert await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.name.endsWith('ex')",opposing['active'])
+      index=await page.evaluate("()=>PokecaMobile.port.getSnapshot().players[1].bench.findIndex(c=>!Pokeca.getReferenceEffectRecord(c)?.name.endsWith('ex'))")
+      assert index>=0
+      opposing['active'],opposing['bench'][index]=opposing['bench'][index],opposing['active']
+     elif partner:
       own_index=await page.evaluate("""name=>PokecaMobile.port.getSnapshot().players[0].bench.findIndex(
        card=>Pokeca.getReferenceEffectRecord(card)?.name===name)""",partner)
       opposing_index=await page.evaluate("""name=>PokecaMobile.port.getSnapshot().players[1].bench.findIndex(

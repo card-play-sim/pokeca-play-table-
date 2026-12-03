@@ -118,6 +118,14 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      if(kind==='ability'&&require('../tests/fixtures/ability-followup-dom-20261203.cjs').ids.includes(String(r.officialCardId))){
+        const vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
+        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+        const proof=require('../tests/fixtures/ability-followup-dom-20261203.cjs').capture(ctx.window.Pokeca,r,kind,e);
+        const first=proof.trace[0];
+        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:first.before,option:first.option,followupProof:proof});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);continue;
+      }
       const exactAbility=require('../tests/fixtures/ability-final-browser-capture-20261203.cjs').capture(r,kind,e);
       if(exactAbility){
         fixtures.push(exactAbility);
