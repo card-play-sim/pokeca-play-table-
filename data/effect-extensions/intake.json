@@ -249238,6 +249238,455 @@
         "htmlSha256": "094a5c4b14f80616773f2cb4faba4e789b8d43ebd4f839807e6f3a1d3e7f92c7",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "45991",
+      "name": "ドサイドン",
+      "deckName": "ドサイドン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45991",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7/045991_P_DOSAIDON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ドリルライナー",
+          "cost": [
+            "闘",
+            "無色",
+            "無色"
+          ],
+          "damage": "180",
+          "text": "相手のバトルポケモンについているエネルギーを1個選び、トラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ワイドウォール",
+          "text": "このポケモンがバトル場にいるかぎり、自分のポケモン全員は、相手が手札からサポートを出して使ったとき、その効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 200,
+        "evolvesFrom": "サイドン",
+        "retreatCost": 4,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45991.json",
+        "sha256": "c94e1e4f4223cf5d077008d27980244fcb6cccba576b84486e44be5972a201e3",
+        "htmlSha256": "c94e1e4f4223cf5d077008d27980244fcb6cccba576b84486e44be5972a201e3",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "45920",
+      "name": "オノンド",
+      "deckName": "オノンド",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45920",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/045920_P_ONONDO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "りゅうのはどう",
+          "cost": [
+            "闘",
+            "鋼"
+          ],
+          "damage": "80",
+          "text": "自分の山札を上から1枚トラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きんちょうかん",
+          "text": "このポケモンは、相手が手札からグッズまたはサポートを出して使ったとき、その効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "キバゴ",
+        "retreatCost": 2,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45920.json",
+        "sha256": "d29d0da552be401ea16b38d1c0a8c7b07203a6d4e6aeadd576333bb3a275a06b",
+        "htmlSha256": "d29d0da552be401ea16b38d1c0a8c7b07203a6d4e6aeadd576333bb3a275a06b",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50894",
+      "name": "カイリキー",
+      "deckName": "カイリキー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50894",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050894_P_KAIRIKI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ガッツファイト",
+          "cost": [
+            "闘",
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "250",
+          "text": "このポケモンにも20ダメージ。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きたえたうで",
+          "text": "このポケモンが使うワザのダメージは、抵抗力と、相手のバトルポケモンにかかっている効果を計算しない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 180,
+        "evolvesFrom": "ゴーリキー",
+        "retreatCost": 3,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "超"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50894.json",
+        "sha256": "ce084c81d0e7c33d74e73843bd7cb9d2b6bed3e36517b8f5921c788e488a124c",
+        "htmlSha256": "ce084c81d0e7c33d74e73843bd7cb9d2b6bed3e36517b8f5921c788e488a124c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47425",
+      "name": "ハルクジラex",
+      "deckName": "ハルクジラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47425",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047425_P_HARUKUJIRAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "クラッシュプレス",
+          "cost": [
+            "水",
+            "水",
+            "水",
+            "無色"
+          ],
+          "damage": "140+",
+          "text": "のぞむなら、場に出ているスタジアムをトラッシュする。その場合、140ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ゆきにまぎれる",
+          "text": "このポケモンは、相手が手札からグッズまたはサポートを出して使ったとき、その効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 300,
+        "evolvesFrom": "アルクジラ",
+        "retreatCost": 4,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47425.json",
+        "sha256": "27cf2ec7cd956b0f12e718dd0c1670578fdd10c9f37cf5ef5d72252588aba08a",
+        "htmlSha256": "27cf2ec7cd956b0f12e718dd0c1670578fdd10c9f37cf5ef5d72252588aba08a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47450",
+      "name": "ロケット団のアーボック",
+      "deckName": "ロケット団のアーボック",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47450",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047450_P_ROKETTODANNOABOKKU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スピンテール",
+          "cost": [
+            "悪",
+            "悪",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "相手のポケモン全員に、それぞれ30ダメージ。［ベンチは弱点・抵抗力を計算しない。］"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "にらみをきかす",
+          "text": "このポケモンがバトル場にいるかぎり、相手は手札から特性を持つポケモン（「ロケット団のポケモン」をのぞく）を場に出せない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "ロケット団のアーボ",
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47450.json",
+        "sha256": "6c332044bd7e94ed32189212097114ddd19869ae38909d5524b43291a1e53692",
+        "htmlSha256": "6c332044bd7e94ed32189212097114ddd19869ae38909d5524b43291a1e53692",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47517",
+      "name": "ハルクジラex",
+      "deckName": "ハルクジラex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47517",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047517_P_HARUKUJIRAEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "クラッシュプレス",
+          "cost": [
+            "水",
+            "水",
+            "水",
+            "無色"
+          ],
+          "damage": "140+",
+          "text": "のぞむなら、場に出ているスタジアムをトラッシュする。その場合、140ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ゆきにまぎれる",
+          "text": "このポケモンは、相手が手札からグッズまたはサポートを出して使ったとき、その効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 300,
+        "evolvesFrom": "アルクジラ",
+        "retreatCost": 4,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47517.json",
+        "sha256": "762e07f5af6477b360e377a19f0b7d19127495c2be7706bde308cb3d576f20b0",
+        "htmlSha256": "762e07f5af6477b360e377a19f0b7d19127495c2be7706bde308cb3d576f20b0",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49258",
+      "name": "オノンド",
+      "deckName": "オノンド",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49258",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049258_P_ONONDO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "りゅうのはどう",
+          "cost": [
+            "闘",
+            "鋼"
+          ],
+          "damage": "80",
+          "text": "自分の山札を上から1枚トラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きんちょうかん",
+          "text": "このポケモンは、相手が手札からグッズまたはサポートを出して使ったとき、その効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "キバゴ",
+        "retreatCost": 2,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49258.json",
+        "sha256": "ad8e7c580e282a81386120e7d6bf890cf76f1be7f5964edb0d531dc93d0e99aa",
+        "htmlSha256": "ad8e7c580e282a81386120e7d6bf890cf76f1be7f5964edb0d531dc93d0e99aa",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46051",
+      "name": "オノンド",
+      "deckName": "オノンド",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46051",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/046051_P_ONONDO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "りゅうのはどう",
+          "cost": [
+            "闘",
+            "鋼"
+          ],
+          "damage": "80",
+          "text": "自分の山札を上から1枚トラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きんちょうかん",
+          "text": "このポケモンは、相手が手札からグッズまたはサポートを出して使ったとき、その効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "キバゴ",
+        "retreatCost": 2,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46051.json",
+        "sha256": "f81c87809edcd6991427306ec7335487256fc18de8364594833280b62a356154",
+        "htmlSha256": "f81c87809edcd6991427306ec7335487256fc18de8364594833280b62a356154",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
