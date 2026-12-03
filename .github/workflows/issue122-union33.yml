@@ -97,8 +97,12 @@ jobs:
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
           const ids=new Set(['45274','50122','47429']);
           const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(String(r.officialCardId)));
-          assert.equal(rows.length,ids.size);assert(!intake.records.some(r=>ids.has(String(r.officialCardId))));
-          intake.records.push(...rows);
+          assert.equal(rows.length,ids.size);
+          for(const row of rows){
+            const prior=intake.records.filter(c=>String(c.officialCardId)===String(row.officialCardId));
+            assert(prior.length<=1,'DUPLICATE_INTAKE_ID:'+row.officialCardId);
+            if(prior.length)assert.deepEqual(prior[0],row);else intake.records.push(row);
+          }
           fs.writeFileSync(file,JSON.stringify(intake,null,2)+'\n');
           NODE
           node scripts/build-effect-extensions.cjs
