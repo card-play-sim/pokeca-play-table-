@@ -665,7 +665,7 @@ function awardTrainerPrizeBonus(g,actor){
  if(!candidate||candidate.actor!==actor||candidate.turn!==g.turnNumber||g.referenceAttackTurnPending!==actor)return;
  delete g.referencePrizeBonusCandidate;
  const p=player(g,actor),target=field(opponent(g,actor)).find(c=>id(c)===candidate.targetId),state=p.referenceAttackPrizeBonus;
- if(!target||target.damage<target.hp)return;
+ if(!target||target.damage<target.hp||handCountPrizeDenial(g,opponent(g,actor),target))return;
  const trainerAmount=candidate.trainerAmount??candidate.amount;
  if(trainerAmount&&(!state||state.turn!==g.turnNumber||trainerAmount!==state.amount||state.sourceOfficialCardId!==candidate.sourceOfficialCardId))return;
  if(!trainerAmount&&candidate.sourceOfficialCardId!==record(p.active)?.officialCardId)return;
@@ -678,7 +678,16 @@ function awardTrainerPrizeBonus(g,actor){
  const ids=takeReferencePrizes(g,p,count);
  event(g,actor,'ADD_STATE',{mechanic:candidate.intrinsic?'ATTACK_EXTRA_PRIZE':'TRAINER_ATTACK_PRIZE_BONUS',targetInstanceId:candidate.targetId,sourceOfficialCardId:candidate.sourceOfficialCardId,extraPrizes:count,cardIds:ids,privateTo:actor});
 }
+function handCountPrizeDenial(g,defender,mon){
+ return enabledAbilities(g,mon).find(a=>a.plan.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'&&a.plan.denyAll&&Number.isInteger(a.plan.requiredHandCount)&&defender.hand.length===a.plan.requiredHandCount);
+}
 function activeKnockoutPrizeBonus(g,defender,recipient,knockedOut){
+ const denial=handCountPrizeDenial(g,defender,knockedOut);
+ if(denial){
+  const amount=knockedOut.prizeCount??1;
+  event(g,defender.id,'ADD_STATE',{mechanic:denial.plan.mechanic,targetInstanceId:id(knockedOut),sourceOfficialCardId:record(knockedOut).officialCardId,amount});
+  return -amount;
+ }
  const mark=knockedOut.referenceDelayedPrizeBonus,extra=mark?.turn===g.turnNumber&&mark.actor===recipient.id&&g.turnPlayer===recipient.id?mark.amount:0;
  if(defender.active!==knockedOut)return extra;
  // Check the ability while the defeated Active still occupies its position.
@@ -1094,11 +1103,16 @@ function finishToolKoSearch(g,owner,choice,cardId){
  searchSelectedDeck(g,owner.id,owner,choice.selectedIds,{reveal:false});
  return true;
 }
-function hitRetaliations(g,side,mon,attacker,value){
+function hitRetaliations(g,side,mon,attacker,value,attackDamage=false,previousDamage=mon.damage){
  if(value<=0)return [];
  const out=[];
  for(const holder of field(side))for(const a of enabledAbilities(g,holder)){
   const p=a.plan;if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION'||p.activeOnly&&side.active!==mon)continue;
+  if(p.mode==='coinKnockout'){
+   if(!attackDamage||holder!==mon||!attacker||previousDamage>=mon.hp||mon.damage<mon.hp)continue;
+   out.push({kind:'ACTIVE_HIT_RETALIATION',playerId:side.id,attackerId:id(attacker),sourceInstanceId:id(holder),effectId:a.effectId,coinKnockout:true});
+   continue;
+  }
   if(p.mode==='team'){if(side.active!==mon||!effectiveTypes(g,mon).includes(p.type))continue;}
   else if(p.mode==='namedTeam'){if(side.active!==mon||!p.names.includes(record(mon).name))continue;}
   else {if(holder!==mon||p.mode!=='energy'&&side.active!==mon)continue;if(p.mode==='knockout'&&mon.damage<mon.hp)continue;}
@@ -1123,7 +1137,7 @@ function noteAttackPrizeReduction(g,actor,mon,defender,actualDamage,previousDama
  const bonus=[],seen=new Set(),attackSource=record(player(g,actor).active);
  if(attackEffectActors.get(g)===actor)for(const holder of field(owner))for(const a of enabledAbilities(g,holder)){
   const plan=a.plan;
-  if(plan.mechanic!=='PASSIVE_ATTACK_PRIZE_REDUCTION'||plan.self&&holder!==mon||plan.partner&&!field(owner).some(c=>record(c)?.name===plan.partner)||plan.targetType&&!effectiveTypes(g,mon).includes(plan.targetType)||plan.exOnly&&!attackSource?.name.endsWith('ex')||plan.nonStack&&seen.has(a.name))continue;
+  if(plan.mechanic!=='PASSIVE_ATTACK_PRIZE_REDUCTION'||plan.requiredHandCount!==undefined||plan.self&&holder!==mon||plan.partner&&!field(owner).some(c=>record(c)?.name===plan.partner)||plan.targetType&&!effectiveTypes(g,mon).includes(plan.targetType)||plan.exOnly&&!attackSource?.name.endsWith('ex')||plan.nonStack&&seen.has(a.name))continue;
   seen.add(a.name);bonus.push({amount:plan.denyAll?record(mon).facts.prizeCount:plan.amount,sourceOfficialCardId:record(holder).officialCardId});
  }
  const stadiumReduction=attackEffectActors.get(g)===actor&&stadium(g)==='STADIUM_PAIRED_PRIZE_REDUCTION'&&effectiveTypes(g,mon).includes('無色')?record(g.stadium).officialCardId:null;
@@ -1224,7 +1238,7 @@ function damage(g,actor,mon,amount,options={}){
  noteTrainerPrizeDamage(g,actor,mon,beforeDamage,value,wasActive,attackerRecord);
  queueAttackHitRetaliation(g,actor,mon,attacker,defender,value,options);
  if(value>0&&defender&&defender.player.id!==actor){
-  const reactions=hitRetaliations(g,defender.player,mon,attacker,value);
+  const reactions=hitRetaliations(g,defender.player,mon,attacker,value,attackEffectActors.get(g)===actor,previousDamage);
   if(reactions.length){g.referenceReactions||=[];g.referenceReactions.push(...reactions);}
  }
  if(value>0&&!options.bench&&defender?.player.id!==actor&&defender?.player.active===mon){
@@ -3391,7 +3405,10 @@ function finishAttack(g,actor){
   }
   if(!attacker)continue;
   if(reaction.kind==='ACTIVE_HIT_RETALIATION'){
-   if(reaction.status){
+   if(reaction.coinKnockout){
+    const heads=coin(g,reaction.playerId,{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',sourceInstanceId:reaction.sourceInstanceId,targetInstanceId:id(attacker.card),effectId:reaction.effectId});
+    if(heads)markDirectKnockout(g,reaction.playerId,attacker.card,'PASSIVE_ACTIVE_HIT_RETALIATION',false,true);
+   }else if(reaction.status){
     if(attacker.player.active!==attacker.card||fossilStatusImmune(attacker.card)||opponentPokemonEffectBlocked(g,reaction.playerId,attacker.card))continue;
     applySpecialStatus(g,reaction.playerId,attacker.card,reaction.status,{effectId:reaction.effectId,mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION'});
    }else{
@@ -3405,7 +3422,9 @@ function finishAttack(g,actor){
  }
  delete g.referenceReactions;
  applyAttackPrizeReductions(g,actor);
- referenceCoreStep(g,actor,'resolveKnockouts');
+ // Both sides must finish the knockout/prize sequence before deciding the winner.
+ const coinRetaliation=g.history.some(h=>h.turnNumber===g.turnNumber&&h.details?.mechanic==='PASSIVE_ACTIVE_HIT_RETALIATION'&&h.details?.directKnockout===true);
+ resolveAbilityKnockouts(g,actor,{selfKnockout:coinRetaliation});
  if(g.status==='finished'){delete g.referenceAttackTurnPending;delete g.pendingReferenceChoice;return;}
  if(!g.pendingPrizeSelection&&!g.pendingReferenceChoice)continueAttackTurn(g,actor);
 }
@@ -3690,8 +3709,8 @@ function directKnockoutEligible(mon,plan){
   default:throw Error('UNKNOWN_DIRECT_KNOCKOUT_PREDICATE');
  }
 }
-function markDirectKnockout(g,actor,mon,mechanic,attack=false){
- if(find(g,id(mon))?.player.id!==actor&&(mon.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,mon)||energyAttackEffectGuard(g,actor,mon)||opponentPokemonEffectBlocked(g,actor,mon,'POKEMON',attack||attackEffectActors.get(g)===actor)))return;
+function markDirectKnockout(g,actor,mon,mechanic,attack=false,ability=false){
+ if(find(g,id(mon))?.player.id!==actor&&((!ability&&(mon.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,mon)||energyAttackEffectGuard(g,actor,mon)))||opponentPokemonEffectBlocked(g,actor,mon,'POKEMON',!ability&&(attack||attackEffectActors.get(g)===actor))))return;
  mon.damage=Math.max(mon.damage||0,mon.hp);
  event(g,actor,'ADD_STATE',{targetInstanceId:id(mon),mechanic,directKnockout:true});
 }

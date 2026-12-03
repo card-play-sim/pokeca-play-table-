@@ -1,0 +1,4171 @@
+{
+  "schemaVersion": 1,
+  "state": "DISCOVERY_AND_EXACT_FACT_COMPARISON",
+  "fixedScopeAudit": {
+    "workflowRun": 47096336865,
+    "verifiedPublic": 2758,
+    "target": 2775
+  },
+  "m2a": {
+    "officialPageCount": 236,
+    "withIdenticalCompiledFacts": 228,
+    "verifiedCandidateCount": 5,
+    "candidateWorkflowRun": 47097735699,
+    "rows": [
+      {
+        "id": "49784",
+        "name": "マシマシラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49784",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049784_P_MASHIMASHIRA.jpg",
+        "htmlSha256": "0331a279d62fb142934f2deefcb59fb2cb6cb3706b89f786de5ae2ac92208e88",
+        "identicalCompiledFactCandidates": [
+          "48249"
+        ],
+        "state": "CANDIDATE_BATTLE_VERIFIED",
+        "imageSha256": "c4946bf9646a27abb1db969dfc91e2aca70532dde6e345df952dc8ae79300e1e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49718",
+        "name": "ヒビキのカイロス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49718",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049718_P_HIBIKINOKAIROSU.jpg",
+        "htmlSha256": "764c3326b2f088a536c24c32cc9e5ce504965a92bdf1b4a29f52738efd569fe3",
+        "identicalCompiledFactCandidates": [
+          "47296",
+          "48523"
+        ],
+        "state": "CANDIDATE_BATTLE_VERIFIED",
+        "imageSha256": "5a8eb2770022dfc5b9708db79e9e8861ca66877d765128980f62e9e90c5d61ab",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49719",
+        "name": "ヤンヤンマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49719",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049719_P_YANYANMA.jpg",
+        "htmlSha256": "d02f9ef965bd86d52859dc233094805161fcd4787adf3840b53893e66b2584bb",
+        "identicalCompiledFactCandidates": [
+          "47297",
+          "47365",
+          "48524",
+          "48737"
+        ],
+        "state": "CANDIDATE_BATTLE_VERIFIED",
+        "imageSha256": "3df104ac0f9f3db6b4da8acb6482ade6d72536d01526855159f396a6c90650d9",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49720",
+        "name": "ケムッソ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49720",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049720_P_KEMUSSO.jpg",
+        "htmlSha256": "c7120ce3f2c6c77bce63d60a98aa65f5cd82c0b3286ed9bd8431b0a511d33607",
+        "identicalCompiledFactCandidates": [
+          "48526"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d871e2e396a3c56624573465c5aa425809c71f30ad14f488c97ea67f5bc0ca06",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49721",
+        "name": "カラサリス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49721",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049721_P_KARASARISU.jpg",
+        "htmlSha256": "7448907c8abf83eb4e936ef19b1f8769d66ad8851461267a28bd3d0e7cbc1eb7",
+        "identicalCompiledFactCandidates": [
+          "48527"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "93e2c845251723bea940064137fdff5571f9ee0885f92d0b6df307067ad65cef",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49722",
+        "name": "アゲハント",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49722",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049722_P_AGEHANTO.jpg",
+        "htmlSha256": "34754a0707ab79851c6236ccf63cf2416a69e430c395094de93831d391edae28",
+        "identicalCompiledFactCandidates": [
+          "48528",
+          "49954"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ce11f39b65569fb812dd21701a44249ea8640264e2bcbb8903bedc5c0ad7229b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49723",
+        "name": "マユルド",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49723",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049723_P_MAYURUDO.jpg",
+        "htmlSha256": "fcd2eaf857ec8379bd5414a312a895dbfcc97fcaacb85960c64c21eaad350f91",
+        "identicalCompiledFactCandidates": [
+          "48529"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5bf3492a932fd39c813773a594b62ddecf1f8e1a45e9d731264d97ff90e8c35b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49724",
+        "name": "ドクケイル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49724",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049724_P_DOKUKEIRU.jpg",
+        "htmlSha256": "47cdc36bec4cf8241b67ee0cf53165ade95c8c21567cdc993468bc0c25d10588",
+        "identicalCompiledFactCandidates": [
+          "48530",
+          "49955"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "aaa6493d985f91556adfdc0d9575592df940d12f23713a7895990fcc174f78ce",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49725",
+        "name": "シロナのロゼリア",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49725",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049725_P_SHIRONANOROZERIA.jpg",
+        "htmlSha256": "9646a353be28c365311df370cd73ff27348f9553f4d78e25dba398a63792d9f2",
+        "identicalCompiledFactCandidates": [
+          "47299",
+          "48531",
+          "48748"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "573f935b8c052ee6f14b81f0a54eed45e8113541e4779b7dcac984a8731954c2",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49726",
+        "name": "シロナのロズレイド",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49726",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049726_P_SHIRONANOROZUREIDO.jpg",
+        "htmlSha256": "fd3180b61aba8fc21f5010a5448733c88e17d055dbca82d437686019bad7a60a",
+        "identicalCompiledFactCandidates": [
+          "47300",
+          "47366",
+          "48532",
+          "48749"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "2294e88728cd53f9d23afbfcf7e1c5651cbdaeccc2fb1e273086c241cce16c01",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49727",
+        "name": "スボミー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49727",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049727_P_SUBOMI.jpg",
+        "htmlSha256": "cf37e88f4e27b8b38f8222c62284a06246d21d66d8e4b8794c31b41dd36a09c0",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "09fd282b9232609fd8d934ff886af754704b49e107f8f818bdaa363d07fa3002",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49728",
+        "name": "シェイミ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49728",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049728_P_SHIEIMI.jpg",
+        "htmlSha256": "768c58c8dd5e9048712b7e0699fe445ed5e4e5e606f120262f44c8bed24aca53",
+        "identicalCompiledFactCandidates": [
+          "48321",
+          "50173"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c6033424af9541c2a8ff0d77ca6fc6ff15591299fc4662b85bb2376311adbff7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49729",
+        "name": "イシズマイ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49729",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049729_P_ISHIZUMAI.jpg",
+        "htmlSha256": "2bda44ecadfd531378ffee8fbb767a3504183da6e13aa8f571d097f2692fd5e9",
+        "identicalCompiledFactCandidates": [
+          "47302",
+          "48535",
+          "48761"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4f033dfb20c2e396c97f2eaf4cbdf6956d0d72286fd24b58d18032b07d71532f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49730",
+        "name": "イワパレス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49730",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049730_P_IWAPARESU.jpg",
+        "htmlSha256": "014879cb1f6e7297a907f6d7f21c12dd68fe057f6996b555950390ebe32e7efd",
+        "identicalCompiledFactCandidates": [
+          "47303",
+          "47368",
+          "48536",
+          "48762"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "998a0396e833be4ebfc3b4275d5c12968db957851c1e94938fe3bf7cc87d1c52",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49731",
+        "name": "ロケット団のタマンチュラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49731",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049731_P_ROKETTODANNOTAMANCHIXYURA.jpg",
+        "htmlSha256": "6f0a9788552ed6162717e11c71eae8345939d459e950b2b47c9f28421582d9d5",
+        "identicalCompiledFactCandidates": [
+          "47401",
+          "48537"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "fdaacbe622bbbb719e9ca9b1514f14b7084080ce2c4d1dab357db0b0e825f4ba",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49732",
+        "name": "ロケット団のワナイダー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49732",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049732_P_ROKETTODANNOWANAIDA.jpg",
+        "htmlSha256": "8b5884b17cc96ef7dc8f1b8bf7151781be286bc0d99647b0cbdbb942c3f7e8ec",
+        "identicalCompiledFactCandidates": [
+          "47402",
+          "47503",
+          "48538"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "74114e0823b05ab5df4af936c6b3f5ff5dd2a840f752c079804c6d8621efb105",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49733",
+        "name": "ヒビキのマグマッグ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49733",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049733_P_HIBIKINOMAGUMAGGU.jpg",
+        "htmlSha256": "77708402cd97de962c79a6da3b1208f5158835e96330ace8c0b42840bcba1661",
+        "identicalCompiledFactCandidates": [
+          "47313",
+          "48540"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "e1cf87b6cedc5e1e6c7a2e4ace8440368c6a9dd95821a6173e5521162a446a16",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49734",
+        "name": "ヒビキのマグカルゴ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49734",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049734_P_HIBIKINOMAGUKARUGO.jpg",
+        "htmlSha256": "087d21957bc54c9b6afd90762dc554a90609426a6fbf0b16582103ecf1375327",
+        "identicalCompiledFactCandidates": [
+          "47314",
+          "48541",
+          "49957"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "3d6fe41b1c0e5e73b9e5de29cc81499c7f8ac7f897bd8e32341e8947e2548828",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49735",
+        "name": "エンテイ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49735",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049735_P_ENTEI.jpg",
+        "htmlSha256": "36bce412b7d95d20634addbb465bfbedf89a6f078ee80af6c811ed5452f2def9",
+        "identicalCompiledFactCandidates": [
+          "48542"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "0948f97b2e57648994ba921c9f8904eac5597e617f3baab8d29abe9240351634",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49736",
+        "name": "ドンメル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49736",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049736_P_DONMERU.jpg",
+        "htmlSha256": "963af7e79cfdbc71bea26a8d8e9a3c8c66e9c83988e30c3062b9110af5b30c00",
+        "identicalCompiledFactCandidates": [
+          "48544",
+          "49958"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "cdb5f2d45b92c3ec7918e5b8e5a3578d74b294642bec8442f40155d341ce5b76",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49737",
+        "name": "バクーダ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49737",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049737_P_BAKUDA.jpg",
+        "htmlSha256": "0bc9ef4222f07ce00c17b9da8586b927b0bb4af5c5d96a770da8c0c69e5ab5d7",
+        "identicalCompiledFactCandidates": [
+          "48545"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5ae983ea8ea90234473370c4b9a6c74e967487361f4c0a33efa3196ae7618995",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49738",
+        "name": "ポカブ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49738",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049738_P_POKABU.jpg",
+        "htmlSha256": "2012e5835868f521adc4464c7fb6563950a75ad6a043de32733975711ea2b457",
+        "identicalCompiledFactCandidates": [
+          "47633",
+          "48008",
+          "48546",
+          "48824"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "9169f2e875292e4a0479f467b9b0a960f81c2a36fddd7579dd4b71c97ad9e560",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49739",
+        "name": "チャオブー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49739",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049739_P_CHIXYAOBU.jpg",
+        "htmlSha256": "3cbb405c13951befe13fc7b91c57261281b6fd0a40eb0ce8749425c60ebd1353",
+        "identicalCompiledFactCandidates": [
+          "47634",
+          "48009",
+          "48547",
+          "48826"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "52440a332de8c136126e37d532179118fdbf181f49bd9b14ed9a94b9850102ea",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49740",
+        "name": "エンブオー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49740",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049740_P_ENBUO.jpg",
+        "htmlSha256": "8585ec19ae1802475b734b2fddf73aed996b2c787afbb4c3fab47e13ed798e1b",
+        "identicalCompiledFactCandidates": [
+          "47635",
+          "48010",
+          "48548",
+          "48828"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "cae2bf02883b7c2cf7c57f6715e7798fec84852870d8c4dbf330e4e8426df82f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49741",
+        "name": "Nのダルマッカ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49741",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049741_P_NNODARUMAKKA.jpg",
+        "htmlSha256": "728865d3a9d7db8791e0e95e2fd68b7b2a68c3c361fac7c1b955e4465a00bad1",
+        "identicalCompiledFactCandidates": [
+          "47023",
+          "48549",
+          "48834"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a2cc4071afbed2f0d8c73061845c80f92cd8e5d205501da62ffbaf44247f0429",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49742",
+        "name": "Nのヒヒダルマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49742",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049742_P_NNOHIHIDARUMA.jpg",
+        "htmlSha256": "8f1a2a7b988b73a460ddaef4f055334d3ef5fb8ec29db3295b894b431595e911",
+        "identicalCompiledFactCandidates": [
+          "47024",
+          "48550",
+          "48835"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "0d741cd3b5f69d1f59ce4a217315ec4ec170ef74cd45db581a90c28e13db34d3",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49743",
+        "name": "カルボウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49743",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049743_P_KARUBOU.jpg",
+        "htmlSha256": "ae66ff8d61cb375dcad6de8eaddb277bb498cbb67a32448842e56f0a03e836e2",
+        "identicalCompiledFactCandidates": [
+          "46188",
+          "48552"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "43285534c55c0c53ee96a5b5df1f4e85b86b20e28e7365258149e3540b5496e1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49744",
+        "name": "コダック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49744",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049744_P_KODAKKU.jpg",
+        "htmlSha256": "9a612a98af76873a0ba2287f9fa7e39bdf4198d5365eb57f46a59488d2fa0c4e",
+        "identicalCompiledFactCandidates": [
+          "47492",
+          "48554",
+          "49959"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "23eec4c488fea3bf8986e564560b44d30cff3ae87ec84ca28b7769e68c4e7ae3",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49745",
+        "name": "ゴルダック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49745",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049745_P_GORUDAKKU.jpg",
+        "htmlSha256": "1cb885ff04014f004813da2c1c334a520b81899e6061578dae9a702e110ccdca",
+        "identicalCompiledFactCandidates": [
+          "47493",
+          "48555"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ca0cfc6261052d7b82a09b05a9d10db0e2502b4ce7aa9bd670d4f6953a2c1f90",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49746",
+        "name": "ロケット団のフリーザー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49746",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049746_P_ROKETTODANNOFURIZA.jpg",
+        "htmlSha256": "4cc376742bb436bdd81afa89f6aa066b0c73e1902323f9774e0a77d212b22244",
+        "identicalCompiledFactCandidates": [
+          "47415",
+          "48556"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "6983ac2d6eb2dde4271673e91f1951de973d24668a2f856a1922d62ed561b997",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49747",
+        "name": "ユキワラシ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49747",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049747_P_YUKIWARASHI.jpg",
+        "htmlSha256": "840877b6e3d9b283a9f3df984652c347591972f85cebfbfc7ef7b09e490e22d9",
+        "identicalCompiledFactCandidates": [
+          "48557",
+          "49960"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "725b1005e38f8e9b1c4732cf8cda10c4ab26794ed370c364e2924c299163a7cf",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49748",
+        "name": "Nのバニプッチ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49748",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049748_P_NNOBANIPUTCHI.jpg",
+        "htmlSha256": "cc6630bf466fe6baf64e813a86c2de891f20d96efccac60bde3ffcd7ed071007",
+        "identicalCompiledFactCandidates": [
+          "48559"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "920771cd32441c78a47b73e5a03bc4889e6b4872462fe3f11df6da240c2ce5f3",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49749",
+        "name": "Nのバニリッチ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49749",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049749_P_NNOBANIRITCHI.jpg",
+        "htmlSha256": "d70dd7e6fe8f10bb154f0c8b33c4e24cc9f4166d0316b9ce82213eeca0de2738",
+        "identicalCompiledFactCandidates": [
+          "48560"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "05002137e6523eb1e06a52eba9cc9c318d58db3b3c28c97df70900c562674ae7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49750",
+        "name": "Nのバイバニラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49750",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049750_P_NNOBAIBANIRA.jpg",
+        "htmlSha256": "25c7080b89e45c38fafa925879431f3069dd9bc44a9e6c666441f16bd7a1efeb",
+        "identicalCompiledFactCandidates": [
+          "48561"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "84d9306055373343aaecde4d0fd35e9d95c85f3c660787973158039e68f6dab0",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49751",
+        "name": "ユキハミ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49751",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049751_P_YUKIHAMI.jpg",
+        "htmlSha256": "58b7dfcc101a8491134373becad16e93d03e8f8f1901822c4ad2a276e09645da",
+        "identicalCompiledFactCandidates": [
+          "48562"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7c4fee8d90cb3633241dda7acb0a2bc255be4d845d774decf0e1372a790d3bdf",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49752",
+        "name": "モスノウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49752",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049752_P_MOSUNOU.jpg",
+        "htmlSha256": "d66877a08cbc1ee319844133e9f862790c91e03dfcfa38adc113521b50252352",
+        "identicalCompiledFactCandidates": [
+          "48563"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7cfe536614adb770fa6e6a2824e09eea580bec49d52536a6afd41a09ac88e31e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49753",
+        "name": "ブリザポス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49753",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049753_P_BURIZAPOSU.jpg",
+        "htmlSha256": "7c238bd883bb373fabefb0995d40e41fa33691bc799063be443e1b3746b70c71",
+        "identicalCompiledFactCandidates": [
+          "48564",
+          "50820"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1c061d6ce9791b3368f945cca31528c5a1c78b5030b32175dc9e49e299b6fb63",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49754",
+        "name": "パオジアン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49754",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049754_P_PAOJIAN.jpg",
+        "htmlSha256": "54120375508d9d2ba226ccc6d99067da396b790d411dc5e3f6cbff0de4a90f51",
+        "identicalCompiledFactCandidates": [
+          "46372",
+          "48565"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "96a9fc7fea4e823a2584190e03cf8122a8d2c7a4cef9b121aa1d126f4d4ce69e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49755",
+        "name": "コイル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49755",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049755_P_KOIRU.jpg",
+        "htmlSha256": "0e3c79936b7d553a8f5e885feafd9df0e84487c9501988cc52c2383d8053b8a8",
+        "identicalCompiledFactCandidates": [
+          "46374",
+          "48567",
+          "48947"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "f76ebd978a811bcb8d73098a48fec4c7f1030297351515befb43c24f5b3d9eb5",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49756",
+        "name": "レアコイル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49756",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049756_P_REAKOIRU.jpg",
+        "htmlSha256": "b1081d006b2a0ed09bfe273b643e558618a591631b5627bb6aa8138c93aa5ab8",
+        "identicalCompiledFactCandidates": [
+          "46375",
+          "46635",
+          "48568",
+          "48948"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "f722bc3ff6a97eaf0f12e346fa2e54bf58f372ef46b9ae5c5b1b9090388076f3",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49757",
+        "name": "シビシラス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49757",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049757_P_SHIBISHIRASU.jpg",
+        "htmlSha256": "fe6c74410f41b99c770ba5a669e35523f11c559aca5cf01b4d45498b4e81df28",
+        "identicalCompiledFactCandidates": [
+          "50472",
+          "47569",
+          "47941",
+          "48569",
+          "48972"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "cf01afec5b2d1a9576e3540b160b7cd2818fb0080efbdc257bc5c109e74b425e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49758",
+        "name": "シビビール",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49758",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049758_P_SHIBIBIRU.jpg",
+        "htmlSha256": "c2e2094f8a3eec92f422771aa101613043b242dd060ebb29cc2697a0c919e4fe",
+        "identicalCompiledFactCandidates": [
+          "47570",
+          "47942",
+          "48570",
+          "48973"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "bcb2080f4532b522555c20b7b351bfbbd6e835242d0ab44e1e529d9167352451",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49759",
+        "name": "マッギョ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49759",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049759_P_MAGGIXYO.jpg",
+        "htmlSha256": "fbccd48ce43eccc7ee0fcd51b3030116d9c6ef2692b15fda596299e878f9c360",
+        "identicalCompiledFactCandidates": [
+          "48572"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ec32d75051cb2520383db192f3bda57427d5245b948a82777613281f21e62754",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49760",
+        "name": "エリキテル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49760",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049760_P_ERIKITERU.jpg",
+        "htmlSha256": "86fb6edb557f4249b9beb4caddde306d9a62c01dfb3150b2a5cbec1a9cbf5adb",
+        "identicalCompiledFactCandidates": [
+          "48574"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "96ea4e4fb7eea7dfce10c69c3f9adc690fae5864e64a5194d8d3ab9792178182",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49761",
+        "name": "エレザード",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49761",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049761_P_EREZADO.jpg",
+        "htmlSha256": "2e120bff5a4ab1b4a9445cdf482a3df4b3eb4526bacc887841e814a628d975b3",
+        "identicalCompiledFactCandidates": [
+          "48575",
+          "49961"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "91889816a02e4ed0a58142d6dd2121d14a7e3a2f7738a92381798a1903fa698f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49762",
+        "name": "カプ・コケコ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49762",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049762_P_KAPUKOKEKO.jpg",
+        "htmlSha256": "bccfbdd5aaa025604fa09672985c2f70ccda8532d87446b2cb5b26685bc907dc",
+        "identicalCompiledFactCandidates": [
+          "48576"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1316e034d818a239d5dd9c978e51b573d6664e44d20c34d7c47fa7fc26192b9d",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49763",
+        "name": "ゼラオラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49763",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049763_P_ZERAORA.jpg",
+        "htmlSha256": "54aa41696ed129a6bd1db4e59d21d3464bfc68360075fb4245fc6080cd0d7b3d",
+        "identicalCompiledFactCandidates": [
+          "47335",
+          "48577"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7e75504fddcf35d2e425c0a864bde6c341cdcf3bdac945868614647f87389351",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49764",
+        "name": "ナンジャモのズピカ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49764",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049764_P_NANJIXYAMONOZUPIKA.jpg",
+        "htmlSha256": "71e974d1e4d5548ccb0532095ede6701a758a23f44918f354f9119e2597e979c",
+        "identicalCompiledFactCandidates": [
+          "49616",
+          "47037",
+          "48578",
+          "48989"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a26a71aa2b274eb4f9957a8e21f0899d6296376200d1b3a322dbf63551ef5382",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49765",
+        "name": "ナンジャモのカイデン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49765",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049765_P_NANJIXYAMONOKAIDEN.jpg",
+        "htmlSha256": "0707b939828c5e17c4a4ad3103f4c3d5e00135a4ce59ba1a3a54ea7a72da663d",
+        "identicalCompiledFactCandidates": [
+          "47167",
+          "47039",
+          "48580",
+          "48994"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "8647d0906bea3cc00b6fb4d4f41994f349a87106723860c65f340e2bc6ecccbe",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49766",
+        "name": "ナンジャモのタイカイデン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49766",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049766_P_NANJIXYAMONOTAIKAIDEN.jpg",
+        "htmlSha256": "f1742c534d33c28b44ce31819e74d8025083b633bcf62e856e58d10ba7d3e9ce",
+        "identicalCompiledFactCandidates": [
+          "47040",
+          "47224",
+          "48581",
+          "48995"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "6a361e15750f6235c163d365c87bd4b80e58fcec42eada5d7f1a8ecb8c625b8b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49767",
+        "name": "ロケット団のタマタマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49767",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049767_P_ROKETTODANNOTAMATAMA.jpg",
+        "htmlSha256": "944f070277b05f3ce15426dac08a4f8ab1e475d6bc489d465ee956d446010979",
+        "identicalCompiledFactCandidates": [
+          "48583"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "2bd488893dc232a57ad38275c901dbc1c2b4deed373e90d2ace792d18a0a1902",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49768",
+        "name": "ロケット団のナッシー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49768",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049768_P_ROKETTODANNONASSHI.jpg",
+        "htmlSha256": "a9e2846849abd7ca7ae560c51903b39af1258af6c9633cfa40467109bb30a4a2",
+        "identicalCompiledFactCandidates": [
+          "48584"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a6b2f4ae89be3c2338aa685cb9411d9618d94bbc9c9e02227b90a126b7c1df79",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49769",
+        "name": "トゲピー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49769",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049769_P_TOGEPI.jpg",
+        "htmlSha256": "4f408f662f2e17c1bfdc4259bc7e12e8aa33d8300fd539ce3e24a902a378c4cd",
+        "identicalCompiledFactCandidates": [
+          "46385",
+          "48586",
+          "49007"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4b3e651ede6d8add0da68fe1a3825330209c5f7e19f7727ff5fabca3b6a2397a",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49770",
+        "name": "トゲチック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49770",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049770_P_TOGECHIKKU.jpg",
+        "htmlSha256": "5d8f0ec631fdf2206af03b7cae01eeb14a85f06ed91a91f916eb32b884e05c9f",
+        "identicalCompiledFactCandidates": [
+          "46386",
+          "48587",
+          "49008"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "26e6b03a0175d5d46d949dba4518a4e4cdd8fca3bfdb9c160712e7d6bcc757cf",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49771",
+        "name": "トゲキッス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49771",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049771_P_TOGEKISSU.jpg",
+        "htmlSha256": "8a7e79f7d1a44d807932b398b9136b6c7af877c62b436ac6f7cfdcf71b3b3aa9",
+        "identicalCompiledFactCandidates": [
+          "46387",
+          "48588",
+          "49009",
+          "49963"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "210d85cfb3f89a8209a98ed3337b50338734f15ab719090be1d1b8356e7cda85",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49772",
+        "name": "ムウマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49772",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049772_P_MUUMA.jpg",
+        "htmlSha256": "7706103ef14240619db6da20d2d26a26e6d8f87bd1b7ba2d8616fc74f92a3ca7",
+        "identicalCompiledFactCandidates": [
+          "48589",
+          "49962"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "08076083bfbefe55adf43abf538f609be5fd8a0022a5b29e46e0852452cd830a",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49773",
+        "name": "ムウマージ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49773",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049773_P_MUUMAJI.jpg",
+        "htmlSha256": "fa41bc979435af4f7d806c028a793c5c7e503d8f4f80ef8365fb2c8f88fff264",
+        "identicalCompiledFactCandidates": [
+          "48590"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5f6c6d6a2b6de2ef590e77ef6b0d2ff6c04139fd540e6b9b9a5e28a2c1d5b931",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49774",
+        "name": "ラルトス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49774",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049774_P_RARUTOSU.jpg",
+        "htmlSha256": "67bd5d30599d0803af867821316e15e41944f765b6fa9cb7be72434376b69b7c",
+        "identicalCompiledFactCandidates": [
+          "48259",
+          "49714",
+          "47836",
+          "48591"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "32623900c06acf2891c5b735d3bd4f138052855ee231653b50daaf6d239a107b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49775",
+        "name": "キルリア",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49775",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049775_P_KIRURIA.jpg",
+        "htmlSha256": "1e51e1ef1e77ffc4d8f0fae87193fcab3ab562fc6757a14a5b0c84b68bc4bba9",
+        "identicalCompiledFactCandidates": [
+          "49715",
+          "47837",
+          "48592"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "53a6bd12f9886cdde26abf2e9abe3557ec9613cd82abb14a59f1b485d7fb4af1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49776",
+        "name": "ヨマワル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49776",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049776_P_YOMAWARU.jpg",
+        "htmlSha256": "054e3639dbecb77acb81fe85865e7973d76f4833704ef663c65f6235129efde4",
+        "identicalCompiledFactCandidates": [
+          "45893",
+          "46045",
+          "46725",
+          "48594",
+          "49024"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "3d3324f42577559ab5cd31a2d1a69c22065f941c8f5672b6292f311a55125ad5",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49777",
+        "name": "サマヨール",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49777",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049777_P_SAMAYORU.jpg",
+        "htmlSha256": "5687b4d6230ece4e779b1a65076754da0c09b77f3ae3edb43ca5e01c4b2ea593",
+        "identicalCompiledFactCandidates": [
+          "45894",
+          "46046",
+          "46726",
+          "48595",
+          "49025"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "471be5f3b215dbdafaac20375320141242b91e99ca5f088739a87ed7b26a8d54",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49778",
+        "name": "ヨノワール",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49778",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049778_P_YONOWARU.jpg",
+        "htmlSha256": "67f653e6fd5ac1d351ee2846375164e1e8d74747240e8e8584385881190c938a",
+        "identicalCompiledFactCandidates": [
+          "45895",
+          "46047",
+          "46727",
+          "48596",
+          "49026"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "cdec63fb6775899631641faa7da181a789656672ac851ce3987ed84b584011e1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49779",
+        "name": "ロトム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49779",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049779_P_ROTOMU.jpg",
+        "htmlSha256": "65f4a55e66095c5945082fc1e010a71e8dd5571a25b98176ad0ea10c66a775fa",
+        "identicalCompiledFactCandidates": [
+          "48598"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ea21596e6bbc8389bb0c987dc01439e3f1ddfac28b08afc22f276c005c198aa0",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49780",
+        "name": "ホップのボクレー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49780",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049780_P_HOPPUNOBOKURE.jpg",
+        "htmlSha256": "67ac3c96edb7b956a7cefdf30f3eefff81a9e740e90f4206ceb1abc2465e86f6",
+        "identicalCompiledFactCandidates": [
+          "48599"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "9c4c8c0665baf3b3e70da31303b8a0cca03a12e7b9dc84b9e555bbfd0a3255ae",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49781",
+        "name": "ホップのオーロット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49781",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049781_P_HOPPUNOOROTTO.jpg",
+        "htmlSha256": "f052915f25f872337d40eb44998af71d5302a31a5fba9eeba9cbe492797b93b0",
+        "identicalCompiledFactCandidates": [
+          "48600",
+          "49964"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a403fe523ebeeedeef7e052ae9da8a472404e012f197874c898fe41c67dcef76",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49782",
+        "name": "ロケット団のミミッキュ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49782",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049782_P_ROKETTODANNOMIMIKKIXYU.jpg",
+        "htmlSha256": "95842ff32a90fc0b49d77271e9ba3bb38a22ae57d139ab7f03768c9fe0655c20",
+        "identicalCompiledFactCandidates": [
+          "47435",
+          "48601",
+          "49057",
+          "49965"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b7471f1950ff45657d05d834ecfd0cc200dc13035edf9cb91a4f72659bc674b9",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49783",
+        "name": "レイスポス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49783",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049783_P_REISUPOSU.jpg",
+        "htmlSha256": "2fda3ad74a90f5b0bbabd79838db44bc9a6c4758fe25bbec8a8bf6fb02f78595",
+        "identicalCompiledFactCandidates": [
+          "48602"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "01e76c9bff7b420ebfd11dcc2c11b50cef221a8fa7b901beac38c7bc1561112e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49785",
+        "name": "ロケット団のディグダ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49785",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049785_P_ROKETTODANNODEIGUDA.jpg",
+        "htmlSha256": "c2f89e0e543a8270fb55f36187f833ee1468ba2ef7e8e630572155aa3362315e",
+        "identicalCompiledFactCandidates": [
+          "48604"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "03630ca89836fe0429de5f3563e4c23c11994166fb222d3ab2937c3b9727d9d9",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49786",
+        "name": "ロケット団のダグトリオ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49786",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049786_P_ROKETTODANNODAGUTORIO.jpg",
+        "htmlSha256": "1817bca83c20690391e9aaecf182072022b5d5aa883a5abee17a968b37334062",
+        "identicalCompiledFactCandidates": [
+          "48605",
+          "49966"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "893cd8c25a53e7ade107f30af174b4eb4cff717e766aeea2b2958f02c967a526",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49787",
+        "name": "アサナン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49787",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049787_P_ASANAN.jpg",
+        "htmlSha256": "2e28456113f6ba5a4755f95a6ef9426f76f2053e013f3fe44c497391f7029ab5",
+        "identicalCompiledFactCandidates": [
+          "48606"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5ae2f0d6a82c183c43b73149b383fd171b7f74b7c22c15991346439b172bcb7f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49788",
+        "name": "チャーレム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49788",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049788_P_CHIXYAREMU.jpg",
+        "htmlSha256": "e826c55e06a457c9d85ce5396e33feb8a092d80ab2ad26f2a951b5af0af0a175",
+        "identicalCompiledFactCandidates": [
+          "48607",
+          "49967"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "06858ddd0df045584c844a62aab98bfcd3e5abe464b58edac3361eaffe90ac3a",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49789",
+        "name": "ルナトーン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49789",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049789_P_RUNATON.jpg",
+        "htmlSha256": "5cf3d3053ffdbab7478e888214257a8e9e7b4dbc7f6536dfffda0d6957cbe18f",
+        "identicalCompiledFactCandidates": [
+          "47759",
+          "48608",
+          "49087"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4a81deca9a9ac4da9afb9b05e528421f3d0df76a50b7aad12d203a209ec672da",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49790",
+        "name": "ソルロック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49790",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049790_P_SORUROKKU.jpg",
+        "htmlSha256": "99180c5993bdf55d4a709dd089d27703816e1403228a8b444d7cffe97f532c3c",
+        "identicalCompiledFactCandidates": [
+          "47760",
+          "48609",
+          "49088"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ec91313ef2371ad304ea0db93add308a80880da613adb2ef50af0c39defc8805",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49791",
+        "name": "シロナのフカマル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49791",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049791_P_SHIRONANOFUKAMARU.jpg",
+        "htmlSha256": "2cc533b2677976da9ebbb23f2ffe5c10ff171f181359c3936df705dadfac4270",
+        "identicalCompiledFactCandidates": [
+          "47337",
+          "48610",
+          "49092"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a890b139ad9f0c9a7273f18939c27c6164b987cd594e31fb2b3933821e0a1e82",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49792",
+        "name": "シロナのガバイト",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49792",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049792_P_SHIRONANOGABAITO.jpg",
+        "htmlSha256": "fb3bc57a3b79900b623a175109c2bc043971bb9d26af0a63734566422cc57251",
+        "identicalCompiledFactCandidates": [
+          "47338",
+          "48611",
+          "49093"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b81418e0171fdca4beed960003a6982946b63e4127c8d2b01321bc0b53415350",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49793",
+        "name": "リオル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49793",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049793_P_RIORU.jpg",
+        "htmlSha256": "94262ee89f16e7ad11fbcf47b5aaf9984bc71594b03ebc456ec858bbdd8b45da",
+        "identicalCompiledFactCandidates": [
+          "48260",
+          "50492",
+          "47761",
+          "48425",
+          "48613"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "8f0c76eb95abe7a9d8b3e86db537d92e7cedc14adfe0e666f95b1ff50490c6bb",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49794",
+        "name": "ヤンチャム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49794",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049794_P_YANCHIXYAMU.jpg",
+        "htmlSha256": "98706a1ef051dc31017697bc7eb7c9d11b2ec9b544a02f10cc4d98e9373d8c0d",
+        "identicalCompiledFactCandidates": [
+          "48615"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "440845b51190776f144fb7e714437571c32e9c09034db52d1077aff92ee1b24b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49795",
+        "name": "タンドン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49795",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049795_P_TANDON.jpg",
+        "htmlSha256": "378b7964f2aa2324bb8f9c3c744d5e4bec1b5956b6b3071bbc9c7df7a5c9e86f",
+        "identicalCompiledFactCandidates": [
+          "48617"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "efdd7778a027bec40528349eb889f71580a13bff041f5641acd3c58b33fcd2cc",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49796",
+        "name": "トロッゴン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49796",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049796_P_TOROGGON.jpg",
+        "htmlSha256": "f1feea92fbddfa3eee3a552e567e648c8e0e1103e104498da17da6ce60f5a896",
+        "identicalCompiledFactCandidates": [
+          "48618"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "2704c3a175bd8a0aea98e5117047fa6497edc075aed6d632fbd6e29d8c691008",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49797",
+        "name": "セキタンザン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49797",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049797_P_SEKITANZAN.jpg",
+        "htmlSha256": "52160d4564f3379ad7f763855e0d4d67e0c90937223a81e514d073aea493433a",
+        "identicalCompiledFactCandidates": [
+          "48619"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "bd9bdf18d9159801246abfe95d68f6072438d3c39e827ca3d71ab667a0072fb3",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49798",
+        "name": "イイネイヌ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49798",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049798_P_IINEINU.jpg",
+        "htmlSha256": "6099687afd23e154ca04abed42595c1f7830eea52e6c22c91927dd02b6836625",
+        "identicalCompiledFactCandidates": [
+          "48620"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "2beee0213f51fb1e9981e2da17460d2d8c4071b273db2e4482b756d8e6bca012",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49799",
+        "name": "ロケット団のズバット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49799",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049799_P_ROKETTODANNOZUBATTO.jpg",
+        "htmlSha256": "57e5825699c88fcdc15e5ccc07d3f328af9dc4d93e4cc7ef86fc361fea48b24f",
+        "identicalCompiledFactCandidates": [
+          "47457",
+          "48621",
+          "49154"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "fe910c074a5f1cfadfaab4a2abe46f4c4a4d014a70e0f3bdaaaf3ae590476e67",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49800",
+        "name": "ロケット団のゴルバット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49800",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049800_P_ROKETTODANNOGORUBATTO.jpg",
+        "htmlSha256": "2ea444d4a4f78cb1be16ca7bee17308d78ffe957243c63f82e508b9da1f1cd23",
+        "identicalCompiledFactCandidates": [
+          "47458",
+          "48622",
+          "49155"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c487284d14ad67650427042a1b8e6e31f0557f5793d37b84684b1acef6120f31",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49801",
+        "name": "ロケット団のヤミカラス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49801",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049801_P_ROKETTODANNOYAMIKARASU.jpg",
+        "htmlSha256": "609df6f77fa08c9726f3a1981d4d0a4378b3fb996ef53036dd1b12ecbf7f93ec",
+        "identicalCompiledFactCandidates": [
+          "47464",
+          "47510",
+          "48624",
+          "49163"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5f0c586a80697ce1550de6a7256900676cf6de47a0cb6a9e181659f39f69c94c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49802",
+        "name": "ロケット団のドンカラス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49802",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049802_P_ROKETTODANNODONKARASU.jpg",
+        "htmlSha256": "41cd8892158ef94fac5d750e73834ad46fff96453cc5381b9b3c42b880624149",
+        "identicalCompiledFactCandidates": [
+          "48625"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "782cf5bddbcd102235effa94e6ac95c9070e721a3f162357013fbc095d7c7445",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49803",
+        "name": "ロケット団のニューラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49803",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049803_P_ROKETTODANNONIXYURA.jpg",
+        "htmlSha256": "7be7241da2c0ed42e99bfa91a6edbf472b647c0d40372294a80c0bdbe6de2adb",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4346872187f8db4584456cd191f4633a12cca2d6f28e11cd782ebe61c2c5b6ed",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49804",
+        "name": "ガラル ジグザグマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49804",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049804_P_GARARUJIGUZAGUMA.jpg",
+        "htmlSha256": "4991afbb0a32c458422924c4afa75a91fd99589bf120aadd97795d116d254436",
+        "identicalCompiledFactCandidates": [
+          "48627"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "bbe28b8efa535b4070919ef9f0b71085081df9afd27b08bfc87ddcd8be6840ab",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49805",
+        "name": "ガラル マッスグマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49805",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049805_P_GARARUMASSUGUMA.jpg",
+        "htmlSha256": "41d2b182e13c1798b700f8d9e1766fc79b423c356b9aac0e2bf38d562b100d14",
+        "identicalCompiledFactCandidates": [
+          "48628"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "6fc091a0ebf659e3b13d4444a9e484ed8bd2d5930e7798f1f030805efc05df6f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49806",
+        "name": "ガラル タチフサグマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49806",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049806_P_GARARUTACHIFUSAGUMA.jpg",
+        "htmlSha256": "5c859514786296c9caf72f837bc2acfc4a1ed5cea9961062bc223e72a50941a1",
+        "identicalCompiledFactCandidates": [
+          "48629",
+          "49969"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "509731ba661859a3a70d3835be748120b836f5916cc1052c784b8f6a35c67e33",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49807",
+        "name": "シロナのミカルゲ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49807",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049807_P_SHIRONANOMIKARUGE.jpg",
+        "htmlSha256": "f33399468dfec3b5510477b6d16c14def9a862b23399f3f7496f93c93fb43ded",
+        "identicalCompiledFactCandidates": [
+          "47345",
+          "48630",
+          "49968"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ac640066749350116f9853e9c6d92fea97fc8e929d0abf646ef8b2df2d07c357",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49808",
+        "name": "ズルッグ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49808",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049808_P_ZURUGGU.jpg",
+        "htmlSha256": "3d4a53e222f84775aeb89c7920df2c4a2363b7c7bca910fbd6a42fecdb36843e",
+        "identicalCompiledFactCandidates": [
+          "48631"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "842452505690c6300b5ea6631a7f2807ee708bfc9b678f6a6929d8b41c02c751",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49809",
+        "name": "Nのゾロア",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49809",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049809_P_NNOZOROA.jpg",
+        "htmlSha256": "9f796da1e86dabbe345056770bd96d7cc771b3494ea947e345992cf2a02643dc",
+        "identicalCompiledFactCandidates": [
+          "47165",
+          "47068",
+          "47228",
+          "48633",
+          "49185"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1096af2c8e29312267756eb5f764919d4fbac230d6a29f8b3758ffc698ff68c7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49810",
+        "name": "ゴロンダ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49810",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049810_P_GORONDA.jpg",
+        "htmlSha256": "214d856143b1f468d7e8d47d9d7a1f2f976d34a750b1325b41dac379f3b1f721",
+        "identicalCompiledFactCandidates": [
+          "48635"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7571c17d8466de42aa33a55e64fe714aa7c511a64af5647529819af1d6ba1086",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49811",
+        "name": "モモワロウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49811",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049811_P_MOMOWAROU.jpg",
+        "htmlSha256": "ae5c524639ae3bac937c8a4d414cb80970fd4e0e08c9d8a3ea1701c417daf09b",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "966b292b5e560ff33d534e40cd95eac7b9e414e1881d8d40c55bc50be5bbf00e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49812",
+        "name": "コマタナ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49812",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049812_P_KOMATANA.jpg",
+        "htmlSha256": "4f47589f325ba575f5c492880962d86c2ceb07e5c479a1e5877e3436859be97c",
+        "identicalCompiledFactCandidates": [
+          "48638"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "726b4ae086f1955f75278f4e8e69df3b7d3930ad0b3b34357b8d4a68eacd1379",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49813",
+        "name": "キリキザン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49813",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049813_P_KIRIKIZAN.jpg",
+        "htmlSha256": "a281097d5fe907dfbd9072c6c30b6e2eb72b1d7047ce89ea6a864494c81fa85f",
+        "identicalCompiledFactCandidates": [
+          "48639"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b48f1114ef00ca8871a91c30509a2de57168fe65edb405258a44810a7a082914",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49814",
+        "name": "ドドゲザン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49814",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049814_P_DODOGEZAN.jpg",
+        "htmlSha256": "374bd17f864f2743df5b4c6b3f94aa0305107e3c8e2fa77f9c341823edb6944e",
+        "identicalCompiledFactCandidates": [
+          "48640"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d509c925576b0e6799d06f13def69e348fae730193477bdc6a211870ee01b271",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49815",
+        "name": "マギアナ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49815",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049815_P_MAGIANA.jpg",
+        "htmlSha256": "216aceda8816230e3b1cc47eeb2f8ef4421127053ef06adb0ad0383898089651",
+        "identicalCompiledFactCandidates": [
+          "47075",
+          "48642",
+          "49231"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "97894c3073699e71a3895c7f3f17b872c24781c6ba9e63afe8deb0f7ebbf892b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49816",
+        "name": "ジュラルドン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49816",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049816_P_JIXYURARUDON.jpg",
+        "htmlSha256": "f620e354213896700939f8550b483ff482071bbb63a43ae34e9cd4b420e4a10c",
+        "identicalCompiledFactCandidates": [
+          "47163",
+          "46011",
+          "46542",
+          "46773",
+          "48643",
+          "49240"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "0e1d378e16d3f260f330ce4ff94f779fb5ca40b9f3ad026b2b9b6f47b0c70d6c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49817",
+        "name": "ミニリュウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49817",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049817_P_MINIRIXYUU.jpg",
+        "htmlSha256": "0ea0490f8ad8e56d971205e89c2d3c648abc966ada152617b2eadfcd08242181",
+        "identicalCompiledFactCandidates": [
+          "48646",
+          "50836"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "6fd869370a6980f3bdee530777f77de3d449744f4da2e38195058cb5c10703cb",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49818",
+        "name": "ハクリュー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49818",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049818_P_HAKURIXYU.jpg",
+        "htmlSha256": "f4daa02fdb81dfdf39a1af2feba3d15a250e4b2c16b53ba340316d5454c1d8eb",
+        "identicalCompiledFactCandidates": [
+          "48647",
+          "50838"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "068b62291f44c28bc1102beed14e59b393eda8dc6322bfa35a9ce5fb4748a2f3",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49819",
+        "name": "レックウザ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49819",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049819_P_REKKUUZA.jpg",
+        "htmlSha256": "fd69ad6bcb9166a0f21110a6514aa09e8a1119d41db607543ba4faed61d56325",
+        "identicalCompiledFactCandidates": [
+          "48649"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "76ec160c5f0133cf909f45a4ffd2648e089bf67f97480f61840a658abea30203",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49820",
+        "name": "Nのレシラム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49820",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049820_P_NNORESHIRAMU.jpg",
+        "htmlSha256": "6a03681cdfa34a75c8f5f4a7599165cfcd2d81fa373280e5f9586a1393ea42db",
+        "identicalCompiledFactCandidates": [
+          "47082",
+          "47229",
+          "48650",
+          "49261"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "215c089d6a8e6a5a9e0ea85cee7c2484d4f5ba99c21de5f4ee184c523421cf9b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49821",
+        "name": "Nのゼクロム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49821",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049821_P_NNOZEKUROMU.jpg",
+        "htmlSha256": "3d299a11460b6b3e47dedf7c87dd88ec55691c53b54ccd2ed183285824efa438",
+        "identicalCompiledFactCandidates": [
+          "48651",
+          "49970"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1a0a7259e0fbaee3ea41cfa7de38bd9e653d6cdf9aa77f2e3cbd0347a8249912",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49822",
+        "name": "オンバット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49822",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049822_P_ONBATTO.jpg",
+        "htmlSha256": "e769b99a456f37d5852fec443b7b24fcafb31748f408d9e35c516d2ace7017f0",
+        "identicalCompiledFactCandidates": [
+          "48652"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "105ebd0e92fe6a088fa4995e24e3e9206ce8c2f210419615793154ca3d0baac7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49823",
+        "name": "オンバーン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49823",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049823_P_ONBAN.jpg",
+        "htmlSha256": "b4b4446631252fa44d757a580212cd5605c95d2b0f431190583439a0221d022e",
+        "identicalCompiledFactCandidates": [
+          "48653"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4b4141e862a60be0fa73b10844293e9d5f13edd7721410726c62745eb854aaee",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49824",
+        "name": "ドラメシヤ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49824",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049824_P_DORAMESHIYA.jpg",
+        "htmlSha256": "c290a3144b227f065c8d6e1c1c9dfaa0dba29fb9282cb43b8e1d0ecd11b9d259",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4002a9534d34d2bda9126b08d71eef5da4ac4b45a1732336593564c20c22132f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49825",
+        "name": "ドロンチ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49825",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049825_P_DORONCHI.jpg",
+        "htmlSha256": "ad407a98bcb269aa56033699664909e5b8912d63726242b889bf5e38f7ff1eff",
+        "identicalCompiledFactCandidates": [
+          "45771",
+          "46780",
+          "48655",
+          "49972"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7087557bcf652b49ad92d1fd35e26a193df4a2e98a768cefa59da3d68c476203",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49826",
+        "name": "シャリタツ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49826",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049826_P_SHIXYARITATSU.jpg",
+        "htmlSha256": "ba767b5abdf854286e76dfa0f4d0da47cd787fe76c85ce136795e85021cc0ace",
+        "identicalCompiledFactCandidates": [
+          "46295",
+          "47171",
+          "45773",
+          "45854",
+          "46782",
+          "47178",
+          "47863",
+          "48270",
+          "48293",
+          "48657",
+          "49265"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "f78c9cdce464b598b40e6ac720fe9be7bc6fe8273729a678df7e81a6c94d3e5e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49827",
+        "name": "ホップのカビゴン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49827",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049827_P_HOPPUNOKABIGON.jpg",
+        "htmlSha256": "e168fcda7800c0a9f4210c1f0633c17bfe85e5408be1a3f4b9623be9b7fe1ac5",
+        "identicalCompiledFactCandidates": [
+          "47083",
+          "48658",
+          "49285"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "67a5c24fc8e4cbd3e5be47b4c65939d9ff6befa008d841f5721bb7b2cff42362",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49828",
+        "name": "ホーホー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49828",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049828_P_HOHO.jpg",
+        "htmlSha256": "d9d292807d7f55f1c87e898fdf98ccd1052feee90a3ef1ba3d4ecec4724d38ae",
+        "identicalCompiledFactCandidates": [
+          "46015",
+          "46192",
+          "47182",
+          "47867",
+          "48659",
+          "49288"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "57aa6d8ce328cb499fd393a55745793c3651d6e4e7742ebdc4e0a47624b89af5",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49829",
+        "name": "ヨルノズク",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49829",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049829_P_YORUNOZUKU.jpg",
+        "htmlSha256": "11d304ca8369524aaabb14db93fcd197b96c89048f3615adeaa1eb56f298f53c",
+        "identicalCompiledFactCandidates": [
+          "46133",
+          "46193",
+          "46789",
+          "47183",
+          "47868",
+          "48660",
+          "49289",
+          "46016",
+          "46162"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "67ed57293762242d69b2916d2ffa3c262fe8cea5383cdbdb4709f62b8cdd30c1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49830",
+        "name": "スピンロトム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49830",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049830_P_SUPINROTOMU.jpg",
+        "htmlSha256": "2937aea5fee726e5a508cb7e19c7400fb46ccbdab78658fb6c7e490ac3ff3c5a",
+        "identicalCompiledFactCandidates": [
+          "48661",
+          "46019",
+          "46792",
+          "49973"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1129684ea86ddcb32575b6703a2dc591da3912ad0d5d2a52629de141aeebe615",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49831",
+        "name": "バッフロン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49831",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049831_P_BAFFURON.jpg",
+        "htmlSha256": "b16f4698ef864d0f285eb9e8e78492cd6f5b1720a07cef1d437106528bb0f2fa",
+        "identicalCompiledFactCandidates": [
+          "46020",
+          "46794",
+          "48662"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d68b8313a771566d63ab128e35d19eba92a59209d2da20f7a3adf5369895b10c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49832",
+        "name": "ホップのウールー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49832",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049832_P_HOPPUNOURU.jpg",
+        "htmlSha256": "4aa760f2f05d52e4ed00b747a1e53f3619505ca6001efd6c5b179381dd5f2e62",
+        "identicalCompiledFactCandidates": [
+          "47093",
+          "47232",
+          "48663"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d45d32bacd417e1792250129c2f2e14ffba544a4ee5930d402bd3988df35dcfd",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49833",
+        "name": "ホップのバイウールー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49833",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049833_P_HOPPUNOBAIURU.jpg",
+        "htmlSha256": "91a4d939758702e3d049148435fb77d2fb7e3967433f166beb0cd0df73398f21",
+        "identicalCompiledFactCandidates": [
+          "47094",
+          "48664"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "0972ee71226131ea278d60b0dd08ea5d7168967642a9576609a0ad3eef009cc7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49834",
+        "name": "ホップのウッウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49834",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049834_P_HOPPUNOUUU.jpg",
+        "htmlSha256": "d0d1453a2640784281e1f4c93259f7ae7f50d97dd8908a293037ce7c686bc60e",
+        "identicalCompiledFactCandidates": [
+          "47095",
+          "48665",
+          "49340"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "44b0b6f635a40f69a7a12bc558076e21ccdbaf12202d0efb789854f48d3c3b0c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49835",
+        "name": "テラパゴス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49835",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049835_P_TERAPAGOSU.jpg",
+        "htmlSha256": "6a0b3bf2e36b574f91bc78801d87f3e0fa3aeb1ef984362c6b914a112ec50614",
+        "identicalCompiledFactCandidates": [
+          "46433",
+          "48666",
+          "49345"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d67fbaed1d672406515bd3b8ada711a6192d8052cb329e56524ad71cf74b1bae",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49836",
+        "name": "ヒビキのカイロス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49836",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049836_P_HIBIKINOKAIROSU.jpg",
+        "htmlSha256": "5563740621e6545125a9786d6aee6d435e28a21e3776d48a6c098e8e3f6fd92e",
+        "identicalCompiledFactCandidates": [
+          "47296",
+          "48523"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "afa55238bd5fe410b798cf37e577ece0602403afa526150e5ab72b0a1a4c6962",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49837",
+        "name": "ヤンヤンマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49837",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049837_P_YANYANMA.jpg",
+        "htmlSha256": "bd72af0266fc8d5c9825371185dd57cb68cb623c63eb17c8f948b5ad9a4bc6bb",
+        "identicalCompiledFactCandidates": [
+          "47297",
+          "47365",
+          "48524",
+          "48737"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a6fd14ddc1b564b0b680d00b7903482fda600d1521752312afc94437e26846b6",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49838",
+        "name": "ケムッソ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49838",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049838_P_KEMUSSO.jpg",
+        "htmlSha256": "4b9a2ffc19a7f61907ec6b216fb6bd2369c75df50dd565339f114aeb673dd8e0",
+        "identicalCompiledFactCandidates": [
+          "48526"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "30d5779880a6ce28458f52b95b85f156db5f1ccd106e3fab96686178ca55297d",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49839",
+        "name": "カラサリス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49839",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049839_P_KARASARISU.jpg",
+        "htmlSha256": "16c5b6a5d682cae28995f878496b8e6162b1c55981c55ba32c93f513c076680a",
+        "identicalCompiledFactCandidates": [
+          "48527"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4a77932a11da945a575993995e5e478f437d99fab5f330c79c1e29521ff6a095",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49840",
+        "name": "アゲハント",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49840",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049840_P_AGEHANTO.jpg",
+        "htmlSha256": "bd2a87f7502f923d5d993b4315d3c16120164f12443b59e2b1d3dc036c9b8cfe",
+        "identicalCompiledFactCandidates": [
+          "48528",
+          "49954"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d60edce0950d91fd1df108b6d2f76d301ec28be0288fda1a202e02e5c986e754",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49841",
+        "name": "マユルド",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49841",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049841_P_MAYURUDO.jpg",
+        "htmlSha256": "4478a26cd65d6b2e8db8f000d6d7cb7b6d516b017ddedb22365a035a2d728706",
+        "identicalCompiledFactCandidates": [
+          "48529"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ce3ef2039be1fc3891a8e04e0672639de855ad606d49b257fed21b6d4776ec04",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49842",
+        "name": "ドクケイル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49842",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049842_P_DOKUKEIRU.jpg",
+        "htmlSha256": "ab104e5eb9d586aa656284aa260e3e647f0aec1a7c0ce17ed00d6f50b6a61b8c",
+        "identicalCompiledFactCandidates": [
+          "48530",
+          "49955"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c9e2edc6c105d585e0bc20d976b60e9afdd773c8e37946e324606d90f25ce494",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49843",
+        "name": "シロナのロゼリア",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49843",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049843_P_SHIRONANOROZERIA.jpg",
+        "htmlSha256": "3981c893da6d735119ca8730b974512e6a4dc347d155d355be76653d4cd103f4",
+        "identicalCompiledFactCandidates": [
+          "47299",
+          "48531",
+          "48748"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "06a6aab087a98335f87f3357710f849b22fb7dd660a5833907df9b0cf65c384f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49844",
+        "name": "シロナのロズレイド",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49844",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049844_P_SHIRONANOROZUREIDO.jpg",
+        "htmlSha256": "10fae8a44a5b2d6795c6fa3316f14a592ec5436582de1a1ee53656f8cb64111d",
+        "identicalCompiledFactCandidates": [
+          "47300",
+          "47366",
+          "48532",
+          "48749"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "cff418bc8407e6f6f98febcdf97f55ae75f03191eb8d7a63f3621e0f7b507448",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49845",
+        "name": "スボミー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49845",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049845_P_SUBOMI.jpg",
+        "htmlSha256": "2bfff0dd0a909f9ca774266cb4257316911d9470614b30d142b5c0928ef3d5ca",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "651aafe1a33f8aaa01fe636e5570e27285ae0e9b72380847f7e499036584e1c6",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49846",
+        "name": "シェイミ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49846",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049846_P_SHIEIMI.jpg",
+        "htmlSha256": "f90c3b1bfe625056844d421abf0fd0ef1a534552a0a52d26ca3d4dafeaecf74f",
+        "identicalCompiledFactCandidates": [
+          "48321",
+          "50173"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b73f4904b06a1132b6b84cf6de275303c2d7e80629a6b801ca55b687077221ce",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49847",
+        "name": "イシズマイ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49847",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049847_P_ISHIZUMAI.jpg",
+        "htmlSha256": "0dd17f6c31f5e65d971b5550fd871c7b8d86dd151f973eb07d5a8060c062c007",
+        "identicalCompiledFactCandidates": [
+          "47302",
+          "48535",
+          "48761"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4b4b0ec0c88e9ec81ff83e63a6a3f4addb92eec0418b8fcc8e222b0544462df7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49848",
+        "name": "イワパレス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49848",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049848_P_IWAPARESU.jpg",
+        "htmlSha256": "e482a6702929236749d57bfc3806b6bd7ba1ce6a3d5a0895adf9f30e16d87230",
+        "identicalCompiledFactCandidates": [
+          "47303",
+          "47368",
+          "48536",
+          "48762"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "66bbb9b585942cd0385415349ada841c714be12d226cb838cc0b95a763293c48",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49849",
+        "name": "ロケット団のタマンチュラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49849",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049849_P_ROKETTODANNOTAMANCHIXYURA.jpg",
+        "htmlSha256": "9e80963395d435de8f6dfc835150a6acbee91c0814da8e14beefa2e918a0a6ec",
+        "identicalCompiledFactCandidates": [
+          "47401",
+          "48537"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "fbc29234fd04524bfa9366c900efb2775c12f2f790b5267f7faa7b747e981ec4",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49850",
+        "name": "ロケット団のワナイダー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49850",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049850_P_ROKETTODANNOWANAIDA.jpg",
+        "htmlSha256": "bfc56c7a212b6292269d54417b8432f2cf1d686a5e32f2f151c0fba580db67fb",
+        "identicalCompiledFactCandidates": [
+          "47402",
+          "47503",
+          "48538"
+        ],
+        "state": "CANDIDATE_BATTLE_VERIFIED",
+        "imageSha256": "e79d045a29577965345dcd32cb51b1d97661ace248128f3a8ff0c1716cd18584",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49851",
+        "name": "ヒビキのマグマッグ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49851",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049851_P_HIBIKINOMAGUMAGGU.jpg",
+        "htmlSha256": "4ccfd3a20c19dcb54eef4f9863729fbeb9c46c4fe9ecb3b6adee407e259560e5",
+        "identicalCompiledFactCandidates": [
+          "47313",
+          "48540"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b4b944a050f033b415b24da1ab95d1655cfa03ae9d158eb5d250e63eaf047b0e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49852",
+        "name": "ヒビキのマグカルゴ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49852",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049852_P_HIBIKINOMAGUKARUGO.jpg",
+        "htmlSha256": "e3ef3135053dddc016b338893407c8b36e1024bbbb0acf7687203fd3e01aec94",
+        "identicalCompiledFactCandidates": [
+          "47314",
+          "48541",
+          "49957"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "df6595596d7c614938b4009d3a6c3085c8331c19153778fd14369b2322488839",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49853",
+        "name": "エンテイ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49853",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049853_P_ENTEI.jpg",
+        "htmlSha256": "ebfb7ce90edb4fe439b2131dc3f0bddc54684f1b92d1fd7cf6253390d0751b4f",
+        "identicalCompiledFactCandidates": [
+          "48542"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "70ebdd2b2bd96aafc2679ff4ee5f002abaeb9bda5fe96a0b23819b0c6284125a",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49854",
+        "name": "ドンメル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49854",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049854_P_DONMERU.jpg",
+        "htmlSha256": "c98040701004c4eee19b10f8f6a34a8cf04e341d260457dd75077f540004eb5f",
+        "identicalCompiledFactCandidates": [
+          "48544",
+          "49958"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "8f093b33041e65c634ea86f2b70c167b26c04572e51a484ca144e9b018eea3fb",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49855",
+        "name": "バクーダ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49855",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049855_P_BAKUDA.jpg",
+        "htmlSha256": "1a2ae425a9a7538cbc02aa6880126d3ead42307856ae5397b218d7ef3c12fc18",
+        "identicalCompiledFactCandidates": [
+          "48545"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "fedd4ce4de32cb5a71d52b601fbcd48b161a28d79baabe49b541a334748b7466",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49856",
+        "name": "ポカブ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49856",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049856_P_POKABU.jpg",
+        "htmlSha256": "4e8ab0497e3edbb0497ccc372f306d49b364b2fd78bbb3d4347a33ee4b715001",
+        "identicalCompiledFactCandidates": [
+          "47633",
+          "48008",
+          "48546",
+          "48824"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c1c817225e1505b184087ec59bf3e320937cd8aeb0573cfcb8e3f22896c3b705",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49857",
+        "name": "チャオブー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49857",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049857_P_CHIXYAOBU.jpg",
+        "htmlSha256": "a5f6a169f5cd00cf6e0684c9104893d28d1332c4fc6659896db8c21b0fa90c73",
+        "identicalCompiledFactCandidates": [
+          "47634",
+          "48009",
+          "48547",
+          "48826"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "8c59ef0ccf21b3b6ff979c4763ea3641713f4133f6e217f2b1582ff31605afe1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49858",
+        "name": "エンブオー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49858",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049858_P_ENBUO.jpg",
+        "htmlSha256": "f0c06a21210a047e97c37c74eb83adbfa268a5bac6d7db25c3644224edaa2e2d",
+        "identicalCompiledFactCandidates": [
+          "47635",
+          "48010",
+          "48548",
+          "48828"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "532887eb84bd87835c296dec0cd574f61d32f1c052368f96166decbb7453374e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49859",
+        "name": "Nのダルマッカ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49859",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049859_P_NNODARUMAKKA.jpg",
+        "htmlSha256": "e2d839eaa7cbc01562d3a670e430894ad4c40c0b56f15bb87249f23d2711df9b",
+        "identicalCompiledFactCandidates": [
+          "47023",
+          "48549",
+          "48834"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d0a4b20b8bd38ba2bcdd8bcdcadcabc4c3492c2998c13c00828fec4acd55b4d5",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49860",
+        "name": "Nのヒヒダルマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49860",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049860_P_NNOHIHIDARUMA.jpg",
+        "htmlSha256": "83f4d0395ef12aa2c45d82beb30e4cf8b2b51dfac7bc8e115b90664a45d928a4",
+        "identicalCompiledFactCandidates": [
+          "47024",
+          "48550",
+          "48835"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "8423e875ec1b98d2e63fba7e42ccc646703c88b3b5d6db6850925d20c8769657",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49861",
+        "name": "カルボウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49861",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049861_P_KARUBOU.jpg",
+        "htmlSha256": "1f8a1810361aa78c789876ddbf7a7038feee938dccdd9e014c13322e2d928078",
+        "identicalCompiledFactCandidates": [
+          "46188",
+          "48552"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b421143fc86e39a7264b47763aa29878b6fad7e8551b3b41f8b5ca4471add9a1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49862",
+        "name": "コダック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49862",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049862_P_KODAKKU.jpg",
+        "htmlSha256": "b8e9da9eaf53b4144de2c2ce23b8699e3813a55d9e3d78cf8e9edfaf140b3eb3",
+        "identicalCompiledFactCandidates": [
+          "47492",
+          "48554",
+          "49959"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "525575a6f5753e1dd1a22b2e82770073f679b17b8ad6fca23e89237fd1da7fc6",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49863",
+        "name": "ゴルダック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49863",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049863_P_GORUDAKKU.jpg",
+        "htmlSha256": "e018e3066944d23887ca7d31aecba3b88a2cad8b84c60d67e8415ce7b5e0924b",
+        "identicalCompiledFactCandidates": [
+          "47493",
+          "48555"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4e76bc2666d2a9343b0ec91fd558065a660c83eec98ab6833363d0082a0830b0",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49864",
+        "name": "ロケット団のフリーザー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49864",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049864_P_ROKETTODANNOFURIZA.jpg",
+        "htmlSha256": "3337cfbf3d9404134f3a57d55620394e8ee7c32cad7c43f446c08e9fe37ef715",
+        "identicalCompiledFactCandidates": [
+          "47415",
+          "48556"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1c9b3c7255cd062dcfa1be59a685896de1b32dc6f8fc10abe46eb1be646628b0",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49865",
+        "name": "ユキワラシ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49865",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049865_P_YUKIWARASHI.jpg",
+        "htmlSha256": "b575f9c994d68d1e9e95c284c9c3a7dded53e1bd35b978b792c2e4e05d656740",
+        "identicalCompiledFactCandidates": [
+          "48557",
+          "49960"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "db741e3d4899147d6e0d7dcfa4caf77d8cf7585a4cac0524aa3935b3a414a09d",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49866",
+        "name": "Nのバニプッチ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49866",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049866_P_NNOBANIPUTCHI.jpg",
+        "htmlSha256": "1477d77214b488f7de72a774a100aa680560c9cdc8a4807e31b08c96aea0b499",
+        "identicalCompiledFactCandidates": [
+          "48559"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a96eb7a321e22f2ec36211fb48b31ed165805d34588aceac2bc49c651b07d531",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49867",
+        "name": "Nのバニリッチ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49867",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049867_P_NNOBANIRITCHI.jpg",
+        "htmlSha256": "b89ad6ce74d1b16e0932aac6ff5a88c708bed49184181c8e655e7d97700fc827",
+        "identicalCompiledFactCandidates": [
+          "48560"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d760c268849510b4e54dacb1507326912aa75f9c0ca4fb1851ec04c810cdfda8",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49868",
+        "name": "Nのバイバニラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49868",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049868_P_NNOBAIBANIRA.jpg",
+        "htmlSha256": "69acf27218b62e7eb2927392c96ea7f744a17f3b7875fa2bbdb63bcba35569af",
+        "identicalCompiledFactCandidates": [
+          "48561"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ab3a710d4e98266e7b6634f92816a6aa17de275e7eafa601d7fdad1d703bdc9f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49869",
+        "name": "ユキハミ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49869",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049869_P_YUKIHAMI.jpg",
+        "htmlSha256": "e8d79eaf234639555e7fdba0768f6e4c28f1dcfb70dc95e025ec0b4f0c66a6fe",
+        "identicalCompiledFactCandidates": [
+          "48562"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "9b14ef4ff3326a42b639ce57b582ea324d6cd7a7508c21993914dcdd4d6e8cb1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49870",
+        "name": "モスノウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49870",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049870_P_MOSUNOU.jpg",
+        "htmlSha256": "d8b738b152a12e463ff4e7f0739ccca7365bcc6c066f82849e67b0c55ca3a180",
+        "identicalCompiledFactCandidates": [
+          "48563"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5b0d1b375ef1d4952cabe4fd3eae197086eb1f5fcfe6ad49a4894c27625452e1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49871",
+        "name": "ブリザポス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49871",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049871_P_BURIZAPOSU.jpg",
+        "htmlSha256": "064483fea3d09104bd202fdd06faff7050539e76d0cd13e8687b26b7bba54368",
+        "identicalCompiledFactCandidates": [
+          "48564",
+          "50820"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "41de58e621a769029153ca037c0af746dbb11c5b240ae2de49426ecff73b97a8",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49872",
+        "name": "パオジアン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49872",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049872_P_PAOJIAN.jpg",
+        "htmlSha256": "e3cda4ab4af387b1ce8df837db80c84b445d51727ae444f2d60a76ae40974cc9",
+        "identicalCompiledFactCandidates": [
+          "46372",
+          "48565"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "114d8ebde060da6859ecd43cb1c73fd8bc311fb4bcb50ba2edfd2f2e829b21f9",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49873",
+        "name": "コイル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49873",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049873_P_KOIRU.jpg",
+        "htmlSha256": "c286b701043f61fb6375c1e2ea8e10e71bc481d366e820c3d54b373bc18aee91",
+        "identicalCompiledFactCandidates": [
+          "46374",
+          "48567",
+          "48947"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "0dea0a367a55dda97eb5494ffcb62a0909159edc48eae6baa9103a1b90ea00ad",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49874",
+        "name": "レアコイル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49874",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049874_P_REAKOIRU.jpg",
+        "htmlSha256": "acda2e0e5ef9839640380b46be0fc2c9823041355d6a4ddfaac645196111895b",
+        "identicalCompiledFactCandidates": [
+          "46375",
+          "46635",
+          "48568",
+          "48948"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "2f36e709325522ce49b53829a3e1f1879c67e45680d92c55294738e80deb011a",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49875",
+        "name": "シビシラス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49875",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049875_P_SHIBISHIRASU.jpg",
+        "htmlSha256": "e2484156b461e29807fe80392697fca42e393f26d5eef62d7f8b87887a3a6cbb",
+        "identicalCompiledFactCandidates": [
+          "50472",
+          "47569",
+          "47941",
+          "48569",
+          "48972"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "de5521a1aacd68472466ed1114163c551ab37b739fc5026ef20f84177c1fa8aa",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49876",
+        "name": "シビビール",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49876",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049876_P_SHIBIBIRU.jpg",
+        "htmlSha256": "128fddae309ad74c3e9244a8795301d7cff2a6243e0e95364641159cfd324fff",
+        "identicalCompiledFactCandidates": [
+          "47570",
+          "47942",
+          "48570",
+          "48973"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7fd16dee61e6f9019337ccd04656294b9a2f138a7df85173543316c61abd8297",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49877",
+        "name": "マッギョ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49877",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049877_P_MAGGIXYO.jpg",
+        "htmlSha256": "e5ee8dbcb743e02620352a8e71a7b28a6d7231d4a9cf732e615342ccbf5853d0",
+        "identicalCompiledFactCandidates": [
+          "48572"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b002ae23a3913927555d13b0d806258d61cb9d9e62f89a242b9d5fee60a7e4b4",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49878",
+        "name": "エリキテル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49878",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049878_P_ERIKITERU.jpg",
+        "htmlSha256": "c135ddc6cb381a47ffa2b875b2b1c8cc1f739303e7de5fa1b670f6347c65f553",
+        "identicalCompiledFactCandidates": [
+          "48574"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a51de809c9808887978b83c35e9e4a3d3e4a70949d4498772dfeaeb5bfcade3f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49879",
+        "name": "エレザード",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49879",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049879_P_EREZADO.jpg",
+        "htmlSha256": "3f7ace42f9760ec913ac1797ca6e5f349068bca5e89fe399f55913bafab41903",
+        "identicalCompiledFactCandidates": [
+          "48575",
+          "49961"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b73cc9fc94062282035fa3dfbb1dd6918fcef0ab50037b3062453135bfd3cdea",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49880",
+        "name": "カプ・コケコ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49880",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049880_P_KAPUKOKEKO.jpg",
+        "htmlSha256": "df81f5435df5c4d575781fb29007de2fc8c8eb9dcd7407de64de3e456fe8696f",
+        "identicalCompiledFactCandidates": [
+          "48576"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d098d9f8b0c1308b5330edb91dcb00d570adfdb00dd7b07087c0c55c17e4e4d2",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49881",
+        "name": "ゼラオラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49881",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049881_P_ZERAORA.jpg",
+        "htmlSha256": "c8b1e97c1d6c33e5cffb942348035bebbf31d5485b70159b10457f08c01df66a",
+        "identicalCompiledFactCandidates": [
+          "47335",
+          "48577"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5195c05ff80f496583d10a091ec4ec499a246f3ddee3e42fd62f9d625cfa5ac0",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49882",
+        "name": "ナンジャモのズピカ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49882",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049882_P_NANJIXYAMONOZUPIKA.jpg",
+        "htmlSha256": "824e081a5d10ecc2ab01e6a3f5d164e7b00921302b13697668222a4ec5915b2a",
+        "identicalCompiledFactCandidates": [
+          "49616",
+          "47037",
+          "48578",
+          "48989"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a94ce29421ed5d0e02bd3f1e75014b78a72d56de9d42c7c2afabb3a43d947eee",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49883",
+        "name": "ナンジャモのカイデン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49883",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049883_P_NANJIXYAMONOKAIDEN.jpg",
+        "htmlSha256": "65da6d4a019a35390b2d8387bde62319af3c283bc3cb88e9c99c3d83b764fdaf",
+        "identicalCompiledFactCandidates": [
+          "47167",
+          "47039",
+          "48580",
+          "48994"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "828ca25b6e16966e8619143fe078e18b53cc2404071eb8c02b6c091a868fb0e2",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49884",
+        "name": "ナンジャモのタイカイデン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49884",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049884_P_NANJIXYAMONOTAIKAIDEN.jpg",
+        "htmlSha256": "1dbd00690dbc4e500650fff1a672195dec75758acd744e4373a0407e22e65a3b",
+        "identicalCompiledFactCandidates": [
+          "47040",
+          "47224",
+          "48581",
+          "48995"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7f9143396634b3e1512fc82b1a9c1386be9db83b30c45c7317c19b9ecb477d39",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49885",
+        "name": "ロケット団のタマタマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49885",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049885_P_ROKETTODANNOTAMATAMA.jpg",
+        "htmlSha256": "ddb0be33db9473729db27eecee9ab9128652d119948f480e4efd2c9e858dc454",
+        "identicalCompiledFactCandidates": [
+          "48583"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d03a3c8ed28f397fe1e6156e339acaff9dbb2ce68f3a7feb89d93d59cb2256ec",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49886",
+        "name": "ロケット団のナッシー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49886",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049886_P_ROKETTODANNONASSHI.jpg",
+        "htmlSha256": "81c6eae5d788abd68d0625939d349b8cf30adca6b725df4ae5363e9dd463fa29",
+        "identicalCompiledFactCandidates": [
+          "48584"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d6d87a06613257af3433056df7c28c0126ad5a13863304e013dfc16bfb0834ff",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49887",
+        "name": "トゲピー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49887",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049887_P_TOGEPI.jpg",
+        "htmlSha256": "32e538cfd9db99e4bb3c4173ceb7a33f4e0f492580ec158d160bd531ffd6d993",
+        "identicalCompiledFactCandidates": [
+          "46385",
+          "48586",
+          "49007"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "03fb0a65bb3f6fb5b62b64a29f6bffb62d1f0b6db88eec560edad5847f75217e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49888",
+        "name": "トゲチック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49888",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049888_P_TOGECHIKKU.jpg",
+        "htmlSha256": "c5f43eac44e3702fb330d12c1ce6065d7a785d31bf80172ee0d63bdd3e49c670",
+        "identicalCompiledFactCandidates": [
+          "46386",
+          "48587",
+          "49008"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "68fecfeae5410783dcce89ba7d0c91b7973e53248c7af9ec1de153b15461d44b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49889",
+        "name": "トゲキッス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49889",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049889_P_TOGEKISSU.jpg",
+        "htmlSha256": "3fe0bb64d9847e36b1cc5c6376616b4a01474714dc0c74778ae58b820f225aaa",
+        "identicalCompiledFactCandidates": [
+          "46387",
+          "48588",
+          "49009",
+          "49963"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "fdfb2b74b4171fcab624c99c9076bc915537bafce32e22f27c1cf45ecfb28771",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49890",
+        "name": "ムウマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49890",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049890_P_MUUMA.jpg",
+        "htmlSha256": "cb5b9cc9ca64c889609295799436f1f418fbe172161e2f84e22695e66b2312d7",
+        "identicalCompiledFactCandidates": [
+          "48589",
+          "49962"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "58c66acc306ccb6df822461114212af31cb2911981187038936f9b09272465c7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49891",
+        "name": "ムウマージ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49891",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049891_P_MUUMAJI.jpg",
+        "htmlSha256": "fbe6678e10adaa94c65bcff926fef27a8fb48d626927071cb4d752cee1def240",
+        "identicalCompiledFactCandidates": [
+          "48590"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "02c1962fc1f2b064d3381834013d2ecf341c655a1596a4eaf41c8d41c9dcce95",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49892",
+        "name": "ラルトス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49892",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049892_P_RARUTOSU.jpg",
+        "htmlSha256": "13e88f8bd0c2978c893ea1efa05e8eb3529e4b5af0c093451ae1fac4059bac59",
+        "identicalCompiledFactCandidates": [
+          "48259",
+          "49714",
+          "47836",
+          "48591"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "ffb6861c44e90636b545611305aba7b2d8f5dab4a3c54a0733f886910fffcf14",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49893",
+        "name": "キルリア",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49893",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049893_P_KIRURIA.jpg",
+        "htmlSha256": "4c8f260554dd898acd65dd114ebcbe64c6650498bdc0d2a941f3fce737d92d5d",
+        "identicalCompiledFactCandidates": [
+          "49715",
+          "47837",
+          "48592"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d0b37590de2ea5a3684a57050f13002993f576a346e1f171576e8efb290db64e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49894",
+        "name": "ヨマワル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49894",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049894_P_YOMAWARU.jpg",
+        "htmlSha256": "87b6034beab65c257b327d4e449b383232e9e5b95d94fb4f27e43861a295ff69",
+        "identicalCompiledFactCandidates": [
+          "45893",
+          "46045",
+          "46725",
+          "48594",
+          "49024"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "cfb9ab9fc1df7b360e2711fcea9f66eb0e11504a43bbafe8910bab217dc7ca37",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49895",
+        "name": "サマヨール",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49895",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049895_P_SAMAYORU.jpg",
+        "htmlSha256": "d661844e1fd5e2132a723a543e8c82ab13c55a9dd1a66d5e8e4bc08b4910de8c",
+        "identicalCompiledFactCandidates": [
+          "45894",
+          "46046",
+          "46726",
+          "48595",
+          "49025"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "41ce4fea09826a3364d37db706138e228df0ed1d5a76cd6d1871ec6eeba8b00d",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49896",
+        "name": "ヨノワール",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49896",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049896_P_YONOWARU.jpg",
+        "htmlSha256": "acfd1cfaac955fa90d0d473db90a4810f2f92c99389323cd08572cc9e60fb94e",
+        "identicalCompiledFactCandidates": [
+          "45895",
+          "46047",
+          "46727",
+          "48596",
+          "49026"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c645d34fdb167e292af8fc909d3c7f3b100e2ca8f5297b1bf637851128f1fab3",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49897",
+        "name": "ロトム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49897",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049897_P_ROTOMU.jpg",
+        "htmlSha256": "33996611de844d01dab2795767129a10898f241242a611fd119cf789af8d1f39",
+        "identicalCompiledFactCandidates": [
+          "48598"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "9cc307e0431a891dbb6e570c3662e728aa3af3cc43c2999fdca9492f31efc2c8",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49898",
+        "name": "ホップのボクレー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49898",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049898_P_HOPPUNOBOKURE.jpg",
+        "htmlSha256": "8b7d76788dfaf5656b70cf04c6724d4a3acacc9fb2200a1bbcb644e1203f38ba",
+        "identicalCompiledFactCandidates": [
+          "48599"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b523b78dbd88ba015ad220df7cf9a42178bb8347e7c5bddb6cf64c62b6431a88",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49899",
+        "name": "ホップのオーロット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49899",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049899_P_HOPPUNOOROTTO.jpg",
+        "htmlSha256": "47373e007d46d4a7ee9f76541164c2095a0ca8b0b4f2584c05d12a63c540a72e",
+        "identicalCompiledFactCandidates": [
+          "48600",
+          "49964"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "10dc204e2fb23caba2b353bf36895cd9df012e0dc0d4141fa2ac814b596854f8",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49900",
+        "name": "ロケット団のミミッキュ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49900",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049900_P_ROKETTODANNOMIMIKKIXYU.jpg",
+        "htmlSha256": "18fed4fc410ebc8efd38a2113d515f62f73977b3709fd3613f7fdeb698d924ef",
+        "identicalCompiledFactCandidates": [
+          "47435",
+          "48601",
+          "49057",
+          "49965"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7eb6ab11e0327bf6c5f70dd9c015f5468e239c98366ae4e1f37d46fe6adb0c70",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49901",
+        "name": "レイスポス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49901",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049901_P_REISUPOSU.jpg",
+        "htmlSha256": "786dba4e893f9a7bfb80f21ccd839182befd345fdf3c7132609f1b3a712a0705",
+        "identicalCompiledFactCandidates": [
+          "48602"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "f2efead5bbd0b33d738a157039c4e2383f89ff50d908e5dc45078c35037f28b2",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49902",
+        "name": "マシマシラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49902",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049902_P_MASHIMASHIRA.jpg",
+        "htmlSha256": "2e8a7631406ea836f4772fd64ea05c2af0b17afa973a9f89436043ae5dd8836d",
+        "identicalCompiledFactCandidates": [
+          "48249"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5894c2742cd78aa708a24ed639404f622076933f2f42158a9fd3601a35b59f24",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49903",
+        "name": "ロケット団のディグダ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49903",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049903_P_ROKETTODANNODEIGUDA.jpg",
+        "htmlSha256": "1b0e6f2fb8525ce782c9d2089b4d58a55e2b141b916ba2062d08cc4fc4a745f0",
+        "identicalCompiledFactCandidates": [
+          "48604"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "bfa7cd21c4bcf2c9468a569e054b0142fa8b9e2633be310121e4883e095c83c8",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49904",
+        "name": "ロケット団のダグトリオ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49904",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049904_P_ROKETTODANNODAGUTORIO.jpg",
+        "htmlSha256": "95bc47ded9a532ce9de101d85f3abbc892d0ef2d25f7d882227d41eaf8c9888b",
+        "identicalCompiledFactCandidates": [
+          "48605",
+          "49966"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "f5a373ef49ad470363915366efb5f8b6e49f9c09a5b437b46375af2cd6ceb623",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49905",
+        "name": "アサナン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49905",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049905_P_ASANAN.jpg",
+        "htmlSha256": "95a62916921db02f7e5d4d0a82545d4cda8c17d80e393425cdb4b2fd870d3e19",
+        "identicalCompiledFactCandidates": [
+          "48606"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "19b17be4f7d62a9f254b27ecc88e2bf9e88ab616ca92ada38941e4e775435617",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49906",
+        "name": "チャーレム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49906",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049906_P_CHIXYAREMU.jpg",
+        "htmlSha256": "a5f5e963a1bd90d4ea6b87c019e9bbb584dc6583f1397602e3ec1afab9266a6b",
+        "identicalCompiledFactCandidates": [
+          "48607",
+          "49967"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "b85968b4fe43c30b5c240e2f6cdb40153b4c83b437956d1ea385a90eccb43c90",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49907",
+        "name": "ルナトーン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49907",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049907_P_RUNATON.jpg",
+        "htmlSha256": "466eb05fe040720d698ee95262381c38c87d7b39dd9edd8a1354ce12e4377b3a",
+        "identicalCompiledFactCandidates": [
+          "47759",
+          "48608",
+          "49087"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7dcc57f0a7774bb2fd53d65fe9f3f7a99cab6d08508d168b7bfbdcd66eab424b",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49908",
+        "name": "ソルロック",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49908",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049908_P_SORUROKKU.jpg",
+        "htmlSha256": "15075bfc047b29bb193ed8e0f192680b1026ce5c5aee3a41937b7cf538f95e4d",
+        "identicalCompiledFactCandidates": [
+          "47760",
+          "48609",
+          "49088"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7e8eab2ed3e329c6f80f331b1c86df7c8457f5b75cb5c55a80f5fce40f57db9f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49909",
+        "name": "シロナのフカマル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49909",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049909_P_SHIRONANOFUKAMARU.jpg",
+        "htmlSha256": "ca2e15e27067123a94b2318d42eb04f0fa67033fc6ca9041664de08bcfb00eda",
+        "identicalCompiledFactCandidates": [
+          "47337",
+          "48610",
+          "49092"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "9dcb70777a6e316ee53c31c894ef10cacda729f43ab9714c845b7a11b9fdb947",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49910",
+        "name": "シロナのガバイト",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49910",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049910_P_SHIRONANOGABAITO.jpg",
+        "htmlSha256": "fa516cbe5df6db5cda9a757d6849d1ee1b1f82f6742580c1ede0695d339f0392",
+        "identicalCompiledFactCandidates": [
+          "47338",
+          "48611",
+          "49093"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "0d0a9957bc2f5c2a91fa87359bf4bdaaef1630ef1424b778117a88b1fb5c8daa",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49911",
+        "name": "リオル",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49911",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049911_P_RIORU.jpg",
+        "htmlSha256": "7c6313bf9774e1d259ec9c5dcc22598aa3d9f5a16cf7b90687f3f0afd915c8a2",
+        "identicalCompiledFactCandidates": [
+          "48260",
+          "50492",
+          "47761",
+          "48425",
+          "48613"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "8fda6c597b7295922ab853b7c9e72d1e6a564f9a7650008c0e26eded996fabd2",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49912",
+        "name": "ヤンチャム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49912",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049912_P_YANCHIXYAMU.jpg",
+        "htmlSha256": "9730b6a68827d5ce3c4db6b565fce486f10bdef316232b892331ce4792ea5e2e",
+        "identicalCompiledFactCandidates": [
+          "48615"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "701e5ad225cc421fb9ce0bb428b154545d0110a3b95caa225860cdfef9b324b9",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49913",
+        "name": "タンドン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49913",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049913_P_TANDON.jpg",
+        "htmlSha256": "a305442103a5cd3aa45ea03f0a4b860be4315989a0a5b8ab506e2e41c53bf66e",
+        "identicalCompiledFactCandidates": [
+          "48617"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "86800a58751174ed74bdcb3abaafc2b8df2285264075010568ce2d48ae380648",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49914",
+        "name": "トロッゴン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49914",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049914_P_TOROGGON.jpg",
+        "htmlSha256": "854afe471d3dafb0b61675d1b1647a3b07b13b50ca1b5ee6971566acaa809d9f",
+        "identicalCompiledFactCandidates": [
+          "48618"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c4d16ebb1c0dd698d38df741f638ca10f255322b834b057f12d85ca4a3067e94",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49915",
+        "name": "セキタンザン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49915",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049915_P_SEKITANZAN.jpg",
+        "htmlSha256": "fc1281f48edc1ce599a5e2e95ff13b507eb2260133cdd06b6ed8a601a8df2ca8",
+        "identicalCompiledFactCandidates": [
+          "48619"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "6081e8cc453a5846cc13ac217d64a564a40c9fcd6066ee7e35ddd66dcf5e86fc",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49916",
+        "name": "イイネイヌ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49916",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049916_P_IINEINU.jpg",
+        "htmlSha256": "c0e479958a3664a254a8b83d587f328634e51adb25e2e596bc6adb2c243218d8",
+        "identicalCompiledFactCandidates": [
+          "48620"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "e48a06a07d221fabad0d3989269d4f13394d40874b742c06ba704ba6163ffc51",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49917",
+        "name": "ロケット団のズバット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49917",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049917_P_ROKETTODANNOZUBATTO.jpg",
+        "htmlSha256": "3b76158a6873ebbae3fcc490219c819dde9e261ba1c18caff08fdaffc07a97c8",
+        "identicalCompiledFactCandidates": [
+          "47457",
+          "48621",
+          "49154"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5a7397772ee5c614710bae552ee3470cb6268fa09c56f682f50a01a1fb57bcaf",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49918",
+        "name": "ロケット団のゴルバット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49918",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049918_P_ROKETTODANNOGORUBATTO.jpg",
+        "htmlSha256": "4fb0551bb8fb1a18f36ab2348b5094fa73179f30dd7705b638185e626bd8792a",
+        "identicalCompiledFactCandidates": [
+          "47458",
+          "48622",
+          "49155"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "93afd8165891d74f14786a0d75f669594c69be6df8d9be36f6169510e1fb9715",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49919",
+        "name": "ロケット団のヤミカラス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49919",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049919_P_ROKETTODANNOYAMIKARASU.jpg",
+        "htmlSha256": "18e26948f8a96f6b130d0e443d18a2152e30b8d447f7317ab48baa3c9ffd12cc",
+        "identicalCompiledFactCandidates": [
+          "47464",
+          "47510",
+          "48624",
+          "49163"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "a15a178a2a796335c7a76c1ed7eb2c1c0fa139a310aac1d4a2ccb1f799dc6995",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49920",
+        "name": "ロケット団のドンカラス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49920",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049920_P_ROKETTODANNODONKARASU.jpg",
+        "htmlSha256": "fb293f2ba057b79994982b65be6008eed3d29a2ffb96565063bdfe7f50a47c98",
+        "identicalCompiledFactCandidates": [
+          "48625"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "98ff4dee7052265a5097096fffed035e52d7fb8abf010eb0c08d48842d5e645c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49921",
+        "name": "ロケット団のニューラ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49921",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049921_P_ROKETTODANNONIXYURA.jpg",
+        "htmlSha256": "44fb417442fb88aa30db28674b56be6e969224ceee98f259beb6662300740f63",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c1ba65606d4143a9a28ea61ada1a5b3cf27827c28b62f517234200ca5220bac1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49922",
+        "name": "ガラル ジグザグマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49922",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049922_P_GARARUJIGUZAGUMA.jpg",
+        "htmlSha256": "a0e1dcb38b809195a8338eaa9f03a276dfb961aac7a482ddd7553dded7e7b7e0",
+        "identicalCompiledFactCandidates": [
+          "48627"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "372c837eb3ff72080e069c1ba91bcc4615366de61bc58729833800637572767c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49923",
+        "name": "ガラル マッスグマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49923",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049923_P_GARARUMASSUGUMA.jpg",
+        "htmlSha256": "fdce07682edfcedbba1507a74d9d1cfe1ac3789cc18174147b00b536ae45d3fe",
+        "identicalCompiledFactCandidates": [
+          "48628"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5aded4c571f16c1a453d9e76afb154b0e0e0c6a0db0d44cdd9abff2cc15613c6",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49924",
+        "name": "ガラル タチフサグマ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49924",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049924_P_GARARUTACHIFUSAGUMA.jpg",
+        "htmlSha256": "6a3e310459ae410111b165ac714ff6f240656b05babda06c8ff92401d7cbd73e",
+        "identicalCompiledFactCandidates": [
+          "48629",
+          "49969"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "4083bb96c1f4e0ecfc055cb2993716e3acac51c194ba0ca57c37de822a9d05de",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49925",
+        "name": "シロナのミカルゲ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49925",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049925_P_SHIRONANOMIKARUGE.jpg",
+        "htmlSha256": "421129e26c5d0608ca21e0b7fb218f89d8614c382f04915c7ce798b317ac16a9",
+        "identicalCompiledFactCandidates": [
+          "47345",
+          "48630",
+          "49968"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "81cc54d2cebc65a981dfa003d825daee694ec105d521a67f7b752a2b92aba63f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49926",
+        "name": "ズルッグ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49926",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049926_P_ZURUGGU.jpg",
+        "htmlSha256": "02f6a3fc63d2308d36675bf2a0d594bd5edf8559a0ddf481867cdac8bfe7bdf7",
+        "identicalCompiledFactCandidates": [
+          "48631"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "00713a54b8c253af5b9a495c033d58296c0e6c9bdccfe4f9b720b2d382755e35",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49927",
+        "name": "Nのゾロア",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49927",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049927_P_NNOZOROA.jpg",
+        "htmlSha256": "e16b0286d62a95b05c5a4f92e154c6e8ecfb1bfa3bc976e38f2ff0969ed28aa3",
+        "identicalCompiledFactCandidates": [
+          "47165",
+          "47068",
+          "47228",
+          "48633",
+          "49185"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "695a772b1a8cdc106e645bd6dccaed28e0aaac323c8fae3fd4d48fe0f5cfd4f7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49928",
+        "name": "ゴロンダ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49928",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049928_P_GORONDA.jpg",
+        "htmlSha256": "ae12ddaf5d136540c91b29d97d5e958718c4d4619c90cb7d0c66957b5ebb8935",
+        "identicalCompiledFactCandidates": [
+          "48635"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5e142d2c58d2641ef4f05bb5dc48aa3ce06333d235ff360988d532935b45d5a7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49929",
+        "name": "モモワロウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49929",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049929_P_MOMOWAROU.jpg",
+        "htmlSha256": "407663dde3b3e7c18e2354aae1c53f4fc0431477556f6064eea4b4508956fdfd",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "90f1907f0aa563cba42ec842b89c564aa5a995eb2a2f8af7e532f0f934c0c6b9",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49930",
+        "name": "コマタナ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49930",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049930_P_KOMATANA.jpg",
+        "htmlSha256": "e2bed305769930fb9615f5b2123537fe33d89499e7fdc5765e509d569a6ca63e",
+        "identicalCompiledFactCandidates": [
+          "48638"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7f7ab4431a41966ed79b190282ce2d36137d3089d45be3180717e14738d65d72",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49931",
+        "name": "キリキザン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49931",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049931_P_KIRIKIZAN.jpg",
+        "htmlSha256": "c8481c198170a7e11909d7d2a415e13f30d038365c5afea5454f1178bb04b487",
+        "identicalCompiledFactCandidates": [
+          "48639"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "93d8109b45836928a0bb5d7908d14a838732e27b57dde6626ea6834b87a445b9",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49932",
+        "name": "ドドゲザン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49932",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049932_P_DODOGEZAN.jpg",
+        "htmlSha256": "cd42584b8a09b23f137f0531791b58a15d1797430986c58ab10ffcbad1085893",
+        "identicalCompiledFactCandidates": [
+          "48640"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "c9821ac74bf802e7d7db1d6804eda0ec45d48f34daad68eacf2c1ba4174ddcb1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49933",
+        "name": "マギアナ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49933",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049933_P_MAGIANA.jpg",
+        "htmlSha256": "c95fc587bd61989d4f33f81aea9bda91428c541e4abfac3d2ce69297054752d3",
+        "identicalCompiledFactCandidates": [
+          "47075",
+          "48642",
+          "49231"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1abc56990ed9011a448e279f77efe1a57ad0dbd136ef9cbe30cb65e065c9ff14",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49934",
+        "name": "ジュラルドン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49934",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049934_P_JIXYURARUDON.jpg",
+        "htmlSha256": "ba8224d0a5dfc6b9a9e86c8e14a4869323fe001e8037aa9126569d2825749dcd",
+        "identicalCompiledFactCandidates": [
+          "47163",
+          "46011",
+          "46542",
+          "46773",
+          "48643",
+          "49240"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7e5ab4cd0d2c7ddbc7f82e04c2951a7ec8daabbf778b9fdbb289574f09934a7a",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49935",
+        "name": "ミニリュウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49935",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049935_P_MINIRIXYUU.jpg",
+        "htmlSha256": "9c903232945e2bf0e4f809c3368705e46188055a2f68847e075c716bb73ca609",
+        "identicalCompiledFactCandidates": [
+          "48646",
+          "50836"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "5d3ed45e151617516b4b88e0c907f36d29de71d5d4f3b0a71dfa5b181f78033e",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49936",
+        "name": "ハクリュー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49936",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049936_P_HAKURIXYU.jpg",
+        "htmlSha256": "f1c75d4edbdf4ebe3316bc881dafbbd6781d8230812307f5b93bf7ddcfeab8a1",
+        "identicalCompiledFactCandidates": [
+          "48647",
+          "50838"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "6502c8e5e027b62459adf3acd422265f1622aabe61b48bf2177a7446a443f981",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49937",
+        "name": "レックウザ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49937",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049937_P_REKKUUZA.jpg",
+        "htmlSha256": "05e6ebb05393353cfd0d65380130b1249ef7a3548061a51fa7879af1f7e8601e",
+        "identicalCompiledFactCandidates": [
+          "48649"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "2d2669963806037c644f2b1f538ce15459bc9a684f34d8604e5ceabeaebba449",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49938",
+        "name": "Nのレシラム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49938",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049938_P_NNORESHIRAMU.jpg",
+        "htmlSha256": "7186c2b986aeca51909d37020a3893518f11476e6ff43ff0945d50e217f88312",
+        "identicalCompiledFactCandidates": [
+          "47082",
+          "47229",
+          "48650",
+          "49261"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "74d0f5c0669e43d27ad2401d6be3ad3fe0c1d8a6c6e3cf28839e2143e5bdbc6f",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49939",
+        "name": "Nのゼクロム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49939",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049939_P_NNOZEKUROMU.jpg",
+        "htmlSha256": "5377cd2f9ec66f2f84803db8a033a1426b6c6e4433fb98aac475f6a537a6cee7",
+        "identicalCompiledFactCandidates": [
+          "48651",
+          "49970"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "aa7d9b84cc34abf5b0b11d239f8c084b9d8b230a348ed5ffb72a4f2fbb2034c7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49940",
+        "name": "オンバット",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49940",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049940_P_ONBATTO.jpg",
+        "htmlSha256": "b2312e534b26ac74ae3f86cf2c642dbe9976219b3d1672d089ca8832e8e7a037",
+        "identicalCompiledFactCandidates": [
+          "48652"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "d75d36941379cb12565fe42df02e684ffce0fb75c2b43f2aa134edbf3a1efd2c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49941",
+        "name": "オンバーン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49941",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049941_P_ONBAN.jpg",
+        "htmlSha256": "a75501792bcf6cb229c93a8b6fcf318050ef3dabc9facd4f346af58dcc94c776",
+        "identicalCompiledFactCandidates": [
+          "48653"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "7bf4426b22e1754f1b2cdffce8b1cc01586a665f5d96b5f3ac00822d6bdaea45",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49942",
+        "name": "ドラメシヤ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49942",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049942_P_DORAMESHIYA.jpg",
+        "htmlSha256": "e85831104b51a67b5a21729fc729046ad6f7715cab9daf91f80950988f2a48cf",
+        "identicalCompiledFactCandidates": [],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "416b9b38722c63bacc2e21784b47e43ef6d062506d226c6804648a4d75a527c5",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49943",
+        "name": "ドロンチ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49943",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049943_P_DORONCHI.jpg",
+        "htmlSha256": "0c256948422e456dc748de585be539c40edd21a847671e97b48ea9a9c6233dac",
+        "identicalCompiledFactCandidates": [
+          "45771",
+          "46780",
+          "48655",
+          "49972"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "80a4c2a25fa5aabbb839f81613d7d03962d92f28a4fb8731926a363db47345fc",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49944",
+        "name": "シャリタツ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49944",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049944_P_SHIXYARITATSU.jpg",
+        "htmlSha256": "3528b464e8e1e602e354bfaeeaa3e34fc1ef7eba9b446a4af2512462d768ffe8",
+        "identicalCompiledFactCandidates": [
+          "46295",
+          "47171",
+          "45773",
+          "45854",
+          "46782",
+          "47178",
+          "47863",
+          "48270",
+          "48293",
+          "48657",
+          "49265"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "49307c2082973bcc1d2c470a27dfa25708904bf7d7628e711e50f4ff3c1bbab7",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49945",
+        "name": "ホップのカビゴン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49945",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049945_P_HOPPUNOKABIGON.jpg",
+        "htmlSha256": "996f2cd96132946ebb3fa4ecbc12b7c45a708c2a13cf62d2d806c5f4efc2e40f",
+        "identicalCompiledFactCandidates": [
+          "47083",
+          "48658",
+          "49285"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "0acb5661d905ff69dcb09ce01bfaf4ec8ae3a7704a378947c3e3a0c10d9ff9b1",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49946",
+        "name": "ホーホー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49946",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049946_P_HOHO.jpg",
+        "htmlSha256": "d938c0759db7bea9599d609f0ffa63725135a00571f5c7295c419805c2c14b8b",
+        "identicalCompiledFactCandidates": [
+          "46015",
+          "46192",
+          "47182",
+          "47867",
+          "48659",
+          "49288"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "436fb6146b78dbbe9aecbc3adb1294622ac852120c0a395745c8df48d85c8f55",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49947",
+        "name": "ヨルノズク",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49947",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049947_P_YORUNOZUKU.jpg",
+        "htmlSha256": "3e5086329654cfb31bd68db77ad4725bc9a64570b0dbab592988765cd748c0db",
+        "identicalCompiledFactCandidates": [
+          "46133",
+          "46193",
+          "46789",
+          "47183",
+          "47868",
+          "48660",
+          "49289",
+          "46016",
+          "46162"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "95dfab3ddca5addedc99e5db24c7c9342fae78311d3946dad44f29a382d80435",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49948",
+        "name": "スピンロトム",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49948",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049948_P_SUPINROTOMU.jpg",
+        "htmlSha256": "b3b499d4bca91d9dbd03c6db83cccc77d5e43317fc7f89338d2f1cf6386deeb0",
+        "identicalCompiledFactCandidates": [
+          "48661",
+          "46019",
+          "46792",
+          "49973"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "f21e79dc8af22c3d3b082dc4a6735f60867b6a4acc4ef15c8b51b47b8f7b0538",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49949",
+        "name": "バッフロン",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49949",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049949_P_BAFFURON.jpg",
+        "htmlSha256": "cb38af071d45d7815e715ee3e74aa0de9ec599aa843bc0dfa866db1bf0a9422e",
+        "identicalCompiledFactCandidates": [
+          "46020",
+          "46794",
+          "48662"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "e706fb6d895d161a42fdde996859e63599546c54e5972a9b9d9d852fa1096ce4",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49950",
+        "name": "ホップのウールー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49950",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049950_P_HOPPUNOURU.jpg",
+        "htmlSha256": "3f7eaf6005c45f571d121d76e6fbc2013c997abc472eaaedcd0ee1f94e542952",
+        "identicalCompiledFactCandidates": [
+          "47093",
+          "47232",
+          "48663"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "1255a68aff9d131a883db26563bcf66510fa5304958ef4e067c0e369a12d8071",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49951",
+        "name": "ホップのバイウールー",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49951",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049951_P_HOPPUNOBAIURU.jpg",
+        "htmlSha256": "46980d7de216372e813381b302990e9501bfcd50a0def397a028e870414959cd",
+        "identicalCompiledFactCandidates": [
+          "47094",
+          "48664"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "57892860d5dcf2caad912cb556c23c23ea4e6a61bb63f55cee51947231bb901c",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49952",
+        "name": "ホップのウッウ",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49952",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049952_P_HOPPUNOUUU.jpg",
+        "htmlSha256": "73aff05953d3dda16414a021b6ffbb6be50e1afe651a1c1ba72aed36e30ecec7",
+        "identicalCompiledFactCandidates": [
+          "47095",
+          "48665",
+          "49340"
+        ],
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+        "imageSha256": "2ca3885d3690f722c3a0ee21e5e310e5318367af25cf994001918bbd6b90df52",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      },
+      {
+        "id": "49953",
+        "name": "テラパゴス",
+        "category": "pokemon",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49953",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049953_P_TERAPAGOSU.jpg",
+        "htmlSha256": "e213cc61d522bcd48f624d6c5d0fc594961fc4c0b414b2dfb8038e0772d83305",
+        "identicalCompiledFactCandidates": [
+          "46433",
+          "48666",
+          "49345"
+        ],
+        "state": "CANDIDATE_BATTLE_VERIFIED",
+        "imageSha256": "59b1c2a814a7294361b6fc3ce22990ced0cb37cf69223eff1f2f2c4572bc05ac",
+        "imageWidth": 868,
+        "imageHeight": 1212
+      }
+    ],
+    "officialJpegHashCount": 236
+  },
+  "legacy": {
+    "state": "DIAGNOSTIC_ONLY",
+    "candidateCount": 866,
+    "missingIdentityEvidence": 864,
+    "missingExactPlan": 855,
+    "withExistingReferenceCandidates": 866,
+    "overlapFixedScope": 0,
+    "officialRuleNamesVerified": 33,
+    "officialRulePageSha256": "7641d40165f6744063998adc0c0c770266587ed9722b0db423c768d380a349be"
+  },
+  "officialStandardSearch": {
+    "pages": 154,
+    "officialStandardPrints": 5971,
+    "unclassified": 898,
+    "unclassifiedOutsideLegacyCandidates": [
+      {
+        "id": "50934",
+        "name": "アローラ ナッシー",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050934_P_ARORANASSHI.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50934",
+        "htmlSha256": "f43223e08eac4ecc38a57cb67e3d02216a772d11f1ea6cae0dd54602e1e7d18b",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50935",
+        "name": "ファイヤー",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050935_P_FUAIYA.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50935",
+        "htmlSha256": "7c0046b9b1769c291067250a6e06277e7349c55d28296c513ce6a0fe16b71cee",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50936",
+        "name": "ラプラス",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050936_P_RAPURASU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50936",
+        "htmlSha256": "c37f799cb9cea97fa35e1d1ce9b535087aa2b98e8f288f3897050c55294bf62b",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50937",
+        "name": "フリーザー",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050937_P_FURIZA.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50937",
+        "htmlSha256": "aa894405042c81b49dbe2f6259ba3d5cf8962b6604aee27acf6b25779fc270ba",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50938",
+        "name": "サンダー",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050938_P_SANDA.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50938",
+        "htmlSha256": "b298f27220e0f4bd3ca75d39194e296fcfac357441205fe96c3292dfb6fc15a6",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50939",
+        "name": "ストリンダー",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050939_P_SUTORINDA.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50939",
+        "htmlSha256": "de05f166d7ae972f80d86f7c576dfb125eb7cb7aa4c5f31a5b194691862eedc5",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50940",
+        "name": "モルペコ",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050940_P_MORUPEKO.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50940",
+        "htmlSha256": "1e70664db97131d7286bc9a81c4bd9f268a7d8fd4070c1b76cef05aed4ad1ffb",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50941",
+        "name": "フワンテ",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050941_P_FUWANTE.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50941",
+        "htmlSha256": "4ad9dd032a124ea47ad1dffbcf621716917c70f77d0008017c5624c4cb4ad456",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50942",
+        "name": "シャンデラ",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050942_P_SHIXYANDERA.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50942",
+        "htmlSha256": "b6c80a12666188daf57b05d0902bae36e66d94284fdd665ac11002796a622806",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50943",
+        "name": "ルガルガン",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050943_P_RUGARUGAN.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50943",
+        "htmlSha256": "4505280085d48e715f9d66a76c1a2f4f3dbaddb52de954ebd56342651c346d0d",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50944",
+        "name": "ニドリーナ",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050944_P_NIDORINA.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50944",
+        "htmlSha256": "4852fef53be6f44530242c676e7ff2b7b637882dbe08d9788f811debecde2e88",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50945",
+        "name": "アローラ ニャース",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050945_P_ARORANIXYASU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50945",
+        "htmlSha256": "7462cb5f039034f8e853c873a62c8479d84b16dd1fd5c7e5bb99326858f0d224",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50946",
+        "name": "ズルッグ",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050946_P_ZURUGGU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50946",
+        "htmlSha256": "59a379876364e6d7741d73856b04a2fa41a4bb5368cd163774d0ba35103cbf99",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50947",
+        "name": "ガラル ニャース",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050947_P_GARARU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50947",
+        "htmlSha256": "12e8cc62b4ddb7928dcd055e613f1f44403be87b38103ea726af63cab587ddc4",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50948",
+        "name": "サーフゴー",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050948_P_SAFUGO.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50948",
+        "htmlSha256": "e60f2704b61e997dee81b548bed6f0d2f3877859316d087fef4bf97c824d1291",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50949",
+        "name": "ジャラランガ",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050949_P_JIXYARARANGA.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50949",
+        "htmlSha256": "5e2f99389282b1db270c7b126168374fc9b9260393ebee430053897c66036cec",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50950",
+        "name": "ニャース",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050950_P_NIXYASU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50950",
+        "htmlSha256": "23add34a40add319d49fbff938dec0e6ed3f1c04734be5ba5120458717a92cf3",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50951",
+        "name": "メタモン",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050951_P_METAMON.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50951",
+        "htmlSha256": "6becb0029cf0e02a997a8a1323637931679bfdf72510b7cfc366177928a70154",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50952",
+        "name": "ヒスイ ゾロア",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050952_P_HISUI.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50952",
+        "htmlSha256": "ce6d226706b5cc8112e0f4ac34416301c58253d77493d8fbe26773566c70dbd6",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50953",
+        "name": "イッカネズミ",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050953_P_IKKANEZUMI.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50953",
+        "htmlSha256": "32415ea24817cb6096c3df48cc2141d87d9ccfd72ac972b99779adb7e3a1c086",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50954",
+        "name": "ホゲータex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050954_P_HOGETAIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50954",
+        "htmlSha256": "d538db5177e9df5cec9c32c6fd189a4abfdf2393f5260aeedd86d7894ae39622",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50955",
+        "name": "ゲッコウガex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050955_P_GEKKOUGAIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50955",
+        "htmlSha256": "350c8cd330d25eb0c5d9835a76f50236f307cd2644c1b65117c29adeed81bd7f",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50956",
+        "name": "ピカチュウex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050956_P_PIKACHIXYUUIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50956",
+        "htmlSha256": "c49a1e9c4e9853752dbb808191beadc443b22a2b8973079a4a396f8fb4b38345",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50957",
+        "name": "ピカチュウex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050957_P_PIKACHIXYUUIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50957",
+        "htmlSha256": "e37dda95dfe212c6741bc40ddb1a628dca4bf3c70ea678ec9052c2ac843dd5f3",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50958",
+        "name": "ミュウツーex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050958_P_MIXYUUTSUIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50958",
+        "htmlSha256": "cfb60ff04aae221cfa4c3b02a530416741bac999acfe2aeeeaae900da20dd90b",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50959",
+        "name": "ミュウex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050959_P_MIXYUUIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50959",
+        "htmlSha256": "f6cb3b4f51eb8a2dc4e7c276a700158df9a05dca1686c726eaf411e49a05700f",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50960",
+        "name": "ニンフィアex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050960_P_NINFUIAIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50960",
+        "htmlSha256": "b60788e2dee3575b79582b7748b09e273efab0027eb1010d6516b1bdc7fa745c",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50961",
+        "name": "ゲンガーex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+        "htmlSha256": "f2bc6d2b01ea7ca0dea9e8d652e53f937f507f95d67be9d0e7dd9c0735f4c542",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50962",
+        "name": "ジラーチex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050962_P_JIRACHIIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50962",
+        "htmlSha256": "3dcd0e2dc4844609386a75819a646daa72041f58c86a2ec5efde3c9116e5900e",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50963",
+        "name": "ボーマンダex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050963_P_BOMANDAIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50963",
+        "htmlSha256": "a4fd277db5ddfff73b8b3fc9a6d8569ccb3bc545532ad4b6f848c09beb00403f",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50964",
+        "name": "ミュウツーex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050964_P_MIXYUUTSUIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50964",
+        "htmlSha256": "ad66d369013c4fdf38488ebdf3a817f7c0216e255aeabc481d83c3fd0c665493",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      },
+      {
+        "id": "50965",
+        "name": "ミュウex",
+        "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050965_P_MIXYUUIEKKUSU.jpg",
+        "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50965",
+        "htmlSha256": "008531b9b8bff0b77e6c6f78aedbb9b8d55de2399159a6ad14208ce726788f85",
+        "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED"
+      }
+    ]
+  }
+}

@@ -64,6 +64,226 @@
         "identityName": "ボスの指令",
         "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047288_T_BOSUNOSHIREI.jpg"
       }
+    },
+    {
+      "officialCardId": "47282",
+      "name": "ハイパーボール",
+      "category": "goods",
+      "set": "SVOD",
+      "cardNumber": "011/018",
+      "regulationMark": "G",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47282",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047282_T_HAIPABORU.jpg",
+      "verified": true,
+      "pack": "SVOD",
+      "number": "011/018",
+      "legality": "official-legacy-reprint-exception",
+      "exceptionEvidence": {
+        "rulePageUrl": "https://www.pokemon-card.com/rules/regulation/",
+        "rulePageSha256": "7641d40165f6744063998adc0c0c770266587ed9722b0db423c768d380a349be",
+        "ruleName": "ハイパーボール",
+        "method": "official-standard-older-print-list"
+      },
+      "markEvidence": {
+        "imageSha256": "7a2fbb380bddaef9e93b4ac2957d18dd1a40762e79fab9bc13fdf7cf0a7fe9ff",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "G",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/47282",
+        "sha256": "7dc93977ef5436028795a3751d6d4f2b033e9f52777f1e0f2482e2f8639ddf39",
+        "identityName": "ハイパーボール",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047282_T_HAIPABORU.jpg"
+      }
+    },
+    {
+      "officialCardId": "49784",
+      "name": "マシマシラ",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "081/193",
+      "regulationMark": "H",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49784",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049784_P_MASHIMASHIRA.jpg",
+      "verified": true,
+      "pack": "M2a",
+      "number": "081/193",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "c4946bf9646a27abb1db969dfc91e2aca70532dde6e345df952dc8ae79300e1e",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "H",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/49784",
+        "sha256": "0331a279d62fb142934f2deefcb59fb2cb6cb3706b89f786de5ae2ac92208e88",
+        "identityName": "マシマシラ",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049784_P_MASHIMASHIRA.jpg"
+      }
+    },
+    {
+      "officialCardId": "49718",
+      "name": "ヒビキのカイロス",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "001/193",
+      "regulationMark": "I",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49718",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049718_P_HIBIKINOKAIROSU.jpg",
+      "verified": true,
+      "pack": "M2a",
+      "number": "001/193",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "5a8eb2770022dfc5b9708db79e9e8861ca66877d765128980f62e9e90c5d61ab",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "I",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/49718",
+        "sha256": "764c3326b2f088a536c24c32cc9e5ce504965a92bdf1b4a29f52738efd569fe3",
+        "identityName": "ヒビキのカイロス",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049718_P_HIBIKINOKAIROSU.jpg"
+      }
+    },
+    {
+      "officialCardId": "49719",
+      "name": "ヤンヤンマ",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "002/193",
+      "regulationMark": "I",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49719",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049719_P_YANYANMA.jpg",
+      "verified": true,
+      "pack": "M2a",
+      "number": "002/193",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "3df104ac0f9f3db6b4da8acb6482ade6d72536d01526855159f396a6c90650d9",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "I",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/49719",
+        "sha256": "d02f9ef965bd86d52859dc233094805161fcd4787adf3840b53893e66b2584bb",
+        "identityName": "ヤンヤンマ",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049719_P_YANYANMA.jpg"
+      }
+    },
+    {
+      "officialCardId": "49850",
+      "name": "ロケット団のワナイダー",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "016/193",
+      "regulationMark": "I",
+      "pokemonStage": "1進化",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49850",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049850_P_ROKETTODANNOWANAIDA.jpg",
+      "verified": true,
+      "pack": "M2a",
+      "number": "016/193",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "e79d045a29577965345dcd32cb51b1d97661ace248128f3a8ff0c1716cd18584",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "I",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/49850",
+        "sha256": "bfc56c7a212b6292269d54417b8432f2cf1d686a5e32f2f151c0fba580db67fb",
+        "identityName": "ロケット団のワナイダー",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049850_P_ROKETTODANNOWANAIDA.jpg"
+      }
+    },
+    {
+      "officialCardId": "49953",
+      "name": "テラパゴス",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "144/193",
+      "regulationMark": "H",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49953",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049953_P_TERAPAGOSU.jpg",
+      "verified": true,
+      "pack": "M2a",
+      "number": "144/193",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "59b1c2a814a7294361b6fc3ce22990ced0cb37cf69223eff1f2f2c4572bc05ac",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "H",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/49953",
+        "sha256": "e213cc61d522bcd48f624d6c5d0fc594961fc4c0b414b2dfb8038e0772d83305",
+        "identityName": "テラパゴス",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049953_P_TERAPAGOSU.jpg"
+      }
+    },
+    {
+      "officialCardId": "50961",
+      "name": "ゲンガーex",
+      "category": "pokemon",
+      "set": "M6a",
+      "cardNumber": "131/103",
+      "regulationMark": "J",
+      "pokemonStage": "2進化",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg",
+      "verified": true,
+      "pack": "M6a",
+      "number": "131/103",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "c1665c9395a62e1cd001d2b429b2f4bee085e8e06a725f171c8b875dce3c4d9c",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "J",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+        "sha256": "f2bc6d2b01ea7ca0dea9e8d652e53f937f507f95d67be9d0e7dd9c0735f4c542",
+        "identityName": "ゲンガーex",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg"
+      }
     }
   ]
 }

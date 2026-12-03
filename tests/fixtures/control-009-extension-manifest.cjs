@@ -14,6 +14,23 @@ module.exports=function(fixed,records,{catalog=null}={}){
    const assert=require('node:assert/strict'),protectedNames=new Set(),byName=new Map();
    const legal=catalog.filter(r=>r.category==='pokemon'&&r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan));
    for(const row of legal){if(!byName.has(row.name))byName.set(row.name,[]);byName.get(row.name).push(row);}
+   // A lone stage-two print in an unrelated fixed deck may never evolve in
+   // a completed AI match. Use a real legal mono-dark evolution deck when
+   // this exact two-print Gengar candidate is the sole selected name.
+   if(records.length===1&&records[0].name==='ゲンガーex'&&records[0].abilities?.some(a=>a.plan?.mode==='coinKnockout')){
+    const target=records[0], other=catalog.find(r=>r.name===target.name&&r.officialCardId!==target.officialCardId&&['50688','50961'].includes(r.officialCardId)&&r.abilities?.some(a=>a.plan?.mode==='coinKnockout'));
+    const pick=(id,name)=>{const row=catalog.find(r=>r.officialCardId===id&&r.name===name);assert(row,'MATCH_FOCUSED_PRINT_MISSING:'+id);return row;};
+    const rows=[[pick('48262','ゴース'),4],[pick('48263','ゴースト'),4],[i===0?target:other||target,4],
+      [pick('49465','基本悪エネルギー'),20],
+      [pick('49600','ハイパーボール'),4],[pick('48273','ふしぎなアメ'),4],[pick('45403','なかよしポフィン'),4],
+      [pick('50178','ヒカリ'),4],[pick('48253','リーリエの決心'),4],[pick('47496','夜のタンカ'),4],[pick('49602','ポケモンいれかえ'),4]];
+    // Keep the selected exact print in both decks, while allowing the
+    // other independently compiled print to appear in the opponent deck.
+    if(i!==0&&other){rows[2]=[target,2];rows.push([other,2]);}
+    assert.equal(rows.reduce((n,[,count])=>n+count,0),60);
+    deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
+    continue;
+   }
    const total=name=>deck.cards.filter(c=>c.name===name).reduce((n,c)=>n+c.count,0);
    const add=(row,want)=>{
     protectedNames.add(row.name);
