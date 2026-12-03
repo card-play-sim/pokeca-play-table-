@@ -10,12 +10,39 @@ function plans(s){
  const a=" const generic=text.normalize('NFKC');";
  return once(s,a,a+"\n if(kind==='ABILITY'&&generic.replace(/\\s/g,'')==="+JSON.stringify(text)+")return {mechanic:'"+mechanic+"',commands:['ADD_STATE'],sharedWording:true};");
 }
-function runtime(s){
+// Older extension intake intentionally has empty rulesText on many trainers.
+// Derive the ACE SPEC exact-print set from the preserved official HTML.
+function officialAceIds(){
+ const crypto=require('node:crypto');
+ const rule='ACESPECのカードは、デッキに1枚しか入れられない。';
+ const normalized=x=>String(x??'').normalize('NFKC').replace(/\s/g,'');
+ const hasRule=r=>(Array.isArray(r.rulesText)?r.rulesText:[r.rulesText]).some(t=>normalized(t).includes(rule));
+ const ids=new Set();
+ const base=JSON.parse(fs.readFileSync('data/reference-effects/catalog.json','utf8'));
+ for(const r of base.records)if(hasRule(r))ids.add(String(r.officialCardId));
+ const ext=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json','utf8'));
+ for(const r of ext.records){
+  if(r.category==='pokemon')continue;
+  const saved=JSON.parse(fs.readFileSync(r.source.path,'utf8'));
+  assert.equal(saved.url,r.officialPageUrl,'ACE_EVIDENCE_URL:'+r.officialCardId);
+  const hash=crypto.createHash('sha256').update(saved.html).digest('hex');
+  assert.equal(hash,saved.htmlSha256,'ACE_EVIDENCE_HTML:'+r.officialCardId);
+  assert.equal(hash,r.source.htmlSha256??r.source.sha256,'ACE_EVIDENCE_RECORD:'+r.officialCardId);
+  const section=saved.html.match(/<h2\b[^>]*>\s*特別なルール\s*<\/h2>([\s\S]*?)(?=<h[12]\b|<\/section>|$)/i);
+  const hasOfficial=Boolean(section&&normalized(section[1].replace(/<[^>]+>/g,'')).includes(rule));
+  if(hasRule(r))assert(hasOfficial,'ACE_RULE_SOURCE_CONFLICT:'+r.officialCardId);
+  if(hasOfficial)ids.add(String(r.officialCardId));
+ }
+ for(const id of ['45279','45281','45783'])assert(ids.has(id),'ACE_KNOWN_POSITIVE:'+id);
+ for(const id of ['46454','45934','45288'])assert(!ids.has(id),'ACE_KNOWN_NEGATIVE:'+id);
+ return [...ids].sort();
+}
+function runtime(s,aceIds=officialAceIds()){
  s=once(s,"const passive=new Set([","const passive=new Set(['"+mechanic+"',");
  const a="function handEnergyAllowed(g,p,target,energy){return ";
- s=once(s,a,`function aceSpecPrint(card){
- const rules=record(card)?.rulesText;
- return (Array.isArray(rules)?rules:[rules]).some(t=>typeof t==='string'&&t.normalize('NFKC').replace(/\\s/g,'').includes('ACESPECのカードは、デッキに1枚しか入れられない。'));
+ s=once(s,a,`const aceSpecOfficialPrints=new Set(${JSON.stringify(aceIds)});
+function aceSpecPrint(card){
+ const r=record(card);return !!r&&aceSpecOfficialPrints.has(String(r.officialCardId));
 }
 function aceSpecHandLocked(g,actor,card){
  return aceSpecPrint(card)&&field(opponent(g,actor)).some(holder=>
@@ -35,7 +62,7 @@ function handEnergyAllowed(g,p,target,energy){return !aceSpecHandLocked(g,p.id,e
  event(g,actor,'ATTACH_ENERGY'`);
  return s;
 }
-module.exports={plans,runtime,mechanic,text,faq};
+module.exports={plans,runtime,officialAceIds,mechanic,text,faq};
 if(require.main===module){
  const p='engine/reference-effect-plans.cjs',r='engine/pokeca_reference_effect_runtime.cjs';
  const checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json','utf8'));
