@@ -5,25 +5,25 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1690,
-      "missing": 12
+      "connected": 1694,
+      "missing": 8
     },
     "J": {
       "total": 870,
-      "connected": 857,
-      "missing": 13
+      "connected": 862,
+      "missing": 8
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1684,
+      "CONNECTED_UNTESTED": 1688,
       "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 11,
+      "ENGINE_CONNECTION_REQUIRED": 7,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 856,
-      "ENGINE_CONNECTION_REQUIRED": 13,
+      "CONNECTED_UNTESTED": 861,
+      "ENGINE_CONNECTION_REQUIRED": 8,
       "EXECUTION_PASS": 1
     }
   },
@@ -7240,8 +7240,7 @@
       "name": "ボクレー",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50122.json"
     },
     {
@@ -9707,8 +9706,7 @@
       "name": "ハルクジラex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47425.json"
     },
     {
@@ -9724,8 +9722,7 @@
       "name": "ロケット団のデンリュウ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47429.json"
     },
     {
@@ -9805,8 +9802,7 @@
       "name": "ロケット団のアーボック",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47450.json"
     },
     {
@@ -10078,8 +10074,7 @@
       "name": "ハルクジラex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47517.json"
     },
     {
@@ -16365,8 +16360,7 @@
       "name": "ヌメルゴン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50150.json"
     },
     {
@@ -20088,8 +20082,7 @@
       "name": "カメックス",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50871.json"
     },
     {
@@ -20275,8 +20268,7 @@
       "name": "カイリキー",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50894.json"
     },
     {
@@ -20332,8 +20324,7 @@
       "name": "ルチャブル",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50901.json"
     },
     {
@@ -20605,21 +20596,18 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1851,
-        "ENGINE_CONNECTION_REQUIRED": 11,
-        "MECHANIC_REQUIRED": 2
+        "ENGINE_CONNECTED": 1861,
+        "ENGINE_CONNECTION_REQUIRED": 3
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1690,
-        "MECHANIC_REQUIRED": 10,
-        "ENGINE_CONNECTION_REQUIRED": 2
+        "ENGINE_CONNECTED": 1694,
+        "MECHANIC_REQUIRED": 8
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 856,
-        "MECHANIC_REQUIRED": 9,
-        "ENGINE_CONNECTION_REQUIRED": 4
+        "ENGINE_CONNECTED": 861,
+        "MECHANIC_REQUIRED": 8
       },
       "basicEnergyException": {
         "total": 638,
@@ -20627,7 +20615,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5035,
-    "unconnected": 38
+    "engineConnected": 5054,
+    "unconnected": 19
   }
 }
