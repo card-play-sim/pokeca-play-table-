@@ -1,0 +1,23 @@
+diff --git a/tests/test_control_013_browser.py b/tests/test_control_013_browser.py
+index 4b785558..43dbb24e 100644
+--- a/tests/test_control_013_browser.py
++++ b/tests/test_control_013_browser.py
+@@ -643,7 +643,17 @@ async def main():
+         energy_id,target_id=json.loads(value)
+         target=next(card for card in [own['active'],*own['bench']] if card and card['id']==target_id)
+         assert any(card['id']==energy_id for card in target['energyCards'])
+-      elif mode in ('selfEnergyDiscard','opponentEnergyDiscard','blindDiscard','recover'):
++      elif mode in ('blindDiscard','blindDeck'):
++       assert all(value.startswith('hand-slot-') and value.removeprefix('hand-slot-').isdigit() for value in selected_coins)
++       command='DISCARD' if mode=='blindDiscard' else 'RETURN_TO_DECK'
++       moved=[card_id for event in after['history'][len(before['history']):]
++              if event.get('details',{}).get('command')==command and event['details'].get('fromZone')=='hand'
++              for card_id in event['details'].get('cardIds',[])]
++       assert len(set(moved))==len(moved)==len(selected_coins)
++       assert set(moved)<={card['id'] for card in before['players'][1]['hand']}
++       final_zone=other['discard'] if mode=='blindDiscard' else other['deck']+other['hand']
++       assert set(moved)<={card['id'] for card in final_zone}
++      elif mode in ('selfEnergyDiscard','opponentEnergyDiscard','recover'):
+        side=own if mode in ('selfEnergyDiscard','recover') else other
+        destination='hand' if mode=='recover' else 'discard'
+        assert set(selected_coins)<={card['id'] for card in side[destination]}
