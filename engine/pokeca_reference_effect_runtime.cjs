@@ -1113,7 +1113,13 @@ function hitRetaliations(g,side,mon,attacker,value){
  if(value<=0)return [];
  const out=[];
  for(const holder of field(side))for(const a of enabledAbilities(g,holder)){
-  const p=a.plan;if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION'||p.activeOnly&&side.active!==mon)continue;
+  const p=a.plan;
+  if(p.mechanic==='ABILITY_EVOLVE_OR_KO_MILL'){
+   if(holder===mon&&side.active===mon&&mon.damage>=mon.hp&&attackEffectActors.get(g)===opponent(g,side.id).id)
+    out.push({kind:'ABILITY_KO_MILL',playerId:side.id,holderId:id(mon),attackerId:id(attacker),effectId:a.effectId});
+   continue;
+  }
+  if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION'||p.activeOnly&&side.active!==mon)continue;
   if(p.mode==='coinKnockout'){
    if(holder!==mon||mon.damage<mon.hp||attackEffectActors.get(g)!==opponent(g,side.id).id)continue;
    out.push({kind:'ACTIVE_HIT_RETALIATION',playerId:side.id,attackerId:id(attacker),holderId:id(mon),effectId:a.effectId,coinKnockout:true});
@@ -2836,6 +2842,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='ROTOM_EXCESS_TOOL')return {...action,toolId:value};
  if(choice.kind==='MULLIGAN')return {...action,drawCount:value};
  if(choice.kind==='TOOL_RETRY_BADGE')return {...action,retryDecision:value};
+ if(choice.kind==='ABILITY_KO_MILL')return {...action,millDecision:value};
  if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY')return {...action,energyId:value};
  if(choice.kind==='TOOL_END_TURN_ENERGY')return {...action,energyId:value};
  if(choice.kind==='ZERO_BENCH_DISCARD')return {...action,benchInstanceId:value};
@@ -3381,6 +3388,11 @@ function finishAttack(g,actor){
  lateCopyReturnWindow(g);delete g.referenceLateCopyResolved;
  while(g.referenceReactions?.length){
   const reaction=g.referenceReactions.shift(),attacker=find(g,reaction.attackerId);
+  if(reaction.kind==='ABILITY_KO_MILL'){
+   const holder=find(g,reaction.holderId);
+   if(!holder||holder.player.id!==reaction.playerId||holder.player.active!==holder.card||holder.card.damage<holder.card.hp||!enabledAbilities(g,holder.card).some(a=>a.effectId===reaction.effectId&&a.plan.mechanic==='ABILITY_EVOLVE_OR_KO_MILL'))continue;
+   g.pendingReferenceChoice={...reaction,options:['use','skip']};return;
+  }
   if(reaction.kind==='TOOL_HEAVY_BATON'){
    const choice={...reaction,moved:0};choice.options=heavyBatonOptions(g,choice);
    if(choice.options.length){g.pendingReferenceChoice=choice;return;}
@@ -3880,6 +3892,11 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
    assert(chosen.length===1,'SELF_EVOLUTION_SELECTION');
    trainerStageChange(g,p,card,'ability',chosen[0],'hand',plan);
    if(plan.counters)counters(g,actor,card,plan.counters);
+   break;
+  }
+  case 'ABILITY_EVOLVE_OR_KO_MILL':{
+   const moved=o.deck.splice(0,plan.amount);o.discard.push(...moved);
+   event(g,actor,'DISCARD',{mechanic:m,effectId:effect.effectId,cardIds:moved.map(id),fromZone:'deck',owner:o.id});
    break;
   }
   case 'ABILITY_EVOLVE_MULTI_COUNTERS':{
@@ -6017,13 +6034,18 @@ function execute(g,actor,action){
    refresh(g);functions().Core.resolveKnockouts(g,actor);
    return {referenceEffect:true,adoptedPrint:false};
   }
+  else if(choice.kind==='ABILITY_KO_MILL'){
+   const holder=find(g,choice.holderId),a=holder&&enabledAbilities(g,holder.card).find(a=>a.effectId===choice.effectId&&a.plan.mechanic==='ABILITY_EVOLVE_OR_KO_MILL');
+   assert(a&&holder.player===p&&p.active===holder.card&&holder.card.damage>=holder.card.hp,'KO_MILL_SOURCE_CHANGED');
+   if(action.millDecision==='use'){const other=opponent(g,actor),moved=other.deck.splice(0,a.plan.amount);other.discard.push(...moved);event(g,actor,'DISCARD',{mechanic:a.plan.mechanic,effectId:a.effectId,cardIds:moved.map(id),fromZone:'deck',owner:other.id});}
+  }
   else if(choice.kind==='TOOL_KO_SEARCH'){if(!finishToolKoSearch(g,p,choice,action.deckCardId))return {referenceEffect:true,adoptedPrint:false};}
   else if(choice.kind==='TOOL_HEAVY_BATON'){if(!finishHeavyBaton(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}
   else if(choice.kind==='SWITCH'&&choice.attackSwitchDamage!==undefined){const a=g.referenceAttackTurnPending;chooseBenchSwitch(g,a,p,action.benchInstanceId);attackEffectActors.set(g,a);try{damage(g,a,p.active,choice.attackSwitchDamage);}finally{attackEffectActors.delete(g);}}
   else if(choice.kind==='SWITCH'&&choice.attackSwitchAfter){chooseBenchSwitch(g,g.referenceAttackTurnPending,p,action.benchInstanceId);}
   else switchMon(g,p,action.benchInstanceId);
   delete g.pendingReferenceChoice;
-  if(choice.kind==='ABILITY_COIN_FORCE_SWITCH'&&choice.attackCoin||choice.kind==='SWITCH'&&choice.attackEffectId||choice.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||choice.kind==='CIRCULATOR'||choice.kind==='TOOL_KO_SEARCH'||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='PROMOTE'&&g.referenceAttackAwaitingPromotion)finishAttack(g,g.referenceAttackTurnPending);
+  if(choice.kind==='ABILITY_COIN_FORCE_SWITCH'&&choice.attackCoin||choice.kind==='SWITCH'&&choice.attackEffectId||choice.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||choice.kind==='CIRCULATOR'||choice.kind==='TOOL_KO_SEARCH'||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='ABILITY_KO_MILL'||choice.kind==='PROMOTE'&&g.referenceAttackAwaitingPromotion)finishAttack(g,g.referenceAttackTurnPending);
  }else if(action.type==='use_stadium'){
   executeStadiumAction(g,actor,action);
  }else if(action.type==='evolve'){
@@ -6558,6 +6580,10 @@ function validateGame(g){
  if(choice?.kind==='TOOL_HEAVY_BATON'){
   const options=heavyBatonOptions(g,choice);
   assert(g.referenceAttackTurnPending===g.turnPlayer&&choice.playerId!==g.turnPlayer&&Number.isInteger(choice.moved)&&choice.moved>=0&&choice.moved<choice.limit&&options.length>0&&JSON.stringify(choice.options)===JSON.stringify(options),'INVALID_HEAVY_BATON_STATE');
+ }
+ if(choice?.kind==='ABILITY_KO_MILL'){
+  const holder=find(g,choice.holderId),effect=holder&&enabledAbilities(g,holder.card).find(a=>a.effectId===choice.effectId&&a.plan.mechanic==='ABILITY_EVOLVE_OR_KO_MILL');
+  assert(effect&&holder.player.id===choice.playerId&&holder.player.active===holder.card&&holder.card.damage>=holder.card.hp&&g.referenceAttackTurnPending===g.turnPlayer&&choice.playerId!==g.turnPlayer&&JSON.stringify(choice.options)===JSON.stringify(['use','skip']),'INVALID_KO_MILL_CHOICE');
  }
  if(choice?.kind==='TOOL_KO_SEARCH'){
   const owner=player(g,choice.playerId),plan=toolKoSearchPlan(g,choice),selected=choice.selectedIds;

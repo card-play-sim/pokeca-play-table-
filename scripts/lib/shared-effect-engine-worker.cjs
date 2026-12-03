@@ -703,7 +703,7 @@ function fixtureResources(manifest,deckIndex,source,e){
    }
   }
  }
- if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||(m==='MASS_BOARD_BONUS'&&plan.predicate==='evolvedFromThisTurn'||m==='ATTACK_OPPONENT_CHOOSES_DISCARD'&&plan.evolvedFrom)||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS'||m==='PASSIVE_CHECKUP_BURN_BOOST'||m==='ABILITY_COIN_ROUTE_ENERGY'&&plan.origin!=='evolve')&&!source.facts.basic){
+ if((['ABILITY_EVOLVE_MULTI_COUNTERS','ABILITY_EVOLVE_OR_KO_MILL','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||(m==='MASS_BOARD_BONUS'&&plan.predicate==='evolvedFromThisTurn'||m==='ATTACK_OPPONENT_CHOOSES_DISCARD'&&plan.evolvedFrom)||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS'||m==='PASSIVE_CHECKUP_BURN_BOOST'||m==='ABILITY_COIN_ROUTE_ENERGY'&&plan.origin!=='evolve')&&!source.facts.basic){
   for(const line of evolutionLines(source,legal,m==='ABILITY_COIN_ROUTE_ENERGY')){
    if(!tryReserveChain(manifest.decks[deckIndex],reservedPrints,deckIndex,line.slice(0,-1),(i,r)=>ensure(i,r,requiredCopies(requirements,0,r.officialCardId))))continue;
    requirements.evolvedSourceChain=line.map(x=>x.officialCardId);
@@ -3032,7 +3032,7 @@ function prepare(r, e, kind) {
         referenceOfficialCardId:ignition.officialCardId});
     }
   }
-  if(e.plan.origin==='evolve'&&m!=='ABILITY_EVOLVE_MULTI_COUNTERS'){
+  if(e.plan.origin==='evolve'&&!['ABILITY_EVOLVE_MULTI_COUNTERS','ABILITY_EVOLVE_OR_KO_MILL'].includes(m)){
     const deck=manifest.decks[locations[0].deck];
     const parent=[...records.values()].find(x=>x.name===r.facts.evolvesFrom&&x.facts.stage===r.facts.stage-1&&x.attacks.every(a=>a.plan)&&x.abilities.every(a=>a.plan));
     if(!parent||e.plan.requiresTera&&!parent.facts.basic)return {blocked:'NO_EXACT_EVOLUTION_PARENT_FIXTURE'};
@@ -4812,7 +4812,7 @@ function prepare(r, e, kind) {
     if(m==='SEARCH_BASIC_TO_BENCH_ATTACK'&&own.bench.length>=5)return {blocked:"NO_BENCH_SEARCH_SPACE"};
     if(!own.deck.some(c=>batchSearchCandidate(c,e.plan)))return {blocked:"NO_EXACT_SEARCH_FIXTURE_RESOURCE"};
   }
-  if((['ABILITY_EVOLVE_MULTI_COUNTERS','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||(m==='MASS_BOARD_BONUS'&&e.plan.predicate==='evolvedFromThisTurn'||m==='ATTACK_OPPONENT_CHOOSES_DISCARD'&&e.plan.evolvedFrom)||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS'||m==='PASSIVE_CHECKUP_BURN_BOOST'||m==='ABILITY_COIN_ROUTE_ENERGY'&&e.plan.origin!=='evolve')&&!r.facts.basic){
+  if((['ABILITY_EVOLVE_MULTI_COUNTERS','ABILITY_EVOLVE_OR_KO_MILL','ATTACK_OPTIONAL_RETURN_POKEMON','ATTACK_RETURN_SELF_DECK','ATTACK_SELF_STACK_DISCARD'].includes(m)||(m==='MASS_BOARD_BONUS'&&e.plan.predicate==='evolvedFromThisTurn'||m==='ATTACK_OPPONENT_CHOOSES_DISCARD'&&e.plan.evolvedFrom)||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS'||m==='PASSIVE_CHECKUP_BURN_BOOST'||m==='ABILITY_COIN_ROUTE_ENERGY'&&e.plan.origin!=='evolve')&&!r.facts.basic){
     const chain=fixtureRequirements.evolvedSourceChain;
     if(!chain)return {blocked:'NO_EVOLVED_SOURCE_FULL_LINE'};
     const own=frame.game.players[0],child=own.active;
@@ -8758,6 +8758,30 @@ function verifyCase(t, e, captureBrowserProof) {
     const n=Math.min(own.deck.length,plan.amount+(before.players[1].prizes<=plan.threshold?plan.extra:0));
     assert(own.deck.slice(0,n).every(c=>resolved.hand.some(x=>x.id===c.id)));
     assert.equal(resolved.hand.length,own.hand.length+n-(action.type==='play_item'||action.type==='play_supporter'?1:0));
+  }
+  if(e.plan.mechanic==='ABILITY_EVOLVE_OR_KO_MILL'){
+    const action=t.action||o.action,other=before.players[1],source=before.players[0].active;
+    assert(source.referenceEvolutionWindow===before.referenceActionSequence&&source.evolutionCards?.length);
+    assert.deepEqual(after.players[1].deck.map(c=>c.id),other.deck.slice(e.plan.amount).map(c=>c.id));
+    assert(other.deck.slice(0,e.plan.amount).every(c=>after.players[1].discard.some(d=>d.id===c.id)));
+    const closed=structuredClone(before);closed.referenceActionSequence++;
+    assert.equal(port(closed).dispatch('you',action).ok,false);
+    const r=records.get(String(E.getReferenceEffectRecord(source).officialCardId));
+    const ko=prepare(r,{...e,plan:{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',mode:'knockout',counterCount:1}},'ability');
+    if(ko.blocked)return {status:'BLOCKED',reason:'KO_MILL_'+ko.blocked};
+    const initial=ko.port.getSnapshot();
+    const hit=ko.port.getPokemonActions('you',ko.sourceId).find(x=>(x.ok??x.enabled)&&x.action?.type==='attack'&&x.action.attackIndex===ko.trigger.effectIndex);
+    if(!hit)return {status:'BLOCKED',reason:'NO_KO_MILL_ATTACK_ACTION'};
+    for(const decision of ['use','skip']){
+      const q=port(initial);assert(q.dispatch('you',hit.action).ok);
+      const pending=q.getSnapshot(),choice=pending.pendingReferenceChoice;
+      assert(choice?.kind==='ABILITY_KO_MILL'&&choice.effectId===e.effectId);
+      assert(q.restoreSession(q.getResumeSnapshot()).ok);
+      assert(q.dispatch('ai',{type:'resolve_reference_choice',millDecision:decision}).ok);
+      const resolved=q.getSnapshot(),expected=initial.players[0].deck.slice(0,e.plan.amount).map(c=>c.id);
+      assert(expected.every(id=>resolved.players[0].discard.some(c=>c.id===id))===(decision==='use'));
+      assert.deepEqual(Array.from(S.identities(initial)),Array.from(S.identities(resolved)));
+    }
   }
   if(e.plan.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'){
     const plan=e.plan,action=t.action||o.action,source=before.players[0].active,targets=[before.players[1].active,...before.players[1].bench];
