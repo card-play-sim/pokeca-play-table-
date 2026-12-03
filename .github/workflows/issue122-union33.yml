@@ -16,7 +16,7 @@ jobs:
       POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
       POKECA_TEST_URL: 'http://127.0.0.1:8765/'
       POKECA_INTAKE_RELEASE_BASE: d59c65d038090fa11009b48e3f963b5744c12376
-      POKECA_INTAKE_EXACT_TARGETS: '45406,45155,46473,47063,46551,48408,45163,45778,50153,50194,50712,47696,47809,47844,48067,48459,49066,49137,48895,49318,50027,50490,50050,50586,49647'
+      POKECA_INTAKE_EXACT_TARGETS: '47472,47522,49276,45406,45155,46473,47063,46551,48408,45163,45778,50153,50194,50712,47696,47809,47844,48067,48459,49066,49137,48895,49318,50027,50490,50050,50586,49647'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,55 +27,80 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Restore exact saved handoff sources and provenance inputs
+      - name: Unite the two previously qualified candidates without overwriting sources
         run: |
           set -euo pipefail
-          git fetch origin parallel/05-release-handoff-third-12-20261202 parallel/01-final-attacks-20261202 parallel/02-abilities
-          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
+          BASE="$POKECA_INTAKE_RELEASE_BASE"
+          COPY=048863afe1ff1ccc3d48d4bbdb676a1a2f0f0359
+          COIN=710f709b976829fd08b6feb9fa4ae8cfa8cb78b9
+          git fetch origin main parallel/05-release-handoff-copy-3-20261203 parallel/05-release-handoff-post-coin-25-20261203
+          test "$(git rev-parse origin/main)" = "$BASE"
+          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = "$COPY"
+          test "$(git rev-parse origin/parallel/05-release-handoff-post-coin-25-20261203)" = "$COIN"
+          git merge-base --is-ancestor "$BASE" "$COPY"
+          git merge-base --is-ancestor "$BASE" "$COIN"
+          git reset --hard "$COPY"
           mkdir -p work/card-auto-connect
           git show 98877012704adbb445aff47c659d1152ef55cc70:tests/fixtures/restore-qualified-compiler-baseline-20261203.cjs > work/card-auto-connect/restore-baseline.cjs
-          git show e71842a7c0ba7d3fc86a8c74a7f96ec53a5eb94c:tests/fixtures/followup-ability-worker-handoff-20261203.patch | git apply --include='engine/*'
-          git show a47af328893c5e7ff34935143c0a6fa08ec339d1:tests/fixtures/followup-mighty-change-worker-handoff-20261203.patch | git apply --include='engine/*'
-          git show 99847674c4115a641b65cf0b00a195f74c2b3e6b:tests/fixtures/followup-shared-guards-unqualified-20261203.patch | git apply --include='engine/*'
-          git show 2d517e179a4aef19ceba02761a8aeec22137b826:tests/fixtures/followup-post-coin-handoff-20261203.patch | git apply
-          git show e66ecb1fa8128c391c25f77d24c2e3d2f165a679:tests/fixtures/followup-coin-browser-handoff-20261203.patch | git apply
-          git show "$GITHUB_SHA:tests/fixtures/followup-coin-blind-proof-20261203.patch" | git apply
-          node --check engine/reference-effect-plans.cjs
-          node --check engine/pokeca_reference_effect_runtime.cjs
+          git diff --binary "$BASE" "$COIN" -- engine/pokeca_reference_effect_runtime.cjs engine/reference-effect-plans.cjs ui/mobile.js tests/test_control_013_browser.py > work/card-auto-connect/coin-source.patch
+          test -s work/card-auto-connect/coin-source.patch
+          git apply --3way --index work/card-auto-connect/coin-source.patch
+          git restore --source="$BASE" -- data/effect-extensions/compiled.json data/effect-extensions/intake.json
+          export COPY COIN
           node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
-          const read=p=>JSON.parse(fs.readFileSync(p));
-          const p='data/effect-extensions/intake.json', intake=read(p), old=read('data/effect-extensions/compiled.json');
-          const checkpoint=read('data/official-effect-intake/checkpoint.json');
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const read=(ref,p)=>JSON.parse(cp.execFileSync('git',['show',ref+':'+p],{maxBuffer:32*1024*1024}));
+          const base=process.env.POKECA_INTAKE_RELEASE_BASE,copy=process.env.COPY,coin=process.env.COIN;
+          const p='data/effect-extensions/intake.json',c='data/effect-extensions/compiled.json';
+          const map=rows=>{const result=new Map();for(const row of rows){const id=String(row.officialCardId);assert(!result.has(id),'DUPLICATE:'+id);result.set(id,row);}return result;};
           const targets=new Set(process.env.POKECA_INTAKE_EXACT_TARGETS.split(','));
-          const previous=new Map(old.records.map(r=>[String(r.officialCardId),r]));
-          const known=new Set(intake.records.map(r=>String(r.officialCardId)));
-          assert.equal(targets.size,25);
-          for(const id of targets)assert(!previous.has(id),'ALREADY_COMPILED:'+id);
-          for(const r of checkpoint.records){
-            const id=String(r.officialCardId);
-            if(targets.has(id)&&!known.has(id)){intake.records.push(r);known.add(id);}
+          const previous=map(read(base,c).records),intake=read(base,p),raw=map(intake.records),expected=new Map();
+          assert.equal(targets.size,28);
+          for(const [ref,n] of [[copy,3],[coin,25]]){
+            const proof=map(read(ref,c).records),source=map(read(ref,p).records);
+            for(const [id,row] of previous)assert.deepEqual(proof.get(id),row,'PREVIOUS_CHANGED:'+id);
+            const additions=[...proof.keys()].filter(id=>!previous.has(id));
+            assert.equal(additions.length,n);
+            for(const id of additions){
+              assert(targets.has(id)&&!expected.has(id),'DUPLICATE_OR_FOREIGN_PROOF:'+id);
+              expected.set(id,proof.get(id));
+              assert(source.has(id),'NO_SOURCE:'+id);
+              if(raw.has(id))assert.deepEqual(raw.get(id),source.get(id),'SOURCE_MISMATCH:'+id);
+              else{raw.set(id,source.get(id));intake.records.push(source.get(id));}
+            }
           }
-          for(const id of targets)assert(known.has(id),'MISSING_PROVENANCE:'+id);
+          assert.deepEqual([...expected.keys()].sort(),[...targets].sort());
           const build=require('./scripts/build-effect-extensions.cjs').build;
           const preliminary=build(intake);
           const outside=new Set(preliminary.records.filter(r=>!previous.has(String(r.officialCardId))&&!targets.has(String(r.officialCardId))).map(r=>String(r.officialCardId)));
           intake.records=intake.records.filter(r=>!outside.has(String(r.officialCardId)));
-          const candidate=build(intake), actual=new Map(candidate.records.map(r=>[String(r.officialCardId),r]));
-          for(const [id,record] of previous)assert.deepEqual(actual.get(id),record,'EXISTING_RECORD_CHANGED:'+id);
+          const actual=map(build(intake).records);
+          for(const [id,row] of previous)assert.deepEqual(actual.get(id),row,'EXISTING_RECORD_CHANGED:'+id);
+          for(const [id,row] of expected)assert.deepEqual(actual.get(id),row,'PROVEN_RECORD_CHANGED:'+id);
           assert.deepEqual([...actual.keys()].filter(id=>!previous.has(id)).sort(),[...targets].sort());
           fs.writeFileSync(p,JSON.stringify(intake,null,2)+'\n');
           NODE
+          node --check engine/reference-effect-plans.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          python -m py_compile tests/test_control_013_browser.py
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
-          git diff --binary > work/card-auto-connect/next-handoff-source.patch
-      - name: Verify existing legal gateway regression before browser replay
+          git diff --binary "$BASE" > work/card-auto-connect/next-handoff-source.patch
+      - name: Verify combined legal gateway regression
         id: legal
         run: |
           set -euo pipefail
           node tests/reference-runtime-source-parity.test.cjs
           node tests/reference-effect-cross-family-rejection.test.cjs
+          node <<'NODE' | tee work/card-auto-connect/next-three-legal.json
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ctx={window:{},console,Math,performance,setTimeout};
+          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const rows=require('./tests/fixtures/attack-final-copy-20261202.cjs')(ctx.window.Pokeca,['47472','47522','49276']);
+          assert.equal(rows.length,6);
+          assert(rows.every(r=>r.result==='PASS'));
+          console.log(JSON.stringify(rows));
+          NODE
       - name: Verify engine receipts and retain only qualified new records
         run: |
           set -euo pipefail
@@ -94,7 +119,7 @@ jobs:
           assert.deepEqual([...actual.keys()].filter(id=>!prev.has(id)).sort(),proof.qualified.map(String).sort());
           assert(proof.qualified.length>0,'NO_ENGINE_QUALIFIED_PRINTS');
           NODE
-          git diff --binary > work/card-auto-connect/next-qualified-source.patch
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > work/card-auto-connect/next-qualified-source.patch
       - name: Verify four Chromium battle shards, AI parity and saved state
         run: |
           set -euo pipefail
@@ -120,8 +145,11 @@ jobs:
           git config user.email github-actions@users.noreply.github.com
           git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs tests/test_control_013_browser.py tests/fixtures/attack-final*.cjs tests/fixtures/ability-dual-type-integration-20261202.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m "Stage 25 exact post-coin battle candidates"
-          git push origin HEAD:refs/heads/parallel/05-release-handoff-post-coin-25-20261203
+          git commit -m "Unite 28 already qualified battle candidates"
+          git fetch origin main parallel/05-release-handoff-copy-3-20261203
+          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
+          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = 048863afe1ff1ccc3d48d4bbdb676a1a2f0f0359
+          git push origin HEAD:refs/heads/parallel/05-release-handoff-copy-3-20261203
       - uses: actions/upload-artifact@v4
         if: always()
         with:
