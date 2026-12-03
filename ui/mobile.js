@@ -920,7 +920,8 @@ window.PokecaMobileBuild='258';
     if(!await confirmAction('架空カード60枚の対戦準備を開始します。最初のたねポケモンは自分で選びます。'))return;
     try{await chooseDemoOpening();}catch(error){toast('対戦準備を開始できません：'+error.message);}
   }
-  $('demo-open').onclick=()=>{void referenceValidationMenu({fixedPair:true}).catch(error=>toast('固定デッキを読み込めません：'+error.message));};
+  const validationUI = new URLSearchParams(location.search).get('validation') === '1';
+  if(validationUI){$('demo-open').hidden=false;$('demo-open').style.removeProperty('display');$('demo-open').onclick=()=>{void referenceValidationMenu({fixedPair:true}).catch(error=>toast('固定デッキを読み込めません：'+error.message));};}
   let fixedImageBoard=null;
   // Source-backed, image-only representative prints for the fixed-deck list.
   // These IDs are NOT adopted card identities and must never enter the game state.
@@ -1458,11 +1459,13 @@ window.PokecaMobileBuild='258';
     show();
   }
   $('menu-open').onclick=()=>{openSheet('プレイメニュー','<div class="menu-list" id="practice-menu"></div>');const list=$('practice-menu');
+    if(validationUI){
     list.append(button('固定デッキでAI対戦（検証用）',()=>{void referenceValidationMenu({fixedPair:true}).catch(e=>toast(e.message));}));
     list.append(button('公式効果の検証対戦（参照版・未接続効果で停止）',()=>{void referenceValidationMenu().catch(e=>toast(e.message));}));
     list.append(button('固定2デッキで操作練習（公式効果未接続）',()=>{void fixedPracticeMenu().catch(error=>toast(error.message));}));
     list.append(button('固定120枚の画像確認盤面',()=>{void openFixedImageBoard().catch(error=>toast(error.message));}));
     list.append(button('固定2デッキ（各60枚）を確認',()=>{void fixedDeckMenu();}));
+    }
     list.append(button('公式カード画像一覧',()=>{void officialImageGallery().catch(error=>toast(error.message));}));
     list.append(button(animationsEnabled?'アニメーション：オン（タップでオフ）':'アニメーション：オフ（タップでオン）',()=>{animationsEnabled=!animationsEnabled;closeSheet();}));
     list.append(button('中断・再開／保存データ',savesMenu));
