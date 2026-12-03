@@ -16,7 +16,7 @@ jobs:
       POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
       POKECA_TEST_URL: 'http://127.0.0.1:8765/'
       POKECA_INTAKE_RELEASE_BASE: d59c65d038090fa11009b48e3f963b5744c12376
-      POKECA_INTAKE_EXACT_TARGETS: '47472,47522,49276'
+      POKECA_INTAKE_EXACT_TARGETS: '45406,45155,46473,47063,46551,48408,45163,45778,50153,50194,50712,47696,47809,47844,48067,48459,49066,49137,48895,49318,50027,50490,50050,50586,49647'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,16 +31,14 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin parallel/05-release-handoff-third-12-20261202 parallel/01-final-attacks-20261202 parallel/02-abilities
-          git fetch origin parallel/05-release-handoff-copy-3-20261203
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          git merge -s ours --no-commit --no-ff 01417c51ac3cadf0418b283d574926757b6a18ba
-          mkdir -p work/card-auto-connect tests/fixtures
+          mkdir -p work/card-auto-connect
           git show 98877012704adbb445aff47c659d1152ef55cc70:tests/fixtures/restore-qualified-compiler-baseline-20261203.cjs > work/card-auto-connect/restore-baseline.cjs
-          git diff --exit-code d3940d24f99ab16230e2482d79e42eeefae5e69f "$POKECA_INTAKE_RELEASE_BASE" -- scripts/build-intake-verification-fixtures.cjs scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py
-          git diff --exit-code 01417c51ac3cadf0418b283d574926757b6a18ba "$POKECA_INTAKE_RELEASE_BASE" -- engine
-          git restore --source=01417c51ac3cadf0418b283d574926757b6a18ba -- scripts/build-intake-verification-fixtures.cjs scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py tests/fixtures/attack-final-copy-20261202.cjs tests/fixtures/attack-final-50914-20261202.cjs tests/fixtures/attack-final-browser-integration-20261202.cjs tests/fixtures/attack-final-worker-integration-20261202.cjs
+          git show e71842a7c0ba7d3fc86a8c74a7f96ec53a5eb94c:tests/fixtures/followup-ability-worker-handoff-20261203.patch | git apply --include='engine/*'
+          git show a47af328893c5e7ff34935143c0a6fa08ec339d1:tests/fixtures/followup-mighty-change-worker-handoff-20261203.patch | git apply --include='engine/*'
+          git show 99847674c4115a641b65cf0b00a195f74c2b3e6b:tests/fixtures/followup-shared-guards-unqualified-20261203.patch | git apply --include='engine/*'
+          git show 2d517e179a4aef19ceba02761a8aeec22137b826:tests/fixtures/followup-post-coin-handoff-20261203.patch | git apply
+          git show e66ecb1fa8128c391c25f77d24c2e3d2f165a679:tests/fixtures/followup-coin-browser-handoff-20261203.patch | git apply
           node --check engine/reference-effect-plans.cjs
           node --check engine/pokeca_reference_effect_runtime.cjs
           node <<'NODE'
@@ -51,7 +49,7 @@ jobs:
           const targets=new Set(process.env.POKECA_INTAKE_EXACT_TARGETS.split(','));
           const previous=new Map(old.records.map(r=>[String(r.officialCardId),r]));
           const known=new Set(intake.records.map(r=>String(r.officialCardId)));
-          assert.equal(targets.size,3);
+          assert.equal(targets.size,25);
           for(const id of targets)assert(!previous.has(id),'ALREADY_COMPILED:'+id);
           for(const r of checkpoint.records){
             const id=String(r.officialCardId);
@@ -71,25 +69,12 @@ jobs:
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           git diff --binary > work/card-auto-connect/next-handoff-source.patch
-      - name: Reuse saved legal gateway fixtures for the three qualified prints
+      - name: Verify existing legal gateway regression before browser replay
         id: legal
-        continue-on-error: true
         run: |
           set -euo pipefail
-          node <<'NODE' | tee work/card-auto-connect/next-three-legal.json
-          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-          const ctx={window:{},console,Math,performance,setTimeout};
-          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca;
-          const rows=require('./tests/fixtures/attack-final-copy-20261202.cjs')(E,['47472','47522','49276']);
-          assert.equal(rows.length,6);
-          for(const id of ['47472','47522','49276']){
-            const exact=rows.filter(row=>row.officialCardId===id);
-            assert(exact.every(row=>row.result==='PASS'));
-            assert.deepEqual(exact.map(row=>row.skip).sort(),[false,true]);
-          }
-          console.log(JSON.stringify(rows,null,2));
-          NODE
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
       - name: Verify engine receipts and retain only qualified new records
         run: |
           set -euo pipefail
@@ -132,10 +117,10 @@ jobs:
           node scripts/build-pwa-release.cjs --check
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/attack-final*.cjs tests/fixtures/ability-dual-type-integration-20261202.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
+          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs tests/test_control_013_browser.py tests/fixtures/attack-final*.cjs tests/fixtures/ability-dual-type-integration-20261202.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m "Stage three qualified deferred-copy attack prints"
-          git push origin HEAD:refs/heads/parallel/05-release-handoff-copy-3-20261203
+          git commit -m "Stage 25 exact post-coin battle candidates"
+          git push origin HEAD:refs/heads/parallel/05-release-handoff-post-coin-25-20261203
       - uses: actions/upload-artifact@v4
         if: always()
         with:
