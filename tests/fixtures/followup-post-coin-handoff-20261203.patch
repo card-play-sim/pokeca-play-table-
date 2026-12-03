@@ -1,0 +1,252 @@
+diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
+index 0eab2366..8b62d60a 100644
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -1231,8 +1231,10 @@ function coin(g,actor,details={}){
+  const heads=replay&&replay.actor===actor?(assert(replay.results.length>0,'RETRY_GROUP_EXHAUSTED'),replay.results.shift()):rawCoin(g);
+  event(g,actor,'COIN_FLIP',{heads,...details});return heads;
+ }
++function postCoinCount(p,plan){return plan.boardCount?field(p).filter(c=>record(c)?.name==='イッカネズミ').length:plan.flips;}
+ function retrySpec(g,p,card,plan){
+  const o=opponent(g,p.id),m=plan.mechanic;
++ if(m==='COIN_POST_SELECTION'&&!plan.ability)return plan.untilTails?{untilTails:true}:{count:postCoinCount(p,plan)};
+  if(['COMBO','COIN_UNTIL_TAILS_DAMAGE','COIN_UNTIL_TAILS_MILL'].includes(m))return {untilTails:true};
+  if(['FIXED_COIN_HITS','MASS_COIN_OUTCOME'].includes(m))return {count:plan.flips};
+  if(['COIN_FAILURE_DAMAGE','COIN_BONUS_DAMAGE','COIN_PARALYZE_ATTACK','COIN_PROTECT','ATTACK_COIN_DISCARD_DEFENDER_ENERGY'].includes(m))return {count:1};
+@@ -2763,6 +2765,7 @@ function referenceChoiceAction(choice,value){
+  if(choice.kind==='TRAINER_PRIZE_HAND_SWAP')return {...action,prizeSwap:value};
+  if(choice.kind==='TRAINER_PRIZE_AGREEMENT')return {...action,agreementChoice:value};
+  if(choice.kind==='TRAINER_HP_QUIZ')return {...action,answerHp:value};
++ if(choice.kind==='COIN_POST_SELECTION')return {...action,coinSelection:value};
+  if(['TRAINER_HAND_TRIM','ABILITY_DRAW_OPTIONAL_BOTTOM'].includes(choice.kind))return {...action,handCardId:value};
+  if(choice.kind==='TRAINER_COIN_ENERGY')return choice.energyId===null?{...action,deckCardId:value}:{...action,targetInstanceId:value};
+  return {...action,benchInstanceId:value};
+@@ -3271,6 +3274,7 @@ function finishAttack(g,actor){
+  // instead of allowing Core.resolveKnockouts to overwrite it.
+  if(g.pendingReferenceChoice?.kind==='PROMOTE'&&g.pendingReferenceChoice.playerId===actor&&!player(g,actor).active){g.referenceAttackAwaitingPromotion=true;return;}
+  delete g.referenceAttackAwaitingPromotion;
++ if(g.pendingReferenceChoice?.kind==='COIN_POST_SELECTION')return;
+  if(g.pendingReferenceChoice&&(g.pendingReferenceChoice.kind==='ATTACK_DEFERRED_COPY_CHOICE'||g.referenceLateCopyResolved))return;
+  if(g.pendingReferenceChoice?.kind==='ABILITY_COIN_FORCE_SWITCH'&&g.pendingReferenceChoice.attackCoin||g.pendingReferenceChoice?.kind==='SWITCH'&&g.pendingReferenceChoice.attackEffectId||['ATTACK_COIN_BENCH_KNOCKOUT','ATTACK_COIN_BENCH_RETURN','ATTACK_COIN_STATUS_CHOICE','ATTACK_PRIVATE_DECK_CHOICE','ATTACK_BOTH_HAND_ENERGY','ATTACK_COIN_SELF_SWAP'].includes(g.pendingReferenceChoice?.kind)||g.pendingReferenceChoice?.kind==='TRAINER_OPPONENT_TOP_BENCH'&&g.pendingReferenceChoice.effectId||g.pendingReferenceChoice?.kind==='DECK_POKEMON_SEARCH'&&g.pendingReferenceChoice.searchMode==='bench'||g.pendingReferenceChoice?.kind==='TRAINER_HAND_TRIM'&&g.pendingReferenceChoice.effectId)return;
+  lateCopyReturnWindow(g);delete g.referenceLateCopyResolved;
+@@ -3488,6 +3492,78 @@ function spreadTargets(g,effect,own,other){
+   return true;
+  });
+ }
++function postCoinEnergyMode(mode){return ['selfEnergyDiscard','opponentEnergyDiscard','deckRoute','discardRoute'].includes(mode);}
++function postCoinEnergyContext(g,actor,source,plan,heads,picked=[]){
++ const p=player(g,actor),o=opponent(g,actor),mode=plan.mode;
++ const route=mode==='deckRoute'||mode==='discardRoute';
++ if(route){
++  const zone=mode==='deckRoute'?'deck':'discard',pool=p[zone].filter(c=>basicEnergy(c)&&(!plan.type||c.energyType===plan.type)),targets=mode==='deckRoute'?field(p):p.bench;
++  const limit=Math.min(heads*(plan.multiplier||1),pool.length),used=new Set(picked.map(v=>JSON.parse(v)[0]));
++  const entries=pool.filter(c=>!used.has(id(c))).flatMap(energy=>targets.map(target=>({value:JSON.stringify([id(energy),id(target)]),energyId:id(energy),energyName:record(energy)?.name||energy.name,targetId:id(target),targetName:record(target)?.name||target.name})));
++  return {limit,options:picked.length<limit&&entries.length?[...entries.map(e=>e.value),null]:[],inspection:entries};
++ }
++ const target=mode==='selfEnergyDiscard'?source:o.active;
++ const pool=(target?.energyCards||[]).map(c=>({value:id(c),energyName:record(c)?.name||c.name,units:selectedAttachmentUnits(target,c,plan)})).filter(e=>e.units>0);
++ const limit=Math.min(heads,pool.reduce((n,e)=>n+e.units,0)),chosen=pool.filter(e=>picked.includes(e.value)),sum=chosen.reduce((n,e)=>n+e.units,0);
++ // The official FAQ (9597) permits selecting a basic card and a two-unit
++ // special Energy for a two-unit discard. Stop after satisfying the quota,
++ // but permit the final physical card to overshoot it.
++ const entries=pool.filter(e=>!picked.includes(e.value));
++ return {limit,options:sum<limit?entries.map(e=>e.value):[],inspection:entries};
++}
++function postCoinPool(g,actor,mode){
++ const p=player(g,actor),o=opponent(g,actor);
++ if(mode==='recover')return p.discard.filter(discardReturnAllowed).map(id);
++ if(mode==='visibleDeck')return o.hand.map(id);
++ return blindPrizeHandOptions(o).map(id);
++}
++function postCoinChoice(g,actor,source,effect,heads,picked=[]){
++ const mode=effect.plan.mode;
++ if(postCoinEnergyMode(mode)){
++  const ctx=postCoinEnergyContext(g,actor,source,effect.plan,heads,picked);
++  if(!ctx.options.length)return null;
++  return {kind:'COIN_POST_SELECTION',playerId:actor,sourceId:id(source),effectId:effect.effectId,turn:g.turnNumber,mode,heads,limit:ctx.limit,picked,options:ctx.options,inspection:ctx.inspection};
++ }
++ const pool=postCoinPool(g,actor,mode),limit=Math.min(heads,pool.length);
++ if(limit<=picked.length)return null;
++ const options=pool.filter(x=>!picked.includes(x));
++ if(mode==='recover')options.push(null);
++ return {kind:'COIN_POST_SELECTION',playerId:actor,sourceId:id(source),effectId:effect.effectId,turn:g.turnNumber,mode,heads,limit,picked,options,...(mode==='visibleDeck'?{inspection:opponent(g,actor).hand.map(c=>({id:id(c),name:record(c)?.name||c.name,officialCardId:record(c)?.officialCardId}))}:{})};
++}
++function postCoinSource(g,choice){
++ const p=player(g,choice.playerId),source=field(p).find(c=>id(c)===choice.sourceId);
++ const effect=source&&[...record(source).attacks,...record(source).abilities].find(e=>e.effectId===choice.effectId&&e.plan?.mechanic===choice.kind);
++ return {p,source,effect};
++}
++function finishPostCoinSelection(g,actor,choice,value){
++ const {p,source,effect}=postCoinSource(g,choice),o=opponent(g,actor);
++ assert(source&&effect&&choice.turn===g.turnNumber&&choice.options.includes(value),'COIN_POST_SOURCE_CHANGED');
++ const picked=value===null?choice.picked:[...choice.picked,value];
++ event(g,actor,'ADD_STATE',{mechanic:choice.kind,sourceId:choice.sourceId,effectId:choice.effectId,picked:value,privateTo:actor});
++ const next=value===null?null:postCoinChoice(g,actor,source,effect,choice.heads,picked);
++ if(next){g.pendingReferenceChoice=next;return;}
++ delete g.pendingReferenceChoice;
++ if(postCoinEnergyMode(choice.mode)){
++  if(choice.mode==='deckRoute'||choice.mode==='discardRoute'){
++   const zone=choice.mode==='deckRoute'?'deck':'discard';
++   for(const value of picked){
++    const [energyId,targetId]=JSON.parse(value),target=field(p).find(c=>id(c)===targetId),index=p[zone].findIndex(c=>id(c)===energyId&&basicEnergy(c)&&(!effect.plan.type||c.energyType===effect.plan.type));
++    assert(target&&index>=0&&(zone==='deck'||p.bench.includes(target)),'COIN_ENERGY_ROUTE_CHANGED');
++    target.energyCards||=[];target.energyCards.push(p[zone].splice(index,1)[0]);
++    energyAttached(g,actor,target,{cardId:energyId,energyId,fromZone:zone});
++   }
++   if(zone==='deck'){event(g,actor,'SEARCH_DECK',{selectedCount:picked.length,destination:'attached',privateTo:actor});shuffle(g,p);}
++  }else{
++   const owner=choice.mode==='selfEnergyDiscard'?p:o,target=choice.mode==='selfEnergyDiscard'?source:o.active;
++   discardSelectedAttachment(g,actor,owner,[target],picked);
++  }
++  refresh(g);
++ }else if(choice.mode==='recover')moveChosen(g,p,'discard',picked,'hand',true);
++ else if(choice.mode==='visibleDeck'){
++  moveChosen(g,o,'hand',picked,'deck',false);shuffle(g,o);
++ }else resolveBlindHand(g,actor,o,picked,choice.mode==='blindDeck'?'deck':'discard');
++ if(!effect.plan.ability)finishAttack(g,actor);
++}
+ function resolveBlindHand(g,actor,opposing,slots,destination){
+  const hidden=opposing.hand.map(id);
+  for(let i=hidden.length-1;i>0;i--){
+@@ -3987,6 +4063,27 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
+    event(g,actor,plan.destination==='discard'?'DISCARD':'RETURN_TO_DECK',{cardIds:chosen,fromZone:'hand',...(plan.destination==='bottom'?{position:'bottom',privateTo:actor}:{})});
+    break;
+   }
++  case 'COIN_POST_SELECTION':{
++   let heads=0;
++   const details={mechanic:m,sourceId:id(card),effectId:effect.effectId};
++   if(plan.untilTails){while(coin(g,actor,details)){assert(++heads<1000,'COIN_SEQUENCE_LIMIT_SAFE_STOP');}}
++   else for(let i=0;i<postCoinCount(p,plan);i++)if(coin(g,actor,details)!==Boolean(plan.tails))heads++;
++   if(!plan.ability&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
++   if(plan.mode==='mill'){
++    const discarded=o.deck.splice(0,heads*2);o.discard.push(...discarded);
++    event(g,actor,'DISCARD',{cardIds:discarded.map(id),fromZone:'deck',playerId:o.id});
++   }else{
++    const target=o.active,blocked=plan.mode==='opponentEnergyDiscard'&&(target.referenceProtection?.opponentTurn===g.turnNumber||exAttackProtected(g,actor,target)||energyAttackEffectGuard(g,actor,target)||opponentPokemonEffectBlocked(g,actor,target));
++    const choice=blocked?null:postCoinChoice(g,actor,card,effect,heads);
++    if(!choice&&plan.mode==='deckRoute'&&heads>0){event(g,actor,'SEARCH_DECK',{selectedCount:0,destination:'attached',privateTo:actor});shuffle(g,p);}
++    if(choice){
++     if(plan.mode==='visibleDeck')event(g,actor,'REVEAL',{cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
++     event(g,actor,'ADD_STATE',{...details,heads,limit:choice.limit,privateTo:actor});
++     g.pendingReferenceChoice=choice;
++    }
++   }
++   break;
++  }
+   case 'ATTACK_BLIND_HAND_CHOICE':
+    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+    if(o.active.referenceProtection?.opponentTurn!==g.turnNumber&&!opponentPokemonEffectBlocked(g,actor,o.active))
+@@ -5548,6 +5645,7 @@ function execute(g,actor,action){
+    const actual=trainerCoinResolvedAction(choice,action);delete g.pendingReferenceChoice;
+    trainerCoinBypass.add(g);try{return execute(g,actor,actual);}finally{trainerCoinBypass.delete(g);}
+   }
++  if(choice.kind==='COIN_POST_SELECTION'){finishPostCoinSelection(g,actor,choice,action.coinSelection);return {referenceEffect:true,adoptedPrint:false};}
+   if(choice.kind==='TOOL_RETRY_BADGE'){resolveRetryChoice(g,actor,choice,action.retryDecision);return {referenceEffect:true,adoptedPrint:false};}
+    if(choice.kind==='TOOL_END_TURN_ENERGY'){resolveEndTurnEnergy(g,actor,choice,action.energyId);return {referenceEffect:true,adoptedPrint:false};}
+    if(choice.kind==='ZERO_BENCH_DISCARD'){finishZeroDiscard(g,actor,choice,action.benchInstanceId);return {referenceEffect:true,adoptedPrint:false};}
+@@ -5775,7 +5873,7 @@ function execute(g,actor,action){
+  }else if(action.type==='attack_turn'){
+   const card=p.active,effect=attackForAction(g,card,action);beginRetryAttack(g,actor,card,effect,action);
+  }else if(action.type==='use_ability'){
+-  const card=[...field(p),...p.hand].find(c=>id(c)===action.sourceInstanceId),effect=record(card).abilities.find(a=>a.effectId===action.abilityId);applyPlan(g,actor,card,effect,action);if(!effect.plan.repeated)mark(p,card,effect);g.history.push({turnNumber:g.turnNumber,player:actor,type:'ability_used',details:{effectId:effect.effectId}});resolveAbilityKnockouts(g,actor,effect.plan);
++  const card=[...field(p),...p.hand].find(c=>id(c)===action.sourceInstanceId),effect=record(card).abilities.find(a=>a.effectId===action.abilityId);applyPlan(g,actor,card,effect,action);if(!effect.plan.repeated)mark(p,card,effect);g.history.push({turnNumber:g.turnNumber,player:actor,type:'ability_used',details:{effectId:effect.effectId}});if(g.pendingReferenceChoice?.kind!=='COIN_POST_SELECTION')resolveAbilityKnockouts(g,actor,effect.plan);
+  }else{
+   const i=p.hand.findIndex(c=>id(c)===action.cardId),card=p.hand[i],r=record(card);
+   if(action.type==='play_item'&&r.mainPlan.mechanic==='TRAINER_FOSSIL_BASIC'){putFossilFromZone(g,p,card,'hand');refresh(g);functions().Core.resolveKnockouts(g,actor);return {referenceEffect:true,adoptedPrint:false};}
+@@ -6189,6 +6287,22 @@ function validateGame(g){
+  }
+  if(g.referenceHandResetAfterPrize){const h=g.referenceHandResetAfterPrize;assert(h.actor===g.turnPlayer&&h.turn===g.turnNumber&&g.pendingPrizeSelection?.playerId===h.actor&&g.referenceAttackTurnPending===h.actor,'INVALID_HAND_RESET_AFTER_PRIZE_STATE');}
+  for(const {card} of inPlay(g))if(card.statusConditionInfo?.referenceConfusionCounters!==undefined)assert(g.players.some(p=>p.active===card)&&card.statusCondition==='CONFUSED'&&card.statusConditionInfo.referenceConfusionCounters===8,'INVALID_MODIFIED_CONFUSION_STATE');
++ if(choice?.kind==='COIN_POST_SELECTION'){
++  const {p,source,effect}=postCoinSource(g,choice);
++  assert(source&&effect&&choice.turn===g.turnNumber&&choice.playerId===g.turnPlayer,'INVALID_COIN_POST_SOURCE');
++  assert(effect.plan.ability?used(p,source,effect):g.referenceAttackTurnPending===p.id&&p.active===source,'INVALID_COIN_POST_DECLARATION');
++  const history=g.history.filter(h=>h.player===p.id&&h.turnNumber===g.turnNumber&&h.details?.mechanic===choice.kind&&h.details.sourceId===choice.sourceId&&h.details.effectId===choice.effectId&&!h.details.reference);
++  const receipt=history.findLastIndex(h=>h.details.command==='ADD_STATE'&&Number.isInteger(h.details.heads));
++  assert(receipt>=0,'INVALID_COIN_POST_RECEIPT');
++  const rolls=history.slice(0,receipt).filter(h=>h.details.command==='COIN_FLIP').map(h=>h.details.heads);
++  const spec=effect.plan.untilTails?{untilTails:true}:{count:postCoinCount(p,effect.plan)};
++  const group=spec.untilTails?rolls.slice(-(choice.heads+1)):rolls.slice(-spec.count);
++  assert(validRetryGroup(group,spec)&&group.filter(v=>v!==Boolean(effect.plan.tails)).length===choice.heads,'INVALID_COIN_POST_ROLLS');
++  const picked=history.slice(receipt+1).filter(h=>h.details.command==='ADD_STATE').map(h=>h.details.picked);
++  let prior=[];
++  for(const value of picked){const candidate=postCoinChoice(g,p.id,source,effect,choice.heads,prior);assert(value!==null&&candidate?.options.includes(value),'INVALID_COIN_POST_PICK');prior.push(value);}
++  assert(new Set(picked).size===picked.length&&JSON.stringify(choice)===JSON.stringify(postCoinChoice(g,p.id,source,effect,choice.heads,picked)),'INVALID_COIN_POST_SELECTION');
++ }
+  if(choice?.kind==='ABILITY_COIN_ROUTE_ENERGY'){
+   const owner=player(g,choice.playerId),source=find(g,choice.sourceInstanceId),target=opponent(g,choice.playerId).active;
+   const effect=source&&record(source.card).abilities.find(a=>a.effectId===choice.effectId);
+@@ -6368,6 +6482,14 @@ function validateGame(g){
+ function projectView(view,viewer){
+  if(!view.referenceEffectValidation)return view;
+  const choice=view.pendingReferenceChoice;
++ if(choice?.kind==='COIN_POST_SELECTION'){
++  if(choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
++  else if(choice.mode==='visibleDeck'){
++   // Only the selecting viewer may see this hand; do not depend on redacted opponent cards.
++   const reveal=view.history.findLast(h=>h.player===viewer&&h.turnNumber===choice.turn&&h.details?.command==='REVEAL'&&h.details.privateTo===viewer);
++   view.pendingReferenceChoice={...choice,revealedIds:reveal?.details.cardIds||[]};
++  }
++ }
+  if(choice?.kind==='TRAINER_PRIZE_HAND_SWAP')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,...(choice.playerId===viewer?{options:choice.options,prize:choice.prize,hand:choice.hand}:{prize:choice.prize})};
+  if(choice?.kind==='TRAINER_PRIZE_AGREEMENT')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,stage:choice.stage,...(choice.playerId===viewer?{options:choice.options}:{})};
+  if(choice?.kind==='TRAINER_HP_QUIZ')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,name:choice.name,...(choice.playerId===viewer?{options:choice.options}:{})};
+diff --git a/engine/reference-effect-plans.cjs b/engine/reference-effect-plans.cjs
+index 88623206..8c664a94 100644
+--- a/engine/reference-effect-plans.cjs
++++ b/engine/reference-effect-plans.cjs
+@@ -939,6 +939,10 @@ function plan(entry,kind){
+  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
+  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
+  const generic=text.normalize('NFKC');
++ const energyCoin=[["コインを3回投げ、オモテの数×2枚ぶんまで、自分の山札から基本エネルギーを選び、自分のポケモンに好きなようにつける。そして山札を切る。","deckRoute",3,false,false,2,null],["コインを3回投げ、ウラの数ぶん、このポケモンについているエネルギーを選び、トラッシュする。","selfEnergyDiscard",3,false,true,1,null],["コインを2回投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",2,false,false,1,null],["コインを3回投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",3,false,false,1,null],["ウラが出るまでコインを投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",0,true,false,1,null],["コインを3回投げ、オモテの数ぶんまで、自分のトラッシュから「基本[雷]エネルギー」を選び、ベンチポケモンに好きなようにつける。","discardRoute",3,false,false,1,"雷"],["コインを3回投げ、オモテの数ぶんまで、自分のトラッシュから基本エネルギーを選び、ベンチポケモンに好きなようにつける。","discardRoute",3,false,false,1,null],["コインを2回投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",2,false,false,1,null]].find(x=>x[0]===generic);
++ if(kind==='ATTACK'&&energyCoin)return {mechanic:'COIN_POST_SELECTION',mode:energyCoin[1],flips:energyCoin[2],untilTails:energyCoin[3],tails:energyCoin[4],multiplier:energyCoin[5],type:energyCoin[6],ability:false,commands:['COIN_FLIP',...(Number(entry.damage)>0?['DAMAGE']:[]),...(energyCoin[1]==='deckRoute'?['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK']:energyCoin[1]==='discardRoute'?['ATTACH_ENERGY']:['DISCARD'])],sharedWording:true};
++ const postCoin=[["ウラが出るまでコインを投げ、オモテの数ぶん、相手の手札からオモテを見ないで選び、そのカードのオモテを見て、相手の山札にもどして切る。","blindDeck",0,true,false,false],["自分の番に1回使える。コインを1回投げオモテなら、相手の手札からオモテを見ないで1枚選び、トラッシュする。","blindDiscard",1,false,false,false],["コインを3回投げ、オモテの数ぶんまで、自分のトラッシュから好きなカードを選び、相手に見せて、手札に加える。","recover",3,false,false,false],["コインを3回投げる。オモテが出たなら、相手の手札を見て、その中からカードをオモテの数ぶん選び、相手の山札にもどして切る。","visibleDeck",3,false,false,false],["コインを3回投げ、オモテの数ぶん、相手の手札からオモテを見ないで選び、トラッシュする。","blindDiscard",3,false,false,false],["自分の番に、このカードを手札から出して進化させたとき、1回使える。コインを2回投げ、オモテの数ぶん、相手の手札からオモテを見ないで選び、そのカードのオモテを見て、相手の山札にもどして切る。","blindDeck",2,false,true,false],["自分の場の「イッカネズミ」の数ぶんコインを投げ、オモテの数×2枚ぶん、相手の山札を上からトラッシュする。","mill",0,false,false,true]].find(x=>x[0]===generic);
++ if(postCoin&&kind===(postCoin[2]===1||postCoin[4]?'ABILITY':'ATTACK'))return {mechanic:'COIN_POST_SELECTION',mode:postCoin[1],flips:postCoin[2],untilTails:postCoin[3],...(postCoin[4]?{origin:'evolve'}:{}),boardCount:postCoin[5],ability:kind==='ABILITY',commands:['COIN_FLIP',...(kind==='ATTACK'&&Number(entry.damage)>0?['DAMAGE']:[]),...(postCoin[1]==='recover'?['REVEAL','ADD_TO_HAND']:postCoin[1].endsWith('Deck')?['REVEAL','RETURN_TO_DECK','SHUFFLE_DECK']:['DISCARD'])],sharedWording:true};
+  const guard=[["このポケモンは、相手が手札からグッズまたはサポートを出して使ったとき、その効果を受けない。","trainerSelf"],["このポケモンは、相手のポケモンから特性の効果を受けない。","abilitySelf"],["このポケモンがバトル場にいるかぎり、自分のポケモン全員は、相手が手札からサポートを出して使ったとき、その効果を受けない。","supporterTeam"],["このポケモンがいるかぎり、相手の場のポケモンと、そのポケモンについているすべてのカードは、手札にもどせない。","returnLock"],["このポケモンがいるかぎり、相手の番に、相手のバトルポケモンがベンチにもどるたび、新しく出てきたポケモンをやけどにする。","switchBurn"]].find(x=>x[0]===generic);
+  if(kind==='ABILITY'&&guard){
+   if(guard[1]==='abilitySelf')return {mechanic:'PASSIVE_OPPONENT_EFFECT_IMMUNITY',abilityOnly:true,commands:['ADD_STATE'],sharedWording:true};
+diff --git a/ui/mobile.js b/ui/mobile.js
+index ec9a437c..510b7871 100644
+--- a/ui/mobile.js
++++ b/ui/mobile.js
+@@ -1018,6 +1018,39 @@ window.PokecaMobileBuild='258';
+   }
+   function showReferenceChoice(){
+     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
++    if(choice.kind==='COIN_POST_SELECTION'){
++      const owner=state.players.find(side=>side.id===choice.playerId);
++      const titles={
++        deckRoute:'山札からつけるエネルギーを選ぶ',
++        discardRoute:'トラッシュからつけるエネルギーを選ぶ',
++        selfEnergyDiscard:'自分のポケモンのエネルギーを選ぶ',
++        opponentEnergyDiscard:'相手のポケモンのエネルギーを選ぶ',
++        recover:'トラッシュから手札に加えるカードを選ぶ',
++        visibleDeck:'山札にもどすカードを選ぶ',
++      };
++      openSheet(titles[choice.mode]||'オモテを見ずにカードを選ぶ','<div class="menu-list" id="reference-choice"></div>');
++      choice.options.forEach((value,index)=>{
++        const entry=choice.inspection?.find(item=>(item.value??item.id)===value);
++        const recovered=choice.mode==='recover'?owner.discard.find(card=>idOf(card)===value):null;
++        const label=value===null?'選択を終了':entry?.targetName?entry.energyName+' → '+entry.targetName:
++          entry?.energyName||entry?.name||recovered?.name||'裏向きのカード '+(index+1);
++        $('reference-choice').append(button(label,()=>{
++          if(dispatch('you',{type:'resolve_reference_choice',coinSelection:value}).ok){closeSheet();render();}
++        }));
++      });
++      return;
++    }
++    if(choice.kind==='ROTOM_EXCESS_TOOL'){
++      const target=state.players.flatMap(side=>[side.active,...side.bench]).find(card=>card&&idOf(card)===choice.targetInstanceId);
++      openSheet('トラッシュするポケモンのどうぐを選ぶ','<div class="menu-list" id="reference-choice"></div>');
++      for(const toolId of choice.options){
++        const tool=target?.tools?.find(card=>idOf(card)===toolId);
++        $('reference-choice').append(button(tool?.name||'ポケモンのどうぐ',()=>{
++          if(dispatch('you',{type:'resolve_reference_choice',toolId}).ok){closeSheet();render();}
++        }));
++      }
++      return;
++    }
+     if(choice.kind==='ATTACK_TRAINER_COIN_CHOICE'){
+       openSheet('ゆさぶるこぶし：オモテ','<p>カードの効果を解決します。</p><div class="menu-list" id="reference-choice"></div>');
+       $('reference-choice').append(button('効果を解決する',()=>{void resolveAction({kind:'trainer',action:{type:'resolve_reference_choice',trainerCardId:choice.base.cardId,...(choice.base.selections?{selections:choice.base.selections}:{})},requests:choice.requests});}));
