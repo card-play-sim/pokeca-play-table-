@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      POKECA_INTAKE_RELEASE_BASE: 607ae5e685124a7be318405720bb8e680c7f515b
+      POKECA_INTAKE_RELEASE_BASE: 7b56f437f98dd1ecd3ae497e962241097d8f79b4
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/trainer-immunity
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/residual-defense
       POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
@@ -23,18 +23,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Prepare six qualified trainer immunity prints
+      - name: Assemble the seven qualified prints and the legal evolution deck
         run: |
           set -euo pipefail
-          patch="$RUNNER_TEMP/trainer-immunity.patch"
-          cp tests/fixtures/followup-trainer-immunity-20261203.patch "$patch"
-          git fetch origin parallel/05-release-ace-lock-20261203
+          handoff="$RUNNER_TEMP/residual-defense"
+          mkdir -p "$handoff"
+          cp tests/fixtures/followup-{pokemon-hand-lock,trainer-immunity,focused-ai-opening}-20261203.patch "$handoff/"
+          jq '. + {target:"45991"}' tests/fixtures/followup-focused-ai-45991-20261203.json > "$handoff/deck.json"
+          echo "POKECA_INTAKE_FOCUSED_AI_DECK=$handoff/deck.json" >> "$GITHUB_ENV"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          git apply "$patch"
+          git apply "$handoff/followup-pokemon-hand-lock-20261203.patch"
+          git apply "$handoff/followup-trainer-immunity-20261203.patch"
+          git apply "$handoff/followup-focused-ai-opening-20261203.patch"
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
-          const ids=new Set(['45991','45920','47425','47517','49258','46051']);
+          const ids=new Set(['45991','45920','47425','47517','49258','46051','47450']);
           const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
           assert.equal(rows.length,ids.size);assert(!intake.records.some(r=>ids.has(r.officialCardId)));
           intake.records.push(...rows);
@@ -46,15 +52,15 @@ jobs:
           git diff --check
           pip install playwright==1.56.0
           bash scripts/install-ci-chromium.sh
-      - name: Verify all effect slots in Chromium and run the full AI match
+      - name: Verify every changed slot and run the full baseline AI match in Chromium
         run: |
           set -euo pipefail
-          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/trainer-immunity-http.log" 2>&1 &
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/residual-defense-http.log" 2>&1 &
           trap 'kill "$!"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh trainer-immunity
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/trainer-immunity-verified-source.patch
+          bash scripts/run-intake-candidate-browser-shards.sh residual-defense
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/residual-defense-verified-source.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-trainer-immunity-chromium
-          path: artifacts/trainer-immunity-*
+          name: exact-residual-defense-chromium
+          path: artifacts/residual-defense-*
