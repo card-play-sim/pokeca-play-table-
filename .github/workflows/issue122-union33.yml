@@ -5,231 +5,67 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 10
     env:
-      POKECA_INTAKE_RELEASE_BASE: ece9e7538d9394a5af11679791fa415bb9ab1ef3
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_TEST_URL: http://127.0.0.1:8765/
+      BASE: ece9e7538d9394a5af11679791fa415bb9ab1ef3
+      EXPECTED_CANDIDATE: 93bbb396918b3b140acffc2b8deab2f61cddd7b0
+      TARGET_BRANCH: parallel/05-release-handoff-copy-4-20261203
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Assemble exact five already worker-qualified prints
-        run: |
-          set -euo pipefail
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
-          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          mkdir -p work/card-auto-connect
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
-          const ids=['49659','49663','50063','50079','50691'];
-          const once=(s,a,b)=>{assert.equal(s.split(a).length,2,'ANCHOR:'+a.slice(0,120));return s.replace(a,b)};
-          const restore=(ref,file)=>fs.writeFileSync(file,cp.execFileSync('git',['show',ref+':'+file],{maxBuffer:32*1024*1024}));
-          const dir='tests/fixtures/';
-          for(const [ref,file] of [['b84202ff','repair-residual-early-evolution-20261203.cjs'],['8f1a5faf','repair-residual-heal-lock-20261203.cjs'],['f8fb9fdd','ability-light-wings-legal-20261203.cjs'],['e5a73a01','ability-life-bind-legal-20261203.cjs']])restore(ref,dir+file);
-          for(const name of ['repair-residual-early-evolution-20261203.cjs','repair-residual-heal-lock-20261203.cjs'])cp.execFileSync(process.execPath,[dir+name],{stdio:'inherit'});
-          const w='scripts/lib/shared-effect-engine-worker.cjs';let worker=fs.readFileSync(w,'utf8');
-          const anchor='require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ??';
-          const digest='  "tests/fixtures/ability-final-worker-integration-20261203.cjs",';
-          for(const name of ['ability-light-wings-legal-20261203.cjs','ability-life-bind-legal-20261203.cjs']){
-           worker=once(worker,anchor,anchor+' require("../../tests/fixtures/'+name+'").verifyRecord(E,r,kind,effect) ??');
-           worker=once(worker,digest,digest+'\n  "tests/fixtures/'+name+'",');
-          }
-          fs.writeFileSync(w,worker);
-          const p='ui/engine.bundle.js';let bundle=fs.readFileSync(p,'utf8');
-          bundle=once(bundle,'  if(game.referenceEffectValidation){add(option.action);continue;}',[
-          '  if(game.referenceEffectValidation){',
-          '   add(option.action);',
-          "   if(option.referenceEffect?.plan?.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'&&option.referenceEffect.plan.count===1){",
-          "    const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1);",
-          '    for(const candidate of request?.candidates||[]){',
-          '     if(truncated)break;',
-          '     add({...option.action,selections:{...option.action.selections,target:[idOf(candidate)]}});',
-          '    }',
-          '   }',
-          '   continue;',
-          '  }'].join('\n'));
-          fs.writeFileSync(p,bundle);
-          const input='data/effect-extensions/intake.json',raw=JSON.parse(fs.readFileSync(input)),checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json'));
-          for(const id of ids){const rows=checkpoint.records.filter(r=>String(r.officialCardId)===id),present=raw.records.filter(r=>String(r.officialCardId)===id);assert.equal(rows.length,1);assert(present.length<=1);if(present.length)assert.deepEqual(present[0],rows[0]);else raw.records.push(rows[0]);}
-          const prior=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json')),compiled=require('./scripts/build-effect-extensions.cjs').build(raw);
-          const map=new Map(compiled.records.map(r=>[String(r.officialCardId),r]));
-          for(const row of prior.records)assert.deepEqual(map.get(String(row.officialCardId)),row,'EXISTING_CHANGED:'+row.officialCardId);
-          assert.deepEqual(compiled.records.filter(r=>!prior.records.some(p=>p.officialCardId===r.officialCardId)).map(r=>String(r.officialCardId)).sort(),ids.slice().sort());
-          fs.writeFileSync(input,JSON.stringify(raw,null,2)+'\n');
-          // Reuse exact legal setup and original semantic assertions, but reverse deck
-          // seats so the actual triggering action can be clicked through the player DOM.
-          for(const stem of ['ability-light-wings','ability-life-bind']){
-           const file=dir+stem+'-legal-20261203.cjs';
-           let s=fs.readFileSync(file,'utf8');
-           s=s.replace(/'you'|'ai'/g,m=>m==="'you'"?"'ai'":"'you'");
-           s=s.replace(/\.players\[([01])\]/g,(_,i)=>'.players['+(1-Number(i))+']');
-           s=once(s,'const [p,o]=result.game.players;','const [o,p]=result.game.players;');
-           s=once(s,' let game,seed;',' manifest.decks.reverse();\n let game,seed;');
-           s=once(s,'assert.deepEqual(registered.plan,e.plan);','assert.deepEqual(JSON.parse(JSON.stringify(registered.plan)),JSON.parse(JSON.stringify(e.plan)));');
-           fs.writeFileSync(dir+stem+'-player-dom-20261203.cjs',s);
-          }
-          NODE
-          cat > tests/fixtures/ability-followup-dom-20261203.cjs <<'CAPTURE'
-          'use strict';
-          const assert=require('node:assert/strict'),{isDeepStrictEqual}=require('node:util');
-          const ids=['49663','50063','50079','50691'];
-          const clone=x=>JSON.parse(JSON.stringify(x));
-          function capture(E,r,kind,e){
-           const id=String(r.officialCardId);if(kind!=='ability'||!ids.includes(id))return null;
-           const light=id!=='50691',trace=[],api=Object.create(null);
-           for(const k of ['getReferenceEffectCatalog','getReferenceEffectRecord','createReferenceValidationMatch','getLegalActions'])api[k]=(...args)=>E[k](...args);
-           const print=c=>String(E.getReferenceEffectRecord(c)?.officialCardId);
-           api.createUIPort=opts=>{
-            const p=E.createUIPort(opts);
-            return {...p,dispatch(actor,a){
-             const before=clone(p.getSnapshot()),own=before.players[0],enemy=before.players[1];
-             const relevant=actor==='you'&&(light?print(enemy.active)===id&&['use_ability','attack_turn'].includes(a.type)&&a.attackIndex!==999:a.type==='play_supporter'&&enemy.bench.some(c=>print(c)===id));
-             let option;
-             if(relevant){
-              assert(p.canDispatch(actor,a),'FOLLOWUP_PREFLIGHT:'+id+':'+JSON.stringify(a));assert(E.getLegalActions(before,actor).actions.some(x=>isDeepStrictEqual(clone(x),clone(a))),'FOLLOWUP_AI_PARITY:'+id+':'+JSON.stringify(a));
-              const candidates=a.type==='play_supporter'?p.getHandOptions(actor,a.cardId):p.getPokemonActions(actor,a.sourceInstanceId??own.active.id);
-              option=candidates.find(x=>(x.ok??x.enabled)&&x.action?.type===a.type&&(a.type==='use_ability'?x.action.abilityId===a.abilityId:a.type==='attack_turn'?x.action.attackIndex===a.attackIndex:true));
-              assert(option,'FOLLOWUP_UI_OPTION_MISSING:'+a.type);
-             }
-             const result=p.dispatch(actor,a);
-             if(relevant){assert(result.ok);trace.push({before,after:clone(p.getSnapshot()),action:clone(a),option:{...clone(option),action:clone(a)}});}
-             return result;
-            }};
-           };
-           const mod=light?require('./ability-light-wings-player-dom-20261203.cjs'):require('./ability-life-bind-player-dom-20261203.cjs');
-           const proof=mod.verifyRecord(api,r,kind,e);
-           assert.equal(proof.status,'SUCCEEDED');
-           assert.equal(trace.length,light?3:2,'FOLLOWUP_EXACT_TRACE_LENGTH');
-           assert.equal(trace.filter(t=>t.action.type==='use_ability').length,light?2:0);
-           return {id,trace,proof:proof.details};
-          }
-          module.exports={capture,ids};
-          CAPTURE
-          cat > work/card-auto-connect/followup-browser.py.inc <<'PY'
-              if f.get('followupProof'):
-               proof=f['followupProof']
-               assert proof['id']==str(r['officialCardId'])
-               assert len(proof['trace'])==(3 if proof['id']!='50691' else 2)
-               for step in proof['trace']:
-                await load_game(step['before'])
-                if await page.locator('#sheet[open] #sheet-close').is_visible():await page.locator('#sheet-close').tap()
-                await page.locator('#menu-open').tap()
-                toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
-                if await toggle.count():await toggle.tap()
-                else:await page.locator('#sheet-close').tap()
-                await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
-                before=await snap()
-                assert before==step['before']
-                a=step['action'];opt=step['option'];typ=a['type']
-                assert a in await page.evaluate("Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions")
-                if typ=='play_supporter':
-                 await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
-                 await page.locator('#hand-actions [data-action-type="play_supporter"]').tap()
-                else:
-                 source=a.get('sourceInstanceId',before['players'][0]['active']['id'])
-                 zone='#self-active' if source==before['players'][0]['active']['id'] else '#self-bench'
-                 await page.locator(zone+' [data-card-id="'+source+'"]').tap()
-                 if typ=='use_ability':
-                  await page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=opt['label']).tap()
-                 else:
-                  assert typ=='attack_turn'
-                  await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
-                  await page.locator('#attack-actions [data-attack-index="'+str(a['attackIndex'])+'"]').tap()
-                await select_effect_targets(page,opt)
-                n=len(before['history'])
-                await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=n,timeout=12000)
-                if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
-                await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=n)
-                end=await snap();expected=step['after']
-                assert end['players']==expected['players'],('FOLLOWUP_PLAYER_STATE_MISMATCH',proof['id'],typ)
-                for key in ('stadium','pendingReferenceChoice','turnNumber','turnPlayer','status'):
-                 assert end.get(key)==expected.get(key),('FOLLOWUP_STATE_MISMATCH',key)
-                wanted=[h for h in expected['history'][n:] if h.get('details',{}).get('command') in ('HEAL','PLACE_DAMAGE_COUNTERS')]
-                assert wanted and all(h in end['history'][n:] for h in wanted),('FOLLOWUP_EFFECT_EVENT_MISMATCH',proof['id'],typ)
-                await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
-                await c.set_offline(True);await page.reload();await ready()
-                assert await snap()==end,('FOLLOWUP_OFFLINE_RESTORE',proof['id'],typ)
-                await c.set_offline(False)
-               assert len(errors)==error_start,errors[error_start:]
-               cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
-               if release_base:save_receipt()
-               if local_partial:save_partial()
-               continue
-          PY
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
-          function once(s,a,b){assert.equal(s.split(a).length,2,'BROWSER_ANCHOR:'+a);return s.replace(a,b);}
-          const f='scripts/build-intake-verification-fixtures.cjs';
-          let s=fs.readFileSync(f,'utf8');
-          const anchor="      const exactAbility=require('../tests/fixtures/ability-final-browser-capture-20261203.cjs').capture(r,kind,e);";
-          s=once(s,anchor,[
-          "      if(kind==='ability'&&require('../tests/fixtures/ability-followup-dom-20261203.cjs').ids.includes(String(r.officialCardId))){",
-          "        const vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};",
-          "        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);",
-          "        const proof=require('../tests/fixtures/ability-followup-dom-20261203.cjs').capture(ctx.window.Pokeca,r,kind,e);",
-          "        const first=proof.trace[0];",
-          "        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:first.before,option:first.option,followupProof:proof});",
-          "        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);continue;",
-          "      }",anchor].join('\n'));
-          fs.writeFileSync(f,s);
-          const b='tests/test_control_013_browser.py';
-          s=fs.readFileSync(b,'utf8');
-          s=once(s,"    if f.get('residual'):",fs.readFileSync('work/card-auto-connect/followup-browser.py.inc','utf8')+"    if f.get('residual'):");
-          fs.writeFileSync(b,s);
-          NODE
-          python -m py_compile tests/test_control_013_browser.py
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          git diff --check
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > work/card-auto-connect/followup-five-source.patch
-          node scripts/build-intake-verification-fixtures.cjs
-      - name: Actual four browser shards and full AI match
-        run: |
-          set -euo pipefail
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh candidate
-      - name: Preserve exact browser-qualified source
-        run: |
-          set -euo pipefail
-          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json engine scripts/lib/shared-effect-engine-worker.cjs scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/ability-*-20261203.cjs tests/fixtures/repair-residual-early-evolution-20261203.cjs tests/fixtures/repair-residual-heal-lock-20261203.cjs ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
-          git diff --cached --check
-          git commit -m "Preserve five exact residual browser-qualified prints"
-          git bundle create work/card-auto-connect/followup-five-qualified.bundle HEAD ^"$POKECA_INTAKE_RELEASE_BASE"
-          git bundle verify work/card-auto-connect/followup-five-qualified.bundle
-          git rev-parse HEAD > work/card-auto-connect/followup-five-qualified-commit.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/download-artifact@v4
         with:
           name: exact-handoff-qualification
-          path: |
-            work/card-auto-connect/*.patch
-            work/card-auto-connect/*.bundle
-            work/card-auto-connect/*commit.txt
-            work/card-auto-connect/browser/*.json
-            tests/fixtures/ability-followup-dom-20261203.cjs
-            tests/fixtures/ability-*-player-dom-20261203.cjs
-            artifacts/candidate-*
+          run-id: 47026116226
+          github-token: ${{ github.token }}
+          path: work/resume-47026116226
+      - name: Restore five browser-qualified prints without repeating tests
+        run: |
+          set -euo pipefail
+          git fetch origin main "$TARGET_BRANCH"
+          test "$(git rev-parse origin/main)" = "$BASE"
+          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
+          mapfile -t bundles < <(find work/resume-47026116226 -type f -name followup-five-qualified.bundle)
+          test "${#bundles[@]}" = 1
+          bundle="${bundles[0]}"
+          dir="$(dirname "$bundle")"
+          test "$(cat "$dir/followup-five-qualified-commit.txt")" = "$EXPECTED_CANDIDATE"
+          git bundle verify "$bundle"
+          test "$(git bundle list-heads "$bundle" | awk '$2=="HEAD"{print $1}')" = "$EXPECTED_CANDIDATE"
+          git fetch "$bundle" HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED_CANDIDATE"
+          test "$(git rev-parse "$EXPECTED_CANDIDATE^")" = "$BASE"
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          def read(ref,path):return json.loads(subprocess.check_output(['git','show',ref+':'+path]))
+          ids=set('49659,49663,50063,50079,50691'.split(','))
+          path='data/effect-extensions/compiled.json'
+          before={str(r['officialCardId']):r for r in read(os.environ['BASE'],path)['records']}
+          after={str(r['officialCardId']):r for r in read(os.environ['EXPECTED_CANDIDATE'],path)['records']}
+          assert all(after.get(i)==r for i,r in before.items())
+          assert set(after)-set(before)==ids
+          root=Path('work/resume-47026116226')
+          def one(name):
+            files=list(root.rglob(name));assert len(files)==1,(name,files)
+            return json.loads(files[0].read_text())
+          expected={(i,k,idx) for i in ids for k,rows in [('attack',after[i]['attacks']),('ability',after[i]['abilities'])] for idx in range(len(rows))}
+          actual=[]
+          for shard in range(4):
+            d=one(f'candidate-{shard}-browser.json')
+            assert not d['javascriptErrors']
+            for c in d['cases']:
+              assert c['domExecuted'] and c['aiParity'] and c['offlineRestoreExact']
+              actual.append((str(c['print']),c['effectKind'],c['effectIndex']))
+          assert len(actual)==len(expected) and set(actual)==expected
+          match=one('candidate-full-ai-browser.json')['expandedAIMatch']
+          assert match['finished'] and match['executedNewPrints'] and set(map(str,match['executedNewPrints']))<=ids
+          print('VERIFIED_SAVED_CANDIDATE',os.environ['EXPECTED_CANDIDATE'],len(ids),len(actual))
+          PY
+          git push origin "$EXPECTED_CANDIDATE:refs/heads/$TARGET_BRANCH"
