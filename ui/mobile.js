@@ -1018,6 +1018,41 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    if(choice.kind==='COIN_POST_SELECTION'){
+      const owner=state.players.find(side=>side.id===choice.playerId);
+      const titles={
+        deckRoute:'山札からつけるエネルギーを選ぶ',
+        discardRoute:'トラッシュからつけるエネルギーを選ぶ',
+        selfEnergyDiscard:'自分のポケモンのエネルギーを選ぶ',
+        opponentEnergyDiscard:'相手のポケモンのエネルギーを選ぶ',
+        recover:'トラッシュから手札に加えるカードを選ぶ',
+        visibleDeck:'山札にもどすカードを選ぶ',
+      };
+      openSheet(titles[choice.mode]||'オモテを見ずにカードを選ぶ','<div class="menu-list" id="reference-choice"></div>');
+      choice.options.forEach((value,index)=>{
+        const entry=choice.inspection?.find(item=>(item.value??item.id)===value);
+        const recovered=choice.mode==='recover'?owner.discard.find(card=>idOf(card)===value):null;
+        const label=value===null?'選択を終了':entry?.targetName?entry.energyName+' → '+entry.targetName:
+          entry?.energyName||entry?.name||recovered?.name||'裏向きのカード '+(index+1);
+        const option=button(label,()=>{
+          if(dispatch('you',{type:'resolve_reference_choice',coinSelection:value}).ok){closeSheet();render();}
+        });
+        option.dataset.postCoinOption=String(index);
+        $('reference-choice').append(option);
+      });
+      return;
+    }
+    if(choice.kind==='ROTOM_EXCESS_TOOL'){
+      const target=state.players.flatMap(side=>[side.active,...side.bench]).find(card=>card&&idOf(card)===choice.targetInstanceId);
+      openSheet('トラッシュするポケモンのどうぐを選ぶ','<div class="menu-list" id="reference-choice"></div>');
+      for(const toolId of choice.options){
+        const tool=target?.tools?.find(card=>idOf(card)===toolId);
+        $('reference-choice').append(button(tool?.name||'ポケモンのどうぐ',()=>{
+          if(dispatch('you',{type:'resolve_reference_choice',toolId}).ok){closeSheet();render();}
+        }));
+      }
+      return;
+    }
     if(choice.kind==='ATTACK_TRAINER_COIN_CHOICE'){
       openSheet('ゆさぶるこぶし：オモテ','<p>カードの効果を解決します。</p><div class="menu-list" id="reference-choice"></div>');
       $('reference-choice').append(button('効果を解決する',()=>{void resolveAction({kind:'trainer',action:{type:'resolve_reference_choice',trainerCardId:choice.base.cardId,...(choice.base.selections?{selections:choice.base.selections}:{})},requests:choice.requests});}));
