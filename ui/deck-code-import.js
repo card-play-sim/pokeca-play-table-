@@ -141,10 +141,12 @@ function catalogFrom(registry, formal, classification = {records:[]}, imageExten
          /^[a-f0-9]{64}$/.test(proof.markEvidence?.imageSha256) ||
         proof.basicEnergy === true && proof.category === 'energy' &&
          proof.source.heading === '基本エネルギー' && proof.legality === 'official-basic-energy-exception' ||
-        proof.regulationMark === 'G' && proof.name === 'ボスの指令' && proof.category === 'support' &&
+        proof.regulationMark === 'G' && reviewedPrint === proof &&
+         ((proof.name === 'ボスの指令' && proof.category === 'support') ||
+          (proof.name === 'ハイパーボール' && proof.category === 'goods')) &&
          proof.legality === 'official-legacy-reprint-exception' &&
          proof.exceptionEvidence?.rulePageUrl === 'https://www.pokemon-card.com/rules/regulation/' &&
-         proof.exceptionEvidence?.ruleName === 'ボスの指令' &&
+         proof.exceptionEvidence?.ruleName === proof.name &&
          /^[a-f0-9]{64}$/.test(proof.exceptionEvidence?.rulePageSha256))) continue;
   cards.set(id, {id,name:row.name,url,category:proof.category,pack:proof.pack,number:proof.number,
     regulationMark:proof.regulationMark,basicEnergy:proof.basicEnergy,aceSpec:proof.aceSpec,

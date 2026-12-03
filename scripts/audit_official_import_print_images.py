@@ -78,7 +78,9 @@ def audit(row):
     # this exact JPEG digest; do not infer a mark from its package code.
     page_sha = sha256(html_bytes).hexdigest()
     image_sha = sha256(raw).hexdigest()
-    exception = (mark == "G" and category == "support" and name == "ボスの指令")
+    exception = (mark == "G" and (category, name) in {
+        ("support", "ボスの指令"), ("goods", "ハイパーボール")
+    })
     exception_proof = official_legacy_exception(name) if exception else None
     return {
         **row,
