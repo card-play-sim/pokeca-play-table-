@@ -10,49 +10,95 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 60
+    env:
+      POKECA_INTAKE_RELEASE_BASE: f2d0d3e97eb4c54603ffdbb58ec2fd18c8bfd82a
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: exact-handoff-qualification
-          run-id: 47014685307
+          run-id: 47014030932
           github-token: ${{ github.token }}
-          path: work/previous
-      - name: Preserve exact successful slots and expose only failed slot diagnostics
+          path: work/resume-47014030932
+      - name: Recover fourteen-print candidate and install actual DOM fixtures
         run: |
           set -euo pipefail
+          BASE="$POKECA_INTAKE_RELEASE_BASE"
+          git fetch origin main parallel/05-release-handoff-copy-3-20261203
+          git reset --hard "$BASE"
           mkdir -p work/card-auto-connect
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          root=Path('work/previous')
-          partials=list(root.rglob('candidate-*-partial-slots.json'))
-          assert len(partials)==4,partials
-          docs=[json.loads(p.read_text()) for p in partials]
-          assert {d['browserShard'] for d in docs}==set(range(4))
-          assert all(d['diagnosticOnly'] and not d['success'] for d in docs)
-          assert all(d['fingerprint']==docs[0]['fingerprint'] for d in docs)
-          def key(c):return (str(c['print']),c['effectKind'],c['effectIndex'])
-          expected=[key(c) for d in docs for c in d['expectedSlots']]
-          passed=[key(c) for d in docs for c in d['cases'] if c['domExecuted'] and c['aiParity'] and c['offlineRestoreExact']]
-          failed=[c for d in docs for c in d['failedSlots']]
-          assert len(expected)==28 and len(set(expected))==28
-          assert len(passed)==len(set(passed))
-          assert set(passed).isdisjoint(map(key,failed))
-          assert set(expected)==set(passed)|set(map(key,failed))
-          failed_ids={key(c)[0] for c in failed}
-          complete_ids=sorted({c[0] for c in expected}-failed_ids)
-          summary={'state':'DIAGNOSTIC_ONLY','sourceRun':47014685307,'fingerprint':docs[0]['fingerprint'],'passedSlots':passed,'failedSlots':failed,'completeDiagnosticIds':complete_ids,'publicBattleVerified':[]}
-          Path('work/card-auto-connect/residual-14-diagnostic.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2))
-          print(json.dumps({'passedSlots':len(passed),'completeDiagnosticIds':complete_ids,'failedSlots':failed},ensure_ascii=False))
-          for log in sorted(root.rglob('candidate-*.log')):
-            lines=log.read_text(errors='replace').splitlines()
-            for i,line in enumerate(lines):
-              if 'SLOT_FAILED' in line or 'RESIDUAL_PLAYER_STATE_MISMATCH' in line or 'RESIDUAL_OFFLINE_RESTORE' in line:
-                print(log.name, '\n'.join(lines[max(0,i-4):i+8])[:6000])
-          PY
+          # upload-artifact uses the common ancestor of its paths as the ZIP root.
+          mapfile -t patches < <(find work/resume-47014030932 -type f -name residual-14-source.patch)
+          test "${#patches[@]}" = 1
+          dir="$(dirname "${patches[0]}")"
+          test -s "$dir/residual-14-legal-trace.json"
+          test -s "$dir/residual-14-scope.json"
+          export RESIDUAL_ARTIFACT_DIR="$dir"
+          git apply --check "$dir/residual-14-source.patch"
+          git apply "$dir/residual-14-source.patch"
+          git show 9f68bae65d06b893db4e9250622afdf563b1d533:tests/fixtures/ability-residual-browser-trace-20261203.cjs > tests/fixtures/ability-residual-browser-trace-20261203.cjs
+          git show 7a10f1196acd026eca8064e6727fd05dbc24fb80:tests/fixtures/install-residual-14-dom-20261203.cjs > work/card-auto-connect/install-residual-14-dom.cjs
+          node work/card-auto-connect/install-residual-14-dom.cjs
+          python -m py_compile tests/test_control_013_browser.py
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const p='data/effect-extensions/compiled.json',base=process.env.POKECA_INTAKE_RELEASE_BASE;
+          const previous=new Map(JSON.parse(cp.execFileSync('git',['show',base+':'+p],{maxBuffer:32*1024*1024})).records.map(r=>[String(r.officialCardId),r]));
+          const current=new Map(JSON.parse(fs.readFileSync(p)).records.map(r=>[String(r.officialCardId),r]));
+          const ids=require('./tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.slice().sort();
+          for(const [id,row] of previous)assert.deepEqual(current.get(id),row,'EXISTING_CHANGED:'+id);
+          assert.deepEqual([...current.keys()].filter(id=>!previous.has(id)).sort(),ids);
+          const prior=JSON.parse(fs.readFileSync(process.env.RESIDUAL_ARTIFACT_DIR+'/residual-14-legal-trace.json'));
+          assert.equal(prior.state,'PREPUBLICATION_FIXTURE_ONLY');
+          assert.deepEqual(prior.results.map(r=>r.id).sort(),ids);
+          fs.writeFileSync('work/card-auto-connect/candidate.json',JSON.stringify({baseCommit:base,state:'PREPUBLICATION',qualified:ids,publicBattleVerified:[],engineSourceRun:47014030932},null,2));
+          NODE
+      - name: Run all four real browser shards and imported deck AI match
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          # The browser test fingerprint changed; only a complete new candidate receipt can authorize a bundle.
+          bash scripts/run-intake-candidate-browser-shards.sh candidate
+      - name: Preserve exact qualified source only after all browser gates pass
+        run: |
+          set -euo pipefail
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/ability-residual-browser-trace-20261203.cjs ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
+          git diff --cached --check
+          git commit -m "Preserve fourteen exact residual browser-qualified prints"
+          git bundle create work/card-auto-connect/residual-14-qualified.bundle HEAD ^"$POKECA_INTAKE_RELEASE_BASE"
+          git bundle verify work/card-auto-connect/residual-14-qualified.bundle
+          git rev-parse HEAD > work/card-auto-connect/residual-14-qualified-commit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: exact-handoff-qualification
-          path: work/card-auto-connect/residual-14-diagnostic.json
+          path: |
+            work/card-auto-connect/*.json
+            work/card-auto-connect/*.bundle
+            work/card-auto-connect/*commit.txt
+            work/card-auto-connect/browser/*.json
+            artifacts/candidate-*
