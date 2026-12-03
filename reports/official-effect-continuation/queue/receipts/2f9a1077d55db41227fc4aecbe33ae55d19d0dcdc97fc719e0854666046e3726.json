@@ -1,13 +1,12 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_EAC41E6246106516:32cf803b04a9936fd9c89054366b2759563000a1498bf571f09a722cc2174845",
   "taskFingerprint": "32cf803b04a9936fd9c89054366b2759563000a1498bf571f09a722cc2174845",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "fa31dee6-f2ae-4d08-8feb-8112d55ec3e7",
-  "status": "BLOCKED",
+  "executionFingerprint": "637d1361374e23569fec94e9bfb19bd5f8438250da345fd8d24669c3a6f62d0f",
+  "attemptId": "e2a48ae8-441e-4f23-adde-354ecf99eb3d",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45159:attack:かじりつく:0",
@@ -139,8 +138,19 @@
       },
       {
         "slot": "47336:attack:かこいこむ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "RETREAT_LOCK_ATTACK",
+        "commands": [
+          "DAMAGE",
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "47602:attack:おいつめる:0",
@@ -320,5 +330,5 @@
       }
     ]
   },
-  "checksum": "5f806351500e452daf4d7c91104e7fd972d6f5db3f1fcf7137ba1b38d4c03a70"
+  "checksum": "b0d8bdcbc22663e4a3fbef9e9dc430d0fae93398908c83c291b226b8e06b04fc"
 }

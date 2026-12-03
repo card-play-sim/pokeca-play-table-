@@ -247212,6 +247212,118 @@
         "htmlSha256": "020756a75a8cff6129bf3c8e35320765de2f6f0e34feeefcd7ef26fe6bdcbcc7",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "47317",
+      "name": "カスミのコダック",
+      "deckName": "カスミのコダック",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47317",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9a/047317_P_KASUMINOKODAKKU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "うちみず",
+          "cost": [
+            "水"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "どたばたジャンプ",
+          "text": "このポケモンがベンチにいるなら、自分の番に1回使える。自分の山札を下から1枚トラッシュする。その後、このポケモンについているカードをすべてトラッシュし、このポケモンを山札の上にもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47317.json",
+        "sha256": "af9768cc421dd489d991569320314e6891488f15cc80ad757e2ee49313b90100",
+        "htmlSha256": "af9768cc421dd489d991569320314e6891488f15cc80ad757e2ee49313b90100",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47372",
+      "name": "カスミのコダック",
+      "deckName": "カスミのコダック",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47372",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV9a/047372_P_KASUMINOKODAKKU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "うちみず",
+          "cost": [
+            "水"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "どたばたジャンプ",
+          "text": "このポケモンがベンチにいるなら、自分の番に1回使える。自分の山札を下から1枚トラッシュする。その後、このポケモンについているカードをすべてトラッシュし、このポケモンを山札の上にもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47372.json",
+        "sha256": "f79659f20bb8c738028a3c4c463a7a72f4d5c7e6143acfb94d37c921af7c4120",
+        "htmlSha256": "f79659f20bb8c738028a3c4c463a7a72f4d5c7e6143acfb94d37c921af7c4120",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []

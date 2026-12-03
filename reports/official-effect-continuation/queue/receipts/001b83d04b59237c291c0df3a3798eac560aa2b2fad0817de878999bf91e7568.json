@@ -1,25 +1,46 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_88AC2432B2C071F4:fd6ec1290df6153b761e8235b2b0d5eef08949ebd8c23835067e145160043bbc",
   "taskFingerprint": "fd6ec1290df6153b761e8235b2b0d5eef08949ebd8c23835067e145160043bbc",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "d5e6b63b-fd59-438e-8c5a-d26ceae7002c",
-  "status": "BLOCKED",
+  "executionFingerprint": "637d1361374e23569fec94e9bfb19bd5f8438250da345fd8d24669c3a6f62d0f",
+  "attemptId": "808af4f3-4a7e-4acf-9cb5-496f580d6ac8",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47317:ability:どたばたジャンプ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ABILITY_BENCH_SELF_TOP",
+        "commands": [
+          "DISCARD",
+          "RETURN_TO_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "47372:ability:どたばたジャンプ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ABILITY_BENCH_SELF_TOP",
+        "commands": [
+          "DISCARD",
+          "RETURN_TO_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "41dd4430c65f623f8829af0040e9a76889ff8cf0ff21645fd83a1dc01d41b45b"
+  "checksum": "33a642dc07321294b41ea323bfb7c0fcda38104001ed727b3ac57337da2b0fa5"
 }

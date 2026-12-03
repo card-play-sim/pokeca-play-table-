@@ -5,8 +5,8 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1682,
-      "missing": 20
+      "connected": 1684,
+      "missing": 18
     },
     "J": {
       "total": 870,
@@ -16,9 +16,9 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1676,
-      "ENGINE_CONNECTION_REQUIRED": 18,
+      "CONNECTED_UNTESTED": 1678,
       "MECHANIC_REQUIRED": 2,
+      "ENGINE_CONNECTION_REQUIRED": 16,
       "EXECUTION_PASS": 6
     },
     "J": {
@@ -1615,8 +1615,7 @@
       "name": "カスミのコダック",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47317.json"
     },
     {
@@ -1800,8 +1799,7 @@
       "name": "カスミのコダック",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47372.json"
     },
     {
@@ -20633,9 +20631,9 @@
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1682,
-        "ENGINE_CONNECTION_REQUIRED": 7,
-        "MECHANIC_REQUIRED": 13
+        "ENGINE_CONNECTED": 1684,
+        "MECHANIC_REQUIRED": 13,
+        "ENGINE_CONNECTION_REQUIRED": 5
       },
       "J": {
         "total": 869,
@@ -20649,7 +20647,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4996,
-    "unconnected": 77
+    "engineConnected": 4998,
+    "unconnected": 75
   }
 }
