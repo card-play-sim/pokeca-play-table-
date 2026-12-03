@@ -143,6 +143,16 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      if (kind === 'ability' && ['ABILITY_SELF_EVOLUTION','PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS'].includes(e.plan.mechanic)) {
+        let trace;
+        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
+        const required=e.plan.mechanic==='ABILITY_SELF_EVOLUTION'?2:3;
+        if(result.status!=='SUCCEEDED'||trace?.length!==required)throw Error('MISSING_EVOLUTION_LEGAL_TRACE');
+        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
+        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
         const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);

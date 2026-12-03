@@ -1321,6 +1321,12 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&costSwitch)return {mechanic:'ABILITY_HAND_COST_EFFECT',commands:['DISCARD','SWITCH'],mode:'switch',costName:costSwitch[1],sharedWording:true};
  const pokemonHandLock=kind==='ABILITY'&&generic.match(/^このポケモンがバトル場にいるかぎり、相手は手札から特性を持つポケモン\(「([^」]+)のポケモン」をのぞく\)を場に出せない。$/);
  if(pokemonHandLock)return {mechanic:'PASSIVE_ACTIVE_POKEMON_HAND_LOCK',commands:['ADD_STATE'],exceptTeam:pokemonHandLock[1],sharedWording:true};
+ const handSelfEvolution=kind==='ABILITY'&&generic.match(/^自分の番に1回使える。このポケモンから進化するカードを、自分の手札から1枚選び、このポケモンにのせて進化させる。その後、進化させたポケモンに、ダメカンを([1-9])個のせる。\(最初の自分の番には使えない。\)$/);
+ if(handSelfEvolution)return {mechanic:'ABILITY_SELF_EVOLUTION',commands:['EVOLVE','PLACE_DAMAGE_COUNTERS'],zone:'hand',noFirstTurn:true,counters:Number(handSelfEvolution[1]),sharedWording:true};
+ const deckSelfEvolution=kind==='ABILITY'&&generic.match(/^このポケモンの残りHPが「(\d+)」以下なら、自分の番に1回使える。自分の山札から「([^（(」]+)\(『ポケモンex』をふくむ\)」を1枚選び、この「([^」]+)」にのせて進化させる。そして山札を切る。$/);
+ if(deckSelfEvolution)return {mechanic:'ABILITY_SELF_EVOLUTION',commands:['SEARCH_DECK','EVOLVE','SHUFFLE_DECK'],zone:'deck',sourceName:deckSelfEvolution[3],maxRemainingHp:Number(deckSelfEvolution[1]),names:[deckSelfEvolution[2],deckSelfEvolution[2]+'ex'],sharedWording:true};
+ const evolutionCounterAura=kind==='ABILITY'&&generic.match(/^このポケモンがいるかぎり、相手が手札からポケモンを出して進化させるたび、そのポケモンにダメカンを([1-9])個のせる。この効果は、この特性を持つポケモンが何匹いても、重ならない。$/);
+ if(evolutionCounterAura)return {mechanic:'PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],amount:Number(evolutionCounterAura[1]),sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、相手は手札から「グッズ」を出して使えず、「ポケモンのどうぐ」も出してつけられない。')return {mechanic:'PASSIVE_ACTIVE_TRAINER_LOCK',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、相手は手札からグッズを出して使えない。')return {mechanic:'PASSIVE_ACTIVE_TRAINER_LOCK',commands:['ADD_STATE'],itemsOnly:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、相手は手札からスタジアムを出せない。')return {mechanic:'PASSIVE_ACTIVE_TRAINER_LOCK',commands:['ADD_STATE'],stadiumOnly:true,sharedWording:true};
