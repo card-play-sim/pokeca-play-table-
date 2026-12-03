@@ -33,6 +33,27 @@ jobs:
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
           node "$handoff/repair-residual-hand-count-prize-20261203.cjs"
           node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+          function patch(file,edits){
+            let s=fs.readFileSync(file,'utf8');
+            for(const [a,b] of edits){assert.equal(s.split(a).length,2,'ANCHOR:'+file+':'+a);s=s.replace(a,b);}
+            new vm.Script(s);fs.writeFileSync(file,s);
+          }
+          patch('scripts/lib/shared-effect-engine-worker.cjs',[
+            ["const hit=r=>(plan.partner?r.attacks.slice(0,1):r.attacks).find", "const hit=r=>(plan.partner||plan.requiredHandCount!==undefined?r.attacks.slice(0,1):r.attacks).find"],
+            ["    state.turnPlayer='ai';\n    for(const handCount", "    state.turnPlayer='ai';\n    if(plan.requiredHandCount!==undefined)state.referenceTurnOwner='ai';\n    for(const handCount"],
+            ["const source=E.getReferenceEffectRecord(opponent.active),index=source.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&a.cost.length<=2),cost=source.attacks[index]?.cost;", "const source=E.getReferenceEffectRecord(opponent.active),index=source.attacks.findIndex((a,i)=>(plan.requiredHandCount===undefined||i===0)&&a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&a.cost.length<=2),cost=source.attacks[index]?.cost;"],
+            ["      if(enabled&&captureBrowserProof){\n        const event=changes.find(h=>h.details?.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'", "      if(plan.requiredHandCount!==undefined){\n        const checkup=structuredClone(start);checkup.players[0].active.statusCondition='POISONED';\n        const checkPort=port(checkup);const endAction={type:'end_turn'};\n        assert(checkPort.canDispatch('ai',endAction),'HAND_COUNT_CHECKUP_END_TURN_ILLEGAL');\n        assert(checkPort.dispatch('ai',endAction).ok,'HAND_COUNT_CHECKUP_END_TURN_FAILED');\n        const afterCheck=checkPort.getSnapshot(),checkEvents=afterCheck.history.slice(checkup.history.length);\n        assert(checkEvents.some(h=>h.type==='knockout'&&h.details?.cardId===targetId&&h.details.prizeCount===expected),'HAND_COUNT_CHECKUP_PRIZE_BOUNDARY:'+handCount[1]);\n        assert.equal(afterCheck.players[1].prizes,checkup.players[1].prizes-expected);\n        assert.deepEqual(Array.from(S.identities(checkup)),Array.from(S.identities(afterCheck)));\n        assert(checkPort.restoreSession(checkPort.getResumeSnapshot()).ok);\n      }\n      if(enabled&&captureBrowserProof){\n        const event=changes.find(h=>h.details?.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'"]
+          ]);
+          patch('scripts/build-intake-verification-fixtures.cjs',[
+            ["      if (t.blocked || !t.port) continue;", "      if (t.blocked || !t.port) {if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_PREPARE:'+JSON.stringify({blocked:t.blocked,hasPort:!!t.port}));continue;}"],
+            ["        if(W.verifyCase(t,e,value=>{proof=value;}).status!==\"SUCCEEDED\"||!proof)continue;", "        const result=W.verifyCase(t,e,value=>{proof=value;});if(result.status!==\"SUCCEEDED\"||!proof){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_VERIFY:'+JSON.stringify({result,hasProof:!!proof}));continue;}"],
+            ["        if(!p.loadGame(proof.game).ok)continue;", "        const loaded=p.loadGame(proof.game);if(!loaded.ok){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_LOAD:'+JSON.stringify(loaded));continue;}"],
+            ["        if(!legalActions.length)continue;\n        const choice=W.chooseBaseline", "        if(!legalActions.length){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_NO_AI_ACTION');continue;}\n        const choice=W.chooseBaseline"],
+            ["        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex)continue;", "        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_AI_CHOICE:'+JSON.stringify({choice,expected:proof.action}));continue;}"]
+          ]);
+          NODE
+          node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
           const ids=new Set(['50868']);
