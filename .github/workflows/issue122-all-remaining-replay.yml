@@ -1,4 +1,4 @@
-name: Issue122 remaining 17 - Pecharunt knockout search candidate
+name: Issue122 remaining 17 - combined engine and publication candidate gate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   all-remaining:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +32,8 @@ jobs:
             git show "$GITHUB_SHA:$file" > "$file"
             node --check "$file"
           done
+          git show "$GITHUB_SHA:tests/test_control_013_browser.py" > tests/test_control_013_browser.py
+          python -m py_compile tests/test_control_013_browser.py
           python - <<'PY'
           import json,pathlib
           p=pathlib.Path('data/effect-extensions/intake.json')
@@ -40,7 +42,7 @@ jobs:
           ids=set(json.loads(pathlib.Path('artifacts/remaining17-intake.json').read_text())['intakePresent'])
           selected={str(r['officialCardId']):r for r in prior['records'] if str(r['officialCardId']) in ids}
           assert set(selected)==ids
-          selected={i:row for i,row in selected.items() if i=='48637'}
+          selected={i:row for i,row in selected.items() if i in {'47801','48387','48494','48637','50688'}}
           existing={str(r['officialCardId']):r for r in base['records']}
           for i,row in selected.items():
               assert i not in existing or existing[i]==row,i
@@ -60,23 +62,53 @@ jobs:
           assert all(new.get(i)==r for i,r in old.items())
           assert set(new)-set(old)<=ids
           selected=sorted(set(new)-set(old))
-          assert selected==['48637'], selected
-          pathlib.Path('artifacts/selected.txt').write_text('48637')
+          assert selected==['47801','48387','48494','48637','50688'], selected
+          pathlib.Path('artifacts/selected.txt').write_text(','.join(selected))
           print('REBASED_INTAKE_CANDIDATES',selected)
           PY
-      - name: Verify Pecharunt candidate with existing legal engine gate
+      - name: Verify five candidates together with existing legal engine gate
         run: |
           set -euo pipefail
-          export POKECA_INTAKE_EXACT_TARGETS=48637
+          export POKECA_INTAKE_EXACT_TARGETS=47801,48387,48494,48637,50688
           node scripts/stage-card-auto-connect.cjs 7eea57ee51349a3d056dcdff0de4b2b283ed4dcf work/card-auto-connect
           cp work/card-auto-connect/candidate.json artifacts/
           cp work/card-auto-connect/execution-gaps.json artifacts/
           cat artifacts/candidate.json
           cat artifacts/execution-gaps.json
+      - name: Keep only engine-qualified exact prints and build candidate
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,pathlib
+          qualified=json.loads(pathlib.Path('artifacts/candidate.json').read_text())['qualified']
+          assert qualified, 'NO_QUALIFIED_CANDIDATES'
+          print('BROWSER_CANDIDATE_IDS',qualified)
+          PY
+          git show HEAD:data/effect-extensions/compiled.json > data/effect-extensions/compiled.json
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/report-ij-effect-coverage.cjs
+          node scripts/build-pwa-release.cjs
+          export POKECA_INTAKE_RELEASE_BASE=7eea57ee51349a3d056dcdff0de4b2b283ed4dcf
+          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
+          node scripts/build-intake-verification-fixtures.cjs
+      - name: Four browser shards and independent full match
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/remaining17-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_RELEASE_BASE=7eea57ee51349a3d056dcdff0de4b2b283ed4dcf
+          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          bash scripts/run-intake-candidate-browser-shards.sh remaining17-combined
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: remaining17-pecharunt-engine
+          name: remaining17-combined-gate
           path: |
             artifacts/
             work/card-auto-connect/

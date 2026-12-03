@@ -1912,10 +1912,17 @@ async def main():
      defender=before['players'][1]['active'];attacker=before['players'][0]['active'];plan=f['e']['plan']
      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==defender['id'] and ev['details'].get('amount',0)>0 for ev in events)
      reactions=[ev['details'] for ev in events if ev.get('details',{}).get('mechanic')=='PASSIVE_ACTIVE_HIT_RETALIATION' and ev['details'].get('effectId')==f['e']['effectId']]
-     assert len(reactions)==1 and reactions[0]['targetInstanceId']==attacker['id']
-     if plan.get('status'):
+     if plan.get('mode')=='coinKnockout':
+      flips=[ev for ev in reactions if isinstance(ev.get('heads'),bool)]
+      assert len(flips)==1 and flips[0]['targetInstanceId']==attacker['id']
+      direct=[ev for ev in reactions if ev.get('directKnockout')]
+      assert len(direct)==int(flips[0]['heads'])
+      if direct:assert direct[0]['targetInstanceId']==attacker['id']
+     elif plan.get('status'):
+      assert len(reactions)==1 and reactions[0]['targetInstanceId']==attacker['id']
       assert reactions[0]['status']==plan['status']
      else:
+      assert len(reactions)==1 and reactions[0]['targetInstanceId']==attacker['id']
       expected=plan['counterCount']
       if plan.get('mode')=='energy':
        assert not any(c.get('isSpecial') for c in defender['energyCards']), 'RETALIATION_SPECIAL_ENERGY_CONFOUND'

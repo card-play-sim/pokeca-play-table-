@@ -1872,7 +1872,7 @@ function prepare(r, e, kind) {
     }
     mon.energies=mon.energyCards.map(c=>c.energyType);
     const q=port(game),state=q.getSnapshot();
-    const option=q.getPokemonActions('you',mon.id).find(o=>(o.ok??o.enabled)&&o.action?.type==='attack'&&o.action.attackIndex===i);
+    const option=q.getPokemonActions('you',mon.id).find(o=>o.kind==='attack'&&(o.ok??o.enabled)&&o.action?.attackIndex===i);
     if(!option)return {blocked:'DOUBLED_ENERGY_ATTACK_NOT_LEGAL'};
     return {...t,port:q,sourceId:mon.id,trigger,option,energyAura:true};
   }
@@ -5294,7 +5294,7 @@ function verifyCase(t, e, captureBrowserProof) {
     assert.equal(mon.energies.length,4);
     assert(mon.energies.every(x=>x===e.plan.energyType));
     assert(t.port.canDispatch('you',action));
-    assert(E.getLegalActions(before,'you').actions.some(a=>a.type==='attack'&&a.attackIndex===action.attackIndex));
+    assert(E.getLegalActions(before,'you').actions.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
     const fewer=structuredClone(before),side=fewer.players[0];
     side.deck.push(side.active.energyCards.pop());side.active.energies=[e.plan.energyType,e.plan.energyType];
     const denied=port(fewer);assert.equal(denied.canDispatch('you',action),false);
@@ -8799,7 +8799,7 @@ function verifyCase(t, e, captureBrowserProof) {
     const ko=prepare(r,{...e,plan:{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',mode:'knockout',counterCount:1}},'ability');
     if(ko.blocked)return {status:'BLOCKED',reason:'KO_MILL_'+ko.blocked};
     const initial=ko.port.getSnapshot();
-    const hit=ko.port.getPokemonActions('you',ko.sourceId).find(x=>(x.ok??x.enabled)&&x.action?.type==='attack'&&x.action.attackIndex===ko.trigger.effectIndex);
+    const hit=ko.port.getPokemonActions('you',initial.players[0].active.id).find(x=>x.kind==='attack'&&(x.ok??x.enabled)&&x.action?.attackIndex===ko.trigger.effectIndex);
     if(!hit)return {status:'BLOCKED',reason:'NO_KO_MILL_ATTACK_ACTION'};
     for(const decision of ['use','skip']){
       const q=port(initial);assert(q.dispatch('you',hit.action).ok);
