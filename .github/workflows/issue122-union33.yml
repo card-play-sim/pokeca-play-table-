@@ -27,7 +27,7 @@ jobs:
           git reset --hard "$BASE"
           mkdir -p work/card-auto-connect
           git show 5b035fa701d3a8ad4e4f93c60a437b424661e6e7:tests/fixtures/repair-residual-ace-lock-20261203.cjs > tests/fixtures/repair-residual-ace-lock-20261203.cjs
-          git show 7a2aa183bd5c9d3a3a2b04b349b6804a036ad198:tests/fixtures/ability-ace-lock-legal-20261203.cjs > tests/fixtures/ability-ace-lock-legal-20261203.cjs
+          git show eeaeeb59bfab2560fbe66cd036b04413f5f1b3c6:tests/fixtures/ability-ace-lock-legal-20261203.cjs > tests/fixtures/ability-ace-lock-legal-20261203.cjs
           node tests/fixtures/repair-residual-ace-lock-20261203.cjs
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
