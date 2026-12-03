@@ -13,7 +13,7 @@ jobs:
     env:
       POKECA_INTAKE_RELEASE_BASE: 7b56f437f98dd1ecd3ae497e962241097d8f79b4
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/residual-defense
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/defense-bypass
       POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
@@ -23,23 +23,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Assemble the seven qualified prints and the legal evolution deck
+      - name: Assemble the two qualified Machamp effect slots and the verified baseline deck
         run: |
           set -euo pipefail
-          handoff="$RUNNER_TEMP/residual-defense"
+          handoff="$RUNNER_TEMP/defense-bypass"
           mkdir -p "$handoff"
-          cp tests/fixtures/followup-{residual-defense,focused-ai-opening}-20261203.patch "$handoff/"
-          jq '. + {target:"45991"}' tests/fixtures/followup-focused-ai-45991-20261203.json > "$handoff/deck.json"
+          cp tests/fixtures/followup-{defense-bypass,defense-bypass-ai-opening}-20261203.patch "$handoff/"
+          cp tests/fixtures/followup-focused-ai-50894-20261203.json "$handoff/deck.json"
           echo "POKECA_INTAKE_FOCUSED_AI_DECK=$handoff/deck.json" >> "$GITHUB_ENV"
           git fetch origin main
           test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          git apply "$handoff/followup-residual-defense-20261203.patch"
-          git apply "$handoff/followup-focused-ai-opening-20261203.patch"
+          git apply "$handoff/followup-defense-bypass-20261203.patch"
+          git apply "$handoff/followup-defense-bypass-ai-opening-20261203.patch"
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
-          const ids=new Set(['45991','45920','47425','47517','49258','46051','47450']);
+          const ids=new Set(['50894']);
           const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
           assert.equal(rows.length,ids.size);assert(!intake.records.some(r=>ids.has(r.officialCardId)));
           intake.records.push(...rows);
@@ -54,12 +54,12 @@ jobs:
       - name: Verify every changed slot and run the full baseline AI match in Chromium
         run: |
           set -euo pipefail
-          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/residual-defense-http.log" 2>&1 &
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/defense-bypass-http.log" 2>&1 &
           trap 'kill "$!"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh residual-defense
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/residual-defense-verified-source.patch
+          bash scripts/run-intake-candidate-browser-shards.sh defense-bypass
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/defense-bypass-verified-source.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-residual-defense-chromium
-          path: artifacts/residual-defense-*
+          name: exact-defense-bypass-chromium
+          path: artifacts/defense-bypass-*
