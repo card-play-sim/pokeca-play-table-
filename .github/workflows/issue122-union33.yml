@@ -13,7 +13,7 @@ jobs:
     env:
       POKECA_INTAKE_RELEASE_BASE: 6031800bffb61420bcb8ec6aa8a13f6ce06e6f2d
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/hand-count-prize
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/family-march
       POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
@@ -23,40 +23,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Assemble exact hand-count prize denial candidate
+      - name: Assemble exact family march candidate
         run: |
           set -euo pipefail
-          handoff="$RUNNER_TEMP/hand-count-prize"
-          mkdir -p "$handoff"
-          cp tests/fixtures/repair-residual-hand-count-prize-20261203.cjs "$handoff/"
           git fetch origin main
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          node "$handoff/repair-residual-hand-count-prize-20261203.cjs"
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-          function patch(file,edits){
-            let s=fs.readFileSync(file,'utf8');
-            for(const [a,b] of edits){assert.equal(s.split(a).length,2,'ANCHOR:'+file+':'+a);s=s.replace(a,b);}
-            new vm.Script(s);fs.writeFileSync(file,s);
-          }
-          patch('scripts/lib/shared-effect-engine-worker.cjs',[
-            ["const hit=r=>(plan.partner?r.attacks.slice(0,1):r.attacks).find", "const hit=r=>(plan.partner||plan.requiredHandCount!==undefined?r.attacks.slice(0,1):r.attacks).find"],
-            ["    state.turnPlayer='ai';\n    for(const handCount", "    state.turnPlayer='ai';\n    if(plan.requiredHandCount!==undefined)state.referenceTurnOwner='ai';\n    for(const handCount"],
-            ["const source=E.getReferenceEffectRecord(opponent.active),index=source.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&a.cost.length<=2),cost=source.attacks[index]?.cost;", "const source=E.getReferenceEffectRecord(opponent.active),index=source.attacks.findIndex((a,i)=>(plan.requiredHandCount===undefined||i===0)&&a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&a.cost.length<=2),cost=source.attacks[index]?.cost;"],
-            ["      if(enabled&&captureBrowserProof){\n        const event=changes.find(h=>h.details?.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'", "      if(plan.requiredHandCount!==undefined){\n        const checkup=structuredClone(start);checkup.players[0].active.statusCondition='POISONED';\n        const checkPort=port(checkup);const endAction={type:'end_turn'};\n        assert(checkPort.canDispatch('ai',endAction),'HAND_COUNT_CHECKUP_END_TURN_ILLEGAL');\n        assert(checkPort.dispatch('ai',endAction).ok,'HAND_COUNT_CHECKUP_END_TURN_FAILED');\n        const afterCheck=checkPort.getSnapshot(),checkEvents=afterCheck.history.slice(checkup.history.length);\n        assert(checkEvents.some(h=>h.type==='knockout'&&h.details?.cardId===targetId&&h.details.prizeCount===expected),'HAND_COUNT_CHECKUP_PRIZE_BOUNDARY:'+handCount[1]);\n        assert.equal(afterCheck.players[1].prizes,checkup.players[1].prizes-expected);\n        assert.deepEqual(Array.from(S.identities(checkup)),Array.from(S.identities(afterCheck)));\n        assert(checkPort.restoreSession(checkPort.getResumeSnapshot()).ok);\n      }\n      if(enabled&&captureBrowserProof){\n        const event=changes.find(h=>h.details?.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'"]
-          ]);
-          patch('scripts/build-intake-verification-fixtures.cjs',[
-            ["      if (t.blocked || !t.port) continue;", "      if (t.blocked || !t.port) {if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_PREPARE:'+JSON.stringify({blocked:t.blocked,hasPort:!!t.port}));continue;}"],
-            ["        if(W.verifyCase(t,e,value=>{proof=value;}).status!==\"SUCCEEDED\"||!proof)continue;", "        const result=W.verifyCase(t,e,value=>{proof=value;});if(result.status!==\"SUCCEEDED\"||!proof){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_VERIFY:'+JSON.stringify({result,hasProof:!!proof}));continue;}"],
-            ["        if(!p.loadGame(proof.game).ok)continue;", "        const loaded=p.loadGame(proof.game);if(!loaded.ok){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_LOAD:'+JSON.stringify(loaded));continue;}"],
-            ["        if(!legalActions.length)continue;\n        const choice=W.chooseBaseline", "        if(!legalActions.length){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_NO_AI_ACTION');continue;}\n        const choice=W.chooseBaseline"],
-            ["        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex)continue;", "        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_AI_CHOICE:'+JSON.stringify({choice,expected:proof.action}));continue;}"]
-          ]);
+          const scope=new Set(require('./reports/official-effect-continuation/fixed-2775-scope.json').officialCardIds.map(String));
+          const official=require('./data/official-effect-intake/checkpoint.json').records;
+          const ex=official.filter(r=>r.name==='イッカネズミex');
+          assert(ex.length>0&&ex.every(r=>!scope.has(String(r.officialCardId))),'EX_SCOPE_CHANGED');
+          assert(scope.has('46432')&&scope.has('50712'));
+          const file='scripts/lib/shared-effect-engine-worker.cjs';
+          let s=fs.readFileSync(file,'utf8');
+          function patch(a,b){assert.equal(s.split(a).length,2,'ANCHOR:'+a);s=s.replace(a,b);}
+          patch("  if(plan.names){\n   for(const name of plan.names){", "  if(plan.names){\n   const family=source.officialCardId==='46432'&&plan.names.includes('イッカネズミex');\n   for(const name of plan.names){\n    if(family&&name==='イッカネズミex'&&!legal.some(r=>r.name===name)){\n      if(!ensure(deckIndex,source,3))return Object.assign(requirements,{teamBoostBlocked:'NO_IN_SCOPE_FAMILY_MAX_RESOURCE'});\n      console.log('OUT_OF_FIXED_SCOPE_NAMED_TARGET',name);continue;\n    }");
+          patch("    if(plan.namedSelfBench){\n      for(const c of [...own.hand])", "    if(plan.namedSelfBench||r.officialCardId==='46432'&&plan.names?.includes('イッカネズミex')){\n      for(const c of [...own.hand])");
+          patch("        assert(target,'NAMED_BENCH_SEARCH_FIXTURE_MISSING:'+name);", "        if(!target&&plan.names?.includes('イッカネズミex')&&name==='イッカネズミex'&&plan.attackSearchBatch&&E.getReferenceEffectRecord(own.active)?.officialCardId==='46432'&&![...records.values()].some(r=>r.name===name)){\n          assert(own.deck.filter(c=>massTransferCandidate(c,plan)).length>=2&&own.bench.length<=3,'FAMILY_MAX_SELECTION_REQUIRED');continue;\n        }\n        assert(target,'NAMED_BENCH_SEARCH_FIXTURE_MISSING:'+name);");
+          new vm.Script(s);fs.writeFileSync(file,s);
           NODE
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
-          const ids=new Set(['50868']);
+          const ids=new Set(['46432']);
           const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
           assert.equal(rows.length,ids.size);
           for(const row of rows){
@@ -75,12 +65,12 @@ jobs:
       - name: Verify every changed slot and run the full baseline AI match in Chromium
         run: |
           set -euo pipefail
-          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hand-count-prize-http.log" 2>&1 &
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/family-march-http.log" 2>&1 &
           trap 'kill "$!"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh hand-count-prize
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/hand-count-prize-verified-source.patch
+          bash scripts/run-intake-candidate-browser-shards.sh family-march
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/family-march-verified-source.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-hand-count-prize-chromium
-          path: artifacts/hand-count-prize-*
+          name: exact-family-march-chromium
+          path: artifacts/family-march-*
