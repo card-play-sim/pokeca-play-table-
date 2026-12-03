@@ -1,0 +1,162 @@
+diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
+index fbdda44c..3443a133 100644
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -2414,6 +2414,10 @@ function requests(g,actor,card,effect){
+   }
+  }
+  if(m==='ABILITY_MIGHTY_CHANGE')deckRequest('cards',mightyChangePool(p),0,Math.min(1,mightyChangePool(p).length));
++ if(m==='ABILITY_ENTRY_SEARCH_SELF_TOOL'){
++  const pool=p.deck.filter(c=>record(c)?.category==='tool');
++  deckRequest('cards',pool,0,Math.min(1,pool.length));
++ }
+  if(m==='TRAINER_OPPONENT_NAME_SEARCH')deckRequest('cards',opponentNameCandidates(p,o),0,Math.min(1,opponentNameCandidates(p,o).length));
+  if(m==='TRAINER_TYPED_SPLIT_RECOVER'){
+   const pools=typedSplitRecovery(p,effect.plan);
+@@ -2735,6 +2739,7 @@ function abilityCheck(g,actor,card,a,action){
+   if(a.plan.requiredPrintedAttack)assert(field(p).filter(c=>record(c)?.attacks.some(move=>move.name===a.plan.requiredPrintedAttack)).length>=a.plan.requiredCount,'PRINTED_ATTACK_FIELD_REQUIREMENT');
+  }
+  if(m==='ABILITY_MIGHTY_CHANGE')assert(p.deck.length>0&&record(card)?.name==='イルカマン'&&card.evolutionCards?.length===1&&card.validationBase,'MIGHTY_CHANGE_SOURCE');
++ if(m==='ABILITY_ENTRY_SEARCH_SELF_TOOL')assert(p.deck.length>0&&(card.tools||[]).length<toolCapacity(g,card),'ABILITY_TOOL_SEARCH_UNAVAILABLE');
+  if(a.plan.requiresOwnStadium){assert(g.stadium&&g.stadiumOwner===actor,'OWN_STADIUM_REQUIRED');assert(opponent(g,actor).active,'OPPONENT_ACTIVE_REQUIRED');}
+  if(m==='ABILITY_HAND_COST_EFFECT'){
+   assert(p.hand.some(c=>handCostMatches(c,a.plan)),'HAND_ABILITY_COST_REQUIRED');
+@@ -3669,6 +3674,20 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
+  }
+  switch(m){
+   case 'ABILITY_MIGHTY_CHANGE':mightyChange(g,p,card,ids('cards'));break;
++  case 'ABILITY_ENTRY_SEARCH_SELF_TOOL':{
++   const chosen=ids('cards');
++   assert(chosen.length<=1&&(card.tools||[]).length<toolCapacity(g,card),'ABILITY_TOOL_ATTACHMENT_CHANGED');
++   if(chosen.length){
++    const index=p.deck.findIndex(c=>id(c)===chosen[0]&&record(c)?.category==='tool');
++    assert(index>=0,'ABILITY_TOOL_SEARCH_CHANGED');
++    const tool=p.deck[index],recorded=record(tool);
++    requirePlan(tool,{name:recorded.name,plan:recorded.mainPlan});
++    (card.tools||=[]).push(p.deck.splice(index,1)[0]);
++    event(g,actor,'ADD_STATE',{mechanic:m,cardId:id(tool),targetInstanceId:id(card),fromZone:'deck'});
++   }
++   event(g,actor,'SEARCH_DECK',{selectedCount:chosen.length,destination:'attached',privateTo:actor});
++   shuffle(g,p);break;
++  }
+   case 'ATTACK_NEXT_HIT_RETALIATION':{
+    if(Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
+    card.referenceNextHitRetaliation={turn:g.turnNumber+1,counterCount:plan.counterCount,reflect:plan.reflect,effectId:effect.effectId};
+diff --git a/engine/reference-effect-plans.cjs b/engine/reference-effect-plans.cjs
+index 18bbdee4..cb64ae03 100644
+--- a/engine/reference-effect-plans.cjs
++++ b/engine/reference-effect-plans.cjs
+@@ -939,6 +939,8 @@ function plan(entry,kind){
+  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
+  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
+  const generic=text.normalize('NFKC');
++ if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札から「ポケモンのどうぐ」を1枚選び、このポケモンにつける。そして山札を切る。")return {"mechanic":"ABILITY_ENTRY_SEARCH_SELF_TOOL","commands":["SEARCH_DECK","ADD_STATE","SHUFFLE_DECK"],"origin":"bench","sharedWording":true};
++ if(kind==='ABILITY'&&generic==="自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の手札から「基本[水]エネルギー」を2枚まで選び、このポケモンにつける。")return {"mechanic":"MASS_ENERGY_ROUTE","commands":["ATTACH_ENERGY"],"zone":"hand","type":"水","limit":2,"target":"self","holderType":null,"team":null,"multi":false,"heal":null,"origin":"benchReturn","sharedWording":true};
+  if(kind==='ATTACK'&&/^\d+$/.test(String(entry.damage??'0'))){
+   const lock=[["場に出ている相手のスタジアムをトラッシュする。トラッシュした場合、次の相手の番、相手は手札からスタジアムを出せない。","opponentStadiumDiscard",false],["次の相手の番、相手は手札からポケモンを出して進化させられない。","evolve",false],["次の相手の番、相手は手札から特殊エネルギーを出してつけられず、スタジアムも出せない。","specialEnergyStadium",false],["次の相手の番、このワザを受けたポケモンは、手札から出すエネルギーをつけられない。","targetEnergy",false],["相手のバトルポケモンをどくにする。次の相手の番、このワザを受けたポケモンは、手札から出すエネルギーをつけられない。","targetEnergy",true],["次の自分の番、自分のポケモン全員は、ワザが使えない。(新しく場に出したポケモンもふくむ。)","ownAttacks",false]].find(x=>x[0]===generic);
+   if(lock)return {mechanic:'ATTACK_HAND_ACTION_LOCK',mode:lock[1],poison:lock[2],commands:[...(Number(entry.damage)>0?['DAMAGE']:[]),...(lock[1]==='opponentStadiumDiscard'?['DISCARD']:[]),...(lock[2]?['STATUS_CONDITION']:[]),'ADD_STATE'],sharedWording:true};
+diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
+index 843b15c3..ae59b7de 100644
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -47,6 +47,7 @@ const fileDigests = [
+   "tests/fixtures/control-005-scenarios.js",
+   "tests/fixtures/attack-final-worker-integration-20261202.cjs",
+   "tests/fixtures/ability-final-worker-integration-20261203.cjs",
++  "tests/fixtures/ability-bench-reload-legal-20261203.cjs",
+   "tests/fixtures/ability-hand-peek-legal-20261203.cjs",
+   "tests/fixtures/ability-tera-cost-legal-20261203.cjs",
+   "tests/fixtures/ability-weakness-multiplier-legal-20261203.cjs",
+diff --git a/tests/fixtures/ability-bench-reload-legal-20261203.cjs b/tests/fixtures/ability-bench-reload-legal-20261203.cjs
+new file mode 100644
+index 00000000..6812685c
+--- /dev/null
++++ b/tests/fixtures/ability-bench-reload-legal-20261203.cjs
+@@ -0,0 +1,65 @@
++'use strict';
++const assert = require('node:assert/strict');
++
++function run(engine,selectedId) {
++  const catalog=new Map(engine.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));
++  const entry=(id,count)=>{
++    const row=catalog.get(id);
++    assert(row,'MISSING_PRINT:'+id);
++    return {name:row.deckName,category:row.category,referenceOfficialCardId:id,count};
++  };
++  const print=card=>String(engine.getReferenceEffectRecord(card)?.officialCardId);
++  return ['47816','48454'].filter(id=>!selectedId||selectedId===id).map(id=>{
++    const manifest={decks:[
++      {id:'own',cards:[entry('47815',4),entry(id,4),entry('46347',4),entry('49461',48)]},
++      {id:'opponent',cards:[entry('46548',4),entry('49461',56)]},
++    ]};
++    let game,seed;
++    for(seed=1;seed<=4000;seed++){
++      let state=seed;
++      const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
++      const created=engine.createReferenceValidationMatch(manifest,{rng,firstPlayer:'you'});
++      if(!created.ok)continue;
++      const own=created.game.players[0];
++      if(print(own.active)==='47815'&&own.bench.length&&own.hand.some(c=>print(c)===id)&&own.hand.filter(c=>print(c)==='49461').length>=3){
++        game=created.game;break;
++      }
++    }
++    assert(game,'LEGAL_OPENING_UNAVAILABLE');
++    const port=engine.createUIPort({getGame:()=>game,setGame:next=>{game=next;}});
++    assert(port.loadGame(game).ok);
++    const own=()=>game.players[0];
++    const legal=(type,predicate=()=>true)=>engine.getLegalActions(game,game.turnPlayer).actions.find(a=>a.type===type&&predicate(a));
++    const send=action=>{
++      assert(action,'MISSING_LEGAL_ACTION');
++      const result=port.dispatch(game.turnPlayer,action);
++      assert(result.ok,JSON.stringify(result.errors));
++    };
++    while(game.pendingReferenceChoice)send(legal('resolve_reference_choice',a=>a.drawCount===0));
++    const attach=()=>send(legal('attach_energy',a=>a.target==='active'&&print(own().hand[a.cardIndex])==='49461'));
++    attach();
++    send(legal('end_turn'));
++    send(legal('end_turn'));
++    const base=own().active.id;
++    send(legal('evolve',a=>a.targetInstanceId===base&&print(own().hand.find(c=>c.id===a.cardId))===id));
++    attach();
++    assert(!legal('use_ability',a=>a.sourceInstanceId===base),'ACTIVE_ABILITY_AVAILABLE');
++    send(legal('retreat'));
++    const energy=Array.from(own().hand.filter(c=>print(c)==='49461').slice(0,2),c=>c.id);
++    assert.equal(energy.length,2);
++    const ability=catalog.get(id).abilities[0];
++    send({type:'use_ability',sourceInstanceId:base,abilityId:ability.effectId,selections:{energy}});
++    assert.deepEqual(Array.from(own().bench.find(c=>c.id===base).energyCards,c=>c.id),energy);
++    assert(!legal('use_ability',a=>a.sourceInstanceId===base),'ABILITY_REUSED');
++    const before=JSON.stringify(game);
++    assert(port.restoreSession(port.getResumeSnapshot()).ok);
++    assert.equal(JSON.stringify(game),before);
++    return {id,seed,result:'PASS'};
++  });
++}
++module.exports=run;
++if(require.main===module){
++  const fs=require('node:fs'),vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
++  vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
++  console.log(JSON.stringify(run(ctx.window.Pokeca),null,2));
++}
+diff --git a/tests/fixtures/ability-final-worker-integration-20261203.cjs b/tests/fixtures/ability-final-worker-integration-20261203.cjs
+index f79ffc39..27b7110d 100644
+--- a/tests/fixtures/ability-final-worker-integration-20261203.cjs
++++ b/tests/fixtures/ability-final-worker-integration-20261203.cjs
+@@ -16,7 +16,8 @@ function verifyRecord(engine, record, kind, effect) {
+   const teraCost = id === '46209' && mechanic === 'PASSIVE_TERA_NAMED_COST';
+   const weakness = id === '50616' && mechanic === 'PASSIVE_WEAKNESS_MULTIPLIER';
+   const handPeek = id === '50918' && mechanic === 'ABILITY_HAND_PEEK_DISCARD';
+-  if (!dual && !sync && !psyduck && !rotom && !mighty && !teraCost && !weakness && !handPeek) return null;
++  const reload = ['47816','48454'].includes(id) && mechanic === 'MASS_ENERGY_ROUTE' && effect.plan.origin === 'benchReturn';
++  if (!dual && !sync && !psyduck && !rotom && !mighty && !teraCost && !weakness && !handPeek && !reload) return null;
+ 
+   const catalogRecord = engine.getReferenceEffectCatalog({includeExtensions: true})
+     .records.find(row => String(row.officialCardId) === id);
+@@ -35,6 +36,7 @@ function verifyRecord(engine, record, kind, effect) {
+   else if (teraCost) scenarios = require('./ability-tera-cost-legal-20261203.cjs')(guarded);
+   else if (weakness) scenarios = require('./ability-weakness-multiplier-legal-20261203.cjs')(guarded);
+   else if (handPeek) scenarios = require('./ability-hand-peek-legal-20261203.cjs')(guarded);
++  else if (reload) scenarios = require('./ability-bench-reload-legal-20261203.cjs')(guarded,id);
+   else if (id === '50914') scenarios = require('./attack-final-50914-20261202.cjs')(guarded);
+   else scenarios = require('./ability-dual-type-legal-prints-20261202.cjs')(guarded, [id]);
+ 
