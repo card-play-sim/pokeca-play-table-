@@ -1913,7 +1913,14 @@ async def main():
      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==defender['id'] and ev['details'].get('amount',0)>0 for ev in events)
      reactions=[ev['details'] for ev in events if ev.get('details',{}).get('mechanic')=='PASSIVE_ACTIVE_HIT_RETALIATION' and ev['details'].get('effectId')==f['e']['effectId']]
      assert len(reactions)==1 and reactions[0]['targetInstanceId']==attacker['id']
-     if plan.get('status'):
+     if plan.get('mode')=='coinKnockout':
+      reaction=reactions[0]
+      assert reaction['command']=='COIN_FLIP' and isinstance(reaction['heads'],bool)
+      assert reaction['sourceInstanceId']==defender['id']
+      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==defender['id'] and ev['details'].get('amount',0)>=defender['hp']-defender['damage'] for ev in events)
+      direct=[ev['details'] for ev in events if ev.get('details',{}).get('mechanic')==m and ev['details'].get('command')=='ADD_STATE' and ev['details'].get('directKnockout') and ev['details'].get('targetInstanceId')==attacker['id']]
+      assert len(direct)==int(reaction['heads'])
+     elif plan.get('status'):
       assert reactions[0]['status']==plan['status']
      else:
       expected=plan['counterCount']

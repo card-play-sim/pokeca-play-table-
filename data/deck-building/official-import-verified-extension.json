@@ -253,6 +253,37 @@
         "identityName": "テラパゴス",
         "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049953_P_TERAPAGOSU.jpg"
       }
+    },
+    {
+      "officialCardId": "50961",
+      "name": "ゲンガーex",
+      "category": "pokemon",
+      "set": "M6a",
+      "cardNumber": "131/103",
+      "regulationMark": "J",
+      "pokemonStage": "2進化",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg",
+      "verified": true,
+      "pack": "M6a",
+      "number": "131/103",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "c1665c9395a62e1cd001d2b429b2f4bee085e8e06a725f171c8b875dce3c4d9c",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "J",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+        "sha256": "f2bc6d2b01ea7ca0dea9e8d652e53f937f507f95d67be9d0e7dd9c0735f4c542",
+        "identityName": "ゲンガーex",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg"
+      }
     }
   ]
 }

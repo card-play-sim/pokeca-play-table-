@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
+const {compile}=require('../engine/reference-effect-plans.cjs'),{parse}=require('../scripts/parse-official-pokemon-energy.cjs');
+const id='50688',proof=JSON.parse(fs.readFileSync('data/effect-extensions/evidence/'+id+'.json'));
+assert.equal(proof.url,'https://www.pokemon-card.com/card-search/details.php/card/'+id);
+assert.equal(crypto.createHash('sha256').update(proof.html).digest('hex'),proof.htmlSha256);
+const parsed=parse(proof.html),row={...parsed,officialCardId:id,name:'ゲンガーex'};
+const result=compile({records:[row]}).records[0];
+assert.deepEqual(result.attacks[0].cost,['悪','悪']);
+assert.equal(result.attacks[0].damage,'0');
+assert.deepEqual(result.attacks[0].plan,{mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'choice',amount:13,activeOnly:false,sharedWording:true});
+assert.deepEqual(result.abilities[0].plan,{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['COIN_FLIP','ADD_STATE'],mode:'coinKnockout',sharedWording:true});
+const bad={...row,abilities:[{...row.abilities[0],text:row.abilities[0].text+'自分の山札を1枚引く。'}]};
+assert.equal(compile({records:[bad]}).records[0].abilities[0].plan,null);
+console.log('Exact official effect compiler regression only; battle, AI, restore and release remain separate gates.');
