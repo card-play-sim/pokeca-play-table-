@@ -1,0 +1,2654 @@
+{
+  "schemaVersion": 1,
+  "state": "CANDIDATE_REVIEW",
+  "m2a": [
+    {
+      "id": "49784",
+      "name": "マシマシラ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48249"
+      ]
+    },
+    {
+      "id": "49718",
+      "name": "ヒビキのカイロス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47296",
+        "48523"
+      ]
+    },
+    {
+      "id": "49719",
+      "name": "ヤンヤンマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47297",
+        "47365",
+        "48524",
+        "48737"
+      ]
+    },
+    {
+      "id": "49720",
+      "name": "ケムッソ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48526"
+      ]
+    },
+    {
+      "id": "49721",
+      "name": "カラサリス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48527"
+      ]
+    },
+    {
+      "id": "49722",
+      "name": "アゲハント",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48528",
+        "49954"
+      ]
+    },
+    {
+      "id": "49723",
+      "name": "マユルド",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48529"
+      ]
+    },
+    {
+      "id": "49724",
+      "name": "ドクケイル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48530",
+        "49955"
+      ]
+    },
+    {
+      "id": "49725",
+      "name": "シロナのロゼリア",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47299",
+        "48531",
+        "48748"
+      ]
+    },
+    {
+      "id": "49726",
+      "name": "シロナのロズレイド",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47300",
+        "47366",
+        "48532",
+        "48749"
+      ]
+    },
+    {
+      "id": "49727",
+      "name": "スボミー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46662"
+      ]
+    },
+    {
+      "id": "49728",
+      "name": "シェイミ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48321",
+        "50173",
+        "47301",
+        "47367",
+        "47860",
+        "48534"
+      ]
+    },
+    {
+      "id": "49729",
+      "name": "イシズマイ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47302",
+        "48535",
+        "48761"
+      ]
+    },
+    {
+      "id": "49730",
+      "name": "イワパレス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47303",
+        "47368",
+        "48536",
+        "48762"
+      ]
+    },
+    {
+      "id": "49731",
+      "name": "ロケット団のタマンチュラ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47401",
+        "48537"
+      ]
+    },
+    {
+      "id": "49732",
+      "name": "ロケット団のワナイダー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47402",
+        "47503",
+        "48538"
+      ]
+    },
+    {
+      "id": "49733",
+      "name": "ヒビキのマグマッグ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47313",
+        "48540"
+      ]
+    },
+    {
+      "id": "49734",
+      "name": "ヒビキのマグカルゴ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47314",
+        "48541",
+        "49957"
+      ]
+    },
+    {
+      "id": "49735",
+      "name": "エンテイ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48542"
+      ]
+    },
+    {
+      "id": "49736",
+      "name": "ドンメル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48544",
+        "49958"
+      ]
+    },
+    {
+      "id": "49737",
+      "name": "バクーダ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48545"
+      ]
+    },
+    {
+      "id": "49738",
+      "name": "ポカブ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47633",
+        "48008",
+        "48546",
+        "48824"
+      ]
+    },
+    {
+      "id": "49739",
+      "name": "チャオブー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47634",
+        "48009",
+        "48547",
+        "48826"
+      ]
+    },
+    {
+      "id": "49740",
+      "name": "エンブオー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47635",
+        "48010",
+        "48548",
+        "48828"
+      ]
+    },
+    {
+      "id": "49741",
+      "name": "Nのダルマッカ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47023",
+        "48549",
+        "48834"
+      ]
+    },
+    {
+      "id": "49742",
+      "name": "Nのヒヒダルマ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47024",
+        "48550",
+        "48835"
+      ]
+    },
+    {
+      "id": "49743",
+      "name": "カルボウ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46188",
+        "48552"
+      ]
+    },
+    {
+      "id": "49744",
+      "name": "コダック",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47492",
+        "48554",
+        "49959"
+      ]
+    },
+    {
+      "id": "49745",
+      "name": "ゴルダック",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47493",
+        "48555"
+      ]
+    },
+    {
+      "id": "49746",
+      "name": "ロケット団のフリーザー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47415",
+        "48556"
+      ]
+    },
+    {
+      "id": "49747",
+      "name": "ユキワラシ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48557",
+        "49960"
+      ]
+    },
+    {
+      "id": "49748",
+      "name": "Nのバニプッチ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48559"
+      ]
+    },
+    {
+      "id": "49749",
+      "name": "Nのバニリッチ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48560"
+      ]
+    },
+    {
+      "id": "49750",
+      "name": "Nのバイバニラ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48561"
+      ]
+    },
+    {
+      "id": "49751",
+      "name": "ユキハミ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48562"
+      ]
+    },
+    {
+      "id": "49752",
+      "name": "モスノウ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48563"
+      ]
+    },
+    {
+      "id": "49753",
+      "name": "ブリザポス",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48564",
+        "50820"
+      ]
+    },
+    {
+      "id": "49754",
+      "name": "パオジアン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46372",
+        "48565"
+      ]
+    },
+    {
+      "id": "49755",
+      "name": "コイル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46374",
+        "48567",
+        "48947"
+      ]
+    },
+    {
+      "id": "49756",
+      "name": "レアコイル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46375",
+        "46635",
+        "48568",
+        "48948"
+      ]
+    },
+    {
+      "id": "49757",
+      "name": "シビシラス",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "50472",
+        "47569",
+        "47941",
+        "48569",
+        "48972"
+      ]
+    },
+    {
+      "id": "49758",
+      "name": "シビビール",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47570",
+        "47942",
+        "48570",
+        "48973"
+      ]
+    },
+    {
+      "id": "49759",
+      "name": "マッギョ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48572"
+      ]
+    },
+    {
+      "id": "49760",
+      "name": "エリキテル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48574"
+      ]
+    },
+    {
+      "id": "49761",
+      "name": "エレザード",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48575",
+        "49961"
+      ]
+    },
+    {
+      "id": "49762",
+      "name": "カプ・コケコ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48576"
+      ]
+    },
+    {
+      "id": "49763",
+      "name": "ゼラオラ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47335",
+        "48577"
+      ]
+    },
+    {
+      "id": "49764",
+      "name": "ナンジャモのズピカ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "49616",
+        "47037",
+        "48578",
+        "48989"
+      ]
+    },
+    {
+      "id": "49765",
+      "name": "ナンジャモのカイデン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47167",
+        "47039",
+        "48580",
+        "48994"
+      ]
+    },
+    {
+      "id": "49766",
+      "name": "ナンジャモのタイカイデン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47040",
+        "47224",
+        "48581",
+        "48995"
+      ]
+    },
+    {
+      "id": "49767",
+      "name": "ロケット団のタマタマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48583"
+      ]
+    },
+    {
+      "id": "49768",
+      "name": "ロケット団のナッシー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48584"
+      ]
+    },
+    {
+      "id": "49769",
+      "name": "トゲピー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46385",
+        "48586",
+        "49007"
+      ]
+    },
+    {
+      "id": "49770",
+      "name": "トゲチック",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46386",
+        "48587",
+        "49008"
+      ]
+    },
+    {
+      "id": "49771",
+      "name": "トゲキッス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46387",
+        "48588",
+        "49009",
+        "49963"
+      ]
+    },
+    {
+      "id": "49772",
+      "name": "ムウマ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48589",
+        "49962"
+      ]
+    },
+    {
+      "id": "49773",
+      "name": "ムウマージ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48590"
+      ]
+    },
+    {
+      "id": "49774",
+      "name": "ラルトス",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48259",
+        "49714",
+        "47836",
+        "48591"
+      ]
+    },
+    {
+      "id": "49775",
+      "name": "キルリア",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "49715",
+        "47837",
+        "48592"
+      ]
+    },
+    {
+      "id": "49776",
+      "name": "ヨマワル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "45893",
+        "46045",
+        "46725",
+        "48594",
+        "49024"
+      ]
+    },
+    {
+      "id": "49777",
+      "name": "サマヨール",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "45894",
+        "46046",
+        "46726",
+        "48595",
+        "49025"
+      ]
+    },
+    {
+      "id": "49778",
+      "name": "ヨノワール",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "45895",
+        "46047",
+        "46727",
+        "48596",
+        "49026"
+      ]
+    },
+    {
+      "id": "49779",
+      "name": "ロトム",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48598"
+      ]
+    },
+    {
+      "id": "49780",
+      "name": "ホップのボクレー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48599"
+      ]
+    },
+    {
+      "id": "49781",
+      "name": "ホップのオーロット",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48600",
+        "49964"
+      ]
+    },
+    {
+      "id": "49782",
+      "name": "ロケット団のミミッキュ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47435",
+        "48601",
+        "49057",
+        "49965"
+      ]
+    },
+    {
+      "id": "49783",
+      "name": "レイスポス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48602"
+      ]
+    },
+    {
+      "id": "49785",
+      "name": "ロケット団のディグダ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48604"
+      ]
+    },
+    {
+      "id": "49786",
+      "name": "ロケット団のダグトリオ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48605",
+        "49966"
+      ]
+    },
+    {
+      "id": "49787",
+      "name": "アサナン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48606"
+      ]
+    },
+    {
+      "id": "49788",
+      "name": "チャーレム",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48607",
+        "49967"
+      ]
+    },
+    {
+      "id": "49789",
+      "name": "ルナトーン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47759",
+        "48608",
+        "49087"
+      ]
+    },
+    {
+      "id": "49790",
+      "name": "ソルロック",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47760",
+        "48609",
+        "49088"
+      ]
+    },
+    {
+      "id": "49791",
+      "name": "シロナのフカマル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47337",
+        "48610",
+        "49092"
+      ]
+    },
+    {
+      "id": "49792",
+      "name": "シロナのガバイト",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47338",
+        "48611",
+        "49093"
+      ]
+    },
+    {
+      "id": "49793",
+      "name": "リオル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48260",
+        "50492",
+        "47761",
+        "48425",
+        "48613"
+      ]
+    },
+    {
+      "id": "49794",
+      "name": "ヤンチャム",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48615"
+      ]
+    },
+    {
+      "id": "49795",
+      "name": "タンドン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48617"
+      ]
+    },
+    {
+      "id": "49796",
+      "name": "トロッゴン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48618"
+      ]
+    },
+    {
+      "id": "49797",
+      "name": "セキタンザン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48619"
+      ]
+    },
+    {
+      "id": "49798",
+      "name": "イイネイヌ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48620"
+      ]
+    },
+    {
+      "id": "49799",
+      "name": "ロケット団のズバット",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47457",
+        "48621",
+        "49154"
+      ]
+    },
+    {
+      "id": "49800",
+      "name": "ロケット団のゴルバット",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47458",
+        "48622",
+        "49155"
+      ]
+    },
+    {
+      "id": "49801",
+      "name": "ロケット団のヤミカラス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47464",
+        "47510",
+        "48624",
+        "49163"
+      ]
+    },
+    {
+      "id": "49802",
+      "name": "ロケット団のドンカラス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48625"
+      ]
+    },
+    {
+      "id": "49803",
+      "name": "ロケット団のニューラ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47465",
+        "48626",
+        "49164"
+      ]
+    },
+    {
+      "id": "49804",
+      "name": "ガラル ジグザグマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48627"
+      ]
+    },
+    {
+      "id": "49805",
+      "name": "ガラル マッスグマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48628"
+      ]
+    },
+    {
+      "id": "49806",
+      "name": "ガラル タチフサグマ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48629",
+        "49969"
+      ]
+    },
+    {
+      "id": "49807",
+      "name": "シロナのミカルゲ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47345",
+        "48630",
+        "49968"
+      ]
+    },
+    {
+      "id": "49808",
+      "name": "ズルッグ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48631"
+      ]
+    },
+    {
+      "id": "49809",
+      "name": "Nのゾロア",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47165",
+        "47068",
+        "47228",
+        "48633",
+        "49185"
+      ]
+    },
+    {
+      "id": "49810",
+      "name": "ゴロンダ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48635"
+      ]
+    },
+    {
+      "id": "49811",
+      "name": "モモワロウ",
+      "preAdmissionCompilerResult": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "existingPlanCandidates": []
+    },
+    {
+      "id": "49812",
+      "name": "コマタナ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48638"
+      ]
+    },
+    {
+      "id": "49813",
+      "name": "キリキザン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48639"
+      ]
+    },
+    {
+      "id": "49814",
+      "name": "ドドゲザン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48640"
+      ]
+    },
+    {
+      "id": "49815",
+      "name": "マギアナ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47075",
+        "48642",
+        "49231"
+      ]
+    },
+    {
+      "id": "49816",
+      "name": "ジュラルドン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47163",
+        "46011",
+        "46542",
+        "46773",
+        "48643",
+        "49240"
+      ]
+    },
+    {
+      "id": "49817",
+      "name": "ミニリュウ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48646",
+        "50836"
+      ]
+    },
+    {
+      "id": "49818",
+      "name": "ハクリュー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48647",
+        "50838"
+      ]
+    },
+    {
+      "id": "49819",
+      "name": "レックウザ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48649"
+      ]
+    },
+    {
+      "id": "49820",
+      "name": "Nのレシラム",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47082",
+        "47229",
+        "48650",
+        "49261"
+      ]
+    },
+    {
+      "id": "49821",
+      "name": "Nのゼクロム",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48651",
+        "49970"
+      ]
+    },
+    {
+      "id": "49822",
+      "name": "オンバット",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48652"
+      ]
+    },
+    {
+      "id": "49823",
+      "name": "オンバーン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48653"
+      ]
+    },
+    {
+      "id": "49824",
+      "name": "ドラメシヤ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "45770",
+        "46779",
+        "48654",
+        "49262",
+        "49971"
+      ]
+    },
+    {
+      "id": "49825",
+      "name": "ドロンチ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "45771",
+        "46780",
+        "48655",
+        "49972",
+        "49263"
+      ]
+    },
+    {
+      "id": "49826",
+      "name": "シャリタツ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46295",
+        "47171",
+        "45773",
+        "45854",
+        "46782",
+        "47178",
+        "47863",
+        "48270",
+        "48293",
+        "48657",
+        "49265"
+      ]
+    },
+    {
+      "id": "49827",
+      "name": "ホップのカビゴン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47083",
+        "48658",
+        "49285"
+      ]
+    },
+    {
+      "id": "49828",
+      "name": "ホーホー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46015",
+        "46192",
+        "47182",
+        "47867",
+        "48659",
+        "49288"
+      ]
+    },
+    {
+      "id": "49829",
+      "name": "ヨルノズク",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46133",
+        "46193",
+        "46789",
+        "47183",
+        "47868",
+        "48660",
+        "49289",
+        "46016",
+        "46162"
+      ]
+    },
+    {
+      "id": "49830",
+      "name": "スピンロトム",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48661",
+        "46019",
+        "46792",
+        "49973"
+      ]
+    },
+    {
+      "id": "49831",
+      "name": "バッフロン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46020",
+        "46794",
+        "48662"
+      ]
+    },
+    {
+      "id": "49832",
+      "name": "ホップのウールー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47093",
+        "47232",
+        "48663"
+      ]
+    },
+    {
+      "id": "49833",
+      "name": "ホップのバイウールー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47094",
+        "48664"
+      ]
+    },
+    {
+      "id": "49834",
+      "name": "ホップのウッウ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47095",
+        "48665",
+        "49340"
+      ]
+    },
+    {
+      "id": "49835",
+      "name": "テラパゴス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46433",
+        "48666",
+        "49345"
+      ]
+    },
+    {
+      "id": "49836",
+      "name": "ヒビキのカイロス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47296",
+        "48523"
+      ]
+    },
+    {
+      "id": "49837",
+      "name": "ヤンヤンマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47297",
+        "47365",
+        "48524",
+        "48737"
+      ]
+    },
+    {
+      "id": "49838",
+      "name": "ケムッソ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48526"
+      ]
+    },
+    {
+      "id": "49839",
+      "name": "カラサリス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48527"
+      ]
+    },
+    {
+      "id": "49840",
+      "name": "アゲハント",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48528",
+        "49954"
+      ]
+    },
+    {
+      "id": "49841",
+      "name": "マユルド",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48529"
+      ]
+    },
+    {
+      "id": "49842",
+      "name": "ドクケイル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48530",
+        "49955"
+      ]
+    },
+    {
+      "id": "49843",
+      "name": "シロナのロゼリア",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47299",
+        "48531",
+        "48748"
+      ]
+    },
+    {
+      "id": "49844",
+      "name": "シロナのロズレイド",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47300",
+        "47366",
+        "48532",
+        "48749"
+      ]
+    },
+    {
+      "id": "49845",
+      "name": "スボミー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46662"
+      ]
+    },
+    {
+      "id": "49846",
+      "name": "シェイミ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48321",
+        "50173",
+        "47301",
+        "47367",
+        "47860",
+        "48534"
+      ]
+    },
+    {
+      "id": "49847",
+      "name": "イシズマイ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47302",
+        "48535",
+        "48761"
+      ]
+    },
+    {
+      "id": "49848",
+      "name": "イワパレス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47303",
+        "47368",
+        "48536",
+        "48762"
+      ]
+    },
+    {
+      "id": "49849",
+      "name": "ロケット団のタマンチュラ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47401",
+        "48537"
+      ]
+    },
+    {
+      "id": "49850",
+      "name": "ロケット団のワナイダー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47402",
+        "47503",
+        "48538"
+      ]
+    },
+    {
+      "id": "49851",
+      "name": "ヒビキのマグマッグ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47313",
+        "48540"
+      ]
+    },
+    {
+      "id": "49852",
+      "name": "ヒビキのマグカルゴ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47314",
+        "48541",
+        "49957"
+      ]
+    },
+    {
+      "id": "49853",
+      "name": "エンテイ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48542"
+      ]
+    },
+    {
+      "id": "49854",
+      "name": "ドンメル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48544",
+        "49958"
+      ]
+    },
+    {
+      "id": "49855",
+      "name": "バクーダ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48545"
+      ]
+    },
+    {
+      "id": "49856",
+      "name": "ポカブ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47633",
+        "48008",
+        "48546",
+        "48824"
+      ]
+    },
+    {
+      "id": "49857",
+      "name": "チャオブー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47634",
+        "48009",
+        "48547",
+        "48826"
+      ]
+    },
+    {
+      "id": "49858",
+      "name": "エンブオー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47635",
+        "48010",
+        "48548",
+        "48828"
+      ]
+    },
+    {
+      "id": "49859",
+      "name": "Nのダルマッカ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47023",
+        "48549",
+        "48834"
+      ]
+    },
+    {
+      "id": "49860",
+      "name": "Nのヒヒダルマ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47024",
+        "48550",
+        "48835"
+      ]
+    },
+    {
+      "id": "49861",
+      "name": "カルボウ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46188",
+        "48552"
+      ]
+    },
+    {
+      "id": "49862",
+      "name": "コダック",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47492",
+        "48554",
+        "49959"
+      ]
+    },
+    {
+      "id": "49863",
+      "name": "ゴルダック",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47493",
+        "48555"
+      ]
+    },
+    {
+      "id": "49864",
+      "name": "ロケット団のフリーザー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47415",
+        "48556"
+      ]
+    },
+    {
+      "id": "49865",
+      "name": "ユキワラシ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48557",
+        "49960"
+      ]
+    },
+    {
+      "id": "49866",
+      "name": "Nのバニプッチ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48559"
+      ]
+    },
+    {
+      "id": "49867",
+      "name": "Nのバニリッチ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48560"
+      ]
+    },
+    {
+      "id": "49868",
+      "name": "Nのバイバニラ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48561"
+      ]
+    },
+    {
+      "id": "49869",
+      "name": "ユキハミ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48562"
+      ]
+    },
+    {
+      "id": "49870",
+      "name": "モスノウ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48563"
+      ]
+    },
+    {
+      "id": "49871",
+      "name": "ブリザポス",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48564",
+        "50820"
+      ]
+    },
+    {
+      "id": "49872",
+      "name": "パオジアン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46372",
+        "48565"
+      ]
+    },
+    {
+      "id": "49873",
+      "name": "コイル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46374",
+        "48567",
+        "48947"
+      ]
+    },
+    {
+      "id": "49874",
+      "name": "レアコイル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46375",
+        "46635",
+        "48568",
+        "48948"
+      ]
+    },
+    {
+      "id": "49875",
+      "name": "シビシラス",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "50472",
+        "47569",
+        "47941",
+        "48569",
+        "48972"
+      ]
+    },
+    {
+      "id": "49876",
+      "name": "シビビール",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47570",
+        "47942",
+        "48570",
+        "48973"
+      ]
+    },
+    {
+      "id": "49877",
+      "name": "マッギョ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48572"
+      ]
+    },
+    {
+      "id": "49878",
+      "name": "エリキテル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48574"
+      ]
+    },
+    {
+      "id": "49879",
+      "name": "エレザード",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48575",
+        "49961"
+      ]
+    },
+    {
+      "id": "49880",
+      "name": "カプ・コケコ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48576"
+      ]
+    },
+    {
+      "id": "49881",
+      "name": "ゼラオラ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47335",
+        "48577"
+      ]
+    },
+    {
+      "id": "49882",
+      "name": "ナンジャモのズピカ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "49616",
+        "47037",
+        "48578",
+        "48989"
+      ]
+    },
+    {
+      "id": "49883",
+      "name": "ナンジャモのカイデン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47167",
+        "47039",
+        "48580",
+        "48994"
+      ]
+    },
+    {
+      "id": "49884",
+      "name": "ナンジャモのタイカイデン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47040",
+        "47224",
+        "48581",
+        "48995"
+      ]
+    },
+    {
+      "id": "49885",
+      "name": "ロケット団のタマタマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48583"
+      ]
+    },
+    {
+      "id": "49886",
+      "name": "ロケット団のナッシー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48584"
+      ]
+    },
+    {
+      "id": "49887",
+      "name": "トゲピー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46385",
+        "48586",
+        "49007"
+      ]
+    },
+    {
+      "id": "49888",
+      "name": "トゲチック",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46386",
+        "48587",
+        "49008"
+      ]
+    },
+    {
+      "id": "49889",
+      "name": "トゲキッス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46387",
+        "48588",
+        "49009",
+        "49963"
+      ]
+    },
+    {
+      "id": "49890",
+      "name": "ムウマ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48589",
+        "49962"
+      ]
+    },
+    {
+      "id": "49891",
+      "name": "ムウマージ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48590"
+      ]
+    },
+    {
+      "id": "49892",
+      "name": "ラルトス",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48259",
+        "49714",
+        "47836",
+        "48591"
+      ]
+    },
+    {
+      "id": "49893",
+      "name": "キルリア",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "49715",
+        "47837",
+        "48592"
+      ]
+    },
+    {
+      "id": "49894",
+      "name": "ヨマワル",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "45893",
+        "46045",
+        "46725",
+        "48594",
+        "49024"
+      ]
+    },
+    {
+      "id": "49895",
+      "name": "サマヨール",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "45894",
+        "46046",
+        "46726",
+        "48595",
+        "49025"
+      ]
+    },
+    {
+      "id": "49896",
+      "name": "ヨノワール",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "45895",
+        "46047",
+        "46727",
+        "48596",
+        "49026"
+      ]
+    },
+    {
+      "id": "49897",
+      "name": "ロトム",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48598"
+      ]
+    },
+    {
+      "id": "49898",
+      "name": "ホップのボクレー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48599"
+      ]
+    },
+    {
+      "id": "49899",
+      "name": "ホップのオーロット",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48600",
+        "49964"
+      ]
+    },
+    {
+      "id": "49900",
+      "name": "ロケット団のミミッキュ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47435",
+        "48601",
+        "49057",
+        "49965"
+      ]
+    },
+    {
+      "id": "49901",
+      "name": "レイスポス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48602"
+      ]
+    },
+    {
+      "id": "49902",
+      "name": "マシマシラ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48249"
+      ]
+    },
+    {
+      "id": "49903",
+      "name": "ロケット団のディグダ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48604"
+      ]
+    },
+    {
+      "id": "49904",
+      "name": "ロケット団のダグトリオ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48605",
+        "49966"
+      ]
+    },
+    {
+      "id": "49905",
+      "name": "アサナン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48606"
+      ]
+    },
+    {
+      "id": "49906",
+      "name": "チャーレム",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48607",
+        "49967"
+      ]
+    },
+    {
+      "id": "49907",
+      "name": "ルナトーン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47759",
+        "48608",
+        "49087"
+      ]
+    },
+    {
+      "id": "49908",
+      "name": "ソルロック",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47760",
+        "48609",
+        "49088"
+      ]
+    },
+    {
+      "id": "49909",
+      "name": "シロナのフカマル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47337",
+        "48610",
+        "49092"
+      ]
+    },
+    {
+      "id": "49910",
+      "name": "シロナのガバイト",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47338",
+        "48611",
+        "49093"
+      ]
+    },
+    {
+      "id": "49911",
+      "name": "リオル",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48260",
+        "50492",
+        "47761",
+        "48425",
+        "48613"
+      ]
+    },
+    {
+      "id": "49912",
+      "name": "ヤンチャム",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48615"
+      ]
+    },
+    {
+      "id": "49913",
+      "name": "タンドン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48617"
+      ]
+    },
+    {
+      "id": "49914",
+      "name": "トロッゴン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48618"
+      ]
+    },
+    {
+      "id": "49915",
+      "name": "セキタンザン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48619"
+      ]
+    },
+    {
+      "id": "49916",
+      "name": "イイネイヌ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48620"
+      ]
+    },
+    {
+      "id": "49917",
+      "name": "ロケット団のズバット",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47457",
+        "48621",
+        "49154"
+      ]
+    },
+    {
+      "id": "49918",
+      "name": "ロケット団のゴルバット",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47458",
+        "48622",
+        "49155"
+      ]
+    },
+    {
+      "id": "49919",
+      "name": "ロケット団のヤミカラス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47464",
+        "47510",
+        "48624",
+        "49163"
+      ]
+    },
+    {
+      "id": "49920",
+      "name": "ロケット団のドンカラス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48625"
+      ]
+    },
+    {
+      "id": "49921",
+      "name": "ロケット団のニューラ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47465",
+        "48626",
+        "49164"
+      ]
+    },
+    {
+      "id": "49922",
+      "name": "ガラル ジグザグマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48627"
+      ]
+    },
+    {
+      "id": "49923",
+      "name": "ガラル マッスグマ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48628"
+      ]
+    },
+    {
+      "id": "49924",
+      "name": "ガラル タチフサグマ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48629",
+        "49969"
+      ]
+    },
+    {
+      "id": "49925",
+      "name": "シロナのミカルゲ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47345",
+        "48630",
+        "49968"
+      ]
+    },
+    {
+      "id": "49926",
+      "name": "ズルッグ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48631"
+      ]
+    },
+    {
+      "id": "49927",
+      "name": "Nのゾロア",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47165",
+        "47068",
+        "47228",
+        "48633",
+        "49185"
+      ]
+    },
+    {
+      "id": "49928",
+      "name": "ゴロンダ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48635"
+      ]
+    },
+    {
+      "id": "49929",
+      "name": "モモワロウ",
+      "preAdmissionCompilerResult": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "existingPlanCandidates": []
+    },
+    {
+      "id": "49930",
+      "name": "コマタナ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48638"
+      ]
+    },
+    {
+      "id": "49931",
+      "name": "キリキザン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48639"
+      ]
+    },
+    {
+      "id": "49932",
+      "name": "ドドゲザン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48640"
+      ]
+    },
+    {
+      "id": "49933",
+      "name": "マギアナ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47075",
+        "48642",
+        "49231"
+      ]
+    },
+    {
+      "id": "49934",
+      "name": "ジュラルドン",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47163",
+        "46011",
+        "46542",
+        "46773",
+        "48643",
+        "49240"
+      ]
+    },
+    {
+      "id": "49935",
+      "name": "ミニリュウ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48646",
+        "50836"
+      ]
+    },
+    {
+      "id": "49936",
+      "name": "ハクリュー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48647",
+        "50838"
+      ]
+    },
+    {
+      "id": "49937",
+      "name": "レックウザ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48649"
+      ]
+    },
+    {
+      "id": "49938",
+      "name": "Nのレシラム",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47082",
+        "47229",
+        "48650",
+        "49261"
+      ]
+    },
+    {
+      "id": "49939",
+      "name": "Nのゼクロム",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "48651",
+        "49970"
+      ]
+    },
+    {
+      "id": "49940",
+      "name": "オンバット",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48652"
+      ]
+    },
+    {
+      "id": "49941",
+      "name": "オンバーン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48653"
+      ]
+    },
+    {
+      "id": "49942",
+      "name": "ドラメシヤ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "45770",
+        "46779",
+        "48654",
+        "49262",
+        "49971"
+      ]
+    },
+    {
+      "id": "49943",
+      "name": "ドロンチ",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "45771",
+        "46780",
+        "48655",
+        "49972",
+        "49263"
+      ]
+    },
+    {
+      "id": "49944",
+      "name": "シャリタツ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46295",
+        "47171",
+        "45773",
+        "45854",
+        "46782",
+        "47178",
+        "47863",
+        "48270",
+        "48293",
+        "48657",
+        "49265"
+      ]
+    },
+    {
+      "id": "49945",
+      "name": "ホップのカビゴン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47083",
+        "48658",
+        "49285"
+      ]
+    },
+    {
+      "id": "49946",
+      "name": "ホーホー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "46015",
+        "46192",
+        "47182",
+        "47867",
+        "48659",
+        "49288"
+      ]
+    },
+    {
+      "id": "49947",
+      "name": "ヨルノズク",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46133",
+        "46193",
+        "46789",
+        "47183",
+        "47868",
+        "48660",
+        "49289",
+        "46016",
+        "46162"
+      ]
+    },
+    {
+      "id": "49948",
+      "name": "スピンロトム",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "48661",
+        "46019",
+        "46792",
+        "49973"
+      ]
+    },
+    {
+      "id": "49949",
+      "name": "バッフロン",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46020",
+        "46794",
+        "48662"
+      ]
+    },
+    {
+      "id": "49950",
+      "name": "ホップのウールー",
+      "preAdmissionCompilerResult": "COMPILED",
+      "existingPlanCandidates": [
+        "47093",
+        "47232",
+        "48663"
+      ]
+    },
+    {
+      "id": "49951",
+      "name": "ホップのバイウールー",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47094",
+        "48664"
+      ]
+    },
+    {
+      "id": "49952",
+      "name": "ホップのウッウ",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "47095",
+        "48665",
+        "49340"
+      ]
+    },
+    {
+      "id": "49953",
+      "name": "テラパゴス",
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE",
+      "existingPlanCandidates": [
+        "46433",
+        "48666",
+        "49345"
+      ]
+    }
+  ],
+  "m6a": [
+    {
+      "id": "50934",
+      "name": "アローラ ナッシー",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050934_P_ARORANASSHI.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50934",
+      "htmlSha256": "f43223e08eac4ecc38a57cb67e3d02216a772d11f1ea6cae0dd54602e1e7d18b",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "659fc545b854b2e55940a57998182cbde3d0dc7485e1a66bd9d7c412cd9bd3ba",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50935",
+      "name": "ファイヤー",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050935_P_FUAIYA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50935",
+      "htmlSha256": "7c0046b9b1769c291067250a6e06277e7349c55d28296c513ce6a0fe16b71cee",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "c2baedda9bb5681e91c1532e7b897ce79dbe6a99fbd768a3dc661abc365ebfa1",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50936",
+      "name": "ラプラス",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050936_P_RAPURASU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50936",
+      "htmlSha256": "c37f799cb9cea97fa35e1d1ce9b535087aa2b98e8f288f3897050c55294bf62b",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "215cc4033cdec9132e2a73a112233da6c6e6466f0a4e8a92d66b29a509bf1569",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "COMPILED"
+    },
+    {
+      "id": "50937",
+      "name": "フリーザー",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050937_P_FURIZA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50937",
+      "htmlSha256": "aa894405042c81b49dbe2f6259ba3d5cf8962b6604aee27acf6b25779fc270ba",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "a10b99ce289a59797ac077a548234f3e50d2172347b3306bd87b0ec49c042338",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50938",
+      "name": "サンダー",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050938_P_SANDA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50938",
+      "htmlSha256": "b298f27220e0f4bd3ca75d39194e296fcfac357441205fe96c3292dfb6fc15a6",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "38b4d91c62a9450f5105d9144e460767d50cba601c19935aaed813a0448bf3ad",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50939",
+      "name": "ストリンダー",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050939_P_SUTORINDA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50939",
+      "htmlSha256": "de05f166d7ae972f80d86f7c576dfb125eb7cb7aa4c5f31a5b194691862eedc5",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "94f17474f9f0725800268e26cb53efd97a7058aaac464620cb2c333dec2f7950",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "COMPILED"
+    },
+    {
+      "id": "50940",
+      "name": "モルペコ",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050940_P_MORUPEKO.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50940",
+      "htmlSha256": "1e70664db97131d7286bc9a81c4bd9f268a7d8fd4070c1b76cef05aed4ad1ffb",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "d2389360d5062ef45c68025cb6a0c610858f465cab7cbccd2a29baff917588b2",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50941",
+      "name": "フワンテ",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050941_P_FUWANTE.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50941",
+      "htmlSha256": "4ad9dd032a124ea47ad1dffbcf621716917c70f77d0008017c5624c4cb4ad456",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "5e4e6f8284bcaef534b0f2de7d35e114f23717c368b8eda0c4fa6965369a73b3",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50942",
+      "name": "シャンデラ",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050942_P_SHIXYANDERA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50942",
+      "htmlSha256": "b6c80a12666188daf57b05d0902bae36e66d94284fdd665ac11002796a622806",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "9b592cf2d874a47de2a76f0df9d3cfb67ef23e21408ef1eb2ecc6b93abac026c",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50943",
+      "name": "ルガルガン",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050943_P_RUGARUGAN.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50943",
+      "htmlSha256": "4505280085d48e715f9d66a76c1a2f4f3dbaddb52de954ebd56342651c346d0d",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "7eea16fa9ba3302696700054201dc51474988d9dfba2c2d0d7c22293b01926c6",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50944",
+      "name": "ニドリーナ",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050944_P_NIDORINA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50944",
+      "htmlSha256": "4852fef53be6f44530242c676e7ff2b7b637882dbe08d9788f811debecde2e88",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "76e9216d5e673eee4e47297719f5a9da66f9422372cccfd8ea44c273ea87b268",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50945",
+      "name": "アローラ ニャース",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050945_P_ARORANIXYASU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50945",
+      "htmlSha256": "7462cb5f039034f8e853c873a62c8479d84b16dd1fd5c7e5bb99326858f0d224",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "4ac29ced7152a3be74a42189eee37c653ba078f9ed22200b10b974b1bc887fe2",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "COMPILED"
+    },
+    {
+      "id": "50946",
+      "name": "ズルッグ",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050946_P_ZURUGGU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50946",
+      "htmlSha256": "59a379876364e6d7741d73856b04a2fa41a4bb5368cd163774d0ba35103cbf99",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "768c2212f45bac858d40d11bfbf7e043725b14b3267328649470012f56358772",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50947",
+      "name": "ガラル ニャース",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050947_P_GARARU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50947",
+      "htmlSha256": "12e8cc62b4ddb7928dcd055e613f1f44403be87b38103ea726af63cab587ddc4",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "44bc981733b48342b6dba957446b5b4b4449a3577cc3a97d338880f057ec88f3",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50948",
+      "name": "サーフゴー",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050948_P_SAFUGO.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50948",
+      "htmlSha256": "e60f2704b61e997dee81b548bed6f0d2f3877859316d087fef4bf97c824d1291",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "a45a38e746f2a57dc511608b955991ac72b7aac95745fdff62ce07becce3fd2c",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50949",
+      "name": "ジャラランガ",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050949_P_JIXYARARANGA.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50949",
+      "htmlSha256": "5e2f99389282b1db270c7b126168374fc9b9260393ebee430053897c66036cec",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "a244e9da2c813a4c767fa78928dd226a9765a170e28ebeedc4fc106ce82376d7",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "COMPILED"
+    },
+    {
+      "id": "50950",
+      "name": "ニャース",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050950_P_NIXYASU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50950",
+      "htmlSha256": "23add34a40add319d49fbff938dec0e6ed3f1c04734be5ba5120458717a92cf3",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "8af9d8fce5b61114de81aadb65bc10eb08298ed7da405768db2f8faf442f7d6e",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "COMPILED"
+    },
+    {
+      "id": "50951",
+      "name": "メタモン",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050951_P_METAMON.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50951",
+      "htmlSha256": "6becb0029cf0e02a997a8a1323637931679bfdf72510b7cfc366177928a70154",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "dada7111574e686482ff925bd884e675075e25c06565703cb32f32091331f906",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50952",
+      "name": "ヒスイ ゾロア",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050952_P_HISUI.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50952",
+      "htmlSha256": "ce6d226706b5cc8112e0f4ac34416301c58253d77493d8fbe26773566c70dbd6",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "a292fabd5019c188b31bf64a90a876fccbc5a735f56a823b23aa65284a8fed5c",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "COMPILED"
+    },
+    {
+      "id": "50953",
+      "name": "イッカネズミ",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050953_P_IKKANEZUMI.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50953",
+      "htmlSha256": "32415ea24817cb6096c3df48cc2141d87d9ccfd72ac972b99779adb7e3a1c086",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "44e49b1c6528d81a8ad6fc2bce7800e5833b932e5d3d226cc026e72550b74663",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50954",
+      "name": "ホゲータex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050954_P_HOGETAIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50954",
+      "htmlSha256": "d538db5177e9df5cec9c32c6fd189a4abfdf2393f5260aeedd86d7894ae39622",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "86ced14b991de99fde03603a086cdd02844ce48f06d7ed2758cbd11a3f3b7fc6",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50955",
+      "name": "ゲッコウガex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050955_P_GEKKOUGAIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50955",
+      "htmlSha256": "350c8cd330d25eb0c5d9835a76f50236f307cd2644c1b65117c29adeed81bd7f",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "e9e71b3e66117c03b2e7f5d1adc2100c21ab86eaff8e61672a327b176fba833d",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50956",
+      "name": "ピカチュウex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050956_P_PIKACHIXYUUIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50956",
+      "htmlSha256": "c49a1e9c4e9853752dbb808191beadc443b22a2b8973079a4a396f8fb4b38345",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "3ce1bc985b621e4770c88f2ec8061718f6105d73d15ebe7a38c3c2da8dfa97d5",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50957",
+      "name": "ピカチュウex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050957_P_PIKACHIXYUUIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50957",
+      "htmlSha256": "e37dda95dfe212c6741bc40ddb1a628dca4bf3c70ea678ec9052c2ac843dd5f3",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "92c47951b540c1e39cc58ee779ef6d149ce2b08b3234c61bdb95b691b8b6a03e",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50958",
+      "name": "ミュウツーex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050958_P_MIXYUUTSUIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50958",
+      "htmlSha256": "cfb60ff04aae221cfa4c3b02a530416741bac999acfe2aeeeaae900da20dd90b",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "c6cbeacbaf90092d53decee7246c6be6c59f001eb98016c30825c0884b748c35",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50959",
+      "name": "ミュウex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050959_P_MIXYUUIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50959",
+      "htmlSha256": "f6cb3b4f51eb8a2dc4e7c276a700158df9a05dca1686c726eaf411e49a05700f",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "1a86c357e0fb9944efa8e0a5174fdd4102d99e9756ee38aa73700b2457762d55",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50960",
+      "name": "ニンフィアex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050960_P_NINFUIAIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50960",
+      "htmlSha256": "b60788e2dee3575b79582b7748b09e273efab0027eb1010d6516b1bdc7fa745c",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "a7561728d458b2c0d8132f00615ffb2e5489b2370a424e749b4d66b067af15db",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50961",
+      "name": "ゲンガーex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+      "htmlSha256": "f2bc6d2b01ea7ca0dea9e8d652e53f937f507f95d67be9d0e7dd9c0735f4c542",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "c1665c9395a62e1cd001d2b429b2f4bee085e8e06a725f171c8b875dce3c4d9c",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50962",
+      "name": "ジラーチex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050962_P_JIRACHIIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50962",
+      "htmlSha256": "3dcd0e2dc4844609386a75819a646daa72041f58c86a2ec5efde3c9116e5900e",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "795e50dd6c52aa8e3226eeb3d879e3be1b6a7252d27f0d5a884d29c858e66439",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "COMPILED"
+    },
+    {
+      "id": "50963",
+      "name": "ボーマンダex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050963_P_BOMANDAIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50963",
+      "htmlSha256": "a4fd277db5ddfff73b8b3fc9a6d8569ccb3bc545532ad4b6f848c09beb00403f",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "79387309a9382eb35ab38260ed329440a6d36268eaea21724bd4ebaf38203759",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50964",
+      "name": "ミュウツーex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050964_P_MIXYUUTSUIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50964",
+      "htmlSha256": "ad66d369013c4fdf38488ebdf3a817f7c0216e255aeabc481d83c3fd0c665493",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "49597e8954131a7f198d8694b7cab6194190fd69f612519d93433e9756a88da9",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    },
+    {
+      "id": "50965",
+      "name": "ミュウex",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050965_P_MIXYUUIEKKUSU.jpg",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50965",
+      "htmlSha256": "008531b9b8bff0b77e6c6f78aedbb9b8d55de2399159a6ad14208ce726788f85",
+      "state": "PRINTED_MARK_AND_BATTLE_VERIFICATION_REQUIRED",
+      "imageSha256": "d7a0d312437e08ef5d1f4bbb0e533bad411a8bd43f5d5eeabb17d9343f2613b7",
+      "width": 868,
+      "height": 1212,
+      "preAdmissionCompilerResult": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    }
+  ]
+}
