@@ -6,14 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      BASE: 6031800bffb61420bcb8ec6aa8a13f6ce06e6f2d
-      TARGET_BRANCH: parallel/05-release-family-march-20261203
+      TARGET_BRANCH: fix/official-legacy-trainer-readiness-20261203
+      EXPECTED: a35c07e3883515599d8c077a0589ec4a77e7a204
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,60 +20,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Restore exact saved Chromium-qualified family march candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Regenerate stale coverage report from exact PR source
         run: |
           set -euo pipefail
-          git fetch origin main "$TARGET_BRANCH"
-          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
-          export HANDOFF="$RUNNER_TEMP/family-march-release"
-          mkdir -p "$HANDOFF"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47063291955" --jq '.conclusion' | grep -x success
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47063291955" --jq '.head_sha' | grep -x 0ed893afcd25246e23905bcce1fbf8b71149b881
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15698755946/zip" > "$HANDOFF/verified.zip"
-          echo "f1da034e994a8c4913db12f34b8a29b2dcd2620cdd6580291e1772e3a9f539c6  $HANDOFF/verified.zip" | sha256sum -c
-          unzip -q "$HANDOFF/verified.zip" -d "$HANDOFF/verified"
-          git reset --hard "$BASE"
-          cp data/effect-extensions/compiled.json "$HANDOFF/base.json"
-          patch="$(find "$HANDOFF/verified" -name family-march-verified-source.patch)"
-          test -f "$patch"
-          git apply --check "$patch"
-          git apply --index "$patch"
-          node --check scripts/lib/shared-effect-engine-worker.cjs
-          git diff --cached --check
-          python - <<'PY'
-          import json,os
-          from collections import Counter
-          from pathlib import Path
-          root=Path(os.environ['HANDOFF'])
-          def compiled(path):
-              rows=json.loads(path.read_text())['records']
-              index={str(r['officialCardId']):r for r in rows}
-              assert len(index)==len(rows),'DUPLICATE_COMPILED_ID'
-              return index
-          before=compiled(root/'base.json')
-          after=compiled(Path('data/effect-extensions/compiled.json'))
-          ids={'46432'}
-          assert set(after)-set(before)==ids
-          assert all(after.get(k)==v for k,v in before.items())
-          def one(name):
-              paths=list((root/'verified').rglob(name))
-              assert len(paths)==1,name
-              return json.loads(paths[0].read_text())
-          expected=Counter((k,kind,i) for k in ids for kind,field in [('attack','attacks'),('ability','abilities')] for i,_ in enumerate(after[k][field]))
-          assert expected
-          observed=Counter()
-          for shard in range(4):
-              receipt=one(f'family-march-{shard}-browser.json')
-              assert not receipt['javascriptErrors']
-              for case in receipt['cases']:
-                  assert case['domExecuted'] and case['aiParity'] and case['offlineRestoreExact']
-                  observed[(str(case['print']),case['effectKind'],case['effectIndex'])]+=1
-          assert observed==expected
-          match=one('family-march-full-ai-browser.json')['expandedAIMatch']
-          assert match['finished'] and set(map(str,match['executedNewPrints']))==ids
-          print('VERIFIED_SAVED_FAMILY_MARCH_PRINT',sorted(ids),len(expected))
-          PY
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Restore browser-qualified Maushold family march print'
-          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          git fetch origin "$TARGET_BRANCH"
+          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$EXPECTED"
+          git reset --hard "$EXPECTED"
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/ij-execution.json
+          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/ij-execution.json
+          node scripts/report-ij-effect-coverage.cjs /tmp/ij-coverage.json /tmp/ij-execution.json
+          cmp /tmp/ij-coverage.json reports/ij-effect-coverage.json
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          node scripts/build-pwa-release.cjs --check
+          git diff --check
+          git add reports/ij-effect-coverage.json
+          git diff --cached --stat
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh exact I/J coverage report after verified print connections'
+          git push origin HEAD:"$TARGET_BRANCH"
