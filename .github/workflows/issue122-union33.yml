@@ -5,117 +5,55 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 10
     env:
       POKECA_INTAKE_RELEASE_BASE: ed4fb67488b9c395f123f6bc8c79a0db792d96dc
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_TEST_URL: http://127.0.0.1:8765/
+      EXPECTED_MAIN: 14f24b8feee3e09505736ad2b94fe638b7571245
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: exact-handoff-qualification
-          run-id: 47010694286
+          run-id: 47011739440
           github-token: ${{ github.token }}
-          path: work/previous
-      - name: Restore exact nine-print candidate and repair named-attack session pause
+          path: work/resume-47011739440
+      - name: Recover verified nine-print bundle without rerunning qualification
         run: |
           set -euo pipefail
           BASE="$POKECA_INTAKE_RELEASE_BASE"
+          folder=work/resume-47011739440/work/card-auto-connect
+          bundle="$folder/residual-qualified.bundle"
           git fetch origin main parallel/05-release-handoff-copy-3-20261203
-          git reset --hard "$BASE"
-          mkdir -p work/card-auto-connect
-          dir=work/previous/work/card-auto-connect
-          cp "$dir/candidate.json" work/card-auto-connect/candidate.json
-          cp "$dir/residual-browser-source.patch" work/card-auto-connect/previous-source.patch
-          git apply --check work/card-auto-connect/previous-source.patch
-          git apply work/card-auto-connect/previous-source.patch
-          git show 16e991947d7604adaa5095b881915ce045bf9c4d:tests/fixtures/ability-final-browser-capture-20261203.cjs > tests/fixtures/ability-final-browser-capture-20261203.cjs
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
-          const receipt=require('./work/card-auto-connect/candidate.json'),base=process.env.POKECA_INTAKE_RELEASE_BASE;
-          assert.equal(receipt.baseCommit,base);assert.equal(receipt.state,'PREPUBLICATION');
-          assert.deepEqual(receipt.publicBattleVerified,[]);
-          const ids='46363,46643,47816,48454,48863,49116,50020,50914,50918'.split(',').sort();
-          assert.deepEqual(receipt.qualified.slice().sort(),ids);
-          const p='data/effect-extensions/compiled.json',old=JSON.parse(cp.execFileSync('git',['show',base+':'+p],{maxBuffer:32*1024*1024}));
-          const current=new Map(JSON.parse(fs.readFileSync(p)).records.map(r=>[String(r.officialCardId),r]));
-          const previous=new Map(old.records.map(r=>[String(r.officialCardId),r]));
-          for(const [id,row] of previous)assert.deepEqual(current.get(id),row,'PREVIOUS_CHANGED:'+id);
-          assert.deepEqual([...current.keys()].filter(id=>!previous.has(id)).sort(),ids);
-          const test='tests/test_control_013_browser.py';
-          let py=fs.readFileSync(test,'utf8');
-          const anchor='     async def restore_named(state):\n      await page.wait_for_function';
-          assert.equal(py.split(anchor).length,2,'NAMED_RESTORE_ANCHOR');
-          py=py.replace(anchor,`     async def restore_named(state):
-                # Loading a saved branch can allocate a fresh session ID. Persist the
-                # manual-opponent setting for that exact session before the offline reload.
-                await page.locator('#menu-open').tap()
-                toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
-                if await toggle.count():await toggle.tap()
-                else:await page.locator('#sheet-close').tap()
-                await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
-                assert await snap()==state,'NAMED_PRE_RELOAD_STATE_MISMATCH'
-                await page.wait_for_function`);
-          const branch='       assert await snap()==state\n       await check_dual(state)';
-          assert.equal(py.split(branch).length,2,'NAMED_EXACT_RESTORE_ANCHOR');
-          py=py.replace(branch,`       restored=await snap()
-                 assert restored==state,('NAMED_OFFLINE_RESTORE_MISMATCH',[(key,state.get(key),restored.get(key)) for key in sorted(set(state)|set(restored)) if state.get(key)!=restored.get(key) and key not in ('players','history')],len(state['history']),len(restored['history']))
-                 await check_dual(state)`);
-          fs.writeFileSync(test,py);
-          console.log('NAMED_BRANCH_SESSION_PAUSE_REPAIR_APPLIED');
-          NODE
-          node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          python -m py_compile tests/test_control_013_browser.py
-          git diff --binary "$BASE" > work/card-auto-connect/residual-browser-source.patch
-      - name: Verify actual four browser shards and full imported-deck AI match
-        run: |
-          set -euo pipefail
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh candidate
-      - name: Preserve only fully proven candidate
-        run: |
-          set -euo pipefail
-          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/official-effect-intake/checkpoint.json scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/ability-final-browser-capture-20261203.cjs ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
-          git diff --cached --check
-          git commit -m "Preserve exact residual ability browser qualification"
-          git bundle create work/card-auto-connect/residual-qualified.bundle HEAD ^"$POKECA_INTAKE_RELEASE_BASE"
-          git bundle verify work/card-auto-connect/residual-qualified.bundle
-          git rev-parse HEAD > work/card-auto-connect/residual-qualified-commit.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: exact-handoff-qualification
-          path: |
-            work/card-auto-connect/*.json
-            work/card-auto-connect/*.log
-            work/card-auto-connect/*.patch
-            work/card-auto-connect/*.bundle
-            work/card-auto-connect/*commit.txt
-            work/card-auto-connect/browser/*.json
-            artifacts/candidate-*
+          test "$(git rev-parse origin/main)" = "$EXPECTED_MAIN"
+          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = "$BASE"
+          git diff --quiet "$BASE" "$EXPECTED_MAIN"
+          git bundle verify "$bundle"
+          sha="$(cat "$folder/residual-qualified-commit.txt")"
+          test "$sha" = "$(git bundle list-heads "$bundle" | awk '$2=="HEAD"{print $1}')"
+          git fetch "$bundle" HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$sha"
+          test "$(git rev-parse "$sha^")" = "$BASE"
+          export CANDIDATE="$sha" RECEIPT="$folder/candidate.json"
+          python - <<'PY'
+          import json,os,subprocess
+          def read(ref,path):return json.loads(subprocess.check_output(['git','show',ref+':'+path]))
+          receipt=json.load(open(os.environ['RECEIPT']))
+          base=os.environ['POKECA_INTAKE_RELEASE_BASE'];head=os.environ['CANDIDATE']
+          ids=set('46363,46643,47816,48454,48863,49116,50020,50914,50918'.split(','))
+          assert receipt['baseCommit']==base and receipt['state']=='PREPUBLICATION' and receipt['publicBattleVerified']==[]
+          assert set(receipt['qualified'])==ids and len(receipt['qualified'])==9
+          path='data/effect-extensions/compiled.json'
+          before={str(r['officialCardId']):r for r in read(base,path)['records']}
+          after={str(r['officialCardId']):r for r in read(head,path)['records']}
+          assert all(after.get(i)==r for i,r in before.items())
+          assert set(after)-set(before)==ids
+          print('VERIFIED_SAVED_CANDIDATE',head,9)
+          PY
+          git push origin "$sha:refs/heads/parallel/05-release-handoff-copy-3-20261203"
