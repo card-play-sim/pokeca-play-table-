@@ -1,13 +1,12 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_989D440E7A17BB63:1cd7faee895d691aec27012c7a166be0a56a49cd256015df127cbb346d8b89e5",
   "taskFingerprint": "1cd7faee895d691aec27012c7a166be0a56a49cd256015df127cbb346d8b89e5",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "4ed5ba7d-1dd0-4736-8a61-818f1f5d2e8d",
-  "status": "BLOCKED",
+  "executionFingerprint": "37e070918c1214499bfe4f354e1677382b3e1e05aa1ef1f59cb7a9bfc1c792fe",
+  "attemptId": "608812cd-8f3e-4fc5-a401-bd1cdc1909f9",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47170:attack:ぶきみなかぜ:0",
@@ -59,8 +58,19 @@
       },
       {
         "slot": "45248:attack:ぶきみなねんぱ:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "CONFUSION",
+        "commands": [
+          "DAMAGE",
+          "STATUS_CONDITION"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "46212:attack:げんわくダンス:1",
@@ -208,5 +218,5 @@
       }
     ]
   },
-  "checksum": "bb2ad482ca6ac2ac3540050cb8f6ea3a290c9d722ececa398816c5dd9ceddea8"
+  "checksum": "4fbdb8ff4f53f3d709abdbd39914ab1f248a4cc0f7a0e2e3b1219b129316765a"
 }
