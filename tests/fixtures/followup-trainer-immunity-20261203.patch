@@ -1,0 +1,110 @@
+diff --git a/scripts/build-intake-verification-fixtures.cjs b/scripts/build-intake-verification-fixtures.cjs
+index 40054a7f..54b718ca 100644
+--- a/scripts/build-intake-verification-fixtures.cjs
++++ b/scripts/build-intake-verification-fixtures.cjs
+@@ -108,6 +108,15 @@ for (const r of selected) {
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
++      if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_TRAINER_EFFECT_IMMUNITY') {
++        let trace;
++        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
++        if(result.status!=='SUCCEEDED'||trace?.length!==4)throw Error('MISSING_TRAINER_IMMUNITY_LEGAL_TRACE');
++        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
++        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
++        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
++        continue;
++      }
+       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
+         const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
+         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
+index df996281..6606f112 100644
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -1556,7 +1569,43 @@ function removeStadiumFixture(game,zone='deck'){
+  game.stadiumOwner=null;
+  delete game.referenceStadiumPair;
+ }
++function trainerImmunityScenarios(r,e){
++  const catalog=[...records.values()];
++  const basic=catalog.find(card=>card.facts?.basic&&card.abilities.every(a=>a.plan)&&
++    card.attacks.every(a=>a.plan)&&!card.facts.teraBenchProtection&&card.name!==r.name);
++  const boss=catalog.find(card=>card.mainPlan?.mechanic==='BOSS');
++  const catcher=catalog.find(card=>card.mainPlan?.mechanic==='COIN_FORCE_SWITCH'&&card.category==='item');
++  if(!basic||!boss||!catcher)return {blocked:'NO_TRAINER_IMMUNITY_RESOURCES'};
++  const team=e.plan.scope==='supporterTeam';
++  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(
++    fixed,[r,basic,boss,catcher],{catalog});
++  const scenarios=[];
++  for(const trainer of [boss,catcher]){
++    const fixtureRequirements=[
++      {side:1,zone:'active',printId:(team?r:basic).officialCardId},
++      {side:1,zone:'bench',printId:(team?basic:r).officialCardId}];
++    const frame=S.create(E,manifest,{cardName:trainer.deckName,officialCardId:trainer.officialCardId,
++      category:trainer.category,kind:'main',locations:[{deck:0}],plan:trainer.mainPlan,fixtureRequirements});
++    if(frame.blocked)return frame;
++    for(const control of [false,true]){
++      const game=structuredClone(frame.game),other=game.players[1];
++      if(team&&control)[other.active,other.bench[0]]=[other.bench[0],other.active];
++      if(!team&&control&&other.bench.length>1)[other.bench[0],other.bench[1]]=[other.bench[1],other.bench[0]];
++      const gateway=port(game),state=gateway.getSnapshot();
++      const target=state.players[1].bench[0];
++      if(!target)return {blocked:'NO_TRAINER_IMMUNITY_CONTROL_TARGET'};
++      const option=gateway.getHandOptions('you',frame.sourceId).find(o=>o.ok&&
++        o.action?.type===(trainer.category==='supporter'?'play_supporter':'play_item'));
++      if(!option)return {blocked:'NO_TRAINER_IMMUNITY_LEGAL_OPTION'};
++      const action={...option.action,selections:{bench:[target.id]}};
++      scenarios.push({before:state,action,option:{...option,action},actor:'you',targetId:target.id,
++        prevented:!control&&(!team||trainer.category==='supporter')});
++    }
++  }
++  return {trainerImmunity:scenarios};
++}
+ function prepare(r, e, kind) {
++  if(e.plan.mechanic==='PASSIVE_TRAINER_EFFECT_IMMUNITY')return trainerImmunityScenarios(r,e);
+   if(e.plan.mechanic==='PASSIVE_BENCH_ATTACKS'){
+     const index=r.attacks.findIndex(a=>a.plan);
+     if(index<0)return {blocked:'NO_BENCH_ATTACK_HOLDER_MOVE'};
+@@ -4936,6 +4989,25 @@ function verifyCase(t, e, captureBrowserProof) {
+   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+   const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);
+   if(exactAttackProof)return exactAttackProof;
++  if(t.trainerImmunity){
++    const trace=t.trainerImmunity.map(step=>{
++      const q=port(step.before),action=step.action;
++      assert(q.canDispatch('you',action));
++      const legal=E.getLegalActions(step.before,'you').actions;
++      assert(legal.some(a=>a.type===action.type&&a.cardId===action.cardId&&
++        a.selections?.bench?.length===1&&a.selections.bench[0]===step.targetId),'TRAINER_IMMUNITY_AI_TARGET_MISSING');
++      assert(q.dispatch('you',action).ok);
++      const after=q.getSnapshot();
++      assert.equal(after.players[1].active.id,step.prevented?step.before.players[1].active.id:step.targetId);
++      assert(after.players[0].discard.some(c=>c.id===action.cardId));
++      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
++      assert(q.restoreSession(q.getResumeSnapshot()).ok);
++      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
++      return {...step,after,ok:true};
++    });
++    if(captureBrowserProof)captureBrowserProof(trace);
++    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({type:s.action.type,prevented:s.prevented}))}};
++  }
+   if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
+   if(t.knockoutPrizeProviders){
+     const initial=t.port.getSnapshot(),action=t.option.action;
+diff --git a/tests/test_control_013_browser.py b/tests/test_control_013_browser.py
+index 9c3cb382..c6577da3 100644
+--- a/tests/test_control_013_browser.py
++++ b/tests/test_control_013_browser.py
+@@ -282,9 +282,9 @@ async def main():
+         t=target(before,a['targetInstanceId'])
+         assert await t.evaluate("el=>el.classList.contains('legal-target')")
+         await t.tap();await confirm_action(n)
+-       elif typ=='play_item':
++       elif typ in ('play_item','play_supporter'):
+         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+-        await page.locator('#hand-actions [data-action-type="play_item"]').tap()
++        await page.locator('#hand-actions [data-action-type="'+typ+'"]').tap()
+         await select_effect_targets(page,opt);await confirm_action(n)
+        elif typ=='use_ability':
+         await target(before,a['sourceInstanceId']).tap()
