@@ -10,9 +10,12 @@ permissions:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 60
     env:
       POKECA_INTAKE_RELEASE_BASE: f2d0d3e97eb4c54603ffdbb58ec2fd18c8bfd82a
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,65 +23,75 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: exact-handoff-qualification
-          run-id: 47007706501
+          run-id: 47014030932
           github-token: ${{ github.token }}
-          path: work/resume-47007706501
-      - name: Restore only fourteen already engine-qualified print records
+          path: work/resume-47014030932
+      - name: Recover fourteen-print candidate and install actual DOM fixtures
         run: |
           set -euo pipefail
           BASE="$POKECA_INTAKE_RELEASE_BASE"
           git fetch origin main parallel/05-release-handoff-copy-3-20261203
           git reset --hard "$BASE"
           mkdir -p work/card-auto-connect
-          dir="$PWD/work/resume-47007706501/work/card-auto-connect"
-          tmp="$(mktemp -d)"
-          git worktree add --detach "$tmp" e1283a213e6b5f49b5d2112ad2f6fae712dda4ff
-          git -C "$tmp" apply --check --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' "$dir/next-qualified-source.patch"
-          git -C "$tmp" apply --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' "$dir/next-qualified-source.patch"
-          cp "$tmp/data/effect-extensions/intake.json" work/card-auto-connect/proven-intake.json
-          cp "$tmp/data/effect-extensions/compiled.json" work/card-auto-connect/proven-compiled.json
-          cp "$dir/candidate.json" work/card-auto-connect/previous-engine-candidate.json
-          git worktree remove --force "$tmp"
+          dir=work/resume-47014030932/work/card-auto-connect
+          git apply --check "$dir/residual-14-source.patch"
+          git apply "$dir/residual-14-source.patch"
           git show 9f68bae65d06b893db4e9250622afdf563b1d533:tests/fixtures/ability-residual-browser-trace-20261203.cjs > tests/fixtures/ability-residual-browser-trace-20261203.cjs
+          git show 7985898ee2b9505eabe96e6e850c68164141b772:tests/fixtures/install-residual-14-dom-20261203.cjs > work/card-auto-connect/install-residual-14-dom.cjs
+          node work/card-auto-connect/install-residual-14-dom.cjs
+          python -m py_compile tests/test_control_013_browser.py
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
           node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
-          const read=p=>JSON.parse(fs.readFileSync(p)),map=d=>new Map(d.records.map(r=>[String(r.officialCardId),r]));
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const p='data/effect-extensions/compiled.json',base=process.env.POKECA_INTAKE_RELEASE_BASE;
+          const previous=new Map(JSON.parse(cp.execFileSync('git',['show',base+':'+p],{maxBuffer:32*1024*1024})).records.map(r=>[String(r.officialCardId),r]));
+          const current=new Map(JSON.parse(fs.readFileSync(p)).records.map(r=>[String(r.officialCardId),r]));
           const ids=require('./tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.slice().sort();
-          assert.equal(ids.length,14);assert.equal(new Set(ids).size,14);
-          const proof=read('work/card-auto-connect/previous-engine-candidate.json');
-          assert.equal(proof.baseCommit,'8918ac069c8e9e624b2b31f783cee232232337e2');
-          assert.equal(proof.state,'PREPUBLICATION');assert.deepEqual(proof.publicBattleVerified,[]);
-          const p='data/effect-extensions/compiled.json',rawPath='data/effect-extensions/intake.json';
-          const prior=map(read(p)),saved=map(read('work/card-auto-connect/proven-compiled.json'));
-          const raw=read(rawPath),rawPrior=map(raw),rawSaved=map(read('work/card-auto-connect/proven-intake.json'));
-          for(const id of ids){
-            assert(proof.qualified.map(String).includes(id)&&!prior.has(id)&&!rawPrior.has(id),'RESIDUAL_SCOPE:'+id);
-            assert(saved.has(id)&&rawSaved.has(id),'RESIDUAL_SOURCE:'+id);
-            raw.records.push(rawSaved.get(id));
-          }
-          const next=map(require('./scripts/build-effect-extensions.cjs').build(raw));
-          for(const [id,row] of prior)assert.deepEqual(next.get(id),row,'PREVIOUS_CHANGED:'+id);
-          for(const id of ids)assert.deepEqual(next.get(id),saved.get(id),'PROVEN_CHANGED:'+id);
-          assert.deepEqual([...next.keys()].filter(id=>!prior.has(id)).sort(),ids);
-          fs.writeFileSync(rawPath,JSON.stringify(raw,null,2)+'\n');
-          fs.writeFileSync('work/card-auto-connect/residual-14-scope.json',JSON.stringify({base:process.env.POKECA_INTAKE_RELEASE_BASE,state:'PREPUBLICATION_FIXTURE_ONLY',ids,engineSourceRun:47007706501},null,2));
+          for(const [id,row] of previous)assert.deepEqual(current.get(id),row,'EXISTING_CHANGED:'+id);
+          assert.deepEqual([...current.keys()].filter(id=>!previous.has(id)).sort(),ids);
+          const prior=JSON.parse(fs.readFileSync('work/resume-47014030932/work/card-auto-connect/residual-14-legal-trace.json'));
+          assert.equal(prior.state,'PREPUBLICATION_FIXTURE_ONLY');
+          assert.deepEqual(prior.results.map(r=>r.id).sort(),ids);
+          fs.writeFileSync('work/card-auto-connect/candidate.json',JSON.stringify({baseCommit:base,state:'PREPUBLICATION',qualified:ids,publicBattleVerified:[],engineSourceRun:47014030932},null,2));
           NODE
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          node --check tests/fixtures/ability-residual-browser-trace-20261203.cjs
-      - name: Capture actual legal positive and rejected actions for fourteen prints
+      - name: Run all four real browser shards and imported deck AI match
         run: |
           set -euo pipefail
-          node tests/fixtures/ability-residual-browser-trace-20261203.cjs
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > work/card-auto-connect/residual-14-source.patch
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          bash scripts/run-intake-candidate-browser-shards.sh candidate
+      - name: Preserve exact qualified source only after all browser gates pass
+        run: |
+          set -euo pipefail
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/ability-residual-browser-trace-20261203.cjs ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
+          git diff --cached --check
+          git commit -m "Preserve fourteen exact residual browser-qualified prints"
+          git bundle create work/card-auto-connect/residual-14-qualified.bundle HEAD ^"$POKECA_INTAKE_RELEASE_BASE"
+          git bundle verify work/card-auto-connect/residual-14-qualified.bundle
+          git rev-parse HEAD > work/card-auto-connect/residual-14-qualified-commit.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: exact-handoff-qualification
           path: |
-            work/card-auto-connect/residual-14-*.json
-            work/card-auto-connect/residual-14-source.patch
+            work/card-auto-connect/*.json
+            work/card-auto-connect/*.bundle
+            work/card-auto-connect/*commit.txt
+            work/card-auto-connect/browser/*.json
+            artifacts/candidate-*
