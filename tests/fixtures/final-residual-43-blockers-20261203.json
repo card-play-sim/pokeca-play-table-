@@ -1,0 +1,264 @@
+{
+  "state": "REMAINING_SCOPE_NOT_PUBLIC_RECEIPT",
+  "baseCommit": "14f24b8feee3e09505736ad2b94fe638b7571245",
+  "sourceRun": 47012649333,
+  "sourceJob": 143934302511,
+  "scopeCount": 2775,
+  "auditedAtStart": 2698,
+  "releasePending11": [
+    "45175",
+    "45235",
+    "45774",
+    "45968",
+    "46008",
+    "46408",
+    "47317",
+    "47372",
+    "47810",
+    "50123",
+    "50885"
+  ],
+  "engineQualified23": [
+    "50616",
+    "48369",
+    "48502",
+    "48518",
+    "45726",
+    "45727",
+    "45858",
+    "46209",
+    "46363",
+    "46643",
+    "46706",
+    "46707",
+    "49116",
+    "50020",
+    "50914",
+    "50918",
+    "50926",
+    "47816",
+    "48454",
+    "47128",
+    "48863",
+    "48931",
+    "48932"
+  ],
+  "residual43": [
+    {
+      "id": "45268",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "45274",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "45721",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "45915",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "45920",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "45965",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "45991",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "46051",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "46406",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "46432",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "46697",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "46777",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "47417",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "47425",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "47429",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "47450",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "47462",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "47517",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "47750",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "47801",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "47846",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "48387",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "48494",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "48637",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "49258",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "49650",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "49659",
+      "qualificationBlocker": "ENGINE_EXECUTION_FAILED",
+      "parserBlocker": null
+    },
+    {
+      "id": "49663",
+      "qualificationBlocker": "ENGINE_EXECUTION_FAILED",
+      "parserBlocker": null
+    },
+    {
+      "id": "49682",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50063",
+      "qualificationBlocker": "ENGINE_EXECUTION_FAILED",
+      "parserBlocker": null
+    },
+    {
+      "id": "50079",
+      "qualificationBlocker": "ENGINE_EXECUTION_FAILED",
+      "parserBlocker": null
+    },
+    {
+      "id": "50122",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50145",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50150",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "50246",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50688",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50691",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50868",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50871",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "50880",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50882",
+      "qualificationBlocker": null,
+      "parserBlocker": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
+    },
+    {
+      "id": "50894",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    },
+    {
+      "id": "50901",
+      "qualificationBlocker": "EXECUTION_EVIDENCE_INCOMPLETE",
+      "parserBlocker": null
+    }
+  ],
+  "notes": "23 engine-qualified includes nine on PR325 and fourteen in candidate browser verification. No candidate is counted as formally published until independent audit. Null parser or qualification reason means not observed in source logs."
+}
