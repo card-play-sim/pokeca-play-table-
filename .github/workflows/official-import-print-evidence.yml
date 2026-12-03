@@ -72,6 +72,7 @@ jobs:
           node tests/deck-code-import.test.cjs
           git diff --check
           bash scripts/install-ci-chromium.sh
+      # Use the updated legal mono-dark evolution fixture; retain all four browser shards.
       - name: Verify both exact prints and legal autonomous AI match
         run: |
           set -euo pipefail
