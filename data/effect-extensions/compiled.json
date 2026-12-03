@@ -319009,6 +319009,529 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "45721",
+      "name": "ミロカロス",
+      "deckName": "ミロカロス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45721",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6/045721_P_MIROKAROSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ハイドロスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-45721-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "なぎのきょうち",
+          "text": "このポケモンがいるかぎり、相手の場のポケモンと、そのポケモンについているすべてのカードは、手札にもどせない。",
+          "effectId": "reference-45721-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_RETURN_LOCK",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45721.json",
+        "sha256": "e5c7c8d2c29f5a7769fdafae409943e040dd61547bf08e8d8192bbea59655650",
+        "htmlSha256": "e5c7c8d2c29f5a7769fdafae409943e040dd61547bf08e8d8192bbea59655650",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "45965",
+      "name": "カジリガメ",
+      "deckName": "カジリガメ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45965",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV7/045965_P_KAJIRIGAME.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ハードクランチ",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "80+",
+          "text": "相手のバトルポケモンにダメカンがのっているなら、80ダメージ追加。",
+          "effectId": "reference-45965-attack-0",
+          "plan": {
+            "mechanic": "CONDITIONAL_ATTACK_BONUS",
+            "commands": [
+              "DAMAGE"
+            ],
+            "predicate": "opponentDamaged",
+            "base": 80,
+            "bonus": 80
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "てっぺきシェル",
+          "text": "このポケモンは、相手のポケモンから「200」以上のワザのダメージを受けない。",
+          "effectId": "reference-45965-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_MIN_DAMAGE_IMMUNITY",
+            "commands": [
+              "PREVENT_DAMAGE"
+            ],
+            "threshold": 200,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "カムカメ",
+        "retreatCost": 3,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45965.json",
+        "sha256": "6e19c8549519a259891911521aec293643e310fbbc8bf08eccc87a03b2e03a04",
+        "htmlSha256": "6e19c8549519a259891911521aec293643e310fbbc8bf08eccc87a03b2e03a04",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46406",
+      "name": "トリトドン",
+      "deckName": "トリトドン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46406",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046406_P_TORITODON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "マッドショット",
+          "cost": [
+            "闘",
+            "無色",
+            "無色"
+          ],
+          "damage": "80",
+          "text": "",
+          "effectId": "reference-46406-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ねんちゃくしばり",
+          "text": "このポケモンがベンチにいるかぎり、おたがいのベンチの2進化ポケモンの特性は、すべてなくなる。",
+          "effectId": "reference-46406-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_STAGE_TWO_BENCH_SUPPRESSION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "selfBenchOnly": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "カラナクシ",
+        "retreatCost": 3,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46406.json",
+        "sha256": "5b22d8b2880893bb2326e6ffa0fe478064365fdafe17b6ebb5a0440167b93577",
+        "htmlSha256": "5b22d8b2880893bb2326e6ffa0fe478064365fdafe17b6ebb5a0440167b93577",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46697",
+      "name": "ミロカロス",
+      "deckName": "ミロカロス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46697",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046697_P_MIROKAROSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ハイドロスプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-46697-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "なぎのきょうち",
+          "text": "このポケモンがいるかぎり、相手の場のポケモンと、そのポケモンについているすべてのカードは、手札にもどせない。",
+          "effectId": "reference-46697-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_RETURN_LOCK",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "ヒンバス",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46697.json",
+        "sha256": "82e4fdfd68b15d2c8834c8e25f7c3e7a8c38b6871452225296e5aa02d7675485",
+        "htmlSha256": "82e4fdfd68b15d2c8834c8e25f7c3e7a8c38b6871452225296e5aa02d7675485",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50871",
+      "name": "カメックス",
+      "deckName": "カメックス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50871",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050871_P_KAMEKKUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヘビースプラッシュ",
+          "cost": [
+            "水",
+            "水",
+            "水"
+          ],
+          "damage": "140",
+          "text": "",
+          "effectId": "reference-50871-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ぞうすいポンプ",
+          "text": "このポケモンがいるかぎり、自分の[水]ポケモンが使うワザの、相手のベンチポケモンへのダメージは「+30」される。この特性の効果は重ならない。",
+          "effectId": "reference-50871-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_BENCH_ATTACK_BOOST",
+            "commands": [
+              "MODIFY_DAMAGE"
+            ],
+            "type": "水",
+            "amount": 30,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 170,
+        "evolvesFrom": "カメール",
+        "retreatCost": 3,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50871.json",
+        "sha256": "d3873aa6bc516e34d37c3b5481923acc6ff4193a42cba7a29328fc5de776fc98",
+        "htmlSha256": "d3873aa6bc516e34d37c3b5481923acc6ff4193a42cba7a29328fc5de776fc98",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50901",
+      "name": "ルチャブル",
+      "deckName": "ルチャブル",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50901",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050901_P_RUCHIXYABURU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "どつく",
+          "cost": [
+            "闘",
+            "無色"
+          ],
+          "damage": "40",
+          "text": "",
+          "effectId": "reference-50901-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "みなぎるおうえん",
+          "text": "このポケモンがいるかぎり、自分のポケモンは、ワザ「ガッツファイト」を使うためのエネルギーが、[無色]エネルギー1個ぶん少なくなる。",
+          "effectId": "reference-50901-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_NAMED_TEAM_COST",
+            "commands": [
+              "MODIFY_ATTACK_COST"
+            ],
+            "attackName": "ガッツファイト",
+            "amount": 1,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "超"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50901.json",
+        "sha256": "46bcdb4542d516c446dd9ad18214f6f50b3f87c245c2d3ab99da48d5778e31c7",
+        "htmlSha256": "46bcdb4542d516c446dd9ad18214f6f50b3f87c245c2d3ab99da48d5778e31c7",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50150",
+      "name": "ヌメルゴン",
+      "deckName": "ヌメルゴン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50150",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050150_P_NUMERUGON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "りゅうのはどう",
+          "cost": [
+            "水",
+            "超"
+          ],
+          "damage": "160",
+          "text": "自分の山札を上から1枚トラッシュする。",
+          "effectId": "reference-50150-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_DISCARD_OWN_DECK_TOP",
+            "commands": [
+              "DAMAGE",
+              "DISCARD"
+            ],
+            "amount": 1
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ぬめぬめスリップ",
+          "text": "このポケモンがいるかぎり、相手のバトルポケモンがにげるとき、相手はコインを1回投げる。ウラなら、にげるためのエネルギーはトラッシュせず、入れ替えをしない。この特性の効果は重ならない。",
+          "effectId": "reference-50150-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_RETREAT_COIN",
+            "commands": [
+              "COIN_FLIP",
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "ヌメイル",
+        "retreatCost": 3,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50150.json",
+        "sha256": "16a0c99802f48be8ed3ef23226a0cb36649e5a2a2c8c21fae4cfb5e6fa685978",
+        "htmlSha256": "16a0c99802f48be8ed3ef23226a0cb36649e5a2a2c8c21fae4cfb5e6fa685978",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
