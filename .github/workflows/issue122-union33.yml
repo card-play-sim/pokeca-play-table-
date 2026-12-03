@@ -5,55 +5,80 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
-      POKECA_INTAKE_RELEASE_BASE: ed4fb67488b9c395f123f6bc8c79a0db792d96dc
-      EXPECTED_MAIN: 14f24b8feee3e09505736ad2b94fe638b7571245
+      POKECA_INTAKE_RELEASE_BASE: f2d0d3e97eb4c54603ffdbb58ec2fd18c8bfd82a
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/download-artifact@v4
         with:
           name: exact-handoff-qualification
-          run-id: 47011739440
+          run-id: 47007706501
           github-token: ${{ github.token }}
-          path: work/resume-47011739440
-      - name: Recover verified nine-print bundle without rerunning qualification
+          path: work/resume-47007706501
+      - name: Restore only fourteen already engine-qualified print records
         run: |
           set -euo pipefail
           BASE="$POKECA_INTAKE_RELEASE_BASE"
-          folder=work/resume-47011739440/work/card-auto-connect
-          bundle="$folder/residual-qualified.bundle"
           git fetch origin main parallel/05-release-handoff-copy-3-20261203
-          test "$(git rev-parse origin/main)" = "$EXPECTED_MAIN"
-          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = "$BASE"
-          git diff --quiet "$BASE" "$EXPECTED_MAIN"
-          git bundle verify "$bundle"
-          sha="$(cat "$folder/residual-qualified-commit.txt")"
-          test "$sha" = "$(git bundle list-heads "$bundle" | awk '$2=="HEAD"{print $1}')"
-          git fetch "$bundle" HEAD
-          test "$(git rev-parse FETCH_HEAD)" = "$sha"
-          test "$(git rev-parse "$sha^")" = "$BASE"
-          export CANDIDATE="$sha" RECEIPT="$folder/candidate.json"
-          python - <<'PY'
-          import json,os,subprocess
-          def read(ref,path):return json.loads(subprocess.check_output(['git','show',ref+':'+path]))
-          receipt=json.load(open(os.environ['RECEIPT']))
-          base=os.environ['POKECA_INTAKE_RELEASE_BASE'];head=os.environ['CANDIDATE']
-          ids=set('46363,46643,47816,48454,48863,49116,50020,50914,50918'.split(','))
-          assert receipt['baseCommit']==base and receipt['state']=='PREPUBLICATION' and receipt['publicBattleVerified']==[]
-          assert set(receipt['qualified'])==ids and len(receipt['qualified'])==9
-          path='data/effect-extensions/compiled.json'
-          before={str(r['officialCardId']):r for r in read(base,path)['records']}
-          after={str(r['officialCardId']):r for r in read(head,path)['records']}
-          assert all(after.get(i)==r for i,r in before.items())
-          assert set(after)-set(before)==ids
-          print('VERIFIED_SAVED_CANDIDATE',head,9)
-          PY
-          git push origin "$sha:refs/heads/parallel/05-release-handoff-copy-3-20261203"
+          git reset --hard "$BASE"
+          mkdir -p work/card-auto-connect
+          dir="$PWD/work/resume-47007706501/work/card-auto-connect"
+          tmp="$(mktemp -d)"
+          git worktree add --detach "$tmp" e1283a213e6b5f49b5d2112ad2f6fae712dda4ff
+          git -C "$tmp" apply --check --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' "$dir/next-qualified-source.patch"
+          git -C "$tmp" apply --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' "$dir/next-qualified-source.patch"
+          cp "$tmp/data/effect-extensions/intake.json" work/card-auto-connect/proven-intake.json
+          cp "$tmp/data/effect-extensions/compiled.json" work/card-auto-connect/proven-compiled.json
+          cp "$dir/candidate.json" work/card-auto-connect/previous-engine-candidate.json
+          git worktree remove --force "$tmp"
+          git show 9f68bae65d06b893db4e9250622afdf563b1d533:tests/fixtures/ability-residual-browser-trace-20261203.cjs > tests/fixtures/ability-residual-browser-trace-20261203.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const read=p=>JSON.parse(fs.readFileSync(p)),map=d=>new Map(d.records.map(r=>[String(r.officialCardId),r]));
+          const ids=require('./tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.slice().sort();
+          assert.equal(ids.length,14);assert.equal(new Set(ids).size,14);
+          const proof=read('work/card-auto-connect/previous-engine-candidate.json');
+          assert.equal(proof.baseCommit,'8918ac069c8e9e624b2b31f783cee232232337e2');
+          assert.equal(proof.state,'PREPUBLICATION');assert.deepEqual(proof.publicBattleVerified,[]);
+          const p='data/effect-extensions/compiled.json',rawPath='data/effect-extensions/intake.json';
+          const prior=map(read(p)),saved=map(read('work/card-auto-connect/proven-compiled.json'));
+          const raw=read(rawPath),rawPrior=map(raw),rawSaved=map(read('work/card-auto-connect/proven-intake.json'));
+          for(const id of ids){
+            assert(proof.qualified.map(String).includes(id)&&!prior.has(id)&&!rawPrior.has(id),'RESIDUAL_SCOPE:'+id);
+            assert(saved.has(id)&&rawSaved.has(id),'RESIDUAL_SOURCE:'+id);
+            raw.records.push(rawSaved.get(id));
+          }
+          const next=map(require('./scripts/build-effect-extensions.cjs').build(raw));
+          for(const [id,row] of prior)assert.deepEqual(next.get(id),row,'PREVIOUS_CHANGED:'+id);
+          for(const id of ids)assert.deepEqual(next.get(id),saved.get(id),'PROVEN_CHANGED:'+id);
+          assert.deepEqual([...next.keys()].filter(id=>!prior.has(id)).sort(),ids);
+          fs.writeFileSync(rawPath,JSON.stringify(raw,null,2)+'\n');
+          fs.writeFileSync('work/card-auto-connect/residual-14-scope.json',JSON.stringify({base:process.env.POKECA_INTAKE_RELEASE_BASE,state:'PREPUBLICATION_FIXTURE_ONLY',ids,engineSourceRun:47007706501},null,2));
+          NODE
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node --check tests/fixtures/ability-residual-browser-trace-20261203.cjs
+      - name: Capture actual legal positive and rejected actions for fourteen prints
+        run: |
+          set -euo pipefail
+          node tests/fixtures/ability-residual-browser-trace-20261203.cjs
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > work/card-auto-connect/residual-14-source.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-handoff-qualification
+          path: |
+            work/card-auto-connect/residual-14-*.json
+            work/card-auto-connect/residual-14-source.patch
