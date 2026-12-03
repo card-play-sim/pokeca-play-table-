@@ -6,75 +6,55 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
-      BASE: 930dee03347354c019f91c1950c2e30b798a75d5
-      POKECA_INTAKE_EXACT_TARGETS: '45915'
+      POKECA_INTAKE_RELEASE_BASE: 930dee03347354c019f91c1950c2e30b798a75d5
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/ace-lock
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-python@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Restore Genesect source and run exact legal engine scenarios
+      - name: Restore exact source from the successful worker run
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch origin parallel/05-release-handoff-copy-4-20261203
-          git reset --hard "$BASE"
-          mkdir -p work/card-auto-connect
-          git show 5b035fa701d3a8ad4e4f93c60a437b424661e6e7:tests/fixtures/repair-residual-ace-lock-20261203.cjs > tests/fixtures/repair-residual-ace-lock-20261203.cjs
-          git show eeaeeb59bfab2560fbe66cd036b04413f5f1b3c6:tests/fixtures/ability-ace-lock-legal-20261203.cjs > tests/fixtures/ability-ace-lock-legal-20261203.cjs
-          node tests/fixtures/repair-residual-ace-lock-20261203.cjs
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
-          const file='scripts/lib/shared-effect-engine-worker.cjs';
-          let source=fs.readFileSync(file,'utf8');
-          const anchor='require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ??';
-          assert.equal(source.split(anchor).length,2);
-          source=source.replace(anchor,anchor+' require("../../tests/fixtures/ability-ace-lock-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ??');
-          const digest='  "tests/fixtures/ability-final-worker-integration-20261203.cjs",';
-          assert.equal(source.split(digest).length,2);
-          source=source.replace(digest,digest+'\n  "tests/fixtures/ability-ace-lock-legal-20261203.cjs",');
-          new (require('node:vm').Script)(source);
-          fs.writeFileSync(file,source);
-          const p='data/effect-extensions/intake.json',raw=JSON.parse(fs.readFileSync(p)),checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json'));
-          const id='45915',saved=checkpoint.records.filter(r=>String(r.officialCardId)===id),present=raw.records.filter(r=>String(r.officialCardId)===id);
-          assert.equal(saved.length,1);assert(present.length<=1);if(present.length)assert.deepEqual(present[0],saved[0]);else raw.records.push(saved[0]);
-          const prior=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
-          const actual=require('./scripts/build-effect-extensions.cjs').build(raw);
-          const map=new Map(actual.records.map(r=>[String(r.officialCardId),r]));
-          for(const row of prior.records)assert.deepEqual(map.get(String(row.officialCardId)),row);
-          assert.deepEqual(actual.records.filter(r=>!prior.records.some(p=>p.officialCardId===r.officialCardId)).map(r=>String(r.officialCardId)),[id]);
-          fs.writeFileSync(p,JSON.stringify(raw,null,2)+'\n');
-          NODE
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/stage-card-auto-connect.cjs "$BASE" work/card-auto-connect/ace-lock
-          node <<'NODE'
-          const fs=require('node:fs'),path=require('node:path');
-          const dir='work/card-auto-connect/ace-lock/candidate-queue';
-          if(fs.existsSync(dir))for(const shard of fs.readdirSync(dir)){
-            const q=JSON.parse(fs.readFileSync(path.join(dir,shard,'queue.json')));
-            for(const job of Object.values(q.jobs))for(const row of job.summary?.cases||[])if(row.status!=='SUCCEEDED')console.log('EXACT_FAILED_CASE '+JSON.stringify(row));
-          }
-          const r=require('./work/card-auto-connect/ace-lock/candidate.json');
-          if(JSON.stringify(r.qualified.map(String))!==JSON.stringify(['45915'])||r.blockers.length)process.exit(1);
-          NODE
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          git diff --binary "$BASE" > work/card-auto-connect/ace-lock-source.patch
+          handoff="$RUNNER_TEMP/ace-lock"
+          mkdir -p "$handoff"
+          cp tests/fixtures/followup-ace-lock-browser-20261203.patch "$handoff/browser.patch"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47039041469" --jq '.conclusion' | grep -x success
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15687481469/zip" > "$handoff/source.zip"
+          echo "bd729f94c24bb76a3b180876550b03c70649fd269b214a184ffd005e8144ef41  $handoff/source.zip" | sha256sum -c
+          unzip -q "$handoff/source.zip" -d "$handoff/source"
+          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
+          candidate="$handoff/source/work/card-auto-connect/ace-lock/candidate.json"
+          jq -e '.qualified == ["45915"] and (.blockers | length == 0)' "$candidate"
+          git apply "$handoff/source/work/card-auto-connect/ace-lock-source.patch"
+          cp "$handoff/source/tests/fixtures/ability-ace-lock-legal-20261203.cjs" tests/fixtures/
+          git apply "$handoff/browser.patch"
+          node scripts/build-pwa-release.cjs --check
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Verify all effect slots in Chromium and run the full AI match
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/ace-lock-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          bash scripts/run-intake-candidate-browser-shards.sh ace-lock
+          git add -N tests/fixtures/ability-ace-lock-legal-20261203.cjs
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/ace-lock-verified-source.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-handoff-qualification
-          path: |
-            work/card-auto-connect/ace-lock/*.json
-            work/card-auto-connect/ace-lock/candidate-queue/shard-*/queue.json
-            work/card-auto-connect/ace-lock-source.patch
-            tests/fixtures/repair-residual-ace-lock-20261203.cjs
-            tests/fixtures/ability-ace-lock-legal-20261203.cjs
+          name: exact-handoff-chromium
+          path: artifacts/ace-lock-*
