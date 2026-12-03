@@ -319848,6 +319848,43 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "47282",
+      "name": "ハイパーボール",
+      "deckName": "ハイパーボール",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47282",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047282_T_HAIPABORU.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "このカードは、自分の手札を2枚トラッシュしなければ使えない。\n\n自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47282.json",
+        "sha256": "7dc93977ef5436028795a3751d6d4f2b033e9f52777f1e0f2482e2f8639ddf39",
+        "htmlSha256": "7dc93977ef5436028795a3751d6d4f2b033e9f52777f1e0f2482e2f8639ddf39",
+        "textSha256": "119ee0c80dae94376869a3de9dce0305d08026afff0aeb9a55f51709e4fd84fe"
+      },
+      "mainPlan": {
+        "mechanic": "ULTRA_BALL",
+        "commands": [
+          "DISCARD",
+          "SEARCH_DECK",
+          "REVEAL",
+          "ADD_TO_HAND",
+          "SHUFFLE_DECK"
+        ]
+      }
     }
   ],
   "blocked": [
