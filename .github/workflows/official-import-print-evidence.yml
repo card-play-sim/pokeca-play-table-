@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      POKECA_INTAKE_RELEASE_BASE: 6a8c0df10c7618257db0f4e9abb7618ec1c456e4
+      POKECA_INTAKE_RELEASE_BASE: 969996281ccfea7a5aed2cdbea38f258dab32b74
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
       POKECA_INTAKE_PREFIX: work/card-auto-connect/legacy-ultra-ball
       POKECA_TEST_URL: http://127.0.0.1:8765/
@@ -32,10 +32,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Reuse the actual official bytes and audited image receipt from the completed acquisition.
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15698569354/zip" > "$RUNNER_TEMP/legacy-ultra-ball-proof.zip"
-          echo "e56f3a53d94b6b342a0689233f288a6160384fa3b5aa6c25ccb98d1e06d8d58c  $RUNNER_TEMP/legacy-ultra-ball-proof.zip" | sha256sum -c
-          unzip -o "$RUNNER_TEMP/legacy-ultra-ball-proof.zip"
+          # Preserve the prior verified branch, but rebuild generated data on the new main.
+          handoff="$(git rev-parse HEAD)"
+          verified=4b203dddb6147e96017e59d269b030ee4104d09f
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
+          git merge -s ours --no-commit "$handoff"
+          git checkout "$verified" -- data/deck-building/official-import-print-evidence.json data/deck-building/official-import-verified-extension.json data/effect-extensions/evidence/47282.json scripts/audit_official_import_print_images.py tests/deck-code-import.test.cjs ui/deck-code-import.js
           python scripts/collect-effect-extensions.py 47282 --saved
           node scripts/build-effect-extensions.cjs
           node <<'NODE'
@@ -47,6 +51,8 @@ jobs:
           assert.deepEqual([...now.keys()].filter(k=>!before.has(k)),['47282']);
           for(const [id,r] of before)assert.deepEqual(now.get(id),r);
           const ball=now.get('47282');
+          const prior=JSON.parse(cp.execFileSync('git',['show','4b203dddb6147e96017e59d269b030ee4104d09f:data/effect-extensions/compiled.json'],{maxBuffer:64*1024*1024}));
+          assert.deepEqual(ball,prior.records.find(r=>r.officialCardId==='47282'));
           assert.equal(ball.name,'ハイパーボール');
           assert.equal(ball.mainPlan.mechanic,'ULTRA_BALL');
           assert.equal(ball.imageSourceUrl,proof.imageSourceUrl);
@@ -72,7 +78,7 @@ jobs:
           set -euo pipefail
           git add data/deck-building/official-import-verified-extension.json data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence/47282.json ui/engine.bundle.js sw.js
           git diff --cached --check
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Connect exact legal legacy Ultra Ball 47282 with official evidence'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Integrate already verified legacy Ultra Ball on Ninetales release base'
           git push origin HEAD:fix/official-legacy-trainer-readiness-20261203
       - uses: actions/upload-artifact@v4
         if: always()
