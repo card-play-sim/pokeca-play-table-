@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "pokemon-card.com official card pages; manual full-card visual review 2026-11-22",
+  "source": "pokemon-card.com official card pages; manual full-card visual review 2026-11-22; additional exact print 47282 visually reviewed 2026-12-03; 2026-12-03 full original image visual mark review of five M2a prints; 2026-12-03 full original JPEG visual mark review of 50961",
   "records": [
     {
       "officialCardId": "49573",
@@ -21,6 +21,94 @@
       "regulationMark": "G",
       "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47288",
       "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047288_T_BOSUNOSHIREI.jpg"
+    },
+    {
+      "officialCardId": "47282",
+      "name": "ハイパーボール",
+      "category": "goods",
+      "set": "SVOD",
+      "cardNumber": "011/018",
+      "regulationMark": "G",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47282",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047282_T_HAIPABORU.jpg"
+    },
+    {
+      "officialCardId": "49784",
+      "name": "マシマシラ",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "081/193",
+      "regulationMark": "H",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49784",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049784_P_MASHIMASHIRA.jpg"
+    },
+    {
+      "officialCardId": "49718",
+      "name": "ヒビキのカイロス",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "001/193",
+      "regulationMark": "I",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49718",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049718_P_HIBIKINOKAIROSU.jpg"
+    },
+    {
+      "officialCardId": "49719",
+      "name": "ヤンヤンマ",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "002/193",
+      "regulationMark": "I",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49719",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049719_P_YANYANMA.jpg"
+    },
+    {
+      "officialCardId": "49850",
+      "name": "ロケット団のワナイダー",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "016/193",
+      "regulationMark": "I",
+      "pokemonStage": "1進化",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49850",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049850_P_ROKETTODANNOWANAIDA.jpg"
+    },
+    {
+      "officialCardId": "49953",
+      "name": "テラパゴス",
+      "category": "pokemon",
+      "set": "M2a",
+      "cardNumber": "144/193",
+      "regulationMark": "H",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49953",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049953_P_TERAPAGOSU.jpg"
+    },
+    {
+      "officialCardId": "50961",
+      "name": "ゲンガーex",
+      "category": "pokemon",
+      "set": "M6a",
+      "cardNumber": "131/103",
+      "regulationMark": "J",
+      "pokemonStage": "2進化",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg"
     }
   ]
 }

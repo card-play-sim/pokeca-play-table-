@@ -56,7 +56,9 @@ async def main():
      await page.goto(base+('update.html?build='+BUILD if recovery else '#battle'),wait_until='domcontentloaded');return context,page
     async def ready(page,build,timeout=60000):
      try:
-      await page.wait_for_function('build=>window.PokecaMobile&&PokecaUpdateStatus?.state==="ready"&&PokecaUpdateStatus.controllerBuild===build&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',arg=build,timeout=timeout)
+      # During recovery, mobile.js can load before app-update.js and the registry.
+      # Missing globals mean not ready yet, not a fatal evaluation error.
+      await page.wait_for_function('build=>window.PokecaMobile&&window.PokecaUpdateStatus?.state==="ready"&&window.PokecaUpdateStatus.controllerBuild===build&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status")?.textContent==="自動保存済"',arg=build,timeout=timeout)
      except Exception:
       diagnostic=await page.evaluate('async()=>({status:window.PokecaUpdateStatus,save:document.getElementById("save-status")?.textContent,notice:document.getElementById("app-update-status")?.textContent,caches:await caches.keys(),reg:await(async()=>{const r=await navigator.serviceWorker.getRegistration();return {active:r?.active?.state,waiting:r?.waiting?.state,installing:r?.installing?.state,controller:navigator.serviceWorker.controller?.state};})(),cacheSizes:await Promise.all((await caches.keys()).map(async name=>({name,count:(await(await caches.open(name)).keys()).length}))),controller:await new Promise(resolve=>{const c=new MessageChannel();c.port1.onmessage=e=>resolve(e.data);navigator.serviceWorker.controller?.postMessage({type:"RELEASE_INFO"},[c.port2]);setTimeout(()=>resolve(null),1000);})})')
       diagnostic['requests']=requests;diagnostic['phase']=phase['value'];(ROOT/'artifacts/control-003-failure.json').write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+'\n');print(json.dumps(diagnostic,ensure_ascii=False),flush=True);raise
