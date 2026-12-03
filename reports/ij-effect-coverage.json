@@ -10,8 +10,8 @@
     },
     "J": {
       "total": 870,
-      "connected": 832,
-      "missing": 38
+      "connected": 835,
+      "missing": 35
     }
   },
   "counts": {
@@ -22,9 +22,9 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 831,
+      "CONNECTED_UNTESTED": 834,
       "MECHANIC_REQUIRED": 2,
-      "ENGINE_CONNECTION_REQUIRED": 36,
+      "ENGINE_CONNECTION_REQUIRED": 33,
       "EXECUTION_PASS": 1
     }
   },
@@ -1009,8 +1009,7 @@
       "name": "メタモン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50705.json"
     },
     {
@@ -7153,8 +7152,7 @@
       "name": "デリバード",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50102.json"
     },
     {
@@ -18237,8 +18235,7 @@
       "name": "ガマゲロゲ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50682.json"
     },
     {
@@ -20652,8 +20649,8 @@
       "H": {
         "total": 1864,
         "ENGINE_CONNECTED": 1826,
-        "MECHANIC_REQUIRED": 35,
-        "ENGINE_CONNECTION_REQUIRED": 3
+        "MECHANIC_REQUIRED": 30,
+        "ENGINE_CONNECTION_REQUIRED": 8
       },
       "I": {
         "total": 1702,
@@ -20663,9 +20660,9 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 831,
-        "MECHANIC_REQUIRED": 32,
-        "ENGINE_CONNECTION_REQUIRED": 6
+        "ENGINE_CONNECTED": 834,
+        "ENGINE_CONNECTION_REQUIRED": 7,
+        "MECHANIC_REQUIRED": 28
       },
       "basicEnergyException": {
         "total": 638,
@@ -20673,7 +20670,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4965,
-    "unconnected": 108
+    "engineConnected": 4968,
+    "unconnected": 105
   }
 }

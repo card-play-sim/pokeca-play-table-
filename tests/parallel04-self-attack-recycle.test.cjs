@@ -28,7 +28,7 @@ for(const row of rows){
  for(const type of ['炎','草']){
   const f=fixture(row,type),{runtime:r,g,attacker:a,owner:o,energy:e}=f,eligible=type==='炎'||!p.holderType;
   assert.equal(r.energyUnits(a)[0][0],p.energyType);
-  const candidates=r.testCandidates(a);assert.equal(candidates.length,eligible?1:0);
+  const candidates=r.testCandidates(g,a);assert.equal(candidates.length,eligible?1:0);
   r.testApply(g,'you',a,{damage:'100',plan:{mechanic:'DISCARD_ONE_SELF_ENERGY_ATTACK',commands:['DAMAGE','DISCARD']}},{type:'attack_turn',selections:{energy:['e']}});
   assert.equal(f.defender.damage,100);assert.equal(o.discard.includes(e),true);
   r.testResolve(g,'you',candidates,0);
@@ -37,7 +37,7 @@ for(const row of rows){
   const before=JSON.stringify(g);r.testResolve(g,'you',candidates,0);assert.equal(JSON.stringify(g),before);
  }
  for(const mode of ['retreat','opponent','wrongHolder','stale','noDiscard','removedHolder']){
-  const f=fixture(row,'炎'),{runtime:r,g,attacker:a,owner:o,energy:e}=f,candidates=r.testCandidates(a);
+  const f=fixture(row,'炎'),{runtime:r,g,attacker:a,owner:o,energy:e}=f,candidates=r.testCandidates(g,a);
   if(mode!=='noDiscard'){a.energyCards=[];o.discard.push(e);}
   if(mode==='removedHolder'){o.active=f.bench;o.bench=[];}
   g.history.push({player:mode==='opponent'?'ai':'you',details:{command:'DISCARD',cardIds:['e'],...(mode==='retreat'?{}:{sourceInstanceId:mode==='wrongHolder'?'b':'a'})}});
