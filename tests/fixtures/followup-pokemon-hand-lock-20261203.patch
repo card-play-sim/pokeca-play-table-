@@ -1,0 +1,188 @@
+--- a/engine/reference-effect-plans.cjs
++++ b/engine/reference-effect-plans.cjs
+@@ -1319,6 +1319,8 @@
+  if(kind==='ABILITY'&&costBurn)return {mechanic:'ABILITY_HAND_COST_EFFECT',commands:['DISCARD','STATUS_CONDITION'],mode:'burn',type:costBurn[1],sharedWording:true};
+  const costSwitch=generic.match(/^自分の番に、自分の手札から「([^「」]+)」を1枚トラッシュするなら、1回使える。相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。$/);
+  if(kind==='ABILITY'&&costSwitch)return {mechanic:'ABILITY_HAND_COST_EFFECT',commands:['DISCARD','SWITCH'],mode:'switch',costName:costSwitch[1],sharedWording:true};
++ const pokemonHandLock=kind==='ABILITY'&&generic.match(/^このポケモンがバトル場にいるかぎり、相手は手札から特性を持つポケモン\(「([^」]+)のポケモン」をのぞく\)を場に出せない。$/);
++ if(pokemonHandLock)return {mechanic:'PASSIVE_ACTIVE_POKEMON_HAND_LOCK',commands:['ADD_STATE'],exceptTeam:pokemonHandLock[1],sharedWording:true};
+  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、相手は手札から「グッズ」を出して使えず、「ポケモンのどうぐ」も出してつけられない。')return {mechanic:'PASSIVE_ACTIVE_TRAINER_LOCK',commands:['ADD_STATE'],sharedWording:true};
+  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、相手は手札からグッズを出して使えない。')return {mechanic:'PASSIVE_ACTIVE_TRAINER_LOCK',commands:['ADD_STATE'],itemsOnly:true,sharedWording:true};
+  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、相手は手札からスタジアムを出せない。')return {mechanic:'PASSIVE_ACTIVE_TRAINER_LOCK',commands:['ADD_STATE'],stadiumOnly:true,sharedWording:true};
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -9,7 +9,7 @@
+ const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
+ const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
+ const unresolved=new Set();
+-const passive=new Set(['PASSIVE_ACE_SPEC_HAND_LOCK','PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK','PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
++const passive=new Set(['PASSIVE_ACTIVE_POKEMON_HAND_LOCK','PASSIVE_ACE_SPEC_HAND_LOCK','PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK','PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+ const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
+ function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
+ function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
+@@ -257,6 +257,23 @@
+  }
+  event(g,p.id,'SEARCH_DECK',{selectedCount:chosen.length,destination:'replacement',privateTo:p.id});
+  shuffle(g,p);
++}
++function handPokemonEntryLocked(g,side,card){
++ const incoming=record(card),holder=opponent(g,side.id).active;
++ return incoming?.category==='pokemon'&&incoming.abilities.length>0&&holder&&
++  enabledAbilities(g,holder).some(a=>a.plan.mechanic==='PASSIVE_ACTIVE_POKEMON_HAND_LOCK'&&
++   !incoming.name.startsWith(a.plan.exceptTeam+'の'));
++}
++function assertHandPokemonEntryTransitions(g,before){
++ for(const side of before.players){
++  const holder=opponent(before,side.id).active;
++  if(!holder||!enabledAbilities(before,holder).some(a=>a.plan.mechanic==='PASSIVE_ACTIVE_POKEMON_HAND_LOCK'))continue;
++  const hand=new Map(side.hand.map(c=>[id(c),c]));
++  for(const mon of field(player(g,side.id))){
++   const entered=hand.get(id(current(mon)));
++   if(entered)assert(!handPokemonEntryLocked(before,side,entered),'POKEMON_HAND_ENTRY_LOCKED');
++  }
++ }
+ }
+ function assertMightySoulTransitions(g,before,actor,action){
+  for(const {player:side,card:mon} of inPlay(g)){
+@@ -3090,6 +3107,7 @@
+   if(['evolve','bench_basic','play_active_basic'].includes(action.type)){
+    const entering=p.hand.find(c=>id(c)===action.cardId);
+    assert(!mightySoulRestricted(entering),'MIGHTY_SOUL_ENTRY_RESTRICTED');
++   assert(!handPokemonEntryLocked(g,p,entering),'POKEMON_HAND_ENTRY_LOCKED');
+   }
+   if(action.type==='attack_turn')assert(!handActionLocked(p,'attack',g.turnNumber),'ALL_ATTACKS_LOCKED_THIS_TURN');
+   if(action.type==='evolve')assert(!handActionLocked(p,'evolve',g.turnNumber),'HAND_EVOLUTION_LOCKED_THIS_TURN');
+@@ -6000,6 +6018,7 @@
+  // All action routes, including non-reference evolution handlers, pass the
+  // transactional post-action check. Throwing here rolls an illegal move back.
+  assertMightySoulTransitions(g,before,actor,action);
++ assertHandPokemonEntryTransitions(g,before);
+  queueExcessToolChoice(g);
+  annotateReferenceKnockouts(g,before.history.length,knockoutFieldSnapshot(before));
+  g.referenceActionSequence=(g.referenceActionSequence||0)+1;
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -1556,7 +1556,44 @@
+  game.stadiumOwner=null;
+  delete game.referenceStadiumPair;
+ }
++function pokemonHandLockScenarios(r,e){
++  const catalog=[...records.values()],team=e.plan.exceptTeam+'の';
++  const usable=card=>card.category==='pokemon'&&card.attacks.every(a=>a.plan)&&card.abilities.every(a=>a.plan);
++  const incoming=catalog.find(card=>usable(card)&&card.facts.basic&&card.abilities.length&&!card.name.startsWith(team));
++  const ally=catalog.find(card=>usable(card)&&card.facts.basic&&card.abilities.length&&card.name.startsWith(team));
++  const neutral=catalog.find(card=>usable(card)&&card.facts.basic&&!card.abilities.length&&!card.name.startsWith(team));
++  const evolution=catalog.find(card=>usable(card)&&card.facts.stage===1&&card.abilities.length&&!card.name.startsWith(team)&&
++    catalog.some(parent=>usable(parent)&&parent.facts.basic&&parent.name===card.facts.evolvesFrom));
++  const parent=catalog.find(card=>usable(card)&&card.facts.basic&&card.name===evolution?.facts.evolvesFrom);
++  const trainer=catalog.find(card=>card.mainPlan?.mechanic==='BOSS');
++  if(!incoming||!ally||!neutral||!parent||!trainer)return {blocked:'NO_POKEMON_HAND_LOCK_RESOURCES'};
++  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(
++    fixed,[r,incoming,ally,neutral,evolution,parent,trainer],{catalog});
++  const fixtureRequirements=[
++    {side:1,zone:'active',printId:r.officialCardId},{side:1,zone:'bench',printId:neutral.officialCardId},
++    {side:0,zone:'active',printId:parent.officialCardId},
++    ...[incoming,ally,neutral,evolution].map(card=>({side:0,zone:'hand',printId:card.officialCardId}))];
++  const frame=S.create(E,manifest,{cardName:trainer.deckName,officialCardId:trainer.officialCardId,
++    category:trainer.category,kind:'main',locations:[{deck:0}],plan:trainer.mainPlan,fixtureRequirements});
++  if(frame.blocked)return frame;
++  const scenarios=[];
++  for(const [card,ok,benched] of [[incoming,false,false],[ally,true,false],[neutral,true,false],
++    [evolution,false,false],[incoming,true,true],[evolution,true,true]]){
++    const game=structuredClone(frame.game),side=game.players[1];
++    if(benched)[side.active,side.bench[0]]=[side.bench[0],side.active];
++    const gateway=port(game),state=gateway.getSnapshot(),own=state.players[0];
++    const physical=own.hand.find(c=>E.getReferenceEffectRecord(c).officialCardId===card.officialCardId);
++    assert(physical);
++    const action=card.facts.basic?{type:'bench_basic',cardId:physical.id}:
++      {type:'evolve',cardId:physical.id,targetInstanceId:own.active.id};
++    const option=gateway.getHandOptions('you',physical.id).find(o=>o.action?.type===action.type&&
++      o.action.targetInstanceId===action.targetInstanceId);
++    scenarios.push({before:state,action,option:option?{...option,action}:null,actor:'you',ok});
++  }
++  return {pokemonHandLock:scenarios};
++}
+ function prepare(r, e, kind) {
++  if(e.plan.mechanic==='PASSIVE_ACTIVE_POKEMON_HAND_LOCK')return pokemonHandLockScenarios(r,e);
+   if(e.plan.mechanic==='PASSIVE_BENCH_ATTACKS'){
+     const index=r.attacks.findIndex(a=>a.plan);
+     if(index<0)return {blocked:'NO_BENCH_ATTACK_HOLDER_MOVE'};
+@@ -4936,6 +4973,33 @@
+   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+   const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);
+   if(exactAttackProof)return exactAttackProof;
++  if(t.pokemonHandLock){
++    const trace=t.pokemonHandLock.map(step=>{
++      const q=port(step.before),action=step.action;
++      const listed=E.getLegalActions(step.before,'you').actions.some(a=>a.type===action.type&&
++        a.cardId===action.cardId&&a.targetInstanceId===action.targetInstanceId);
++      const enabled=Boolean(step.option&&(step.option.ok??step.option.enabled));
++      assert.equal(q.canDispatch('you',action),step.ok);
++      assert.equal(listed,step.ok);
++      assert.equal(enabled,step.ok);
++      const result=q.dispatch('you',action);
++      assert.equal(result.ok,step.ok);
++      const after=q.getSnapshot();
++      if(!step.ok)assert.equal(JSON.stringify(after),JSON.stringify(step.before));
++      else{
++        const own=after.players[0];
++        const entered=action.type==='bench_basic'?own.bench.some(c=>c.id===action.cardId):
++          own.active.evolutionCards.some(c=>c.id===action.cardId);
++        assert(entered);
++      }
++      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
++      assert(q.restoreSession(q.getResumeSnapshot()).ok);
++      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
++      return {...step,after};
++    });
++    if(captureBrowserProof)captureBrowserProof(trace);
++    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({type:s.action.type,allowed:s.ok}))}};
++  }
+   if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
+   if(t.knockoutPrizeProviders){
+     const initial=t.port.getSnapshot(),action=t.option.action;
+--- a/scripts/build-intake-verification-fixtures.cjs
++++ b/scripts/build-intake-verification-fixtures.cjs
+@@ -108,6 +108,15 @@
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
++      if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACTIVE_POKEMON_HAND_LOCK') {
++        let trace;
++        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
++        if(result.status!=='SUCCEEDED'||trace?.length!==6)throw Error('MISSING_POKEMON_HAND_LOCK_LEGAL_TRACE');
++        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
++        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
++        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
++        continue;
++      }
+       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
+         const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
+         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+--- a/tests/test_control_013_browser.py
++++ b/tests/test_control_013_browser.py
+@@ -258,6 +258,11 @@
+         await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
+         assert await page.locator('#attack-actions [data-attack-index="'+str(a['attackIndex'])+'"]').is_disabled()
+         await page.locator('#sheet-close').tap()
++       elif actor=='you' and typ=='bench_basic':
++        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
++        assert not await page.locator('#self-bench .bench-slot.empty.legal-target').count()
++        assert not await page.locator('#hand-actions [data-action-type="bench_basic"]:enabled').count()
++        if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
+        elif actor=='you' and typ=='play_item':
+         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+         assert not await page.locator('#hand-actions [data-action-type="play_item"]:enabled').count()
+@@ -277,6 +282,12 @@
+         await page.locator('#menu-open').tap()
+         await page.get_by_role('button',name='相手AIの番を実行（練習版）',exact=True).tap()
+         await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().turnPlayer==='you'&&PokecaMobile.port.getSnapshot().history.length>n",arg=n)
++       elif typ=='bench_basic':
++        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
++        button=page.locator('#hand-actions [data-action-type="bench_basic"]:enabled')
++        if await button.is_visible():await button.tap()
++        else:await page.locator('#self-bench .bench-slot.empty.legal-target').first.tap()
++        await confirm_action(n)
+        elif typ in ('attach_tool','evolve'):
+         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+         t=target(before,a['targetInstanceId'])
