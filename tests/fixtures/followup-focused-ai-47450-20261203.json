@@ -1,0 +1,66 @@
+{
+  "manifest": {
+    "decks": [
+      {
+        "id": "capture",
+        "cards": [
+          {
+            "name": "ロケット団のアーボ",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "47449"
+          },
+          {
+            "name": "ロケット団のアーボック",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "47450"
+          },
+          {
+            "name": "ケルディオ",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50103"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本悪エネルギー",
+            "category": "energy",
+            "count": 44,
+            "referenceOfficialCardId": "49465"
+          }
+        ]
+      },
+      {
+        "id": "opponent",
+        "cards": [
+          {
+            "name": "ミライドン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45404"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本草エネルギー",
+            "category": "energy",
+            "count": 52,
+            "referenceOfficialCardId": "49459"
+          }
+        ]
+      }
+    ]
+  },
+  "seed": 101,
+  "filler": "ケルディオ"
+}
