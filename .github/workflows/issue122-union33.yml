@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       BASE: 79913a2f9eaa9f52f3b8aab60e79740713e82be3
+      POKECA_INTAKE_EXACT_TARGETS: '49663,50063,50079'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,68 +20,49 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: official-effect-continuation-checkpoint
-          run-id: 47012649333
-          github-token: ${{ github.token }}
-          path: work/resume-gaps
-      - name: Extract exact residual execution failures without rerunning prior checks
-        run: |
-          set -euo pipefail
-          mkdir -p work/card-auto-connect
-          git show 1c93b680f1e7bce4d4790889b73f7f3af6c409a7:tests/fixtures/final-residual-43-blockers-20261203.json > work/card-auto-connect/residual-43-ledger.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          root=Path('work/resume-gaps')
-          # The archive contains both historical reports and this run's work receipt.
-          file=root/'work/card-auto-connect/execution-gaps.json'
-          assert file.is_file(),file
-          doc=json.loads(file.read_text())
-          assert doc['baseCommit']=='14f24b8feee3e09505736ad2b94fe638b7571245'
-          assert doc['scope']=='DIAGNOSTIC_NOT_BATTLE_APPROVAL'
-          ledger=json.loads(Path('work/card-auto-connect/residual-43-ledger.json').read_text())
-          ids={r['id'] for r in ledger['residual43'] if r['qualificationBlocker']}
-          assert len(ids)==21
-          gaps=[r for r in doc['gaps'] if str(r['id']) in ids]
-          assert {str(r['id']) for r in gaps}==ids
-          Path('work/card-auto-connect/residual-21-gaps.json').write_text(json.dumps({'state':'DIAGNOSTIC_ONLY','sourceRun':47012649333,'gaps':gaps},ensure_ascii=False,indent=2))
-          for r in gaps:print(json.dumps({k:r.get(k) for k in ['id','kind','index','status','reason','details']},ensure_ascii=False))
-          PY
-      - name: Restore exact source and repair opponent-ex evolution verification
+      - name: Execute exact three ability-only immunity prints
         run: |
           set -euo pipefail
           git fetch origin parallel/05-release-handoff-copy-3-20261203
           git reset --hard "$BASE"
-          git show b84202ffb11c97b579497af7f83668e9c05b78b6:tests/fixtures/repair-residual-early-evolution-20261203.cjs > work/card-auto-connect/repair-early.cjs
-          node work/card-auto-connect/repair-early.cjs
-          python -m py_compile tests/test_control_013_browser.py
+          mkdir -p work/card-auto-connect
+          git show f8fb9fddcdf29254d7d57f924937dd4ba3e0f70f:tests/fixtures/ability-light-wings-legal-20261203.cjs > tests/fixtures/ability-light-wings-legal-20261203.cjs
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
+          const file='scripts/lib/shared-effect-engine-worker.cjs';
+          let source=fs.readFileSync(file,'utf8');
+          const anchor='require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ??';
+          assert.equal(source.split(anchor).length,2);
+          source=source.replace(anchor,anchor+' require("../../tests/fixtures/ability-light-wings-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ??');
+          const digest='  "tests/fixtures/ability-final-worker-integration-20261203.cjs",';
+          assert.equal(source.split(digest).length,2);
+          source=source.replace(digest,digest+'\n  "tests/fixtures/ability-light-wings-legal-20261203.cjs",');
+          new (require('node:vm').Script)(source);
+          fs.writeFileSync(file,source);
           const p='data/effect-extensions/intake.json',raw=JSON.parse(fs.readFileSync(p)),checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json'));
-          const id='49659',saved=checkpoint.records.filter(r=>String(r.officialCardId)===id);
-          assert.equal(saved.length,1);assert(!raw.records.some(r=>String(r.officialCardId)===id));
-          raw.records.push(saved[0]);
-          const prev=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
+          const ids=process.env.POKECA_INTAKE_EXACT_TARGETS.split(',');
+          const prior=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
+          for(const id of ids){const saved=checkpoint.records.filter(r=>String(r.officialCardId)===id);assert.equal(saved.length,1);assert(!raw.records.some(r=>String(r.officialCardId)===id));raw.records.push(saved[0]);}
           const actual=require('./scripts/build-effect-extensions.cjs').build(raw);
           const map=new Map(actual.records.map(r=>[String(r.officialCardId),r]));
-          for(const row of prev.records)assert.deepEqual(map.get(String(row.officialCardId)),row);
-          assert.deepEqual(actual.records.filter(r=>!prev.records.some(p=>p.officialCardId===r.officialCardId)).map(r=>String(r.officialCardId)),[id]);
+          for(const row of prior.records)assert.deepEqual(map.get(String(row.officialCardId)),row);
+          assert.deepEqual(actual.records.filter(r=>!prior.records.some(p=>p.officialCardId===r.officialCardId)).map(r=>String(r.officialCardId)).sort(),ids.sort());
           fs.writeFileSync(p,JSON.stringify(raw,null,2)+'\n');
           NODE
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
-          POKECA_INTAKE_EXACT_TARGETS=49659 node scripts/stage-card-auto-connect.cjs "$BASE" work/card-auto-connect/early-evolution
+          node scripts/stage-card-auto-connect.cjs "$BASE" work/card-auto-connect/light-wings
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
-          git diff --binary "$BASE" > work/card-auto-connect/early-evolution-source.patch
+          git diff --binary "$BASE" > work/card-auto-connect/light-wings-source.patch
+          cp tests/fixtures/ability-light-wings-legal-20261203.cjs work/card-auto-connect/
+          node -e "const r=require('./work/card-auto-connect/light-wings/candidate.json');if(r.qualified.length!==3)process.exit(1)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: exact-handoff-qualification
           path: |
-            work/card-auto-connect/residual-*.json
-            work/card-auto-connect/early-evolution/*.json
-            work/card-auto-connect/early-evolution-source.patch
+            work/card-auto-connect/light-wings/*.json
+            work/card-auto-connect/light-wings-source.patch
+            work/card-auto-connect/ability-light-wings-legal-20261203.cjs
