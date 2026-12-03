@@ -5,64 +5,91 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
-      POKECA_INTAKE_RELEASE_BASE: 25b35e3dee2b81a19fc5fa1d5ea5559cb4303be9
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/evolution-effects
-      POKECA_TEST_URL: http://127.0.0.1:8765/
+      BASE: 61525d0bfafb0606c77b39d581fe563334721cdf
+      OLDER: 25b35e3dee2b81a19fc5fa1d5ea5559cb4303be9
+      TARGET_BRANCH: parallel/05-release-evolution-three-20261203
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Assemble three qualified evolution effects and the legal imported deck
+      - name: Restore and verify three saved Chromium-qualified evolution prints
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          handoff="$RUNNER_TEMP/evolution-effects"
-          mkdir -p "$handoff"
-          cp tests/fixtures/followup-evolution-effects-20261203.patch "$handoff/"
-          cp tests/fixtures/followup-focused-ai-50122-20261203.json "$handoff/deck.json"
-          echo "POKECA_INTAKE_FOCUSED_AI_DECK=$handoff/deck.json" >> "$GITHUB_ENV"
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
-          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          git apply "$handoff/followup-evolution-effects-20261203.patch"
+          git fetch origin main "$TARGET_BRANCH"
+          test "$(git rev-parse origin/main)" = "$BASE"
+          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
+          export HANDOFF="$RUNNER_TEMP/evolution-three-release"
+          mkdir -p "$HANDOFF"
+          cp tests/fixtures/followup-evolution-effects-20261203.patch "$HANDOFF/compose.patch"
+          git show "$BASE:data/effect-extensions/compiled.json" > "$HANDOFF/base.json"
+          git show "$OLDER:data/effect-extensions/compiled.json" > "$HANDOFF/old.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47044952588" --jq '.conclusion' | grep -x success
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15690142228/zip" > "$HANDOFF/evolution.zip"
+          echo "6cfea680ef4523672113839d80e274981a234f4118895134ec89b5ba8fbfd7f7  $HANDOFF/evolution.zip" | sha256sum -c
+          unzip -q "$HANDOFF/evolution.zip" -d "$HANDOFF/verified"
+          git reset --hard "$OLDER"
+          git apply "$(find "$HANDOFF/verified" -name evolution-effects-verified-source.patch)"
+          cp data/effect-extensions/compiled.json "$HANDOFF/tested.json"
+          git reset --hard "$BASE"
+          git apply --3way "$HANDOFF/compose.patch"
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
           const ids=new Set(['45274','50122','47429']);
-          const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
-          assert.equal(rows.length,ids.size);
-          for(const row of rows){
-            const prior=intake.records.filter(c=>c.officialCardId===row.officialCardId);
-            assert(prior.length<=1);
-            if(prior.length)assert.deepEqual(prior[0],row);else intake.records.push(row);
-          }
+          const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(String(r.officialCardId)));
+          assert.equal(rows.length,ids.size);assert(!intake.records.some(r=>ids.has(String(r.officialCardId))));
+          intake.records.push(...rows);
           fs.writeFileSync(file,JSON.stringify(intake,null,2)+'\n');
           NODE
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          from pathlib import Path
+          root=Path(os.environ['HANDOFF'])
+          def compiled(path):return {str(r['officialCardId']):r for r in json.loads(path.read_text())['records']}
+          base=compiled(root/'base.json')
+          old=compiled(root/'old.json')
+          tested=compiled(root/'tested.json')
+          output=compiled(Path('data/effect-extensions/compiled.json'))
+          ids={'45274','50122','47429'}
+          assert set(tested)-set(old)==ids
+          assert all(tested.get(k)==v for k,v in old.items())
+          assert all(output.get(k)==v for k,v in base.items())
+          assert set(output)-set(base)==ids
+          assert all(output.get(k)==tested[k] for k in ids)
+          def one(name):
+              paths=list((root/'verified').rglob(name));assert len(paths)==1,name
+              return json.loads(paths[0].read_text())
+          expected=Counter((k,kind,i) for k in ids for kind,field in [('attack','attacks'),('ability','abilities')] for i,_ in enumerate(tested[k][field]))
+          observed=Counter()
+          for shard in range(4):
+              receipt=one(f'evolution-effects-{shard}-browser.json')
+              assert not receipt['javascriptErrors']
+              for case in receipt['cases']:
+                  assert case['domExecuted'] and case['aiParity'] and case['offlineRestoreExact']
+                  observed[(str(case['print']),case['effectKind'],case['effectIndex'])]+=1
+          assert observed==expected
+          match=one('evolution-effects-full-ai-browser.json')['expandedAIMatch']
+          assert match['finished'] and set(map(str,match['executedNewPrints'])) and set(map(str,match['executedNewPrints']))<=ids
+          print('VERIFIED_SAVED_EVOLUTION_PRINTS',sorted(ids),len(expected))
+          PY
           git diff --check
-          pip install playwright==1.56.0
-          bash scripts/install-ci-chromium.sh
-      - name: Verify every changed slot and run the full baseline AI match in Chromium
-        run: |
-          set -euo pipefail
-          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/evolution-effects-http.log" 2>&1 &
-          trap 'kill "$!"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh evolution-effects
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/evolution-effects-verified-source.patch
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: exact-evolution-effects-chromium
-          path: artifacts/evolution-effects-*
+          git diff --cached --check
+          git add -u
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Integrate three browser-qualified evolution prints'
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
