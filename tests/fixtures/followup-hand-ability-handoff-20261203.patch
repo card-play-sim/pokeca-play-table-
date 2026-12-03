@@ -1,0 +1,172 @@
+diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
+index f6a384d9..d79d7236 100644
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -2656,7 +2656,7 @@ function abilityOrigin(a){
+  const text=String(a.text||'').replace(/\s+/g,'');
+  if(a.plan?.selfBenchOnly)return {zones:['BENCH'],entry:false};
+  if(text.startsWith('このポケモンは、ベンチにいるかぎり'))return {zones:['BENCH'],entry:false};
+- if(text.includes('このカードが手札にあり'))return {zones:['HAND'],entry:false};
++ if(a.plan?.origin==='hand'||text.includes('このカードが手札にあり'))return {zones:['HAND'],entry:false};
+  if(text.includes('このカードを手札からベンチに出したとき'))return {zones:['BENCH'],entry:true};
+  if(a.plan?.origin==='benchReturn')return {zones:['BENCH'],entry:false};
+  if(a.plan?.origin==='activeEntry')return {zones:['ACTIVE'],entry:false};
+@@ -2757,7 +2757,12 @@ function abilityCheck(g,actor,card,a,action){
+  if(m==='REVERSAL_DRAW')assert(wasKnockedOut(g,actor)&&!p.turnLimits?.abilityNames?.REVERSAL_DRAW,'PREVIOUS_OPPONENT_KNOCKOUT_REQUIRED');
+  if(m==='MEOWTH_ENTRY')assert(card.entryWindow===g.referenceActionSequence&&!p.turnLimits?.abilityNames?.MEOWTH_ENTRY,'BENCH_ENTRY_WINDOW_REQUIRED');
+  if(m==='ADRENA_BRAIN'){assert(!counterMovesPrevented(g),'COUNTER_MOVES_PREVENTED');if(a.plan.ownRocket)assert(field(p).length>1&&field(p).some(c=>record(c).name.startsWith('ロケット団の')&&(c.damage||0)>=10),'NO_ROCKET_COUNTER_MOVE');else assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');}
+- if(m==='EXCITE_DIVE'){assert(p.bench.length<benchLimit(g,p),'BENCH_FULL');assert(field(p).some(c=>record(c).facts.prizeCount===3&&effectiveTypes(g,c).includes('無色')),'COLORLESS_MEGA_IN_PLAY_REQUIRED');}
++ if(m==='EXCITE_DIVE'){
++  assert(p.bench.length<benchLimit(g,p),'BENCH_FULL');
++  if(a.plan.requiresOpponentStage!==undefined)assert(field(opponent(g,actor)).some(c=>record(c)?.facts.stage===a.plan.requiresOpponentStage),'OPPONENT_STAGE_REQUIRED');
++  else assert(field(p).some(c=>record(c).facts.prizeCount===3&&effectiveTypes(g,c).includes('無色')),'COLORLESS_MEGA_IN_PLAY_REQUIRED');
++ }
++ if(m==='ABILITY_HAND_PEEK_DISCARD')assert(zone==='HAND'&&p.deck.length>0,'HAND_PEEK_DECK_EMPTY');
+  if(m==='ABILITY_BENCH_SELF_TOP')assert(zone==='BENCH'&&p.deck.length>0&&record(card).facts.basic&&!card.evolutionCards?.length,'BENCH_SELF_TOP_UNAVAILABLE');
+  verifyRequests(g,actor,card,a,action);
+ }
+@@ -5257,6 +5262,16 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
+   case 'DASH':draw(g,p,2);p.turnLimits.abilityNames||={};p.turnLimits.abilityNames.DASH=true;break;
+   case 'REVERSAL_DRAW':draw(g,p,3);p.turnLimits.abilityNames||={};p.turnLimits.abilityNames.REVERSAL_DRAW=true;break;
+   case 'EXCITE_DIVE':bench(g,p,card,true);break;
++  case 'ABILITY_HAND_PEEK_DISCARD':{
++   const i=p.hand.indexOf(card);assert(i>=0&&p.deck.length>0,'HAND_PEEK_SOURCE');
++   p.discard.push(p.hand.splice(i,1)[0]);
++   event(g,actor,'DISCARD',{cardIds:[id(card)],fromZone:'hand'});
++   const top=record(p.deck[0]);
++   event(g,actor,'REVEAL',{mechanic:m,cardIds:[id(p.deck[0])],cardName:top?.name??p.deck[0].name,
++     cardNumber:top?.cardNumber,fromZone:'deck',privateTo:actor,topOnly:true});
++   // The viewed card never leaves the deck or changes its position.
++   break;
++  }
+   case 'ABILITY_BENCH_SELF_TOP':{
+    const i=p.bench.indexOf(card);assert(i>=0&&p.deck.length>0&&record(card).facts.basic&&!card.evolutionCards?.length,'BENCH_SELF_TOP_SOURCE');
+    const bottom=p.deck.pop(),attached=[...(card.energyCards||[]),...(card.tools||[])];
+diff --git a/engine/reference-effect-plans.cjs b/engine/reference-effect-plans.cjs
+index 742f13f6..d5583fcf 100644
+--- a/engine/reference-effect-plans.cjs
++++ b/engine/reference-effect-plans.cjs
+@@ -939,6 +939,8 @@ function plan(entry,kind){
+  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
+  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
+  const generic=text.normalize('NFKC');
++ if(kind==='ABILITY'&&generic==="自分の番に、このカードが手札にあり、相手の場に2進化ポケモンがいるなら、1回使える。このカードをベンチに出す。")return {"mechanic":"EXCITE_DIVE","commands":["ABILITY_TRIGGER","BENCH_FROM_ZONE"],"requiresOpponentStage":2,"sharedWording":true};
++ if(kind==='ABILITY'&&generic==="このカードが手札にあるなら、自分の番に1回使えて、使ったなら、このカードをトラッシュする。自分の山札を上から1枚見て、もとにもどす。")return {"mechanic":"ABILITY_HAND_PEEK_DISCARD","commands":["DISCARD","REVEAL"],"origin":"hand","sharedWording":true};
+  if(kind==='ABILITY'&&generic==="自分の場に「テラスタル」のポケモンがいるなら、このポケモンが「すてみタックル」を使うためのエネルギーは、[超]エネルギー1個になる。")return {"mechanic":"PASSIVE_TERA_NAMED_COST","commands":["MODIFY_ATTACK_COST"],"attackName":"すてみタックル","cost":["超"],"sharedWording":true};
+  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分の[水]ポケモンが使うワザの、相手のベンチポケモンへのダメージは「+30」される。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_BENCH_ATTACK_BOOST","commands":["MODIFY_DAMAGE"],"type":"水","amount":30,"sharedWording":true};
+  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンがにげるとき、相手はコインを1回投げる。ウラなら、にげるためのエネルギーはトラッシュせず、入れ替えをしない。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_RETREAT_COIN","commands":["COIN_FLIP","ADD_STATE"],"sharedWording":true};
+diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
+index 1b90abfa..843b15c3 100644
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -47,6 +47,7 @@ const fileDigests = [
+   "tests/fixtures/control-005-scenarios.js",
+   "tests/fixtures/attack-final-worker-integration-20261202.cjs",
+   "tests/fixtures/ability-final-worker-integration-20261203.cjs",
++  "tests/fixtures/ability-hand-peek-legal-20261203.cjs",
+   "tests/fixtures/ability-tera-cost-legal-20261203.cjs",
+   "tests/fixtures/ability-weakness-multiplier-legal-20261203.cjs",
+   "tests/fixtures/ability-mighty-change-legal-20261203.cjs",
+diff --git a/tests/fixtures/ability-final-worker-integration-20261203.cjs b/tests/fixtures/ability-final-worker-integration-20261203.cjs
+index 8bc4e559..f79ffc39 100644
+--- a/tests/fixtures/ability-final-worker-integration-20261203.cjs
++++ b/tests/fixtures/ability-final-worker-integration-20261203.cjs
+@@ -15,7 +15,8 @@ function verifyRecord(engine, record, kind, effect) {
+     || ['45727', '45858', '46707', '47128', '48932'].includes(id) && mechanic === 'PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION';
+   const teraCost = id === '46209' && mechanic === 'PASSIVE_TERA_NAMED_COST';
+   const weakness = id === '50616' && mechanic === 'PASSIVE_WEAKNESS_MULTIPLIER';
+-  if (!dual && !sync && !psyduck && !rotom && !mighty && !teraCost && !weakness) return null;
++  const handPeek = id === '50918' && mechanic === 'ABILITY_HAND_PEEK_DISCARD';
++  if (!dual && !sync && !psyduck && !rotom && !mighty && !teraCost && !weakness && !handPeek) return null;
+ 
+   const catalogRecord = engine.getReferenceEffectCatalog({includeExtensions: true})
+     .records.find(row => String(row.officialCardId) === id);
+@@ -33,6 +34,7 @@ function verifyRecord(engine, record, kind, effect) {
+   else if (mighty) scenarios = require('./ability-mighty-change-legal-20261203.cjs')(guarded, id);
+   else if (teraCost) scenarios = require('./ability-tera-cost-legal-20261203.cjs')(guarded);
+   else if (weakness) scenarios = require('./ability-weakness-multiplier-legal-20261203.cjs')(guarded);
++  else if (handPeek) scenarios = require('./ability-hand-peek-legal-20261203.cjs')(guarded);
+   else if (id === '50914') scenarios = require('./attack-final-50914-20261202.cjs')(guarded);
+   else scenarios = require('./ability-dual-type-legal-prints-20261202.cjs')(guarded, [id]);
+ 
+diff --git a/tests/fixtures/ability-hand-peek-legal-20261203.cjs b/tests/fixtures/ability-hand-peek-legal-20261203.cjs
+new file mode 100644
+index 00000000..820d9cb6
+--- /dev/null
++++ b/tests/fixtures/ability-hand-peek-legal-20261203.cjs
+@@ -0,0 +1,54 @@
++'use strict';
++const assert = require('node:assert/strict');
++
++function run(engine) {
++  const catalog=new Map(engine.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));
++  const entry=(id,count)=>{
++    const row=catalog.get(id);
++    assert(row,'MISSING_PRINT:'+id);
++    return {name:row.deckName,category:row.category,referenceOfficialCardId:id,count};
++  };
++  const print=card=>String(engine.getReferenceEffectRecord(card)?.officialCardId);
++  const manifest={decks:[
++    {id:'own',cards:[entry('50918',4),entry('46347',4),entry('49460',52)]},
++    {id:'opponent',cards:[entry('46548',4),entry('49460',56)]},
++  ]};
++  let game,seed;
++  for(seed=1;seed<=1000;seed++){
++    let state=seed;
++    const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
++    const created=engine.createReferenceValidationMatch(manifest,{rng,firstPlayer:'you'});
++    if(!created.ok)continue;
++    const own=created.game.players[0];
++    if(print(own.active)==='46347'&&own.hand.some(c=>print(c)==='50918')){
++      game=created.game;break;
++    }
++  }
++  assert(game,'LEGAL_OPENING_UNAVAILABLE');
++  const port=engine.createUIPort({getGame:()=>game,setGame:next=>{game=next;}});
++  assert(port.loadGame(game).ok);
++  while(game.pendingReferenceChoice){
++    const actor=game.pendingReferenceChoice.playerId;
++    const decline=engine.getLegalActions(game,actor).actions.find(a=>a.type==='resolve_reference_choice'&&a.drawCount===0);
++    assert(decline&&port.dispatch(actor,decline).ok);
++  }
++  const source=game.players[0].hand.find(c=>print(c)==='50918').id;
++  const top=game.players[0].deck[0],order=game.players[0].deck.map(c=>c.id);
++  const option=engine.getLegalActions(game,'you').actions.find(a=>a.type==='use_ability'&&a.sourceInstanceId===source);
++  assert(option&&port.dispatch('you',option).ok);
++  assert(game.players[0].discard.some(c=>c.id===source));
++  assert.equal(JSON.stringify(game.players[0].deck.map(c=>c.id)),JSON.stringify(order));
++  const own=port.getView('you').history.findLast(h=>h.details?.mechanic==='ABILITY_HAND_PEEK_DISCARD');
++  assert(own&&own.details.cardName===top.name&&own.details.cardIds[0]===top.id);
++  assert.equal(port.getView('ai').history.some(h=>h.details?.cardIds?.includes(top.id)),false);
++  const before=JSON.stringify(game);
++  assert(port.restoreSession(port.getResumeSnapshot()).ok);
++  assert.equal(JSON.stringify(game),before);
++  return [{id:'50918',seed,result:'PASS'}];
++}
++module.exports=run;
++if(require.main===module){
++  const fs=require('node:fs'),vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
++  vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
++  console.log(JSON.stringify(run(ctx.window.Pokeca),null,2));
++}
+diff --git a/ui/mobile.js b/ui/mobile.js
+index 5019d341..9d827d5d 100644
+--- a/ui/mobile.js
++++ b/ui/mobile.js
+@@ -460,7 +460,16 @@ window.PokecaMobileBuild='258';
+     if(option.kind==='attack'&&!await confirmAction('「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
+     if(option.kind==='fossil_discard'&&!await confirmAction('この化石とついているカードをトラッシュしますか？')){closeSheet();return;}
+     if(option.kind==='ability'&&!await confirmAction('特性「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
++    const previousHistoryLength=view().history.length;
+     closeSheet();const used=dispatch('you',action);
++    if(used.ok&&action.type==='use_ability'){
++      const peek=view().history.slice(previousHistoryLength).find(entry=>
++        entry.details?.mechanic==='ABILITY_HAND_PEEK_DISCARD'&&entry.details.privateTo==='you'&&entry.details.cardName);
++      if(peek){
++        openSheet('自分の山札の一番上','<p id="private-deck-peek"></p>');
++        $('private-deck-peek').textContent=[peek.details.cardName,peek.details.cardNumber].filter(Boolean).join(' ');
++      }
++    }
+     if(used.ok&&option.kind==='attack'&&view().status==='active'&&view().turnPlayer==='you'&&!view().pendingPrizeSelection&&!view().pendingReferenceChoice&&view().referenceRepeatAttack?.phase!=='ready'){
+       const ended=dispatch('you',{type:'end_turn'});
+       if(!ended.ok)toast('ワザは使用済みです。番の終了を確認してください');
