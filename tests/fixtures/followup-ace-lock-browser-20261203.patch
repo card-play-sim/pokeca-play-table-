@@ -1,0 +1,91 @@
+diff --git a/scripts/build-intake-verification-fixtures.cjs b/scripts/build-intake-verification-fixtures.cjs
+index c86519ac..40054a7f 100644
+--- a/scripts/build-intake-verification-fixtures.cjs
++++ b/scripts/build-intake-verification-fixtures.cjs
+@@ -108,6 +108,19 @@ for (const r of selected) {
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
++      if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
++        const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
++        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
++        const trace = [];
++        const result = require('../tests/fixtures/ability-ace-lock-legal-20261203.cjs')
++          .verifyRecord(ctx.window.Pokeca,r,kind,e,step=>trace.push(step));
++        if (result?.status !== 'SUCCEEDED' || trace.length !== 7) throw Error('MISSING_ACE_LOCK_LEGAL_TRACE');
++        const residual = {id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,
++          trace,proof:{scenarios:result.details.results}};
++        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
++        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
++        continue;
++      }
+       if(kind==='ability'&&require('../tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.includes(String(r.officialCardId))){
+         const vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
+         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+diff --git a/tests/test_control_013_browser.py b/tests/test_control_013_browser.py
+index 94a7e6f2..9c3cb382 100644
+--- a/tests/test_control_013_browser.py
++++ b/tests/test_control_013_browser.py
+@@ -258,6 +258,10 @@ async def main():
+         await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
+         assert await page.locator('#attack-actions [data-attack-index="'+str(a['attackIndex'])+'"]').is_disabled()
+         await page.locator('#sheet-close').tap()
++       elif actor=='you' and typ=='play_item':
++        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
++        assert not await page.locator('#hand-actions [data-action-type="play_item"]:enabled').count()
++        if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
+        elif actor=='you' and typ in ('attach_tool','evolve'):
+         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+         assert not await target(before,a['targetInstanceId']).evaluate("el=>el.classList.contains('legal-target')")
+@@ -278,6 +282,10 @@ async def main():
+         t=target(before,a['targetInstanceId'])
+         assert await t.evaluate("el=>el.classList.contains('legal-target')")
+         await t.tap();await confirm_action(n)
++       elif typ=='play_item':
++        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
++        await page.locator('#hand-actions [data-action-type="play_item"]').tap()
++        await select_effect_targets(page,opt);await confirm_action(n)
+        elif typ=='use_ability':
+         await target(before,a['sourceInstanceId']).tap()
+         await page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=opt['label']).tap()
+diff --git a/tests/fixtures/ability-ace-lock-legal-20261203.cjs b/tests/fixtures/ability-ace-lock-legal-20261203.cjs
+index 00000000..27529ff0 100644
+--- a/tests/fixtures/ability-ace-lock-legal-20261203.cjs
++++ b/tests/fixtures/ability-ace-lock-legal-20261203.cjs
+@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
+ const {guardedEngine,identities}=require('./attack-final-worker-integration-20261202.cjs');
+ const id='45915',cape='45281',prime='45279',normal='44692',farfetch='45774',basic='46347',energy='49460';
+ const same=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)));
+-function verifyRecord(E,r,kind,e){
++function verifyRecord(E,r,kind,e,capture){
+  if(kind!=='ability'||String(r.officialCardId)!==id)return null;
+  assert.equal(e.plan.mechanic,'PASSIVE_ACE_SPEC_HAND_LOCK');
+  const counts={actions:0,parity:0,rollbacks:0,restores:0};
+@@ -39,7 +39,18 @@ function verifyRecord(E,r,kind,e){
+   assert(opening,'ACE_OPENING_UNAVAILABLE:'+scenario);
+   let game=opening;const port=api.createUIPort({getGame:()=>game,setGame:n=>{game=n;}});
+   assert(port.loadGame(game).ok);
+-  const send=(actor,a)=>{assert(a,'ACE_MISSING_ACTION:'+scenario+':'+actor);assert(port.dispatch(actor,a).ok,'ACE_DISPATCH:'+JSON.stringify(a));};
++  const send=(actor,a)=>{
++   assert(a,'ACE_MISSING_ACTION:'+scenario+':'+actor);
++   const relevant=capture&&actor==='you'&&['attach_tool','play_item','use_ability'].includes(a.type);
++   const before=relevant&&port.getSnapshot();
++   const options=relevant&&(a.type==='use_ability'?port.getPokemonActions(actor,a.sourceInstanceId):port.getHandOptions(actor,a.cardId));
++   assert(port.dispatch(actor,a).ok,'ACE_DISPATCH:'+JSON.stringify(a));
++   if(relevant){
++    const option=options.find(o=>(o.ok??o.enabled)&&o.action?.type===a.type);
++    assert(option);
++    capture({before,after:port.getSnapshot(),action:a,actor,ok:true,option:{...option,action:a}});
++   }
++  };
+   while(game.pendingReferenceChoice){const actor=game.pendingReferenceChoice.playerId;send(actor,legal(game,actor,'resolve_reference_choice',a=>a.drawCount===0));}
+   const start=port.getSnapshot();
+   function load(g){game=structuredClone(g);assert(port.loadGame(game).ok);}
+@@ -64,6 +75,7 @@ function verifyRecord(E,r,kind,e){
+    assert(!port.canDispatch('you',attempted),'ACE_LOCK_PREFLIGHT_LEAK');
+    assert.equal(port.rejectAction('you',attempted).ok,false,'ACE_LOCK_DISPATCH_LEAK');same(port.getSnapshot(),before);
+    same(identities(port.getSnapshot()),physicalIds);
++   capture?.({before,after:before,action:attempted,actor:"you",ok:false,option:null});
+    const ordinary=find(side(game,'you').hand,normal);
+    send('you',legal(game,'you','attach_tool',a=>a.cardId===ordinary.id));
+    restore();
