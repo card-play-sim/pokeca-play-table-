@@ -1,0 +1,271 @@
+diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
+index 8b62d60a..f6a384d9 100644
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -9,7 +9,7 @@ const records=new Map(fullCatalog.records.map(r=>[r.officialCardId,r]));
+ const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
+ const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
+ const unresolved=new Set();
+-const passive=new Set(['PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
++const passive=new Set(['PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+ const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
+ function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
+ function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
+@@ -437,6 +437,8 @@ function cost(g,mon,attack){
+  if(stadium(g)==='NIGHT_MINE'&&record(mon).facts.teraBenchProtection)c.push('無色');
+  if(mon.referenceNextCostIncrease?.turn===g.turnNumber)c.push(...Array(mon.referenceNextCostIncrease.amount).fill('無色'));
+  if(!owner)return c;
++ const teraCost=enabledAbilities(g,mon).find(a=>a.plan.mechanic==='PASSIVE_TERA_NAMED_COST'&&a.plan.attackName===attack.name&&field(owner).some(c=>record(c)?.facts.teraBenchProtection===true));
++ if(teraCost){c.splice(0,c.length,...teraCost.plan.cost);if(stadium(g)==='NIGHT_MINE'&&record(mon).facts.teraBenchProtection)c.push('無色');}
+  let discount=0;
+  if(toolEnabled(g)&&owner.prizes>other.prizes)for(const t of mon.tools||[]){
+   const p=record(t)?.mainPlan;if(p?.mechanic==='TOOL_PRIZE_COST_DISCOUNT')discount+=p.amount;
+@@ -896,10 +898,26 @@ function protectFromExAttack(g,actor,mon){
+  event(g,actor,'ADD_STATE',{mechanic:'TRAINER_EX_ATTACK_PROTECTION',targetInstanceId:id(mon),opponentTurn:g.turnNumber+1});
+ }
+ function futureTeamGuard(g,actor,mon){const own=player(g,actor),other=opponent(g,actor);return field(other).includes(mon)&&other.active?.referenceFutureTeamGuard?.turn===g.turnNumber&&hasPrism(record(mon),'future')&&record(own.active)?.name.endsWith('ex');}
++function weaknessMultiplier(g,mon){
++ const owner=find(g,id(mon))?.player;
++ if(owner?.active!==mon)return 2;
++ for(const side of g.players)for(const holder of field(side))for(const a of enabledAbilities(g,holder)){
++  if(a.plan.mechanic==='PASSIVE_WEAKNESS_MULTIPLIER'&&field(side).some(c=>record(c)?.name===a.plan.partnerName))return a.plan.multiplier;
++ }
++ return 2;
++}
+ function damages(g,actor,mon,amount,{bench=false,ignore=false,skipWeakness=false,skipResistance=false}={}){
+  const own=player(g,actor),other=opponent(g,actor),source=own.active;
+  if(amount===0)return 0;
+  if(!bench&&other.active===mon)amount+=scopedAttackBoost(g,own,other,source);
++ if(bench&&attackEffectActors.get(g)===actor&&other.bench.includes(mon)){
++  const seen=new Set();
++  for(const holder of field(own))for(const a of enabledAbilities(g,holder)){
++   const p=a.plan;
++   if(p.mechanic!=='PASSIVE_BENCH_ATTACK_BOOST'||!effectiveTypes(g,source).includes(p.type)||seen.has(a.name))continue;
++   seen.add(a.name);amount+=p.amount;
++  }
++ }
+  if(!bench&&other.active===mon&&source.referenceNamedNextDamageBoost?.turn===g.turnNumber&&source.referenceNamedNextDamageBoost.attackName===null)amount+=source.referenceNamedNextDamageBoost.amount;
+  // Supporter bonus applies only to attack damage dealt to the opponent's Active Pokemon ex.
+  // Add it BEFORE weakness/resistance and special-energy penalties, and expire by turn number.
+@@ -960,7 +978,7 @@ function damages(g,actor,mon,amount,{bench=false,ignore=false,skipWeakness=false
+   const changedWeakness=mon.referenceTemporaryWeakness;
+   if(!ignore&&changedWeakness?.through>=g.turnNumber)weakness={types:[changedWeakness.type],value:'×2'};
+   if(!ignore&&mon.referenceNoWeaknessTurn===g.turnNumber)weakness=null;
+-  if(!skipWeakness&&weakness?.types.some(t=>types.includes(t))){assert(weakness.value==='×2','UNSUPPORTED_WEAKNESS');amount*=2;}
++  if(!skipWeakness&&weakness?.types.some(t=>types.includes(t))){assert(weakness.value==='×2','UNSUPPORTED_WEAKNESS');amount*=weaknessMultiplier(g,mon);}
+   if(!skipResistance&&resistance?.types.some(t=>types.includes(t))){const n=Number(resistance.value.replace('－','-'));assert(Number.isFinite(n),'UNSUPPORTED_RESISTANCE');amount=Math.max(0,amount+n);}
+  }
+  if(!ignore&&find(g,id(mon))?.player.id===other.id){
+@@ -5868,6 +5886,12 @@ function execute(g,actor,action){
+   if(handAttachBenchTriggered(g,card,mon)&&p.bench.length<benchLimit(g,p)){searchSelectedDeck(g,actor,p,selected(action,'cards'),{destination:'bench'});refresh(g);if(!counterReaction)functions().Core.resolveKnockouts(g,actor);}
+   if(counterReaction)referenceCoreStep(g,opponent(g,actor).id,'resolveKnockouts');
+  }else if(action.type==='retreat'){
++  const guard=field(opponent(g,actor)).flatMap(c=>enabledAbilities(g,c)).find(a=>a.plan.mechanic==='PASSIVE_RETREAT_COIN');
++  if(guard&&!coin(g,actor)){
++   g.retreatUsed=true;
++   event(g,actor,'ADD_STATE',{mechanic:'PASSIVE_RETREAT_COIN',effectId:guard.effectId,retreatFailed:true,targetInstanceId:id(p.active)});
++   return {referenceEffect:true,adoptedPrint:false};
++  }
+   for(const ident of action.energyIds||[]){const i=p.active.energyCards.findIndex(c=>id(c)===ident);p.discard.push(p.active.energyCards.splice(i,1)[0]);}const placedCounters=switchMon(g,p,action.benchInstanceId);g.retreatUsed=true;
+   if(placedCounters)referenceCoreStep(g,opponent(g,actor).id,'resolveKnockouts');
+  }else if(action.type==='attack_turn'){
+diff --git a/engine/reference-effect-plans.cjs b/engine/reference-effect-plans.cjs
+index 8c664a94..742f13f6 100644
+--- a/engine/reference-effect-plans.cjs
++++ b/engine/reference-effect-plans.cjs
+@@ -939,6 +939,10 @@ function plan(entry,kind){
+  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
+  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
+  const generic=text.normalize('NFKC');
++ if(kind==='ABILITY'&&generic==="自分の場に「テラスタル」のポケモンがいるなら、このポケモンが「すてみタックル」を使うためのエネルギーは、[超]エネルギー1個になる。")return {"mechanic":"PASSIVE_TERA_NAMED_COST","commands":["MODIFY_ATTACK_COST"],"attackName":"すてみタックル","cost":["超"],"sharedWording":true};
++ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、自分の[水]ポケモンが使うワザの、相手のベンチポケモンへのダメージは「+30」される。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_BENCH_ATTACK_BOOST","commands":["MODIFY_DAMAGE"],"type":"水","amount":30,"sharedWording":true};
++ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンがにげるとき、相手はコインを1回投げる。ウラなら、にげるためのエネルギーはトラッシュせず、入れ替えをしない。この特性の効果は重ならない。")return {"mechanic":"PASSIVE_RETREAT_COIN","commands":["COIN_FLIP","ADD_STATE"],"sharedWording":true};
++ if(kind==='ABILITY'&&generic==="自分の場に「バルビート」がいるなら、はたらく。このポケモンがいるかぎり、おたがいのバトルポケモンの弱点は「×3」で計算する。")return {"mechanic":"PASSIVE_WEAKNESS_MULTIPLIER","commands":["ADD_STATE"],"partnerName":"バルビート","multiplier":3,"sharedWording":true};
+  const energyCoin=[["コインを3回投げ、オモテの数×2枚ぶんまで、自分の山札から基本エネルギーを選び、自分のポケモンに好きなようにつける。そして山札を切る。","deckRoute",3,false,false,2,null],["コインを3回投げ、ウラの数ぶん、このポケモンについているエネルギーを選び、トラッシュする。","selfEnergyDiscard",3,false,true,1,null],["コインを2回投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",2,false,false,1,null],["コインを3回投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",3,false,false,1,null],["ウラが出るまでコインを投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",0,true,false,1,null],["コインを3回投げ、オモテの数ぶんまで、自分のトラッシュから「基本[雷]エネルギー」を選び、ベンチポケモンに好きなようにつける。","discardRoute",3,false,false,1,"雷"],["コインを3回投げ、オモテの数ぶんまで、自分のトラッシュから基本エネルギーを選び、ベンチポケモンに好きなようにつける。","discardRoute",3,false,false,1,null],["コインを2回投げ、オモテの数ぶん、相手のバトルポケモンについているエネルギーを選び、トラッシュする。","opponentEnergyDiscard",2,false,false,1,null]].find(x=>x[0]===generic);
+  if(kind==='ATTACK'&&energyCoin)return {mechanic:'COIN_POST_SELECTION',mode:energyCoin[1],flips:energyCoin[2],untilTails:energyCoin[3],tails:energyCoin[4],multiplier:energyCoin[5],type:energyCoin[6],ability:false,commands:['COIN_FLIP',...(Number(entry.damage)>0?['DAMAGE']:[]),...(energyCoin[1]==='deckRoute'?['SEARCH_DECK','ATTACH_ENERGY','SHUFFLE_DECK']:energyCoin[1]==='discardRoute'?['ATTACH_ENERGY']:['DISCARD'])],sharedWording:true};
+  const postCoin=[["ウラが出るまでコインを投げ、オモテの数ぶん、相手の手札からオモテを見ないで選び、そのカードのオモテを見て、相手の山札にもどして切る。","blindDeck",0,true,false,false],["自分の番に1回使える。コインを1回投げオモテなら、相手の手札からオモテを見ないで1枚選び、トラッシュする。","blindDiscard",1,false,false,false],["コインを3回投げ、オモテの数ぶんまで、自分のトラッシュから好きなカードを選び、相手に見せて、手札に加える。","recover",3,false,false,false],["コインを3回投げる。オモテが出たなら、相手の手札を見て、その中からカードをオモテの数ぶん選び、相手の山札にもどして切る。","visibleDeck",3,false,false,false],["コインを3回投げ、オモテの数ぶん、相手の手札からオモテを見ないで選び、トラッシュする。","blindDiscard",3,false,false,false],["自分の番に、このカードを手札から出して進化させたとき、1回使える。コインを2回投げ、オモテの数ぶん、相手の手札からオモテを見ないで選び、そのカードのオモテを見て、相手の山札にもどして切る。","blindDeck",2,false,true,false],["自分の場の「イッカネズミ」の数ぶんコインを投げ、オモテの数×2枚ぶん、相手の山札を上からトラッシュする。","mill",0,false,false,true]].find(x=>x[0]===generic);
+diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
+index bf2b97f3..1b90abfa 100644
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -47,6 +47,8 @@ const fileDigests = [
+   "tests/fixtures/control-005-scenarios.js",
+   "tests/fixtures/attack-final-worker-integration-20261202.cjs",
+   "tests/fixtures/ability-final-worker-integration-20261203.cjs",
++  "tests/fixtures/ability-tera-cost-legal-20261203.cjs",
++  "tests/fixtures/ability-weakness-multiplier-legal-20261203.cjs",
+   "tests/fixtures/ability-mighty-change-legal-20261203.cjs",
+   "tests/fixtures/ability-bench-self-top-legal-20261203.cjs",
+   "tests/fixtures/ability-rotom-tool-cap-legal-20261203.cjs",
+diff --git a/tests/fixtures/ability-final-worker-integration-20261203.cjs b/tests/fixtures/ability-final-worker-integration-20261203.cjs
+index 7f7ecc1a..8bc4e559 100644
+--- a/tests/fixtures/ability-final-worker-integration-20261203.cjs
++++ b/tests/fixtures/ability-final-worker-integration-20261203.cjs
+@@ -13,7 +13,9 @@ function verifyRecord(engine, record, kind, effect) {
+   const rotom = ['48369', '48502', '48518'].includes(id) && mechanic === 'PASSIVE_ROTOM_TOOL_CAP';
+   const mighty = ['45726', '46706', '48931'].includes(id) && mechanic === 'ABILITY_MIGHTY_CHANGE'
+     || ['45727', '45858', '46707', '47128', '48932'].includes(id) && mechanic === 'PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION';
+-  if (!dual && !sync && !psyduck && !rotom && !mighty) return null;
++  const teraCost = id === '46209' && mechanic === 'PASSIVE_TERA_NAMED_COST';
++  const weakness = id === '50616' && mechanic === 'PASSIVE_WEAKNESS_MULTIPLIER';
++  if (!dual && !sync && !psyduck && !rotom && !mighty && !teraCost && !weakness) return null;
+ 
+   const catalogRecord = engine.getReferenceEffectCatalog({includeExtensions: true})
+     .records.find(row => String(row.officialCardId) === id);
+@@ -29,10 +31,12 @@ function verifyRecord(engine, record, kind, effect) {
+   else if (psyduck) scenarios = require('./ability-bench-self-top-legal-20261203.cjs')(guarded, [id]);
+   else if (rotom) scenarios = require('./ability-rotom-tool-cap-legal-20261203.cjs')(guarded, [id]);
+   else if (mighty) scenarios = require('./ability-mighty-change-legal-20261203.cjs')(guarded, id);
++  else if (teraCost) scenarios = require('./ability-tera-cost-legal-20261203.cjs')(guarded);
++  else if (weakness) scenarios = require('./ability-weakness-multiplier-legal-20261203.cjs')(guarded);
+   else if (id === '50914') scenarios = require('./attack-final-50914-20261202.cjs')(guarded);
+   else scenarios = require('./ability-dual-type-legal-prints-20261202.cjs')(guarded, [id]);
+ 
+-  assert.equal(scenarios.length, id === '50914' || psyduck || (mighty && ['45726','46706'].includes(id)) ? 2 : 1);
++  assert.equal(scenarios.length, id === '50914' || psyduck || teraCost || weakness || (mighty && ['45726','46706'].includes(id)) ? 2 : 1);
+   assert(scenarios.every(row => (mighty ? [row.source,row.target].includes(id) : (row.id ?? row.officialCardId) === id) && row.result === 'PASS'));
+   assert(counts.actions > 0 && counts.restores > 0, 'ABILITY_GATEWAY_PROOF_INCOMPLETE');
+   return {status: 'SUCCEEDED', details: {exactPrint: id, scenarios, counts}};
+diff --git a/tests/fixtures/ability-tera-cost-legal-20261203.cjs b/tests/fixtures/ability-tera-cost-legal-20261203.cjs
+new file mode 100644
+index 00000000..13c817c5
+--- /dev/null
++++ b/tests/fixtures/ability-tera-cost-legal-20261203.cjs
+@@ -0,0 +1,69 @@
++'use strict';
++const assert=require('node:assert/strict');
++
++function run(engine) {
++  const catalog=new Map(engine.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));
++  const entry=(id,count)=>{
++    const row=catalog.get(id);
++    assert(row,'MISSING_PRINT:'+id);
++    return {name:row.deckName,category:row.category,referenceOfficialCardId:id,count};
++  };
++  const print=card=>String(engine.getReferenceEffectRecord(card)?.officialCardId);
++  return [false,true].map(tera=>{
++    const partner=tera?'45707':'46347';
++    const manifest={decks:[
++      {id:'own',cards:[entry('46208',4),entry('46209',4),entry(partner,4),entry('44962',48)]},
++      {id:'opponent',cards:[entry('46548',4),entry('44962',56)]},
++    ]};
++    let game,seed;
++    for(seed=1;seed<=1000;seed++){
++      let state=seed;
++      const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
++      const created=engine.createReferenceValidationMatch(manifest,{rng,firstPlayer:'you'});
++      if(!created.ok)continue;
++      const own=created.game.players[0];
++      if(print(own.active)==='46208'&&own.bench.some(c=>print(c)===partner)&&['44962','46209'].every(id=>own.hand.some(c=>print(c)===id))){
++        game=created.game;break;
++      }
++    }
++    assert(game,'LEGAL_OPENING_UNAVAILABLE');
++    const port=engine.createUIPort({getGame:()=>game,setGame:next=>{game=next;}});
++    assert(port.loadGame(game).ok);
++    const legal=(type,predicate=()=>true)=>engine.getLegalActions(game,game.turnPlayer).actions.find(a=>a.type===type&&predicate(a));
++    const send=action=>{
++      assert(action,'MISSING_LEGAL_ACTION');
++      const result=port.dispatch(game.turnPlayer,action);
++      assert(result.ok,JSON.stringify(result.errors));
++    };
++    while(game.pendingReferenceChoice)send(legal('resolve_reference_choice',a=>a.drawCount===0));
++    send(legal('attach_energy',a=>a.target==='active'));
++    assert.equal(legal('attack_turn'),undefined);
++    send(legal('end_turn'));
++    send(legal('end_turn'));
++    const own=game.players[0];
++    send(legal('evolve',a=>a.targetInstanceId===own.active.id&&print(own.hand.find(c=>c.id===a.cardId))==='46209'));
++    const attack=legal('attack_turn',a=>a.attackIndex===0);
++    assert.equal(Boolean(attack),tera,'WRONG_TERA_COST');
++    if(tera){
++      const previous=game.history.length;
++      send(attack);
++      assert(game.history.slice(previous).some(h=>h.details?.command==='DAMAGE'&&h.details.amount===230),'WRONG_ATTACK_DAMAGE');
++      assert.equal(game.players[0].active.damage,50,'WRONG_RECOIL');
++    }else{
++      const previous=JSON.stringify(game);
++      const invalid={type:'attack_turn',attackIndex:0};
++      assert.equal((port.rejectAction??port.dispatch)('you',invalid).ok,false);
++      assert.equal(JSON.stringify(game),previous);
++    }
++    const before=JSON.stringify(game);
++    assert(port.restoreSession(port.getResumeSnapshot()).ok);
++    assert.equal(JSON.stringify(game),before);
++    return {id:'46209',tera,seed,result:'PASS'};
++  });
++}
++module.exports=run;
++if(require.main===module){
++  const fs=require('node:fs'),vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
++  vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
++  console.log(JSON.stringify(run(ctx.window.Pokeca),null,2));
++}
+diff --git a/tests/fixtures/ability-weakness-multiplier-legal-20261203.cjs b/tests/fixtures/ability-weakness-multiplier-legal-20261203.cjs
+new file mode 100644
+index 00000000..ba6eefef
+--- /dev/null
++++ b/tests/fixtures/ability-weakness-multiplier-legal-20261203.cjs
+@@ -0,0 +1,62 @@
++'use strict';
++const assert=require('node:assert/strict');
++
++function run(engine) {
++  const catalog=new Map(engine.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));
++  const entry=(id,count)=>{
++    const row=catalog.get(id);
++    assert(row,'MISSING_PRINT:'+id);
++    return {name:row.deckName,category:row.category,referenceOfficialCardId:id,count};
++  };
++  const print=card=>String(engine.getReferenceEffectRecord(card)?.officialCardId);
++  const attacker='46188';
++  const attackIndex=catalog.get(attacker).attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE'&&a.cost.length===1&&Number(a.damage)===20);
++  assert(attackIndex>=0);
++  return [false,true].map(enabled=>{
++    const partner=enabled?'50615':'46347';
++    const manifest={decks:[
++      {id:'own',cards:[entry('50616',4),entry(partner,4),entry('49460',52)]},
++      {id:'opponent',cards:[entry(attacker,4),entry('49460',56)]},
++    ]};
++    let game,seed;
++    for(seed=1;seed<=1000;seed++){
++      let state=seed;
++      const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
++      const created=engine.createReferenceValidationMatch(manifest,{rng,firstPlayer:'ai'});
++      if(!created.ok)continue;
++      const [own,other]=created.game.players;
++      if(print(own.active)==='50616'&&own.bench.some(c=>print(c)===partner)&&other.hand.some(c=>print(c)==='49460')){
++        game=created.game;break;
++      }
++    }
++    assert(game,'LEGAL_OPENING_UNAVAILABLE');
++    const port=engine.createUIPort({getGame:()=>game,setGame:next=>{game=next;}});
++    assert(port.loadGame(game).ok);
++    const legal=(actor,type,predicate=()=>true)=>engine.getLegalActions(game,actor).actions.find(a=>a.type===type&&predicate(a));
++    const send=(actor,action)=>{
++      assert(action,'MISSING_LEGAL_ACTION');
++      const result=port.dispatch(actor,action);
++      assert(result.ok,JSON.stringify(result.errors));
++    };
++    while(game.pendingReferenceChoice){
++      const actor=game.pendingReferenceChoice.playerId;
++      send(actor,legal(actor,'resolve_reference_choice',a=>a.drawCount===0));
++    }
++    send('ai',legal('ai','attach_energy',a=>a.target==='active'));
++    assert.equal(legal('ai','attack_turn'),undefined);
++    send('ai',legal('ai','end_turn'));
++    send('you',legal('you','end_turn'));
++    send('ai',legal('ai','attack_turn',a=>a.attackIndex===attackIndex));
++    assert.equal(game.players[0].active.damage,enabled?60:40);
++    const before=JSON.stringify(game);
++    assert(port.restoreSession(port.getResumeSnapshot()).ok);
++    assert.equal(JSON.stringify(game),before);
++    return {id:'50616',enabled,seed,result:'PASS'};
++  });
++}
++module.exports=run;
++if(require.main===module){
++  const fs=require('node:fs'),vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
++  vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
++  console.log(JSON.stringify(run(ctx.window.Pokeca),null,2));
++}
