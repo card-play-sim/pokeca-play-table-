@@ -46,7 +46,7 @@ function verifyRecord(E,r,kind,e){
    load(start);const o=side(game,'ai'),holder=find(field(o),id),tool=find(o.hand,normal);
    if(lock)send('ai',legal(game,'ai','attach_tool',a=>a.cardId===tool.id&&a.targetInstanceId===holder.id));
    send('ai',legal(game,'ai','end_turn'));
-   const actual=find(field(side(game,'ai')),id);assert.equal(actual.tools.length,lock?1:0);
+   const actual=find(field(side(game,'ai')),id);assert.equal((actual.tools||[]).length,lock?1:0);
   }
   function restore(){assert(port.restoreSession(port.getResumeSnapshot()).ok);}
   if(scenario!=='deck-tool'){
