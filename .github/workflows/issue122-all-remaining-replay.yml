@@ -1,4 +1,4 @@
-name: Issue122 remaining 17 - combined engine and publication candidate gate
+name: Issue122 remaining 16 - exact scope combined engine and publication candidate gate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -16,23 +16,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7eea57ee51349a3d056dcdff0de4b2b283ed4dcf
+          ref: 8b105acf202e2cc1667f20862f71ed3c8c2cc50c
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reuse saved intake on current main, without touching either branch
+      - name: Rebase saved exact scope and source repairs onto current main
         run: |
           set -euo pipefail
           mkdir -p artifacts
           git show f9793a32c557aa0fcbb584c2bffa0ab42e178e61:data/effect-extensions/intake.json > /tmp/saved-intake.json
           git show f9793a32c557aa0fcbb584c2bffa0ab42e178e61:reports/official-effect-continuation/remaining17-intake.json > artifacts/remaining17-intake.json
           cp data/effect-extensions/compiled.json /tmp/base-compiled.json
+          # Apply only source deltas; never replace newer main files with stale copies.
+          git diff --full-index 969996281ccfea7a5aed2cdbea38f258dab32b74 6ee53d7e98b7796712965ab486ebe802aedf0094 -- engine/reference-effect-plans.cjs engine/pokeca_reference_effect_runtime.cjs scripts/lib/shared-effect-engine-worker.cjs > /tmp/remaining-source.patch
+          git apply --3way /tmp/remaining-source.patch
+          git diff --full-index f95f730665eaf453592e722ec95cf3ad88b7ff11^ f95f730665eaf453592e722ec95cf3ad88b7ff11 -- scripts/lib/shared-effect-engine-worker.cjs > /tmp/family-source.patch
+          git apply --3way /tmp/family-source.patch
+          git show 034e140b27bf68f43f3333f3a3f4116374da8bfe:tests/fixtures/family-march-legacy-target-isolation-20261203.cjs > tests/fixtures/family-march-legacy-target-isolation-20261203.cjs
           for file in engine/reference-effect-plans.cjs engine/pokeca_reference_effect_runtime.cjs scripts/lib/shared-effect-engine-worker.cjs; do
-            git show "$GITHUB_SHA:$file" > "$file"
             node --check "$file"
           done
-          git show "$GITHUB_SHA:tests/test_control_013_browser.py" > tests/test_control_013_browser.py
           python -m py_compile tests/test_control_013_browser.py
           python - <<'PY'
           import json,pathlib
@@ -42,7 +46,9 @@ jobs:
           ids=set(json.loads(pathlib.Path('artifacts/remaining17-intake.json').read_text())['intakePresent'])
           selected={str(r['officialCardId']):r for r in prior['records'] if str(r['officialCardId']) in ids}
           assert set(selected)==ids
-          selected={i:row for i,row in selected.items() if i in {'47801','48387','48494','48637','50688'}}
+          ids.remove('50688')  # already independently published on main
+          selected={i:row for i,row in selected.items() if i in ids}
+          assert len(selected)==16
           existing={str(r['officialCardId']):r for r in base['records']}
           for i,row in selected.items():
               assert i not in existing or existing[i]==row,i
@@ -62,15 +68,18 @@ jobs:
           assert all(new.get(i)==r for i,r in old.items())
           assert set(new)-set(old)<=ids
           selected=sorted(set(new)-set(old))
-          assert selected==['47801','48387','48494','48637','50688'], selected
+          assert selected and set(selected)<=ids-{'50688'}, selected
+          assert len(ids-{'50688'})==16
+          pathlib.Path('artifacts/compiler-blockers.json').write_text(json.dumps({'scope':sorted(ids-{'50688'}),'compiled':selected,'notCompiled':sorted((ids-{'50688'})-set(selected))},indent=2)+'\n')
           pathlib.Path('artifacts/selected.txt').write_text(','.join(selected))
           print('REBASED_INTAKE_CANDIDATES',selected)
           PY
-      - name: Verify five candidates together with existing legal engine gate
+      - name: Verify every newly compiled exact print with existing legal engine gate
         run: |
           set -euo pipefail
-          export POKECA_INTAKE_EXACT_TARGETS=47801,48387,48494,48637,50688
-          node scripts/stage-card-auto-connect.cjs 7eea57ee51349a3d056dcdff0de4b2b283ed4dcf work/card-auto-connect
+          export POKECA_INTAKE_EXACT_TARGETS="$(cat artifacts/selected.txt)"
+          export POKECA_ENGINE_SHARDS=4
+          node scripts/stage-card-auto-connect.cjs 8b105acf202e2cc1667f20862f71ed3c8c2cc50c work/card-auto-connect
           cp work/card-auto-connect/candidate.json artifacts/
           cp work/card-auto-connect/execution-gaps.json artifacts/
           cat artifacts/candidate.json
@@ -89,9 +98,11 @@ jobs:
           node scripts/sync-reference-effects.cjs
           node scripts/report-ij-effect-coverage.cjs
           node scripts/build-pwa-release.cjs
-          export POKECA_INTAKE_RELEASE_BASE=7eea57ee51349a3d056dcdff0de4b2b283ed4dcf
+          export POKECA_INTAKE_RELEASE_BASE=8b105acf202e2cc1667f20862f71ed3c8c2cc50c
           export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
           node scripts/build-intake-verification-fixtures.cjs
+          git diff --binary HEAD -- data/effect-extensions data/official-effect-intake engine scripts/lib/shared-effect-engine-worker.cjs reports/ij-effect-coverage.json ui/engine.bundle.js sw.js > artifacts/qualified-candidate.patch
+          cp tests/fixtures/family-march-legacy-target-isolation-20261203.cjs artifacts/
       - name: Four browser shards and independent full match
         run: |
           set -euo pipefail
@@ -101,7 +112,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_RELEASE_BASE=7eea57ee51349a3d056dcdff0de4b2b283ed4dcf
+          export POKECA_INTAKE_RELEASE_BASE=8b105acf202e2cc1667f20862f71ed3c8c2cc50c
           export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
           export POKECA_INTAKE_LOCAL_CANDIDATE=1
           bash scripts/run-intake-candidate-browser-shards.sh remaining17-combined
