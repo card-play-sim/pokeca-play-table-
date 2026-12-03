@@ -5,62 +5,55 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: write
-  actions: read
+  contents: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
-      BASE: 930dee03347354c019f91c1950c2e30b798a75d5
-      TARGET_BRANCH: parallel/05-release-ace-lock-20261203
+      POKECA_INTAKE_RELEASE_BASE: 607ae5e685124a7be318405720bb8e680c7f515b
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/defense-bypass
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Restore the verified source and publish the release branch
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare the qualified recoil and defense bypass proofs
         run: |
           set -euo pipefail
-          git fetch origin main "$TARGET_BRANCH"
-          test "$(git rev-parse origin/main)" = "$BASE"
-          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
-          export HANDOFF="$RUNNER_TEMP/ace-lock-browser"
-          mkdir -p "$HANDOFF"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47040166044" --jq '.conclusion' | grep -x success
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15687538774/zip" > "$HANDOFF/source.zip"
-          echo "64f1c6df83c8051f5745199efefd8676e9fb9221a89e6bafc48f3f9d6de455e7  $HANDOFF/source.zip" | sha256sum -c
-          unzip -q "$HANDOFF/source.zip" -d "$HANDOFF"
-          git reset --hard "$BASE"
-          git apply --index "$(find "$HANDOFF" -name ace-lock-verified-source.patch)"
-          python - <<'PY'
-          import json,os,subprocess
-          from pathlib import Path
-          from collections import Counter
-          path='data/effect-extensions/compiled.json'
-          def read(text): return {str(r['officialCardId']):r for r in json.loads(text)['records']}
-          prior=read(subprocess.check_output(['git','show',os.environ['BASE']+':'+path]))
-          current=read(Path(path).read_text())
-          assert all(current.get(i)==row for i,row in prior.items())
-          assert set(current)-set(prior)=={'45915'}
-          p=Path(os.environ['HANDOFF'])
-          def one(name):
-              files=list(p.rglob(name))
-              assert len(files)==1
-              return json.loads(files[0].read_text())
-          expected=Counter((kind,i) for kind,field in [('ability','abilities'),('attack','attacks')] for i,_ in enumerate(current['45915'][field]))
-          actual=Counter()
-          for shard in range(4):
-              data=one(f'ace-lock-{shard}-browser.json')
-              assert not data['javascriptErrors']
-              for c in data['cases']:
-                  assert str(c['print'])=='45915' and c['domExecuted'] and c['aiParity'] and c['offlineRestoreExact']
-                  actual[(c['effectKind'],c['effectIndex'])]+=1
-          assert actual==expected
-          match=one('ace-lock-full-ai-browser.json')['expandedAIMatch']
-          assert match['finished'] and list(map(str,match['executedNewPrints']))==['45915']
-          PY
-          node scripts/build-pwa-release.cjs --check
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Connect browser-qualified Genesect ACE SPEC lock'
-          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          patch="$RUNNER_TEMP/defense-bypass.patch"
+          cp tests/fixtures/followup-defense-bypass-20261203.patch "$patch"
+          git fetch origin parallel/05-release-ace-lock-20261203
+          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
+          git apply "$patch"
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const file='data/effect-extensions/intake.json',intake=require('./'+file);
+          const row=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>r.officialCardId==='50894');
+          assert.equal(row.length,1);assert(!intake.records.some(r=>r.officialCardId==='50894'));
+          intake.records.push(row[0]);
+          fs.writeFileSync(file,JSON.stringify(intake,null,2)+'\n');
+          NODE
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          git diff --check
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Verify all effect slots in Chromium and run the full AI match
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/defense-bypass-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          bash scripts/run-intake-candidate-browser-shards.sh defense-bypass
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/defense-bypass-verified-source.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-defense-bypass-chromium
+          path: artifacts/defense-bypass-*
