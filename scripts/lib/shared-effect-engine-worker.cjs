@@ -46,6 +46,16 @@ const fileDigests = [
   "scripts/lib/shared-effect-engine-worker.cjs",
   "tests/fixtures/control-005-scenarios.js",
   "tests/fixtures/attack-final-worker-integration-20261202.cjs",
+  "tests/fixtures/ability-final-worker-integration-20261203.cjs",
+  "tests/fixtures/ability-bench-reload-legal-20261203.cjs",
+  "tests/fixtures/ability-hand-peek-legal-20261203.cjs",
+  "tests/fixtures/ability-tera-cost-legal-20261203.cjs",
+  "tests/fixtures/ability-weakness-multiplier-legal-20261203.cjs",
+  "tests/fixtures/ability-mighty-change-legal-20261203.cjs",
+  "tests/fixtures/ability-bench-self-top-legal-20261203.cjs",
+  "tests/fixtures/ability-rotom-tool-cap-legal-20261203.cjs",
+  "tests/fixtures/ability-dual-type-legal-prints-20261202.cjs",
+  "tests/fixtures/ability-sync-body-legal-20261202.cjs",
   "tests/fixtures/attack-final-copy-20261202.cjs",
   "tests/fixtures/attack-final-50914-20261202.cjs",
   "tests/fixtures/paired-stadium-scenario.cjs",
@@ -5660,8 +5670,11 @@ function verifyCase(t, e, captureBrowserProof) {
       const result=replay.dispatch(op.id,action);assert(result.ok,JSON.stringify(result));
       const end=replay.getSnapshot(),switched=end.players[1],outgoing=switched.bench.find(c=>c.id===movingSide.active.id);
       assert.equal(switched.active.id,action.benchInstanceId);
-      assert.equal(outgoing.damage,movingSide.active.damage+10*e.plan.amount);
-      assert.equal(switched.active.statusCondition??null,!e.plan.amount&&!holderBenched?'CONFUSED':null);
+      const reactionApplies=!e.plan.activeOnly||!holderBenched;
+      const counters=reactionApplies?(e.plan.amount??0):0;
+      const status=reactionApplies&&!e.plan.amount?(e.plan.status??'CONFUSED'):null;
+      assert.equal(outgoing.damage,movingSide.active.damage+10*counters);
+      assert.equal(switched.active.statusCondition??null,status);
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
     }
@@ -12562,7 +12575,7 @@ module.exports = {
           slot: B.slot(evidence),
           mechanic: effect.plan.mechanic,
           commands: effect.plan.commands,
-          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
+          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
         };
         if (result.status === "SUCCEEDED") {
           const body = { identity, result }; // This is a disposable cache; the parent fsyncs the authoritative task receipt.

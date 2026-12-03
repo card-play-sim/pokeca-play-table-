@@ -5,26 +5,26 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1682,
-      "missing": 20
+      "connected": 1685,
+      "missing": 17
     },
     "J": {
       "total": 870,
-      "connected": 844,
-      "missing": 26
+      "connected": 846,
+      "missing": 24
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1676,
-      "ENGINE_CONNECTION_REQUIRED": 18,
-      "MECHANIC_REQUIRED": 2,
+      "CONNECTED_UNTESTED": 1679,
+      "MECHANIC_REQUIRED": 1,
+      "ENGINE_CONNECTION_REQUIRED": 16,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 843,
-      "MECHANIC_REQUIRED": 2,
-      "ENGINE_CONNECTION_REQUIRED": 24,
+      "CONNECTED_UNTESTED": 845,
+      "ENGINE_CONNECTION_REQUIRED": 23,
+      "MECHANIC_REQUIRED": 1,
       "EXECUTION_PASS": 1
     }
   },
@@ -471,8 +471,8 @@
       "name": "イルミーゼ",
       "mark": "J",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "ENGINE_CONNECTION_REQUIRED",
+      "reason": "NO_EFFECT_PLAN",
       "proof": "data/effect-extensions/evidence/50616.json"
     },
     {
@@ -1615,8 +1615,7 @@
       "name": "カスミのコダック",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47317.json"
     },
     {
@@ -1800,8 +1799,7 @@
       "name": "カスミのコダック",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47372.json"
     },
     {
@@ -3274,8 +3272,7 @@
       "name": "イーユイ",
       "mark": "I",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47810.json"
     },
     {
@@ -16277,8 +16274,7 @@
       "name": "オーロット",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50123.json"
     },
     {
@@ -20221,8 +20217,7 @@
       "name": "メガアブソルZex",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50885.json"
     },
     {
@@ -20627,21 +20622,21 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1833,
-        "MECHANIC_REQUIRED": 8,
-        "ENGINE_CONNECTION_REQUIRED": 23
+        "ENGINE_CONNECTED": 1839,
+        "ENGINE_CONNECTION_REQUIRED": 23,
+        "MECHANIC_REQUIRED": 2
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1682,
-        "ENGINE_CONNECTION_REQUIRED": 7,
-        "MECHANIC_REQUIRED": 13
+        "ENGINE_CONNECTED": 1685,
+        "MECHANIC_REQUIRED": 10,
+        "ENGINE_CONNECTION_REQUIRED": 7
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 843,
-        "ENGINE_CONNECTION_REQUIRED": 10,
-        "MECHANIC_REQUIRED": 16
+        "ENGINE_CONNECTED": 845,
+        "ENGINE_CONNECTION_REQUIRED": 14,
+        "MECHANIC_REQUIRED": 10
       },
       "basicEnergyException": {
         "total": 638,
@@ -20649,7 +20644,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4996,
-    "unconnected": 77
+    "engineConnected": 5007,
+    "unconnected": 66
   }
 }

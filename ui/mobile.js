@@ -460,7 +460,16 @@ window.PokecaMobileBuild='258';
     if(option.kind==='attack'&&!await confirmAction('「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
     if(option.kind==='fossil_discard'&&!await confirmAction('この化石とついているカードをトラッシュしますか？')){closeSheet();return;}
     if(option.kind==='ability'&&!await confirmAction('特性「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
+    const previousHistoryLength=view().history.length;
     closeSheet();const used=dispatch('you',action);
+    if(used.ok&&action.type==='use_ability'){
+      const peek=view().history.slice(previousHistoryLength).find(entry=>
+        entry.details?.mechanic==='ABILITY_HAND_PEEK_DISCARD'&&entry.details.privateTo==='you'&&entry.details.cardName);
+      if(peek){
+        openSheet('自分の山札の一番上','<p id="private-deck-peek"></p>');
+        $('private-deck-peek').textContent=[peek.details.cardName,peek.details.cardNumber].filter(Boolean).join(' ');
+      }
+    }
     if(used.ok&&option.kind==='attack'&&view().status==='active'&&view().turnPlayer==='you'&&!view().pendingPrizeSelection&&!view().pendingReferenceChoice&&view().referenceRepeatAttack?.phase!=='ready'){
       const ended=dispatch('you',{type:'end_turn'});
       if(!ended.ok)toast('ワザは使用済みです。番の終了を確認してください');

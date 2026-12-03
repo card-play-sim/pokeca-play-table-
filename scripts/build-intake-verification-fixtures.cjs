@@ -205,7 +205,7 @@ for (const r of selected) {
         const target=enemyEnergyTrigger?(action.target==="active"?other.active:other.bench[action.target]):e.plan.amount?other.active:end.players[1].active;
         const expected=events.find(event=>event.details?.targetInstanceId===target?.id&&
           (e.plan.amount?event.details.command==="PLACE_DAMAGE_COUNTERS"&&event.details.counterCount===e.plan.amount:
-            event.details.command==="STATUS_CONDITION"&&event.details.status==="CONFUSED"));
+            event.details.command==="STATUS_CONDITION"&&event.details.status===(e.plan.status||"CONFUSED")));
         if(!expected)continue;
         fixtures.push({r,kind,e,sourceId:t.sourceId,game:start,option:{ok:true,action},enemyTrigger:{cardId:triggerCard.id,targetId:target.id,event:expected}});
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
