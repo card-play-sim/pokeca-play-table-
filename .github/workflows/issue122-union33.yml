@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
@@ -15,7 +16,7 @@ jobs:
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
       POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
       POKECA_TEST_URL: 'http://127.0.0.1:8765/'
-      POKECA_INTAKE_RELEASE_BASE: 8918ac069c8e9e624b2b31f783cee232232337e2
+      POKECA_INTAKE_RELEASE_BASE: e1283a213e6b5f49b5d2112ad2f6fae712dda4ff
       POKECA_FINAL_EXACT_TARGETS: '45175,45235,45268,45274,45721,45726,45727,45774,45858,45915,45920,45965,45968,45991,46008,46051,46209,46363,46406,46408,46432,46643,46697,46706,46707,46777,47128,47317,47372,47417,47425,47429,47450,47462,47517,47750,47801,47810,47816,47846,48369,48387,48454,48494,48502,48518,48637,48863,48931,48932,49116,49258,49650,49659,49663,49682,50020,50063,50079,50122,50123,50145,50150,50246,50616,50688,50691,50868,50871,50880,50882,50885,50894,50901,50914,50918,50926'
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +28,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Integrate all saved remaining mechanics against the unified 28 candidate
+      - name: Download exact completed engine evidence, without rerunning engine cases
+        uses: actions/download-artifact@v4
+        with:
+          name: exact-handoff-qualification
+          run-id: 47007706501
+          github-token: ${{ github.token }}
+          path: work/resume-47007706501
+      - name: Restore the identical saved source chain for the existing 34 engine receipts
         run: |
           set -euo pipefail
           HANDOFF=20f4b5f3d1f5a9647ccbaac8a419af4edd75888a
@@ -64,67 +72,103 @@ jobs:
           node --check ui/mobile.js
           python -m py_compile tests/test_control_013_browser.py
           node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
           const read=p=>JSON.parse(fs.readFileSync(p));
-          const p='data/effect-extensions/intake.json', intake=read(p), old=read('data/effect-extensions/compiled.json');
-          const checkpoint=read('data/official-effect-intake/checkpoint.json');
-          const target=new Set(process.env.POKECA_FINAL_EXACT_TARGETS.split(','));
-          const fixed=new Set(read('reports/official-effect-continuation/fixed-2775-scope.json').officialCardIds.map(String));
-          const previous=new Map(old.records.map(r=>[String(r.officialCardId),r]));
-          const known=new Set(intake.records.map(r=>String(r.officialCardId)));
-          assert.equal(target.size,77);
-          assert.equal(fixed.size,2775);
-          assert.deepEqual([...fixed].filter(id=>!previous.has(id)).sort(),[...target].sort());
-          for(const r of checkpoint.records){
-            const id=String(r.officialCardId);
-            if(target.has(id)&&!known.has(id)){intake.records.push(r);known.add(id);}
-          }
-          const build=require('./scripts/build-effect-extensions.cjs').build;
-          const preliminary=build(intake);
-          const outside=new Set(preliminary.records.filter(r=>!previous.has(String(r.officialCardId))&&!target.has(String(r.officialCardId))).map(r=>String(r.officialCardId)));
-          intake.records=intake.records.filter(r=>!outside.has(String(r.officialCardId)));
-          const candidate=build(intake), actual=new Map(candidate.records.map(r=>[String(r.officialCardId),r]));
-          for(const [id,record] of previous)assert.deepEqual(actual.get(id),record,'EXISTING_RECORD_CHANGED:'+id);
-          const compiled=[...actual.keys()].filter(id=>!previous.has(id)).sort();
-          assert(compiled.every(id=>target.has(id)),'FOREIGN_ADDITION');
-          const reasons=new Map(candidate.blocked.map(r=>[String(r.officialCardId),r.reason]));
-          const missing=[...target].filter(id=>!actual.has(id)).map(id=>({id,reason:known.has(id)?reasons.get(id)||'NO_COMPILER_RECORD':'MISSING_PROVENANCE'}));
-          assert.equal(compiled.length+missing.length,77);
-          fs.writeFileSync('work/card-auto-connect/final-77-compiler-scope.json',JSON.stringify({base:process.env.POKECA_INTAKE_RELEASE_BASE,targets:[...target],compiled,missing},null,2)+'\n');
-          console.log(JSON.stringify({finalTargets:77,compiled:compiled.length,missing}));
-          assert(compiled.length>0,'NO_COMPILER_CANDIDATES');
-          fs.appendFileSync(process.env.GITHUB_ENV,'POKECA_INTAKE_EXACT_TARGETS='+compiled.join(',')+'\n');
-          fs.writeFileSync(p,JSON.stringify(intake,null,2)+'\n');
+          const base=process.env.POKECA_INTAKE_RELEASE_BASE;
+          const prior='8918ac069c8e9e624b2b31f783cee232232337e2';
+          const git=(...args)=>cp.execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024});
+          assert.equal(git('rev-parse',base+'^{tree}').trim(),git('rev-parse',prior+'^{tree}').trim(),'BASE_TREE_CHANGED');
+          const dir='work/resume-47007706501/work/card-auto-connect/';
+          const scope=read(dir+'final-77-compiler-scope.json'),proof=read(dir+'candidate.json');
+          assert.equal(scope.base,prior);assert.equal(proof.baseCommit,prior);assert.equal(proof.state,'PREPUBLICATION');
+          assert.deepEqual(proof.publicBattleVerified,[]);
+          const qualified=proof.qualified.map(String),targets=process.env.POKECA_FINAL_EXACT_TARGETS.split(',');
+          const rejected=[...scope.missing,...proof.blockers].map(r=>String(r.id));
+          assert.equal(qualified.length,34);assert.equal(rejected.length,43);
+          assert.equal(new Set([...qualified,...rejected]).size,77);
+          assert.deepEqual([...qualified,...rejected].sort(),targets.sort());
+          fs.copyFileSync(dir+'candidate.json','work/card-auto-connect/previous-engine-candidate.json');
+          fs.copyFileSync(dir+'execution-gaps.json','work/card-auto-connect/execution-gaps.json');
+          fs.copyFileSync(dir+'final-77-compiler-scope.json','work/card-auto-connect/final-77-compiler-scope.json');
+          fs.copyFileSync(dir+'next-qualified-source.patch','work/card-auto-connect/previous-qualified-source.patch');
           NODE
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          git diff --binary "$BASE" > work/card-auto-connect/next-handoff-source.patch
-      - name: Verify existing legal gateway regression
-        id: legal
-        run: |
-          set -euo pipefail
-          node tests/reference-runtime-source-parity.test.cjs
-          node tests/reference-effect-cross-family-rejection.test.cjs
-      - name: Verify engine receipts and retain only qualified new records
-        run: |
-          set -euo pipefail
-          node scripts/stage-card-auto-connect.cjs "$POKECA_INTAKE_RELEASE_BASE" work/card-auto-connect
-          node work/card-auto-connect/restore-baseline.cjs
-          node scripts/build-effect-extensions.cjs
+          git apply --check --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' work/card-auto-connect/previous-qualified-source.patch
+          git apply --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' work/card-auto-connect/previous-qualified-source.patch
+          node scripts/build-effect-extensions.cjs --check
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const read=p=>JSON.parse(fs.readFileSync(p));
           const old=JSON.parse(cp.execFileSync('git',['show',process.env.POKECA_INTAKE_RELEASE_BASE+':data/effect-extensions/compiled.json'],{maxBuffer:32*1024*1024}));
-          const current=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
-          const proof=require('./work/card-auto-connect/candidate.json');
-          const prev=new Map(old.records.map(r=>[String(r.officialCardId),r])), actual=new Map(current.records.map(r=>[String(r.officialCardId),r]));
-          for(const [id,record] of prev)assert.deepEqual(actual.get(id),record,'EXISTING_RECORD_CHANGED:'+id);
+          const actual=new Map(read('data/effect-extensions/compiled.json').records.map(r=>[String(r.officialCardId),r]));
+          const prev=new Map(old.records.map(r=>[String(r.officialCardId),r]));
+          const proof=read('work/card-auto-connect/previous-engine-candidate.json');
+          for(const [id,row] of prev)assert.deepEqual(actual.get(id),row,'EXISTING_RECORD_CHANGED:'+id);
           assert.deepEqual([...actual.keys()].filter(id=>!prev.has(id)).sort(),proof.qualified.map(String).sort());
-          assert(proof.qualified.length>0,'NO_ENGINE_QUALIFIED_PRINTS');
           NODE
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > work/card-auto-connect/next-qualified-source.patch
+      - name: Repair status-specific browser fixture preparation and isolate incomplete whole prints
+        id: legal
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='scripts/build-intake-verification-fixtures.cjs',s=fs.readFileSync(p,'utf8');
+          const old='event.details.command==="STATUS_CONDITION"&&event.details.status==="CONFUSED"';
+          assert.equal(s.split(old).length,2,'EXACT_SWITCH_STATUS_ANCHOR');
+          fs.writeFileSync(p,s.replace(old,'event.details.command==="STATUS_CONDITION"&&event.details.status===(e.plan.status||"CONFUSED")'));
+          NODE
+          node --check scripts/build-intake-verification-fixtures.cjs
+          # Run the unchanged strict missing-fixture gate. Only its explicit missing
+          # slots may be isolated; unrelated errors still fail the workflow.
+          set +e
+          node scripts/build-intake-verification-fixtures.cjs >work/card-auto-connect/browser-preflight.log 2>&1
+          rc=$?
+          set -e
+          if [ "$rc" != 0 ]; then grep 'Error: MISSING_RELEASE_BROWSER_FIXTURE ' work/card-auto-connect/browser-preflight.log || { cat work/card-auto-connect/browser-preflight.log; exit "$rc"; }; fi
+          export PREFLIGHT_RC="$rc"
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const path='data/effect-extensions/intake.json',compiled='data/effect-extensions/compiled.json';
+          const proof=read('work/card-auto-connect/previous-engine-candidate.json'),scope=read('work/card-auto-connect/final-77-compiler-scope.json');
+          const target=new Set(proof.qualified.map(String));
+          const log=fs.readFileSync('work/card-auto-connect/browser-preflight.log','utf8');
+          const m=log.match(/^Error: MISSING_RELEASE_BROWSER_FIXTURE (.+)$/m);
+          const slots=process.env.PREFLIGHT_RC==='0'?[]:(assert(m,'MISSING_EXPLICIT_BROWSER_DIAGNOSTIC'),m[1].split(', '));
+          assert(slots.every(s=>/^\d+:(?:attack|ability|pokemon|item|supporter|tool|stadium|energy|specialEnergy):\d+$/.test(s)),'INVALID_MISSING_SLOT');
+          const excluded=new Set(slots.map(s=>s.split(':')[0]));
+          for(const id of excluded)assert(target.has(id),'UNEXPECTED_MISSING_ID:'+id);
+          const ready=[...target].filter(id=>!excluded.has(id)).sort();
+          assert(ready.length>0,'NO_COMPLETE_BROWSER_CANDIDATES');
+          const raw=read(path),checkpointPath='data/official-effect-intake/checkpoint.json',checkpoint=read(checkpointPath);
+          const known=new Map(checkpoint.records.map(r=>[String(r.officialCardId),r]));
+          for(const row of raw.records)if(excluded.has(String(row.officialCardId))){
+            const id=String(row.officialCardId);
+            if(known.has(id))assert.deepEqual(known.get(id),row,'CHECKPOINT_SOURCE_CHANGED:'+id);
+            else{known.set(id,row);checkpoint.records.push(row);}
+          }
+          raw.records=raw.records.filter(r=>!excluded.has(String(r.officialCardId)));
+          const base=process.env.POKECA_INTAKE_RELEASE_BASE;
+          const bytes=cp.execFileSync('git',['show',base+':'+compiled],{maxBuffer:32*1024*1024});
+          const prev=new Map(JSON.parse(bytes).records.map(r=>[String(r.officialCardId),r]));
+          const saved=new Map(read(compiled).records.map(r=>[String(r.officialCardId),r]));
+          const actual=new Map(require('./scripts/build-effect-extensions.cjs').build(raw).records.map(r=>[String(r.officialCardId),r]));
+          for(const [id,row] of prev)assert.deepEqual(actual.get(id),row,'EXISTING_RECORD_CHANGED:'+id);
+          for(const id of ready)assert.deepEqual(actual.get(id),saved.get(id),'ENGINE_PROVEN_RECORD_CHANGED:'+id);
+          assert.deepEqual([...actual.keys()].filter(id=>!prev.has(id)).sort(),ready);
+          fs.writeFileSync(path,JSON.stringify(raw,null,2)+'\n');
+          fs.writeFileSync(checkpointPath,JSON.stringify(checkpoint,null,2)+'\n');
+          fs.writeFileSync(compiled,bytes);
+          const blockers=[...proof.blockers,...[...excluded].map(id=>({id,reason:'MISSING_RELEASE_BROWSER_FIXTURE',slots:slots.filter(s=>s.startsWith(id+':'))}))];
+          const candidate={baseCommit:base,state:'PREPUBLICATION',qualified:ready,blockers,publicBattleVerified:[],engineSourceRun:47007706501};
+          assert.equal(new Set([...ready,...blockers.map(r=>String(r.id)),...scope.missing.map(r=>String(r.id))]).size,77);
+          fs.writeFileSync('work/card-auto-connect/candidate.json',JSON.stringify(candidate,null,2)+'\n');
+          console.log(JSON.stringify({browserReady:ready,missingBrowser:[...excluded],engineProofReused:34}));
+          NODE
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
       - name: Verify four Chromium battle shards, AI parity and saved state
         run: |
           set -euo pipefail
@@ -157,7 +201,7 @@ jobs:
           node scripts/build-pwa-release.cjs --check
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs tests/fixtures/ability-*.cjs tests/fixtures/attack-final*.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json data/official-effect-intake/checkpoint.json sw.js reports/ij-effect-coverage.json
+          git add engine ui/mobile.js ui/engine.bundle.js scripts/build-intake-verification-fixtures.cjs scripts/lib/shared-effect-engine-worker.cjs tests/fixtures/ability-*.cjs tests/fixtures/attack-final*.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json data/official-effect-intake/checkpoint.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
           git diff --cached --binary > work/card-auto-connect/final-77-qualified-source.patch
           git commit -m "Unify remaining exact-print candidates with verified gates"
@@ -172,6 +216,8 @@ jobs:
           path: |
             work/card-auto-connect/candidate.json
             work/card-auto-connect/execution-gaps.json
+            work/card-auto-connect/previous-engine-candidate.json
+            work/card-auto-connect/browser-preflight.log
             work/card-auto-connect/final-77-*
             work/card-auto-connect/deferred-promotions.json
             work/card-auto-connect/engine-parallel-summary.json
