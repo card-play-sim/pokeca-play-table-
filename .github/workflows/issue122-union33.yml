@@ -5,40 +5,55 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
-      POKECA_INTAKE_RELEASE_BASE: 25b35e3dee2b81a19fc5fa1d5ea5559cb4303be9
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/self-evolution
-      POKECA_TEST_URL: http://127.0.0.1:8765/
+      BASE: 25b35e3dee2b81a19fc5fa1d5ea5559cb4303be9
+      OLDER: 7b56f437f98dd1ecd3ae497e962241097d8f79b4
+      TARGET_BRANCH: parallel/05-release-field-seven-20261203
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Assemble the two self-evolution prints and their legal imported deck
+      - name: Compose three verified artifacts into one release branch
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          handoff="$RUNNER_TEMP/self-evolution"
-          mkdir -p "$handoff"
-          cp tests/fixtures/followup-self-evolution-20261203.patch "$handoff/"
-          cp tests/fixtures/followup-focused-ai-50122-20261203.json "$handoff/deck.json"
-          echo "POKECA_INTAKE_FOCUSED_AI_DECK=$handoff/deck.json" >> "$GITHUB_ENV"
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
-          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          git apply "$handoff/followup-self-evolution-20261203.patch"
+          git fetch origin main "$TARGET_BRANCH"
+          test "$(git rev-parse origin/main)" = "$BASE"
+          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
+          export HANDOFF="$RUNNER_TEMP/field-seven"
+          mkdir -p "$HANDOFF"
+          cp tests/fixtures/followup-field-seven-20261203.patch "$HANDOFF/compose.patch"
+          git show "$BASE:data/effect-extensions/compiled.json" > "$HANDOFF/base.json"
+          git show "$OLDER:data/effect-extensions/compiled.json" > "$HANDOFF/old.json"
+          restore(){
+            local name="$1" run="$2" artifact="$3" sha="$4" base="$5"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.conclusion' | grep -x success
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$HANDOFF/$name.zip"
+            echo "$sha  $HANDOFF/$name.zip" | sha256sum -c
+            unzip -q "$HANDOFF/$name.zip" -d "$HANDOFF/$name"
+            git reset --hard "$base"
+            git apply "$(find "$HANDOFF/$name" -name "$name-verified-source.patch")"
+            cp data/effect-extensions/compiled.json "$HANDOFF/$name.json"
+          }
+          restore retreat-threshold 47043452456 15688712811 12ed2f147c359cc14258e8adb42c07169c5b0bdf1ee4cd19b90e2e5b0535d127 "$OLDER"
+          restore field-auras 47043713607 15688633234 242fd41b8849adc1a6d650d8684c68e5fbc82f80b6b80e1294abfb3447765fe7 "$OLDER"
+          restore bench-team-abilities 47044125769 15690415234 ffc90d4c415571a4fd09a8034465d662aade5bc29b1f35b8847c16be4439a76e 35eda4fab74b33b4a4cc372c9193299a71559231
+          git reset --hard "$BASE"
+          git apply "$HANDOFF/compose.patch"
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
-          const ids=new Set(['45274','50122']);
+          const ids=new Set(['50150','45965','45721','46697','50871','46406','50901']);
           const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
           assert.equal(rows.length,ids.size);assert(!intake.records.some(r=>ids.has(r.officialCardId)));
           intake.records.push(...rows);
@@ -47,18 +62,44 @@ jobs:
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          from pathlib import Path
+          root=Path(os.environ['HANDOFF'])
+          def compiled(path):return {str(r['officialCardId']):r for r in json.loads(path.read_text())['records']}
+          base=compiled(root/'base.json')
+          old=compiled(root/'old.json')
+          output=compiled(Path('data/effect-extensions/compiled.json'))
+          assert all(output.get(k)==v for k,v in base.items())
+          expected_total=set()
+          for name,starting,ids in [
+              ('retreat-threshold',old,{'50150','45965'}),
+              ('field-auras',old,{'45721','46697','50871'}),
+              ('bench-team-abilities',base,{'46406','50901'}),
+          ]:
+              tested=compiled(root/(name+'.json'))
+              assert set(tested)-set(starting)==ids
+              assert all(tested.get(k)==v for k,v in starting.items())
+              assert all(output.get(k)==tested[k] for k in ids)
+              expected_total.update(ids)
+              def one(filename):
+                  paths=list((root/name).rglob(filename));assert len(paths)==1
+                  return json.loads(paths[0].read_text())
+              expected=Counter((k,kind,i) for k in ids for kind,field in [('attack','attacks'),('ability','abilities')] for i,_ in enumerate(tested[k][field]))
+              observed=Counter()
+              for shard in range(4):
+                  receipt=one(f'{name}-{shard}-browser.json')
+                  assert not receipt['javascriptErrors']
+                  for case in receipt['cases']:
+                      assert case['domExecuted'] and case['aiParity'] and case['offlineRestoreExact']
+                      observed[(str(case['print']),case['effectKind'],case['effectIndex'])]+=1
+              assert observed==expected
+              match=one(f'{name}-full-ai-browser.json')['expandedAIMatch']
+              assert match['finished'] and set(map(str,match['executedNewPrints'])) and set(map(str,match['executedNewPrints']))<=ids
+          assert set(output)-set(base)==expected_total
+          PY
           git diff --check
-          pip install playwright==1.56.0
-          bash scripts/install-ci-chromium.sh
-      - name: Verify every changed slot and run the full baseline AI match in Chromium
-        run: |
-          set -euo pipefail
-          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/self-evolution-http.log" 2>&1 &
-          trap 'kill "$!"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh self-evolution
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/self-evolution-verified-source.patch
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: exact-self-evolution-chromium
-          path: artifacts/self-evolution-*
+          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json scripts sw.js tests/test_control_013_browser.py ui/engine.bundle.js
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Integrate seven browser-qualified bench and field ability prints'
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
