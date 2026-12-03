@@ -15,8 +15,8 @@ jobs:
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
       POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
       POKECA_TEST_URL: 'http://127.0.0.1:8765/'
-      POKECA_INTAKE_RELEASE_BASE: d59c65d038090fa11009b48e3f963b5744c12376
-      POKECA_INTAKE_EXACT_TARGETS: '47472,47522,49276,45406,45155,46473,47063,46551,48408,45163,45778,50153,50194,50712,47696,47809,47844,48067,48459,49066,49137,48895,49318,50027,50490,50050,50586,49647'
+      POKECA_INTAKE_RELEASE_BASE: 8918ac069c8e9e624b2b31f783cee232232337e2
+      POKECA_FINAL_EXACT_TARGETS: '45175,45235,45268,45274,45721,45726,45727,45774,45858,45915,45920,45965,45968,45991,46008,46051,46209,46363,46406,46408,46432,46643,46697,46706,46707,46777,47128,47317,47372,47417,47425,47429,47450,47462,47517,47750,47801,47810,47816,47846,48369,48387,48454,48494,48502,48518,48637,48863,48931,48932,49116,49258,49650,49659,49663,49682,50020,50063,50079,50122,50123,50145,50150,50246,50616,50688,50691,50868,50871,50880,50882,50885,50894,50901,50914,50918,50926'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,80 +27,85 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Unite the two previously qualified candidates without overwriting sources
+      - name: Integrate all saved remaining mechanics against the unified 28 candidate
         run: |
           set -euo pipefail
+          HANDOFF=20f4b5f3d1f5a9647ccbaac8a419af4edd75888a
           BASE="$POKECA_INTAKE_RELEASE_BASE"
-          COPY=048863afe1ff1ccc3d48d4bbdb676a1a2f0f0359
-          COIN=710f709b976829fd08b6feb9fa4ae8cfa8cb78b9
-          git fetch origin main parallel/05-release-handoff-copy-3-20261203 parallel/05-release-handoff-post-coin-25-20261203
-          test "$(git rev-parse origin/main)" = "$BASE"
-          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = "$COPY"
-          test "$(git rev-parse origin/parallel/05-release-handoff-post-coin-25-20261203)" = "$COIN"
-          git merge-base --is-ancestor "$BASE" "$COPY"
-          git merge-base --is-ancestor "$BASE" "$COIN"
-          git reset --hard "$COPY"
+          git fetch origin main parallel/05-release-handoff-copy-3-20261203 parallel/05-followup-handoffs-20261202
+          git cat-file -e "$BASE^{commit}"
+          git reset --hard "$BASE"
           mkdir -p work/card-auto-connect
           git show 98877012704adbb445aff47c659d1152ef55cc70:tests/fixtures/restore-qualified-compiler-baseline-20261203.cjs > work/card-auto-connect/restore-baseline.cjs
-          git diff --binary "$BASE" "$COIN" -- engine/pokeca_reference_effect_runtime.cjs engine/reference-effect-plans.cjs ui/mobile.js tests/test_control_013_browser.py > work/card-auto-connect/coin-source.patch
-          test -s work/card-auto-connect/coin-source.patch
-          git apply --3way --index work/card-auto-connect/coin-source.patch
-          git restore --source="$BASE" -- data/effect-extensions/compiled.json data/effect-extensions/intake.json
-          export COPY COIN
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
-          const read=(ref,p)=>JSON.parse(cp.execFileSync('git',['show',ref+':'+p],{maxBuffer:32*1024*1024}));
-          const base=process.env.POKECA_INTAKE_RELEASE_BASE,copy=process.env.COPY,coin=process.env.COIN;
-          const p='data/effect-extensions/intake.json',c='data/effect-extensions/compiled.json';
-          const map=rows=>{const result=new Map();for(const row of rows){const id=String(row.officialCardId);assert(!result.has(id),'DUPLICATE:'+id);result.set(id,row);}return result;};
-          const targets=new Set(process.env.POKECA_INTAKE_EXACT_TARGETS.split(','));
-          const previous=map(read(base,c).records),intake=read(base,p),raw=map(intake.records),expected=new Map();
-          assert.equal(targets.size,28);
-          for(const [ref,n] of [[copy,3],[coin,25]]){
-            const proof=map(read(ref,c).records),source=map(read(ref,p).records);
-            for(const [id,row] of previous)assert.deepEqual(proof.get(id),row,'PREVIOUS_CHANGED:'+id);
-            const additions=[...proof.keys()].filter(id=>!previous.has(id));
-            assert.equal(additions.length,n);
-            for(const id of additions){
-              assert(targets.has(id)&&!expected.has(id),'DUPLICATE_OR_FOREIGN_PROOF:'+id);
-              expected.set(id,proof.get(id));
-              assert(source.has(id),'NO_SOURCE:'+id);
-              if(raw.has(id))assert.deepEqual(raw.get(id),source.get(id),'SOURCE_MISMATCH:'+id);
-              else{raw.set(id,source.get(id));intake.records.push(source.get(id));}
-            }
-          }
-          assert.deepEqual([...expected.keys()].sort(),[...targets].sort());
-          const build=require('./scripts/build-effect-extensions.cjs').build;
-          const preliminary=build(intake);
-          const outside=new Set(preliminary.records.filter(r=>!previous.has(String(r.officialCardId))&&!targets.has(String(r.officialCardId))).map(r=>String(r.officialCardId)));
-          intake.records=intake.records.filter(r=>!outside.has(String(r.officialCardId)));
-          const actual=map(build(intake).records);
-          for(const [id,row] of previous)assert.deepEqual(actual.get(id),row,'EXISTING_RECORD_CHANGED:'+id);
-          for(const [id,row] of expected)assert.deepEqual(actual.get(id),row,'PROVEN_RECORD_CHANGED:'+id);
-          assert.deepEqual([...actual.keys()].filter(id=>!previous.has(id)).sort(),[...targets].sort());
-          fs.writeFileSync(p,JSON.stringify(intake,null,2)+'\n');
-          NODE
+          # Existing engine has already received ability, mighty-change, shared guards and coin patches.
+          # Only the unincorporated worker/fixture portions of the first two patches are restored.
+          test "$(git hash-object engine/pokeca_reference_effect_runtime.cjs)" = 8b62d60ae531e091d428c423eef0a102489023a2
+          test "$(git hash-object engine/reference-effect-plans.cjs)" = 8c664a947990156eaf32a7014db6302ebd7c1621
+          test "$(git hash-object scripts/lib/shared-effect-engine-worker.cjs)" = cb5fdf6483eef5f5605909438ac019954ee0e00a
+          test "$(git hash-object ui/mobile.js)" = 5019d341370cfa03ed65f1476a5cedb9f9bdf1b9
+          for patch in ability-worker-handoff mighty-change-worker-handoff; do
+            git show "$HANDOFF:tests/fixtures/followup-${patch}-20261203.patch" > work/card-auto-connect/"$patch.patch"
+            git apply --check --include='scripts/lib/shared-effect-engine-worker.cjs' --include='tests/fixtures/*' work/card-auto-connect/"$patch.patch"
+            git apply --include='scripts/lib/shared-effect-engine-worker.cjs' --include='tests/fixtures/*' work/card-auto-connect/"$patch.patch"
+          done
+          # These are a contiguous saved source chain, not independent branch overwrites.
+          for patch in switch-burn-worker-handoff continuous-handoff hand-ability-handoff lock-handoff bench-entry-handoff; do
+            git show "$HANDOFF:tests/fixtures/followup-${patch}-20261203.patch" > work/card-auto-connect/"$patch.patch"
+            git apply --check work/card-auto-connect/"$patch.patch"
+            git apply work/card-auto-connect/"$patch.patch"
+          done
+          test "$(git hash-object engine/pokeca_reference_effect_runtime.cjs)" = "$(git hash-object engine/pokeca_reference_effect_runtime.cjs | grep '^3443a133')"
+          test "$(git hash-object engine/reference-effect-plans.cjs)" = "$(git hash-object engine/reference-effect-plans.cjs | grep '^cb64ae03')"
+          test "$(git hash-object scripts/lib/shared-effect-engine-worker.cjs)" = "$(git hash-object scripts/lib/shared-effect-engine-worker.cjs | grep '^ae59b7de')"
+          test "$(git hash-object ui/mobile.js)" = "$(git hash-object ui/mobile.js | grep '^9d827d5d')"
           node --check engine/reference-effect-plans.cjs
           node --check engine/pokeca_reference_effect_runtime.cjs
+          node --check scripts/lib/shared-effect-engine-worker.cjs
+          node --check ui/mobile.js
           python -m py_compile tests/test_control_013_browser.py
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const p='data/effect-extensions/intake.json', intake=read(p), old=read('data/effect-extensions/compiled.json');
+          const checkpoint=read('data/official-effect-intake/checkpoint.json');
+          const target=new Set(process.env.POKECA_FINAL_EXACT_TARGETS.split(','));
+          const fixed=new Set(read('reports/official-effect-continuation/fixed-2775-scope.json').officialCardIds.map(String));
+          const previous=new Map(old.records.map(r=>[String(r.officialCardId),r]));
+          const known=new Set(intake.records.map(r=>String(r.officialCardId)));
+          assert.equal(target.size,77);
+          assert.equal(fixed.size,2775);
+          assert.deepEqual([...fixed].filter(id=>!previous.has(id)).sort(),[...target].sort());
+          for(const r of checkpoint.records){
+            const id=String(r.officialCardId);
+            if(target.has(id)&&!known.has(id)){intake.records.push(r);known.add(id);}
+          }
+          const build=require('./scripts/build-effect-extensions.cjs').build;
+          const preliminary=build(intake);
+          const outside=new Set(preliminary.records.filter(r=>!previous.has(String(r.officialCardId))&&!target.has(String(r.officialCardId))).map(r=>String(r.officialCardId)));
+          intake.records=intake.records.filter(r=>!outside.has(String(r.officialCardId)));
+          const candidate=build(intake), actual=new Map(candidate.records.map(r=>[String(r.officialCardId),r]));
+          for(const [id,record] of previous)assert.deepEqual(actual.get(id),record,'EXISTING_RECORD_CHANGED:'+id);
+          const compiled=[...actual.keys()].filter(id=>!previous.has(id)).sort();
+          assert(compiled.every(id=>target.has(id)),'FOREIGN_ADDITION');
+          const reasons=new Map(candidate.blocked.map(r=>[String(r.officialCardId),r.reason]));
+          const missing=[...target].filter(id=>!actual.has(id)).map(id=>({id,reason:known.has(id)?reasons.get(id)||'NO_COMPILER_RECORD':'MISSING_PROVENANCE'}));
+          assert.equal(compiled.length+missing.length,77);
+          fs.writeFileSync('work/card-auto-connect/final-77-compiler-scope.json',JSON.stringify({base:process.env.POKECA_INTAKE_RELEASE_BASE,targets:[...target],compiled,missing},null,2)+'\n');
+          console.log(JSON.stringify({finalTargets:77,compiled:compiled.length,missing}));
+          assert(compiled.length>0,'NO_COMPILER_CANDIDATES');
+          fs.appendFileSync(process.env.GITHUB_ENV,'POKECA_INTAKE_EXACT_TARGETS='+compiled.join(',')+'\n');
+          fs.writeFileSync(p,JSON.stringify(intake,null,2)+'\n');
+          NODE
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           git diff --binary "$BASE" > work/card-auto-connect/next-handoff-source.patch
-      - name: Verify combined legal gateway regression
+      - name: Verify existing legal gateway regression
         id: legal
         run: |
           set -euo pipefail
           node tests/reference-runtime-source-parity.test.cjs
           node tests/reference-effect-cross-family-rejection.test.cjs
-          node <<'NODE' | tee work/card-auto-connect/next-three-legal.json
-          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ctx={window:{},console,Math,performance,setTimeout};
-          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const rows=require('./tests/fixtures/attack-final-copy-20261202.cjs')(ctx.window.Pokeca,['47472','47522','49276']);
-          assert.equal(rows.length,6);
-          assert(rows.every(r=>r.result==='PASS'));
-          console.log(JSON.stringify(rows));
-          NODE
       - name: Verify engine receipts and retain only qualified new records
         run: |
           set -euo pipefail
@@ -129,27 +134,37 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           bash scripts/run-intake-candidate-browser-shards.sh candidate
-      - name: Save only fully proven candidate with no failed legal fixtures
+      - name: Preserve combined candidate and exact residual ledger after all browser gates
         if: steps.legal.outcome == 'success'
         run: |
           set -euo pipefail
           node <<'NODE'
-          const assert=require('node:assert/strict');
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const scope=require('./work/card-auto-connect/final-77-compiler-scope.json');
           const proof=require('./work/card-auto-connect/candidate.json');
-          assert.deepEqual(proof.qualified.map(String).sort(),process.env.POKECA_INTAKE_EXACT_TARGETS.split(',').sort(),'PARTIAL_BATCH_KEEP_ARTIFACTS_ONLY');
+          const qualified=proof.qualified.map(String).sort();
+          const failed=[...scope.missing,...proof.blockers.map(x=>({...x,id:String(x.id)}))];
+          const partition=[...qualified,...failed.map(x=>x.id)];
+          assert.equal(new Set(partition).size,77);
+          assert.deepEqual(partition.sort(),scope.targets.slice().sort());
+          assert(qualified.length>0);
+          const result={state:'PREPUBLICATION',baseCommit:proof.baseCommit,qualified,blockers:failed,publicBattleVerified:[],browserGate:'PASS'};
+          fs.writeFileSync('work/card-auto-connect/final-77-result.json',JSON.stringify(result,null,2)+'\n');
+          console.log(JSON.stringify(result));
           NODE
           node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs scripts/sync-reference-effects.cjs tests/test_control_013_browser.py tests/fixtures/attack-final*.cjs tests/fixtures/ability-dual-type-integration-20261202.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json sw.js reports/ij-effect-coverage.json
+          git add engine ui/mobile.js ui/engine.bundle.js scripts/lib/shared-effect-engine-worker.cjs tests/fixtures/ability-*.cjs tests/fixtures/attack-final*.cjs data/effect-extensions/intake.json data/effect-extensions/compiled.json data/official-effect-intake/checkpoint.json sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m "Unite 28 already qualified battle candidates"
-          git fetch origin main parallel/05-release-handoff-copy-3-20261203
-          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
-          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = 048863afe1ff1ccc3d48d4bbdb676a1a2f0f0359
-          git push origin HEAD:refs/heads/parallel/05-release-handoff-copy-3-20261203
+          git diff --cached --binary > work/card-auto-connect/final-77-qualified-source.patch
+          git commit -m "Unify remaining exact-print candidates with verified gates"
+          git bundle create work/card-auto-connect/final-77-qualified.bundle HEAD ^"$POKECA_INTAKE_RELEASE_BASE"
+          git bundle verify work/card-auto-connect/final-77-qualified.bundle
+          git rev-parse HEAD > work/card-auto-connect/final-77-qualified-commit.txt
+          # Do not alter the active PR or main before its existing publication audit.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -157,7 +172,12 @@ jobs:
           path: |
             work/card-auto-connect/candidate.json
             work/card-auto-connect/execution-gaps.json
-            work/card-auto-connect/next-three-legal.json
+            work/card-auto-connect/final-77-*
+            work/card-auto-connect/deferred-promotions.json
+            work/card-auto-connect/engine-parallel-summary.json
+            work/card-auto-connect/printed-damage-results.json
+            work/card-auto-connect/browser/browser-fixtures.json
+            work/card-auto-connect/browser/browser-fixture-reuse-receipt.json
             work/card-auto-connect/next-*-source.patch
             work/card-auto-connect/engine-shard-*.log
             artifacts/candidate-*
