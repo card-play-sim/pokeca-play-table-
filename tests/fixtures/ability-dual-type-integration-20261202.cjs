@@ -18,7 +18,7 @@ function transplant(compiler,runtime){
   if(!card||!owner)return printed;
   const intrinsic=c=>{
    const base=record(c)?.facts.types||[];
-   const plan=enabledAbilities(g,c).map(a=>a.plan).find(p=>p.mechanic==='PASSIVE_FIELD_DUAL_TYPE'&&(!p.requiresTool||toolEnabled(g)&&(c.tools||[]).some(t=>record(t)?.name===p.requiresTool)));
+   const plan=enabledAbilities(g,c).map(a=>a.plan).find(p=>p.mechanic==='PASSIVE_FIELD_DUAL_TYPE'&&(!p.requiresTool||(c.tools||[]).some(t=>String(record(t)?.name||'').normalize('NFKC').replace(/\\s+/g,'')===p.requiresTool.normalize('NFKC').replace(/\\s+/g,''))));
    return plan?[...plan.types]:[...base];
   };
   const own=intrinsic(card);

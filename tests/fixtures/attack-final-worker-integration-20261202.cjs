@@ -21,6 +21,15 @@ function guardedEngine(E,counts){
   const p=E.createUIPort(options),snapshot=()=>p.getSnapshot();
   return {...p,
    loadGame(...args){const r=p.loadGame(...args);if(r.ok)identities(snapshot());return r;},
+   rejectAction(actor,a){
+    const before=JSON.stringify(snapshot());
+    assert.equal(p.canDispatch(actor,a),false,'INVALID_ACTION_LISTED_AS_LEGAL');
+    const result=p.dispatch(actor,a);
+    assert.equal(result.ok,false,'INVALID_ACTION_ACCEPTED');
+    assert.equal(JSON.stringify(snapshot()),before,'INVALID_ACTION_MUTATED_GAME');
+    counts.rollbacks++;
+    return result;
+   },
    dispatch(actor,a){
     const before=snapshot(),serialized=JSON.stringify(before),ids=identities(before);
     assert(p.canDispatch(actor,a),'LEGAL_ACTION_REJECTED_BY_PREFLIGHT');

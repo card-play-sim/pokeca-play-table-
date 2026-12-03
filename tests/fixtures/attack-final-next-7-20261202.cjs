@@ -11,7 +11,7 @@ const groups=[
 function run(E){
  const reports=[],counts=new Map();
  for(const group of groups){
-  const rows=require(group.fixture)(E,group.ids);
+  const rows=require(group.fixture)(E,...(group.fixture.includes('50914')?[]:[group.ids]));
   if(!Array.isArray(rows)||!rows.length)throw Error('MISSING_FIXTURE_REPORT:'+group.fixture);
   for(const row of rows){
    const id=row.officialCardId;
