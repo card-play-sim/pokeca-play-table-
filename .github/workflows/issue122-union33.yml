@@ -42,8 +42,56 @@ jobs:
           git reset --hard "$OLDER"
           git apply "$(find "$HANDOFF/verified" -name evolution-effects-verified-source.patch)"
           cp data/effect-extensions/compiled.json "$HANDOFF/tested.json"
+          cp scripts/lib/shared-effect-engine-worker.cjs "$HANDOFF/tested-worker.cjs"
+          cp tests/test_control_013_browser.py "$HANDOFF/tested-browser.py"
           git reset --hard "$BASE"
-          git apply --3way "$HANDOFF/compose.patch"
+          git apply --3way --exclude=scripts/lib/shared-effect-engine-worker.cjs --exclude=tests/test_control_013_browser.py "$HANDOFF/compose.patch"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ['HANDOFF'])
+          worker=Path('scripts/lib/shared-effect-engine-worker.cjs')
+          src=worker.read_text()
+          verified=(root/'tested-worker.cjs').read_text()
+          def section(text,start,end):
+              assert text.count(start)==1,start
+              i=text.index(start)
+              j=text.index(end,i+len(start))
+              return text[i:j]
+          def insert_exact(text,block,anchor,marker):
+              if marker in text:
+                  assert block in text,marker
+                  return text
+              assert text.count(anchor)==1,anchor
+              return text.replace(anchor,block+anchor,1)
+          prepare='function prepare(r, e, kind) {'
+          functions=section(verified,'function selfEvolutionScenarios(r,e){',prepare)
+          src=insert_exact(src,functions,prepare,'function selfEvolutionScenarios(r,e){')
+          gates=section(verified,"  if(e.plan.mechanic==='PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS')return opponentEvolutionCounterScenarios(r,e);","  if(e.plan.mechanic==='PASSIVE_ACTIVE_POKEMON_HAND_LOCK')")
+          assert gates.count('return ')==2
+          if gates not in src:
+              assert 'return opponentEvolutionCounterScenarios(r,e);' not in src
+              assert 'return selfEvolutionScenarios(r,e);' not in src
+              assert src.count(prepare+'\n')==1
+              src=src.replace(prepare+'\n',prepare+'\n'+gates,1)
+          first='  if(t.selfEvolution){'
+          second='  if(t.evolutionCounterAura){'
+          end='  if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);'
+          self_block=section(verified,first,second)
+          aura_block=section(verified,second,end)
+          src=insert_exact(src,self_block,end,first)
+          src=insert_exact(src,aura_block,end,second)
+          worker.write_text(src)
+          browser=Path('tests/test_control_013_browser.py')
+          browser_src=browser.read_text()
+          browser_verified=(root/'tested-browser.py').read_text()
+          begin="       elif actor=='you' and typ=='use_ability':"
+          stop="       elif actor=='you' and typ=='play_item':"
+          negative=section(browser_verified,begin,stop)
+          assert negative in browser_src,'EXISTING_BROWSER_NEGATIVE_CONTROL_MISMATCH'
+          print('EVOLUTION_WORKER_EXACT_SECTIONS_PRESERVED')
+          PY
+          node --check scripts/lib/shared-effect-engine-worker.cjs
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
