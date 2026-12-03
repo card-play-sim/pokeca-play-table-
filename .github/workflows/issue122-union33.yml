@@ -62,20 +62,20 @@ jobs:
           const anchor='     async def restore_named(state):\n      await page.wait_for_function';
           assert.equal(py.split(anchor).length,2,'NAMED_RESTORE_ANCHOR');
           py=py.replace(anchor,`     async def restore_named(state):
-      # Loading a saved branch can allocate a fresh session ID. Persist the
-      # manual-opponent setting for that exact session before the offline reload.
-      await page.locator('#menu-open').tap()
-      toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
-      if await toggle.count():await toggle.tap()
-      else:await page.locator('#sheet-close').tap()
-      await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
-      assert await snap()==state,'NAMED_PRE_RELOAD_STATE_MISMATCH'
-      await page.wait_for_function`);
+                # Loading a saved branch can allocate a fresh session ID. Persist the
+                # manual-opponent setting for that exact session before the offline reload.
+                await page.locator('#menu-open').tap()
+                toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+                if await toggle.count():await toggle.tap()
+                else:await page.locator('#sheet-close').tap()
+                await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
+                assert await snap()==state,'NAMED_PRE_RELOAD_STATE_MISMATCH'
+                await page.wait_for_function`);
           const branch='       assert await snap()==state\n       await check_dual(state)';
           assert.equal(py.split(branch).length,2,'NAMED_EXACT_RESTORE_ANCHOR');
           py=py.replace(branch,`       restored=await snap()
-       assert restored==state,('NAMED_OFFLINE_RESTORE_MISMATCH',[(key,state.get(key),restored.get(key)) for key in sorted(set(state)|set(restored)) if state.get(key)!=restored.get(key) and key not in ('players','history')],len(state['history']),len(restored['history']))
-       await check_dual(state)`);
+                 assert restored==state,('NAMED_OFFLINE_RESTORE_MISMATCH',[(key,state.get(key),restored.get(key)) for key in sorted(set(state)|set(restored)) if state.get(key)!=restored.get(key) and key not in ('players','history')],len(state['history']),len(restored['history']))
+                 await check_dual(state)`);
           fs.writeFileSync(test,py);
           console.log('NAMED_BRANCH_SESSION_PAUSE_REPAIR_APPLIED');
           NODE
