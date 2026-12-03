@@ -25612,6 +25612,85 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "45915",
+      "name": "ゲノセクト",
+      "deckName": "ゲノセクト",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45915",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6a/045915_P_GENOSEKUTO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "マグネブラスト",
+          "cost": [
+            "鋼",
+            "無色",
+            "無色"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-45915-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "エースキャンセラー",
+          "text": "このポケモンに「ポケモンのどうぐ」がついているなら、相手は手札から「ACESPEC」のカードを出して使えない。",
+          "effectId": "reference-45915-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ACE_SPEC_HAND_LOCK",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45915.json",
+        "sha256": "1aa405757b47c1832f248808b30256024aeace299645c7ad67e6716db2140e5a",
+        "htmlSha256": "1aa405757b47c1832f248808b30256024aeace299645c7ad67e6716db2140e5a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "45916",
       "name": "ゾウドウ",
       "deckName": "ゾウドウ",
@@ -318799,11 +318878,6 @@
     },
     {
       "officialCardId": "45274",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
-    },
-    {
-      "officialCardId": "45915",
       "status": "BLOCKED",
       "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },

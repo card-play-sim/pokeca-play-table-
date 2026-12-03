@@ -258,6 +258,10 @@ async def main():
         await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
         assert await page.locator('#attack-actions [data-attack-index="'+str(a['attackIndex'])+'"]').is_disabled()
         await page.locator('#sheet-close').tap()
+       elif actor=='you' and typ=='play_item':
+        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+        assert not await page.locator('#hand-actions [data-action-type="play_item"]:enabled').count()
+        if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
        elif actor=='you' and typ in ('attach_tool','evolve'):
         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
         assert not await target(before,a['targetInstanceId']).evaluate("el=>el.classList.contains('legal-target')")
@@ -278,6 +282,10 @@ async def main():
         t=target(before,a['targetInstanceId'])
         assert await t.evaluate("el=>el.classList.contains('legal-target')")
         await t.tap();await confirm_action(n)
+       elif typ=='play_item':
+        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+        await page.locator('#hand-actions [data-action-type="play_item"]').tap()
+        await select_effect_targets(page,opt);await confirm_action(n)
        elif typ=='use_ability':
         await target(before,a['sourceInstanceId']).tap()
         await page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=opt['label']).tap()
