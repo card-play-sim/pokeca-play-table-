@@ -55,18 +55,18 @@ jobs:
           const anchor='  if(game.referenceEffectValidation){add(option.action);continue;}';
           assert.equal(s.split(anchor).length,2);
           const replacement=`  if(game.referenceEffectValidation){
-   add(option.action);
-   // A single evolution-triggered counter target is a genuine legal choice,
-   // not just the default selection supplied to the UI preview.
-   if(option.referenceEffect?.plan?.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'&&option.referenceEffect.plan.count===1){
-    const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1);
-    for(const candidate of request?.candidates||[]){
-     if(truncated)break;
-     add({...option.action,selections:{...option.action.selections,target:[idOf(candidate)]}});
-    }
-   }
-   continue;
-  }`;
+             add(option.action);
+             // A single evolution-triggered counter target is a genuine legal choice,
+             // not just the default selection supplied to the UI preview.
+             if(option.referenceEffect?.plan?.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'&&option.referenceEffect.plan.count===1){
+              const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1);
+              for(const candidate of request?.candidates||[]){
+               if(truncated)break;
+               add({...option.action,selections:{...option.action.selections,target:[idOf(candidate)]}});
+              }
+             }
+             continue;
+            }`;
           const next=s.replace(anchor,replacement);
           new (require('node:vm').Script)(next);fs.writeFileSync(p,next);
           NODE
