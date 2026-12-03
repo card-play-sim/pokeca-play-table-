@@ -1,52 +1,110 @@
 name: Verify official imported print JPEGs
 on:
   push:
-    branches: [fix/official-import-print-evidence-49573-47288-20261122]
-    paths:
-      - 'scripts/audit_official_import_print_images.py'
-      - 'data/deck-building/official-import-print-evidence.json'
-      - 'ui/deck-import-page.js'
-      - 'ui/deck-builder.js'
-      - 'ui/deck-code-import.js'
-      - 'scripts/build-pwa-release.cjs'
-      - '.github/workflows/official-import-print-evidence.yml'
+    branches: [fix/m2a-missing-print-batch-20261203]
+    paths: ['.github/workflows/official-import-print-evidence.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      POKECA_INTAKE_RELEASE_BASE: a35c07e3883515599d8c077a0589ec4a77e7a204
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/m2a-five
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fix/official-import-print-evidence-49573-47288-20261122
-          persist-credentials: true
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install Pillow==11.3.0
-      - name: Audit both exact official page IDs and original JPEG hashes
-        run: python scripts/audit_official_import_print_images.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build the byte-verified offline PWA shell with this evidence
-        run: node scripts/build-pwa-release.cjs
-      - name: Save reviewed proof and updated PWA bytes to the branch (not main)
+      - run: pip install Pillow==11.3.0 playwright==1.56.0
+      - name: Verify five missing M2a identities and preserve prior evidence
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/deck-building/official-import-verified-extension.json sw.js
-          if ! git diff --cached --quiet; then
-            git commit -m 'audit: bind verified official imported print JPEG hashes'
-            git push origin HEAD:fix/official-import-print-evidence-49573-47288-20261122
-          fi
-      - name: Attach validation evidence to run
+          set -euo pipefail
+          python - <<'PY'
+          import sys,json,concurrent.futures
+          sys.path.insert(0,'scripts')
+          import audit_official_import_print_images as a
+          seed=json.loads(a.SEED.read_text())
+          prior=json.loads(a.OUTPUT.read_text())
+          ids={'49784','49718','49719','49850','49953'}
+          rows=[r for r in seed['records'] if r['officialCardId'] in ids]
+          assert len(rows)==len(ids)
+          assert not ids.intersection(r['officialCardId'] for r in prior['records'])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              verified=list(pool.map(a.audit,rows))
+          prior['records']+=verified
+          assert {r['officialCardId'] for r in prior['records']}=={r['officialCardId'] for r in seed['records']}
+          a.OUTPUT.write_text(json.dumps(prior,ensure_ascii=False,indent=2)+'\n')
+          print('M2A_FIVE_EXACT_IDENTITIES',json.dumps(verified,ensure_ascii=False))
+          PY
+          python scripts/collect-effect-extensions.py 49784 49718 49719 49850 49953
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/build-effect-extensions.cjs')
+          s=p.read_text()
+          anchor=' for(const row of intake.records||[]){'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,''' const verifiedPrints=JSON.parse(fs.readFileSync('data/deck-building/official-import-verified-extension.json','utf8'));
+           const reviewed=new Map(verifiedPrints.status==='VERIFIED_OFFICIAL_PRINT_AND_IMAGE_HASH'?verifiedPrints.records.map(r=>[String(r.officialCardId),r]):[]);
+           for(const row of intake.records||[]){''')
+          anchor="   const record=compile({records:[row]}).records[0],effects="
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'''   const exact=reviewed.get(ident);
+              const verifiedMissingHij=exact?.verified===true&&exact.legality==='printed-hij'&&['H','I','J'].includes(exact.regulationMark)&&exact.markEvidence?.reviewedMark===exact.regulationMark&&/^[a-f0-9]{64}$/.test(exact.markEvidence?.imageSha256||'')&&exact.source?.kind==='official-import-verified-print'&&exact.source.sha256===row.source.sha256&&exact.source.url===url&&exact.source.identityName===row.name&&exact.source.identityImageUrl===row.imageSourceUrl&&exact.name===row.name&&exact.imageSourceUrl===row.imageSourceUrl&&exact.category===row.category&&exact.officialPageUrl===url;
+              const record=compile({records:[row]}).records[0],effects=''')
+          anchor="requiresHijAttackScope(e.plan))&&!hijIds.has(ident))"
+          assert s.count(anchor)==1
+          s=s.replace(anchor,"requiresHijAttackScope(e.plan))&&!hijIds.has(ident)&&!verifiedMissingHij)")
+          p.write_text(s)
+          PY
+          node scripts/build-effect-extensions.cjs
+          node <<'NODE'
+          const assert=require('node:assert/strict'),cp=require('node:child_process');
+          const base=JSON.parse(cp.execFileSync('git',['show',process.env.POKECA_INTAKE_RELEASE_BASE+':data/effect-extensions/compiled.json'],{maxBuffer:64*1024*1024}));
+          const after=require('./data/effect-extensions/compiled.json');
+          const before=new Map(base.records.map(r=>[r.officialCardId,r])),now=new Map(after.records.map(r=>[r.officialCardId,r]));
+          const ids=['49718','49719','49784','49850','49953'];
+          for(const [id,r] of before)assert.deepEqual(now.get(id),r);
+          console.log('M2A_COMPILED',JSON.stringify(ids.map(id=>now.get(id)||after.blocked.find(r=>r.officialCardId===id))));
+          assert.deepEqual([...now.keys()].filter(k=>!before.has(k)).sort(),ids);
+          NODE
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/deck-code-import.test.cjs
+          git diff --check
+          bash scripts/install-ci-chromium.sh
+      - name: Verify all five exact print slots and full legal AI match
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/m2a-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          bash scripts/run-intake-candidate-browser-shards.sh m2a-five
+      - name: Preserve candidate only after verification
+        run: |
+          set -euo pipefail
+          git checkout "$POKECA_INTAKE_RELEASE_BASE" -- .github/workflows/official-import-print-evidence.yml
+          git add scripts/build-effect-extensions.cjs data/deck-building/official-import-verified-extension.json data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence/{49784,49718,49719,49850,49953}.json ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Connect five independently verified M2a prints'
+          git push origin HEAD:fix/m2a-missing-print-batch-20261203
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: official-import-verified-print-evidence
+          name: m2a-five-verification
           path: |
-            data/deck-building/official-import-print-evidence.json
+            artifacts/m2a-five-*
             data/deck-building/official-import-verified-extension.json
+            data/effect-extensions/evidence/49784.json
+            data/effect-extensions/evidence/49718.json
+            data/effect-extensions/evidence/49719.json
+            data/effect-extensions/evidence/49850.json
+            data/effect-extensions/evidence/49953.json
