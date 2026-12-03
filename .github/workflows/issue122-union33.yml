@@ -13,7 +13,7 @@ jobs:
     env:
       POKECA_INTAKE_RELEASE_BASE: 607ae5e685124a7be318405720bb8e680c7f515b
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/defense-bypass
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/trainer-immunity
       POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
@@ -23,20 +23,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Prepare the qualified recoil and defense bypass proofs
+      - name: Prepare six qualified trainer immunity prints
         run: |
           set -euo pipefail
-          patch="$RUNNER_TEMP/defense-bypass.patch"
-          cp tests/fixtures/followup-defense-bypass-20261203.patch "$patch"
+          patch="$RUNNER_TEMP/trainer-immunity.patch"
+          cp tests/fixtures/followup-trainer-immunity-20261203.patch "$patch"
           git fetch origin parallel/05-release-ace-lock-20261203
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
           git apply "$patch"
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
-          const row=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>r.officialCardId==='50894');
-          assert.equal(row.length,1);assert(!intake.records.some(r=>r.officialCardId==='50894'));
-          intake.records.push(row[0]);
+          const ids=new Set(['45991','45920','47425','47517','49258','46051']);
+          const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
+          assert.equal(rows.length,ids.size);assert(!intake.records.some(r=>ids.has(r.officialCardId)));
+          intake.records.push(...rows);
           fs.writeFileSync(file,JSON.stringify(intake,null,2)+'\n');
           NODE
           node scripts/build-effect-extensions.cjs
@@ -48,12 +49,12 @@ jobs:
       - name: Verify all effect slots in Chromium and run the full AI match
         run: |
           set -euo pipefail
-          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/defense-bypass-http.log" 2>&1 &
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/trainer-immunity-http.log" 2>&1 &
           trap 'kill "$!"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh defense-bypass
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/defense-bypass-verified-source.patch
+          bash scripts/run-intake-candidate-browser-shards.sh trainer-immunity
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/trainer-immunity-verified-source.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-defense-bypass-chromium
-          path: artifacts/defense-bypass-*
+          name: exact-trainer-immunity-chromium
+          path: artifacts/trainer-immunity-*
