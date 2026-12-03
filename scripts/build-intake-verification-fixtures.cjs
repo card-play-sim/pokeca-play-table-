@@ -108,6 +108,19 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
+        const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
+        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+        const trace = [];
+        const result = require('../tests/fixtures/ability-ace-lock-legal-20261203.cjs')
+          .verifyRecord(ctx.window.Pokeca,r,kind,e,step=>trace.push(step));
+        if (result?.status !== 'SUCCEEDED' || trace.length !== 7) throw Error('MISSING_ACE_LOCK_LEGAL_TRACE');
+        const residual = {id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,
+          trace,proof:{scenarios:result.details.results}};
+        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       if(kind==='ability'&&require('../tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.includes(String(r.officialCardId))){
         const vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
