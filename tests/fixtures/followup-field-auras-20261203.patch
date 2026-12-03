@@ -1,0 +1,100 @@
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -1556,7 +1556,43 @@
+  game.stadiumOwner=null;
+  delete game.referenceStadiumPair;
+ }
++function fieldReturnAndBenchDamageScenarios(r,e){
++  const catalog=[...records.values()];
++  const isReturn=e.plan.mechanic==='PASSIVE_OPPONENT_RETURN_LOCK';
++  const witness=catalog.filter(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&
++    (isReturn||c.facts.types.includes(e.plan.type))).flatMap(c=>c.attacks.map((attack,index)=>({c,attack,index})))
++    .find(({attack:a})=>isReturn?a.plan?.mechanic==='RETURN_SELF_HAND':
++      a.plan?.mechanic==='ATTACK_SPREAD_DAMAGE'&&a.plan.scope==='opponentBench'&&a.plan.count===null&&a.plan.amount>0);
++  const basic=catalog.find(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&c.facts.hp>=100&&
++    !c.facts.teraBenchProtection&&c.attacks.every(a=>a.plan));
++  if(!witness||!basic)return {blocked:'NO_FIELD_AURA_ATTACK_WITNESS'};
++  const {c,attack,index}=witness;
++  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[r,c,basic],{catalog});
++  if(!isReturn)for(const deck of manifest.decks){
++    const copy=deck.cards.find(x=>x.referenceOfficialCardId===r.officialCardId);
++    const donor=deck.cards.find(x=>['item','supporter','goods','support'].includes(x.category)&&x.count>1);
++    if(!copy||!donor)return {blocked:'NO_BENCH_DAMAGE_SECOND_HOLDER'};
++    copy.count++;donor.count--;
++  }
++  const scenarios=[];
++  for(const holders of isReturn?[0,1]:[0,1,2]){
++    const fixtureRequirements=isReturn?[{side:1,zone:'active',printId:(holders?r:basic).officialCardId}]:
++      [{side:1,zone:'bench',printId:basic.officialCardId}];
++    if(!isReturn)for(let n=0;n<2;n++)fixtureRequirements.push({side:0,zone:n<holders?'bench':'deck',printId:r.officialCardId});
++    if(isReturn&&!holders)fixtureRequirements.push({side:1,zone:'deck',printId:r.officialCardId});
++    const frame=S.create(E,manifest,{cardName:c.deckName,officialCardId:c.officialCardId,category:c.category,
++      kind:'attack',index,locations:[{deck:0}],plan:attack.plan,cost:attack.cost,fixtureRequirements,
++      exactOpponentBench:!isReturn});
++    if(frame.blocked)return frame;
++    const q=port(frame.game),before=q.getSnapshot(),option=S.option(E,q,frame);
++    if(!(option&&(option.ok??option.enabled)))return {blocked:'NO_FIELD_AURA_LEGAL_ATTACK'};
++    scenarios.push({before,action:option.action,option,actor:'you',ok:true,holders,
++      amount:attack.plan.amount,baseDamage:Number(attack.damage)});
++  }
++  return {fieldAura:scenarios};
++}
+ function prepare(r, e, kind) {
++  if(['PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_BENCH_ATTACK_BOOST'].includes(e.plan.mechanic))return fieldReturnAndBenchDamageScenarios(r,e);
+   if(e.plan.mechanic==='PASSIVE_BENCH_ATTACKS'){
+     const index=r.attacks.findIndex(a=>a.plan);
+     if(index<0)return {blocked:'NO_BENCH_ATTACK_HOLDER_MOVE'};
+@@ -4936,6 +4972,34 @@
+   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+   const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);
+   if(exactAttackProof)return exactAttackProof;
++  if(t.fieldAura){
++    const trace=t.fieldAura.map(step=>{
++      const q=port(step.before),action=step.action,[own,other]=step.before.players;
++      assert(q.canDispatch('you',action));
++      assert(E.getLegalActions(step.before,'you').actions.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
++      assert(q.dispatch('you',action).ok);
++      const after=q.getSnapshot(),events=after.history.slice(step.before.history.length);
++      if(e.plan.mechanic==='PASSIVE_OPPONENT_RETURN_LOCK'){
++        const returned=after.players[0].hand.map(c=>c.id);
++        const physical=[own.active,...own.active.energyCards,...own.active.tools];
++        assert(physical.every(c=>returned.includes(c.id)===!step.holders));
++        assert.equal(events.some(ev=>ev.details?.mechanic===e.plan.mechanic&&ev.details.prevented),Boolean(step.holders));
++      }else{
++        const damages=events.filter(ev=>ev.details?.command==='DAMAGE').map(ev=>ev.details);
++        assert.equal(damages.find(ev=>ev.targetInstanceId===other.bench[0].id)?.amount,
++          step.amount+(step.holders?e.plan.amount:0));
++        const active=damages.find(ev=>ev.targetInstanceId===other.active.id);
++        if(step.baseDamage>0)assert(active&&active.amount>0);
++        else assert(!active);
++      }
++      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
++      assert(q.restoreSession(q.getResumeSnapshot()).ok);
++      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
++      return {...step,after};
++    });
++    if(captureBrowserProof)captureBrowserProof(trace);
++    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({holders:s.holders}))}};
++  }
+   if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
+   if(t.knockoutPrizeProviders){
+     const initial=t.port.getSnapshot(),action=t.option.action;
+--- a/scripts/build-intake-verification-fixtures.cjs
++++ b/scripts/build-intake-verification-fixtures.cjs
+@@ -108,6 +108,16 @@
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
++      if (kind === 'ability' && ['PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_BENCH_ATTACK_BOOST'].includes(e.plan.mechanic)) {
++        let trace;
++        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
++        const required=e.plan.mechanic==='PASSIVE_OPPONENT_RETURN_LOCK'?2:3;
++        if(result.status!=='SUCCEEDED'||trace?.length!==required)throw Error('MISSING_FIELD_AURA_LEGAL_TRACE');
++        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
++        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
++        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
++        continue;
++      }
+       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
+         const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
+         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
