@@ -5,100 +5,72 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 10
     env:
-      POKECA_INTAKE_RELEASE_BASE: f2d0d3e97eb4c54603ffdbb58ec2fd18c8bfd82a
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_TEST_URL: http://127.0.0.1:8765/
+      BASE: f2d0d3e97eb4c54603ffdbb58ec2fd18c8bfd82a
+      EXPECTED_MAIN: 5bba57f1e5d9da5fba828734ab3ac336ec071b27
+      EXPECTED_CANDIDATE: 79913a2f9eaa9f52f3b8aab60e79740713e82be3
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: exact-handoff-qualification
-          run-id: 47014030932
+          run-id: 47015626971
           github-token: ${{ github.token }}
-          path: work/resume-47014030932
-      - name: Recover fourteen-print candidate and install actual DOM fixtures
+          path: work/resume-47015626971
+      - name: Recover fourteen browser-qualified prints without repeating tests
         run: |
           set -euo pipefail
-          BASE="$POKECA_INTAKE_RELEASE_BASE"
           git fetch origin main parallel/05-release-handoff-copy-3-20261203
-          git reset --hard "$BASE"
-          mkdir -p work/card-auto-connect
-          # upload-artifact uses the common ancestor of its paths as the ZIP root.
-          mapfile -t patches < <(find work/resume-47014030932 -type f -name residual-14-source.patch)
-          test "${#patches[@]}" = 1
-          dir="$(dirname "${patches[0]}")"
-          test -s "$dir/residual-14-legal-trace.json"
-          test -s "$dir/residual-14-scope.json"
-          export RESIDUAL_ARTIFACT_DIR="$dir"
-          git apply --check "$dir/residual-14-source.patch"
-          git apply "$dir/residual-14-source.patch"
-          git show 9f68bae65d06b893db4e9250622afdf563b1d533:tests/fixtures/ability-residual-browser-trace-20261203.cjs > tests/fixtures/ability-residual-browser-trace-20261203.cjs
-          git show 7a10f1196acd026eca8064e6727fd05dbc24fb80:tests/fixtures/install-residual-14-dom-20261203.cjs > work/card-auto-connect/install-residual-14-dom.cjs
-          node work/card-auto-connect/install-residual-14-dom.cjs
-          python -m py_compile tests/test_control_013_browser.py
-          node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
-          const p='data/effect-extensions/compiled.json',base=process.env.POKECA_INTAKE_RELEASE_BASE;
-          const previous=new Map(JSON.parse(cp.execFileSync('git',['show',base+':'+p],{maxBuffer:32*1024*1024})).records.map(r=>[String(r.officialCardId),r]));
-          const current=new Map(JSON.parse(fs.readFileSync(p)).records.map(r=>[String(r.officialCardId),r]));
-          const ids=require('./tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.slice().sort();
-          for(const [id,row] of previous)assert.deepEqual(current.get(id),row,'EXISTING_CHANGED:'+id);
-          assert.deepEqual([...current.keys()].filter(id=>!previous.has(id)).sort(),ids);
-          const prior=JSON.parse(fs.readFileSync(process.env.RESIDUAL_ARTIFACT_DIR+'/residual-14-legal-trace.json'));
-          assert.equal(prior.state,'PREPUBLICATION_FIXTURE_ONLY');
-          assert.deepEqual(prior.results.map(r=>r.id).sort(),ids);
-          fs.writeFileSync('work/card-auto-connect/candidate.json',JSON.stringify({baseCommit:base,state:'PREPUBLICATION',qualified:ids,publicBattleVerified:[],engineSourceRun:47014030932},null,2));
-          NODE
-      - name: Run all four real browser shards and imported deck AI match
-        run: |
-          set -euo pipefail
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          # The browser test fingerprint changed; only a complete new candidate receipt can authorize a bundle.
-          bash scripts/run-intake-candidate-browser-shards.sh candidate
-      - name: Preserve exact qualified source only after all browser gates pass
-        run: |
-          set -euo pipefail
-          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/ability-residual-browser-trace-20261203.cjs ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
-          git diff --cached --check
-          git commit -m "Preserve fourteen exact residual browser-qualified prints"
-          git bundle create work/card-auto-connect/residual-14-qualified.bundle HEAD ^"$POKECA_INTAKE_RELEASE_BASE"
-          git bundle verify work/card-auto-connect/residual-14-qualified.bundle
-          git rev-parse HEAD > work/card-auto-connect/residual-14-qualified-commit.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: exact-handoff-qualification
-          path: |
-            work/card-auto-connect/*.json
-            work/card-auto-connect/*.bundle
-            work/card-auto-connect/*commit.txt
-            work/card-auto-connect/browser/*.json
-            artifacts/candidate-*
+          test "$(git rev-parse origin/main)" = "$EXPECTED_MAIN"
+          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = "$BASE"
+          git diff --quiet "$BASE" "$EXPECTED_MAIN"
+          mapfile -t bundles < <(find work/resume-47015626971 -type f -name residual-14-qualified.bundle)
+          test "${#bundles[@]}" = 1
+          bundle="${bundles[0]}"
+          dir="$(dirname "$bundle")"
+          test "$(cat "$dir/residual-14-qualified-commit.txt")" = "$EXPECTED_CANDIDATE"
+          git bundle verify "$bundle"
+          test "$(git bundle list-heads "$bundle" | awk '$2=="HEAD"{print $1}')" = "$EXPECTED_CANDIDATE"
+          git fetch "$bundle" HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED_CANDIDATE"
+          test "$(git rev-parse "$EXPECTED_CANDIDATE^")" = "$BASE"
+          export RECEIPT="$dir/candidate.json"
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          def read(ref,path):return json.loads(subprocess.check_output(['git','show',ref+':'+path]))
+          ids=set('50616,48369,48502,48518,45726,45727,45858,46209,46706,46707,50926,47128,48931,48932'.split(','))
+          receipt=json.load(open(os.environ['RECEIPT']))
+          assert receipt['baseCommit']==os.environ['BASE'] and receipt['state']=='PREPUBLICATION' and receipt['publicBattleVerified']==[]
+          assert set(receipt['qualified'])==ids and len(receipt['qualified'])==14
+          path='data/effect-extensions/compiled.json'
+          before={str(r['officialCardId']):r for r in read(os.environ['BASE'],path)['records']}
+          after={str(r['officialCardId']):r for r in read(os.environ['EXPECTED_CANDIDATE'],path)['records']}
+          assert all(after.get(i)==r for i,r in before.items())
+          assert set(after)-set(before)==ids
+          root=Path('work/resume-47015626971')
+          def one(name):
+            files=list(root.rglob(name));assert len(files)==1,(name,files)
+            return json.loads(files[0].read_text())
+          expected={(i,k,idx) for i in ids for k,rows in [('attack',after[i]['attacks']),('ability',after[i]['abilities'])] for idx in range(len(rows))}
+          actual=[]
+          for shard in range(4):
+            d=one(f'candidate-{shard}-browser.json')
+            assert not d['javascriptErrors']
+            for c in d['cases']:
+              assert c['domExecuted'] and c['aiParity'] and c['offlineRestoreExact']
+              actual.append((str(c['print']),c['effectKind'],c['effectIndex']))
+          assert len(actual)==len(expected) and set(actual)==expected
+          match=one('candidate-full-ai-browser.json')['expandedAIMatch']
+          assert match['finished'] and match['executedNewPrints'] and set(map(str,match['executedNewPrints']))<=ids
+          print('VERIFIED_SAVED_CANDIDATE',os.environ['EXPECTED_CANDIDATE'],len(ids),len(actual))
+          PY
+          git push origin "$EXPECTED_CANDIDATE:refs/heads/parallel/05-release-handoff-copy-3-20261203"
