@@ -108,6 +108,12 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      const exactAbility=require('../tests/fixtures/ability-final-browser-capture-20261203.cjs').capture(r,kind,e);
+      if(exactAbility){
+        fixtures.push(exactAbility);
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       const t = W.prepare(r, e, kind);
       if (t.blocked || !t.port) continue;
       const p = t.port;

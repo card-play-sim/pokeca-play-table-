@@ -5,25 +5,25 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1685,
-      "missing": 17
+      "connected": 1687,
+      "missing": 15
     },
     "J": {
       "total": 870,
-      "connected": 846,
-      "missing": 24
+      "connected": 850,
+      "missing": 20
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1679,
+      "CONNECTED_UNTESTED": 1681,
       "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 16,
+      "ENGINE_CONNECTION_REQUIRED": 14,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 845,
-      "ENGINE_CONNECTION_REQUIRED": 23,
+      "CONNECTED_UNTESTED": 849,
+      "ENGINE_CONNECTION_REQUIRED": 19,
       "MECHANIC_REQUIRED": 1,
       "EXECUTION_PASS": 1
     }
@@ -6069,8 +6069,7 @@
       "name": "メレシー",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49116.json"
     },
     {
@@ -6975,8 +6974,7 @@
       "name": "メレシー",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50020.json"
     },
     {
@@ -11217,8 +11215,7 @@
       "name": "ブロスター",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47816.json"
     },
     {
@@ -12883,8 +12880,7 @@
       "name": "ブロスター",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48454.json"
     },
     {
@@ -20451,8 +20447,7 @@
       "name": "トゲデマルex",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50914.json"
     },
     {
@@ -20484,8 +20479,7 @@
       "name": "ビブラーバ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50918.json"
     },
     {
@@ -20622,21 +20616,21 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1839,
-        "ENGINE_CONNECTION_REQUIRED": 23,
+        "ENGINE_CONNECTED": 1842,
+        "ENGINE_CONNECTION_REQUIRED": 20,
         "MECHANIC_REQUIRED": 2
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1685,
+        "ENGINE_CONNECTED": 1687,
         "MECHANIC_REQUIRED": 10,
-        "ENGINE_CONNECTION_REQUIRED": 7
+        "ENGINE_CONNECTION_REQUIRED": 5
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 845,
-        "ENGINE_CONNECTION_REQUIRED": 14,
-        "MECHANIC_REQUIRED": 10
+        "ENGINE_CONNECTED": 849,
+        "MECHANIC_REQUIRED": 10,
+        "ENGINE_CONNECTION_REQUIRED": 10
       },
       "basicEnergyException": {
         "total": 638,
@@ -20644,7 +20638,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5007,
-    "unconnected": 66
+    "engineConnected": 5016,
+    "unconnected": 57
   }
 }
