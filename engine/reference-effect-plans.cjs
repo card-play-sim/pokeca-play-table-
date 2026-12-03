@@ -1486,6 +1486,8 @@ function plan(entry,kind){
   return {mechanic:'TOOL_STATUS_ATTACK_BOOST',commands:['MODIFY_DAMAGE'],holderStatus:'POISONED',amount:Number(poisonedTool[1]),sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、おたがいのポケモン全員は、そのポケモン自身をきぜつさせる効果の特性が、すべてなくなる。')
   return {mechanic:'PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION',commands:['ADD_STATE'],sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンは、ワザを2回連続で使える。(1回目のワザで相手のバトルポケモンがきぜつしたなら、次のバトルポケモンが出たあと、2回目のワザを使う。)')
+  return {mechanic:'PASSIVE_STADIUM_REPEAT_ATTACK',commands:['ADD_STATE'],unconditional:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='場に「お祭り会場」が出ているなら、このポケモンは、持っているワザを2回連続で使える。(1回目のワザで相手のバトルポケモンがきぜつしたなら、次のバトルポケモンが出たあと、2回目のワザを使う。)')
   return {mechanic:'PASSIVE_STADIUM_REPEAT_ATTACK',commands:['ADD_STATE'],stadiumName:'お祭り会場',sharedWording:true};
  const selfKnockoutRoute=kind==='ABILITY'&&generic.match(/^自分の番に1回使えて、使ったなら、このポケモンをきぜつさせる。自分のトラッシュから基本エネルギーを([1-9])枚まで選び、自分の\[([草炎水雷超闘悪鋼竜無色])\]ポケモンに好きなようにつける。$/);

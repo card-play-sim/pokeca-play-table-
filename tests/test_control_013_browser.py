@@ -1210,7 +1210,8 @@ async def main():
       assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==holder['id'] and ev['details'].get('amount')==0 for ev in events)
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
      elif m=='PASSIVE_STADIUM_REPEAT_ATTACK':
-      assert attack_print==r['officialCardId'] and before['stadium']['name']==f['e']['plan']['stadiumName']
+      assert attack_print==r['officialCardId']
+      if not f['e']['plan'].get('unconditional'):assert before['stadium']['name']==f['e']['plan']['stadiumName']
       assert after['turnNumber']==before['turnNumber'] and after['referenceRepeatAttack']['phase']=='ready'
       counter_attack=trigger['plan']['mechanic']=='MASS_PLACE_COUNTERS'
       def verify_repeat_counters(history,action):
@@ -1237,6 +1238,8 @@ async def main():
       assert not after.get('referenceRepeatAttack')
       assert len([ev for ev in after['history'][len(before['history']):] if ev['type']=='attack' and ev['turnNumber']==before['turnNumber'] and ev.get('details',{}).get('attackerInstanceId')==ident])==2
       if counter_attack:verify_repeat_counters(after['history'][second_start:],second['action'])
+      if f['e']['plan'].get('unconditional'):
+       assert not await page.evaluate("a=>PokecaMobile.port.canDispatch('you',a)",second['action'])
      elif m=='SKYLINE' and not r['facts']['basic']:
       # The evolved continuous ability is on our bench, not the attack defender.
       own,enemy=before['players']

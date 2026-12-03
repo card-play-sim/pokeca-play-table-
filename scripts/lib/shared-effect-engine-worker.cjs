@@ -5769,12 +5769,14 @@ function verifyCase(t, e, captureBrowserProof) {
   if(e.plan.mechanic==='PASSIVE_STADIUM_REPEAT_ATTACK'){
     const start=t.port.getSnapshot(),owner=start.players[0],initial=effectOption(t,e);
     if(!(initial?.ok??initial?.enabled))return {status:'BLOCKED',reason:'NO_FIRST_REPEAT_ATTACK_LEGAL'};
+    if(!e.plan.unconditional){
     const removeStadium=structuredClone(start);
     removeStadium.players[1].discard.push(removeStadium.stadium);
     removeStadium.stadium=null;removeStadium.stadiumOwner=null;
     const baseline=port(removeStadium);
     assert(baseline.dispatch('you',initial.action).ok);
     assert(!baseline.getSnapshot().referenceRepeatAttack);
+    }else assert(!e.plan.stadiumName,'UNCONDITIONAL_REPEAT_STADIUM_DEPENDENCY');
     assert(t.port.dispatch('you',initial.action).ok);
     let mid=t.port.getSnapshot();
     if(mid.pendingPrizeSelection){
@@ -5795,6 +5797,10 @@ function verifyCase(t, e, captureBrowserProof) {
     const result=t.port.getSnapshot();
     assert(!result.referenceRepeatAttack);
     assert.equal(result.history.filter(h=>h.type==='attack'&&h.turnNumber===start.turnNumber&&h.details?.attackerInstanceId===owner.active.id).length,2);
+    if(e.plan.unconditional){
+      assert(!t.port.canDispatch('you',second.action),'REPEAT_THIRD_ATTACK_LEGAL');
+      const frozen=JSON.stringify(result);assert(!t.port.dispatch('you',second.action).ok);assert.equal(JSON.stringify(t.port.getSnapshot()),frozen);
+    }
     assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(result)));
     const firstKo=structuredClone(start),op=firstKo.players[1],original=op.active.id;
     op.active.damage=op.active.hp-10;
@@ -5814,8 +5820,19 @@ function verifyCase(t, e, captureBrowserProof) {
     assert(koState.players[1].active&&koState.players[1].active.id!==original);
     assert.equal(koState.referenceRepeatAttack?.phase,'ready');
     assert(ko.restoreSession(ko.getResumeSnapshot()).ok);
-    assert(ko.dispatch('you',{type:'end_turn'}).ok);
-    assert(!ko.getSnapshot().referenceRepeatAttack);
+    if(e.plan.unconditional){
+      const option=ko.getPokemonActions('you',koState.players[0].active.id).find(o=>o.kind==='attack'&&(o.ok??o.enabled)&&o.action.attackIndex===firstAction.attackIndex);
+      assert(option,'NO_REPEAT_ATTACK_AFTER_PROMOTION');
+      assert(E.getLegalActions(koState,'you').actions.some(a=>a.type==='attack_turn'&&a.attackIndex===option.action.attackIndex));
+      assert(ko.dispatch('you',option.action).ok);
+      const done=ko.getSnapshot();assert(!done.referenceRepeatAttack);
+      assert.equal(done.history.filter(h=>h.type==='attack'&&h.turnNumber===firstKo.turnNumber&&h.details?.attackerInstanceId===owner.active.id).length,2);
+      assert.deepEqual(Array.from(S.identities(firstKo)),Array.from(S.identities(done)));
+      assert(!ko.canDispatch('you',option.action));assert(ko.restoreSession(ko.getResumeSnapshot()).ok);
+    }else{
+      assert(ko.dispatch('you',{type:'end_turn'}).ok);
+      assert(!ko.getSnapshot().referenceRepeatAttack);
+    }
     return {status:'SUCCEEDED'};
   }
   if(e.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&e.plan.opponentAttackEffects){
