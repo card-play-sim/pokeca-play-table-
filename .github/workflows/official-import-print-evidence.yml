@@ -1,52 +1,96 @@
 name: Verify official imported print JPEGs
 on:
   push:
-    branches: [fix/official-import-print-evidence-49573-47288-20261122]
-    paths:
-      - 'scripts/audit_official_import_print_images.py'
-      - 'data/deck-building/official-import-print-evidence.json'
-      - 'ui/deck-import-page.js'
-      - 'ui/deck-builder.js'
-      - 'ui/deck-code-import.js'
-      - 'scripts/build-pwa-release.cjs'
-      - '.github/workflows/official-import-print-evidence.yml'
+    branches: [fix/shared-ko-coin-retaliation-20261203]
+    paths: ['.github/workflows/official-import-print-evidence.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      POKECA_INTAKE_RELEASE_BASE: 7eea57ee51349a3d056dcdff0de4b2b283ed4dcf
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/gengar-two
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fix/official-import-print-evidence-49573-47288-20261122
-          persist-credentials: true
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install Pillow==11.3.0
-      - name: Audit both exact official page IDs and original JPEG hashes
-        run: python scripts/audit_official_import_print_images.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build the byte-verified offline PWA shell with this evidence
-        run: node scripts/build-pwa-release.cjs
-      - name: Save reviewed proof and updated PWA bytes to the branch (not main)
+      - run: pip install Pillow==11.3.0 playwright==1.56.0
+      - name: Verify 50961 exact J print and reuse 50688 saved official evidence
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/deck-building/official-import-verified-extension.json sw.js
-          if ! git diff --cached --quiet; then
-            git commit -m 'audit: bind verified official imported print JPEG hashes'
-            git push origin HEAD:fix/official-import-print-evidence-49573-47288-20261122
-          fi
-      - name: Attach validation evidence to run
+          set -euo pipefail
+          python - <<'PY'
+          import sys,json
+          sys.path.insert(0,'scripts')
+          import audit_official_import_print_images as a
+          seed=json.loads(a.SEED.read_text())
+          prior=json.loads(a.OUTPUT.read_text())
+          rows=[r for r in seed['records'] if r['officialCardId']=='50961']
+          assert len(rows)==1
+          assert not any(r['officialCardId']=='50961' for r in prior['records'])
+          verified=a.audit(rows[0])
+          prior['records'].append(verified)
+          assert {r['officialCardId'] for r in prior['records']}=={r['officialCardId'] for r in seed['records']}
+          a.OUTPUT.write_text(json.dumps(prior,ensure_ascii=False,indent=2)+'\n')
+          print('GENGAR_EXACT_IDENTITY',json.dumps(verified,ensure_ascii=False))
+          PY
+          python scripts/collect-effect-extensions.py 50688 --saved
+          python scripts/collect-effect-extensions.py 50961
+          node tests/issue291-ko-coin-retaliation.test.cjs
+          node scripts/build-effect-extensions.cjs
+          node <<'NODE'
+          const assert=require('node:assert/strict'),cp=require('node:child_process');
+          const base=JSON.parse(cp.execFileSync('git',['show',process.env.POKECA_INTAKE_RELEASE_BASE+':data/effect-extensions/compiled.json'],{maxBuffer:64*1024*1024}));
+          const after=require('./data/effect-extensions/compiled.json');
+          const before=new Map(base.records.map(r=>[r.officialCardId,r])),now=new Map(after.records.map(r=>[r.officialCardId,r]));
+          for(const [id,r] of before)assert.deepEqual(now.get(id),r);
+          assert.deepEqual([...now.keys()].filter(k=>!before.has(k)).sort(),['50688','50961']);
+          const identity=require('./data/deck-building/official-import-verified-extension.json').records.find(r=>r.officialCardId==='50961');
+          const raw=require('./data/effect-extensions/intake.json').records.find(r=>r.officialCardId==='50961');
+          assert(identity.verified&&identity.regulationMark==='J'&&identity.source.sha256===raw.source.sha256&&identity.imageSourceUrl===raw.imageSourceUrl);
+          for(const id of ['50688','50961']){
+            const row=now.get(id);
+            assert.equal(row.name,'ゲンガーex');assert.equal(row.attacks.length,1);assert.equal(row.abilities.length,1);
+            assert.deepEqual(row.attacks[0].cost,['悪','悪']);
+            assert.deepEqual(row.attacks[0].plan,{mechanic:'MASS_PLACE_COUNTERS',commands:['PLACE_DAMAGE_COUNTERS'],target:'choice',amount:13,activeOnly:false,sharedWording:true});
+            assert.deepEqual(row.abilities[0].plan,{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['COIN_FLIP','ADD_STATE'],mode:'coinKnockout',sharedWording:true});
+          }
+          console.log('GENGAR_TWO_EXACT_COMPILED',JSON.stringify(['50688','50961'].map(id=>now.get(id))));
+          NODE
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/deck-code-import.test.cjs
+          git diff --check
+          bash scripts/install-ci-chromium.sh
+      - name: Verify both exact prints and legal autonomous AI match
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/gengar-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          bash scripts/run-intake-candidate-browser-shards.sh gengar-two
+      - name: Preserve candidate only after verification
+        run: |
+          set -euo pipefail
+          git checkout "$POKECA_INTAKE_RELEASE_BASE" -- .github/workflows/official-import-print-evidence.yml
+          git add data/deck-building/official-import-verified-extension.json data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence/{50688,50961}.json ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Connect two verified Gengar ex prints after exact candidate battle checks'
+          git push origin HEAD:fix/shared-ko-coin-retaliation-20261203
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: official-import-verified-print-evidence
+          name: gengar-two-verification
           path: |
-            data/deck-building/official-import-print-evidence.json
+            artifacts/gengar-two-*
             data/deck-building/official-import-verified-extension.json
+            data/effect-extensions/evidence/50961.json
