@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -27,15 +28,20 @@ jobs:
           node-version: '22'
       - run: pip install Pillow==11.3.0 playwright==1.56.0
       - name: Bind exact official page, JPEG and standard legacy rule evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python scripts/audit_official_import_print_images.py
-          python scripts/collect-effect-extensions.py 47282
+          # Reuse the actual official bytes and audited image receipt from the completed acquisition.
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15698569354/zip" > "$RUNNER_TEMP/legacy-ultra-ball-proof.zip"
+          echo "e56f3a53d94b6b342a0689233f288a6160384fa3b5aa6c25ccb98d1e06d8d58c  $RUNNER_TEMP/legacy-ultra-ball-proof.zip" | sha256sum -c
+          unzip -o "$RUNNER_TEMP/legacy-ultra-ball-proof.zip"
+          python scripts/collect-effect-extensions.py 47282 --saved
           node scripts/build-effect-extensions.cjs
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
           const proof=require('./data/deck-building/official-import-verified-extension.json').records.find(r=>r.officialCardId==='47282');
-          const base=JSON.parse(cp.execFileSync('git',['show',process.env.POKECA_INTAKE_RELEASE_BASE+':data/effect-extensions/compiled.json']));
+          const base=JSON.parse(cp.execFileSync('git',['show',process.env.POKECA_INTAKE_RELEASE_BASE+':data/effect-extensions/compiled.json'],{maxBuffer:64*1024*1024}));
           const after=require('./data/effect-extensions/compiled.json');
           const before=new Map(base.records.map(r=>[r.officialCardId,r])),now=new Map(after.records.map(r=>[r.officialCardId,r]));
           assert.deepEqual([...now.keys()].filter(k=>!before.has(k)),['47282']);
