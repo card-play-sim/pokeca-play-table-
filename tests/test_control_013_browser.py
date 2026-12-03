@@ -622,6 +622,116 @@ async def main():
      after=await snap()
      assert after['turnNumber']==before['turnNumber'] and after['turnPlayer']==before['turnPlayer']
      assert any(ev.get('details',{}).get('status')=='BURNED' for ev in after['history'][len(before['history']):])
+    if m=='ATTACK_DEFERRED_COPY' and f['e']['plan']['scope']=='opponentTop10' and str(r['officialCardId']) in ('47472','47522','49276'):
+     pending=after
+     choice=pending['pendingReferenceChoice']
+     assert choice['kind']=='ATTACK_DEFERRED_COPY_CHOICE' and choice['stage']=='pick'
+     original_deck=[x['id'] for x in before['players'][1]['deck']]
+     original_hand={x['id'] for x in before['players'][1]['hand']}
+     window=pending['referenceLateCopyWindow']['cards']
+     assert len(window)==10 and [x['id'] for x in window]==original_deck[:10]
+     assert await page.locator('#copy-revealed > div').count()==10
+     assert await page.evaluate("""()=>{const v=PokecaMobile.port.getView('ai'),q=v.pendingReferenceChoice;return !v.referenceLateCopyWindow&&!v.referenceLateCopyResolved&&q&&!q.options&&!q.entries&&!q.requests;}""")
+     async def restore_copy_stage(state):
+      await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+      await c.set_offline(True)
+      try:
+       await page.reload()
+       await ready()
+       assert await snap()==state,'COPY_PENDING_OFFLINE_RESTORE'
+      finally:
+       await c.set_offline(False)
+     async def assert_copy_end(state,skip):
+      assert not state.get('pendingReferenceChoice') and not state.get('referenceLateCopyWindow') and not state.get('referenceLateCopyResolved')
+      assert state['turnNumber']>before['turnNumber']
+      side=state['players'][1]
+      new_draw=[x['id'] for x in side['hand'] if x['id'] not in original_hand]
+      assert len(new_draw)==1
+      assert sorted([x['id'] for x in side['deck']]+new_draw)==sorted(original_deck)
+      events=state['history'][len(before['history']):]
+      assert any(x.get('details',{}).get('mechanic')=='ATTACK_DEFERRED_COPY' and x['details'].get('command')=='RETURN_TO_DECK' for x in events)
+      assert side['active']['damage']==before['players'][1]['active']['damage']+(0 if skip else 10)
+      assert any(x.get('details',{}).get('sourceEffectId')=='reference-45770-attack-0' for x in events)==(not skip)
+     await restore_copy_stage(pending)
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert any('copyChoice' in x and x['copyChoice'] is None for x in legal)
+     await page.locator('#reference-choice').get_by_role('button',name='コピーしない',exact=True).tap()
+     await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
+     await assert_copy_end(await snap(),True)
+     await load_game(pending)
+     await restore_copy_stage(pending)
+     chosen=next(x for x in choice['entries'] if x.get('officialCardId')=='45770' and json.loads(x['key'])[1]=='reference-45770-attack-0')
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert any(x.get('copyChoice')==chosen['key'] for x in legal)
+     await page.locator('#reference-choice').get_by_role('button',name=chosen['name']+'：'+chosen['effectName'],exact=True).first.tap()
+     await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.stage==="resolve"')
+     await restore_copy_stage(await snap())
+     legal=await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+     assert any(x.get('copyChoice')=='apply' for x in legal)
+     await page.locator('#reference-choice').get_by_role('button',name='効果を解決する',exact=True).tap()
+     confirm=page.locator('#confirm-ok')
+     if await confirm.is_visible():await confirm.tap()
+     await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
+     after=await snap()
+     await assert_copy_end(after,False)
+    if m=='ATTACK_NEXT_NAMED_DAMAGE_SET' and str(r['officialCardId'])=='50914':
+     marked=after
+     target=before['players'][1]['active']['id']
+     assert marked['players'][1]['active']['id']==target
+     assert marked['players'][1]['active']['damage']==180 and before['players'][1]['active']['damage']==0
+     async def check_dual(state):
+      assert sorted(state['players'][0]['active']['types'])==sorted(['雷','鋼'])
+      assert await page.evaluate("""()=>{const g=PokecaMobile.port.getSnapshot(),p=g.players[0];return [...p.hand,...p.deck,...p.prizeCards].filter(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId==='50914').every(c=>JSON.stringify(c.types)==='["鋼"]');}""")
+     async def restore_named(state):
+      await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+      await c.set_offline(True)
+      try:
+       await page.reload()
+       await ready()
+       assert await snap()==state
+       await check_dual(state)
+      finally:
+       await c.set_offline(False)
+     async def end_named(actor):
+      state=await snap()
+      assert state['turnPlayer']==actor
+      assert await page.evaluate("actor=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),actor).actions.some(a=>a.type==='end_turn')",actor)
+      await page.locator('#end-turn').tap()
+      await page.locator('#confirm-ok').tap()
+      await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().turnNumber===n+1',arg=state['turnNumber'])
+     async def next_named():
+      state=await snap()
+      second=await page.evaluate("""a=>PokecaMobile.port.getPokemonActions('you',a.id).find(o=>o.kind==='attack'&&(o.ok??o.enabled)&&o.action.attackIndex===a.index)""",{'id':ident,'index':option['action']['attackIndex']})
+      assert second
+      assert second['action'] in await page.evaluate('Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions')
+      await page.locator(f'#self-active [data-card-id="{ident}"]').tap()
+      await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
+      await page.locator(attack_selector).tap()
+      await select_effect_targets(page,second)
+      await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=len(state['history']),timeout=12000)
+      if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
+      await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().history.slice(n).some(h=>h.type==='attack')",arg=len(state['history']))
+      return await snap()
+     await restore_named(marked)
+     await end_named('ai')
+     consecutive=await next_named()
+     assert consecutive['players'][1]['active']['id']==target and consecutive['players'][1]['active']['damage']==240
+     await restore_named(consecutive)
+     await load_game(marked)
+     await restore_named(marked)
+     await end_named('ai')
+     await end_named('you')
+     await end_named('ai')
+     await restore_named(await snap())
+     gap=await next_named()
+     assert any(c['id']==target for c in gap['players'][1]['discard'])
+     assert any(h['type']=='knockout' and h.get('details',{}).get('cardId')==target for h in gap['history'][len(marked['history']):])
+     assert any(h.get('details',{}).get('command')=='DAMAGE' and h['details'].get('targetInstanceId')==target and h['details'].get('amount')==180 for h in gap['history'][len(marked['history']):])
+     await restore_named(gap)
+     # The completed consecutive branch is the stable state for the shared receipt.
+     await load_game(consecutive)
+     after=await snap()
+     assert after==consecutive
     if m=='ATTACK_DEFERRED_COPY' and f['e']['plan']['scope']!='opponentTop10':
      choice=after['pendingReferenceChoice']
      assert choice['kind']=='ATTACK_DEFERRED_COPY_CHOICE' and choice['stage']=='pick'

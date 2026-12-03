@@ -45,6 +45,9 @@ const fileDigests = [
   "engine/reference-effect-plans.cjs",
   "scripts/lib/shared-effect-engine-worker.cjs",
   "tests/fixtures/control-005-scenarios.js",
+  "tests/fixtures/attack-final-worker-integration-20261202.cjs",
+  "tests/fixtures/attack-final-copy-20261202.cjs",
+  "tests/fixtures/attack-final-50914-20261202.cjs",
   "tests/fixtures/paired-stadium-scenario.cjs",
   "tests/fixtures/control-009-scenarios.cjs",
   "tests/fixtures/control-010-scenarios.cjs",
@@ -4913,6 +4916,8 @@ function verifyCheckupSleepHeal(t,e){
 }
 function verifyCase(t, e, captureBrowserProof) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);
+  if(exactAttackProof)return exactAttackProof;
   if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
   if(t.knockoutPrizeProviders){
     const initial=t.port.getSnapshot(),action=t.option.action;
@@ -12557,7 +12562,7 @@ module.exports = {
           slot: B.slot(evidence),
           mechanic: effect.plan.mechanic,
           commands: effect.plan.commands,
-          ...verifyCase(prepare(r, effect, kind), effect),
+          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
         };
         if (result.status === "SUCCEEDED") {
           const body = { identity, result }; // This is a disposable cache; the parent fsyncs the authoritative task receipt.

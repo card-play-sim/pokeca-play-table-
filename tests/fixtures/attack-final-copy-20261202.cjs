@@ -8,7 +8,7 @@ function select(configs,ids){
  if(ids.some(id=>!configs.some(c=>key(c)===id)))throw Error('UNKNOWN_FIXTURE_ID:'+ids.join(','));
  return configs.filter(c=>ids.includes(key(c)));
 }
-function run(E,ids){
+function run(E,ids,capture){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
  const cat=E.getReferenceEffectCatalog({includeExtensions:true}),map=new Map(cat.records.map(r=>[r.officialCardId,r]));
  const entry=(id,count)=>{const r=map.get(id);assert(r,'MISSING_COMPILED_PRINT:'+id);return {name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
@@ -56,6 +56,11 @@ function run(E,ids){
    const {seed,port,get,send,getActions}=chosen;let g=get(),p=g.players[0],o=g.players[1];
    const turn=g.turnNumber,oldDamage=o.active.damage,oldHand=p.hand.length,oldOpponentDeck=o.deck.map(physical),top=p.deck[0]&&physical(p.deck[0]),oldSupporter=!!p.turnLimits.supporterUsed;
    const expectedSource=scope==='ownTopSupporter'?'44513':'45770',effectId=scope==='ownTopSupporter'?'supporter:44513':'reference-45770-attack-0';
+   if(capture&&scope==='opponentTop10'&&!skip){
+    const option=port.getPokemonActions('you',p.active.id).find(o=>o.kind==='attack'&&o.action.attackIndex===index&&(o.ok??o.enabled));
+    assert(option,'EXACT_COPY_BROWSER_OPTION_MISSING:'+id);
+    capture({id,game:JSON.parse(JSON.stringify(g)),sourceId:p.active.id,option:JSON.parse(JSON.stringify(option))});
+   }
    send('you',{type:'attack_turn',attackIndex:index});
    let restores=0;
    for(let n=0;n<5&&get().pendingReferenceChoice;n++){

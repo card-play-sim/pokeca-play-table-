@@ -5,8 +5,8 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1670,
-      "missing": 32
+      "connected": 1673,
+      "missing": 29
     },
     "J": {
       "total": 870,
@@ -16,9 +16,9 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1664,
+      "CONNECTED_UNTESTED": 1667,
       "MECHANIC_REQUIRED": 5,
-      "ENGINE_CONNECTION_REQUIRED": 27,
+      "ENGINE_CONNECTION_REQUIRED": 24,
       "EXECUTION_PASS": 6
     },
     "J": {
@@ -9910,8 +9910,7 @@
       "name": "ロケット団のペルシアンex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47472.json"
     },
     {
@@ -10120,8 +10119,7 @@
       "name": "ロケット団のペルシアンex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47522.json"
     },
     {
@@ -14757,8 +14755,7 @@
       "name": "ロケット団のペルシアンex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49276.json"
     },
     {
@@ -20654,9 +20651,8 @@
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1670,
-        "MECHANIC_REQUIRED": 29,
-        "ENGINE_CONNECTION_REQUIRED": 3
+        "ENGINE_CONNECTED": 1673,
+        "MECHANIC_REQUIRED": 29
       },
       "J": {
         "total": 869,
@@ -20670,7 +20666,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 4968,
-    "unconnected": 105
+    "engineConnected": 4971,
+    "unconnected": 102
   }
 }

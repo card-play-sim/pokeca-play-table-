@@ -1,7 +1,7 @@
 'use strict';
 // Requires the genuine dual-type Ability and field type runtime; never bypass the print gate.
 // Do not bypass the compiled-print gate. No state mutation or forced RNG.
-function run(E){
+function run(E,capture){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
  const cat=E.getReferenceEffectCatalog({includeExtensions:true}),map=new Map(cat.records.map(r=>[r.officialCardId,r]));
  const row=map.get('50914');
@@ -42,6 +42,11 @@ function run(E){
    send(actor,{type:'end_turn'});
   }
   const first=legalAttack();assert(first,'FIRST_ATTACK_MISSING');const targetId=g.players[1].active.id;
+  if(capture&&!gap){
+   const option=port.getPokemonActions('you',g.players[0].active.id).find(o=>o.kind==='attack'&&o.action.attackIndex===index&&(o.ok??o.enabled));
+   assert(option,'EXACT_50914_BROWSER_OPTION_MISSING');
+   capture({id:'50914',game:JSON.parse(JSON.stringify(g)),sourceId:g.players[0].active.id,option:JSON.parse(JSON.stringify(option))});
+  }
   send('you',first);assert(g.players[1].active.damage===180,'FIRST_DAMAGE_NOT_180');checkTypes();resume();
   send('ai',{type:'end_turn'});
   if(gap){send('you',{type:'end_turn'});send('ai',{type:'end_turn'});resume();}
