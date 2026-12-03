@@ -1321,7 +1321,7 @@ function finishDeclaredAttack(g,actor,card,effect,action,{skipConfusion=false,re
  refresh(g);finishAttack(g,actor);
 }
 function repeatAttackAbility(g,card,{enabled=false}={}){
- return (enabled?enabledAbilities(g,card):record(card)?.abilities||[]).find(a=>a.plan?.mechanic==='PASSIVE_STADIUM_REPEAT_ATTACK'&&record(g.stadium)?.name===a.plan.stadiumName);
+ return (enabled?enabledAbilities(g,card):record(card)?.abilities||[]).find(a=>a.plan?.mechanic==='PASSIVE_STADIUM_REPEAT_ATTACK'&&(a.plan.unconditional===true||record(g.stadium)?.name===a.plan.stadiumName));
 }
 function continueAttackTurn(g,actor){
  delete g.referenceAttackTurnPending;

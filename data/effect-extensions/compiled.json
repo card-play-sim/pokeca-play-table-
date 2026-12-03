@@ -319774,6 +319774,80 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50880",
+      "name": "パーモット",
+      "deckName": "パーモット",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50880",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050880_P_PAMOTTO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "マッハボルト",
+          "cost": [
+            "雷",
+            "雷"
+          ],
+          "damage": "100",
+          "text": "",
+          "effectId": "reference-50880-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "にれんげき",
+          "text": "このポケモンは、ワザを2回連続で使える。（1回目のワザで相手のバトルポケモンがきぜつしたなら、次のバトルポケモンが出たあと、2回目のワザを使う。）",
+          "effectId": "reference-50880-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_STADIUM_REPEAT_ATTACK",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "unconditional": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "パモット",
+        "retreatCost": 1,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50880.json",
+        "sha256": "4798f7fcf07bb5aec4312f76da16c473c5124b595ea8fa93bfc782e2d219bf71",
+        "htmlSha256": "4798f7fcf07bb5aec4312f76da16c473c5124b595ea8fa93bfc782e2d219bf71",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
