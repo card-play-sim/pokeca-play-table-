@@ -157,3 +157,5 @@ jobs:
           path: historical-public-receipt-audit.json
           if-no-files-found: error
           retention-days: 90
+
+# Audit release 168f056e using the existing successful-upload receipt disambiguation.
