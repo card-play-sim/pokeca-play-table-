@@ -1,0 +1,186 @@
+{
+  "main": "930dee03347354c019f91c1950c2e30b798a75d5",
+  "targets": 38,
+  "genesect": {
+    "id": "45915",
+    "workerRun": 47039041469,
+    "browserRun": 47040166044
+  },
+  "mechanicsWithoutCompleteProof": [
+    {
+      "id": "45268",
+      "kind": "ability",
+      "index": 0,
+      "slot": "45268:ability:デュアルコア:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "46777",
+      "kind": "ability",
+      "index": 0,
+      "slot": "46777:ability:デュアルコア:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "45721",
+      "kind": "ability",
+      "index": 0,
+      "slot": "45721:ability:なぎのきょうち:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "45965",
+      "kind": "ability",
+      "index": 0,
+      "slot": "45965:ability:てっぺきシェル:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "45991",
+      "kind": "ability",
+      "index": 0,
+      "slot": "45991:ability:ワイドウォール:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "46406",
+      "kind": "ability",
+      "index": 0,
+      "slot": "46406:ability:ねんちゃくしばり:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "46432",
+      "kind": "attack",
+      "index": 0,
+      "slot": "46432:attack:ファミリーマーチ:0",
+      "status": "BLOCKED",
+      "reason": "NO_NAMED_BENCH_SEARCH_TARGET:イッカネズミex",
+      "details": null
+    },
+    {
+      "id": "46697",
+      "kind": "ability",
+      "index": 0,
+      "slot": "46697:ability:なぎのきょうち:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "45920",
+      "kind": "ability",
+      "index": 0,
+      "slot": "45920:ability:きんちょうかん:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "50871",
+      "kind": "ability",
+      "index": 0,
+      "slot": "50871:ability:ぞうすいポンプ:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "50894",
+      "kind": "ability",
+      "index": 0,
+      "slot": "50894:ability:きたえたうで:0",
+      "status": "BLOCKED",
+      "reason": "NO_DEFENSE_BYPASS_ATTACK",
+      "details": null
+    },
+    {
+      "id": "50901",
+      "kind": "ability",
+      "index": 0,
+      "slot": "50901:ability:みなぎるおうえん:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "47425",
+      "kind": "ability",
+      "index": 0,
+      "slot": "47425:ability:ゆきにまぎれる:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "47517",
+      "kind": "ability",
+      "index": 0,
+      "slot": "47517:ability:ゆきにまぎれる:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "49258",
+      "kind": "ability",
+      "index": 0,
+      "slot": "49258:ability:きんちょうかん:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "46051",
+      "kind": "ability",
+      "index": 0,
+      "slot": "46051:ability:きんちょうかん:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    },
+    {
+      "id": "50150",
+      "kind": "ability",
+      "index": 0,
+      "slot": "50150:ability:ぬめぬめスリップ:0",
+      "status": "BLOCKED",
+      "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
+      "details": []
+    }
+  ],
+  "notCompiledByCurrentParser": [
+    "45274",
+    "47417",
+    "47429",
+    "47450",
+    "47462",
+    "47750",
+    "47801",
+    "47846",
+    "48387",
+    "48494",
+    "48637",
+    "49650",
+    "49682",
+    "50122",
+    "50145",
+    "50246",
+    "50688",
+    "50868",
+    "50880",
+    "50882"
+  ]
+}
