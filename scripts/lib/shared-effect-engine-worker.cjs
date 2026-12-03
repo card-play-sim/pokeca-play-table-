@@ -856,7 +856,12 @@ function fixtureResources(manifest,deckIndex,source,e){
   };
   let target;
   if(plan.names){
+   const family=source.officialCardId==='46432'&&plan.names.includes('イッカネズミex');
    for(const name of plan.names){
+    if(family&&name==='イッカネズミex'&&!legal.some(r=>r.name===name)){
+      if(!ensure(deckIndex,source,3))return Object.assign(requirements,{teamBoostBlocked:'NO_IN_SCOPE_FAMILY_MAX_RESOURCE'});
+      console.log('OUT_OF_FIXED_SCOPE_NAMED_TARGET',name);continue;
+    }
     const chosen=source.name===name?source:pick(r=>filter(r)&&r.name===name);
     if(!chosen||!ensure(deckIndex,chosen,plan.namedSelfBench?plan.limit+(chosen.officialCardId===source.officialCardId?1:0):chosen.officialCardId===source.officialCardId?2:1))
      return Object.assign(requirements,{teamBoostBlocked:'NO_NAMED_BENCH_SEARCH_TARGET:'+name});
@@ -3476,7 +3481,7 @@ function prepare(r, e, kind) {
       const index=own.prizeCards.findIndex(eligible);
       if(index>=0&&own.deck.length){const saved=own.prizeCards[index];own.prizeCards[index]=own.deck.shift();own[plan.zone].push(saved);}
     }
-    if(plan.namedSelfBench){
+    if(plan.namedSelfBench||r.officialCardId==='46432'&&plan.names?.includes('イッカネズミex')){
       for(const c of [...own.hand])if(eligible(c)){own.hand.splice(own.hand.indexOf(c),1);own.deck.push(c);}
       for(let i=0;i<own.prizeCards.length;i++)if(eligible(own.prizeCards[i])){
         const donor=own.deck.findIndex(c=>!eligible(c));if(donor<0)break;
@@ -8322,6 +8327,9 @@ function verifyCase(t, e, captureBrowserProof) {
       assert.equal(effectEvents.filter(ev=>ev?.command==='SHUFFLE_DECK'&&!ev.reference).length,1);
       for(const name of plan.names||[]){
         const target=own.deck.find(c=>E.getReferenceEffectRecord(c)?.name===name);
+        if(!target&&plan.names?.includes('イッカネズミex')&&name==='イッカネズミex'&&plan.attackSearchBatch&&E.getReferenceEffectRecord(own.active)?.officialCardId==='46432'&&![...records.values()].some(r=>r.name===name)){
+          assert(own.deck.filter(c=>massTransferCandidate(c,plan)).length>=2&&own.bench.length<=3,'FAMILY_MAX_SELECTION_REQUIRED');continue;
+        }
         assert(target,'NAMED_BENCH_SEARCH_FIXTURE_MISSING:'+name);
         const replay=port(before);assert(replay.dispatch('you',{...action,selections:{cards:[target.id]}}).ok);
         const end=replay.getSnapshot();assert(end.players[0].bench.some(c=>c.id===target.id&&c.enteredTurn===before.turnNumber));

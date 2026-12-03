@@ -250262,6 +250262,65 @@
         "htmlSha256": "4798f7fcf07bb5aec4312f76da16c473c5124b595ea8fa93bfc782e2d219bf71",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "46432",
+      "name": "イッカネズミ",
+      "deckName": "イッカネズミ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46432",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046432_P_IKKANEZUMI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ファミリーマーチ",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の山札から「イッカネズミ（『ポケモンex』をふくむ）」を2枚まで選び、ベンチに出す。そして山札を切る。"
+        },
+        {
+          "name": "れんぞくまえば",
+          "cost": [
+            "無色"
+          ],
+          "damage": "30×",
+          "text": "コインを4回投げ、オモテの数×30ダメージ。"
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": "ワッカネズミ",
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46432.json",
+        "sha256": "fb3b1df0c1a21fe995e3688b6d5b00ee0109815d31310eb390c8a9436ed90fce",
+        "htmlSha256": "fb3b1df0c1a21fe995e3688b6d5b00ee0109815d31310eb390c8a9436ed90fce",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
