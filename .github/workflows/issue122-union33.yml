@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 10
     env:
       BASE: 6031800bffb61420bcb8ec6aa8a13f6ce06e6f2d
-      TARGET_BRANCH: parallel/05-release-hand-count-prize-20261203
+      TARGET_BRANCH: parallel/05-release-family-march-20261203
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,23 +21,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Restore exact saved Chromium-qualified hand-count prize denial candidate
+      - name: Restore exact saved Chromium-qualified family march candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git fetch origin main "$TARGET_BRANCH"
           test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
-          export HANDOFF="$RUNNER_TEMP/hand-count-prize-release"
+          export HANDOFF="$RUNNER_TEMP/family-march-release"
           mkdir -p "$HANDOFF"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47062497740" --jq '.conclusion' | grep -x success
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47062497740" --jq '.head_sha' | grep -x 54eb1aad4b43c5c75bf4c8b6dc4929a028fa8541
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15699100478/zip" > "$HANDOFF/verified.zip"
-          echo "1d965816861e6f3e40d88edcb85c634163df28da68968f83a3b159ed62ea7cc2  $HANDOFF/verified.zip" | sha256sum -c
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47063291955" --jq '.conclusion' | grep -x success
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47063291955" --jq '.head_sha' | grep -x 0ed893afcd25246e23905bcce1fbf8b71149b881
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15698755946/zip" > "$HANDOFF/verified.zip"
+          echo "f1da034e994a8c4913db12f34b8a29b2dcd2620cdd6580291e1772e3a9f539c6  $HANDOFF/verified.zip" | sha256sum -c
           unzip -q "$HANDOFF/verified.zip" -d "$HANDOFF/verified"
           git reset --hard "$BASE"
           cp data/effect-extensions/compiled.json "$HANDOFF/base.json"
-          patch="$(find "$HANDOFF/verified" -name hand-count-prize-verified-source.patch)"
+          patch="$(find "$HANDOFF/verified" -name family-march-verified-source.patch)"
           test -f "$patch"
           git apply --check "$patch"
           git apply --index "$patch"
@@ -55,7 +55,7 @@ jobs:
               return index
           before=compiled(root/'base.json')
           after=compiled(Path('data/effect-extensions/compiled.json'))
-          ids={'50868'}
+          ids={'46432'}
           assert set(after)-set(before)==ids
           assert all(after.get(k)==v for k,v in before.items())
           def one(name):
@@ -66,15 +66,15 @@ jobs:
           assert expected
           observed=Counter()
           for shard in range(4):
-              receipt=one(f'hand-count-prize-{shard}-browser.json')
+              receipt=one(f'family-march-{shard}-browser.json')
               assert not receipt['javascriptErrors']
               for case in receipt['cases']:
                   assert case['domExecuted'] and case['aiParity'] and case['offlineRestoreExact']
                   observed[(str(case['print']),case['effectKind'],case['effectIndex'])]+=1
           assert observed==expected
-          match=one('hand-count-prize-full-ai-browser.json')['expandedAIMatch']
+          match=one('family-march-full-ai-browser.json')['expandedAIMatch']
           assert match['finished'] and set(map(str,match['executedNewPrints']))==ids
-          print('VERIFIED_SAVED_HAND_COUNT_PRIZE_PRINT',sorted(ids),len(expected))
+          print('VERIFIED_SAVED_FAMILY_MARCH_PRINT',sorted(ids),len(expected))
           PY
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Restore browser-qualified Ninetales hand-count prize denial print'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Restore browser-qualified Maushold family march print'
           git push origin "HEAD:refs/heads/$TARGET_BRANCH"
