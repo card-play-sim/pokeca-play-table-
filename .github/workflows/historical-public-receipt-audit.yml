@@ -65,17 +65,19 @@ jobs:
                   for name in names:
                       matches=[x for x in artifacts if x["name"]==name and not x["expired"] and x["size_in_bytes"]<50*1024*1024]
                       # A failed shard can leave a same-name artifact after a partial rerun.
-                      # Resolve duplicates only through the successful shard's upload receipt.
+                      # Resolve duplicates only through the successful shard's recorded upload interval.
                       if len(matches)>1:
                           shard=names.index(name)
                           jobs=api("/actions/runs/"+str(run_id)+"/jobs?filter=latest&per_page=100")["jobs"]
                           successful=[j for j in jobs if j["name"]=="published-mobile-browser ("+str(shard)+")" and j["conclusion"]=="success"]
                           assert len(successful)==1,"AMBIGUOUS_SUCCESSFUL_SHARD"
-                          job_id=successful[0]["id"]
-                          log=subprocess.check_output(["gh","api","repos/"+repo+"/actions/jobs/"+str(job_id)+"/logs"]).decode("utf-8",errors="replace")
-                          uploaded=set(re.findall(r"Artifact "+re.escape(name)+r"\.zip successfully finalized\. Artifact ID ([0-9]+)",log))
-                          assert len(uploaded)==1,"AMBIGUOUS_SUCCESSFUL_UPLOAD_RECEIPT"
-                          matches=[x for x in matches if str(x["id"]) in uploaded]
+                          uploads=[s for s in successful[0]["steps"] if s["name"]=="Preserve mobile browser evidence" and s["conclusion"]=="success"]
+                          assert len(uploads)==1,"AMBIGUOUS_SUCCESSFUL_UPLOAD_STEP"
+                          upload=uploads[0]
+                          assert upload["started_at"] and upload["completed_at"],"MISSING_UPLOAD_INTERVAL"
+                          # API timestamps are UTC ISO-8601 seconds; require the exact successful upload interval.
+                          matches=[x for x in matches if upload["started_at"]<=x["created_at"]<=upload["completed_at"] and x.get("digest")]
+                          assert len(matches)==1,"AMBIGUOUS_SUCCESSFUL_UPLOAD_INTERVAL"
                       assert len(matches)==1,"MISSING_OR_AMBIGUOUS_SHARD_ARTIFACT:"+name
                       item=matches[0]
                       for attempt in range(3):
