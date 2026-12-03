@@ -64,6 +64,40 @@
         "identityName": "ボスの指令",
         "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047288_T_BOSUNOSHIREI.jpg"
       }
+    },
+    {
+      "officialCardId": "47282",
+      "name": "ハイパーボール",
+      "category": "goods",
+      "set": "SVOD",
+      "cardNumber": "011/018",
+      "regulationMark": "G",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47282",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047282_T_HAIPABORU.jpg",
+      "verified": true,
+      "pack": "SVOD",
+      "number": "011/018",
+      "legality": "official-legacy-reprint-exception",
+      "exceptionEvidence": {
+        "rulePageUrl": "https://www.pokemon-card.com/rules/regulation/",
+        "rulePageSha256": "7641d40165f6744063998adc0c0c770266587ed9722b0db423c768d380a349be",
+        "ruleName": "ハイパーボール",
+        "method": "official-standard-older-print-list"
+      },
+      "markEvidence": {
+        "imageSha256": "7a2fbb380bddaef9e93b4ac2957d18dd1a40762e79fab9bc13fdf7cf0a7fe9ff",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "G",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/47282",
+        "sha256": "7dc93977ef5436028795a3751d6d4f2b033e9f52777f1e0f2482e2f8639ddf39",
+        "identityName": "ハイパーボール",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047282_T_HAIPABORU.jpg"
+      }
     }
   ]
 }
