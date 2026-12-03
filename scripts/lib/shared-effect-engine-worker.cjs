@@ -11599,6 +11599,36 @@ function verifyCase(t, e, captureBrowserProof) {
        assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
      }
+     // Last-prize outcome must be evaluated only after both knockout awards.
+     if(before.players.some(side=>!side.bench.length))return {status:'BLOCKED',reason:'NO_COIN_KO_LAST_PRIZE_BENCH_FIXTURE'};
+     for(const [seed,heads] of [[0,true],[682,false]]){
+       const start=structuredClone(before);start.referenceRngState=seed;
+       for(const side of start.players){
+         side.hand.push(...side.prizeCards.splice(1));side.prizes=1;
+         side.prizeSlots=side.prizeCards.map(c=>c.id);
+       }
+       const replay=port(start);assert(replay.dispatch('you',action).ok);
+       let end=replay.getSnapshot();
+       assert.equal(flips(end,start).length,1);
+       assert.equal(flips(end,start)[0].details.heads,heads);
+       for(let i=0;i<12&&end.pendingPrizeSelection;i++){
+         assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+         const {playerId,count}=end.pendingPrizeSelection,owner=end.players.find(p=>p.id===playerId);
+         const slots=owner.prizeSlots.flatMap((card,index)=>card?[index]:[]).slice(0,count);
+         assert(replay.dispatch(playerId,{type:'take_prizes',slots}).ok);
+         end=replay.getSnapshot();
+       }
+       assert(!end.pendingPrizeSelection);
+       assert.equal(end.status,'finished');
+       assert.equal(end.winner,heads?null:start.players[0].id);
+       assert.equal(end.players[0].prizes,0);
+       assert.equal(end.players[1].prizes,heads?0:1);
+       assert(!inField(end,1,defender.id));
+       assert.equal(inField(end,0,attacker.id),!heads);
+       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+       assert.deepEqual(replay.getSnapshot(),end);
+     }
      for(const protect of [false,true]){
        const start=structuredClone(before);start.referenceRngState=0;
        if(protect)start.players[1].active.referenceProtection={opponentTurn:before.turnNumber};
