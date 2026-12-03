@@ -5,72 +5,82 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
-      BASE: f2d0d3e97eb4c54603ffdbb58ec2fd18c8bfd82a
-      EXPECTED_MAIN: 5bba57f1e5d9da5fba828734ab3ac336ec071b27
-      EXPECTED_CANDIDATE: 79913a2f9eaa9f52f3b8aab60e79740713e82be3
+      BASE: 79913a2f9eaa9f52f3b8aab60e79740713e82be3
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: exact-handoff-qualification
-          run-id: 47015626971
+          name: official-effect-continuation-checkpoint
+          run-id: 47012649333
           github-token: ${{ github.token }}
-          path: work/resume-47015626971
-      - name: Recover fourteen browser-qualified prints without repeating tests
+          path: work/resume-gaps
+      - name: Extract exact residual execution failures without rerunning prior checks
         run: |
           set -euo pipefail
-          git fetch origin main parallel/05-release-handoff-copy-3-20261203
-          test "$(git rev-parse origin/main)" = "$EXPECTED_MAIN"
-          test "$(git rev-parse origin/parallel/05-release-handoff-copy-3-20261203)" = "$BASE"
-          git diff --quiet "$BASE" "$EXPECTED_MAIN"
-          mapfile -t bundles < <(find work/resume-47015626971 -type f -name residual-14-qualified.bundle)
-          test "${#bundles[@]}" = 1
-          bundle="${bundles[0]}"
-          dir="$(dirname "$bundle")"
-          test "$(cat "$dir/residual-14-qualified-commit.txt")" = "$EXPECTED_CANDIDATE"
-          git bundle verify "$bundle"
-          test "$(git bundle list-heads "$bundle" | awk '$2=="HEAD"{print $1}')" = "$EXPECTED_CANDIDATE"
-          git fetch "$bundle" HEAD
-          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED_CANDIDATE"
-          test "$(git rev-parse "$EXPECTED_CANDIDATE^")" = "$BASE"
-          export RECEIPT="$dir/candidate.json"
+          mkdir -p work/card-auto-connect
+          git show 1c93b680f1e7bce4d4790889b73f7f3af6c409a7:tests/fixtures/final-residual-43-blockers-20261203.json > work/card-auto-connect/residual-43-ledger.json
           python - <<'PY'
-          import json,os,subprocess
+          import json
           from pathlib import Path
-          def read(ref,path):return json.loads(subprocess.check_output(['git','show',ref+':'+path]))
-          ids=set('50616,48369,48502,48518,45726,45727,45858,46209,46706,46707,50926,47128,48931,48932'.split(','))
-          receipt=json.load(open(os.environ['RECEIPT']))
-          assert receipt['baseCommit']==os.environ['BASE'] and receipt['state']=='PREPUBLICATION' and receipt['publicBattleVerified']==[]
-          assert set(receipt['qualified'])==ids and len(receipt['qualified'])==14
-          path='data/effect-extensions/compiled.json'
-          before={str(r['officialCardId']):r for r in read(os.environ['BASE'],path)['records']}
-          after={str(r['officialCardId']):r for r in read(os.environ['EXPECTED_CANDIDATE'],path)['records']}
-          assert all(after.get(i)==r for i,r in before.items())
-          assert set(after)-set(before)==ids
-          root=Path('work/resume-47015626971')
-          def one(name):
-            files=list(root.rglob(name));assert len(files)==1,(name,files)
-            return json.loads(files[0].read_text())
-          expected={(i,k,idx) for i in ids for k,rows in [('attack',after[i]['attacks']),('ability',after[i]['abilities'])] for idx in range(len(rows))}
-          actual=[]
-          for shard in range(4):
-            d=one(f'candidate-{shard}-browser.json')
-            assert not d['javascriptErrors']
-            for c in d['cases']:
-              assert c['domExecuted'] and c['aiParity'] and c['offlineRestoreExact']
-              actual.append((str(c['print']),c['effectKind'],c['effectIndex']))
-          assert len(actual)==len(expected) and set(actual)==expected
-          match=one('candidate-full-ai-browser.json')['expandedAIMatch']
-          assert match['finished'] and match['executedNewPrints'] and set(map(str,match['executedNewPrints']))<=ids
-          print('VERIFIED_SAVED_CANDIDATE',os.environ['EXPECTED_CANDIDATE'],len(ids),len(actual))
+          root=Path('work/resume-gaps')
+          files=list(root.rglob('execution-gaps.json'))
+          assert len(files)==1,files
+          doc=json.loads(files[0].read_text())
+          assert doc['baseCommit']=='14f24b8feee3e09505736ad2b94fe638b7571245'
+          assert doc['scope']=='DIAGNOSTIC_NOT_BATTLE_APPROVAL'
+          ledger=json.loads(Path('work/card-auto-connect/residual-43-ledger.json').read_text())
+          ids={r['id'] for r in ledger['residual43'] if r['qualificationBlocker']}
+          assert len(ids)==21
+          gaps=[r for r in doc['gaps'] if str(r['id']) in ids]
+          assert {str(r['id']) for r in gaps}==ids
+          Path('work/card-auto-connect/residual-21-gaps.json').write_text(json.dumps({'state':'DIAGNOSTIC_ONLY','sourceRun':47012649333,'gaps':gaps},ensure_ascii=False,indent=2))
+          for r in gaps:print(json.dumps({k:r.get(k) for k in ['id','kind','index','status','reason','details']},ensure_ascii=False))
           PY
-          git push origin "$EXPECTED_CANDIDATE:refs/heads/parallel/05-release-handoff-copy-3-20261203"
+      - name: Restore exact source and repair opponent-ex evolution verification
+        run: |
+          set -euo pipefail
+          git fetch origin parallel/05-release-handoff-copy-3-20261203
+          git reset --hard "$BASE"
+          git show b84202ffb11c97b579497af7f83668e9c05b78b6:tests/fixtures/repair-residual-early-evolution-20261203.cjs > work/card-auto-connect/repair-early.cjs
+          node work/card-auto-connect/repair-early.cjs
+          python -m py_compile tests/test_control_013_browser.py
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='data/effect-extensions/intake.json',raw=JSON.parse(fs.readFileSync(p)),checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json'));
+          const id='49659',saved=checkpoint.records.filter(r=>String(r.officialCardId)===id);
+          assert.equal(saved.length,1);assert(!raw.records.some(r=>String(r.officialCardId)===id));
+          raw.records.push(saved[0]);
+          const prev=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
+          const actual=require('./scripts/build-effect-extensions.cjs').build(raw);
+          const map=new Map(actual.records.map(r=>[String(r.officialCardId),r]));
+          for(const row of prev.records)assert.deepEqual(map.get(String(row.officialCardId)),row);
+          assert.deepEqual(actual.records.filter(r=>!prev.records.some(p=>p.officialCardId===r.officialCardId)).map(r=>String(r.officialCardId)),[id]);
+          fs.writeFileSync(p,JSON.stringify(raw,null,2)+'\n');
+          NODE
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          POKECA_INTAKE_EXACT_TARGETS=49659 node scripts/stage-card-auto-connect.cjs "$BASE" work/card-auto-connect/early-evolution
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          git diff --binary "$BASE" > work/card-auto-connect/early-evolution-source.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-handoff-qualification
+          path: |
+            work/card-auto-connect/residual-*.json
+            work/card-auto-connect/early-evolution/*.json
+            work/card-auto-connect/early-evolution-source.patch
