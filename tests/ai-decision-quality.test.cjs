@@ -1,0 +1,20 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chooseBaseline}=require('../engine/pokeca_ai_baseline_policy.cjs');
+const attack=i=>({type:'attack_turn',attackIndex:i}),end={type:'end_turn'};
+const make=()=>({turnPlayer:'ai',turnNumber:4,players:[{id:'ai',prizes:1,active:{id:'a',hp:150,types:['雷'],attacks:[{damage:30,cost:[]},{damage:60,cost:[]}],energyCards:[]},bench:[{id:'b',hp:90,attacks:[{damage:50,cost:['雷']}],energyCards:[]}],hand:[]},{id:'you',active:{id:'x',hp:120,damage:0,prizeCount:1,weakness:{types:['雷'],value:'×2'}},bench:[{id:'y'}],hand:[],handCount:4}]});
+function choose(o,actions){const before=JSON.stringify(o);const choice=chooseBaseline({observation:o,legalActions:actions});assert.equal(JSON.stringify(o),before);assert.equal(actions.includes(choice),true);return choice;}
+let o=make(),e={type:'evolve',targetInstanceId:'b',cardId:'ev'};
+assert.equal(choose(o,[attack(0),e,attack(1)]).attackIndex,1,'winning weakness hit before evolution');
+o=make();o.players[0].prizes=3;o.players[1].active.resistance={types:['雷'],value:'－30'};
+assert.equal(choose(o,[attack(0),attack(1)]).attackIndex,1,'resistance is reflected');
+assert.equal(choose(o,[attack(0),e,attack(1)]),e,'bench evolution before nonwinning attack');
+o=make();o.players[1].active.referenceProtection={opponentTurn:4};assert.equal(choose(o,[attack(0),attack(1),end]),end,'no wasted pure hit');
+o=make();o.players[0].prizes=3;o.players[0].hand=[{energyType:'雷'}];const attach={type:'attach_energy',cardIndex:0,target:0};
+assert.equal(choose(o,[attack(0),attach]),attach,'prepare reserve before attack');
+o.players[0].bench[0].energyCards=[{energyType:'雷'}];const retreat={type:'retreat',benchInstanceId:'b',energyIds:[]};
+assert.equal(choose(o,[end,retreat]),retreat,'ready successor instead of passing');
+assert.equal(choose(o,[end,{...retreat,energyIds:['1','2','3']}]),end,'avoid costly retreat');
+o=make();const hidden=JSON.parse(JSON.stringify(o));hidden.players[1].hand=[{id:'secret'}];hidden.players[1].deck=[{id:'secret2'}];
+assert.deepEqual(choose(o,[attack(0),attack(1)]),choose(hidden,[attack(0),attack(1)]),'hidden identities irrelevant');
+console.log('PASS AI decision replay fixtures');

@@ -1,45 +1,72 @@
 'use strict';
-// Rank only canonical legal actions. Missing print/effect/energy data is never inferred.
-const basicTypes=new Set(['草','炎','水','雷','超','闘','悪','鋼']);
-function attachmentScore(action,observation){
- const actor=observation?.pendingPrizeSelection?.playerId||observation?.turnPlayer;
- const player=observation?.players?.find(p=>p.id===actor),card=player?.hand?.[action.cardIndex];
- if(!card||card.isSpecial||card.special||card.cardType==='SPECIAL_ENERGY'||!basicTypes.has(card.energyType))return 0;
- const target=action.target==='active'?player.active:player.bench?.[action.target];
- if(!target)return 0;
- const energies=Array.isArray(target.energyCards)?target.energyCards.filter(c=>!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'&&basicTypes.has(c.energyType)).map(c=>c.energyType):[];
- let best=0;
- for(const attack of target.attacks||[]){
-  if(!Array.isArray(attack.cost)||!attack.cost.every(c=>basicTypes.has(c)||c==='C'||c==='無色'))continue;
-  const required={};for(const type of attack.cost)if(basicTypes.has(type))required[type]=(required[type]||0)+1;
-  const missing=pool=>Object.entries(required).reduce((n,[type,count])=>n+Math.max(0,count-pool.filter(t=>t===type).length),0);
-  const deficit=pool=>Math.max(missing(pool),attack.cost.length-pool.length);
-  const before=deficit(energies),after=deficit([...energies,card.energyType]);
-  const colorNeeded=(required[card.energyType]||0)>energies.filter(t=>t===card.energyType).length;
-  if(after<before)best=Math.max(best,100+(action.target==='active'?20:0)+(colorNeeded?10:0)-after);
- }
- return best;
+// AI ranking only. No state mutation, RNG or access to hidden cards.
+const types=new Set(['草','炎','水','雷','超','闘','悪','鋼']);
+const id=c=>c?.id||c?.cardId;
+const hp=c=>Math.max(0,(c?.hp||0)-(c?.damage||0));
+function deficit(mon,a,extra){
+ if(!Array.isArray(a?.cost)||!a.cost.every(t=>types.has(t)||t==='C'||t==='無色'))return Infinity;
+ const pool=(mon.energyCards||[]).filter(c=>!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'&&types.has(c.energyType)).map(c=>c.energyType);
+ if(extra)pool.push(extra);
+ let missing=0;for(const t of a.cost.filter(t=>types.has(t))){const i=pool.indexOf(t);if(i<0)missing++;else pool.splice(i,1);}
+ return missing+Math.max(0,a.cost.filter(t=>!types.has(t)).length-pool.length);
 }
-function chooseBaseline({legalActions,observation}){
- if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
- // Do not let a cheap attack permanently starve an otherwise legal evolution.
- // The gateway has already checked turn, evolution timing and target identity.
- const actor=observation?.pendingPrizeSelection?.playerId||observation?.turnPlayer;
- const player=observation?.players?.find(p=>p.id===actor);
- const activeId=player?.active?.id||player?.active?.cardId;
- const activeEvolution=activeId&&legalActions.find(a=>a.type==='evolve'&&a.targetInstanceId===activeId);
- if(activeEvolution)return activeEvolution;
- // Keep a replacement Basic ready before an attack when the bench is empty.
- const reserve=player?.active&&player.bench?.length===0&&legalActions.find(a=>a.type==='bench_basic');
- if(reserve)return reserve;
- // Otherwise use an available attack before spending resources or drawing into deck-out.
- const attack=legalActions.find(a=>a.type==='attack_turn');if(attack)return attack;
- const priority=['bench_basic','evolve','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn'];
- for(const type of priority){
-  const candidates=legalActions.filter(a=>a.type===type);if(!candidates.length)continue;
-  if(type!=='attach_energy')return candidates[0];
-  return candidates.reduce((best,a)=>attachmentScore(a,observation)>attachmentScore(best,observation)?a:best);
+function readiness(mon){return Math.min(Infinity,...(mon?.attacks||[]).map(a=>deficit(mon,a)));}
+function attachmentScore(a,p){
+ const c=p.hand?.[a.cardIndex],m=a.target==='active'?p.active:p.bench?.[a.target];
+ if(!c||!m||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||!types.has(c.energyType))return 0;
+ let best=0;for(const attack of m.attacks||[]){
+  const before=deficit(m,attack),after=deficit(m,attack,c.energyType);if(after>=before)continue;
+  const typed=attack.cost.filter(t=>t===c.energyType).length>(m.energyCards||[]).filter(e=>!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.energyType===c.energyType).length;
+  best=Math.max(best,(after===0?120:after===1?85:45)+(a.target==='active'?20:0)+(typed?10:0)-after);
+ }return best;
+}
+function preview(g,p,o,a){
+ const unknown={damage:null,ko:false,win:false};
+ if(!p.active||!o?.active)return unknown;
+ let damage,exact;
+ if(g.referenceEffectValidation){
+  try{let R;try{R=require('./pokeca_reference_effect_runtime');}catch(_){R=require('./pokeca_reference_effect_runtime.cjs');}
+   ({damage,exact}=R.previewAIAttack(g,p.id,a));
+  }catch(_){return unknown;}
+ }else{
+  const attack=p.active.attacks?.[a.attackIndex],target=o.active;
+  if(!attack||!/^\d+$/.test(String(attack.damage)))return unknown;
+  damage=Number(attack.damage);
+  if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
+  else{
+   if(target.weakness?.types?.some(t=>p.active.types?.includes(t))&&target.weakness.value==='×2')damage*=2;
+   if(target.resistance?.types?.some(t=>p.active.types?.includes(t)))damage=Math.max(0,damage+(Number(String(target.resistance.value).replace('－','-'))||0));
+   if(target.referenceDamageReduction?.turn===g.turnNumber)damage=Math.max(0,damage-target.referenceDamageReduction.amount);
+  }
+  exact=!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate;
  }
- return legalActions[0];
+ const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
+ const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
+ return {damage,ko,win};
+}
+function chooseBaseline({legalActions,observation:g}){
+ if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
+ const actor=g?.pendingPrizeSelection?.playerId||g?.pendingReferenceChoice?.playerId||g?.turnPlayer;
+ const p=g?.players?.find(x=>x.id===actor),o=g?.players?.find(x=>x.id!==actor);
+ if(!p||g.pendingPrizeSelection||g.pendingReferenceChoice)return legalActions[0];
+ const actions=t=>legalActions.filter(a=>a.type===t);
+ const ranked=actions('attack_turn').map(a=>({a,...preview(g,p,o,a)})).sort((a,b)=>Number(b.win)-Number(a.win)||Number(b.ko)-Number(a.ko)||(b.damage??1)-(a.damage??1));
+ const best=ranked[0];if(best?.win)return best.a;
+ const activeEvolution=actions('evolve').find(a=>id(p.active)&&a.targetInstanceId===id(p.active));
+ if(activeEvolution&&!best?.ko)return activeEvolution;
+ const benchEvolution=actions('evolve').find(a=>p.bench?.some(c=>id(c)===a.targetInstanceId));
+ if(benchEvolution)return benchEvolution;
+ const basics=actions('bench_basic'),reserve=basics.find(a=>p.hand?.find(c=>id(c)===a.cardId)?.attacks?.length);
+ if(p.active&&(!p.bench?.length||(!p.bench.some(c=>readiness(c)<=1)&&reserve&&p.bench.length<2))&&basics.length)return reserve||basics[0];
+ const attachments=actions('attach_energy').sort((a,b)=>attachmentScore(b,p)-attachmentScore(a,p));
+ if(attachments[0]&&attachmentScore(attachments[0],p)>=80)return attachments[0];
+ const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&readiness(target)===0,cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
+ if(retreats.length&&!best?.ko&&(!best||best.damage===0)&&retreats[0].cost<=2)return retreats[0].a;
+ if(best&&best.damage!==0)return best.a;
+ if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
+ for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
+  const candidates=type==='attach_energy'?attachments:actions(type);if(candidates.length)return candidates[0];
+ }
+ return best?.a||legalActions[0];
 }
 module.exports={chooseBaseline};
