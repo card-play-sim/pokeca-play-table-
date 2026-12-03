@@ -1,121 +1,52 @@
-name: Qualify audited M2a mirror print batch
+name: Verify official imported print JPEGs
 on:
   push:
-    branches: [fix/m2a-mirror-batch-20261204]
-    paths: ['.github/workflows/official-import-print-evidence.yml']
-concurrency:
-  group: m2a-mirror-batch-20261204
-  cancel-in-progress: false
+    branches: [fix/official-import-print-evidence-49573-47288-20261122]
+    paths:
+      - 'scripts/audit_official_import_print_images.py'
+      - 'data/deck-building/official-import-print-evidence.json'
+      - 'ui/deck-import-page.js'
+      - 'ui/deck-builder.js'
+      - 'ui/deck-code-import.js'
+      - 'scripts/build-pwa-release.cjs'
+      - '.github/workflows/official-import-print-evidence.yml'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  qualify:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    env:
-      POKECA_INTAKE_RELEASE_BASE: 8b105acf202e2cc1667f20862f71ed3c8c2cc50c
-      POKECA_INTAKE_PREFIX: work/m2a-browser
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_TEST_URL: http://127.0.0.1:8765/
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+          ref: fix/official-import-print-evidence-49573-47288-20261122
+          persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Reuse exact official print digests and public catalog membership
+      - run: pip install Pillow==11.3.0
+      - name: Audit both exact official page IDs and original JPEG hashes
+        run: python scripts/audit_official_import_print_images.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the byte-verified offline PWA shell with this evidence
+        run: node scripts/build-pwa-release.cjs
+      - name: Save reviewed proof and updated PWA bytes to the branch (not main)
         run: |
-          python -m pip install Pillow==11.3.0 playwright==1.56.0
-          node --check scripts/lib/shared-effect-engine-worker.cjs
-          python -m py_compile tests/test_control_013_browser.py
-          mkdir -p artifacts work/m2a work/m2a-browser
-          python -m unittest discover -s tests -p test_official_standard_mirrors.py
-          python tools/classify-deck-search.py --discover
-          python - <<'PY'
-          from concurrent.futures import ThreadPoolExecutor
-          from hashlib import sha256
-          import importlib.util
-          import json
-          from pathlib import Path
-          import subprocess
-
-          path=Path('tools/classify-deck-search.py')
-          spec=importlib.util.spec_from_file_location('classifier',path)
-          classifier=importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(classifier)
-          filters={'pg':950}
-          conditions=('ハイクラスパック 「MEGAドリームex」','レギュレーション：すべてのカード')
-          regular=classifier.snapshot('m2a',classifier.ROOT/'work/m2a-search/regular',filters=filters,required_conditions=conditions,regulation='all')
-          mirror=classifier.snapshot('m2a-mirror',classifier.ROOT/'work/m2a-search/mirror',filters={**filters,'sc_rare_mirror':1},required_conditions=(*conditions,'ミラー仕様コード：はい'),regulation='all')
-          items=classifier.merge_snapshots(regular,mirror)
-          classifier.save(Path('work/m2a-search.json'),{ident:{'card':row,'source':proof} for ident,(row,proof) in items.items()})
-          rows=json.loads(Path('reports/official-effect-continuation/blocked-print-official-audit.json').read_text())['m2a']['rows']
-          def fetch(row):
-            for suffix,url_key,hash_key in [('html','officialPageUrl','htmlSha256'),('jpg','imageSourceUrl','imageSha256')]:
-              raw=subprocess.check_output(['curl','--fail','--silent','--show-error','--retry','2','--max-time','40',row[url_key]])
-              if sha256(raw).hexdigest()!=row[hash_key]:
-                raise ValueError('Official snapshot changed: '+row['id']+'.'+suffix)
-              Path('work/m2a',row['id']+'.'+suffix).write_bytes(raw)
-          with ThreadPoolExecutor(max_workers=8) as pool:
-            list(pool.map(fetch,rows))
-          PY
-          python scripts/stage-m2a-mirror-prints.py work/m2a work/m2a-search.json artifacts/m2a-staged.json
-      - name: Compile candidates without changing previously connected prints
-        run: |
-          set -euo pipefail
-          node scripts/build-effect-extensions.cjs
-          node <<'JS'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
-          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
-          const p='data/effect-extensions/compiled.json',head=process.env.POKECA_INTAKE_RELEASE_BASE;
-          const prior=new Map(JSON.parse(execFileSync('git',['show',head+':'+p],{maxBuffer:32*1024*1024})).records.map(r=>[r.officialCardId,r]));
-          const compiled=new Map(read(p).records.map(r=>[r.officialCardId,r]));
-          for(const [id,row] of prior)assert.deepEqual(compiled.get(id),row,'COMPILED_BASE_CHANGED:'+id);
-          const staged=read('artifacts/m2a-staged.json');
-          assert.equal(staged.stagedIds.length,231);
-          assert.deepEqual(Object.keys(staged.blocked),[]);
-          const added=[...compiled.keys()].filter(id=>!prior.has(id));
-          assert.deepEqual(added,staged.stagedIds.filter(id=>compiled.has(id)));
-          const blocked=staged.stagedIds.filter(id=>!compiled.has(id));
-          assert.deepEqual(blocked.sort(),['49811','49929']);
-          fs.writeFileSync('artifacts/m2a-effect-blockers.json',JSON.stringify(read(p).blocked.filter(row=>blocked.includes(row.officialCardId)),null,2)+'\n');
-          for(const file of ['data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json']){
-            const data=read(file);data.records=data.records.filter(r=>!blocked.includes(r.officialCardId));
-            fs.writeFileSync(file,JSON.stringify(data,null,2)+'\n');
-          }
-          JS
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/report-ij-effect-coverage.cjs
-          node scripts/build-pwa-release.cjs
-          node tests/deck-code-import.test.cjs
-      - name: Run the existing four Chromium shards and imported-deck AI match
-        run: |
-          set -euo pipefail
-          bash scripts/install-ci-chromium.sh
-          python -m http.server 8765 --bind 127.0.0.1 >work/m2a-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh m2a-mirror
-      - name: Save the verified candidate for required PR checks
-        run: |
-          set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git restore --source="$POKECA_INTAKE_RELEASE_BASE" .github/workflows/official-import-print-evidence.yml
-          git add .github/workflows/official-import-print-evidence.yml data/deck-building data/effect-extensions ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation/discovery.json
-          git diff --cached --check
-          git commit -m 'Connect the browser-qualified M2a mirror prints'
-          git push origin HEAD:refs/heads/fix/m2a-mirror-batch-20261204
-      - uses: actions/upload-artifact@v4
+          git add data/deck-building/official-import-verified-extension.json sw.js
+          if ! git diff --cached --quiet; then
+            git commit -m 'audit: bind verified official imported print JPEG hashes'
+            git push origin HEAD:fix/official-import-print-evidence-49573-47288-20261122
+          fi
+      - name: Attach validation evidence to run
         if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: m2a-mirror-qualification
+          name: official-import-verified-print-evidence
           path: |
-            artifacts/
-            work/m2a-http.log
-          if-no-files-found: warn
+            data/deck-building/official-import-print-evidence.json
+            data/deck-building/official-import-verified-extension.json
