@@ -1,0 +1,61 @@
+{
+  "manifest": {
+    "decks": [
+      {
+        "id": "capture",
+        "cards": [
+          {
+            "name": "ボクレー",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50122"
+          },
+          {
+            "name": "ケルディオ",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50103"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本超エネルギー",
+            "category": "energy",
+            "count": 48,
+            "referenceOfficialCardId": "49463"
+          }
+        ]
+      },
+      {
+        "id": "opponent",
+        "cards": [
+          {
+            "name": "ミライドン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45404"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本草エネルギー",
+            "category": "energy",
+            "count": 52,
+            "referenceOfficialCardId": "49459"
+          }
+        ]
+      }
+    ]
+  },
+  "seed": 2,
+  "filler": "ケルディオ",
+  "target": "50122"
+}
