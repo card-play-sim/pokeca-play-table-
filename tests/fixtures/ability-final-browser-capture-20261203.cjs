@@ -21,7 +21,7 @@ function capture(r,kind,e){
   return {...p,dispatch(actor,a){
    const before=p.getSnapshot(),own=before.players[0],holder=dualIds.has(id)?own.active:[own.active,...own.bench,...own.hand].find(c=>c?.id===a.sourceInstanceId);
    const exact=holder&&String(E.getReferenceEffectRecord(holder)?.officialCardId)===id;
-   const wanted=!captured&&actor==='you'&&exact&&(dualIds.has(id)?a.type==='attack_turn'&&a.attackIndex===0:a.type==='use_ability'&&a.abilityId===e.effectId);
+   const wanted=!captured&&actor==='you'&&exact&&(dualIds.has(id)?a.type==='attack_turn'&&a.attackIndex===(id==='50914'?r.attacks.findIndex(x=>x.plan?.mechanic==='ATTACK_NEXT_NAMED_DAMAGE_SET'):0):a.type==='use_ability'&&a.abilityId===e.effectId);
    let fixture;
    if(wanted){
     assert(p.canDispatch(actor,a),'CAPTURE_ACTION_NOT_LEGAL');
