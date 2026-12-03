@@ -19,6 +19,8 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
  const hijIds=new Set(JSON.parse(fs.readFileSync('data/deck-building/catalog.json')).records
   .filter(row=>row.legality==='printed-hij'&&['H','I','J'].includes(row.regulationMark))
   .map(row=>row.officialCardId));
+ const verifiedPrints=JSON.parse(fs.readFileSync('data/deck-building/official-import-verified-extension.json','utf8'));
+ const reviewed=new Map(verifiedPrints.status==='VERIFIED_OFFICIAL_PRINT_AND_IMAGE_HASH'?verifiedPrints.records.map(r=>[String(r.officialCardId),r]):[]);
  for(const row of intake.records||[]){
   const ident=String(row.officialCardId||'');
   try{
@@ -34,9 +36,11 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
     for(const key of ['category','text','facts','attacks','abilities','rulesText'])if(JSON.stringify(row[key])!==JSON.stringify(parsed[key]))throw Error('PARSED_OFFICIAL_FACT_CONFLICT:'+key);
     if(hash(row.text)!==row.source.textSha256)throw Error('OFFICIAL_TEXT_MISMATCH');
     if(!/^https:\/\/www\.pokemon-card\.com\/assets\/images\/card_images\/large\//.test(row.imageSourceUrl)||!body.includes(row.imageSourceUrl.replace('https://www.pokemon-card.com','')))throw Error('IMAGE_REFERENCE_MISMATCH');
+    const exact=reviewed.get(ident);
+    const verifiedMissingHij=exact?.verified===true&&exact.legality==='printed-hij'&&['H','I','J'].includes(exact.regulationMark)&&exact.markEvidence?.reviewedMark===exact.regulationMark&&/^[a-f0-9]{64}$/.test(exact.markEvidence?.imageSha256||'')&&exact.source?.kind==='official-import-verified-print'&&exact.source.sha256===row.source.sha256&&exact.source.url===url&&exact.source.identityName===row.name&&exact.source.identityImageUrl===row.imageSourceUrl&&exact.name===row.name&&exact.imageSourceUrl===row.imageSourceUrl&&exact.category===row.category&&exact.officialPageUrl===url;
     const record=compile({records:[row]}).records[0],effects=row.category==='pokemon'?[...record.attacks,...record.abilities]:[{plan:record.mainPlan}];
     if(effects.some(e=>!e.plan))throw Error('UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN');
-    if(effects.some(e=>['COIN_UNTIL_TAILS_DAMAGE','ACTIVE_TOP_SUPPORTER_SEARCH'].includes(e.plan.mechanic)||requiresHijAttackScope(e.plan))&&!hijIds.has(ident))throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');
+    if(effects.some(e=>['COIN_UNTIL_TAILS_DAMAGE','ACTIVE_TOP_SUPPORTER_SEARCH'].includes(e.plan.mechanic)||requiresHijAttackScope(e.plan))&&!hijIds.has(ident)&&!verifiedMissingHij)throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');
     // Keep the immutable intake representation while deriving the printed
     // Tera rule from the same authenticated detail page used by the compiler.
     if(row.category==='pokemon'&&body.includes('ベンチにいるかぎり、ワザのダメージを受けない。')&&

@@ -16,6 +16,15 @@ if (printExtension.status === 'VERIFIED_OFFICIAL_PRINT_AND_IMAGE_HASH') {
  assert.equal(legacyBall?.exceptionEvidence?.ruleName,'ハイパーボール');
  assert.equal(catalog.get('47282')?.name,'ハイパーボール');
  assert.equal(catalog.get('47282')?.regulationMark,'G');
+ for(const print of requiredPrints.filter(r=>r.category==='pokemon')){
+  const proof=printExtension.records.find(r=>r.officialCardId===print.officialCardId);
+  assert.equal(proof?.markEvidence?.reviewedMark,print.regulationMark);
+  assert.equal(catalog.get(print.officialCardId)?.name,print.name);
+  assert.equal(catalog.get(print.officialCardId)?.url,print.imageSourceUrl);
+  assert.equal(catalog.get(print.officialCardId)?.regulationMark,print.regulationMark);
+  assert.equal(catalog.get(print.officialCardId)?.pokemonStage,print.pokemonStage);
+  assert.equal(api.matchCatalog({source:'official-recipe-html',cards:[{officialCardId:print.officialCardId,count:2,category:'pokemon'}]},catalog).cards[0].identityStatus,'CONFIRMED');
+ }
  const legacyBoss=printExtension.records.find(r=>r.officialCardId==='47288');
  assert.equal(legacyBoss?.exceptionEvidence?.rulePageUrl,'https://www.pokemon-card.com/rules/regulation/');
  assert.match(legacyBoss.exceptionEvidence.rulePageSha256,/^[a-f0-9]{64}$/,'Legacy exception must cite the actual official regulation HTML digest');

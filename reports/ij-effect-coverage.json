@@ -4,8 +4,8 @@
   "completionGate": "PUBLIC_BATTLE_VERIFICATION_REQUIRED",
   "audit": {
     "I": {
-      "total": 1702,
-      "connected": 1694,
+      "total": 1705,
+      "connected": 1697,
       "missing": 8
     },
     "J": {
@@ -16,7 +16,7 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1688,
+      "CONNECTED_UNTESTED": 1691,
       "MECHANIC_REQUIRED": 1,
       "ENGINE_CONNECTION_REQUIRED": 7,
       "EXECUTION_PASS": 6
@@ -29,9 +29,9 @@
   },
   "playability": {
     "I": {
-      "total": 1702,
+      "total": 1705,
       "playable": 0,
-      "incomplete": 1702,
+      "incomplete": 1705,
       "executionVerified": 6
     },
     "J": {
@@ -20588,6 +20588,30 @@
       "category": "goods",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49573.json"
+    },
+    {
+      "id": "49718",
+      "name": "ヒビキのカイロス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49718.json"
+    },
+    {
+      "id": "49719",
+      "name": "ヤンヤンマ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49719.json"
+    },
+    {
+      "id": "49850",
+      "name": "ロケット団のワナイダー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49850.json"
     }
   ],
   "battleScope": {
