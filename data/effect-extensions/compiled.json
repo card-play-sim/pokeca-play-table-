@@ -320376,6 +320376,164 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50688",
+      "name": "ゲンガーex",
+      "deckName": "ゲンガーex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50688",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050688_P_GENGAIEKKUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "カオスペイン",
+          "cost": [
+            "悪",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "相手のポケモン1匹に、ダメカンを13個のせる。",
+          "effectId": "reference-50688-attack-0",
+          "plan": {
+            "mechanic": "MASS_PLACE_COUNTERS",
+            "commands": [
+              "PLACE_DAMAGE_COUNTERS"
+            ],
+            "target": "choice",
+            "amount": 13,
+            "activeOnly": false,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "しのせんこく",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。",
+          "effectId": "reference-50688-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ACTIVE_HIT_RETALIATION",
+            "commands": [
+              "COIN_FLIP",
+              "ADD_STATE"
+            ],
+            "mode": "coinKnockout",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 280,
+        "evolvesFrom": "ゴースト",
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50688.json",
+        "sha256": "c119ad60fcabdc5e5a0e95d1d141b2505a18519cbeada1a7572c0ce0e33da322",
+        "htmlSha256": "c119ad60fcabdc5e5a0e95d1d141b2505a18519cbeada1a7572c0ce0e33da322",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50961",
+      "name": "ゲンガーex",
+      "deckName": "ゲンガーex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "カオスペイン",
+          "cost": [
+            "悪",
+            "悪"
+          ],
+          "damage": "0",
+          "text": "相手のポケモン1匹に、ダメカンを13個のせる。",
+          "effectId": "reference-50961-attack-0",
+          "plan": {
+            "mechanic": "MASS_PLACE_COUNTERS",
+            "commands": [
+              "PLACE_DAMAGE_COUNTERS"
+            ],
+            "target": "choice",
+            "amount": 13,
+            "activeOnly": false,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "しのせんこく",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。",
+          "effectId": "reference-50961-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ACTIVE_HIT_RETALIATION",
+            "commands": [
+              "COIN_FLIP",
+              "ADD_STATE"
+            ],
+            "mode": "coinKnockout",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 280,
+        "evolvesFrom": "ゴースト",
+        "retreatCost": 2,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50961.json",
+        "sha256": "f2bc6d2b01ea7ca0dea9e8d652e53f937f507f95d67be9d0e7dd9c0735f4c542",
+        "htmlSha256": "f2bc6d2b01ea7ca0dea9e8d652e53f937f507f95d67be9d0e7dd9c0735f4c542",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
