@@ -39,7 +39,13 @@ jobs:
           git fetch origin main parallel/05-release-handoff-copy-3-20261203
           git reset --hard "$BASE"
           mkdir -p work/card-auto-connect
-          dir=work/resume-47014030932/work/card-auto-connect
+          # upload-artifact uses the common ancestor of its paths as the ZIP root.
+          mapfile -t patches < <(find work/resume-47014030932 -type f -name residual-14-source.patch)
+          test "${#patches[@]}" = 1
+          dir="$(dirname "${patches[0]}")"
+          test -s "$dir/residual-14-legal-trace.json"
+          test -s "$dir/residual-14-scope.json"
+          export RESIDUAL_ARTIFACT_DIR="$dir"
           git apply --check "$dir/residual-14-source.patch"
           git apply "$dir/residual-14-source.patch"
           git show 9f68bae65d06b893db4e9250622afdf563b1d533:tests/fixtures/ability-residual-browser-trace-20261203.cjs > tests/fixtures/ability-residual-browser-trace-20261203.cjs
@@ -57,7 +63,7 @@ jobs:
           const ids=require('./tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.slice().sort();
           for(const [id,row] of previous)assert.deepEqual(current.get(id),row,'EXISTING_CHANGED:'+id);
           assert.deepEqual([...current.keys()].filter(id=>!previous.has(id)).sort(),ids);
-          const prior=JSON.parse(fs.readFileSync('work/resume-47014030932/work/card-auto-connect/residual-14-legal-trace.json'));
+          const prior=JSON.parse(fs.readFileSync(process.env.RESIDUAL_ARTIFACT_DIR+'/residual-14-legal-trace.json'));
           assert.equal(prior.state,'PREPUBLICATION_FIXTURE_ONLY');
           assert.deepEqual(prior.results.map(r=>r.id).sort(),ids);
           fs.writeFileSync('work/card-auto-connect/candidate.json',JSON.stringify({baseCommit:base,state:'PREPUBLICATION',qualified:ids,publicBattleVerified:[],engineSourceRun:47014030932},null,2));
