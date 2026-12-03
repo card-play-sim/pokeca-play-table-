@@ -1850,6 +1850,25 @@ function opponentEvolutionCounterScenarios(r,e){
   return {evolutionCounterAura:trace};
 }
 function prepare(r, e, kind) {
+  if(e.plan.mechanic==='PASSIVE_BASIC_ENERGY_MULTIPLIER'){
+    const i=r.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE');
+    if(i<0)return {blocked:'NO_ENERGY_AURA_ATTACK'};
+    const trigger={...r.attacks[i],effectIndex:i};
+    const t=prepare(r,trigger,'attack');if(t.blocked)return t;
+    const game=t.port.getSnapshot(),own=game.players[0],mon=own.active;
+    if(E.getReferenceEffectRecord(mon)?.officialCardId!==r.officialCardId)return {blocked:'NO_EXACT_ENERGY_AURA_SOURCE'};
+    const grass=c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===e.plan.energyType;
+    own.deck.push(...mon.energyCards.splice(0));
+    for(let j=0;j<2;j++){
+      const zone=[own.deck,own.hand].find(z=>z.some(grass));if(!zone)return {blocked:'NO_TWO_BASIC_GRASS_ENERGY'};
+      mon.energyCards.push(zone.splice(zone.findIndex(grass),1)[0]);
+    }
+    mon.energies=mon.energyCards.map(c=>c.energyType);
+    const q=port(game),state=q.getSnapshot();
+    const option=q.getPokemonActions('you',mon.id).find(o=>(o.ok??o.enabled)&&o.action?.type==='attack'&&o.action.attackIndex===i);
+    if(!option)return {blocked:'DOUBLED_ENERGY_ATTACK_NOT_LEGAL'};
+    return {...t,port:q,sourceId:mon.id,trigger,option,energyAura:true};
+  }
   if(e.plan.mechanic==='PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS')return opponentEvolutionCounterScenarios(r,e);
   if(e.plan.mechanic==='ABILITY_SELF_EVOLUTION')return selfEvolutionScenarios(r,e);
   if(e.plan.mechanic==='PASSIVE_STAGE_TWO_BENCH_SUPPRESSION')return benchEvolutionSuppressionScenarios(r);
@@ -5240,6 +5259,24 @@ function verifyCheckupSleepHeal(t,e){
 }
 function verifyCase(t, e, captureBrowserProof) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  if(t.energyAura){
+    const before=t.port.getSnapshot(),own=before.players[0],mon=own.active,action=t.option.action;
+    assert.equal(mon.energyCards.length,2);
+    assert.equal(mon.energies.length,4);
+    assert(mon.energies.every(x=>x===e.plan.energyType));
+    assert(t.port.canDispatch('you',action));
+    assert(E.getLegalActions(before,'you').actions.some(a=>a.type==='attack'&&a.attackIndex===action.attackIndex));
+    const fewer=structuredClone(before),side=fewer.players[0];
+    side.deck.push(side.active.energyCards.pop());side.active.energies=[e.plan.energyType,e.plan.energyType];
+    const denied=port(fewer);assert.equal(denied.canDispatch('you',action),false);
+    assert(t.port.dispatch('you',action).ok);
+    const after=t.port.getSnapshot();
+    assert(after.history.slice(before.history.length).some(h=>h.type==='attack'&&h.details?.effectId===t.trigger.effectId));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);
+    assert.deepEqual(t.port.getSnapshot(),after);
+    return {status:'SUCCEEDED',details:{basicCards:2,providedUnits:4,insufficientEnergyRejected:true,restored:true}};
+  }
   const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);
   if(exactAttackProof)return exactAttackProof;
   if(t.pokemonHandLock){

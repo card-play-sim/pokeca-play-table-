@@ -1,4 +1,4 @@
-name: Issue122 remaining 17 - Gengar ex candidate browser verification
+name: Issue122 remaining 17 - Meganium energy aura candidate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 04b062caf9c4a52fc9ca7434a17cef56132563ba
+          ref: 7eea57ee51349a3d056dcdff0de4b2b283ed4dcf
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -40,7 +40,7 @@ jobs:
           ids=set(json.loads(pathlib.Path('artifacts/remaining17-intake.json').read_text())['intakePresent'])
           selected={str(r['officialCardId']):r for r in prior['records'] if str(r['officialCardId']) in ids}
           assert set(selected)==ids
-          selected={i:row for i,row in selected.items() if i=='50688'}
+          selected={i:row for i,row in selected.items() if i=='47801'}
           existing={str(r['officialCardId']):r for r in base['records']}
           for i,row in selected.items():
               assert i not in existing or existing[i]==row,i
@@ -60,35 +60,23 @@ jobs:
           assert all(new.get(i)==r for i,r in old.items())
           assert set(new)-set(old)<=ids
           selected=sorted(set(new)-set(old))
-          assert selected==['50688'], selected
-          pathlib.Path('artifacts/selected.txt').write_text('50688')
+          assert selected==['47801'], selected
+          pathlib.Path('artifacts/selected.txt').write_text('47801')
           print('REBASED_INTAKE_CANDIDATES',selected)
           PY
-      - name: Build exact browser candidate from previously qualified source
+      - name: Verify new Meganium candidate with existing legal engine gate
         run: |
           set -euo pipefail
-          node scripts/report-ij-effect-coverage.cjs
-          node scripts/build-pwa-release.cjs
-          export POKECA_INTAKE_RELEASE_BASE=04b062caf9c4a52fc9ca7434a17cef56132563ba
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          node scripts/build-intake-verification-fixtures.cjs
-      - name: Browser legal actions, AI parity, offline restore and full match
-        run: |
-          set -euo pipefail
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 > /tmp/remaining17-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_RELEASE_BASE=04b062caf9c4a52fc9ca7434a17cef56132563ba
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          export POKECA_INTAKE_LOCAL_CANDIDATE=1
-          bash scripts/run-intake-candidate-browser-shards.sh gengar-ex
+          export POKECA_INTAKE_EXACT_TARGETS=47801
+          node scripts/stage-card-auto-connect.cjs 7eea57ee51349a3d056dcdff0de4b2b283ed4dcf work/card-auto-connect
+          cp work/card-auto-connect/candidate.json artifacts/
+          cp work/card-auto-connect/execution-gaps.json artifacts/
+          cat artifacts/candidate.json
+          cat artifacts/execution-gaps.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: remaining17-gengar-ex-browser-verification
+          name: remaining17-meganium-engine
           path: |
             artifacts/
             work/card-auto-connect/
