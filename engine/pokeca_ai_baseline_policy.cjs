@@ -20,13 +20,13 @@ function attachmentScore(a,p){
   best=Math.max(best,(after===0?120:after===1?85:45)+(a.target==='active'?20:0)+(typed?10:0)-after);
  }return best;
 }
+function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
 function preview(g,p,o,a){
  const unknown={damage:null,ko:false,win:false};
  if(!p.active||!o?.active)return unknown;
  let damage,exact;
  if(g.referenceEffectValidation){
-  try{let R;try{R=require('./pokeca_reference_effect_runtime');}catch(_){R=require('./pokeca_reference_effect_runtime.cjs');}
-   ({damage,exact}=R.previewAIAttack(g,p.id,a));
+  try{({damage,exact}=referenceRuntime().previewAIAttack(g,p.id,a));
   }catch(_){return unknown;}
  }else{
   const attack=p.active.attacks?.[a.attackIndex],target=o.active;
@@ -52,6 +52,12 @@ function chooseBaseline({legalActions,observation:g}){
  const actions=t=>legalActions.filter(a=>a.type===t);
  const ranked=actions('attack_turn').map(a=>({a,...preview(g,p,o,a)})).sort((a,b)=>Number(b.win)-Number(a.win)||Number(b.ko)-Number(a.ko)||(b.damage??1)-(a.damage??1));
  const best=ranked[0];if(best?.win)return best.a;
+ const followup=a=>{if(!g.referenceEffectValidation)return null;try{return referenceRuntime().previewAIFollowup(g,p.id,a);}catch(_){return null;}};
+ // An immediately available winning attachment or retreat outranks setup.
+ if(g.referenceEffectValidation&&o?.active&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&(!o.bench?.length||o.active.prizeCount>=p.prizes)){
+  const wins=[...actions('attach_energy').filter(a=>a.target==='active'),...actions('retreat')].map(a=>({a,result:followup(a)})).filter(x=>x.result?.exact&&x.result.damage>=hp(o.active));
+  if(wins.length)return wins.sort((a,b)=>(a.a.energyIds?.length||0)-(b.a.energyIds?.length||0))[0].a;
+ }
  const activeEvolution=actions('evolve').find(a=>id(p.active)&&a.targetInstanceId===id(p.active));
  if(activeEvolution&&!best?.ko)return activeEvolution;
  const benchEvolution=actions('evolve').find(a=>p.bench?.some(c=>id(c)===a.targetInstanceId));
@@ -60,7 +66,7 @@ function chooseBaseline({legalActions,observation:g}){
  if(p.active&&(!p.bench?.length||(!p.bench.some(c=>readiness(c)<=1)&&reserve&&p.bench.length<2))&&basics.length)return reserve||basics[0];
  const attachments=actions('attach_energy').sort((a,b)=>attachmentScore(b,p)-attachmentScore(a,p));
  if(attachments[0]&&attachmentScore(attachments[0],p)>=80)return attachments[0];
- const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&readiness(target)===0,cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
+ const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&(g.referenceEffectValidation?(followup(a)?.damage??0)>0:readiness(target)===0),cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
  if(retreats.length&&!best?.ko&&(!best||best.damage===0)&&retreats[0].cost<=2)return retreats[0].a;
  if(best&&best.damage!==0)return best.a;
  if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}

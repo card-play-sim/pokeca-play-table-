@@ -6792,4 +6792,27 @@ function previewAIAttack(observation,actor,action){
  }finally{attackEffectActors.delete(g);}
 }
 
-module.exports={previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+
+ // Evaluate one already-legal preparatory action on a private copy. The engine's
+ // actual attack preflight is required; nothing is dispatched or randomized.
+function previewAIFollowup(observation,actor,action){
+ const g=copy(observation),p=player(g,actor),source=p.active;
+ if(!source)return null;
+ if(action.type==='attach_energy'&&action.target==='active'){
+  const card=p.hand[action.cardIndex];if(!basicEnergy(card))return null;
+  p.hand.splice(action.cardIndex,1);source.energyCards.push(card);source.energies.push(card.energyType);p.normalEnergyAttached=true;
+ }else if(action.type==='retreat'){
+  const i=p.bench.findIndex(c=>id(c)===action.benchInstanceId);if(i<0)return null;
+  const ids=new Set(action.energyIds||[]);source.energyCards=source.energyCards.filter(c=>!ids.has(id(c)));source.energies=source.energyCards.map(c=>c.energyType);
+  clearActiveEffects(source);p.active=p.bench[i];p.bench[i]=source;
+ }else return null;
+ let best=null;
+ for(const [attackIndex,a] of usableAttacks(g,p.active).entries()){
+  const move={type:'attack_turn',attackIndex,...(a.toolAttackId?{toolAttackId:a.toolAttackId}:{}),...(a.evolutionAttackId?{evolutionAttackId:a.evolutionAttackId}:{})};
+  const check=preflight(g,actor,move);if(!check?.handled||check.errors.length)continue;
+  const result=previewAIAttack(g,actor,move);
+  if(result.damage!==null&&(!best||result.damage>best.damage))best=result;
+ }
+ return best;
+}
+module.exports={previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
