@@ -1850,6 +1850,13 @@ function opponentEvolutionCounterScenarios(r,e){
   return {evolutionCounterAura:trace};
 }
 function prepare(r, e, kind) {
+  if(e.plan.mechanic==='PASSIVE_KO_SEARCH'){
+    const t=prepare(r,{...e,plan:{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',mode:'knockout',counterCount:1}},kind);
+    if(t.blocked)return t;
+    const before=t.port.getSnapshot(),option=t.port.getPokemonActions('you',before.players[0].active.id).find(o=>o.kind==='attack'&&(o.ok??o.enabled)&&o.action?.attackIndex===t.trigger.effectIndex);
+    if(!option)return {blocked:'NO_KO_SEARCH_ATTACK_ACTION'};
+    return {...t,option,koSearchAbility:true};
+  }
   if(e.plan.mechanic==='PASSIVE_BASIC_ENERGY_MULTIPLIER'){
     const i=r.attacks.findIndex(a=>a.plan?.mechanic==='VANILLA_DAMAGE');
     if(i<0)return {blocked:'NO_ENERGY_AURA_ATTACK'};
@@ -5259,6 +5266,28 @@ function verifyCheckupSleepHeal(t,e){
 }
 function verifyCase(t, e, captureBrowserProof) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  if(t.koSearchAbility){
+    const before=t.port.getSnapshot(),defender=before.players[1].active,action=t.option.action;
+    assert(t.port.dispatch('you',action).ok);
+    const pending=t.port.getSnapshot(),choice=pending.pendingReferenceChoice;
+    assert(choice?.kind==='TOOL_KO_SEARCH'&&choice.abilityEffectId===e.effectId&&choice.playerId==='ai'&&choice.holderId===defender.id);
+    assert(choice.options.length>0&&!choice.options.includes(null));
+    const picked=choice.options[0];
+    assert(t.port.restoreSession(t.port.getResumeSnapshot()).ok);
+    assert(t.port.dispatch('ai',{type:'resolve_reference_choice',deckCardId:picked}).ok);
+    const after=t.port.getSnapshot();
+    assert(after.players[1].hand.some(c=>c.id===picked));
+    assert(!after.players[1].deck.some(c=>c.id===picked));
+    assert(after.history.slice(before.history.length).some(h=>h.player==='ai'&&h.details?.command==='SHUFFLE_DECK'));
+    assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
+    for(const protect of [false,true]){
+      const negative=structuredClone(before);negative.players[1].active.damage=0;
+      if(protect)negative.players[1].active.referenceProtection={opponentTurn:negative.turnNumber};
+      const q=port(negative);assert(q.dispatch('you',action).ok);
+      assert(q.getSnapshot().pendingReferenceChoice?.abilityEffectId!==e.effectId);
+    }
+    return {status:'SUCCEEDED',details:{selected:1,privateSearch:true,nonLethalRejected:true,zeroDamageRejected:true,restored:true}};
+  }
   if(t.energyAura){
     const before=t.port.getSnapshot(),own=before.players[0],mon=own.active,action=t.option.action;
     assert.equal(mon.energyCards.length,2);

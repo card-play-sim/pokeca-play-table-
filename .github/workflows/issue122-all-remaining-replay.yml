@@ -1,4 +1,4 @@
-name: Issue122 remaining 17 - Flygon two-print candidate
+name: Issue122 remaining 17 - Pecharunt knockout search candidate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -40,7 +40,7 @@ jobs:
           ids=set(json.loads(pathlib.Path('artifacts/remaining17-intake.json').read_text())['intakePresent'])
           selected={str(r['officialCardId']):r for r in prior['records'] if str(r['officialCardId']) in ids}
           assert set(selected)==ids
-          selected={i:row for i,row in selected.items() if i in {'48387','48494'}}
+          selected={i:row for i,row in selected.items() if i=='48637'}
           existing={str(r['officialCardId']):r for r in base['records']}
           for i,row in selected.items():
               assert i not in existing or existing[i]==row,i
@@ -60,14 +60,14 @@ jobs:
           assert all(new.get(i)==r for i,r in old.items())
           assert set(new)-set(old)<=ids
           selected=sorted(set(new)-set(old))
-          assert selected==['48387','48494'], selected
-          pathlib.Path('artifacts/selected.txt').write_text('48387,48494')
+          assert selected==['48637'], selected
+          pathlib.Path('artifacts/selected.txt').write_text('48637')
           print('REBASED_INTAKE_CANDIDATES',selected)
           PY
-      - name: Verify both Flygon candidates with existing legal engine gate
+      - name: Verify Pecharunt candidate with existing legal engine gate
         run: |
           set -euo pipefail
-          export POKECA_INTAKE_EXACT_TARGETS=48387,48494
+          export POKECA_INTAKE_EXACT_TARGETS=48637
           node scripts/stage-card-auto-connect.cjs 7eea57ee51349a3d056dcdff0de4b2b283ed4dcf work/card-auto-connect
           cp work/card-auto-connect/candidate.json artifacts/
           cp work/card-auto-connect/execution-gaps.json artifacts/
@@ -76,7 +76,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: remaining17-flygon-engine
+          name: remaining17-pecharunt-engine
           path: |
             artifacts/
             work/card-auto-connect/
