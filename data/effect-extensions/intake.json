@@ -247449,6 +247449,63 @@
       }
     },
     {
+      "officialCardId": "46363",
+      "name": "スコヴィランex",
+      "deckName": "スコヴィランex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46363",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046363_P_SUKOVUIRANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スパイシーレイジ",
+          "cost": [
+            "炎",
+            "炎"
+          ],
+          "damage": "10+",
+          "text": "このポケモンにのっているダメカンの数×70ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダブルタイプ",
+          "text": "このポケモンは、場にいるかぎり[草]と[炎]の2つのタイプになる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "カプサイジ",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46363.json",
+        "sha256": "fb986f4b9acfa239741e25a22480d174254c2bb6054f756e961597d4fcb7c5c7",
+        "htmlSha256": "fb986f4b9acfa239741e25a22480d174254c2bb6054f756e961597d4fcb7c5c7",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
       "officialCardId": "46408",
       "name": "キラフロル",
       "deckName": "キラフロル",
@@ -247505,6 +247562,467 @@
         "path": "data/effect-extensions/evidence/46408.json",
         "sha256": "a91f3dfd5ba94c29a1a607892b11109ac5c7580d4db1aff3a08839460fa5a90a",
         "htmlSha256": "a91f3dfd5ba94c29a1a607892b11109ac5c7580d4db1aff3a08839460fa5a90a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46643",
+      "name": "スコヴィランex",
+      "deckName": "スコヴィランex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46643",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046643_P_SUKOVUIRANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スパイシーレイジ",
+          "cost": [
+            "炎",
+            "炎"
+          ],
+          "damage": "10+",
+          "text": "このポケモンにのっているダメカンの数×70ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダブルタイプ",
+          "text": "このポケモンは、場にいるかぎり[草]と[炎]の2つのタイプになる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "カプサイジ",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46643.json",
+        "sha256": "6f1f1aaff9fc980c51a647df958d7f3d2afc11bbe222cf90e15df02bd5c172b5",
+        "htmlSha256": "6f1f1aaff9fc980c51a647df958d7f3d2afc11bbe222cf90e15df02bd5c172b5",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49116",
+      "name": "メレシー",
+      "deckName": "メレシー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49116",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049116_P_MERESHI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "カウンタージュエル",
+          "cost": [
+            "闘",
+            "闘",
+            "無色"
+          ],
+          "damage": "70+",
+          "text": "相手のサイドの残り枚数が2枚以下なら、100ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダブルタイプ",
+          "text": "このポケモンは、場にいるかぎり[闘]と[超]の2つのタイプになる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49116.json",
+        "sha256": "e5abd5d17bd02449d06a1b9f7ab58defab7c8537d3e6f15874abc77b01cb068a",
+        "htmlSha256": "e5abd5d17bd02449d06a1b9f7ab58defab7c8537d3e6f15874abc77b01cb068a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50020",
+      "name": "メレシー",
+      "deckName": "メレシー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50020",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/050020_P_MERESHI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "カウンタージュエル",
+          "cost": [
+            "闘",
+            "闘",
+            "無色"
+          ],
+          "damage": "70+",
+          "text": "相手のサイドの残り枚数が2枚以下なら、100ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダブルタイプ",
+          "text": "このポケモンは、場にいるかぎり[闘]と[超]の2つのタイプになる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50020.json",
+        "sha256": "170b748eaed463e87edd4ce34f68271ac73cbf295b8b352fbb92cbf5f4ca84f4",
+        "htmlSha256": "170b748eaed463e87edd4ce34f68271ac73cbf295b8b352fbb92cbf5f4ca84f4",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50914",
+      "name": "トゲデマルex",
+      "deckName": "トゲデマルex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50914",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050914_P_TOGEDEMARUIEKKUSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ぜんりょくニードル",
+          "cost": [
+            "鋼",
+            "鋼",
+            "無色"
+          ],
+          "damage": "180",
+          "text": "次の自分の番、このポケモンの「ぜんりょくニードル」のダメージは「60」になる。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダブルタイプ",
+          "text": "このポケモンは、場にいるかぎり[雷]と[鋼]の2つのタイプになる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 170,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50914.json",
+        "sha256": "b1f12592f03966f12e15fa454a8197613debaeba5640b7925acd25dc109b0ef8",
+        "htmlSha256": "b1f12592f03966f12e15fa454a8197613debaeba5640b7925acd25dc109b0ef8",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50918",
+      "name": "ビブラーバ",
+      "deckName": "ビブラーバ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50918",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050918_P_BIBURABA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "すなしぶき",
+          "cost": [
+            "草",
+            "闘"
+          ],
+          "damage": "60",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ふるえるはね",
+          "text": "このカードが手札にあるなら、自分の番に1回使えて、使ったなら、このカードをトラッシュする。自分の山札を上から1枚見て、もとにもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "ナックラー",
+        "retreatCost": 1,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50918.json",
+        "sha256": "1627d9902e826df198a02596d1624b90294001969e4761e1c1173110def221e4",
+        "htmlSha256": "1627d9902e826df198a02596d1624b90294001969e4761e1c1173110def221e4",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47816",
+      "name": "ブロスター",
+      "deckName": "ブロスター",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47816",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/047816_P_BUROSUTA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "アクアランチャー",
+          "cost": [
+            "水",
+            "水",
+            "水"
+          ],
+          "damage": "210",
+          "text": "このポケモンについているエネルギーを、すべてトラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "バックリロード",
+          "text": "自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の手札から「基本[水]エネルギー」を2枚まで選び、このポケモンにつける。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "ウデッポウ",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47816.json",
+        "sha256": "fbc5b5dce18d81eb3b9d00d46e36bae6c97163c051388b76e45ede3da4c85eed",
+        "htmlSha256": "fbc5b5dce18d81eb3b9d00d46e36bae6c97163c051388b76e45ede3da4c85eed",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48454",
+      "name": "ブロスター",
+      "deckName": "ブロスター",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48454",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/048454_P_BUROSUTA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "アクアランチャー",
+          "cost": [
+            "水",
+            "水",
+            "水"
+          ],
+          "damage": "210",
+          "text": "このポケモンについているエネルギーを、すべてトラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "バックリロード",
+          "text": "自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の手札から「基本[水]エネルギー」を2枚まで選び、このポケモンにつける。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "ウデッポウ",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48454.json",
+        "sha256": "14fc4a124dd88986aee28d71cefa6e076a02e9b29d0ab6a1cf321e6c4fce561e",
+        "htmlSha256": "14fc4a124dd88986aee28d71cefa6e076a02e9b29d0ab6a1cf321e6c4fce561e",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48863",
+      "name": "スコヴィランex",
+      "deckName": "スコヴィランex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48863",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048863_P_SUKOVUIRANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スパイシーレイジ",
+          "cost": [
+            "炎",
+            "炎"
+          ],
+          "damage": "10+",
+          "text": "このポケモンにのっているダメカンの数×70ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダブルタイプ",
+          "text": "このポケモンは、場にいるかぎり[草]と[炎]の2つのタイプになる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 260,
+        "evolvesFrom": "カプサイジ",
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48863.json",
+        "sha256": "21be700d962e508a5c8c286191cdd7d235fd04135ca25299bd4c0591009b0a43",
+        "htmlSha256": "21be700d962e508a5c8c286191cdd7d235fd04135ca25299bd4c0591009b0a43",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
     },

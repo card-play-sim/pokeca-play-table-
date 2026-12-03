@@ -746,12 +746,21 @@ async def main():
       assert sorted(state['players'][0]['active']['types'])==sorted(['雷','鋼'])
       assert await page.evaluate("""()=>{const g=PokecaMobile.port.getSnapshot(),p=g.players[0];return [...p.hand,...p.deck,...p.prizeCards].filter(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId==='50914').every(c=>JSON.stringify(c.types)==='["鋼"]');}""")
      async def restore_named(state):
+      # Loading a saved branch can allocate a fresh session ID. Persist the
+      # manual-opponent setting for that exact session before the offline reload.
+      await page.locator('#menu-open').tap()
+      toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+      if await toggle.count():await toggle.tap()
+      else:await page.locator('#sheet-close').tap()
+      await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
+      assert await snap()==state,'NAMED_PRE_RELOAD_STATE_MISMATCH'
       await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
       await c.set_offline(True)
       try:
        await page.reload()
        await ready()
-       assert await snap()==state
+       restored=await snap()
+       assert restored==state,('NAMED_OFFLINE_RESTORE_MISMATCH',[(key,state.get(key),restored.get(key)) for key in sorted(set(state)|set(restored)) if state.get(key)!=restored.get(key) and key not in ('players','history')],len(state['history']),len(restored['history']))
        await check_dual(state)
       finally:
        await c.set_offline(False)
@@ -1114,6 +1123,15 @@ async def main():
      elif m=='PASSIVE_BENCH_ATTACKS':
       holder=await page.evaluate("card=>Pokeca.getReferenceEffectRecord(card)?.officialCardId",before['players'][0]['active'])
       assert holder==r['officialCardId']
+     elif m=='PASSIVE_FIELD_DUAL_TYPE' and f.get('dualProof'):
+      proof=f['dualProof'];holder=before['players'][0]['active']
+      assert holder['id']==f['sourceId'] and attack_print==r['officialCardId']
+      assert sorted(holder['types'])==sorted(proof['types'])
+      assert sorted(after['players'][0]['active']['types'])==sorted(proof['types'])
+      assert before['players'][1]['active']['id']==proof['target']
+      assert before['players'][1]['active']['damage']==proof['damageBefore']
+      assert after['players'][1]['active']['id']==proof['target'] and after['players'][1]['active']['damage']==proof['damageAfter']
+      assert await page.evaluate("""a=>{const g=PokecaMobile.port.getSnapshot();return [...g.players[0].hand,...g.players[0].deck,...g.players[0].prizeCards].filter(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.id).every(c=>JSON.stringify(c.types)===JSON.stringify(a.types));}""",{'id':r['officialCardId'],'types':proof['printed']})
      elif not trigger or m in ('PASSIVE_DYNAMIC_MAX_HP','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','PASSIVE_NAMED_PRIZE_DISCOUNT','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_CONTEXT_COST_DISCOUNT'):
       assert attack_print==r['officialCardId']
       if m=='PASSIVE_CONTEXT_COST_DISCOUNT':
@@ -1798,6 +1816,19 @@ async def main():
        assert after['turnNumber']>before['turnNumber'] and any(c['id']==ident for c in new['discard'])
        assert any(ev.get('details',{}).get('command')=='DISCARD' and ident in ev['details'].get('cardIds',[]) for ev in events[move+1:])
      assert old['normalEnergyAttached']==new['normalEnergyAttached']
+    if m=='ABILITY_HAND_PEEK_DISCARD':
+     top=before['players'][0]['deck'][0]
+     assert f['sourceId'] in {card['id'] for card in after['players'][0]['discard']}
+     assert [card['id'] for card in after['players'][0]['deck']]==[card['id'] for card in before['players'][0]['deck']]
+     assert await page.locator('#private-deck-peek').is_visible()
+     assert top['name'] in await page.locator('#private-deck-peek').inner_text()
+     assert await page.evaluate("""id=>!PokecaMobile.port.getView('ai').history.some(h=>h.details?.mechanic==='ABILITY_HAND_PEEK_DISCARD'&&h.details?.cardIds?.includes(id))""",top['id'])
+     await page.locator('#sheet-close').tap()
+    if m=='MASS_ENERGY_ROUTE' and f['e']['plan'].get('origin')=='benchReturn':
+     source=next(card for card in before['players'][0]['bench'] if card['id']==f['sourceId'])
+     assert source['referenceBenchReturnWindow']==before['referenceActionSequence']
+     assert await page.evaluate("c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId",source)==r['officialCardId']
+     assert not await page.evaluate("a=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),'you').actions.some(x=>x.type==='use_ability'&&x.sourceInstanceId===a.sourceInstanceId&&x.abilityId===a.abilityId)",option['action'])
     if m=='MASS_ENERGY_ROUTE':
      plan=f['e']['plan'];selection=option['action']['selections'];picked=selection['energy']
      assert picked
