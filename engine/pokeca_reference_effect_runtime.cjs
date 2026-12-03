@@ -665,7 +665,7 @@ function awardTrainerPrizeBonus(g,actor){
  if(!candidate||candidate.actor!==actor||candidate.turn!==g.turnNumber||g.referenceAttackTurnPending!==actor)return;
  delete g.referencePrizeBonusCandidate;
  const p=player(g,actor),target=field(opponent(g,actor)).find(c=>id(c)===candidate.targetId),state=p.referenceAttackPrizeBonus;
- if(!target||target.damage<target.hp)return;
+ if(!target||target.damage<target.hp||handCountPrizeDenial(g,opponent(g,actor),target))return;
  const trainerAmount=candidate.trainerAmount??candidate.amount;
  if(trainerAmount&&(!state||state.turn!==g.turnNumber||trainerAmount!==state.amount||state.sourceOfficialCardId!==candidate.sourceOfficialCardId))return;
  if(!trainerAmount&&candidate.sourceOfficialCardId!==record(p.active)?.officialCardId)return;
@@ -678,7 +678,16 @@ function awardTrainerPrizeBonus(g,actor){
  const ids=takeReferencePrizes(g,p,count);
  event(g,actor,'ADD_STATE',{mechanic:candidate.intrinsic?'ATTACK_EXTRA_PRIZE':'TRAINER_ATTACK_PRIZE_BONUS',targetInstanceId:candidate.targetId,sourceOfficialCardId:candidate.sourceOfficialCardId,extraPrizes:count,cardIds:ids,privateTo:actor});
 }
+function handCountPrizeDenial(g,defender,mon){
+ return enabledAbilities(g,mon).find(a=>a.plan.mechanic==='PASSIVE_ATTACK_PRIZE_REDUCTION'&&a.plan.denyAll&&Number.isInteger(a.plan.requiredHandCount)&&defender.hand.length===a.plan.requiredHandCount);
+}
 function activeKnockoutPrizeBonus(g,defender,recipient,knockedOut){
+ const denial=handCountPrizeDenial(g,defender,knockedOut);
+ if(denial){
+  const amount=knockedOut.prizeCount??1;
+  event(g,defender.id,'ADD_STATE',{mechanic:denial.plan.mechanic,targetInstanceId:id(knockedOut),sourceOfficialCardId:record(knockedOut).officialCardId,amount});
+  return -amount;
+ }
  const mark=knockedOut.referenceDelayedPrizeBonus,extra=mark?.turn===g.turnNumber&&mark.actor===recipient.id&&g.turnPlayer===recipient.id?mark.amount:0;
  if(defender.active!==knockedOut)return extra;
  // Check the ability while the defeated Active still occupies its position.
@@ -1123,7 +1132,7 @@ function noteAttackPrizeReduction(g,actor,mon,defender,actualDamage,previousDama
  const bonus=[],seen=new Set(),attackSource=record(player(g,actor).active);
  if(attackEffectActors.get(g)===actor)for(const holder of field(owner))for(const a of enabledAbilities(g,holder)){
   const plan=a.plan;
-  if(plan.mechanic!=='PASSIVE_ATTACK_PRIZE_REDUCTION'||plan.self&&holder!==mon||plan.partner&&!field(owner).some(c=>record(c)?.name===plan.partner)||plan.targetType&&!effectiveTypes(g,mon).includes(plan.targetType)||plan.exOnly&&!attackSource?.name.endsWith('ex')||plan.nonStack&&seen.has(a.name))continue;
+  if(plan.mechanic!=='PASSIVE_ATTACK_PRIZE_REDUCTION'||plan.requiredHandCount!==undefined||plan.self&&holder!==mon||plan.partner&&!field(owner).some(c=>record(c)?.name===plan.partner)||plan.targetType&&!effectiveTypes(g,mon).includes(plan.targetType)||plan.exOnly&&!attackSource?.name.endsWith('ex')||plan.nonStack&&seen.has(a.name))continue;
   seen.add(a.name);bonus.push({amount:plan.denyAll?record(mon).facts.prizeCount:plan.amount,sourceOfficialCardId:record(holder).officialCardId});
  }
  const stadiumReduction=attackEffectActors.get(g)===actor&&stadium(g)==='STADIUM_PAIRED_PRIZE_REDUCTION'&&effectiveTypes(g,mon).includes('無色')?record(g.stadium).officialCardId:null;
