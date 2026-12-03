@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 15
     env:
       BASE: 79913a2f9eaa9f52f3b8aab60e79740713e82be3
-      POKECA_INTAKE_EXACT_TARGETS: '49663,50063,50079'
+      POKECA_INTAKE_EXACT_TARGETS: '50691'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,23 +20,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Execute exact three ability-only immunity prints
+      - name: Execute exact Life Bind healing restriction and legal controls
         run: |
           set -euo pipefail
           git fetch origin parallel/05-release-handoff-copy-3-20261203
           git reset --hard "$BASE"
           mkdir -p work/card-auto-connect
-          git show f8fb9fddcdf29254d7d57f924937dd4ba3e0f70f:tests/fixtures/ability-light-wings-legal-20261203.cjs > tests/fixtures/ability-light-wings-legal-20261203.cjs
+          git show e5a73a01ebe8fb5b0105c142d8d59efc55d48d26:tests/fixtures/ability-life-bind-legal-20261203.cjs > tests/fixtures/ability-life-bind-legal-20261203.cjs
+          git show 8f1a5faf5f3b806b5bb7f6f7324c4adcb11a6fbb:tests/fixtures/repair-residual-heal-lock-20261203.cjs > tests/fixtures/repair-residual-heal-lock-20261203.cjs
+          node tests/fixtures/repair-residual-heal-lock-20261203.cjs
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='scripts/lib/shared-effect-engine-worker.cjs';
           let source=fs.readFileSync(file,'utf8');
           const anchor='require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ??';
           assert.equal(source.split(anchor).length,2);
-          source=source.replace(anchor,anchor+' require("../../tests/fixtures/ability-light-wings-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ??');
+          source=source.replace(anchor,anchor+' require("../../tests/fixtures/ability-life-bind-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ??');
           const digest='  "tests/fixtures/ability-final-worker-integration-20261203.cjs",';
           assert.equal(source.split(digest).length,2);
-          source=source.replace(digest,digest+'\n  "tests/fixtures/ability-light-wings-legal-20261203.cjs",');
+          source=source.replace(digest,digest+'\n  "tests/fixtures/ability-life-bind-legal-20261203.cjs",');
           new (require('node:vm').Script)(source);
           fs.writeFileSync(file,source);
           const p='data/effect-extensions/intake.json',raw=JSON.parse(fs.readFileSync(p)),checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json'));
@@ -51,18 +53,20 @@ jobs:
           NODE
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
-          node scripts/stage-card-auto-connect.cjs "$BASE" work/card-auto-connect/light-wings
+          node scripts/stage-card-auto-connect.cjs "$BASE" work/card-auto-connect/life-bind
+          node -e "const r=require('./work/card-auto-connect/life-bind/candidate.json');if(JSON.stringify(r.qualified.map(String))!==JSON.stringify(['50691'])||r.blockers.length)process.exit(1)"
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
-          git diff --binary "$BASE" > work/card-auto-connect/light-wings-source.patch
-          cp tests/fixtures/ability-light-wings-legal-20261203.cjs work/card-auto-connect/
-          node -e "const r=require('./work/card-auto-connect/light-wings/candidate.json');if(r.qualified.length!==3)process.exit(1)"
+          git diff --binary "$BASE" > work/card-auto-connect/life-bind-source.patch
+          cp tests/fixtures/ability-life-bind-legal-20261203.cjs work/card-auto-connect/
+          cp tests/fixtures/repair-residual-heal-lock-20261203.cjs work/card-auto-connect/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: exact-handoff-qualification
           path: |
-            work/card-auto-connect/light-wings/*.json
-            work/card-auto-connect/light-wings-source.patch
-            work/card-auto-connect/ability-light-wings-legal-20261203.cjs
+            work/card-auto-connect/life-bind/*.json
+            work/card-auto-connect/life-bind-source.patch
+            work/card-auto-connect/ability-life-bind-legal-20261203.cjs
+            work/card-auto-connect/repair-residual-heal-lock-20261203.cjs
