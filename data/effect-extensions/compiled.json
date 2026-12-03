@@ -319848,6 +319848,83 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50868",
+      "name": "キュウコン",
+      "deckName": "キュウコン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50868",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050868_P_KIXYUUKON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "やきこがす",
+          "cost": [
+            "炎"
+          ],
+          "damage": "40",
+          "text": "相手のバトルポケモンをやけどにする。",
+          "effectId": "reference-50868-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_APPLY_STATUS",
+            "commands": [
+              "DAMAGE",
+              "STATUS_CONDITION"
+            ],
+            "status": "BURNED"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "まやかし",
+          "text": "自分の手札が5枚なら、このポケモンがきぜつしても、相手はサイドをとれない。",
+          "effectId": "reference-50868-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ATTACK_PRIZE_REDUCTION",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "self": true,
+            "denyAll": true,
+            "requiredHandCount": 5,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": "ロコン",
+        "retreatCost": 1,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50868.json",
+        "sha256": "10abc0ac2ecd69ca88042028dd1d461bf0e6047bdb4ca2a47a6d066ab12736cb",
+        "htmlSha256": "10abc0ac2ecd69ca88042028dd1d461bf0e6047bdb4ca2a47a6d066ab12736cb",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
