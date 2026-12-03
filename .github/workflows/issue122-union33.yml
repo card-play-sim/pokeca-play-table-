@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      BASE: 79913a2f9eaa9f52f3b8aab60e79740713e82be3
+      BASE: ece9e7538d9394a5af11679791fa415bb9ab1ef3
       POKECA_INTAKE_EXACT_TARGETS: '49663,50063,50079'
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +48,27 @@ jobs:
           for(const row of prior.records)assert.deepEqual(map.get(String(row.officialCardId)),row);
           assert.deepEqual(actual.records.filter(r=>!prior.records.some(p=>p.officialCardId===r.officialCardId)).map(r=>String(r.officialCardId)).sort(),ids.sort());
           fs.writeFileSync(p,JSON.stringify(raw,null,2)+'\n');
+          NODE
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='ui/engine.bundle.js',s=fs.readFileSync(p,'utf8');
+          const anchor='  if(game.referenceEffectValidation){add(option.action);continue;}';
+          assert.equal(s.split(anchor).length,2);
+          const replacement=`  if(game.referenceEffectValidation){
+   add(option.action);
+   // A single evolution-triggered counter target is a genuine legal choice,
+   // not just the default selection supplied to the UI preview.
+   if(option.referenceEffect?.plan?.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'&&option.referenceEffect.plan.count===1){
+    const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1);
+    for(const candidate of request?.candidates||[]){
+     if(truncated)break;
+     add({...option.action,selections:{...option.action.selections,target:[idOf(candidate)]}});
+    }
+   }
+   continue;
+  }`;
+          const next=s.replace(anchor,replacement);
+          new (require('node:vm').Script)(next);fs.writeFileSync(p,next);
           NODE
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
