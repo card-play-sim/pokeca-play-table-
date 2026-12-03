@@ -20605,9 +20605,9 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1851,
+        "ENGINE_CONNECTED": 1852,
         "ENGINE_CONNECTION_REQUIRED": 11,
-        "MECHANIC_REQUIRED": 2
+        "MECHANIC_REQUIRED": 1
       },
       "I": {
         "total": 1702,
@@ -20627,7 +20627,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5035,
-    "unconnected": 38
+    "engineConnected": 5036,
+    "unconnected": 37
   }
 }
