@@ -67,6 +67,15 @@ jobs:
           }
           console.log('GENGAR_TWO_EXACT_COMPILED',JSON.stringify(['50688','50961'].map(id=>now.get(id))));
           NODE
+          node <<'NODE'
+          const assert=require('node:assert/strict'),{chooseBaseline}=require('./engine/pokeca_ai_baseline_policy.cjs');
+          const attack={type:'attack_turn'},evolve={type:'evolve',targetInstanceId:'active',cardId:'evolution'},bench={type:'bench_basic',cardId:'reserve'};
+          const observation={turnPlayer:'you',players:[{id:'you',active:{id:'active'},bench:[{id:'bench'}]}]};
+          assert.deepEqual(chooseBaseline({legalActions:[attack,evolve],observation}),evolve);
+          assert.deepEqual(chooseBaseline({legalActions:[attack,{...evolve,targetInstanceId:'bench'}],observation}),attack);
+          assert.deepEqual(chooseBaseline({legalActions:[attack,bench],observation:{...observation,players:[{...observation.players[0],bench:[]}]}}),bench);
+          assert.deepEqual(chooseBaseline({legalActions:[attack],observation}),attack);
+          NODE
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node tests/deck-code-import.test.cjs
