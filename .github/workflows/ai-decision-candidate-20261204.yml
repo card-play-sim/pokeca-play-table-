@@ -1,0 +1,47 @@
+name: AI decision candidate generation and replay
+on:
+  push:
+    branches: [ai/decision-sync-20261204]
+    paths: ['.github/workflows/ai-decision-candidate-20261204.yml']
+permissions:
+  contents: write
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 10dc150923dc6de891987c15c4347df7426462a1
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate existing browser bundle and worker (no publish)
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- data index.html ui/mobile.js
+      - name: Reproduce decisions and complete both fixed-deck orientations
+        run: |
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-energy-policy.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          node tests/reference-matches.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+      - name: Save validated generated assets to a separate checkpoint only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js
+          git commit -m 'Synchronize AI candidate generated assets after replay tests'
+          git push origin HEAD:refs/heads/ai/decision-quality-generated-20261204-$GITHUB_RUN_ID
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-decision-candidate
+          path: |
+            reports/ai-decision-quality-20261204.json
+            artifacts/reference-match-results.json
