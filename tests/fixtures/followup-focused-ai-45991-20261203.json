@@ -1,0 +1,72 @@
+{
+  "manifest": {
+    "decks": [
+      {
+        "id": "capture",
+        "cards": [
+          {
+            "name": "サイホーン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45989"
+          },
+          {
+            "name": "サイドン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45990"
+          },
+          {
+            "name": "ドサイドン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45991"
+          },
+          {
+            "name": "ケルディオ",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50103"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本闘エネルギー",
+            "category": "energy",
+            "count": 40,
+            "referenceOfficialCardId": "49464"
+          }
+        ]
+      },
+      {
+        "id": "opponent",
+        "cards": [
+          {
+            "name": "ミライドン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45404"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本草エネルギー",
+            "category": "energy",
+            "count": 52,
+            "referenceOfficialCardId": "49459"
+          }
+        ]
+      }
+    ]
+  },
+  "seed": 8191,
+  "filler": "ケルディオ"
+}
