@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 1,
+  "state": "PLAN_EQUIVALENCE_CANDIDATES_REQUIRE_EXACT_PRINT_ADMISSION_AND_BATTLE_VERIFICATION",
+  "officialRuleUrl": "https://www.pokemon-card.com/rules/regulation/",
+  "currentCatalogCommit": "04b062caf9c4a52fc9ca7434a17cef56132563ba",
+  "groups": [
+    {
+      "name": "いいきずぐすり",
+      "legacyPrintCount": 2,
+      "existingCurrentPlanIds": [
+        "49350",
+        "47096"
+      ],
+      "category": "item",
+      "mechanic": "TRAINER_HEAL_DISCARD_ENERGY"
+    },
+    {
+      "name": "エネルギーつけかえ",
+      "legacyPrintCount": 36,
+      "existingCurrentPlanIds": [
+        "47871",
+        "49354",
+        "50323"
+      ],
+      "category": "item",
+      "mechanic": "ENERGY_SWITCH"
+    },
+    {
+      "name": "エネルギー回収",
+      "legacyPrintCount": 24,
+      "existingCurrentPlanIds": [
+        "47701",
+        "49352",
+        "50203"
+      ],
+      "category": "item",
+      "mechanic": "RECOVER_BASIC_ENERGY"
+    },
+    {
+      "name": "エネルギー転送",
+      "legacyPrintCount": 35,
+      "existingCurrentPlanIds": [
+        "49355"
+      ],
+      "category": "item",
+      "mechanic": "MASS_ZONE_TRANSFER"
+    },
+    {
+      "name": "エネルギーリサイクル",
+      "legacyPrintCount": 7,
+      "existingCurrentPlanIds": [
+        "50782",
+        "47261",
+        "47279",
+        "48669",
+        "49356",
+        "50068"
+      ],
+      "category": "item",
+      "mechanic": "RECYCLE_BASIC_ENERGY"
+    },
+    {
+      "name": "おいわいファンファーレ",
+      "legacyPrintCount": 3,
+      "existingCurrentPlanIds": [
+        "48479",
+        "50491",
+        "46309"
+      ],
+      "category": "stadium",
+      "mechanic": "STADIUM_ACTIVE"
+    },
+    {
+      "name": "改造ハンマー",
+      "legacyPrintCount": 8,
+      "existingCurrentPlanIds": [
+        "46305",
+        "45629",
+        "45874",
+        "46799",
+        "48670"
+      ],
+      "category": "item",
+      "mechanic": "TRAINER_DISCARD_SPECIAL_ENERGY"
+    },
+    {
+      "name": "カウンターゲイン",
+      "legacyPrintCount": 3,
+      "existingCurrentPlanIds": [
+        "48252",
+        "46288",
+        "46339",
+        "47199",
+        "47886",
+        "48683",
+        "49395",
+        "49978"
+      ],
+      "category": "tool",
+      "mechanic": "TOOL_PRIZE_COST_DISCOUNT"
+    },
+    {
+      "name": "きずぐすり",
+      "legacyPrintCount": 50,
+      "existingCurrentPlanIds": [
+        "49599",
+        "49359",
+        "50595"
+      ],
+      "category": "item",
+      "mechanic": "HEAL_DAMAGE"
+    },
+    {
+      "name": "クラッシュハンマー",
+      "legacyPrintCount": 27,
+      "existingCurrentPlanIds": [
+        "49360",
+        "50324",
+        "50442",
+        "50596"
+      ],
+      "category": "item",
+      "mechanic": "HAMMER"
+    },
+    {
+      "name": "コック",
+      "legacyPrintCount": 4,
+      "existingCurrentPlanIds": [
+        "45508",
+        "46606",
+        "49422"
+      ],
+      "category": "supporter",
+      "mechanic": "HEAL_ACTIVE_DAMAGE"
+    },
+    {
+      "name": "ジャッジマン",
+      "legacyPrintCount": 37,
+      "existingCurrentPlanIds": [
+        "49608",
+        "49427",
+        "50427",
+        "50448",
+        "50604",
+        "50851"
+      ],
+      "category": "supporter",
+      "mechanic": "JUDGE"
+    },
+    {
+      "name": "勝利のしるし",
+      "legacyPrintCount": 39,
+      "existingCurrentPlanIds": [
+        "48318",
+        "48319",
+        "48320",
+        "50042",
+        "50043",
+        "50044",
+        "50045",
+        "50046",
+        "50047",
+        "50168",
+        "50169",
+        "50170",
+        "50180",
+        "50181",
+        "50182",
+        "50503",
+        "50504",
+        "50505",
+        "50506",
+        "50507",
+        "50508",
+        "50509",
+        "50510",
+        "50511",
+        "50512",
+        "50513",
+        "50514",
+        "50515",
+        "50516",
+        "50517"
+      ],
+      "category": "item",
+      "mechanic": "COIN_SEARCH_POKEMON"
+    },
+    {
+      "name": "スクランブルスイッチ",
+      "legacyPrintCount": 1,
+      "existingCurrentPlanIds": [
+        "46435",
+        "49362"
+      ],
+      "category": "item",
+      "mechanic": "TRAINER_SWITCH_MOVE_ENERGY"
+    },
+    {
+      "name": "せいなるはい",
+      "legacyPrintCount": 1,
+      "existingCurrentPlanIds": [
+        "47351",
+        "48672",
+        "50069"
+      ],
+      "category": "item",
+      "mechanic": "MASS_ZONE_TRANSFER"
+    },
+    {
+      "name": "ダークボール",
+      "legacyPrintCount": 1,
+      "existingCurrentPlanIds": [
+        "46283"
+      ],
+      "category": "item",
+      "mechanic": "MASS_ZONE_TRANSFER"
+    },
+    {
+      "name": "チェレン",
+      "legacyPrintCount": 22,
+      "existingCurrentPlanIds": [
+        "47716",
+        "47706"
+      ],
+      "category": "supporter",
+      "mechanic": "DRAW_CARDS"
+    },
+    {
+      "name": "ツールスクラッパー",
+      "legacyPrintCount": 8,
+      "existingCurrentPlanIds": [
+        "47702",
+        "48673",
+        "47876",
+        "50206"
+      ],
+      "category": "item",
+      "mechanic": "TRAINER_DISCARD_FIELD_CARDS"
+    },
+    {
+      "name": "ハイパーボール",
+      "legacyPrintCount": 82,
+      "existingCurrentPlanIds": [
+        "49600",
+        "47879",
+        "48272",
+        "48295",
+        "49367",
+        "49976",
+        "50422",
+        "50443",
+        "50461",
+        "50597",
+        "50742",
+        "50843"
+      ],
+      "category": "item",
+      "mechanic": "ULTRA_BALL"
+    },
+    {
+      "name": "パラダイスリゾート",
+      "legacyPrintCount": 1,
+      "existingCurrentPlanIds": [
+        "46228",
+        "48261"
+      ],
+      "category": "stadium",
+      "mechanic": "STADIUM_FILTERED_RETREAT"
+    },
+    {
+      "name": "ふうせん",
+      "legacyPrintCount": 6,
+      "existingCurrentPlanIds": [
+        "48485",
+        "47618",
+        "47889",
+        "48279",
+        "48301",
+        "48441",
+        "48687",
+        "49404",
+        "50425",
+        "50445",
+        "50464",
+        "50848"
+      ],
+      "category": "tool",
+      "mechanic": "TOOL_RETREAT_DISCOUNT_TWO"
+    },
+    {
+      "name": "ふしぎなアメ",
+      "legacyPrintCount": 77,
+      "existingCurrentPlanIds": [
+        "47880",
+        "48273",
+        "48468",
+        "49371",
+        "50423",
+        "50462",
+        "50844"
+      ],
+      "category": "item",
+      "mechanic": "TRAINER_STAGE_CHANGE"
+    },
+    {
+      "name": "プリズムエネルギー",
+      "legacyPrintCount": 2,
+      "existingCurrentPlanIds": [
+        "48714",
+        "47622",
+        "47902",
+        "49455"
+      ],
+      "category": "energy",
+      "mechanic": "ENERGY_STAGE_RAINBOW"
+    },
+    {
+      "name": "ポケギア3.0",
+      "legacyPrintCount": 33,
+      "existingCurrentPlanIds": [
+        "47617",
+        "49376",
+        "50845"
+      ],
+      "category": "item",
+      "mechanic": "TOP_SUPPORTER_SEARCH"
+    },
+    {
+      "name": "ポケモンいれかえ",
+      "legacyPrintCount": 156,
+      "existingCurrentPlanIds": [
+        "49602",
+        "47882",
+        "48275",
+        "49379",
+        "48296",
+        "48508",
+        "50599",
+        "50744",
+        "50847"
+      ],
+      "category": "item",
+      "mechanic": "SWITCH"
+    },
+    {
+      "name": "ポケモン回収サイクロン",
+      "legacyPrintCount": 2,
+      "existingCurrentPlanIds": [
+        "45784",
+        "49380",
+        "46810"
+      ],
+      "category": "item",
+      "mechanic": "TRAINER_RETURN_OWN_STACK"
+    },
+    {
+      "name": "ポケモンキャッチャー",
+      "legacyPrintCount": 77,
+      "existingCurrentPlanIds": [
+        "49603",
+        "49381",
+        "50539",
+        "50600"
+      ],
+      "category": "item",
+      "mechanic": "COIN_FORCE_SWITCH"
+    },
+    {
+      "name": "ポケモンセンターのお姉さん",
+      "legacyPrintCount": 9,
+      "existingCurrentPlanIds": [
+        "47174",
+        "47732"
+      ],
+      "category": "supporter",
+      "mechanic": "HEAL_AND_CLEAR_STATUS"
+    },
+    {
+      "name": "ボスの指令",
+      "legacyPrintCount": 48,
+      "existingCurrentPlanIds": [
+        "50476",
+        "47898",
+        "48281",
+        "48303",
+        "49440",
+        "50028",
+        "50429",
+        "50449",
+        "50467",
+        "50606",
+        "50853"
+      ],
+      "category": "supporter",
+      "mechanic": "BOSS"
+    },
+    {
+      "name": "マスターボール",
+      "legacyPrintCount": 1,
+      "existingCurrentPlanIds": [
+        "45320",
+        "45373"
+      ],
+      "category": "item",
+      "mechanic": "MASS_ZONE_TRANSFER"
+    },
+    {
+      "name": "むしよけスプレー",
+      "legacyPrintCount": 2,
+      "existingCurrentPlanIds": [
+        "47793",
+        "49384"
+      ],
+      "category": "item",
+      "mechanic": "REPELLENT"
+    },
+    {
+      "name": "モンスターボール",
+      "legacyPrintCount": 61,
+      "existingCurrentPlanIds": [
+        "49385"
+      ],
+      "category": "item",
+      "mechanic": "COIN_SEARCH_POKEMON"
+    },
+    {
+      "name": "ラッキーメット",
+      "legacyPrintCount": 1,
+      "existingCurrentPlanIds": [
+        "45633"
+      ],
+      "category": "tool",
+      "mechanic": "ATTACHED_ACTIVE_HIT"
+    }
+  ]
+}
