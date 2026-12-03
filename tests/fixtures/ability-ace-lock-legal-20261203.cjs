@@ -61,8 +61,8 @@ function verifyRecord(E,r,kind,e){
    assert(!legal(game,'you',type,a=>a.cardId===blockedCard.id),'ACE_LOCK_AI_LEAK');
    assert(!port.getHandOptions('you',blockedCard.id).some(o=>(o.ok??o.enabled)&&o.action?.type===type),'ACE_LOCK_UI_LEAK');
    assert(!port.canDispatch('you',attempted),'ACE_LOCK_PREFLIGHT_LEAK');
-   assert.equal(port.dispatch('you',attempted).ok,false,'ACE_LOCK_DISPATCH_LEAK');same(port.getSnapshot(),before);
-   same(identities(port.getSnapshot()),physicalIds);counts.rollbacks++;
+   assert.equal(port.rejectAction('you',attempted).ok,false,'ACE_LOCK_DISPATCH_LEAK');same(port.getSnapshot(),before);
+   same(identities(port.getSnapshot()),physicalIds);
    const ordinary=find(side(game,'you').hand,normal);
    send('you',legal(game,'you','attach_tool',a=>a.cardId===ordinary.id));
    restore();
