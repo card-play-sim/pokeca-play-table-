@@ -44,7 +44,7 @@ jobs:
           const p='data/effect-extensions/intake.json',raw=JSON.parse(fs.readFileSync(p)),checkpoint=JSON.parse(fs.readFileSync('data/official-effect-intake/checkpoint.json'));
           const ids=process.env.POKECA_INTAKE_EXACT_TARGETS.split(',');
           const prior=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
-          for(const id of ids){const saved=checkpoint.records.filter(r=>String(r.officialCardId)===id);assert.equal(saved.length,1);assert(!raw.records.some(r=>String(r.officialCardId)===id));raw.records.push(saved[0]);}
+          for(const id of ids){const saved=checkpoint.records.filter(r=>String(r.officialCardId)===id);assert.equal(saved.length,1);const present=raw.records.filter(r=>String(r.officialCardId)===id);assert(present.length<=1);if(present.length)assert.deepEqual(present[0],saved[0],'EXISTING_INTAKE_SOURCE_CONFLICT:'+id);else raw.records.push(saved[0]);}
           const actual=require('./scripts/build-effect-extensions.cjs').build(raw);
           const map=new Map(actual.records.map(r=>[String(r.officialCardId),r]));
           for(const row of prior.records)assert.deepEqual(map.get(String(row.officialCardId)),row);
