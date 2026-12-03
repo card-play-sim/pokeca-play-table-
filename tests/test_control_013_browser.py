@@ -263,6 +263,11 @@ async def main():
         assert not await page.locator('#self-bench .bench-slot.empty.legal-target').count()
         assert not await page.locator('#hand-actions [data-action-type="bench_basic"]:enabled').count()
         if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
+       elif actor=='you' and typ=='use_ability':
+        await target(before,a['sourceInstanceId']).tap()
+        ability=page.locator('#pokemon-actions [data-action-kind="ability"]:enabled').filter(has_text=step['abilityLabel'])
+        assert not await ability.count()
+        if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
        elif actor=='you' and typ=='play_item':
         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
         assert not await page.locator('#hand-actions [data-action-type="play_item"]:enabled').count()

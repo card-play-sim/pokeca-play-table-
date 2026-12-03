@@ -126,6 +126,23 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      const auraTraceCounts={
+        PASSIVE_RETREAT_COIN:3,
+        PASSIVE_MIN_DAMAGE_IMMUNITY:2,
+        PASSIVE_OPPONENT_RETURN_LOCK:2,
+        PASSIVE_BENCH_ATTACK_BOOST:3,
+        PASSIVE_STAGE_TWO_BENCH_SUPPRESSION:5,
+        PASSIVE_NAMED_TEAM_COST:2,
+      };
+      if (kind === 'ability' && auraTraceCounts[e.plan.mechanic]) {
+        let trace;
+        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
+        if(result.status!=='SUCCEEDED'||trace?.length!==auraTraceCounts[e.plan.mechanic])throw Error('MISSING_AURA_LEGAL_TRACE');
+        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
+        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
         const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
