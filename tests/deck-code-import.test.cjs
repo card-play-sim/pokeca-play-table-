@@ -10,7 +10,17 @@ const printExtension = JSON.parse(fs.readFileSync('data/deck-building/official-i
 assert.match(fs.readFileSync('sw.js','utf8'), /\.\/data\/deck-building\/official-import-verified-extension\.json/,'Offline PWA must cache the official-import image evidence');
 const catalog = api.catalogFrom(registry, formal, JSON.parse(fs.readFileSync('data/deck-building/catalog.json','utf8')), JSON.parse(fs.readFileSync('data/deck-building/m7-official-image-extension.json','utf8')), printExtension);
 if (printExtension.status === 'VERIFIED_OFFICIAL_PRINT_AND_IMAGE_HASH') {
- assert.equal(printExtension.records.length,2,'Both exact official print images must have audited JPEG hashes');
+ const requiredPrints=JSON.parse(fs.readFileSync('data/deck-building/official-import-print-evidence.json','utf8')).records;
+ assert.deepEqual(printExtension.records.map(r=>r.officialCardId).sort(),requiredPrints.map(r=>r.officialCardId).sort(),'All explicitly reviewed prints must have audited JPEG hashes');
+ for(const print of requiredPrints.filter(r=>r.category==='pokemon')){
+  const proof=printExtension.records.find(r=>r.officialCardId===print.officialCardId);
+  assert.equal(proof?.markEvidence?.reviewedMark,print.regulationMark);
+  assert.equal(catalog.get(print.officialCardId)?.name,print.name);
+  assert.equal(catalog.get(print.officialCardId)?.url,print.imageSourceUrl);
+  assert.equal(catalog.get(print.officialCardId)?.regulationMark,print.regulationMark);
+  assert.equal(catalog.get(print.officialCardId)?.pokemonStage,print.pokemonStage);
+  assert.equal(api.matchCatalog({source:'official-recipe-html',cards:[{officialCardId:print.officialCardId,count:2,category:'pokemon'}]},catalog).cards[0].identityStatus,'CONFIRMED');
+ }
  const legacyBoss=printExtension.records.find(r=>r.officialCardId==='47288');
  assert.equal(legacyBoss?.exceptionEvidence?.rulePageUrl,'https://www.pokemon-card.com/rules/regulation/');
  assert.match(legacyBoss.exceptionEvidence.rulePageSha256,/^[a-f0-9]{64}$/,'Legacy exception must cite the actual official regulation HTML digest');
