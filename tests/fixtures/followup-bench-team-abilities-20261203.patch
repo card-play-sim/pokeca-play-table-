@@ -1,0 +1,153 @@
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -1640,7 +1640,72 @@
+   }
+   return {pokemonHandLock:scenarios};
+ }
++function namedTeamAttackCostScenarios(r,e){
++  const catalog=[...records.values()];
++  const witness=catalog.filter(c=>c.category==='pokemon'&&c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan))
++    .flatMap(c=>c.attacks.map((attack,index)=>({c,attack,index})))
++    .find(({attack})=>attack.name===e.plan.attackName&&attack.cost.filter(t=>t==='無色').length>=e.plan.amount);
++  if(!witness)return {blocked:'NO_NAMED_TEAM_COST_ATTACK'};
++  const {c,attack,index}=witness;
++  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[r,c],{catalog});
++  const trace=[];
++  for(const enabled of [false,true]){
++    const frame=S.create(E,manifest,{cardName:c.deckName,officialCardId:c.officialCardId,category:c.category,
++      kind:'attack',index,locations:[{deck:0}],plan:attack.plan,cost:attack.cost,
++      fixtureRequirements:[{side:0,zone:enabled?'bench':'deck',printId:r.officialCardId}]});
++    if(frame.blocked)return frame;
++    const game=structuredClone(frame.game),own=game.players[0],cards=own.active.energyCards;
++    const typed=attack.cost.filter(t=>t!=='無色');
++    const retained=[];
++    for(const type of typed){
++      const n=cards.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===type);
++      if(n<0)return {blocked:'NO_NAMED_TEAM_COST_TYPED_PAYMENT'};
++      retained.push(cards.splice(n,1)[0]);
++    }
++    for(let n=0;n<attack.cost.length-typed.length-e.plan.amount;n++){
++      const i=cards.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
++      if(i<0)return {blocked:'NO_NAMED_TEAM_COST_COLORLESS_PAYMENT'};
++      retained.push(cards.splice(i,1)[0]);
++    }
++    own.deck.push(...cards);
++    own.active.energyCards=retained;
++    const q=port(game),before=q.getSnapshot(),option=S.option(E,q,frame);
++    if(!option)return {blocked:'NO_NAMED_TEAM_COST_OPTION'};
++    trace.push({before,action:option.action,option,actor:'you',ok:enabled,expectedPrint:c.officialCardId});
++  }
++  return {namedTeamAttackCost:trace};
++}
++function benchEvolutionSuppressionScenarios(r){
++  const catalog=[...records.values()];
++  const witness=stage=>catalog.find(c=>c.category==='pokemon'&&c.facts.stage===stage&&c.attacks.every(a=>a.plan)&&
++    c.abilities.some(a=>a.plan?.mechanic==='ABILITY_DRAW_CARDS'&&a.plan.amount===1));
++  const stageTwo=witness(2),stageOne=witness(1);
++  const trainer=catalog.find(c=>c.mainPlan?.mechanic==='BOSS');
++  if(!stageTwo||!stageOne||!trainer)return {blocked:'NO_BENCH_SUPPRESSION_WITNESS'};
++  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[r,stageTwo,stageOne,trainer],{catalog});
++  const trace=[];
++  for(const [holderSide,holderZone,sourceZone,stage,ok] of [
++    [0,'bench','bench',2,false],[1,'bench','bench',2,false],[1,'bench','active',2,true],
++    [1,'active','bench',2,true],[1,'bench','bench',1,true]]){
++    const source=stage===2?stageTwo:stageOne;
++    const frame=S.create(E,manifest,{cardName:trainer.deckName,officialCardId:trainer.officialCardId,
++      category:trainer.category,kind:'main',locations:[{deck:0}],plan:trainer.mainPlan,
++      fixtureRequirements:[{side:holderSide,zone:holderZone,printId:r.officialCardId},
++        {side:0,zone:sourceZone,printId:source.officialCardId}]});
++    if(frame.blocked)return frame;
++    const q=port(frame.game),before=q.getSnapshot(),own=before.players[0];
++    const holder=[own.active,...own.bench].find(c=>E.getReferenceEffectRecord(c).officialCardId===source.officialCardId);
++    assert(holder);
++    const ability=source.abilities.find(a=>a.plan?.mechanic==='ABILITY_DRAW_CARDS'&&a.plan.amount===1);
++    const action={type:'use_ability',sourceInstanceId:holder.id,abilityId:ability.effectId};
++    const option=q.getPokemonActions('you',holder.id).find(o=>o.action?.abilityId===ability.effectId);
++    trace.push({before,action,option:option?{...option,action}:null,actor:'you',ok,abilityLabel:ability.name});
++  }
++  return {benchEvolutionSuppression:trace};
++}
+ function prepare(r, e, kind) {
++  if(e.plan.mechanic==='PASSIVE_STAGE_TWO_BENCH_SUPPRESSION')return benchEvolutionSuppressionScenarios(r);
++  if(e.plan.mechanic==='PASSIVE_NAMED_TEAM_COST')return namedTeamAttackCostScenarios(r,e);
+   if(e.plan.mechanic==='PASSIVE_ACTIVE_POKEMON_HAND_LOCK')return pokemonHandLockScenarios(r,e);
+   if(e.plan.mechanic==='PASSIVE_TRAINER_EFFECT_IMMUNITY')return trainerImmunityScenarios(r,e);
+   if(e.plan.mechanic==='PASSIVE_BENCH_ATTACKS'){
+@@ -5071,6 +5136,44 @@
+     });
+     if(captureBrowserProof)captureBrowserProof(trace);
+     return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({type:s.action.type,prevented:s.prevented}))}};
++  }
++  if(t.namedTeamAttackCost){
++    const trace=t.namedTeamAttackCost.map(step=>{
++      const q=port(step.before),action=step.action;
++      const listed=E.getLegalActions(step.before,'you').actions.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex);
++      assert.equal(listed,step.ok);
++      assert.equal(q.canDispatch('you',action),step.ok);
++      assert.equal(Boolean(step.option.ok??step.option.enabled),step.ok);
++      assert.equal(q.dispatch('you',action).ok,step.ok);
++      const after=q.getSnapshot();
++      if(step.ok)assert(after.history.some(ev=>ev.type==='attack'&&ev.details?.referenceOfficialCardId===step.expectedPrint));
++      else assert.equal(JSON.stringify(after),JSON.stringify(step.before));
++      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
++      assert(q.restoreSession(q.getResumeSnapshot()).ok);
++      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
++      return {...step,after};
++    });
++    if(captureBrowserProof)captureBrowserProof(trace);
++    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({allowed:s.ok}))}};
++  }
++  if(t.benchEvolutionSuppression){
++    const trace=t.benchEvolutionSuppression.map(step=>{
++      const q=port(step.before),action=step.action;
++      assert.equal(q.canDispatch('you',action),step.ok);
++      assert.equal(E.getLegalActions(step.before,'you').actions.some(a=>a.type===action.type&&
++        a.abilityId===action.abilityId&&a.sourceInstanceId===action.sourceInstanceId),step.ok);
++      assert.equal(Boolean(step.option&&(step.option.ok??step.option.enabled)),step.ok);
++      assert.equal(q.dispatch('you',action).ok,step.ok);
++      const after=q.getSnapshot();
++      if(step.ok)assert.equal(after.players[0].hand.length,step.before.players[0].hand.length+1);
++      else assert.equal(JSON.stringify(after),JSON.stringify(step.before));
++      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
++      assert(q.restoreSession(q.getResumeSnapshot()).ok);
++      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
++      return {...step,after};
++    });
++    if(captureBrowserProof)captureBrowserProof(trace);
++    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({allowed:s.ok}))}};
+   }
+   if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
+   if(t.knockoutPrizeProviders){
+--- a/scripts/build-intake-verification-fixtures.cjs
++++ b/scripts/build-intake-verification-fixtures.cjs
+@@ -126,6 +126,16 @@
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
++      if (kind === 'ability' && ['PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_NAMED_TEAM_COST'].includes(e.plan.mechanic)) {
++        let trace;
++        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
++        const required=e.plan.mechanic==='PASSIVE_STAGE_TWO_BENCH_SUPPRESSION'?5:2;
++        if(result.status!=='SUCCEEDED'||trace?.length!==required)throw Error('MISSING_TEAM_ABILITY_LEGAL_TRACE');
++        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
++        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
++        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
++        continue;
++      }
+       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
+         const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
+         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+--- a/tests/test_control_013_browser.py
++++ b/tests/test_control_013_browser.py
+@@ -262,6 +262,11 @@
+         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+         assert not await page.locator('#self-bench .bench-slot.empty.legal-target').count()
+         assert not await page.locator('#hand-actions [data-action-type="bench_basic"]:enabled').count()
++        if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
++       elif actor=='you' and typ=='use_ability':
++        await target(before,a['sourceInstanceId']).tap()
++        ability=page.locator('#pokemon-actions [data-action-kind="ability"]:enabled').filter(has_text=step['abilityLabel'])
++        assert not await ability.count()
+         if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
+        elif actor=='you' and typ=='play_item':
+         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
