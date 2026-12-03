@@ -9,9 +9,9 @@
       "missing": 8
     },
     "J": {
-      "total": 870,
-      "connected": 864,
-      "missing": 6
+      "total": 871,
+      "connected": 866,
+      "missing": 5
     }
   },
   "counts": {
@@ -22,8 +22,8 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 863,
-      "ENGINE_CONNECTION_REQUIRED": 6,
+      "CONNECTED_UNTESTED": 865,
+      "ENGINE_CONNECTION_REQUIRED": 5,
       "EXECUTION_PASS": 1
     }
   },
@@ -35,9 +35,9 @@
       "executionVerified": 6
     },
     "J": {
-      "total": 870,
+      "total": 871,
       "playable": 0,
-      "incomplete": 870,
+      "incomplete": 871,
       "executionVerified": 1
     }
   },
@@ -18216,8 +18216,7 @@
       "name": "ゲンガーex",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50688.json"
     },
     {
@@ -20612,6 +20611,14 @@
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49850.json"
+    },
+    {
+      "id": "50961",
+      "name": "ゲンガーex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/50961.json"
     }
   ],
   "battleScope": {
@@ -20628,8 +20635,8 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 863,
-        "MECHANIC_REQUIRED": 6
+        "ENGINE_CONNECTED": 864,
+        "MECHANIC_REQUIRED": 5
       },
       "basicEnergyException": {
         "total": 638,
@@ -20637,7 +20644,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5056,
-    "unconnected": 17
+    "engineConnected": 5057,
+    "unconnected": 16
   }
 }
