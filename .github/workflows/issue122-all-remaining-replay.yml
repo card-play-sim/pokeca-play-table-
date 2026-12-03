@@ -1,21 +1,18 @@
 name: Issue122 integrated all remaining battle replay
 on:
   push:
-    branches: [battle/issue122-all-integrated-20261124]
-    paths:
-      - '.github/workflows/issue122-all-remaining-replay.yml'
+    branches: [parallel/05-remaining17-intake-20261203]
+    paths: ['.github/workflows/issue122-all-remaining-replay.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: issue122-all-remaining-replay
+  group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
   all-remaining:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    env:
-      INTAKE_LIMIT: '10000'
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,69 +21,64 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify source and resume exact saved official evidence
+      - name: Intake the exact remaining 17 saved official prints without repairing unrelated cards
+        shell: bash
         run: |
-          node --check engine/reference-effect-plans.cjs
-          node --check engine/pokeca_reference_effect_runtime.cjs
-          node --check scripts/lib/shared-effect-engine-worker.cjs
-          python -m py_compile tests/test_control_013_browser.py
-          git fetch origin 9ea92e420a8776100390252b14e8ee8c040f63c5
-          python scripts/restore-official-intake-evidence.py FETCH_HEAD --merge
-          python -m unittest discover -s tests -p test_restore_official_intake_evidence.py
-          node tests/intake-checkpoint-recovery-contract.test.cjs
-          node tests/issue122-official-facts-refresh.test.cjs
-          node scripts/refresh-uncompiled-official-facts.cjs --apply
-          node tests/control-014-official-parser.test.cjs
-          node tests/atomic-official-to-battle.test.cjs
-          node tests/issue122-counter-picker-ui.test.cjs
-      - name: Execute all remaining IDs through existing atomic official-to-battle pipeline
-        run: |
-          node scripts/run-atomic-official-battle-intake.cjs
-      - name: Verify candidate exact-print browser gameplay
-        run: |
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 > /tmp/intake-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          export POKECA_INTAKE_RELEASE_BASE="$GITHUB_SHA"
-          export POKECA_INTAKE_LOCAL_CANDIDATE=1
-          export POKECA_BROWSER_SHARD_COUNT=4
-          export POKECA_BROWSER_SLOTS_ONLY=1
-          pids=()
+          set -euo pipefail
           mkdir -p artifacts
-          for shard in 0 1 2 3; do
-            POKECA_BROWSER_SHARD_INDEX="$shard" POKECA_INTAKE_ARTIFACT="all-remaining-$shard" python tests/test_control_013_browser.py > "artifacts/all-remaining-shard-$shard.log" 2>&1 &
-            pids+=("$!")
-          done
-          rv=0
-          for pid in "${pids[@]}"; do wait "$pid" || rv=1; done
-          for logfile in artifacts/all-remaining-shard-*.log; do tail -n 25 "$logfile"; done
-          exit "$rv"
-      - name: Persist battle-qualified candidate on isolated branch only
-        if: success()
+          python - <<'PY'
+          import hashlib,json,pathlib
+          ids='45268 46432 46777 47417 47462 47750 47801 47846 48387 48494 48637 49650 49682 50145 50246 50688 50882'.split()
+          assert len(set(ids))==17
+          base=json.loads(pathlib.Path('data/reference-effects/catalog.json').read_text())
+          ext=json.loads(pathlib.Path('data/effect-extensions/compiled.json').read_text())
+          connected={str(r['officialCardId']) for r in base['records']+ext['records']}
+          assert not set(ids)&connected, 'BASELINE_CHANGED'
+          catalog=json.loads(pathlib.Path('data/deck-building/catalog.json').read_text())
+          legal={str(r['officialCardId']) for r in catalog['records'] if r.get('legality')=='printed-hij' and r.get('regulationMark') in ('H','I','J')}
+          assert set(ids)<=legal
+          for i in ids:
+              p=json.loads(pathlib.Path(f'data/effect-extensions/evidence/{i}.json').read_text())
+              assert p['url'].endswith('/card/'+i) and hashlib.sha256(p['html'].encode()).hexdigest()==p['htmlSha256'],i
+          pathlib.Path('artifacts/remaining17-ids.json').write_text(json.dumps(ids))
+          PY
+          cp data/effect-extensions/intake.json /tmp/before-intake.json
+          cp data/effect-extensions/compiled.json /tmp/before-compiled.json
+          python scripts/collect-effect-extensions.py --saved 45268 46432 46777 47417 47462 47750 47801 47846 48387 48494 48637 49650 49682 50145 50246 50688 50882
+          node scripts/build-effect-extensions.cjs
+          python - <<'PY'
+          import json,pathlib
+          ids=set(json.loads(pathlib.Path('artifacts/remaining17-ids.json').read_text()))
+          def load(p):return json.loads(pathlib.Path(p).read_text())
+          def idx(p):return {str(r['officialCardId']):r for r in load(p)['records']}
+          prior=idx('/tmp/before-intake.json');new=idx('data/effect-extensions/intake.json')
+          assert all(new.get(i)==r for i,r in prior.items())
+          assert set(new)-set(prior)<=ids
+          old=idx('/tmp/before-compiled.json');compiled=idx('data/effect-extensions/compiled.json')
+          assert all(compiled.get(i)==r for i,r in old.items())
+          assert set(compiled)-set(old)<=ids
+          blockers={str(r['officialCardId']):r.get('reason') for r in load('data/effect-extensions/compiled.json')['blocked'] if str(r['officialCardId']) in ids}
+          result={'scope':'fixed-2775-remaining-only','intakePresent':sorted(ids&set(new)),'newlyCompiled':sorted(ids&set(compiled)),'notIntaken':sorted(ids-set(new)),'notCompiled':sorted(ids-set(compiled)),'blockers':blockers,'publicVerified':False,'existingCompiledPreserved':len(old)}
+          print('REMAINING17_INTAKE_RESULT',json.dumps(result,ensure_ascii=False))
+          pathlib.Path('artifacts/remaining17-intake.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+          PY
+          node scripts/sync-reference-effects.cjs
+          node scripts/report-ij-effect-coverage.cjs
+          node scripts/build-pwa-release.cjs
+      - name: Save isolated intake checkpoint (not a public release)
         run: |
           git diff --check
           mkdir -p reports/official-effect-continuation
-          cp work/card-auto-connect/candidate.json reports/official-effect-continuation/all-remaining-candidate.json
+          cp artifacts/remaining17-intake.json reports/official-effect-continuation/remaining17-intake.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence data/official-effect-intake ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation
+          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence ui/engine.bundle.js sw.js reports/ij-effect-coverage.json reports/official-effect-continuation/remaining17-intake.json
           if ! git diff --cached --quiet; then
-            git commit -m 'checkpoint: full remaining official print replay and candidate Chromium verification'
-            git push origin HEAD:battle/issue122-all-integrated-20261124
+            git commit -m 'Intake exact remaining 17 official prints; preserve unsupported blockers and prior compiled records'
+            git push origin HEAD:parallel/05-remaining17-intake-20261203
           fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue122-all-remaining-replay-evidence
-          path: |
-            work/card-auto-connect/
-            artifacts/all-remaining-*
-            reports/official-effect-continuation/
-            data/official-effect-intake/checkpoint.json
-            test-results/
-          if-no-files-found: warn
-          retention-days: 90
+          name: remaining17-intake
+          path: artifacts/
