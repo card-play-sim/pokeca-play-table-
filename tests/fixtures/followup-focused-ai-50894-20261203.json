@@ -1,0 +1,104 @@
+{
+  "manifest": {
+    "decks": [
+      {
+        "id": "capture",
+        "cards": [
+          {
+            "name": "ワンリキー",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50892"
+          },
+          {
+            "name": "ゴーリキー",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50893"
+          },
+          {
+            "name": "カイリキー",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50894"
+          },
+          {
+            "name": "ケルディオ",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50103"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "ふしぎなアメ",
+            "category": "item",
+            "count": 4,
+            "referenceOfficialCardId": "47880"
+          },
+          {
+            "name": "ハイパーボール",
+            "category": "item",
+            "count": 4,
+            "referenceOfficialCardId": "50843"
+          },
+          {
+            "name": "基本闘エネルギー",
+            "category": "energy",
+            "count": 32,
+            "referenceOfficialCardId": "49464"
+          }
+        ]
+      },
+      {
+        "id": "opponent",
+        "cards": [
+          {
+            "name": "シガロコ",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45231"
+          },
+          {
+            "name": "キリンリキ",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45610"
+          },
+          {
+            "name": "カットロトム",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45945"
+          },
+          {
+            "name": "ジジーロン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "46570"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本草エネルギー",
+            "category": "energy",
+            "count": 40,
+            "referenceOfficialCardId": "49459"
+          }
+        ]
+      }
+    ]
+  },
+  "seed": 257,
+  "filler": "ケルディオ",
+  "target": "50894",
+  "benchOnly": "ワンリキー"
+}
