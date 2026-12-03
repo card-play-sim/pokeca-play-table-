@@ -10,8 +10,8 @@
     },
     "J": {
       "total": 870,
-      "connected": 852,
-      "missing": 18
+      "connected": 857,
+      "missing": 13
     }
   },
   "counts": {
@@ -22,9 +22,8 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 851,
-      "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 17,
+      "CONNECTED_UNTESTED": 856,
+      "ENGINE_CONNECTION_REQUIRED": 13,
       "EXECUTION_PASS": 1
     }
   },
@@ -943,8 +942,7 @@
       "name": "イベルタル",
       "mark": "J",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50691.json"
     },
     {
@@ -15349,8 +15347,7 @@
       "name": "ルクシオ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49659.json"
     },
     {
@@ -15366,8 +15363,7 @@
       "name": "メガピクシーex",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49663.json"
     },
     {
@@ -16016,8 +16012,7 @@
       "name": "メガピクシーex",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50063.json"
     },
     {
@@ -16113,8 +16108,7 @@
       "name": "メガピクシーex",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50079.json"
     },
     {
@@ -20623,9 +20617,9 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 851,
-        "MECHANIC_REQUIRED": 10,
-        "ENGINE_CONNECTION_REQUIRED": 8
+        "ENGINE_CONNECTED": 856,
+        "MECHANIC_REQUIRED": 9,
+        "ENGINE_CONNECTION_REQUIRED": 4
       },
       "basicEnergyException": {
         "total": 638,
@@ -20633,7 +20627,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5030,
-    "unconnected": 43
+    "engineConnected": 5035,
+    "unconnected": 38
   }
 }

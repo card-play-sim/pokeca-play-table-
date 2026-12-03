@@ -249010,6 +249010,234 @@
         "htmlSha256": "af528e46b3166a66b88d281457af1ea43ea8cfe558105cd77c47eaa51fdd22aa",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "49659",
+      "name": "ルクシオ",
+      "deckName": "ルクシオ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49659",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M3/049659_P_RUKUSHIO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "バチバチ",
+          "cost": [
+            "雷",
+            "無色"
+          ],
+          "damage": "40",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "とうしのおたけび",
+          "text": "相手のバトルポケモンが「ポケモンex」なら、このポケモンは、最初の自分の番や、出したばかりの番でも進化できる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 90,
+        "evolvesFrom": "コリンク",
+        "retreatCost": 1,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49659.json",
+        "sha256": "a9784375703eb21fd4166661bb4aa0a6cc7bc8a3eb4c6b00365094641321118c",
+        "htmlSha256": "a9784375703eb21fd4166661bb4aa0a6cc7bc8a3eb4c6b00365094641321118c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "49663",
+      "name": "メガピクシーex",
+      "deckName": "メガピクシーex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49663",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M3/049663_P_MPIKUSHIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シューティングムーン",
+          "cost": [
+            "超",
+            "超"
+          ],
+          "damage": "120+",
+          "text": "のぞむなら、自分の手札からエネルギーを4枚までトラッシュし、その枚数×40ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ひかりのつばさ",
+          "text": "このポケモンは、相手のポケモンから特性の効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 320,
+        "evolvesFrom": "ピッピ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 3,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49663.json",
+        "sha256": "4dd0f62bf28ae56d0d0fcdd71e21ee59a0b4da15e246a5f95a916f1b7270cb28",
+        "htmlSha256": "4dd0f62bf28ae56d0d0fcdd71e21ee59a0b4da15e246a5f95a916f1b7270cb28",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50063",
+      "name": "メガピクシーex",
+      "deckName": "メガピクシーex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50063",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M3/050063_P_MPIKUSHIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シューティングムーン",
+          "cost": [
+            "超",
+            "超"
+          ],
+          "damage": "120+",
+          "text": "のぞむなら、自分の手札からエネルギーを4枚までトラッシュし、その枚数×40ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ひかりのつばさ",
+          "text": "このポケモンは、相手のポケモンから特性の効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 320,
+        "evolvesFrom": "ピッピ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 3,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50063.json",
+        "sha256": "33431c8a7a18091bc92a4f84f98bd5e65ad58c845251e16f512f4450bb8ee4d1",
+        "htmlSha256": "33431c8a7a18091bc92a4f84f98bd5e65ad58c845251e16f512f4450bb8ee4d1",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50079",
+      "name": "メガピクシーex",
+      "deckName": "メガピクシーex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50079",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M3/050079_P_MPIKUSHIEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "シューティングムーン",
+          "cost": [
+            "超",
+            "超"
+          ],
+          "damage": "120+",
+          "text": "のぞむなら、自分の手札からエネルギーを4枚までトラッシュし、その枚数×40ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ひかりのつばさ",
+          "text": "このポケモンは、相手のポケモンから特性の効果を受けない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 320,
+        "evolvesFrom": "ピッピ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 3,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50079.json",
+        "sha256": "094a5c4b14f80616773f2cb4faba4e789b8d43ebd4f839807e6f3a1d3e7f92c7",
+        "htmlSha256": "094a5c4b14f80616773f2cb4faba4e789b8d43ebd4f839807e6f3a1d3e7f92c7",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []

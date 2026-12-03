@@ -939,6 +939,7 @@ function plan(entry,kind){
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
  const generic=text.normalize('NFKC');
+ if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。")return {mechanic:'PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札から「ポケモンのどうぐ」を1枚選び、このポケモンにつける。そして山札を切る。")return {"mechanic":"ABILITY_ENTRY_SEARCH_SELF_TOOL","commands":["SEARCH_DECK","ADD_STATE","SHUFFLE_DECK"],"origin":"bench","sharedWording":true};
  if(kind==='ABILITY'&&generic==="自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の手札から「基本[水]エネルギー」を2枚まで選び、このポケモンにつける。")return {"mechanic":"MASS_ENERGY_ROUTE","commands":["ATTACH_ENERGY"],"zone":"hand","type":"水","limit":2,"target":"self","holderType":null,"team":null,"multi":false,"heal":null,"origin":"benchReturn","sharedWording":true};
  if(kind==='ATTACK'&&/^\d+$/.test(String(entry.damage??'0'))){

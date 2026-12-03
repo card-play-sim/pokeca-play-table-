@@ -47,6 +47,8 @@ const fileDigests = [
   "tests/fixtures/control-005-scenarios.js",
   "tests/fixtures/attack-final-worker-integration-20261202.cjs",
   "tests/fixtures/ability-final-worker-integration-20261203.cjs",
+  "tests/fixtures/ability-life-bind-legal-20261203.cjs",
+  "tests/fixtures/ability-light-wings-legal-20261203.cjs",
   "tests/fixtures/ability-bench-reload-legal-20261203.cjs",
   "tests/fixtures/ability-hand-peek-legal-20261203.cjs",
   "tests/fixtures/ability-tera-cost-legal-20261203.cjs",
@@ -1287,6 +1289,11 @@ function fixtureResources(manifest,deckIndex,source,e){
  }
  if(m==='ATTACK_SUPPORTER_LOCK'&&!reserve(r=>r.category==='supporter'&&r.mainPlan?.mechanic==='DRAW_CARDS','hand',1))
   return Object.assign(requirements,{teamBoostBlocked:'NO_SUPPORTER_LOCK_RESOURCE'});
+ if(m==='PASSIVE_EARLY_EVOLUTION'&&plan.opponentActiveEx&&
+   (!reserve(r=>mon(r,null,0)&&r.name.endsWith('ex'),'active',1)||
+    !reserve(r=>mon(r,null,0)&&!r.name.endsWith('ex'),'bench',1)||
+    !reserve(r=>mon(r,null,0),'bench')))
+  return Object.assign(requirements,{teamBoostBlocked:'NO_OPPONENT_EX_EVOLUTION_FIXTURE'});
  if(m==='PASSIVE_EARLY_EVOLUTION'&&plan.requiredPartner&&
    (!reserve(r=>mon(r,null,0)&&r.name===plan.requiredPartner,'bench')||
     !reserve(r=>mon(r,null,0)&&r.name!==plan.requiredPartner,'bench',1)))
@@ -5856,7 +5863,23 @@ function verifyCase(t, e, captureBrowserProof) {
       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
       assert(pp.restoreSession(pp.getResumeSnapshot()).ok);
       const bench=structuredClone(start),side=bench.players[0];
-      if(e.plan.requiredPartner){
+      if(e.plan.opponentActiveEx){
+        const other=bench.players[1];
+        assert(E.getReferenceEffectRecord(other.active)?.name.endsWith('ex'));
+        const opposite=other.bench.findIndex(c=>!E.getReferenceEffectRecord(c)?.name.endsWith('ex'));
+        assert(opposite>=0);
+        [side.active,side.bench[0]]=[side.bench[0],side.active];
+        const onBench=port(bench);assert(onBench.dispatch('you',action).ok);
+        assert(onBench.getSnapshot().players[0].bench[0].evolutionCards.some(c=>c.id===child.id));
+        assert.deepEqual(Array.from(S.identities(bench)),Array.from(S.identities(onBench.getSnapshot())));
+        assert(onBench.restoreSession(onBench.getResumeSnapshot()).ok);
+        [other.active,other.bench[opposite]]=[other.bench[opposite],other.active];
+        const activeDenied=structuredClone(bench),activeSide=activeDenied.players[0];
+        [activeSide.active,activeSide.bench[0]]=[activeSide.bench[0],activeSide.active];
+        const trial=port(activeDenied);
+        assert.equal(trial.dispatch('you',action).ok,false);
+        assert.equal(JSON.stringify(trial.getSnapshot()),JSON.stringify(activeDenied));
+      }else if(e.plan.requiredPartner){
         const other=bench.players[1];
         const index=side.bench.findIndex(c=>E.getReferenceEffectRecord(c)?.name===e.plan.requiredPartner);
         const opposite=other.bench.findIndex(c=>E.getReferenceEffectRecord(c)?.name!==e.plan.requiredPartner);
@@ -12575,7 +12598,7 @@ module.exports = {
           slot: B.slot(evidence),
           mechanic: effect.plan.mechanic,
           commands: effect.plan.commands,
-          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
+          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-life-bind-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-light-wings-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
         };
         if (result.status === "SUCCEEDED") {
           const body = { identity, result }; // This is a disposable cache; the parent fsyncs the authoritative task receipt.
