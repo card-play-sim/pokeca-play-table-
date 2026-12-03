@@ -1,52 +1,78 @@
 name: Verify official imported print JPEGs
 on:
   push:
-    branches: [fix/official-import-print-evidence-49573-47288-20261122]
-    paths:
-      - 'scripts/audit_official_import_print_images.py'
-      - 'data/deck-building/official-import-print-evidence.json'
-      - 'ui/deck-import-page.js'
-      - 'ui/deck-builder.js'
-      - 'ui/deck-code-import.js'
-      - 'scripts/build-pwa-release.cjs'
-      - '.github/workflows/official-import-print-evidence.yml'
+    branches: [fix/official-legacy-trainer-readiness-20261203]
+    paths: ['.github/workflows/official-import-print-evidence.yml']
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      POKECA_INTAKE_RELEASE_BASE: 6a8c0df10c7618257db0f4e9abb7618ec1c456e4
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/legacy-ultra-ball
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fix/official-import-print-evidence-49573-47288-20261122
-          persist-credentials: true
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install Pillow==11.3.0
-      - name: Audit both exact official page IDs and original JPEG hashes
-        run: python scripts/audit_official_import_print_images.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build the byte-verified offline PWA shell with this evidence
-        run: node scripts/build-pwa-release.cjs
-      - name: Save reviewed proof and updated PWA bytes to the branch (not main)
+      - run: pip install Pillow==11.3.0 playwright==1.56.0
+      - name: Bind exact official page, JPEG and standard legacy rule evidence
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/deck-building/official-import-verified-extension.json sw.js
-          if ! git diff --cached --quiet; then
-            git commit -m 'audit: bind verified official imported print JPEG hashes'
-            git push origin HEAD:fix/official-import-print-evidence-49573-47288-20261122
-          fi
-      - name: Attach validation evidence to run
+          set -euo pipefail
+          python scripts/audit_official_import_print_images.py
+          python scripts/collect-effect-extensions.py 47282
+          node scripts/build-effect-extensions.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const proof=require('./data/deck-building/official-import-verified-extension.json').records.find(r=>r.officialCardId==='47282');
+          const base=JSON.parse(cp.execFileSync('git',['show',process.env.POKECA_INTAKE_RELEASE_BASE+':data/effect-extensions/compiled.json']));
+          const after=require('./data/effect-extensions/compiled.json');
+          const before=new Map(base.records.map(r=>[r.officialCardId,r])),now=new Map(after.records.map(r=>[r.officialCardId,r]));
+          assert.deepEqual([...now.keys()].filter(k=>!before.has(k)),['47282']);
+          for(const [id,r] of before)assert.deepEqual(now.get(id),r);
+          const ball=now.get('47282');
+          assert.equal(ball.name,'ハイパーボール');
+          assert.equal(ball.mainPlan.mechanic,'ULTRA_BALL');
+          assert.equal(ball.imageSourceUrl,proof.imageSourceUrl);
+          assert.equal(ball.source.sha256,proof.source.sha256);
+          assert.equal(proof.regulationMark,'G');
+          assert.equal(proof.exceptionEvidence.ruleName,ball.name);
+          assert(!require('./reports/official-effect-continuation/fixed-2775-scope.json').officialCardIds.map(String).includes('47282'));
+          console.log('EXACT_LEGACY_ULTRA_BALL_VERIFIED');
+          NODE
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          git diff --check
+          node tests/deck-code-import.test.cjs
+          bash scripts/install-ci-chromium.sh
+      - name: Verify actual card effect and full AI match in Chromium
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/legacy-ultra-ball-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          bash scripts/run-intake-candidate-browser-shards.sh legacy-ultra-ball
+      - name: Preserve verified candidate on the existing repair branch only
+        run: |
+          set -euo pipefail
+          git add data/deck-building/official-import-verified-extension.json data/effect-extensions/intake.json data/effect-extensions/compiled.json data/effect-extensions/evidence/47282.json ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Connect exact legal legacy Ultra Ball 47282 with official evidence'
+          git push origin HEAD:fix/official-legacy-trainer-readiness-20261203
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: official-import-verified-print-evidence
+          name: legacy-ultra-ball-proof
           path: |
-            data/deck-building/official-import-print-evidence.json
+            artifacts/legacy-ultra-ball-*
             data/deck-building/official-import-verified-extension.json
+            data/effect-extensions/evidence/47282.json
