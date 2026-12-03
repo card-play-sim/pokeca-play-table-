@@ -596,6 +596,69 @@ async def main():
     elif await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=len(before.get('history',[])))
     after=await snap();assert after!=before
+    if m=='COIN_POST_SELECTION':
+     plan=f['e']['plan']
+     events=after['history'][len(before['history']):]
+     rolls=[entry['details']['heads'] for entry in events
+            if entry.get('details',{}).get('mechanic')==m and entry['details'].get('command')=='COIN_FLIP'
+            and isinstance(entry['details'].get('heads'),bool)]
+     assert rolls
+     if plan.get('untilTails'):
+      assert not rolls[-1] and all(rolls[:-1])
+     elif plan.get('flips'):
+      assert len(rolls)==plan['flips']
+     hits=sum(result!=bool(plan.get('tails')) for result in rolls)
+     if plan['mode']=='mill':
+      expected=[card['id'] for card in before['players'][1]['deck'][:hits*2]]
+      assert any(entry.get('details',{}).get('command')=='DISCARD' and entry['details'].get('cardIds')==expected for entry in events)
+     selected_coins=[]
+     for _ in range(25):
+      choice=after.get('pendingReferenceChoice') or {}
+      if choice.get('kind')!=m:break
+      assert choice['heads']==hits and hits>0
+      assert await page.evaluate("""()=>{const choice=PokecaMobile.port.getView('ai').pendingReferenceChoice;
+       return choice?.kind==='COIN_POST_SELECTION'&&!choice.options&&!choice.inspection&&!choice.picked;}""")
+      if not selected_coins:
+       await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+       await c.set_offline(True)
+       try:
+        await page.reload()
+        await ready()
+        assert await snap()==after
+       finally:
+        await c.set_offline(False)
+      picked=choice['options'][0]
+      assert picked is not None
+      assert await page.evaluate('value=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),"you").actions.some(a=>a.type==="resolve_reference_choice"&&a.coinSelection===value)',picked)
+      await page.locator('#reference-choice [data-post-coin-option="0"]').tap()
+      await page.wait_for_function('value=>{const p=PokecaMobile.port.getSnapshot().pendingReferenceChoice;return p?.kind!=="COIN_POST_SELECTION"||p.picked.includes(value);}',arg=picked)
+      selected_coins.append(picked)
+      after=await snap()
+     else:raise AssertionError('POST_COIN_CHOICE_DID_NOT_COMPLETE')
+     if selected_coins:
+      own,other=after['players']
+      mode=plan['mode']
+      if mode in ('deckRoute','discardRoute'):
+       for value in selected_coins:
+        energy_id,target_id=json.loads(value)
+        target=next(card for card in [own['active'],*own['bench']] if card and card['id']==target_id)
+        assert any(card['id']==energy_id for card in target['energyCards'])
+      elif mode in ('blindDiscard','blindDeck'):
+       assert all(value.startswith('hand-slot-') and value.removeprefix('hand-slot-').isdigit() for value in selected_coins)
+       command='DISCARD' if mode=='blindDiscard' else 'RETURN_TO_DECK'
+       moved=[card_id for event in after['history'][len(before['history']):]
+              if event.get('details',{}).get('command')==command and event['details'].get('fromZone')=='hand'
+              for card_id in event['details'].get('cardIds',[])]
+       assert len(set(moved))==len(moved)==len(selected_coins)
+       assert set(moved)<={card['id'] for card in before['players'][1]['hand']}
+       final_zone=other['discard'] if mode=='blindDiscard' else other['deck']+other['hand']
+       assert set(moved)<={card['id'] for card in final_zone}
+      elif mode in ('selfEnergyDiscard','opponentEnergyDiscard','recover'):
+       side=own if mode in ('selfEnergyDiscard','recover') else other
+       destination='hand' if mode=='recover' else 'discard'
+       assert set(selected_coins)<={card['id'] for card in side[destination]}
+      else:
+       assert set(selected_coins)<={card['id'] for card in other['deck']+other['hand']}
     if m=='ABILITY_DRAW_OPTIONAL_BOTTOM':
      drawn=before['players'][0]['deck'][0]['id']
      assert drawn in after['pendingReferenceChoice']['options']
