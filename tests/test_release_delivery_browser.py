@@ -15,7 +15,7 @@ async def main():
   # A reload with an active controller proves that these runtime bytes come from its release.
   await page.reload();await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
   status=await page.evaluate('PokecaUpdateStatus');assert all(status[k]==BUILD for k in ('htmlBuild','mobileBuild','controllerBuild'))
-  assert await page.locator('#demo-open').inner_text()=='固定デッキ対戦'
+  assert await page.locator('#demo-open').is_hidden(), 'Fixed deck must be absent from ordinary recovery entry'
   cached=await page.evaluate("""async()=>{const c=await caches.open(PokecaUpdateStatus.cacheName),out={};for(const path of Object.keys(PokecaUpdateStatus.releaseFiles)){const r=await c.match(new URL(path,location.href));out[path]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}return out;}""")
   assert cached==status['releaseFiles']
   served={}
@@ -25,6 +25,8 @@ async def main():
    digest=hashlib.sha256(await r.body()).hexdigest();assert digest==hashlib.sha256((ROOT/path.split('?')[0]).read_bytes()).hexdigest(),path
    served[path]={'sha256':digest,'headers':r.headers}
   await direct.close()
+  await page.goto(url+'?validation=1#battle');await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
+  assert await page.locator('#demo-open').is_visible()
   await page.locator('#demo-open').tap();await page.locator('#reference-match-choices button').first.tap();await page.locator('#confirm-ok').tap();await finish_opening(page)
   await page.wait_for_function('PokecaMobile.port.getSnapshot().referenceEffectValidation&&document.getElementById("save-status").textContent==="自動保存済"')
   initial=await page.evaluate('PokecaMobile.port.getSnapshot()')
