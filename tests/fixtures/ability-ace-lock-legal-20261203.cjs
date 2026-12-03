@@ -31,7 +31,8 @@ function verifyRecord(E,r,kind,e){
    const [p,o]=trial.game.players;
    if(!find(field(o),id)||!find(o.hand,normal)||!find(p.hand,normal)||!p.bench.length||!o.bench.length)continue;
    if(scenario==='deck-tool'){
-    if(!find(p.deck,ace)||!find(p.hand,farfetch)||p.bench.length>=5)continue;
+    // Basic Pokemon may be placed during setup; draw Farfetch'd legally on the next turn.
+    if(!find(p.deck,ace)||!p.deck[0]||print(p.deck[0])!==farfetch||p.bench.length>=5)continue;
    }else if(!find(p.hand,ace))continue;
    opening=trial.game;break;
   }
@@ -70,6 +71,7 @@ function verifyRecord(E,r,kind,e){
   }else{
    reach(true);const p=side(game,'you'),card=find(p.hand,farfetch),deckAce=find(p.deck,ace);
    assert(card&&deckAce,'ACE_DECK_ORIGIN_MISSING');
+   assert.equal(card.id,side(start,'you').deck[0].id,'ACE_FARFETCH_TURN_DRAW_MISMATCH');
    send('you',legal(game,'you','bench_basic',a=>a.cardId===card.id));
    const ability=catalog.get(farfetch).abilities[0].effectId;
    const action={type:'use_ability',sourceInstanceId:card.id,abilityId:ability,selections:{cards:[deckAce.id]}};
