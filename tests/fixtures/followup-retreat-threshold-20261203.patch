@@ -1,0 +1,135 @@
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -1556,7 +1556,62 @@
+  game.stadiumOwner=null;
+  delete game.referenceStadiumPair;
+ }
++function retreatCoinScenarios(r){
++  const catalog=[...records.values()];
++  const runner=catalog.find(c=>c.category==='pokemon'&&c.facts.basic&&c.facts.retreatCost===1&&
++    !c.abilities.length&&c.attacks.every(a=>a.plan));
++  const trainer=catalog.find(c=>c.mainPlan?.mechanic==='BOSS');
++  const energy=catalog.find(c=>c.mainPlan?.mechanic==='BASIC_ENERGY');
++  if(!runner||!trainer||!energy)return {blocked:'NO_RETREAT_COIN_RESOURCES'};
++  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(
++    fixed,[r,runner,trainer,energy],{catalog});
++  const scenarios=[];
++  for(const [hasGuard,seed,heads] of [[true,0,true],[true,682,false],[false,682,null]]){
++    const frame=S.create(E,manifest,{cardName:trainer.deckName,officialCardId:trainer.officialCardId,
++      category:trainer.category,kind:'main',locations:[{deck:0}],plan:trainer.mainPlan,exactOpponentBench:true,
++      fixtureRequirements:[{side:0,zone:'active',printId:runner.officialCardId},
++        {side:1,zone:'active',printId:(hasGuard?r:runner).officialCardId},
++        {side:0,zone:'deck',printId:energy.officialCardId}]});
++    if(frame.blocked)return frame;
++    const game=structuredClone(frame.game),own=game.players[0];
++    const pay=own.deck.findIndex(c=>E.getReferenceEffectRecord(c).officialCardId===energy.officialCardId);
++    assert(pay>=0);
++    own.active.energyCards.push(own.deck.splice(pay,1)[0]);
++    game.referenceRngState=seed;
++    const q=port(game),before=q.getSnapshot(),field=before.players[0];
++    const option=q.getPokemonActions('you',field.active.id).find(o=>(o.ok??o.enabled)&&o.action?.type==='retreat');
++    if(!option||!field.bench.length)return {blocked:'NO_RETREAT_COIN_ACTION'};
++    const action={...option.action,benchInstanceId:field.bench[0].id,energyIds:[field.active.energyCards[0].id]};
++    scenarios.push({before,action,option:{...option,action},actor:'you',ok:true,heads});
++  }
++  return {retreatCoin:scenarios};
++}
++function minimumDamageImmunityScenarios(r,e){
++  const catalog=[...records.values()];
++  const plainTypes=types=>!(r.facts.weakness?.types||[]).some(t=>types.includes(t))&&
++    !(r.facts.resistance?.types||[]).some(t=>types.includes(t));
++  const candidates=catalog.filter(c=>c.category==='pokemon'&&c.facts.basic&&c.abilities.every(ability=>ability.plan?.mechanic==='PASSIVE_ALTERNATE_EVOLUTION')&&plainTypes(c.facts.types))
++    .flatMap(c=>c.attacks.map((attack,index)=>({c,attack,index})))
++    .filter(({attack:a})=>a.plan?.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0);
++  const threshold=e.plan.threshold;
++  const high=candidates.filter(({attack:a})=>Number(a.damage)>=threshold).sort((a,b)=>Number(a.attack.damage)-Number(b.attack.damage))[0];
++  const low=candidates.filter(({attack:a})=>Number(a.damage)<threshold).sort((a,b)=>Number(b.attack.damage)-Number(a.attack.damage))[0];
++  if(!high||!low)return {blocked:'NO_THRESHOLD_DAMAGE_WITNESSES'};
++  const scenarios=[];
++  for(const {c,attack,index} of [high,low]){
++    const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[r,c],{catalog});
++    const frame=S.create(E,manifest,{cardName:c.deckName,officialCardId:c.officialCardId,category:c.category,
++      kind:'attack',index,locations:[{deck:0}],plan:attack.plan,cost:attack.cost,defenderOfficialCardId:r.officialCardId});
++    if(frame.blocked)return frame;
++    const q=port(frame.game),before=q.getSnapshot(),option=S.option(E,q,frame);
++    if(!(option&&(option.ok??option.enabled)))return {blocked:'NO_THRESHOLD_DAMAGE_ACTION'};
++    scenarios.push({before,action:option.action,option,actor:'you',ok:true,amount:Number(attack.damage),threshold});
++  }
++  return {minimumDamageImmunity:scenarios};
++}
+ function prepare(r, e, kind) {
++  if(e.plan.mechanic==='PASSIVE_MIN_DAMAGE_IMMUNITY')return minimumDamageImmunityScenarios(r,e);
++  if(e.plan.mechanic==='PASSIVE_RETREAT_COIN')return retreatCoinScenarios(r);
+   if(e.plan.mechanic==='PASSIVE_BENCH_ATTACKS'){
+     const index=r.attacks.findIndex(a=>a.plan);
+     if(index<0)return {blocked:'NO_BENCH_ATTACK_HOLDER_MOVE'};
+@@ -4936,6 +4991,50 @@
+   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+   const exactAttackProof = require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verify(E,t,e);
+   if(exactAttackProof)return exactAttackProof;
++  if(t.retreatCoin){
++    const trace=t.retreatCoin.map(step=>{
++      const q=port(step.before),action=step.action,own=step.before.players[0];
++      assert(q.canDispatch('you',action));
++      assert(E.getLegalActions(step.before,'you').actions.some(a=>a.type==='retreat'&&
++        a.benchInstanceId===action.benchInstanceId&&a.energyIds?.join()===action.energyIds.join()));
++      assert(q.dispatch('you',action).ok);
++      const after=q.getSnapshot(),next=after.players[0];
++      const coins=after.history.slice(step.before.history.length).filter(ev=>ev.details?.command==='COIN_FLIP');
++      assert.equal(coins.length,step.heads===null?0:1);
++      if(coins.length)assert.equal(coins[0].details.heads,step.heads);
++      assert.equal(next.active.id,step.heads===false?own.active.id:action.benchInstanceId);
++      if(step.heads===false){
++        assert(next.active.energyCards.some(c=>action.energyIds.includes(c.id)));
++        assert(after.history.some(ev=>ev.details?.effectId===e.effectId&&ev.details.retreatFailed));
++      }else assert(next.discard.some(c=>action.energyIds.includes(c.id)));
++      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
++      assert(q.restoreSession(q.getResumeSnapshot()).ok);
++      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
++      return {...step,after};
++    });
++    if(captureBrowserProof)captureBrowserProof(trace);
++    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({heads:s.heads}))}};
++  }
++  if(t.minimumDamageImmunity){
++    const trace=t.minimumDamageImmunity.map(step=>{
++      const q=port(step.before),action=step.action,target=step.before.players[1].active;
++      assert(q.canDispatch('you',action));
++      assert(E.getLegalActions(step.before,'you').actions.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
++      assert(q.dispatch('you',action).ok);
++      const after=q.getSnapshot(),events=after.history.slice(step.before.history.length);
++      const prevented=step.amount>=step.threshold;
++      const damage=events.find(ev=>ev.details?.command==='DAMAGE'&&ev.details.targetInstanceId===target.id);
++      assert.equal(damage?.details.amount,prevented?0:step.amount);
++      assert.equal(events.some(ev=>ev.details?.mechanic==='PASSIVE_MIN_DAMAGE_IMMUNITY'&&
++        ev.details.targetInstanceId===target.id&&ev.details.amount===step.amount),prevented);
++      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
++      assert(q.restoreSession(q.getResumeSnapshot()).ok);
++      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
++      return {...step,after};
++    });
++    if(captureBrowserProof)captureBrowserProof(trace);
++    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({expected:s.amount>=s.threshold?0:s.amount}))}};
++  }
+   if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
+   if(t.knockoutPrizeProviders){
+     const initial=t.port.getSnapshot(),action=t.option.action;
+--- a/scripts/build-intake-verification-fixtures.cjs
++++ b/scripts/build-intake-verification-fixtures.cjs
+@@ -108,6 +108,16 @@
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
++      if (kind === 'ability' && ['PASSIVE_RETREAT_COIN','PASSIVE_MIN_DAMAGE_IMMUNITY'].includes(e.plan.mechanic)) {
++        let trace;
++        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
++        const required=e.plan.mechanic==='PASSIVE_RETREAT_COIN'?3:2;
++        if(result.status!=='SUCCEEDED'||trace?.length!==required)throw Error('MISSING_DEFENSIVE_ABILITY_LEGAL_TRACE');
++        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
++        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:trace[0].before,option:trace[0].option,residual});
++        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
++        continue;
++      }
+       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACE_SPEC_HAND_LOCK') {
+         const vm = require('node:vm'), ctx = {window:{},console,Math,performance,setTimeout};
+         vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
