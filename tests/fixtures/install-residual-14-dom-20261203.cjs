@@ -36,7 +36,16 @@ py=replace(py,gate,`    if f.get('residual'):
       if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
       await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=n)
      for step in proof['trace']:
-      await load_game(step['before']);await pause()
+      await load_game(step['before'])
+      if (step['before'].get('pendingReferenceChoice') or {}).get('kind')=='ROTOM_EXCESS_TOOL':
+       # This mandatory choice already owns the modal. Do not open the menu
+       # or dismiss the choice. No AI turn can run during this own-side choice.
+       assert step['actor']=='you' and step['action']['type']=='resolve_reference_choice'
+       await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
+       await page.locator('#reference-choice').wait_for(state='visible')
+      else:
+       if await page.locator('#sheet[open] #sheet-close').is_visible():await page.locator('#sheet-close').tap()
+       await pause()
       before=await snap();assert before==step['before']
       a=step['action'];actor=step['actor'];typ=a['type'];opt=step['option']
       legal=await page.evaluate("actor=>Pokeca.getLegalActions(PokecaMobile.port.getSnapshot(),actor).actions",actor)
