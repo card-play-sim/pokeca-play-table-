@@ -35,9 +35,10 @@ jobs:
           import json
           from pathlib import Path
           root=Path('work/resume-gaps')
-          files=list(root.rglob('execution-gaps.json'))
-          assert len(files)==1,files
-          doc=json.loads(files[0].read_text())
+          # The archive contains both historical reports and this run's work receipt.
+          file=root/'work/card-auto-connect/execution-gaps.json'
+          assert file.is_file(),file
+          doc=json.loads(file.read_text())
           assert doc['baseCommit']=='14f24b8feee3e09505736ad2b94fe638b7571245'
           assert doc['scope']=='DIAGNOSTIC_NOT_BATTLE_APPROVAL'
           ledger=json.loads(Path('work/card-auto-connect/residual-43-ledger.json').read_text())
