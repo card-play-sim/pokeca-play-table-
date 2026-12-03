@@ -1,0 +1,18 @@
+diff --git a/scripts/lib/shared-effect-engine-worker.cjs b/scripts/lib/shared-effect-engine-worker.cjs
+index 59903288..bf2b97f3 100644
+--- a/scripts/lib/shared-effect-engine-worker.cjs
++++ b/scripts/lib/shared-effect-engine-worker.cjs
+@@ -5666,8 +5666,11 @@ function verifyCase(t, e, captureBrowserProof) {
+       const result=replay.dispatch(op.id,action);assert(result.ok,JSON.stringify(result));
+       const end=replay.getSnapshot(),switched=end.players[1],outgoing=switched.bench.find(c=>c.id===movingSide.active.id);
+       assert.equal(switched.active.id,action.benchInstanceId);
+-      assert.equal(outgoing.damage,movingSide.active.damage+10*e.plan.amount);
+-      assert.equal(switched.active.statusCondition??null,!e.plan.amount&&!holderBenched?'CONFUSED':null);
++      const reactionApplies=!e.plan.activeOnly||!holderBenched;
++      const counters=reactionApplies?(e.plan.amount??0):0;
++      const status=reactionApplies&&!e.plan.amount?(e.plan.status??'CONFUSED'):null;
++      assert.equal(outgoing.damage,movingSide.active.damage+10*counters);
++      assert.equal(switched.active.statusCondition??null,status);
+       assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+       assert(replay.restoreSession(replay.getResumeSnapshot()).ok);
+     }
