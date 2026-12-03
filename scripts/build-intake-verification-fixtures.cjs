@@ -191,7 +191,7 @@ for (const r of selected) {
         continue;
       }
       const t = W.prepare(r, e, kind);
-      if (t.blocked || !t.port) continue;
+      if (t.blocked || !t.port) {if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_PREPARE:'+JSON.stringify({blocked:t.blocked,hasPort:!!t.port}));continue;}
       const p = t.port;
       if(t.pairedProof){
         if(W.verifyCase(t,e).status!=="SUCCEEDED")continue;
@@ -252,12 +252,12 @@ for (const r of selected) {
       }
       if(e.plan.mechanic==="PASSIVE_ATTACK_PRIZE_REDUCTION"){
         let proof;
-        if(W.verifyCase(t,e,value=>{proof=value;}).status!=="SUCCEEDED"||!proof)continue;
-        if(!p.loadGame(proof.game).ok)continue;
+        const result=W.verifyCase(t,e,value=>{proof=value;});if(result.status!=="SUCCEEDED"||!proof){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_VERIFY:'+JSON.stringify({result,hasProof:!!proof}));continue;}
+        const loaded=p.loadGame(proof.game);if(!loaded.ok){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_LOAD:'+JSON.stringify(loaded));continue;}
         const game=p.getSnapshot(),legalActions=W.getLegalActions(game,"ai").actions.filter(a=>a.type!=="draw");
-        if(!legalActions.length)continue;
+        if(!legalActions.length){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_NO_AI_ACTION');continue;}
         const choice=W.chooseBaseline({legalActions,observation:p.getView("ai")});
-        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex)continue;
+        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_AI_CHOICE:'+JSON.stringify({choice,expected:proof.action}));continue;}
         const {targetId,prizeCount,event}=proof;
         fixtures.push({r,kind,e,sourceId:t.sourceId,game,option:{ok:true,action:choice},enemyTrigger:{targetId,prizeCount,event}});
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);

@@ -1729,6 +1729,8 @@ function plan(entry,kind){
   return {mechanic:'ATTACK_PRIOR_DAMAGE_BONUS',commands:['DAMAGE'],base:parseInt(entry.damage,10),sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、おたがいの場の「ルールを持つポケモン」(「未来」のポケモンをのぞく)の特性は、すべてなくなる。')
   return {mechanic:'PASSIVE_RULE_ABILITY_SUPPRESSION',commands:['ADD_STATE'],exceptPrism:'future',sharedWording:true};
+ if(kind==='ABILITY'&&generic==='自分の手札が5枚なら、このポケモンがきぜつしても、相手はサイドをとれない。')
+  return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,denyAll:true,requiredHandCount:5,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンが、相手の「ポケモンex」からワザのダメージを受けてきぜつしても、相手はサイドをとれない。')
   return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,exOnly:true,denyAll:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のやけどのポケモンは、やけどでのせるダメカンの数が3個多くなる。")return {mechanic:'PASSIVE_CHECKUP_BURN_BOOST',commands:['ADD_STATE'],amount:3,sharedWording:true};

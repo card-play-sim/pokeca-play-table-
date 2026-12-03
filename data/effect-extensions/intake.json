@@ -250262,6 +250262,62 @@
         "htmlSha256": "4798f7fcf07bb5aec4312f76da16c473c5124b595ea8fa93bfc782e2d219bf71",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "50868",
+      "name": "キュウコン",
+      "deckName": "キュウコン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50868",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050868_P_KIXYUUKON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "やきこがす",
+          "cost": [
+            "炎"
+          ],
+          "damage": "40",
+          "text": "相手のバトルポケモンをやけどにする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "まやかし",
+          "text": "自分の手札が5枚なら、このポケモンがきぜつしても、相手はサイドをとれない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": "ロコン",
+        "retreatCost": 1,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50868.json",
+        "sha256": "10abc0ac2ecd69ca88042028dd1d461bf0e6047bdb4ca2a47a6d066ab12736cb",
+        "htmlSha256": "10abc0ac2ecd69ca88042028dd1d461bf0e6047bdb4ca2a47a6d066ab12736cb",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
