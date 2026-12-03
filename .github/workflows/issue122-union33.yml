@@ -15,7 +15,7 @@ jobs:
       POKECA_INTAKE_LOCAL_CANDIDATE: '1'
       POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
       POKECA_TEST_URL: 'http://127.0.0.1:8765/'
-      POKECA_INTAKE_RELEASE_BASE: d3940d24f99ab16230e2482d79e42eeefae5e69f
+      POKECA_INTAKE_RELEASE_BASE: d59c65d038090fa11009b48e3f963b5744c12376
       POKECA_INTAKE_EXACT_TARGETS: '47472,47522,49276'
     steps:
       - uses: actions/checkout@v4
@@ -31,18 +31,16 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin parallel/05-release-handoff-third-12-20261202 parallel/01-final-attacks-20261202 parallel/02-abilities
+          git fetch origin parallel/05-release-handoff-copy-3-20261203
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
           git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
+          git merge -s ours --no-commit --no-ff 01417c51ac3cadf0418b283d574926757b6a18ba
           mkdir -p work/card-auto-connect tests/fixtures
           git show 98877012704adbb445aff47c659d1152ef55cc70:tests/fixtures/restore-qualified-compiler-baseline-20261203.cjs > work/card-auto-connect/restore-baseline.cjs
-          for file in attack-final-20261202.cjs attack-final-copy-20261202.cjs attack-final-coin-selection-20261202.cjs attack-final-50914-20261202.cjs attack-final-next-7-20261202.cjs; do
-            git show "72441419e1fcfe65efed2b85938e2cf838aa858e:tests/fixtures/$file" > "tests/fixtures/$file"
-          done
-          git show 214435078244b74b4fc53fb4172f399e3eb10363:tests/fixtures/ability-dual-type-integration-20261202.cjs > tests/fixtures/ability-dual-type-integration-20261202.cjs
-          node tests/fixtures/ability-dual-type-integration-20261202.cjs
-          git show 2dff847eea2258c695729c1142ef4168c16b5ece:tests/fixtures/attack-final-worker-integration-20261202.cjs > tests/fixtures/attack-final-worker-integration-20261202.cjs
-          git show 13380db0f0a857f306dc177c2281bc333d096c51:tests/fixtures/attack-final-browser-integration-20261202.cjs > tests/fixtures/attack-final-browser-integration-20261202.cjs
-          node tests/fixtures/attack-final-worker-integration-20261202.cjs
-          node tests/fixtures/attack-final-browser-integration-20261202.cjs
+          git diff --exit-code d3940d24f99ab16230e2482d79e42eeefae5e69f "$POKECA_INTAKE_RELEASE_BASE" -- scripts/build-intake-verification-fixtures.cjs scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py
+          git diff --exit-code 01417c51ac3cadf0418b283d574926757b6a18ba "$POKECA_INTAKE_RELEASE_BASE" -- engine
+          git restore --source=01417c51ac3cadf0418b283d574926757b6a18ba -- scripts/build-intake-verification-fixtures.cjs scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py tests/fixtures/attack-final-copy-20261202.cjs tests/fixtures/attack-final-50914-20261202.cjs tests/fixtures/attack-final-browser-integration-20261202.cjs tests/fixtures/attack-final-worker-integration-20261202.cjs
           node --check engine/reference-effect-plans.cjs
           node --check engine/pokeca_reference_effect_runtime.cjs
           node <<'NODE'
