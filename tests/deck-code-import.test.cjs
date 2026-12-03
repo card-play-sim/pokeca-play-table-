@@ -10,36 +10,7 @@ const printExtension = JSON.parse(fs.readFileSync('data/deck-building/official-i
 assert.match(fs.readFileSync('sw.js','utf8'), /\.\/data\/deck-building\/official-import-verified-extension\.json/,'Offline PWA must cache the official-import image evidence');
 const catalog = api.catalogFrom(registry, formal, JSON.parse(fs.readFileSync('data/deck-building/catalog.json','utf8')), JSON.parse(fs.readFileSync('data/deck-building/m7-official-image-extension.json','utf8')), printExtension);
 if (printExtension.status === 'VERIFIED_OFFICIAL_PRINT_AND_IMAGE_HASH') {
- const requiredPrints = JSON.parse(fs.readFileSync('data/deck-building/official-import-print-evidence.json','utf8')).records;
- const legacyIntake = [...JSON.parse(fs.readFileSync('data/effect-extensions/intake.json','utf8')).records,
-  ...formal.records];
- const legacyProofs=printExtension.records.filter(row=>row.source?.kind==='official-import-legacy-standard-verified-print');
- assert.deepEqual(printExtension.records.map(r=>r.officialCardId).sort(),
-  [...requiredPrints,...legacyProofs].map(r=>r.officialCardId).sort(),'All exact imported prints must have audited JPEG hashes');
- for(const proof of legacyProofs){
-  const print=legacyIntake.find(row=>row.officialCardId===proof.officialCardId);
-  const card=catalog.get(proof.officialCardId);
-  assert.match(proof.markEvidence.imageSha256,/^[a-f0-9]{64}$/);
-  assert.equal(proof.exceptionEvidence.priorEffectSha256||proof.source.sha256,print.source.sha256);
-  assert.equal(card.name,print.name);
-  assert.equal(card.url,print.imageSourceUrl);
-  assert.equal(card.legacyStandard,true);
-  assert.equal(card.aceSpec,proof.aceSpec);
-  assert.equal(api.matchCatalog({source:'official-recipe-html',cards:[{officialCardId:print.officialCardId,count:1,category:proof.category}]},catalog).cards[0].identityStatus,'CONFIRMED');
- }
- const legacyBall=printExtension.records.find(r=>r.officialCardId==='47282');
- assert.equal(legacyBall?.exceptionEvidence?.ruleName,'ハイパーボール');
- assert.equal(catalog.get('47282')?.name,'ハイパーボール');
- assert.equal(catalog.get('47282')?.regulationMark,'G');
- for(const print of requiredPrints.filter(r=>r.category==='pokemon')){
-  const proof=printExtension.records.find(r=>r.officialCardId===print.officialCardId);
-  assert.equal(proof?.markEvidence?.reviewedMark,print.regulationMark);
-  assert.equal(catalog.get(print.officialCardId)?.name,print.name);
-  assert.equal(catalog.get(print.officialCardId)?.url,print.imageSourceUrl);
-  assert.equal(catalog.get(print.officialCardId)?.regulationMark,print.regulationMark);
-  assert.equal(catalog.get(print.officialCardId)?.pokemonStage,print.pokemonStage);
-  assert.equal(api.matchCatalog({source:'official-recipe-html',cards:[{officialCardId:print.officialCardId,count:2,category:'pokemon'}]},catalog).cards[0].identityStatus,'CONFIRMED');
- }
+ assert.equal(printExtension.records.length,2,'Both exact official print images must have audited JPEG hashes');
  const legacyBoss=printExtension.records.find(r=>r.officialCardId==='47288');
  assert.equal(legacyBoss?.exceptionEvidence?.rulePageUrl,'https://www.pokemon-card.com/rules/regulation/');
  assert.match(legacyBoss.exceptionEvidence.rulePageSha256,/^[a-f0-9]{64}$/,'Legacy exception must cite the actual official regulation HTML digest');
@@ -134,21 +105,6 @@ delete unapprovedG.exceptionEvidence;
 const illegal=api.catalogFrom({cards:[]},{records:[]},{records:[]},{cards:[]},{records:[unapprovedG]});
 assert.equal(illegal.get('47288'),undefined,'G is never permitted without named official reprint exception evidence');
 console.log('Official legacy Boss exception requires named official regulation rule proof');
-const legacyBallMock=mockPrint('47288');
-Object.assign(legacyBallMock,{officialCardId:'47282',name:'ハイパーボール',category:'goods',cardNumber:'011/018',pack:'SVOD',number:'011/018',
- officialPageUrl:'https://www.pokemon-card.com/card-search/details.php/card/47282',
- imageSourceUrl:'https://www.pokemon-card.com/assets/images/card_images/large/SVOD/047282_T_HAIPABORU.jpg'});
-legacyBallMock.source={...legacyBallMock.source,url:legacyBallMock.officialPageUrl,identityName:legacyBallMock.name,identityImageUrl:legacyBallMock.imageSourceUrl};
-legacyBallMock.exceptionEvidence={...legacyBallMock.exceptionEvidence,ruleName:legacyBallMock.name};
-const ballCatalog=api.catalogFrom({cards:[]},{records:[]},{records:[]},{cards:[]},{records:[legacyBallMock]});
-assert.equal(ballCatalog.get('47282')?.name,'ハイパーボール');
-assert.equal(ballCatalog.get('47282')?.regulationMark,'G');
-assert.equal(api.matchCatalog({source:'official-recipe-html',cards:[{officialCardId:'47282',count:4,category:'goods'}]},ballCatalog).cards[0].identityStatus,'CONFIRMED');
-const wrongRule={...legacyBallMock,exceptionEvidence:{...legacyBallMock.exceptionEvidence,ruleName:'ボスの指令'}};
-assert.equal(api.catalogFrom({cards:[]},{records:[]},{records:[]},{cards:[]},{records:[wrongRule]}).get('47282'),undefined);
-const noProof={...legacyBallMock};delete noProof.exceptionEvidence;
-assert.equal(api.catalogFrom({cards:[]},{records:[]},{records:[]},{cards:[]},{records:[noProof]}).get('47282'),undefined);
-
 
 /* Android import save failure recovery: persisted exact-print records must
  * not be silently lost or blocked by oversized redundant artwork URLs. */

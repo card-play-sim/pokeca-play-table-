@@ -108,7 +108,9 @@ function parse(html,{enableTeraRule=false}={}){
  const first=right.search(/<h2\b/);assert(first>=0,'OFFICIAL_EFFECT_SECTION');
  if(/^<h2[^>]*>基本エネルギー<\/h2>\s*(?:<p>(?:※ロゴあり（専用キャンペーン）)?\s*<\/p>\s*)?<\/div>/.test(right.slice(first))){const name=label(html.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1]||''),m=name.match(/^基本([草炎水雷超闘悪鋼])エネルギー$/);assert(m,'UNVERIFIED_BASIC_ENERGY_TYPE');return {category:'energy',text:'',attacks:[],abilities:[],rulesText:[],facts:{prizeCount:1,rulePokemon:false,teraBenchProtection:false,basicEnergyType:m[1]}};}
  if(/^<h2[^>]*>特殊エネルギー<\/h2>/.test(right.slice(first))){
-  const section=right.slice(first).match(/^<h2[^>]*>特殊エネルギー<\/h2>\s*<p[^>]*>([^]*?)<\/p>\s*(?:<h2[^>]*>特別なルール<\/h2>\s*<p><p>(ACE SPECのカードは、デッキに1枚しか入れられない。)<\/p><\/p>\s*)?<\/div>/);
+  const energy=right.slice(first);
+  const section=energy.match(/^<h2[^>]*>特殊エネルギー<\/h2>\s*<p[^>]*>([^]*?)<\/p>\s*(?:<h2[^>]*>特別なルール<\/h2>\s*<p><p>(ACE SPECのカードは、デッキに1枚しか入れられない。)<\/p><\/p>\s*)?<\/div>/) ||
+   energy.match(/^<h2[^>]*>特殊エネルギー<\/h2>\s*<h2[^>]*>特別なルール<\/h2>\s*<p><p>((?:(?!<\/?(?:h2|p)\b)[\s\S])+)<\/p><\/p>\s*<\/div>/);
   assert(section,'UNSUPPORTED_ENERGY_PARAGRAPHS');
   return {category:'energy',text:text(section[1]),attacks:[],abilities:[],rulesText:section[2]?[section[2]]:[],facts:{prizeCount:1,rulePokemon:false,teraBenchProtection:false}};
  }

@@ -46,7 +46,6 @@ put('pokeca_effect_extensions',fs.readFileSync('engine/pokeca_effect_extensions.
 put('pokeca_reference_effect_data','module.exports='+JSON.stringify(catalog)+';');
 put('pokeca_selection_constraints',fs.readFileSync('engine/pokeca_selection_constraints.cjs','utf8'));
 put('pokeca_reference_effect_runtime',fs.readFileSync('engine/pokeca_reference_effect_runtime.cjs','utf8'));
-put('pokeca_ai_baseline_policy',fs.readFileSync('engine/pokeca_ai_baseline_policy.cjs','utf8'));
 put('pokeca_reference_validation_adapter',fs.readFileSync('engine/pokeca_reference_validation_adapter.cjs','utf8'));
 // The generated Core/legality guard must use the same reference-scoped bench
 // capacity, including the temporary mandatory discard choice after Area leaves.

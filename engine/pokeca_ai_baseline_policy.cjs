@@ -22,17 +22,7 @@ function attachmentScore(action,observation){
 }
 function chooseBaseline({legalActions,observation}){
  if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
- // Do not let a cheap attack permanently starve an otherwise legal evolution.
- // The gateway has already checked turn, evolution timing and target identity.
- const actor=observation?.pendingPrizeSelection?.playerId||observation?.turnPlayer;
- const player=observation?.players?.find(p=>p.id===actor);
- const activeId=player?.active?.id||player?.active?.cardId;
- const activeEvolution=activeId&&legalActions.find(a=>a.type==='evolve'&&a.targetInstanceId===activeId);
- if(activeEvolution)return activeEvolution;
- // Keep a replacement Basic ready before an attack when the bench is empty.
- const reserve=player?.active&&player.bench?.length===0&&legalActions.find(a=>a.type==='bench_basic');
- if(reserve)return reserve;
- // Otherwise use an available attack before spending resources or drawing into deck-out.
+ // Use an available attack before evolving away from it or drawing into deck-out.
  const attack=legalActions.find(a=>a.type==='attack_turn');if(attack)return attack;
  const priority=['bench_basic','evolve','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn'];
  for(const type of priority){

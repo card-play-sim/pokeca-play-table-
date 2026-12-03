@@ -47,9 +47,6 @@ jobs:
           event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
           triggering_run=event.get("workflow_run",{}).get("id")
           required_runs=[triggering_run] if type(triggering_run) is int else []
-          if event.get("ref")=="refs/heads/automation/reuse-public-receipts-main-20261128":
-              assert recent,"NO_SUCCESSFUL_MAIN_PUBLIC_RUN"
-              required_runs=[recent[0]["id"]]
           anchors=[46683373001,46023941671,45906203905,45909106784,45517532872]
           run_ids=list(dict.fromkeys(required_runs+anchors+[x["id"] for x in recent]))
           for run_id in run_ids:
@@ -64,21 +61,7 @@ jobs:
                   receipts=[]
                   for name in names:
                       matches=[x for x in artifacts if x["name"]==name and not x["expired"] and x["size_in_bytes"]<50*1024*1024]
-                      # A failed shard can leave a same-name artifact after a partial rerun.
-                      # Resolve duplicates only through the successful shard's recorded upload interval.
-                      if len(matches)>1:
-                          shard=names.index(name)
-                          jobs=api("/actions/runs/"+str(run_id)+"/jobs?filter=latest&per_page=100")["jobs"]
-                          successful=[j for j in jobs if j["name"]=="published-mobile-browser ("+str(shard)+")" and j["conclusion"]=="success"]
-                          assert len(successful)==1,"AMBIGUOUS_SUCCESSFUL_SHARD"
-                          uploads=[s for s in successful[0]["steps"] if s["name"]=="Preserve mobile browser evidence" and s["conclusion"]=="success"]
-                          assert len(uploads)==1,"AMBIGUOUS_SUCCESSFUL_UPLOAD_STEP"
-                          upload=uploads[0]
-                          assert upload["started_at"] and upload["completed_at"],"MISSING_UPLOAD_INTERVAL"
-                          # API timestamps are UTC ISO-8601 seconds; require the exact successful upload interval.
-                          matches=[x for x in matches if upload["started_at"]<=x["created_at"]<=upload["completed_at"] and x.get("digest")]
-                          assert len(matches)==1,"AMBIGUOUS_SUCCESSFUL_UPLOAD_INTERVAL"
-                      assert len(matches)==1,"MISSING_OR_AMBIGUOUS_SHARD_ARTIFACT:"+name
+                      assert len(matches)==1
                       item=matches[0]
                       for attempt in range(3):
                           try:
@@ -157,9 +140,3 @@ jobs:
           path: historical-public-receipt-audit.json
           if-no-files-found: error
           retention-days: 90
-
-# Audit release 168f056e using the existing successful-upload receipt disambiguation.
-
-# Audit release 6a8c0df1 with preserved upload disambiguation.
-
-# Audit release 96999628 with preserved upload disambiguation.

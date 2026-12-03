@@ -16,59 +16,29 @@ def run(base):
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.goto(base+"/deck-builder.html")
         expect(page.locator("#save")).to_be_enabled(timeout=60000)
-        # Real current catalog: exact print IDs, not distinct Pokemon names.
-        # Same-name printings may coexist up to the actual four-card limit.
         ids=page.evaluate("""async () => {
           const {cards,plans}=await PokecaSavedDecks.loadCatalog();
-          const counts=new Map(),uncovered=[];
+          // Pick distinct non-ACE names, so this 16-card fixture is not also
+          // invalid under composition rules (the purpose is effect coverage).
+          const names=new Set(),uncovered=[];
+          // As real goods become connected, use other real unconnected printings.
+          // Do not manufacture a missing plan or reduce the 16-entry UI assertion.
           const categories=['goods','item','support','supporter','tool','stadium','pokemon'];
           for(const category of categories){
             for(const card of cards.values()){
-              if(card.category!==category||plans.has(card.id)||card.aceSpec===true||(counts.get(card.name)||0)>=4)continue;
-              uncovered.push(card);counts.set(card.name,(counts.get(card.name)||0)+1);
+              if(card.category!==category||plans.has(card.id)||card.aceSpec===true||names.has(card.name))continue;
+              uncovered.push(card); names.add(card.name);
               if(uncovered.length===16)break;
             }
             if(uncovered.length===16)break;
           }
-          const deck={id:'real-current-coverage',name:'現在の診断検証',
-            cards:Object.fromEntries(uncovered.map(card=>[card.id,1])),blocked:[]};
-          const issues=PokecaSavedDecks.diagnoseDeck(deck,cards,plans).issues;
-          if(issues.length!==uncovered.length||issues.some(issue=>!uncovered.some(card=>card.id===issue.id)||issue.reason!=='NO_EFFECT_PLAN'))
-            throw Error('real current catalog blocker mismatch');
+          if(uncovered.length!==16)throw Error('not enough unconnected official print fixtures');
+          const values=Object.fromEntries(uncovered.map(card=>[card.id,1]));
+          sessionStorage.setItem('pokeca.deck-draft.v1:new',JSON.stringify({
+            id:'mobile-diagnosis-fixture',name:'おまつり・診断検証',cards:values,blocked:[]
+          }));
           return uncovered.map(card=>({id:card.id,name:card.name}));
         }""")
-        if len(ids)<16:
-            # As real coverage approaches 100%, replay the known historical
-            # missing-print state (main 6a8c0df1 + Ninetales candidate).
-            # This is a browser-local test fixture only; production JSON and
-            # the real-catalog check above remain untouched. Keep 16 rows.
-            historical=["45268","46432","46777","47417","47462","47750","47801","47846",
-                        "48387","48494","48637","49650","49682","50145","50246","50688"]
-            def replay_historical(route):
-                response=route.fetch()
-                payload=response.json()
-                payload["records"]=[r for r in payload["records"] if str(r["officialCardId"]) not in historical]
-                route.fulfill(response=response,json=payload)
-            page.route("**/data/reference-effects/plans.json",replay_historical)
-            page.route("**/data/effect-extensions/compiled.json",replay_historical)
-            ids=page.evaluate("""async ids => {
-              const {cards,plans}=await PokecaSavedDecks.loadCatalog();
-              const counts=new Map();
-              return ids.map(id=>{
-                const card=cards.get(id);
-                if(!card||plans.has(id)||card.aceSpec===true)throw Error('historical print unavailable:'+id);
-                counts.set(card.name,(counts.get(card.name)||0)+1);
-                if(counts.get(card.name)>4)throw Error('historical name limit');
-                return {id,name:card.name};
-              });
-            }""",historical)
-        assert len(ids)==16 and len({card['id'] for card in ids})==16
-        page.evaluate("""ids => {
-          sessionStorage.setItem('pokeca.deck-draft.v1:new',JSON.stringify({
-            id:'mobile-diagnosis-fixture',name:'おまつり・診断検証',
-            cards:Object.fromEntries(ids.map(card=>[card.id,1])),blocked:[]
-          }));
-        }""",ids)
         page.reload()
         expect(page.locator("#save")).to_be_enabled(timeout=60000)
         expect(page.locator("#message")).to_contain_text("対戦未対応のカードが16種類")
