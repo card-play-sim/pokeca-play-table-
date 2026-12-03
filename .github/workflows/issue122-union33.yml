@@ -5,72 +5,76 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+  actions: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
-      POKECA_INTAKE_RELEASE_BASE: 6031800bffb61420bcb8ec6aa8a13f6ce06e6f2d
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/family-march
-      POKECA_TEST_URL: http://127.0.0.1:8765/
+      BASE: 6031800bffb61420bcb8ec6aa8a13f6ce06e6f2d
+      TARGET_BRANCH: parallel/05-release-hand-count-prize-20261203
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Assemble exact family march candidate
+      - name: Restore exact saved Chromium-qualified hand-count prize denial candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git fetch origin main
-          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-          const scope=new Set(require('./reports/official-effect-continuation/fixed-2775-scope.json').officialCardIds.map(String));
-          const official=require('./data/official-effect-intake/checkpoint.json').records;
-          const ex=official.filter(r=>r.name==='イッカネズミex');
-          assert(ex.length>0&&ex.every(r=>!scope.has(String(r.officialCardId))),'EX_SCOPE_CHANGED');
-          assert(scope.has('46432')&&scope.has('50712'));
-          const file='scripts/lib/shared-effect-engine-worker.cjs';
-          let s=fs.readFileSync(file,'utf8');
-          function patch(a,b){assert.equal(s.split(a).length,2,'ANCHOR:'+a);s=s.replace(a,b);}
-          patch("  if(plan.names){\n   for(const name of plan.names){", "  if(plan.names){\n   const family=source.officialCardId==='46432'&&plan.names.includes('イッカネズミex');\n   for(const name of plan.names){\n    if(family&&name==='イッカネズミex'&&!legal.some(r=>r.name===name)){\n      if(!ensure(deckIndex,source,3))return Object.assign(requirements,{teamBoostBlocked:'NO_IN_SCOPE_FAMILY_MAX_RESOURCE'});\n      console.log('OUT_OF_FIXED_SCOPE_NAMED_TARGET',name);continue;\n    }");
-          patch("    if(plan.namedSelfBench){\n      for(const c of [...own.hand])", "    if(plan.namedSelfBench||r.officialCardId==='46432'&&plan.names?.includes('イッカネズミex')){\n      for(const c of [...own.hand])");
-          patch("        assert(target,'NAMED_BENCH_SEARCH_FIXTURE_MISSING:'+name);", "        if(!target&&plan.names?.includes('イッカネズミex')&&name==='イッカネズミex'&&plan.attackSearchBatch&&E.getReferenceEffectRecord(own.active)?.officialCardId==='46432'&&![...records.values()].some(r=>r.name===name)){\n          assert(own.deck.filter(c=>massTransferCandidate(c,plan)).length>=2&&own.bench.length<=3,'FAMILY_MAX_SELECTION_REQUIRED');continue;\n        }\n        assert(target,'NAMED_BENCH_SEARCH_FIXTURE_MISSING:'+name);");
-          new vm.Script(s);fs.writeFileSync(file,s);
-          NODE
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
-          const file='data/effect-extensions/intake.json',intake=require('./'+file);
-          const ids=new Set(['46432']);
-          const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
-          assert.equal(rows.length,ids.size);
-          for(const row of rows){
-            const prior=intake.records.filter(c=>c.officialCardId===row.officialCardId);
-            assert(prior.length<=1);
-            if(prior.length)assert.deepEqual(prior[0],row);else intake.records.push(row);
-          }
-          fs.writeFileSync(file,JSON.stringify(intake,null,2)+'\n');
-          NODE
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          git diff --check
-          pip install playwright==1.56.0
-          bash scripts/install-ci-chromium.sh
-      - name: Verify every changed slot and run the full baseline AI match in Chromium
-        run: |
-          set -euo pipefail
-          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/family-march-http.log" 2>&1 &
-          trap 'kill "$!"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh family-march
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/family-march-verified-source.patch
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: exact-family-march-chromium
-          path: artifacts/family-march-*
+          git fetch origin main "$TARGET_BRANCH"
+          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
+          export HANDOFF="$RUNNER_TEMP/hand-count-prize-release"
+          mkdir -p "$HANDOFF"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47062497740" --jq '.conclusion' | grep -x success
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47062497740" --jq '.head_sha' | grep -x 54eb1aad4b43c5c75bf4c8b6dc4929a028fa8541
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15699100478/zip" > "$HANDOFF/verified.zip"
+          echo "1d965816861e6f3e40d88edcb85c634163df28da68968f83a3b159ed62ea7cc2  $HANDOFF/verified.zip" | sha256sum -c
+          unzip -q "$HANDOFF/verified.zip" -d "$HANDOFF/verified"
+          git reset --hard "$BASE"
+          cp data/effect-extensions/compiled.json "$HANDOFF/base.json"
+          patch="$(find "$HANDOFF/verified" -name hand-count-prize-verified-source.patch)"
+          test -f "$patch"
+          git apply --check "$patch"
+          git apply --index "$patch"
+          node --check scripts/lib/shared-effect-engine-worker.cjs
+          git diff --cached --check
+          python - <<'PY'
+          import json,os
+          from collections import Counter
+          from pathlib import Path
+          root=Path(os.environ['HANDOFF'])
+          def compiled(path):
+              rows=json.loads(path.read_text())['records']
+              index={str(r['officialCardId']):r for r in rows}
+              assert len(index)==len(rows),'DUPLICATE_COMPILED_ID'
+              return index
+          before=compiled(root/'base.json')
+          after=compiled(Path('data/effect-extensions/compiled.json'))
+          ids={'50868'}
+          assert set(after)-set(before)==ids
+          assert all(after.get(k)==v for k,v in before.items())
+          def one(name):
+              paths=list((root/'verified').rglob(name))
+              assert len(paths)==1,name
+              return json.loads(paths[0].read_text())
+          expected=Counter((k,kind,i) for k in ids for kind,field in [('attack','attacks'),('ability','abilities')] for i,_ in enumerate(after[k][field]))
+          assert expected
+          observed=Counter()
+          for shard in range(4):
+              receipt=one(f'hand-count-prize-{shard}-browser.json')
+              assert not receipt['javascriptErrors']
+              for case in receipt['cases']:
+                  assert case['domExecuted'] and case['aiParity'] and case['offlineRestoreExact']
+                  observed[(str(case['print']),case['effectKind'],case['effectIndex'])]+=1
+          assert observed==expected
+          match=one('hand-count-prize-full-ai-browser.json')['expandedAIMatch']
+          assert match['finished'] and set(map(str,match['executedNewPrints']))==ids
+          print('VERIFIED_SAVED_HAND_COUNT_PRIZE_PRINT',sorted(ids),len(expected))
+          PY
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Restore browser-qualified Ninetales hand-count prize denial print'
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
