@@ -39,6 +39,7 @@ jobs:
           git show 99847674c4115a641b65cf0b00a195f74c2b3e6b:tests/fixtures/followup-shared-guards-unqualified-20261203.patch | git apply --include='engine/*'
           git show 2d517e179a4aef19ceba02761a8aeec22137b826:tests/fixtures/followup-post-coin-handoff-20261203.patch | git apply
           git show e66ecb1fa8128c391c25f77d24c2e3d2f165a679:tests/fixtures/followup-coin-browser-handoff-20261203.patch | git apply
+          git show "$GITHUB_SHA:tests/fixtures/followup-coin-blind-proof-20261203.patch" | git apply
           node --check engine/reference-effect-plans.cjs
           node --check engine/pokeca_reference_effect_runtime.cjs
           node <<'NODE'
