@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "pokemon-card.com official card pages; manual full-card visual review 2026-11-22; additional exact print 47282 visually reviewed 2026-12-03; 2026-12-03 full original image visual mark review of five M2a prints",
+  "source": "pokemon-card.com official card pages; manual full-card visual review 2026-11-22; additional exact print 47282 visually reviewed 2026-12-03; 2026-12-03 full original image visual mark review of five M2a prints; 2026-12-03 full original JPEG visual mark review of 50961",
   "records": [
     {
       "officialCardId": "49573",
@@ -96,6 +96,19 @@
       "aceSpec": false,
       "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49953",
       "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/049953_P_TERAPAGOSU.jpg"
+    },
+    {
+      "officialCardId": "50961",
+      "name": "ゲンガーex",
+      "category": "pokemon",
+      "set": "M6a",
+      "cardNumber": "131/103",
+      "regulationMark": "J",
+      "pokemonStage": "2進化",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg"
     }
   ]
 }
