@@ -1,0 +1,67 @@
+{
+  "manifest": {
+    "decks": [
+      {
+        "id": "capture",
+        "cards": [
+          {
+            "name": "ヒンバス",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45720"
+          },
+          {
+            "name": "ミロカロス",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45721"
+          },
+          {
+            "name": "グラードン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "50680"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本水エネルギー",
+            "category": "energy",
+            "count": 44,
+            "referenceOfficialCardId": "49461"
+          }
+        ]
+      },
+      {
+        "id": "opponent",
+        "cards": [
+          {
+            "name": "ミライドン",
+            "category": "pokemon",
+            "count": 4,
+            "referenceOfficialCardId": "45404"
+          },
+          {
+            "name": "ネモ",
+            "category": "supporter",
+            "count": 4,
+            "referenceOfficialCardId": "44513"
+          },
+          {
+            "name": "基本草エネルギー",
+            "category": "energy",
+            "count": 52,
+            "referenceOfficialCardId": "49459"
+          }
+        ]
+      }
+    ]
+  },
+  "seed": 101,
+  "filler": "グラードン",
+  "target": "45721"
+}
