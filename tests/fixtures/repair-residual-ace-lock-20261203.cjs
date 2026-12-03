@@ -22,6 +22,8 @@ function aceSpecHandLocked(g,actor,card){
   (holder.tools||[]).length>0&&enabledAbilities(g,holder).some(a=>a.plan.mechanic==='PASSIVE_ACE_SPEC_HAND_LOCK'));
 }
 function handEnergyAllowed(g,p,target,energy){return !aceSpecHandLocked(g,p.id,energy)&&`);
+ const options="const p=player(g,actor),card=p.hand.find(c=>id(c)===ident);if(!card)return [];";
+ s=once(s,options,"const p=player(g,actor),card=p.hand.find(c=>id(c)===ident);if(!card||aceSpecHandLocked(g,actor,card))return [];");
  const hand="const card=p.hand.find(c=>id(c)===action.cardId),r=record(card);assert(card&&r,'HAND_CARD_MISSING');requirePlan(card,{name:r.name,plan:r.mainPlan});";
  s=once(s,hand,hand+"\n   assert(!aceSpecHandLocked(g,actor,card),'ACE_SPEC_HAND_LOCKED');");
  const attached="function energyAttached(g,actor,target,details){\n event(g,actor,'ATTACH_ENERGY'";
