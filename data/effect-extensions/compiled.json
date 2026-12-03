@@ -16701,6 +16701,92 @@
       "mainPlan": null
     },
     {
+      "officialCardId": "45274",
+      "name": "マメパト",
+      "deckName": "マメパト",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45274",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5M/045274_P_MAMEPATO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かぜおこし",
+          "cost": [
+            "無色"
+          ],
+          "damage": "10",
+          "text": "",
+          "effectId": "reference-45274-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きんきゅうしんか",
+          "text": "このポケモンの残りHPが「30」以下なら、自分の番に1回使える。自分の山札から「ケンホロウ（『ポケモンex』をふくむ）」を1枚選び、この「マメパト」にのせて進化させる。そして山札を切る。",
+          "effectId": "reference-45274-ability-0",
+          "plan": {
+            "mechanic": "ABILITY_SELF_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "EVOLVE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "sourceName": "マメパト",
+            "maxRemainingHp": 30,
+            "names": [
+              "ケンホロウ",
+              "ケンホロウex"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 50,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45274.json",
+        "sha256": "bf61fa7355812d0417112e33afbc824d7079b3ac7344603c56d2e4a0d0d2ebfd",
+        "htmlSha256": "bf61fa7355812d0417112e33afbc824d7079b3ac7344603c56d2e4a0d0d2ebfd",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
       "officialCardId": "45289",
       "name": "ポニータ",
       "deckName": "ポニータ",
@@ -319532,6 +319618,162 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "50122",
+      "name": "ボクレー",
+      "deckName": "ボクレー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50122",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050122_P_BOKURE.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "つぶやく",
+          "cost": [
+            "超"
+          ],
+          "damage": "10",
+          "text": "",
+          "effectId": "reference-50122-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "うらみしんか",
+          "text": "自分の番に1回使える。このポケモンから進化するカードを、自分の手札から1枚選び、このポケモンにのせて進化させる。その後、進化させたポケモンに、ダメカンを2個のせる。（最初の自分の番には使えない。）",
+          "effectId": "reference-50122-ability-0",
+          "plan": {
+            "mechanic": "ABILITY_SELF_EVOLUTION",
+            "commands": [
+              "EVOLVE",
+              "PLACE_DAMAGE_COUNTERS"
+            ],
+            "zone": "hand",
+            "noFirstTurn": true,
+            "counters": 2,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 70,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50122.json",
+        "sha256": "1a6ea2c1e5ffe94f498d8381442d05e08a76177dffef8620259337b3f6a2b88c",
+        "htmlSha256": "1a6ea2c1e5ffe94f498d8381442d05e08a76177dffef8620259337b3f6a2b88c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "47429",
+      "name": "ロケット団のデンリュウ",
+      "deckName": "ロケット団のデンリュウ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47429",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047429_P_ROKETTODANNODENRIXYUU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヘッドボルト",
+          "cost": [
+            "雷",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": "",
+          "effectId": "reference-47429-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダークインパルス",
+          "text": "このポケモンがいるかぎり、相手が手札からポケモンを出して進化させるたび、そのポケモンにダメカンを4個のせる。この効果は、この特性を持つポケモンが何匹いても、重ならない。",
+          "effectId": "reference-47429-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS",
+            "commands": [
+              "PLACE_DAMAGE_COUNTERS"
+            ],
+            "amount": 4,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 140,
+        "evolvesFrom": "ロケット団のモココ",
+        "retreatCost": 2,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47429.json",
+        "sha256": "b4b024f534efb0a63d83d4a53c4aaf56d1d6820fc10b9b5f515fdf52ff4782b7",
+        "htmlSha256": "b4b024f534efb0a63d83d4a53c4aaf56d1d6820fc10b9b5f515fdf52ff4782b7",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
@@ -320009,11 +320251,6 @@
         "htmlSha256": "2a74486c836fe0de494473ad42671a5e321ca3170310fb979e036b1b50f25fe8",
         "textSha256": "ea8fc972c40bd82d3e8fdb97a1260938b1aa0270b3a36f45e11afe4d2f35c4d4"
       }
-    },
-    {
-      "officialCardId": "45274",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN"
     },
     {
       "officialCardId": "47462",

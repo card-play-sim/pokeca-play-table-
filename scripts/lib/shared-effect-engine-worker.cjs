@@ -1791,7 +1791,67 @@ function benchEvolutionSuppressionScenarios(r){
   }
   return {benchEvolutionSuppression:trace};
 }
+function selfEvolutionScenarios(r,e){
+  const catalog=[...records.values()],plan=e.plan;
+  const child=catalog.find(c=>c.category==='pokemon'&&c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan)&&
+    (plan.names?plan.names.includes(c.name):c.facts.evolvesFrom===r.name&&c.facts.stage===r.facts.stage+1));
+  const trainer=catalog.find(c=>c.mainPlan?.mechanic==='BOSS');
+  if(!child||!trainer)return {blocked:'NO_SELF_EVOLUTION_WITNESS'};
+  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(fixed,[r,child,trainer],{catalog});
+  const frame=S.create(E,manifest,{cardName:trainer.deckName,officialCardId:trainer.officialCardId,
+    category:trainer.category,kind:'main',locations:[{deck:0}],plan:trainer.mainPlan,fixtureRequirements:[
+      {side:0,zone:'active',printId:r.officialCardId},{side:0,zone:plan.zone,printId:child.officialCardId}]});
+  if(frame.blocked)return frame;
+  const trace=[];
+  for(const ok of [false,true]){
+    const game=structuredClone(frame.game),own=game.players[0],mon=own.active;
+    if(plan.zone==='hand'){
+      game.turnNumber=ok?3:1;mon.enteredTurn=game.turnNumber;
+    }else mon.damage=ok?Math.max(0,mon.hp-plan.maxRemainingHp):0;
+    const q=port(game),before=q.getSnapshot();
+    const card=before.players[0][plan.zone].find(c=>E.getReferenceEffectRecord(c).officialCardId===child.officialCardId);
+    const option=q.getPokemonActions('you',mon.id).find(o=>o.action?.abilityId===e.effectId);
+    const action={type:'use_ability',sourceInstanceId:mon.id,abilityId:e.effectId,selections:{cards:[card.id]}};
+    trace.push({before,action,option:option?{...option,action}:null,actor:'you',ok,abilityLabel:e.name,
+      evolvedPrint:child.officialCardId,zone:plan.zone});
+  }
+  return {selfEvolution:trace};
+}
+function opponentEvolutionCounterScenarios(r,e){
+  const catalog=[...records.values()];
+  const basic=catalog.find(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&
+    c.attacks.every(a=>a.plan)&&catalog.some(child=>child.category==='pokemon'&&child.facts.stage===1&&
+      child.facts.evolvesFrom===c.name&&!child.abilities.length&&child.attacks.every(a=>a.plan)));
+  const child=catalog.find(c=>c.category==='pokemon'&&c.facts.stage===1&&c.facts.evolvesFrom===basic?.name&&
+    !c.abilities.length&&c.attacks.every(a=>a.plan));
+  const trainer=catalog.find(c=>c.mainPlan?.mechanic==='BOSS');
+  if(!basic||!child||!trainer)return {blocked:'NO_OPPONENT_EVOLUTION_COUNTER_WITNESS'};
+  const manifest=require('../../tests/fixtures/control-009-extension-manifest.cjs')(
+    fixed,[r,basic,child,trainer],{catalog});
+  const opponentDeck=manifest.decks[1].cards;
+  const print=opponentDeck.find(c=>c.referenceOfficialCardId===r.officialCardId);
+  const donor=opponentDeck.find(c=>['item','supporter','goods','support'].includes(c.category)&&c.count>1);
+  if(!print||!donor)return {blocked:'NO_SECOND_OPPONENT_EVOLUTION_COUNTER_HOLDER'};
+  print.count++;donor.count--;
+  const trace=[];
+  for(const holders of [0,1,2]){
+    const fixtureRequirements=[{side:0,zone:'active',printId:basic.officialCardId},
+      {side:0,zone:'hand',printId:child.officialCardId}];
+    for(let n=0;n<2;n++)fixtureRequirements.push({side:1,zone:n<holders?'bench':'deck',printId:r.officialCardId});
+    const frame=S.create(E,manifest,{cardName:trainer.deckName,officialCardId:trainer.officialCardId,
+      category:trainer.category,kind:'main',locations:[{deck:0}],plan:trainer.mainPlan,fixtureRequirements});
+    if(frame.blocked)return frame;
+    const q=port(frame.game),before=q.getSnapshot(),own=before.players[0];
+    const physical=own.hand.find(c=>E.getReferenceEffectRecord(c).officialCardId===child.officialCardId);
+    const option=q.getHandOptions('you',physical.id).find(o=>o.ok&&o.action?.type==='evolve'&&o.action.targetInstanceId===own.active.id);
+    if(!option)return {blocked:'NO_OPPONENT_EVOLUTION_COUNTER_ACTION'};
+    trace.push({before,action:option.action,option,actor:'you',ok:true,expected:holders?e.plan.amount*10:0});
+  }
+  return {evolutionCounterAura:trace};
+}
 function prepare(r, e, kind) {
+  if(e.plan.mechanic==='PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS')return opponentEvolutionCounterScenarios(r,e);
+  if(e.plan.mechanic==='ABILITY_SELF_EVOLUTION')return selfEvolutionScenarios(r,e);
   if(e.plan.mechanic==='PASSIVE_STAGE_TWO_BENCH_SUPPRESSION')return benchEvolutionSuppressionScenarios(r);
   if(e.plan.mechanic==='PASSIVE_NAMED_TEAM_COST')return namedTeamAttackCostScenarios(r,e);
   if(['PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_BENCH_ATTACK_BOOST'].includes(e.plan.mechanic))return fieldReturnAndBenchDamageScenarios(r,e);
@@ -5363,6 +5423,27 @@ function verifyCase(t, e, captureBrowserProof) {
     });
     if(captureBrowserProof)captureBrowserProof(trace);
     return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({allowed:s.ok}))}};
+  }
+  if(t.evolutionCounterAura){
+    const trace=t.evolutionCounterAura.map(step=>{
+      const q=port(step.before),action=step.action;
+      assert(q.canDispatch('you',action));
+      assert(E.getLegalActions(step.before,'you').actions.some(a=>a.type===action.type&&
+        a.cardId===action.cardId&&a.targetInstanceId===action.targetInstanceId));
+      assert(q.dispatch('you',action).ok);
+      const after=q.getSnapshot(),own=after.players[0],events=after.history.slice(step.before.history.length);
+      assert.equal(own.active.id,action.targetInstanceId);
+      assert.equal(own.active.evolutionCards.at(-1).id,action.cardId);
+      assert.equal(own.active.damage,step.expected);
+      assert.equal(events.filter(ev=>ev.details?.mechanic===e.plan.mechanic&&ev.details.effectId===e.effectId).length,
+        step.expected?1:0);
+      assert.deepEqual(Array.from(S.identities(after)),Array.from(S.identities(step.before)));
+      assert(q.restoreSession(q.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(q.getSnapshot()),JSON.stringify(after));
+      return {...step,after};
+    });
+    if(captureBrowserProof)captureBrowserProof(trace);
+    return {status:'SUCCEEDED',details:{scenarios:trace.map(s=>({expected:s.expected}))}};
   }
   if(t.pairedProof)return pairedStadiumScenario.verify(E,S.identities,t,port);
   if(t.knockoutPrizeProviders){
