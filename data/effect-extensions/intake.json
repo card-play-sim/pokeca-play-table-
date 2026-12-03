@@ -248214,6 +248214,802 @@
         "htmlSha256": "3f5d4529db7f5a472b86320f5c53a13d8557855ed441f63acae0cec457a7913a",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "45726",
+      "name": "イルカマン",
+      "deckName": "イルカマン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45726",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6/045726_P_IRUKAMAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スプラッシュ",
+          "cost": [
+            "水",
+            "無色"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティチェンジ",
+          "text": "自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の山札から「イルカマンex」を1枚選び、このカードと入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたなら、このカードは山札にもどす。そして山札を切る。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45726.json",
+        "sha256": "638dd0eedd59c5e46995f2247258fd225212472691d33898adc861a798e751a0",
+        "htmlSha256": "638dd0eedd59c5e46995f2247258fd225212472691d33898adc861a798e751a0",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "45727",
+      "name": "イルカマンex",
+      "deckName": "イルカマンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45727",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6/045727_P_IRUKAMANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ギガインパクト",
+          "cost": [
+            "水"
+          ],
+          "damage": "250",
+          "text": "次の自分の番、このポケモンはワザが使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティソウル",
+          "text": "このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 340,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45727.json",
+        "sha256": "88bf26ac5cb7a9dcb5c713f79596d5e63f37a35ae6ceb1e157180160de51b36e",
+        "htmlSha256": "88bf26ac5cb7a9dcb5c713f79596d5e63f37a35ae6ceb1e157180160de51b36e",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "45858",
+      "name": "イルカマンex",
+      "deckName": "イルカマンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45858",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV6/045858_P_IRUKAMANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ギガインパクト",
+          "cost": [
+            "水"
+          ],
+          "damage": "250",
+          "text": "次の自分の番、このポケモンはワザが使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティソウル",
+          "text": "このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 340,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45858.json",
+        "sha256": "243d8f238ede893fceb9597e2553f487e08a09e02d786adee464af60dbb0a788",
+        "htmlSha256": "243d8f238ede893fceb9597e2553f487e08a09e02d786adee464af60dbb0a788",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46209",
+      "name": "マリルリ",
+      "deckName": "マリルリ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46209",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SVLN/046209_P_MARIRURI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "すてみタックル",
+          "cost": [
+            "超",
+            "超",
+            "超",
+            "超"
+          ],
+          "damage": "230",
+          "text": "このポケモンにも50ダメージ。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "きらきらシャボン",
+          "text": "自分の場に「テラスタル」のポケモンがいるなら、このポケモンが「すてみタックル」を使うためのエネルギーは、[超]エネルギー1個になる。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": "マリル",
+        "retreatCost": 2,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "鋼"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46209.json",
+        "sha256": "26ae971ba089de4a8773f6f484f902facc8b9b7c65f702717eec428a0a1eb67d",
+        "htmlSha256": "26ae971ba089de4a8773f6f484f902facc8b9b7c65f702717eec428a0a1eb67d",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46706",
+      "name": "イルカマン",
+      "deckName": "イルカマン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46706",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046706_P_IRUKAMAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スプラッシュ",
+          "cost": [
+            "水",
+            "無色"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティチェンジ",
+          "text": "自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の山札から「イルカマンex」を1枚選び、このカードと入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたなら、このカードは山札にもどす。そして山札を切る。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46706.json",
+        "sha256": "51b3ca7b83b7a656ed37cd6eab413ac0e9bdcdfeaf42efbbb3de65c40538cad5",
+        "htmlSha256": "51b3ca7b83b7a656ed37cd6eab413ac0e9bdcdfeaf42efbbb3de65c40538cad5",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "46707",
+      "name": "イルカマンex",
+      "deckName": "イルカマンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46707",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046707_P_IRUKAMANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ギガインパクト",
+          "cost": [
+            "水"
+          ],
+          "damage": "250",
+          "text": "次の自分の番、このポケモンはワザが使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティソウル",
+          "text": "このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 340,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46707.json",
+        "sha256": "30b8479041fbb76da4392067516a2e3dd6f094b565d7dd7d613775a9cbf58638",
+        "htmlSha256": "30b8479041fbb76da4392067516a2e3dd6f094b565d7dd7d613775a9cbf58638",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47128",
+      "name": "イルカマンex",
+      "deckName": "イルカマンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47128",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/047128_P_IRUKAMANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ギガインパクト",
+          "cost": [
+            "水"
+          ],
+          "damage": "250",
+          "text": "次の自分の番、このポケモンはワザが使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティソウル",
+          "text": "このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 340,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47128.json",
+        "sha256": "8fe1306351515c33cbaf84503bc080e1ea35a7999b1964f8dd20b965cff0ed1f",
+        "htmlSha256": "8fe1306351515c33cbaf84503bc080e1ea35a7999b1964f8dd20b965cff0ed1f",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48369",
+      "name": "ロトムex",
+      "deckName": "ロトムex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48369",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048369_P_ROTOMUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "10まんボルト",
+          "cost": [
+            "雷",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このポケモンについているエネルギーを、すべてトラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マルチアダプタ",
+          "text": "このポケモンがいるかぎり、名前に「ロトム」とつく自分のポケモン全員は、それぞれ「ポケモンのどうぐ」を2枚までつけられる。（この特性がなくなったとき、多くついている「ポケモンのどうぐ」をトラッシュする。）"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 190,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48369.json",
+        "sha256": "d43ba0c2437c15ec6b15ba77f48fc9c814f1ec223ec2f9771f45ddf3bec3eccb",
+        "htmlSha256": "d43ba0c2437c15ec6b15ba77f48fc9c814f1ec223ec2f9771f45ddf3bec3eccb",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48502",
+      "name": "ロトムex",
+      "deckName": "ロトムex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48502",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048502_P_ROTOMUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "10まんボルト",
+          "cost": [
+            "雷",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このポケモンについているエネルギーを、すべてトラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マルチアダプタ",
+          "text": "このポケモンがいるかぎり、名前に「ロトム」とつく自分のポケモン全員は、それぞれ「ポケモンのどうぐ」を2枚までつけられる。（この特性がなくなったとき、多くついている「ポケモンのどうぐ」をトラッシュする。）"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 190,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48502.json",
+        "sha256": "18528a63d48158aa0292b57537e194489deb5f635a5624cfe419a5579fe620f6",
+        "htmlSha256": "18528a63d48158aa0292b57537e194489deb5f635a5624cfe419a5579fe620f6",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48518",
+      "name": "ロトムex",
+      "deckName": "ロトムex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48518",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048518_P_ROTOMUEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "10まんボルト",
+          "cost": [
+            "雷",
+            "無色"
+          ],
+          "damage": "130",
+          "text": "このポケモンについているエネルギーを、すべてトラッシュする。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マルチアダプタ",
+          "text": "このポケモンがいるかぎり、名前に「ロトム」とつく自分のポケモン全員は、それぞれ「ポケモンのどうぐ」を2枚までつけられる。（この特性がなくなったとき、多くついている「ポケモンのどうぐ」をトラッシュする。）"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 190,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48518.json",
+        "sha256": "8a6d75379d7dd662668cec640ea506ffa0429f7fbcb5df0b528d50ea378189f2",
+        "htmlSha256": "8a6d75379d7dd662668cec640ea506ffa0429f7fbcb5df0b528d50ea378189f2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48931",
+      "name": "イルカマン",
+      "deckName": "イルカマン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48931",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048931_P_IRUKAMAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スプラッシュ",
+          "cost": [
+            "水",
+            "無色"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティチェンジ",
+          "text": "自分の番に、このポケモンがバトル場からベンチにもどったとき、1回使える。自分の山札から「イルカマンex」を1枚選び、このカードと入れ替える（ついているカード・ダメカン・特殊状態・効果などは、すべて引きつぐ）。入れ替えたなら、このカードは山札にもどす。そして山札を切る。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48931.json",
+        "sha256": "b1ef97fe09fb765078a6442728965ea4ff3cfce168f563417ca63f956682c9d3",
+        "htmlSha256": "b1ef97fe09fb765078a6442728965ea4ff3cfce168f563417ca63f956682c9d3",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "48932",
+      "name": "イルカマンex",
+      "deckName": "イルカマンex",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48932",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/048932_P_IRUKAMANEX.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ギガインパクト",
+          "cost": [
+            "水"
+          ],
+          "damage": "250",
+          "text": "次の自分の番、このポケモンはワザが使えない。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "マイティソウル",
+          "text": "このカードは、「イルカマン」の特性「マイティチェンジ」の効果によってしか場に出せない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 340,
+        "evolvesFrom": "ナミイルカ",
+        "retreatCost": 2,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 2,
+        "rulePokemon": true,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48932.json",
+        "sha256": "74579d95144a3bd955c29eed6e7459a7bc58497d43018a3e80ecc5ceaa5d635c",
+        "htmlSha256": "74579d95144a3bd955c29eed6e7459a7bc58497d43018a3e80ecc5ceaa5d635c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50616",
+      "name": "イルミーゼ",
+      "deckName": "イルミーゼ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50616",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050616_P_IRUMIZE.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ぶつかる",
+          "cost": [
+            "草",
+            "無色"
+          ],
+          "damage": "30",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ばつぐんフェロモン",
+          "text": "自分の場に「バルビート」がいるなら、はたらく。このポケモンがいるかぎり、おたがいのバトルポケモンの弱点は「×3」で計算する。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50616.json",
+        "sha256": "c6781726e2521a39ff7c981eaf048883306d6e5fd754e31d5ea29de1a0ef0f37",
+        "htmlSha256": "c6781726e2521a39ff7c981eaf048883306d6e5fd754e31d5ea29de1a0ef0f37",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50926",
+      "name": "カクレオン",
+      "deckName": "カクレオン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50926",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050926_P_KAKUREON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "おそいかかる",
+          "cost": [
+            "無色",
+            "無色",
+            "無色"
+          ],
+          "damage": "60+",
+          "text": "コインを1回投げオモテなら、60ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "シンクロボディ",
+          "text": "このポケモンは、場にいるかぎりもとのタイプに加え、自分のベンチポケモン全員と同じタイプも持つ。（2種類以上のタイプのポケモンがいるなら、それぞれのタイプも持つ。）"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50926.json",
+        "sha256": "af528e46b3166a66b88d281457af1ea43ea8cfe558105cd77c47eaa51fdd22aa",
+        "htmlSha256": "af528e46b3166a66b88d281457af1ea43ea8cfe558105cd77c47eaa51fdd22aa",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []

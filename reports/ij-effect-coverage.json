@@ -5,26 +5,26 @@
   "audit": {
     "I": {
       "total": 1702,
-      "connected": 1687,
-      "missing": 15
+      "connected": 1690,
+      "missing": 12
     },
     "J": {
       "total": 870,
-      "connected": 850,
-      "missing": 20
+      "connected": 852,
+      "missing": 18
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1681,
+      "CONNECTED_UNTESTED": 1684,
       "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 14,
+      "ENGINE_CONNECTION_REQUIRED": 11,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 849,
-      "ENGINE_CONNECTION_REQUIRED": 19,
+      "CONNECTED_UNTESTED": 851,
       "MECHANIC_REQUIRED": 1,
+      "ENGINE_CONNECTION_REQUIRED": 17,
       "EXECUTION_PASS": 1
     }
   },
@@ -471,8 +471,7 @@
       "name": "イルミーゼ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50616.json"
     },
     {
@@ -4409,8 +4408,7 @@
       "name": "ロトムex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48369.json"
     },
     {
@@ -4802,8 +4800,7 @@
       "name": "ロトムex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48502.json"
     },
     {
@@ -4819,8 +4816,7 @@
       "name": "ロトムex",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48518.json"
     },
     {
@@ -20543,8 +20539,7 @@
       "name": "カクレオン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50926.json"
     },
     {
@@ -20616,21 +20611,21 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1842,
-        "ENGINE_CONNECTION_REQUIRED": 20,
+        "ENGINE_CONNECTED": 1851,
+        "ENGINE_CONNECTION_REQUIRED": 11,
         "MECHANIC_REQUIRED": 2
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1687,
+        "ENGINE_CONNECTED": 1690,
         "MECHANIC_REQUIRED": 10,
-        "ENGINE_CONNECTION_REQUIRED": 5
+        "ENGINE_CONNECTION_REQUIRED": 2
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 849,
+        "ENGINE_CONNECTED": 851,
         "MECHANIC_REQUIRED": 10,
-        "ENGINE_CONNECTION_REQUIRED": 10
+        "ENGINE_CONNECTION_REQUIRED": 8
       },
       "basicEnergyException": {
         "total": 638,
@@ -20638,7 +20633,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5016,
-    "unconnected": 57
+    "engineConnected": 5030,
+    "unconnected": 43
   }
 }

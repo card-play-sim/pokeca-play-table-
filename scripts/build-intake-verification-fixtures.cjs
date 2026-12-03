@@ -108,6 +108,16 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      if(kind==='ability'&&require('../tests/fixtures/ability-residual-browser-trace-20261203.cjs').targetIds.includes(String(r.officialCardId))){
+        const vm=require('node:vm'),ctx={window:{},console,Math,performance,setTimeout};
+        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+        const residual=require('../tests/fixtures/ability-residual-browser-trace-20261203.cjs').capture(ctx.window.Pokeca,r,kind,e);
+        if(!residual||!residual.trace.length)throw Error('MISSING_RESIDUAL_LEGAL_TRACE');
+        const first=residual.trace[0];
+        fixtures.push({r,kind,e,sourceId:String(r.officialCardId),game:first.before,option:first.option,residual});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       const exactAbility=require('../tests/fixtures/ability-final-browser-capture-20261203.cjs').capture(r,kind,e);
       if(exactAbility){
         fixtures.push(exactAbility);
