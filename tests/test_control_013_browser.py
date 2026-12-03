@@ -258,6 +258,11 @@ async def main():
         await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
         assert await page.locator('#attack-actions [data-attack-index="'+str(a['attackIndex'])+'"]').is_disabled()
         await page.locator('#sheet-close').tap()
+       elif actor=='you' and typ=='bench_basic':
+        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+        assert not await page.locator('#self-bench .bench-slot.empty.legal-target').count()
+        assert not await page.locator('#hand-actions [data-action-type="bench_basic"]:enabled').count()
+        if await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
        elif actor=='you' and typ=='play_item':
         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
         assert not await page.locator('#hand-actions [data-action-type="play_item"]:enabled').count()
@@ -277,14 +282,20 @@ async def main():
         await page.locator('#menu-open').tap()
         await page.get_by_role('button',name='相手AIの番を実行（練習版）',exact=True).tap()
         await page.wait_for_function("n=>PokecaMobile.port.getSnapshot().turnPlayer==='you'&&PokecaMobile.port.getSnapshot().history.length>n",arg=n)
+       elif typ=='bench_basic':
+        await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
+        button=page.locator('#hand-actions [data-action-type="bench_basic"]:enabled')
+        if await button.is_visible():await button.tap()
+        else:await page.locator('#self-bench .bench-slot.empty.legal-target').first.tap()
+        await confirm_action(n)
        elif typ in ('attach_tool','evolve'):
         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
         t=target(before,a['targetInstanceId'])
         assert await t.evaluate("el=>el.classList.contains('legal-target')")
         await t.tap();await confirm_action(n)
-       elif typ=='play_item':
+       elif typ in ('play_item','play_supporter'):
         await page.locator('#self-hand [data-card-id="'+a['cardId']+'"]').tap()
-        await page.locator('#hand-actions [data-action-type="play_item"]').tap()
+        await page.locator('#hand-actions [data-action-type="'+typ+'"]').tap()
         await select_effect_targets(page,opt);await confirm_action(n)
        elif typ=='use_ability':
         await target(before,a['sourceInstanceId']).tap()
@@ -2294,7 +2305,16 @@ async def main():
   fossil_line=any(f['e']['plan'].get('maxAttackerEnergy') is not None and
                   f['e']['plan']['mechanic']=='PASSIVE_TEAM_ATTACK_PROTECTION'
                   for f in json.loads((PREFIX/'browser-fixtures.json').read_text()))
-  for seed in (2, 17, 101, 257, 1009, 8191, 65537, 104729):
+  focused_path=os.environ.get('POKECA_INTAKE_FOCUSED_AI_DECK')
+  focused=json.loads(Path(focused_path).read_text()) if focused_path else None
+  match_decks=PREFIX/'example-decks.json'
+  seeds=(2,17,101,257,1009,8191,65537,104729)
+  if focused:
+   assert local_partial and focused['target'] in all_official_ids
+   match_decks=PREFIX/'focused-match-decks.json'
+   match_decks.write_text(json.dumps(focused['manifest']))
+   seeds=tuple(dict.fromkeys((focused['seed'],*seeds)))
+  for seed in seeds:
    c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
    await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'#battle',wait_until='domcontentloaded')
    await ready()
@@ -2305,12 +2325,24 @@ async def main():
    await file_input.wait_for(state='visible',timeout=15000)
    async with page.expect_file_chooser(timeout=15000) as chooser:
     await file_input.tap()
-   await (await chooser.value).set_files(str(PREFIX/'example-decks.json'))
+   await (await chooser.value).set_files(str(match_decks))
    try:
     await page.locator('#reference-import-choices button').first.wait_for(timeout=15000)
    except Exception:
     raise AssertionError(f"Reference deck import failed: status={await page.locator('#reference-import-status').inner_text()} sheet={await page.locator('#sheet-content').inner_text()} errors={errors}")
-   await page.evaluate('seed=>{let state=seed>>>0;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',seed);await page.locator('#reference-import-choices button').first.tap();await page.locator('#confirm-ok').tap();await finish_opening(page,bench=not fossil_line)
+   await page.evaluate('([seed,exact])=>{let state=seed>>>0;Math.random=()=>{if(exact){exact=false;return state/4294967296;}state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',[seed,bool(focused)])
+   await page.locator('#reference-import-choices button').first.tap()
+   await page.locator('#confirm-ok').tap()
+   if focused:
+    await page.locator('#opening-start').wait_for()
+    lead=page.locator('[data-opening-card]').filter(has=page.get_by_text(focused['filler'],exact=True)).locator('[data-opening-active]:enabled')
+    opening=lead.first if await lead.count() else page.locator('[data-opening-active]:enabled').first
+    ident=await opening.get_attribute('data-opening-active');await opening.tap()
+    for button in await page.locator('[data-opening-bench]:enabled').all():
+     if await button.get_attribute('data-opening-bench')!=ident:await button.tap()
+    await page.locator('#opening-start').tap()
+   else:
+    await finish_opening(page,bench=not fossil_line)
    await page.wait_for_function('!document.getElementById("sheet").open||document.getElementById("reference-choice")')
    for _ in range(10):
     pending=(await snap()).get('pendingReferenceChoice')
