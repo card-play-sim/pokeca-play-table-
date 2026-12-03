@@ -376,7 +376,8 @@ for (const r of selected) {
             end.pendingPrizeSelection?.playerId !== "you" ||
             end.pendingPrizeSelection.count !== target.prizeCount + e.plan.amount) continue;
       }
-      const observedDamageEvents = p.getSnapshot().history.slice(game.history.length).filter(event =>
+      const result = p.getSnapshot();
+      const observedDamageEvents = result.history.slice(game.history.length).filter(event =>
         (event.details?.command === "DAMAGE" && event.details.targetInstanceId) ||
         (event.details?.command === "COIN_FLIP" && typeof event.details.heads === "boolean"));
       const printedDamageEvents = ["VANILLA_DAMAGE", "ATTACK_UNDAMAGED_BONUS", "ATTACK_ATTACHED_TOOL_COUNT", "BENCH_COUNT_DAMAGE", "FULL_BENCH_REQUIRED_DAMAGE", "SELF_COUNTER_DAMAGE", "COIN_BONUS_DAMAGE",
@@ -392,7 +393,22 @@ for (const r of selected) {
         "SUPPORTER_SWITCH_THEN_DRAW_TO_LIMIT","SUPPORTER_SEARCH_BY_STAGE","ATTACK_ACCELERATE_BASIC_ENERGY","SEARCH_REVEAL_TO_HAND_ATTACK","SEARCH_BASIC_TO_BENCH_ATTACK"].includes(e.plan.mechanic)
         ? p.getSnapshot().history.slice(game.history.length).filter(event=>event.type==="attack"||event.details?.command&&!event.details.reference)
         : undefined;
-      fixtures.push({ r, kind, e, sourceId: t.sourceId, game, option, printedDamageEvents, sharedAttackEvents, trigger: t.trigger });
+      let trainerEffectEvents;
+      if (e.plan.mechanic === 'RECYCLE_BASIC_ENERGY') {
+        const selected = option.action.selections.cards;
+        if (!selected.length || !selected.every(id => game.players[0].discard.some(card => card.id===id && card.kind==='energy' && !card.isSpecial) && result.players[0].deck.some(card => card.id===id))) continue;
+        trainerEffectEvents = result.history.slice(game.history.length).filter(event => event.details?.command==='SHUFFLE_DECK' && !event.details.reference);
+        if (trainerEffectEvents.length!==1) continue;
+      }
+      if (e.plan.mechanic === 'HEAL_AND_CLEAR_STATUS' && !e.plan.oneStatus) {
+        const before = game.players[0].active, after = result.players[0].active;
+        if (!before.statusCondition || !before.damage || after.id!==before.id || after.statusCondition ||
+            after.damage!==Math.max(0,before.damage-e.plan.amount)) continue;
+        trainerEffectEvents = result.history.slice(game.history.length).filter(event =>
+          ['HEAL','STATUS_CONDITION'].includes(event.details?.command) && event.details.targetInstanceId===before.id && !event.details.reference);
+        if (trainerEffectEvents.length!==2) continue;
+      }
+      fixtures.push({ r, kind, e, sourceId: t.sourceId, game, option, printedDamageEvents, sharedAttackEvents, trainerEffectEvents, trigger: t.trigger });
       patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
     } catch (error) {
       if (previous) console.error(error);

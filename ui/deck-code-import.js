@@ -75,6 +75,18 @@ function parseHtml(html, code) {
  return parseFields(values, code);
 }
 function catalogFrom(registry, formal, classification = {records:[]}, imageExtension = {cards:[]}, printExtension = {records:[]}) {
+ const hash = value => /^[a-f0-9]{64}$/.test(value || '');
+ const explicitLegacy = row => row?.legality === 'official-legacy-reprint-exception' &&
+   row.exceptionEvidence?.rulePageUrl === 'https://www.pokemon-card.com/rules/regulation/' &&
+   row.exceptionEvidence.ruleName === row.name && hash(row.exceptionEvidence.rulePageSha256);
+ const currentLegacy = row => explicitLegacy(row) && row.regulationMark === null &&
+   row.exceptionEvidence.method === 'official-standard-older-print-list' &&
+   row.source?.kind === 'official-import-legacy-standard-verified-print' &&
+   row.markEvidence?.method === 'original-official-legacy-JPEG-sha256' &&
+   row.markEvidence.width >= 300 && row.markEvidence.height >= 400 &&
+   /^[1-9][0-9]*$/.test(row.exceptionEvidence.latestEffectPrintId) &&
+   hash(row.exceptionEvidence.latestEffectSha256) && typeof row.aceSpec === 'boolean' &&
+   ['goods','support','tool','stadium','energy'].includes(row.category);
  // Additional official prints require exact official page/JPEG hash evidence.
  // Historical G prints are accepted only where an explicit hash-bound
  // current official standard-format legacy-card exception authorizes them.
@@ -85,7 +97,7 @@ function catalogFrom(registry, formal, classification = {records:[]}, imageExten
   /^[a-f0-9]{64}$/.test(row.markEvidence?.imageSha256) &&
   row.officialPageUrl === 'https://www.pokemon-card.com/card-search/details.php/card/'+row.officialCardId &&
   /^https:\/\/www\.pokemon-card\.com\/assets\/images\/card_images\/large\//.test(row.imageSourceUrl) &&
-  ['G','H','I','J'].includes(row.regulationMark));
+  (['G','H','I','J'].includes(row.regulationMark) || currentLegacy(row)));
  const classified = new Map(classification.records.map(row => [String(row.officialCardId), row]));
  const primary = [...(Array.isArray(registry.cards) ? registry.cards : Object.values(registry.imageByOfficialCardId || {})),
   ...(Array.isArray(imageExtension.cards) ? imageExtension.cards : [])];
@@ -144,12 +156,10 @@ function catalogFrom(registry, formal, classification = {records:[]}, imageExten
         proof.regulationMark === 'G' && reviewedPrint === proof &&
          ((proof.name === 'ボスの指令' && proof.category === 'support') ||
           (proof.name === 'ハイパーボール' && proof.category === 'goods')) &&
-         proof.legality === 'official-legacy-reprint-exception' &&
-         proof.exceptionEvidence?.rulePageUrl === 'https://www.pokemon-card.com/rules/regulation/' &&
-         proof.exceptionEvidence?.ruleName === proof.name &&
-         /^[a-f0-9]{64}$/.test(proof.exceptionEvidence?.rulePageSha256))) continue;
+         explicitLegacy(proof) || reviewedPrint === proof && currentLegacy(proof))) continue;
   cards.set(id, {id,name:row.name,url,category:proof.category,pack:proof.pack,number:proof.number,
     regulationMark:proof.regulationMark,basicEnergy:proof.basicEnergy,aceSpec:proof.aceSpec,
+    ...(currentLegacy(proof)?{legacyStandard:true}:{}),
     pokemonStage:proof.pokemonStage});
  }
  for (const id of duplicates) { cards.delete(id); cards.archive.delete(id); }
