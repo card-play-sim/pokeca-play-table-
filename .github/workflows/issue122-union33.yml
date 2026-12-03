@@ -8,151 +8,43 @@ permissions:
   contents: read
   actions: read
 jobs:
-  qualify:
+  recover-browser-diagnostics:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      POKECA_INTAKE_RELEASE_BASE: ed4fb67488b9c395f123f6bc8c79a0db792d96dc
-      POKECA_INTAKE_PREFIX: work/card-auto-connect/browser
-      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
-      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: exact-handoff-qualification
-          run-id: 47007706501
+          run-id: 47010694286
           github-token: ${{ github.token }}
-          path: work/resume-47007706501
-      - name: Reuse exact saved engine-qualified residuals and install browser adapter
+          path: work/previous
+      - name: Recover exact failed slot and already executed receipts without replay
         run: |
           set -euo pipefail
-          BASE="$POKECA_INTAKE_RELEASE_BASE"
-          git fetch origin main parallel/05-release-handoff-copy-3-20261203
-          git reset --hard "$BASE"
-          mkdir -p work/card-auto-connect tests/fixtures
-          dir="$PWD/work/resume-47007706501/work/card-auto-connect"
-          tmp="$(mktemp -d)"
-          git worktree add --detach "$tmp" e1283a213e6b5f49b5d2112ad2f6fae712dda4ff
-          git -C "$tmp" apply --check --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' "$dir/next-qualified-source.patch"
-          git -C "$tmp" apply --include='data/effect-extensions/intake.json' --include='data/effect-extensions/compiled.json' --include='data/official-effect-intake/checkpoint.json' "$dir/next-qualified-source.patch"
-          cp "$tmp/data/effect-extensions/intake.json" data/effect-extensions/intake.json
-          cp "$tmp/data/effect-extensions/compiled.json" data/effect-extensions/compiled.json
-          cp "$tmp/data/official-effect-intake/checkpoint.json" data/official-effect-intake/checkpoint.json
-          git worktree remove --force "$tmp"
-          git show 16e991947d7604adaa5095b881915ce045bf9c4d:tests/fixtures/ability-final-browser-capture-20261203.cjs > tests/fixtures/ability-final-browser-capture-20261203.cjs
-          cp "$dir/candidate.json" work/card-auto-connect/previous-engine-candidate.json
-          cp "$dir/execution-gaps.json" work/card-auto-connect/execution-gaps.json
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
-          const p='data/effect-extensions/compiled.json',base=process.env.POKECA_INTAKE_RELEASE_BASE;
-          const old=JSON.parse(cp.execFileSync('git',['show',base+':'+p],{maxBuffer:32*1024*1024}));
-          const actual=new Map(JSON.parse(fs.readFileSync(p)).records.map(r=>[String(r.officialCardId),r]));
-          const prev=new Map(old.records.map(r=>[String(r.officialCardId),r]));
-          const proof=require('./work/card-auto-connect/previous-engine-candidate.json');
-          assert.equal(proof.baseCommit,'8918ac069c8e9e624b2b31f783cee232232337e2');
-          assert.equal(proof.state,'PREPUBLICATION');assert.deepEqual(proof.publicBattleVerified,[]);
-          assert.equal(proof.qualified.length,34);
-          for(const [id,row] of prev)assert.deepEqual(actual.get(id),row,'PREVIOUS_CHANGED:'+id);
-          const residual=proof.qualified.map(String).filter(id=>!prev.has(id)).sort();
-          assert.equal(residual.length,23);
-          assert.deepEqual([...actual.keys()].filter(id=>!prev.has(id)).sort(),residual);
-          fs.writeFileSync('work/card-auto-connect/residual-23.json',JSON.stringify(residual));
-          NODE
-          node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          node --check tests/fixtures/ability-final-browser-capture-20261203.cjs
-          node tests/fixtures/ability-final-browser-capture-20261203.cjs
-          python -m py_compile tests/test_control_013_browser.py
-      - name: Strict preflight and retain only complete browser fixtures
-        run: |
-          set -euo pipefail
-          set +e
-          node scripts/build-intake-verification-fixtures.cjs >work/card-auto-connect/browser-preflight.log 2>&1
-          rc=$?
-          set -e
-          cat work/card-auto-connect/browser-preflight.log
-          if [ "$rc" != 0 ]; then grep 'Error: MISSING_RELEASE_BROWSER_FIXTURE ' work/card-auto-connect/browser-preflight.log || exit "$rc"; fi
-          export PREFLIGHT_RC="$rc"
-          node <<'NODE'
-          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
-          const read=p=>JSON.parse(fs.readFileSync(p)),rawPath='data/effect-extensions/intake.json',compiled='data/effect-extensions/compiled.json',checkpointPath='data/official-effect-intake/checkpoint.json';
-          const target=new Set(read('work/card-auto-connect/residual-23.json'));
-          const log=fs.readFileSync('work/card-auto-connect/browser-preflight.log','utf8'),m=log.match(/^Error: MISSING_RELEASE_BROWSER_FIXTURE (.+)$/m);
-          const slots=process.env.PREFLIGHT_RC==='0'?[]:(assert(m),m[1].split(', '));
-          assert(slots.every(s=>/^\d+:(attack|ability):\d+$/.test(s)));
-          const excluded=new Set(slots.map(s=>s.split(':')[0]));
-          for(const id of excluded)assert(target.has(id),'FOREIGN_MISSING:'+id);
-          const ready=[...target].filter(id=>!excluded.has(id)).sort();
-          assert(ready.length>0,'NO_COMPLETE_BROWSER_CANDIDATES');
-          const raw=read(rawPath),checkpoint=read(checkpointPath);
-          const known=new Map(checkpoint.records.map(r=>[String(r.officialCardId),r]));
-          for(const row of raw.records)if(excluded.has(String(row.officialCardId))){
-            const id=String(row.officialCardId);
-            if(known.has(id))assert.deepEqual(known.get(id),row);
-            else checkpoint.records.push(row);
-          }
-          raw.records=raw.records.filter(r=>!excluded.has(String(r.officialCardId)));
-          const base=process.env.POKECA_INTAKE_RELEASE_BASE;
-          const bytes=cp.execFileSync('git',['show',base+':'+compiled],{maxBuffer:32*1024*1024});
-          const prev=new Map(JSON.parse(bytes).records.map(r=>[String(r.officialCardId),r]));
-          const saved=new Map(read(compiled).records.map(r=>[String(r.officialCardId),r]));
-          const actual=new Map(require('./scripts/build-effect-extensions.cjs').build(raw).records.map(r=>[String(r.officialCardId),r]));
-          for(const [id,row] of prev)assert.deepEqual(actual.get(id),row,'EXISTING_CHANGED:'+id);
-          for(const id of ready)assert.deepEqual(actual.get(id),saved.get(id),'PROVEN_CHANGED:'+id);
-          assert.deepEqual([...actual.keys()].filter(id=>!prev.has(id)).sort(),ready);
-          fs.writeFileSync(rawPath,JSON.stringify(raw,null,2)+'\n');
-          fs.writeFileSync(checkpointPath,JSON.stringify(checkpoint,null,2)+'\n');
-          fs.writeFileSync(compiled,bytes);
-          const receipt={baseCommit:base,state:'PREPUBLICATION',qualified:ready,blockers:[...excluded].map(id=>({id,reason:'MISSING_RELEASE_BROWSER_FIXTURE'})),publicBattleVerified:[],engineSourceRun:47007706501};
-          fs.writeFileSync('work/card-auto-connect/candidate.json',JSON.stringify(receipt,null,2)+'\n');
-          console.log(JSON.stringify({browserReady:ready,missingBrowser:[...excluded]}));
-          NODE
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > work/card-auto-connect/residual-browser-source.patch
-      - name: Verify actual four browser shards and full imported-deck AI match
-        run: |
-          set -euo pipefail
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          bash scripts/run-intake-candidate-browser-shards.sh candidate
-      - name: Preserve only fully proven candidate
-        run: |
-          set -euo pipefail
-          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/official-effect-intake/checkpoint.json scripts/build-intake-verification-fixtures.cjs tests/test_control_013_browser.py tests/fixtures/ability-final-browser-capture-20261203.cjs ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
-          git diff --cached --check
-          git commit -m "Preserve exact residual ability browser qualification"
-          git bundle create work/card-auto-connect/residual-qualified.bundle HEAD ^"$POKECA_INTAKE_RELEASE_BASE"
-          git bundle verify work/card-auto-connect/residual-qualified.bundle
-          git rev-parse HEAD > work/card-auto-connect/residual-qualified-commit.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: exact-handoff-qualification
-          path: |
-            work/card-auto-connect/*.json
-            work/card-auto-connect/*.log
-            work/card-auto-connect/*.patch
-            work/card-auto-connect/*.bundle
-            work/card-auto-connect/*commit.txt
-            work/card-auto-connect/browser/*.json
-            artifacts/candidate-*
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('work/previous')
+          files=list(root.rglob('*-partial-slots.json'))
+          assert files,'MISSING_PARTIAL_SLOT_ARTIFACTS'
+          failed=[]; passed=[]; expected=[]
+          for file in files:
+              d=json.loads(file.read_text())
+              assert d['diagnosticOnly'] and not d['success']
+              expected.extend(d['expectedSlots'])
+              failed.extend(d['failedSlots'])
+              passed.extend(d['cases'])
+          def key(x):return (str(x['print']),x['effectKind'],x['effectIndex'])
+          assert len(set(map(key,expected)))==len(expected)==18
+          assert len(set(map(key,passed)))==len(passed)
+          assert all(x['domExecuted'] and x['aiParity'] and x['offlineRestoreExact'] for x in passed)
+          assert set(map(key,failed))=={('50914','attack',0)}
+          print('EXACT_FAILED_SLOT_TRACE',json.dumps(failed,ensure_ascii=False))
+          print('PRESERVED_DIAGNOSTIC_PASSES',json.dumps(passed,ensure_ascii=False))
+          print('SLOT_PARTITION',json.dumps({'expected':len(expected),'passed':len(passed),'failed':len(failed),'notExecuted':sorted(set(map(key,expected))-set(map(key,passed))-set(map(key,failed))) }))
+          for file in sorted(root.rglob('candidate-*.log')):
+              lines=file.read_text().splitlines()
+              print('LOG',file.name)
+              for line in lines:
+                  if 'EXACT_BROWSER_SLOT_FAILED' in line or 'Traceback' in line or 'AssertionError' in line:
+                      print(line)
+          PY
