@@ -2613,7 +2613,7 @@ function prepare(r, e, kind) {
     }
     if(m==='PASSIVE_ACTIVE_HIT_RETALIATION'&&e.plan.mode){
       const side=game.players[1],mon=side.active;
-      if(e.plan.mode==='knockout')mon.damage=mon.hp-10;
+      if(['knockout','coinKnockout'].includes(e.plan.mode))mon.damage=mon.hp-10;
       if(e.plan.mode==='energy'){
         const eligible=c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===e.plan.type;
         while(mon.energyCards.filter(eligible).length<2){const zone=[side.deck,side.hand].find(z=>z.some(eligible));if(!zone)return {blocked:'NO_RETALIATION_TYPED_ENERGY'};mon.energyCards.push(zone.splice(zone.findIndex(eligible),1)[0]);}
@@ -11570,6 +11570,24 @@ function verifyCase(t, e, captureBrowserProof) {
   if(e.plan.mechanic==='PASSIVE_ACTIVE_HIT_RETALIATION'){
     const defender=before.players[1].active,attacker=before.players[0].active,action=t.action||o.action;
     assert(effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===defender.id&&ev.amount>0));
+    if(e.plan.mode==='coinKnockout'){
+      for(const [seed,heads] of [[0,true],[682,false]]){
+        const start=structuredClone(before);start.referenceRngState=seed;
+        const replay=port(start);assert(replay.dispatch('you',action).ok);
+        const end=replay.getSnapshot(),events=end.history.slice(start.history.length).map(ev=>ev.details);
+        const trigger=events.filter(ev=>ev?.mechanic==='PASSIVE_ACTIVE_HIT_RETALIATION'&&ev.effectId===e.effectId&&typeof ev.heads==='boolean');
+        assert.equal(trigger.length,1);assert.equal(trigger[0].heads,heads);
+        assert.equal(events.some(ev=>ev?.mechanic==='PASSIVE_ACTIVE_HIT_RETALIATION'&&ev.effectId===e.effectId&&ev.directKnockout&&ev.targetInstanceId===attacker.id),heads);
+        assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(end)));
+        assert(replay.restoreSession(replay.getResumeSnapshot()).ok);assert.deepEqual(replay.getSnapshot(),end);
+      }
+      for(const prevent of [false,true]){
+        const start=structuredClone(before);start.players[1].active.damage=0;
+        if(prevent)start.players[1].active.referenceProtection={opponentTurn:start.turnNumber};
+        const replay=port(start);assert(replay.dispatch('you',action).ok);
+        assert(!replay.getSnapshot().history.slice(start.history.length).some(ev=>ev.details?.mechanic==='PASSIVE_ACTIVE_HIT_RETALIATION'&&ev.details?.effectId===e.effectId));
+      }
+    }else{
     const reactions=effectEvents.filter(ev=>ev?.mechanic==='PASSIVE_ACTIVE_HIT_RETALIATION'&&ev.effectId===e.effectId);
     assert.equal(reactions.length,1);assert.equal(reactions[0].targetInstanceId,attacker.id);
     if(e.plan.status){assert.equal(reactions[0].command,'STATUS_CONDITION');assert.equal(reactions[0].status,e.plan.status);}
@@ -11589,6 +11607,7 @@ function verifyCase(t, e, captureBrowserProof) {
     assert(events.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===defender.id&&ev.amount===0));
     assert(!events.some(ev=>ev?.mechanic==='PASSIVE_ACTIVE_HIT_RETALIATION'&&ev.effectId===e.effectId));
     assert.deepEqual(S.identities(protectedGame),S.identities(result));
+    }
   }
   if(['PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL'].includes(e.plan.mechanic)){
     const defender=before.players[1].active,action=t.action||o.action,guard=e.plan.mechanic==='PASSIVE_COIN_DAMAGE_GUARD';

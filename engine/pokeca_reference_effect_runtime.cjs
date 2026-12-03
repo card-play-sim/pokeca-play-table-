@@ -1108,6 +1108,11 @@ function hitRetaliations(g,side,mon,attacker,value){
  const out=[];
  for(const holder of field(side))for(const a of enabledAbilities(g,holder)){
   const p=a.plan;if(p.mechanic!=='PASSIVE_ACTIVE_HIT_RETALIATION'||p.activeOnly&&side.active!==mon)continue;
+  if(p.mode==='coinKnockout'){
+   if(holder!==mon||mon.damage<mon.hp||attackEffectActors.get(g)!==opponent(g,side.id).id)continue;
+   out.push({kind:'ACTIVE_HIT_RETALIATION',playerId:side.id,attackerId:id(attacker),holderId:id(mon),effectId:a.effectId,coinKnockout:true});
+   continue;
+  }
   if(p.mode==='team'){if(side.active!==mon||!effectiveTypes(g,mon).includes(p.type))continue;}
   else if(p.mode==='namedTeam'){if(side.active!==mon||!p.names.includes(record(mon).name))continue;}
   else {if(holder!==mon||p.mode!=='energy'&&side.active!==mon)continue;if(p.mode==='knockout'&&mon.damage<mon.hp)continue;}
@@ -3400,6 +3405,17 @@ function finishAttack(g,actor){
   }
   if(!attacker)continue;
   if(reaction.kind==='ACTIVE_HIT_RETALIATION'){
+   if(reaction.coinKnockout){
+    const holder=find(g,reaction.holderId);
+    if(!holder||holder.card.damage<holder.card.hp||!enabledAbilities(g,holder.card).some(a=>a.effectId===reaction.effectId))continue;
+    const heads=coin(g,reaction.playerId);
+    event(g,reaction.playerId,'ADD_STATE',{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',effectId:reaction.effectId,targetInstanceId:id(attacker.card),heads});
+    if(heads&&!opponentPokemonEffectBlocked(g,reaction.playerId,attacker.card,'POKEMON',false)){
+     attacker.card.damage=Math.max(attacker.card.damage||0,attacker.card.hp);
+     event(g,reaction.playerId,'ADD_STATE',{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',effectId:reaction.effectId,targetInstanceId:id(attacker.card),directKnockout:true});
+    }
+    continue;
+   }
    if(reaction.status){
     if(attacker.player.active!==attacker.card||fossilStatusImmune(attacker.card)||opponentPokemonEffectBlocked(g,reaction.playerId,attacker.card))continue;
     applySpecialStatus(g,reaction.playerId,attacker.card,reaction.status,{effectId:reaction.effectId,mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION'});
