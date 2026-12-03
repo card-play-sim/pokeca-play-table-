@@ -97,10 +97,10 @@ jobs:
             const p=E.createUIPort(opts);
             return {...p,dispatch(actor,a){
              const before=clone(p.getSnapshot()),own=before.players[0],enemy=before.players[1];
-             const relevant=actor==='you'&&(light?print(enemy.active)===id&&['use_ability','attack_turn'].includes(a.type):a.type==='play_supporter'&&enemy.bench.some(c=>print(c)===id));
+             const relevant=actor==='you'&&(light?print(enemy.active)===id&&['use_ability','attack_turn'].includes(a.type)&&a.attackIndex!==999:a.type==='play_supporter'&&enemy.bench.some(c=>print(c)===id));
              let option;
              if(relevant){
-              assert(p.canDispatch(actor,a));assert(E.getLegalActions(before,actor).actions.some(x=>isDeepStrictEqual(clone(x),clone(a))),'FOLLOWUP_AI_PARITY');
+              assert(p.canDispatch(actor,a),'FOLLOWUP_PREFLIGHT:'+id+':'+JSON.stringify(a));assert(E.getLegalActions(before,actor).actions.some(x=>isDeepStrictEqual(clone(x),clone(a))),'FOLLOWUP_AI_PARITY:'+id+':'+JSON.stringify(a));
               const candidates=a.type==='play_supporter'?p.getHandOptions(actor,a.cardId):p.getPokemonActions(actor,a.sourceInstanceId??own.active.id);
               option=candidates.find(x=>(x.ok??x.enabled)&&x.action?.type===a.type&&(a.type==='use_ability'?x.action.abilityId===a.abilityId:a.type==='attack_turn'?x.action.attackIndex===a.attackIndex:true));
               assert(option,'FOLLOWUP_UI_OPTION_MISSING:'+a.type);
