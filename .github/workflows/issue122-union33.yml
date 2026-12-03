@@ -79,6 +79,7 @@ jobs:
            s=s.replace(/\.players\[([01])\]/g,(_,i)=>'.players['+(1-Number(i))+']');
            s=once(s,'const [p,o]=result.game.players;','const [o,p]=result.game.players;');
            s=once(s,' let game,seed;',' manifest.decks.reverse();\n let game,seed;');
+           s=once(s,'assert.deepEqual(registered.plan,e.plan);','assert.deepEqual(JSON.parse(JSON.stringify(registered.plan)),JSON.parse(JSON.stringify(e.plan)));');
            fs.writeFileSync(dir+stem+'-player-dom-20261203.cjs',s);
           }
           NODE
@@ -196,6 +197,7 @@ jobs:
           node scripts/build-pwa-release.cjs
           git diff --check
           git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > work/card-auto-connect/followup-five-source.patch
+          node scripts/build-intake-verification-fixtures.cjs
       - name: Actual four browser shards and full AI match
         run: |
           set -euo pipefail
