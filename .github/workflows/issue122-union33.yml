@@ -5,52 +5,41 @@ on:
     paths: ['.github/workflows/issue122-union33.yml']
   workflow_dispatch:
 permissions:
-  contents: write
-  actions: read
+  contents: read
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
-      BASE: 7b56f437f98dd1ecd3ae497e962241097d8f79b4
-      TARGET_BRANCH: parallel/05-release-residual-eight-20261203
+      POKECA_INTAKE_RELEASE_BASE: 7b56f437f98dd1ecd3ae497e962241097d8f79b4
+      POKECA_INTAKE_LOCAL_CANDIDATE: '1'
+      POKECA_INTAKE_PREFIX: work/card-auto-connect/retreat-threshold
+      POKECA_TEST_URL: http://127.0.0.1:8765/
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-python@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reuse the two qualified candidates and publish their combined release branch
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Assemble both defensive effects and the legal Drednaw deck
         run: |
           set -euo pipefail
-          git fetch origin main "$TARGET_BRANCH"
-          test "$(git rev-parse origin/main)" = "$BASE"
-          test "$(git rev-parse "origin/$TARGET_BRANCH")" = "$BASE"
-          export HANDOFF="$RUNNER_TEMP/residual-release"
-          mkdir -p "$HANDOFF"
-          git show "$BASE:data/effect-extensions/compiled.json" > "$HANDOFF/base.json"
-          restore(){
-            local name="$1" run="$2" artifact="$3" sha="$4"
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.conclusion' | grep -x success
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$HANDOFF/$name.zip"
-            echo "$sha  $HANDOFF/$name.zip" | sha256sum -c
-            unzip -q "$HANDOFF/$name.zip" -d "$HANDOFF/$name"
-            git reset --hard "$BASE"
-            git apply "$(find "$HANDOFF/$name" -name "$name-verified-source.patch")"
-            cp data/effect-extensions/compiled.json "$HANDOFF/$name.json"
-          }
-          restore residual-defense 47042829128 15688818301 e5a0d8ba866cbf006083b11c06ed9ef4ad3893a11c337bcfd1fb56b873796c99
-          restore defense-bypass 47042895479 15690040281 2109b86e6e632972c385feede0200abd09f5436a4d12fbd636c7de6f18976f17
-          git reset --hard "$BASE"
-          git apply --exclude='data/effect-extensions/*' --exclude='ui/engine.bundle.js' --exclude='sw.js' "$(find "$HANDOFF/residual-defense" -name 'residual-defense-verified-source.patch')"
-          git apply --include='scripts/lib/shared-effect-engine-worker.cjs' "$(find "$HANDOFF/defense-bypass" -name 'defense-bypass-verified-source.patch')"
+          handoff="$RUNNER_TEMP/retreat-threshold"
+          mkdir -p "$handoff"
+          cp tests/fixtures/followup-{retreat-threshold,focused-ai-opening}-20261203.patch "$handoff/"
+          cp tests/fixtures/followup-focused-ai-45965-20261203.json "$handoff/deck.json"
+          echo "POKECA_INTAKE_FOCUSED_AI_DECK=$handoff/deck.json" >> "$GITHUB_ENV"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$POKECA_INTAKE_RELEASE_BASE"
+          git reset --hard "$POKECA_INTAKE_RELEASE_BASE"
+          git apply "$handoff/followup-retreat-threshold-20261203.patch"
+          git apply "$handoff/followup-focused-ai-opening-20261203.patch"
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const file='data/effect-extensions/intake.json',intake=require('./'+file);
-          const ids=new Set(['45991','45920','47425','47517','49258','46051','47450','50894']);
+          const ids=new Set(['50150','45965']);
           const rows=require('./data/official-effect-intake/checkpoint.json').records.filter(r=>ids.has(r.officialCardId));
           assert.equal(rows.length,ids.size);assert(!intake.records.some(r=>ids.has(r.officialCardId)));
           intake.records.push(...rows);
@@ -59,39 +48,18 @@ jobs:
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
-          python - <<'PY'
-          import json,os
-          from collections import Counter
-          from pathlib import Path
-          root=Path(os.environ['HANDOFF'])
-          def compiled(path):return {str(r['officialCardId']):r for r in json.loads(path.read_text())['records']}
-          base=compiled(root/'base.json')
-          output=compiled(Path('data/effect-extensions/compiled.json'))
-          assert all(output.get(k)==v for k,v in base.items())
-          expected_total=set()
-          for name,ids in [('residual-defense',set('45991 45920 47425 47517 49258 46051 47450'.split())),('defense-bypass',{'50894'})]:
-              tested=compiled(root/(name+'.json'))
-              assert set(tested)-set(base)==ids
-              assert all(tested.get(k)==v for k,v in base.items())
-              assert all(output.get(k)==tested[k] for k in ids)
-              expected_total.update(ids)
-              def one(filename):
-                  paths=list((root/name).rglob(filename));assert len(paths)==1
-                  return json.loads(paths[0].read_text())
-              expected=Counter((k,kind,i) for k in ids for kind,field in [('attack','attacks'),('ability','abilities')] for i,_ in enumerate(tested[k][field]))
-              observed=Counter()
-              for shard in range(4):
-                  receipt=one(f'{name}-{shard}-browser.json')
-                  assert not receipt['javascriptErrors']
-                  for case in receipt['cases']:
-                      assert case['domExecuted'] and case['aiParity'] and case['offlineRestoreExact']
-                      observed[(str(case['print']),case['effectKind'],case['effectIndex'])]+=1
-              assert observed==expected
-              match=one(f'{name}-full-ai-browser.json')['expandedAIMatch']
-              assert match['finished'] and set(map(str,match['executedNewPrints'])) and set(map(str,match['executedNewPrints']))<=ids
-          assert set(output)-set(base)==expected_total
-          PY
           git diff --check
-          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json engine scripts sw.js tests/test_control_013_browser.py ui/engine.bundle.js
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Integrate eight browser-qualified defense and entry effect prints'
-          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Verify every changed slot and run the full baseline AI match in Chromium
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/retreat-threshold-http.log" 2>&1 &
+          trap 'kill "$!"' EXIT
+          bash scripts/run-intake-candidate-browser-shards.sh retreat-threshold
+          git diff --binary "$POKECA_INTAKE_RELEASE_BASE" > artifacts/retreat-threshold-verified-source.patch
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-retreat-threshold-chromium
+          path: artifacts/retreat-threshold-*
