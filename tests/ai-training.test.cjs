@@ -26,6 +26,16 @@ async function fixtures(create,baseline,assert){
  assert.equal(core.candidateProfiles(standard).length,6);
  assert.ok(core.candidateProfiles(candidate).every(p=>JSON.stringify(p)!==JSON.stringify(candidate)));
  const selectResult=await core.search({engine:fake,decks,current:standard});assert.equal(selectResult.accepted,true);
+ // Reject all practice games; subsequent sessions must reach the other three profiles.
+ const seen=[];
+ const rejectEngine={...fake,async chooseAndDispatch(port){const state=port.getSnapshot();port.setGame({...state,status:'finished',winner:'you'});return {ok:true,aiDiagnostic:{truncated:false}};}};
+ const cleanStorage={getItem:k=>memory.get('explore:'+k),setItem:(k,v)=>memory.set('explore:'+k,v),removeItem:k=>memory.delete('explore:'+k)};
+ const runSearch=core=>core.search({engine:rejectEngine,decks,current:standard,onCandidate:(_i,_n,p)=>seen.push(JSON.stringify(p))});
+ const explorer=create(baseline,cleanStorage);
+ assert.equal((await runSearch(explorer)).accepted,false);
+ assert.equal((await runSearch(create(baseline,cleanStorage))).accepted,false);
+ assert.equal(seen.length,6);assert.equal(new Set(seen).size,6);
+ assert.equal(explorer.adopted(),null);
  const wrong=await core.train({engine:fake,decks:[decks[0],decks[0],decks[2],decks[3]],current:standard,candidate}).then(()=>false,()=>true);assert.ok(wrong);
 }
 fixtures(create,chooseBaseline,assert).then(()=>console.log('PASS training candidate gate, 8-game schedule (mock), cancel, profile save/reload and rollback')).catch(e=>{console.error(e);process.exitCode=1;});
