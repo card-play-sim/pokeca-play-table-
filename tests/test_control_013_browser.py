@@ -2377,6 +2377,7 @@ async def main():
     if not pending:break
     if pending['playerId']=='you':await page.locator('#reference-choice button').first.tap()
     else:await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.playerId!=="ai"')
+   # Wait for the pending selection UI before touching the menu after an imported match.
    await page.wait_for_function("!document.getElementById('sheet').open || document.getElementById('reference-choice')")
    if not (await snap()).get('pendingReferenceChoice') and not (await snap()).get('pendingPrizeSelection'):
     await page.locator('#menu-open').tap()
