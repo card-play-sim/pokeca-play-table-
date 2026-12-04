@@ -165,3 +165,20 @@ textarea { width: 100%; }
 /* Explicit compact actions, keeping the five-column layout and full-card tap. */
 #cards .compact-search-card .add-card{margin-top:0;min-height:40px;padding:.1rem 0;width:100%;font-size:clamp(.66rem,2.5vw,.8rem);font-weight:650;background:#e9f4ef;color:#155b4a;border-color:#a9c8ba;border-radius:.3rem;white-space:nowrap}
 #cards .compact-search-card .print-chooser-open{min-height:40px !important;font-size:clamp(.64rem,2.4vw,.78rem) !important;white-space:nowrap;color:#314f44;border-radius:.3rem}
+
+/* UI 9: more room for the continuous five-column catalog; compact pinned controls. */
+.deck-builder #search-screen:not([hidden]){height:min(94dvh,1000px);padding:.3rem .45rem .75rem;scroll-padding-top:132px}
+#search-screen .picker-controls{top:-.3rem;padding:.15rem .1rem .25rem}
+#search-screen .picker-heading{gap:.3rem;padding:0}
+#search-screen .picker-heading strong:first-child{margin-right:auto}
+#picker-total{font-size:.8rem;color:#35584d;white-space:nowrap}
+#search-screen #close-picker{font-size:1.45rem;min-width:38px;line-height:1.15;padding:.2rem 0}
+#search-screen .toolbar{grid-template-columns:repeat(3,minmax(0,1fr));gap:.2rem;margin:0}
+#search-screen #card-sort{grid-column:auto}
+#search-screen .toolbar select,#search-screen .toolbar input{min-height:34px;height:34px;font-size:.73rem;padding:.2rem}
+#search-screen #query{grid-column:1/-1}
+#search-screen .picker-result-line{font-size:.68rem;min-height:0}
+#search-screen #catalog-info{font-size:.68rem;margin:.12rem 0}
+#search-screen #picker-message{margin:.08rem 0;font-size:.68rem}
+#cards .compact-search-card{scroll-margin-top:0;content-visibility:auto;contain-intrinsic-size:auto 170px}
+#cards .search-card-name{min-height:2.48em}
