@@ -84,22 +84,38 @@ window.PokecaMobileBuild='258';
       return {g,weak,strong,hit};
     }
     function safety(current,candidate){
-      const {g,weak,strong,hit}=fixture(),input={observation:g,legalActions:[weak,strong,hit]};
-      const before=choose(input,current),after=choose(input,candidate);
-      const noSkip=after===weak||after===strong;
+      const {g,weak,strong,hit}=fixture();
+      const evolutionInput={observation:g,legalActions:[weak,strong,hit]};
+      const make=(id,hp,cost)=>({id,hp,attacks:[{cost,damage:30}],energyCards:[],types:['雷']});
+      const enemy={id:'you',active:{id:'x',hp:120,prizeCount:1},bench:[{id:'y'}]};
+      const benchWeak={type:'bench_basic',cardId:'weak'},benchStrong={type:'bench_basic',cardId:'strong'};
+      const benchInput={observation:{turnPlayer:'ai',turnNumber:4,players:[{id:'ai',prizes:3,active:{id:'a',hp:150,attacks:[]},bench:[],hand:[make('weak',70,['雷','雷']),make('strong',150,['雷'])]},enemy]},legalActions:[benchWeak,benchStrong]};
+      const energyWeak={type:'attach_energy',cardIndex:0,target:0},energyStrong={type:'attach_energy',cardIndex:0,target:1};
+      const energyInput={observation:{turnPlayer:'ai',turnNumber:4,players:[{id:'ai',prizes:3,active:{id:'a',hp:150,attacks:[]},bench:[make('weak',70,['雷']),make('strong',150,['雷'])],hand:[{energyType:'雷'}]},enemy]},legalActions:[energyWeak,energyStrong]};
+      const checks=[
+        [evolutionInput,strong,'エネルギー付き後続の進化'],
+        [benchInput,benchStrong,'攻撃準備がしやすい後続の展開'],
+        [energyInput,energyStrong,'同じ必要エネルギーならHPの高い後続へ配分']
+      ].map(([input,preferred,label])=>({label,before:choose(input,current)===preferred,after:choose(input,candidate)===preferred}));
+      const noSkip=checks.every(x=>!x.before||x.after);
       g.players[0].prizes=1;g.players[1].active.hp=30;
-      const win=choose(input,candidate)===hit&&choose(input,current)===hit;
-      return {ok:noSkip&&win&&before===weak&&after===strong,win,noSkip,improvement:before===weak&&after===strong?'エネルギー付き後続を先に進化し、次のワザを準備':null};
+      const win=choose(evolutionInput,candidate)===hit&&choose(evolutionInput,current)===hit;
+      const improved=checks.filter(x=>!x.before&&x.after).map(x=>x.label);
+      return {ok:noSkip&&win&&improved.length>0,win,noSkip,checks,improvement:improved.length?improved.join('・'):null};
     }
     function candidateProfiles(current){
       const c=profile(current),rows=[[1,1,1],[1,0,0],[1,1,0],[1,2,2],[2,0,0],[2,2,1]];
+      for(let e=0;e<3;e++)for(let b=0;b<3;b++)for(let n=0;n<3;n++){
+        if(e===0&&b===0&&n===0)continue;
+        if(!rows.some(r=>r[0]===e&&r[1]===b&&r[2]===n))rows.push([e,b,n]);
+      }
       return rows.map(([evolution,bench,energy])=>({version:1,evolution,bench,energy})).filter(p=>JSON.stringify(p)!==JSON.stringify(c));
     }
     const nextCandidate=current=>candidateProfiles(current)[0];
     const deckSignature=d=>JSON.stringify(d.cards.map(c=>[String(c.referenceOfficialCardId),c.count]).sort((a,b)=>a[0].localeCompare(b[0])));
     async function train({engine,decks,current,candidate,cancelled=()=>false,progress=()=>{},yieldNow=()=>Promise.resolve(),seedFor=(i)=>[13579,24680,97531,86420][i]}){
       if(!Array.isArray(decks)||decks.length!==4||new Set(decks.map(deckSignature)).size!==4)throw Error('練習用2つ・未使用テスト用2つの異なるデッキが必要です');
-      const candidateProfile=profile(candidate),currentProfile=profile(current),gate=safety(standard(),candidateProfile);
+      const candidateProfile=profile(candidate),currentProfile=profile(current),gate=safety(currentProfile,candidateProfile);
       if(!gate.ok)return {accepted:false,reason:'再現盤面の安全性検査に不合格',gate};
       if(JSON.stringify(candidateProfile)===JSON.stringify(currentProfile))return {accepted:false,reason:'変更候補なし',gate};
       let done=0,changed=0;
