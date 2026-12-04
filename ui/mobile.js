@@ -452,7 +452,7 @@ window.PokecaMobileBuild='258';
       const title=visual?'自分だけが見られる山札':request.key==='attachTo'?'エネルギーをつける先を選ぶ':
         request.key==='energy'&&eligibility.some(c=>c.containerId)?'移動元のエネルギーを選ぶ':request.key==='stadiumPartner'?'組み合わせるもう片方を選ぶ':'効果の対象を選ぶ';
       const choices=await selectCards({title,min:request.min,max:request.max,constraints:request.constraints,
-        candidates:eligibility,visible:visual||eligibility});
+        candidates:eligibility,visible:visual||eligibility,deckInspection:!!visual});
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
     }
@@ -497,7 +497,7 @@ window.PokecaMobileBuild='258';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[]}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],deckInspection=false}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     let settled=false;
     const done=value=>{
@@ -509,16 +509,23 @@ window.PokecaMobileBuild='258';
       else resolve(value);
     };
     const cancel=()=>done(null);
-    openSheet(title,`<div class="selection-grid" id="selection-cards"></div><div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`);
+    const gridMarkup=`<div class="selection-grid" id="selection-cards"></div><div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
+    const limit=max===0?'山札を確認':min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
+    openSheet(title,deckInspection?`<div id="deck-inspection"><div class="deck-inspection-summary"><div><strong>${limit}</strong><span id="deck-inspection-count" role="status">選択中 0 / ${max}</span></div><p>緑の枠：選択可能 ・ 長押し：拡大</p></div>${gridMarkup}</div>`:gridMarkup);
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
+      if(deckInspection)$('deck-inspection-count').textContent='選択中 '+selectedIds.size+' / '+max;
       $('selection-confirm').disabled=selectedIds.size<min;
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
         item.setAttribute('aria-pressed',String(chosen));
         item.disabled=!chosen&&(!choices.has(id)||max===0||(max>1&&selectedIds.size>=max)||
           !Pokeca.isSelectionAllowed(candidates,[...(max===1?[]:selectedIds),id],constraints));
+        if(deckInspection){
+          item.closest('.deck-inspection-tile').dataset.available=String(!item.disabled);
+          item.querySelector('.deck-inspection-mark').textContent=chosen?'✓ 選択中':'';
+        }
       }
     }
     for(const card of visible){
@@ -533,14 +540,19 @@ window.PokecaMobileBuild='258';
       item.className='selection-card-art';
       item.setAttribute('aria-label',[label,context,choice?'':'閲覧のみ'].filter(Boolean).join(' · '));
       item.innerHTML=selectionArt(card);
-      if(context||!choice){
+      if(context||(!choice&&!deckInspection)){
         item.classList.add('selection-with-context');
         const note=document.createElement('span');
         note.className='selection-target-context';
         note.textContent=context||'閲覧のみ';
         item.append(note);
       }
-      $('selection-cards').append(item);
+      if(deckInspection){
+        const tile=document.createElement('div');
+        tile.className='deck-inspection-tile';tile.dataset.cardName=label;
+        const mark=document.createElement('span');mark.className='deck-inspection-mark';mark.setAttribute('aria-hidden','true');
+        item.append(mark);tile.append(item);$('selection-cards').append(tile);
+      }else $('selection-cards').append(item);
     }
     $('selection-confirm').onclick=()=>done([...selectedIds]);
     update();
@@ -559,7 +571,7 @@ window.PokecaMobileBuild='258';
     if(!Array.isArray(filters)||!filters.every(f=>f.field==='cardType'&&f.operator==='EQUALS')){toast('この検索条件はまだ未対応です');return Promise.resolve(null);}
     const eligible=deck.filter(c=>filters.every(f=>c.cardType===f.value));
     const minimum=Math.min(search.min||0,eligible.length),maximum=search.max||1;
-    return selectCards({title,min:minimum,max:maximum,candidates:eligible.map(card=>({...card,id:idOf(card)})),visible:deck});
+    return selectCards({title,min:minimum,max:maximum,candidates:eligible.map(card=>({...card,id:idOf(card)})),visible:deck,deckInspection:true});
   }
 
   function referenceStopped(){return view().referenceEffectValidation&&window.PokecaReferenceValidationStop?.matchId===port.getSessionId();}
