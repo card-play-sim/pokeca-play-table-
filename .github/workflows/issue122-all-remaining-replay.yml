@@ -51,6 +51,16 @@ jobs:
           git apply --check --exclude=sw.js /tmp/qualified-four/artifacts/qualified-candidate.patch
           git apply --exclude=sw.js /tmp/qualified-four/artifacts/qualified-candidate.patch
           cp /tmp/qualified-four/artifacts/family-march-legacy-target-isolation-20261203.cjs tests/fixtures/
+          # Official headings include class attributes. Preserve exact name comparison.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/fixtures/family-march-legacy-target-isolation-20261203.cjs')
+          s=p.read_text()
+          before="assert(evidence.html.includes('<h1>'+name+'</h1>'));"
+          after="assert.equal(evidence.html.match(/<h1[^>]*>(.*?)<\\/h1>/s)?.[1]?.trim(),name,'EXACT_OFFICIAL_HEADING:'+id);"
+          assert s.count(before)==1
+          p.write_text(s.replace(before,after))
+          PY
           node tests/fixtures/family-march-legacy-target-isolation-20261203.cjs
           node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check
