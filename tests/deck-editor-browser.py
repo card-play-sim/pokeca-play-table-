@@ -41,6 +41,8 @@ def run(base):
             expect(page.locator("#search-screen")).to_be_visible()
             assert page.locator('#cards').evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 5
             expect(page.locator('#card-sort')).to_be_visible()
+            expect(page.locator('#more')).to_have_count(0)
+            assert page.locator('.picker-controls').bounding_box()['height']<145
         def back_to_editor():
             page.locator("#close-picker").click()
             expect(page.locator("#deck-overview")).to_be_visible()
@@ -96,7 +98,7 @@ def run(base):
                 expected = len(matching)
                 unique_names = len({r['source']['identityName'] for r in matching})
                 expect(page.locator('#catalog-info')).to_have_text(f'{unique_names}種類（公式印刷版 {expected}件）')
-                expect(page.locator('#cards .builder-card')).to_have_count(min(unique_names,48))
+                expect(page.locator('#cards .builder-card')).to_have_count(unique_names)
                 if expected:
                     page.wait_for_function("document.querySelector('#cards img').naturalWidth>0",timeout=60000)
                     image_checks.append({'regulation':mark,'category':category,'imageUrl':page.locator('#cards img').first.get_attribute('src'),'success':True})
@@ -139,6 +141,14 @@ def run(base):
         }""")
         page.locator('#card-sort').select_option('id-desc')
         assert page.locator('#cards .builder-card').evaluate_all("els=>els.every((e,i)=>!i||Number(els[i-1].dataset.sortId)>=Number(e.dataset.sortId))")
+        page.locator('#category').select_option('pokemon')
+        page.locator('#card-sort').select_option('type')
+        assert page.locator('#cards .builder-card').count()>48
+        assert page.locator('#cards .builder-card').evaluate_all("els=>els.every((e,i)=>!i||Number(els[i-1].dataset.typeRank)<=Number(e.dataset.typeRank))")
+        page.locator('#query').fill('47832')
+        expect(page.locator('#cards .builder-card')).to_have_attribute('data-card-types','超')
+        page.locator('#query').fill('')
+        page.locator('#category').select_option('')
         page.locator('#card-sort').select_option('category')
         aces = [r for r in classification['records'] if r['aceSpec']]
         for index, ace in enumerate(aces[:2]):
@@ -179,7 +189,16 @@ def run(base):
         page.mouse.click(2,2)
         expect(page.locator('#card-preview')).not_to_be_visible()
         image.click()
+        expect(page.locator('#card-preview')).to_be_visible()
+        expect(page.locator('#preview-image')).to_have_attribute('src',image.get_attribute('src'))
+        expect(page.locator('#total')).to_have_text('0 / 60枚')
+        page.locator('#card-preview form button').click()
         expect(page.locator('#card-preview')).not_to_be_visible()
+        image.tap()
+        expect(page.locator('#card-preview')).to_be_visible()
+        expect(page.locator('#total')).to_have_text('0 / 60枚')
+        page.locator('#card-preview form button').click()
+        add.click()
         expect(page.locator('#total')).to_have_text('1 / 60枚')
         expect(page.locator('#in-deck-47832')).to_have_text('×1')
         # Touch release can generate a click on the new backdrop when the

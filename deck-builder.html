@@ -43,18 +43,17 @@
   </section>
   <section id="search-screen" hidden role="dialog" aria-modal="true" aria-label="カード追加">
     <div class="picker-controls">
-    <div class="picker-heading"><strong>カード追加</strong><a href="#" id="close-picker" aria-label="カード追加を閉じる">×</a></div>
+    <div class="picker-heading"><strong>カード追加</strong><strong id="picker-total">0 / 60枚</strong><a href="#" id="close-picker" aria-label="カード追加を閉じる">×</a></div>
     <div class="toolbar">
       <input id="query" type="search" placeholder="カード名・公式IDで検索" aria-label="カード名・公式IDで検索">
       <select id="category" aria-label="カード分類"></select>
-      <select id="regulation" aria-label="レギュレーション"><option value="">H・I・J＋基本エネルギー</option><option>H</option><option>I</option><option>J</option><option value="basic">基本エネルギー</option></select>
-      <select id="card-sort" aria-label="並び順"><option value="category">分類 → 名前</option><option value="name">名前順</option><option value="id-desc">公式IDの大きい順</option></select>
+      <select id="regulation" aria-label="レギュレーション"><option value="">H・I・J＋基本</option><option>H</option><option>I</option><option>J</option><option value="basic">基本エネルギー</option></select>
+      <select id="card-sort" aria-label="並び順"><option value="category">分類順</option><option value="type">タイプ順</option><option value="name">名前順</option><option value="id-desc">公式ID降順</option></select>
     </div>
-    <div class="picker-result-line"><p id="catalog-info" role="status"></p><strong id="picker-total">0 / 60枚</strong></div>
+    <div class="picker-result-line"><p id="catalog-info" role="status"></p></div>
     <p id="picker-message" role="status"></p>
     </div>
     <div class="builder-card-grid" id="cards"></div>
-    <button id="more" hidden>さらに表示</button>
   </section>
 </main>
 <dialog id="print-chooser" aria-labelledby="chooser-title"><form method="dialog"><button aria-label="収録版選択を閉じる">× 閉じる</button></form><h2 id="chooser-title"></h2><div id="chooser-cards" class="builder-card-grid"></div></dialog>
