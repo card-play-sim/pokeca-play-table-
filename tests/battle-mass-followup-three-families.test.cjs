@@ -64,6 +64,8 @@ for(const mechanic of ['TOOL_RETREAT_DISCOUNT_TWO','SUPPORTER_DISCARD_ONE_DRAW_T
 const mobile=fs.readFileSync('ui/mobile.js','utf8');
 assert(mobile.includes('showVerifiedOpponentHandReveal(playerId,previousHistoryLength)'));
 assert(mobile.includes("entry.details.privateTo==='you'&&entry.details.fromZone==='hand'"));
-assert(mobile.includes("openSheet('相手の手札を確認',html)"));
+assert(mobile.includes("showCardGallery('相手の手札を確認',cards,"));
+assert(mobile.includes("cards=opponent?.hand.filter(card=>ids.includes(idOf(card)))"));
+assert(mobile.includes("if(cards.length!==ids.length)return;"));
 assert(mobile.includes("cards.map(card=>"));
 console.log('PASS: three exact official families compile safely and are wired to battle execution');
