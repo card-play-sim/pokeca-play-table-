@@ -250994,6 +250994,65 @@
         "htmlSha256": "c41d90bc45bcf1220a6083180883e143fd06807a950dcb1006be535dfd7ba661",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "47801",
+      "name": "メガニウム",
+      "deckName": "メガニウム",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47801",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/047801_P_MNIUMU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ソーラービーム",
+          "cost": [
+            "草",
+            "草",
+            "無色",
+            "無色"
+          ],
+          "damage": "140",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "おいしげる",
+          "text": "このポケモンがいるかぎり、自分のポケモン全員についている「基本[草]エネルギー」は、それぞれ[草]エネルギー2個ぶんとしてはたらく。この特性の効果は重ならない。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "ベイリーフ",
+        "retreatCost": 2,
+        "types": [
+          "草"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47801.json",
+        "sha256": "8ab8ef78cd6228652343c09a6f8d820be32d9a14b739db3120788d432deb42c7",
+        "htmlSha256": "8ab8ef78cd6228652343c09a6f8d820be32d9a14b739db3120788d432deb42c7",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []

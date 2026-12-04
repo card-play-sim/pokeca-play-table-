@@ -5,8 +5,8 @@
   "audit": {
     "I": {
       "total": 1705,
-      "connected": 1700,
-      "missing": 5
+      "connected": 1701,
+      "missing": 4
     },
     "J": {
       "total": 871,
@@ -16,9 +16,9 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1694,
+      "CONNECTED_UNTESTED": 1695,
       "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 4,
+      "ENGINE_CONNECTION_REQUIRED": 3,
       "EXECUTION_PASS": 6
     },
     "J": {
@@ -11162,8 +11162,7 @@
       "name": "メガニウム",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47801.json"
     },
     {
@@ -20627,9 +20626,8 @@
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1697,
-        "MECHANIC_REQUIRED": 4,
-        "ENGINE_CONNECTION_REQUIRED": 1
+        "ENGINE_CONNECTED": 1698,
+        "MECHANIC_REQUIRED": 4
       },
       "J": {
         "total": 869,
@@ -20642,7 +20640,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5061,
-    "unconnected": 12
+    "engineConnected": 5062,
+    "unconnected": 11
   }
 }
