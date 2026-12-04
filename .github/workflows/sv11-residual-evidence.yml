@@ -1,0 +1,108 @@
+name: SV11 residual 41 exact evidence recovery
+on:
+  push:
+    branches: [fix/sv11-mirror-residual-41-20261205]
+    paths: ['.github/workflows/sv11-residual-evidence.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sv11-residual-evidence
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sv11-exact-original-review
+          run-id: 47336924538
+          github-token: ${{ github.token }}
+          path: cached-review
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==11.3.0
+      - name: Reuse shared mirror pages and recover only missing exact bytes
+        run: |
+          python - <<'PY'
+          import hashlib,io,json,sys,time
+          from pathlib import Path
+          from PIL import Image
+          sys.path.insert(0,'scripts')
+          from audit_official_import_print_images import download
+          root=Path('reports/official-effect-continuation')
+          audit=json.loads((root/'sv11-mirror-official-audit-20261204.json').read_text())
+          gate=json.loads((root/'sv11-cached-candidate-gate-20261204.json').read_text())
+          eligible={r['id'] for r in gate['rows'] if r['markStatus'].startswith('I_') and r['mirrorSearchVerified'] and r['imageDigestVerified']}
+          targets=[r for r in audit['rows'] if r['id'] not in eligible]
+          assert len(targets)==41
+          cache=Path('cached-review')
+          dest=Path('residual-originals');dest.mkdir()
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def obtain(ident,suffix,url,digest):
+              paths=list(cache.rglob(ident+'.'+suffix))
+              b=paths[0].read_bytes() if paths else download(url)
+              if not paths: time.sleep(0.8)
+              assert sha(b)==digest, 'exact byte digest mismatch'
+              return b
+          pages={}
+          for p in cache.rglob('*.mirror-search.json'):
+              b=p.read_bytes()
+              d=json.loads(b)
+              if not any('ミラー' in c and 'はい' in c for c in d.get('searchCondition',[])):continue
+              for c in d.get('cardList',[]):
+                  pages.setdefault(str(c['cardID']),[]).append((c,b))
+          def mask(raw):
+              with Image.open(io.BytesIO(raw)) as im:
+                  assert im.format=='JPEG' and im.size==(868,1212)
+                  return tuple(p<112 for p in im.convert('L').crop((54,1140,69,1164)).getdata())
+          def dist(a,b):return sum(x!=y for x,y in zip(a,b,strict=True))
+          reference=next(r for r in audit['rows'] if r['id']=='48161')
+          i=mask(obtain('48161','jpg',reference['imageSourceUrl'],reference['imageSha256']))
+          h=None
+          try:
+              raw=download('https://www.pokemon-card.com/assets/images/card_images/large/M2a/049784_P_MASHIMASHIRA.jpg')
+              assert sha(raw)=='c4946bf9646a27abb1db969dfc91e2aca70532dde6e345df952dc8ae79300e1e'
+              h=mask(raw);assert dist(h,i)>1
+          except Exception as e:
+              print('H reference unavailable',str(e));h=None
+          rows=[]
+          for r in targets:
+              ident=r['id'];row={'id':ident,'name':r['name'],'markStatus':'UNREVIEWED','mirrorSearchVerified':False,'htmlVerified':False,'imageVerified':False}
+              try:
+                  for c,b in pages.get(ident,[]):
+                      if c['cardNameAltText']==r['name'] and c['cardThumbFile']==r['imageSourceUrl'].replace('https://www.pokemon-card.com',''):
+                          row.update(mirrorSearchVerified=True,mirrorSearchSha256=sha(b));(dest/(ident+'.mirror-search.json')).write_bytes(b);break
+              except Exception as e:row['mirrorError']=str(e)
+              for suffix,url,digest,key in [('html',r['officialPageUrl'],r['htmlSha256'],'htmlVerified'),('jpg',r['imageSourceUrl'],r['imageSha256'],'imageVerified')]:
+                  try:
+                      b=obtain(ident,suffix,url,digest)
+                      (dest/(ident+'.'+suffix)).write_bytes(b);row[key]=True
+                      if suffix=='jpg':
+                          glyph=mask(b);di=dist(i,glyph);dh=dist(h,glyph) if h else None
+                          row.update(distanceI=di,distanceH=dh)
+                          if di<=1 and (dh is None or dh>1):row['markStatus']='I_TEMPLATE_MATCH_CANDIDATE'
+                          elif dh is not None and dh<=1 and di>1:row['markStatus']='H_TEMPLATE_MATCH_CANDIDATE'
+                  except Exception as e:row[key+'Error']=str(e)
+              rows.append(row)
+          report={'schemaVersion':1,'status':'RESIDUAL_CANDIDATES_NOT_ADOPTED','count':len(rows),'mirrorVerified':sum(r['mirrorSearchVerified'] for r in rows),'imageVerified':sum(r['imageVerified'] for r in rows),'htmlVerified':sum(r['htmlVerified'] for r in rows),'eligibleCandidates':sum(r['mirrorSearchVerified'] and r['imageVerified'] and r['htmlVerified'] and r['markStatus']!='UNREVIEWED' for r in rows),'rows':rows}
+          (root/'sv11-residual-41-evidence-20261205.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          print({k:v for k,v in report.items() if k!='rows'})
+          PY
+      - name: Save residual evidence index
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/official-effect-continuation/sv11-residual-41-evidence-20261205.json
+          git commit -m 'audit: recover residual exact print evidence without changing release PR'
+          git push origin HEAD:fix/sv11-mirror-residual-41-20261205
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sv11-residual-originals
+          path: |
+            residual-originals/
+            reports/official-effect-continuation/sv11-residual-41-evidence-20261205.json
