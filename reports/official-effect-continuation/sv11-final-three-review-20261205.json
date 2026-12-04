@@ -1,0 +1,36 @@
+{
+  "status": "MANUAL_OFFICIAL_REVIEW_NOT_ADOPTED",
+  "records": [
+    {
+      "id": "48160",
+      "name": "古びたふたの化石",
+      "mark": "H",
+      "imageSha256": "5e458acd1b409a522f997e7ea6f27356dbdb9951e3c6260bea56a837e6f5d17a",
+      "image": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/048160_T_FURUBITAFUTANOKASEKI.jpg",
+      "status": "BLOCKED_FIELD_ABILITY",
+      "ability": "ふたのまもり",
+      "text": "このポケモンは、相手のポケモンが使うワザの効果を受けない。",
+      "reason": "Existing fossilFieldRecord exposes no abilities; verify opponent attack effects immunity and ordinary attack damage."
+    },
+    {
+      "id": "48241",
+      "name": "古びたはねの化石",
+      "mark": "I",
+      "imageSha256": "7f233b7c8a629d488670291b732bae2718476a58689de78e581f703eb1864a7e",
+      "status": "BLOCKED_FIELD_ABILITY",
+      "ability": "はねのまもり",
+      "text": "このポケモンは、ベンチにいるかぎり、相手のポケモンからワザのダメージを受けない。",
+      "reason": "Existing fossilFieldRecord exposes no abilities; verify bench-only damage immunity."
+    },
+    {
+      "id": "48164",
+      "name": "博士の研究",
+      "mark": "G",
+      "imageSha256": "e345b4dc7b3d024a49bc78143de2ec2736133af3004056bf0dc4fd29d9e4cc3d",
+      "image": "https://www.pokemon-card.com/assets/images/card_images/large/SV11B/048164_T_HAKASENOKENKIXYUU.jpg",
+      "status": "OUT_OF_STANDARD_SCOPE",
+      "rule": "https://www.pokemon-card.com/rules/regulation/",
+      "reason": "G, absent from standard legacy exception list"
+    }
+  ]
+}
