@@ -56,7 +56,7 @@ jobs:
           def edit(path,a,b):
               p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a[:100],s.count(a));p.write_text(s.replace(a,b))
           p='engine/reference-effect-plans.cjs'
-          a="  if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')"
+          a=" if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')"
           edit(p,a,"""  if(kind==='ABILITY'&&generic==='自分の[水]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつするたび、1回使える。きぜつしたポケモンについている「基本[水]エネルギー」はトラッシュせず、すべて手札にもどす。')return {mechanic:'PASSIVE_TEAM_KO_ENERGY_RETURN',commands:['RETURN_TO_HAND'],type:'水',sharedWording:true};
             if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、自分の山札から、名前に「ドガース」とつくポケモンを2枚まで選び、ベンチに出す。そして山札を切る。')return {mechanic:'PASSIVE_HIT_NAMED_BENCH',commands:['SEARCH_DECK','BENCH_FROM_ZONE','SHUFFLE_DECK'],nameContains:'ドガース',limit:2,sharedWording:true};
             if(kind==='ABILITY'&&generic==='対戦準備でポケモンをバトル場に出すとき、このカードが手札にあるなら、ウラにしてバトル場に出してよい。')return {mechanic:'PASSIVE_OPENING_ACTIVE_EXCEPTION',commands:['ADD_STATE'],sharedWording:true};
