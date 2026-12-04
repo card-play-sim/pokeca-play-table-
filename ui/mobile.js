@@ -24,6 +24,74 @@ window.PokecaMobileBuild='258';
   }
   function downloadJSON(value,filename){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   let game=Pokeca.createPracticeGame(),port,selected=null,drag=null,longTimer=null,suppressClick=0,toastTimer=null;
+  // AI_LEARNING_BEGIN: local, bounded tie-break learning; no changes to game or RNG.
+  function createLocalAiLearner(storage,baseline){
+    const key='pokeca-ai-learning-v1';
+    const empty=()=>({version:1,stats:{},pending:{},finished:[]});
+    function read(){try{const d=JSON.parse(storage.getItem(key)||'null');if(d?.version===1&&d.stats&&d.pending&&Array.isArray(d.finished))return d;}catch{}return empty();}
+    function save(d){try{storage.setItem(key,JSON.stringify(d));}catch{}}
+    const trim=(obj,n)=>{for(const k of Object.keys(obj).slice(0,-n))delete obj[k];};
+    const print=c=>String(c?.validationReference?.officialCardId||c?.officialCardId||'');
+    const score=s=>s&&Number.isInteger(s.n)&&Number.isInteger(s.w)&&s.n>=s.w&&s.w>=0?s:{n:0,w:0};
+    const mean=s=>(s.w+1)/(s.n+2);
+    const plain=a=>a?.type==='attack_turn'&&Number.isInteger(a.attackIndex)&&Object.keys(a).every(k=>k==='type'||k==='attackIndex');
+    function choose(session,observation,legalActions){
+      const base=baseline({observation,legalActions}),fallback={action:base,credit:null};
+      if(!session||!plain(base)||observation.pendingReferenceChoice||observation.pendingPrizeSelection)return fallback;
+      const p=observation.players?.find(x=>x.id==='ai'),o=observation.players?.find(x=>x.id!=='ai');
+      if(!p?.active||!o?.active||!print(p.active)||!print(o.active))return fallback;
+      const remain=o.active.hp-(o.active.damage||0),ownRemain=p.active.hp-(p.active.damage||0);
+      if(!Number.isFinite(remain)||remain<=0||!Number.isFinite(ownRemain)||ownRemain<=0)return fallback;
+      const attack=p.active.attacks?.[base.attackIndex],dmg=Number(attack?.damage);
+      if(!attack?.name||!/^\d+$/.test(String(attack.damage))||dmg>=remain)return fallback;
+      const choices=[base];
+      for(const alt of legalActions){
+        if(!plain(alt)||alt.attackIndex===base.attackIndex||choices.length>=4)continue;
+        const a=p.active.attacks?.[alt.attackIndex];if(!a?.name||a.name===attack.name||String(a.damage)!==String(attack.damage))continue;
+        // Only learn between genuine baseline ties. Never replace a higher-ranked legal attack.
+        if(baseline({observation,legalActions:[base,alt]})===base&&baseline({observation,legalActions:[alt,base]})===alt)choices.push(alt);
+      }
+      if(choices.length<2)return fallback;
+      const context=JSON.stringify([print(p.active),print(o.active),remain,ownRemain,p.prizes,o.prizes]);
+      const label=a=>String(p.active.attacks[a.attackIndex].name);
+      const data=read(),sid='m:'+session;
+      if(data.finished.includes(sid)||data.pending[sid]?.blocked)return fallback;
+      const prior=data.pending[sid]?.choices?.[context];
+      let selected=choices.find(a=>label(a)===prior);
+      if(!selected){
+        const row=data.stats[context]||{},baseStat=score(row[label(base)]);
+        selected=base;
+        // Obtain at least three completed match outcomes for each tied option.
+        if(baseStat.n>=3){
+          const alt=choices.slice(1).find(a=>score(row[label(a)]).n<3);
+          if(alt)selected=alt;
+          else for(const a of choices.slice(1)){
+            const candidate=score(row[label(a)]),current=score(row[label(selected)]);
+            if(mean(candidate)>mean(current)+0.15)selected=a;
+          }
+        }
+      }
+      return {action:selected,credit:{context,label:label(selected)}};
+    }
+    function record(session,credit){
+      if(!session||!credit)return;
+      const d=read(),sid='m:'+session;if(d.finished.includes(sid)||d.pending[sid]?.blocked)return;
+      const entry=d.pending[sid]||{choices:{}};entry.choices[credit.context]??=credit.label;trim(entry.choices,64);d.pending[sid]=entry;trim(d.pending,32);save(d);
+    }
+    function invalidate(session){if(!session)return;const d=read();d.pending['m:'+session]={blocked:true,choices:{}};trim(d.pending,32);save(d);}
+    function finish(session,state){
+      if(!session||state?.status!=='finished'||!['you','ai'].includes(state.winner))return;
+      const d=read(),sid='m:'+session,entry=d.pending[sid];if(!entry||d.finished.includes(sid))return;
+      if(!entry.blocked)for(const [context,label] of Object.entries(entry.choices||{})){
+        const row=d.stats[context]||{},s=score(row[label]);row[label]={n:s.n+1,w:s.w+Number(state.winner==='ai')};d.stats[context]=row;trim(row,8);
+      }
+      delete d.pending[sid];trim(d.stats,256);d.finished.push(sid);d.finished=d.finished.slice(-256);save(d);
+    }
+    return {choose,record,invalidate,finish};
+  }
+  // AI_LEARNING_END
+  const aiLearner=createLocalAiLearner({getItem:k=>window.localStorage.getItem(k),setItem:(k,v)=>window.localStorage.setItem(k,v)},Pokeca.chooseBaseline);
+  let aiLearningCredit=null;
   const metrics={moves:0,shuffles:0,animationErrors:0};
   let animationsEnabled=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sheet=$('sheet');
@@ -606,6 +674,15 @@ window.PokecaMobileBuild='258';
   function dispatchWithPlayedCard(playerId,action,options){
     const source=playedCardSource(playerId,action);
     const result=port.dispatch(playerId,action,options);
+    if(result.ok){
+      const session=port.getSessionId();
+      if(playerId==='ai'){
+        if(options?.origin==='AI'&&aiLearningCredit?.action===JSON.stringify(action))aiLearner.record(session,aiLearningCredit.credit);
+        else if(options?.origin!=='AI')aiLearner.invalidate(session);
+      }
+      aiLearningCredit=null;
+      aiLearner.finish(session,view());
+    }
     if(result.ok&&source){
       const entry=showPlayedCard(playerId,source);
       entry.timer=setTimeout(()=>clearPlayedCard(playerId,entry),1800);
@@ -820,7 +897,9 @@ window.PokecaMobileBuild='258';
       const result=await Pokeca.runAITurn({...port,dispatch:dispatchWithPlayedCard},'ai',{
         policy:({legalActions,observation})=>{
           const candidates=legalActions.filter(action=>action.type!=='draw');
-          return Pokeca.chooseBaseline({legalActions:candidates,observation});
+          const learned=aiLearner.choose(port.getSessionId(),observation,candidates);
+          aiLearningCredit={action:JSON.stringify(learned.action),credit:learned.credit};
+          return learned.action;
         }
       });
       const elapsedSeconds=((performance.now()-aiStartedAt)/1000).toFixed(1);
@@ -837,7 +916,7 @@ window.PokecaMobileBuild='258';
       showAiPerformance('AI停止：'+((performance.now()-aiStartedAt)/1000).toFixed(1)+'秒 / '+String(error?.message||error));
       toast('AI停止：'+error.message);
     }
-    finally{aiPracticeRunning=false;if(view().pendingPrizeSelection?.playerId!=='ai')aiPrizeAutoAttempted=false;render();}
+    finally{aiLearningCredit=null;aiPracticeRunning=false;if(view().pendingPrizeSelection?.playerId!=='ai')aiPrizeAutoAttempted=false;render();}
   }
   $('end-turn').onclick=async()=>{const s=view();if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
     const result=dispatch(s.turnPlayer,{type:'end_turn'});
@@ -1538,6 +1617,7 @@ window.PokecaMobileBuild='258';
   catch(error){recoveryWarning=error.message;storageUnavailable=true;}
   if(!restored){const loaded=loadLiveGame(game);if(!loaded.ok)toast(loaded.errors.join(' / '));}
   persistenceReady=true;
+  if(restored)aiLearner.finish(port.getSessionId(),view());
   if(restored&&view().fixedDeckPractice)aiAutoMode=false;
   if(view().referenceEffectValidation){try{window.PokecaReferenceValidationStop=JSON.parse(localStorage.getItem('pokeca-reference-stop:'+port.getSessionId())||'null');}catch{}if(referenceStopped()){aiAutoMode=false;render();}}
   if(restored&&location.hash==='#battle'&&aiAutoMode&&view().turnPlayer==='ai'&&view().status==='active')void runOpponentPracticeTurn();
