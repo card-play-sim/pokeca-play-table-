@@ -553,3 +553,19 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #counter-move-preview>small{display:block;margin-top:8px;color:#536b63;font-size:11px}
 .flying-counter{position:fixed;z-index:2;background:#ad473d;color:white;border:2px solid white;border-radius:999px;padding:6px 9px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px #0004}
 .card .badge.damage{font-size:12px;font-weight:900;min-width:24px;text-align:center;box-shadow:0 1px 4px #0004}
+
+/* UI 7: prominent, uncropped public card preview, compact result so the board remains readable. */
+#opponent-action-replay{width:min(94vw,420px);padding:9px 12px;text-align:left;border:2px solid #d9c17a;background:#172e43fa;box-shadow:0 6px 22px #0008;display:flex;gap:12px;align-items:center}
+#opponent-action-replay[hidden]{display:none}
+#opponent-action-replay .opponent-replay-art{width:clamp(82px,24vw,108px);aspect-ratio:63/88;flex:none;display:grid;place-items:center;overflow:visible;align-self:center}
+#opponent-action-replay .opponent-replay-art img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0;border-radius:4px;grid-area:1/1}
+#opponent-action-replay .opponent-replay-art img[hidden]{display:none}
+#opponent-action-replay .opponent-replay-copy{flex:1;min-width:0;display:grid;gap:4px}
+#opponent-action-replay small{color:#f9dd92;font-size:12px;font-weight:700;letter-spacing:.04em}
+#opponent-action-replay strong{font-size:18px;line-height:1.25}
+#opponent-action-replay .opponent-replay-action{color:#fff;font-size:15px;font-weight:700;line-height:1.35}
+#opponent-action-replay .opponent-replay-result{font-size:12px;color:#d1f4df;line-height:1.35;max-height:none;overflow:visible}
+#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:58px}
+#opponent-action-replay[data-phase="result"]{border-color:#a1e3b7;padding:7px 10px}
+#opponent-action-replay:not(.has-replay-card){text-align:center;border-color:#9fbfdb}
+@media(max-height:480px) and (orientation:landscape){#opponent-action-replay{top:calc(env(safe-area-inset-top,0px) + 40px);max-width:360px}#opponent-action-replay .opponent-replay-art{width:76px}#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:48px}}
