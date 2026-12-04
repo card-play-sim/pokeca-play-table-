@@ -1,20 +1,52 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_3A4BAF7BFF86A121:7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
   "taskFingerprint": "7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "239d0276-535c-454b-b81f-5a75c9b81f12",
-  "status": "BLOCKED",
+  "executionFingerprint": "4d74e59cabacc930d282e4c16a780b430e41efeb9cc54af8e293cf3dbd542f0e",
+  "attemptId": "8edabc81-4cce-4c59-9e43-f7b2d9894582",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45915:ability:エースキャンセラー:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ACE_SPEC_HAND_LOCK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "id": "45915",
+          "results": [
+            {
+              "scenario": "hand-tool",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "hand-item",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "deck-tool",
+              "seed": 3283,
+              "deckOriginAllowed": true
+            }
+          ],
+          "counts": {
+            "actions": 14,
+            "parity": 0,
+            "rollbacks": 2,
+            "restores": 5
+          }
+        }
       }
     ]
   },
-  "checksum": "fee5588b8dcc8419933a7a27c7bdf58dcafb9f57d5d1ca170b1160b2089f5325"
+  "checksum": "2c02a313759e9f76a2fd95977372ede177779f84d4859c1bbcf151da3794dedc"
 }
