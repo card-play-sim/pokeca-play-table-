@@ -44,7 +44,36 @@ function preview(g,p,o,a){
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
  return {damage,ko,win};
 }
-function chooseBaseline({legalActions,observation:g}){
+// Candidate only: choose resource preparation before ending the turn with an attack.
+ // Inspect only public counts and the actor's visible cards, never hidden deck identities.
+function preparationScore(g,p,a,legalActions){
+ if(!['use_ability','play_item','play_supporter'].includes(a.type)||a.referenceTrainerCoinStart)return 0;
+ const ability=a.type==='use_ability',supporter=a.type==='play_supporter';
+ const source=ability?[p.active,...(p.bench||[])].find(c=>id(c)===a.sourceInstanceId):p.hand?.find(c=>id(c)===a.cardId);
+ if(!source)return 0;
+ let plan;
+ if(ability)plan=source.abilities?.find(x=>x.effectId===a.abilityId)?.plan;
+ else if(g.referenceEffectValidation){try{plan=referenceRuntime().record(source)?.mainPlan;}catch(_){return 0;}}
+ else plan=source.mainPlan;
+ if(!plan)return 0;
+ const hand=Number.isInteger(p.handCount)?p.handCount:p.hand?.length;
+ const deck=Number.isInteger(p.deckCount)?p.deckCount:p.deck?.length;
+ if(!Number.isInteger(hand)||!Number.isInteger(deck)||hand>9)return 0;
+ let amount=0;
+ if(ability&&plan.mechanic==='DASH')amount=2;
+ else if(ability&&plan.mechanic==='RECON'){
+  if(a.selections?.cards?.length!==1||deck<2)return 0;
+  amount=1;
+ }else if(ability&&plan.mechanic==='HAND_LIMIT_DRAW_ABILITY')amount=plan.limit-hand;
+ else if(ability&&plan.mechanic==='ABILITY_DRAW_CARDS'||!ability&&plan.mechanic==='DRAW_CARDS')amount=plan.amount;
+ else return 0;
+ if(plan.mechanic!=='RECON'&&(!Array.isArray(plan.commands)||plan.commands.length!==1||plan.commands[0]!=='DRAW'))return 0;
+ if(!Number.isInteger(amount)||amount<=0||deck-amount<2)return 0;
+ // Do not consume the once-per-turn supporter if a different supporter is available.
+ if(supporter&&(hand>3||amount<3||legalActions.some(x=>x.type==='play_supporter'&&x.cardId!==a.cardId)))return 0;
+ return (ability?100:supporter?20:60)+amount;
+}
+function chooseBaseline({legalActions,observation:g,preAttackPreparation=false}){
  if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
  const actor=g?.pendingPrizeSelection?.playerId||g?.pendingReferenceChoice?.playerId||g?.turnPlayer;
  const p=g?.players?.find(x=>x.id===actor),o=g?.players?.find(x=>x.id!==actor);
@@ -64,6 +93,10 @@ function chooseBaseline({legalActions,observation:g}){
  if(benchEvolution)return benchEvolution;
  const basics=actions('bench_basic'),reserve=basics.find(a=>p.hand?.find(c=>id(c)===a.cardId)?.attacks?.length);
  if(p.active&&(!p.bench?.length||(!p.bench.some(c=>readiness(c)<=1)&&reserve&&p.bench.length<2))&&basics.length)return reserve||basics[0];
+ if(preAttackPreparation){
+  const prep=legalActions.map(a=>({a,score:preparationScore(g,p,a,legalActions)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+  if(prep.length)return prep[0].a;
+ }
  const attachments=actions('attach_energy').sort((a,b)=>attachmentScore(b,p)-attachmentScore(a,p));
  if(attachments[0]&&attachmentScore(attachments[0],p)>=80)return attachments[0];
  const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&(g.referenceEffectValidation?(followup(a)?.damage??0)>0:readiness(target)===0),cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
@@ -75,4 +108,5 @@ function chooseBaseline({legalActions,observation:g}){
  }
  return best?.a||legalActions[0];
 }
-module.exports={chooseBaseline};
+function choosePreparationCandidate(input){return chooseBaseline({...input,preAttackPreparation:true});}
+module.exports={chooseBaseline,choosePreparationCandidate};
