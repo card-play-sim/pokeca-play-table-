@@ -5,8 +5,8 @@
   "audit": {
     "I": {
       "total": 1705,
-      "connected": 1697,
-      "missing": 8
+      "connected": 1700,
+      "missing": 5
     },
     "J": {
       "total": 871,
@@ -16,9 +16,9 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1691,
+      "CONNECTED_UNTESTED": 1694,
       "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 7,
+      "ENGINE_CONNECTION_REQUIRED": 4,
       "EXECUTION_PASS": 6
     },
     "J": {
@@ -5230,8 +5230,7 @@
       "name": "モモワロウ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48637.json"
     },
     {
@@ -12548,8 +12547,7 @@
       "name": "フライゴン",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48387.json"
     },
     {
@@ -13021,8 +13019,7 @@
       "name": "フライゴン",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48494.json"
     },
     {
@@ -20625,13 +20622,14 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1861,
-        "ENGINE_CONNECTION_REQUIRED": 3
+        "ENGINE_CONNECTED": 1862,
+        "ENGINE_CONNECTION_REQUIRED": 2
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1694,
-        "MECHANIC_REQUIRED": 8
+        "ENGINE_CONNECTED": 1697,
+        "MECHANIC_REQUIRED": 4,
+        "ENGINE_CONNECTION_REQUIRED": 1
       },
       "J": {
         "total": 869,
@@ -20644,7 +20642,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5057,
-    "unconnected": 16
+    "engineConnected": 5061,
+    "unconnected": 12
   }
 }
