@@ -166,7 +166,19 @@ async def main():
    elif req['key']=='target':ident=target
    elif req['kind']=='COUNT':ident='3'
    else:raise AssertionError(req)
-   await page.locator(f'#selection-cards [data-selection-id="{ident}"]').tap();await page.locator('#selection-confirm').tap()
+   if req['key'] in ('source','target'):
+    assert await page.locator('.board-target-panel').is_visible()
+    tile=page.locator(f'#selection-cards [data-selection-id="{ident}"]')
+    assert await tile.locator('.board-target-position').is_visible()
+    assert await tile.locator('.board-target-hp').is_visible()
+    assert 'ダメカン' in await tile.locator('.board-target-damage').inner_text()
+   await page.locator(f'#selection-cards [data-selection-id="{ident}"]').tap()
+   if req['kind']=='COUNT':
+    preview=page.locator('#counter-move-preview')
+    assert 'ダメカン 4 → 1個' in await preview.inner_text()
+    assert 'ダメカン 0 → 3個' in await preview.inner_text()
+    assert await snapshot()==initial
+   await page.locator('#selection-confirm').tap()
   await page.locator('#confirm-ok').tap();await page.wait_for_function('!document.querySelector("#sheet").open')
   await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].active.damage===10')
   after=await snapshot();assert after['players'][0]['active']['damage']==10

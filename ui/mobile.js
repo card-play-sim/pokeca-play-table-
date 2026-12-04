@@ -440,19 +440,25 @@ window.PokecaMobileBuild='258';
   async function resolveAction(option){let action=clone(option.action);
     if(option.energyRequest){const ids=await selectCards({title:'にげるためのエネルギーを選ぶ',...option.energyRequest});if(!ids)return;action.energyIds=ids;}
     if(option.targets){const id=await selectCards({title:'特性の対象を選ぶ',min:1,max:1,candidates:option.targets.map(id=>{const state=view();const owner=state.players.find(p=>idOf(p.active)===id||p.bench.some(b=>idOf(b)===id));const index=owner?.bench.findIndex(b=>idOf(b)===id)??-1;const mon=owner?.active&&idOf(owner.active)===id?owner.active:owner?.bench[index];return {id,name:(owner?.id==='you'?'自分':'相手')+' '+(index>=0?'ベンチ'+(index+1):'バトル場')+' · '+(mon?.name||getCard(id)?.card.name||id)+(mon?.hp!=null?' · 残りHP '+Math.max(0,Number(mon.hp)-Number(mon.damage||0)):'')};})});if(!id)return;action.targetIds=id;}
+    const counterMove=(option.requests||[]).some(r=>r.kind==='COUNT'&&r.key==='count')&&['source','target'].every(key=>(option.requests||[]).some(r=>r.key===key));
     // All bench targeting goes through the engine-provided legal candidate list.
     // Never permit free-form damage or counter placement from the UI.
     for(const originalRequest of option.requests || []) {
       const request=Pokeca.resolveReferenceRequest(originalRequest,option.requests,action.selections);
       if(request.min===0&&request.max===0&&!request.inspection?.cards.length){if(request.kind==='POKEMON')action.targetIds=[];else{action.selections||={};action.selections[request.key]=[];}continue;}
       if(request.kind==='COUNTERS'){const allocation=await selectReferenceCounters(request);if(!allocation)return;action.selections||={};action.selections[request.key]=allocation;continue;}
-      if(request.kind==='COUNT'){const choice=await selectCards({title:'のせ替えるダメカンの数',min:1,max:1,candidates:Array.from({length:Math.max(0,request.max-request.min+1)},(_,i)=>({id:String(i+request.min),name:(i+request.min)+'個'}))});if(!choice)return;action.selections||={};action.selections[request.key]=Number(choice[0]);continue;}
+      if(request.kind==='COUNT'){const choice=await selectCards({title:'のせ替えるダメカンの数',min:1,max:1,candidates:Array.from({length:Math.max(0,request.max-request.min+1)},(_,i)=>({id:String(i+request.min),name:(i+request.min)+'個'})),counterPreview:counterMove?{source:action.selections?.source?.[0],target:action.selections?.target?.[0]}:null});if(!choice)return;action.selections||={};action.selections[request.key]=Number(choice[0]);continue;}
       const visual=request.inspection?.privateTo==='you'?request.inspection.cards:null;
       const eligibility=request.candidates.map(c=>({...c,id:c.instanceId||idOf(c)}));
       const title=visual?'自分だけが見られる山札':request.key==='attachTo'?'エネルギーをつける先を選ぶ':
         request.key==='energy'&&eligibility.some(c=>c.containerId)?'移動元のエネルギーを選ぶ':request.key==='stadiumPartner'?'組み合わせるもう片方を選ぶ':'効果の対象を選ぶ';
-      const choices=await selectCards({title,min:request.min,max:request.max,constraints:request.constraints,
-        candidates:eligibility,visible:visual||eligibility,privateDeck:!!visual||(eligibility.length>0&&eligibility.every(card=>view().players.some(p=>p.discard.some(c=>idOf(c)===idOf(card)))))});
+      const fieldOnly=!visual&&eligibility.length>0&&eligibility.every(c=>fieldTarget(idOf(c)));
+      const owners=new Set(eligibility.map(c=>fieldTarget(idOf(c))?.owner.id));
+      const fieldCards=fieldOnly&&counterMove?view().players.filter(p=>owners.has(p.id)).flatMap(p=>[p.active,...p.bench].filter(Boolean)):null;
+      const stepTitle=counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':title;
+      const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,
+        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,
+        privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
     }
@@ -481,6 +487,25 @@ window.PokecaMobileBuild='258';
     const visible=getCard(candidate.instanceId||candidate.id)?.card;
     return visible||candidate.kind||candidate.cardType?cardArt(visible||candidate):fallbackArt(candidate);
   }
+  function fieldTarget(id){
+    if(id==null)return null;
+    for(const owner of view().players){
+      const index=owner.bench.findIndex(c=>idOf(c)===id);
+      const mon=index>=0?owner.bench[index]:idOf(owner.active)===id?owner.active:null;
+      if(mon)return {owner,mon,index,position:index<0?'バトル場':'ベンチ '+(index+1)};
+    }
+    return null;
+  }
+  function counterMovePreview(pair,count){
+    const source=fieldTarget(pair?.source),target=fieldTarget(pair?.target);
+    if(!source||!target)return '';
+    const n=Number(count)||0;
+    const renderSide=(f,delta)=>{
+      const damage=Number(f.mon.damage||0),next=Math.max(0,damage+delta),hp=Number(f.mon.hp||0);
+      return '<div class="counter-preview-side"><strong>'+esc(f.mon.name)+'</strong><small>'+esc((f.owner.id==='you'?'自分':'相手')+' '+f.position)+'</small><b>ダメカン '+damage/10+' → '+next/10+'個</b><span>残りHP '+Math.max(0,hp-damage)+' → '+Math.max(0,hp-next)+'</span>'+(n&&delta>0&&hp>0&&next>=hp?'<em>きぜつの可能性</em>':'')+'</div>';
+    };
+    return '<div class="counter-preview-pair">'+renderSide(source,-n*10)+'<span aria-hidden="true">→</span>'+renderSide(target,n*10)+'</div><small>効果が防がれない場合の予測です。確定後の結果は対戦処理に従います。</small>';
+  }
   function selectionContext(candidate){
     const id=candidate.containerId||candidate.id||candidate.instanceId;
     for(const owner of view().players){
@@ -497,7 +522,7 @@ window.PokecaMobileBuild='258';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     let settled=false;
     const done=value=>{
@@ -512,18 +537,20 @@ window.PokecaMobileBuild='258';
     const grid='<div class="selection-grid" id="selection-cards"></div>';
     const footer=`<div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
     const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
-    openSheet(title,privateDeck?`<div id="deck-selection-panel"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>薄いカードは選択不可・長押しで拡大</small></div>${grid}${footer}</div>`:grid+footer);
+    const compact=privateDeck||boardTargets||!!counterPreview;
+    openSheet(title,compact?`<div id="deck-selection-panel" class="${boardTargets?'board-target-panel':counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${counterPreview?'移動するダメカンの個数を選ぶ':boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small></div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
-      if(privateDeck)$('deck-selection-count').textContent='選択中 '+selectedIds.size+' / '+max;
+      if(compact)$('deck-selection-count').textContent=counterPreview?'選択中 '+([...selectedIds][0]||'0')+'個':'選択中 '+selectedIds.size+' / '+max;
+      if(counterPreview)$('counter-move-preview').innerHTML=counterMovePreview(counterPreview,[...selectedIds][0]);
       $('selection-confirm').disabled=selectedIds.size<min;
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
         item.setAttribute('aria-pressed',String(chosen));
         item.disabled=!chosen&&(!choices.has(id)||max===0||(max>1&&selectedIds.size>=max)||
           !Pokeca.isSelectionAllowed(candidates,[...(max===1?[]:selectedIds),id],constraints));
-        if(privateDeck){item.closest('.deck-selection-tile').dataset.selected=String(chosen);item.querySelector('.deck-selection-check').textContent=chosen?'✓ 選択中':'';}
+        if(privateDeck||boardTargets){item.closest('.deck-selection-tile').dataset.selected=String(chosen);item.querySelector('.deck-selection-check').textContent=chosen?'✓ 選択中':'';}
       }
     }
     for(const card of visible){
@@ -537,15 +564,15 @@ window.PokecaMobileBuild='258';
       item.dataset.selectionId=id;
       item.className='selection-card-art';
       item.setAttribute('aria-label',[label,context,choice?'':'閲覧のみ'].filter(Boolean).join(' · '));
-      item.innerHTML=privateDeck?'<span class="deck-selection-art">'+selectionArt(card)+'</span>':selectionArt(card);
-      if(!privateDeck&&(context||!choice)){
+      item.innerHTML=counterPreview?esc(label):privateDeck||boardTargets?'<span class="deck-selection-art">'+selectionArt(card)+'</span>':selectionArt(card);
+      if(!compact&&(context||!choice)){
         item.classList.add('selection-with-context');
         const note=document.createElement('span');
         note.className='selection-target-context';
         note.textContent=context||'閲覧のみ';
         item.append(note);
       }
-      if(privateDeck){
+      if(privateDeck||boardTargets){
         // Keep the original legal IDs and native disabled state. The wrapper
         // also receives long presses on disabled cards for read-only zoom.
         const tile=document.createElement('div');
@@ -554,6 +581,7 @@ window.PokecaMobileBuild='258';
         tile.dataset.cardName=label;
         const name=document.createElement('span');name.className='deck-selection-name';name.textContent=label;
         const check=document.createElement('span');check.className='deck-selection-check';check.setAttribute('aria-hidden','true');
+        if(boardTargets){const f=fieldTarget(id);if(f){tile.dataset.fieldOwner=f.owner.id;tile.dataset.fieldPosition=f.index<0?'active':'bench';const position=document.createElement('span');position.className='board-target-position';position.textContent=(f.owner.id==='you'?'自分':'相手')+' '+f.position;item.prepend(position);const damage=document.createElement('span');damage.className='board-target-damage';damage.textContent='ダメカン '+Number(f.mon.damage||0)/10+'個';const hp=document.createElement('span');hp.className='board-target-hp';hp.textContent='HP '+Math.max(0,Number(f.mon.hp||0)-Number(f.mon.damage||0))+'/'+(f.mon.hp??'—');item.append(damage,hp);name.textContent=f.mon.name;}}
         item.append(name,check);tile.append(item);$('selection-cards').append(tile);
       }else $('selection-cards').append(item);
     }
@@ -657,6 +685,12 @@ window.PokecaMobileBuild='258';
   function fly(from,to){metrics.moves++;if(!animationsEnabled||!from||!to)return;const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),el=document.createElement('div');el.className='flying-card';el.style.left=a.x+a.width/2+'px';el.style.top=a.y+a.height/2+'px';$('animation-layer').append(el);
     try{const animation=el.animate([{transform:'translate(-50%,-50%) scale(.7)',opacity:.8},{transform:`translate(${b.x+b.width/2-a.x-a.width/2}px,${b.y+b.height/2-a.y-a.height/2}px) scale(.8)`,opacity:0}],{duration:260,easing:'ease-out'});animation.finished.catch(()=>{}).finally(()=>el.remove());}catch(_){el.remove();metrics.animationErrors++;}
   }
+  function animateCounterMove(from,to,count){
+    if(!animationsEnabled||!from||!to||count<=0||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),el=document.createElement('div');
+    el.className='flying-counter';el.textContent='+'+count+'個';el.style.left=a.x+a.width/2+'px';el.style.top=a.y+a.height/2+'px';$('animation-layer').append(el);
+    try{const animation=el.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(calc(-50% + '+(b.x+b.width/2-a.x-a.width/2)+'px),calc(-50% + '+(b.y+b.height/2-a.y-a.height/2)+'px))',opacity:1}],{duration:420,easing:'ease-in-out'});animation.finished.catch(()=>{}).finally(()=>el.remove());}catch(_){el.remove();metrics.animationErrors++;}
+  }
   function animateEvents(before,after){for(const event of after.history.slice(before.history.length)){
     const d=event.details || {},command=d.command || event.type,owner=event.player || after.turnPlayer;
     if(['DRAW','ADD_TO_HAND','draw'].includes(command))fly(anchor(owner,'deck'),owner==='you'?$('self-hand'):$('opponent-hand'));
@@ -670,6 +704,7 @@ window.PokecaMobileBuild='258';
       fly($('self-hand'),target || $('self-active'));
     }
     if(['SWITCH','FORCE_SWITCH'].includes(command)){const moved=after.players.find(p=>idOf(p.active)===d.activeInstanceId)?.id || owner;const prefix=moved==='you'?'self':'opponent';fly($(prefix+'-active'),$(prefix+'-bench'));fly($(prefix+'-bench'),$(prefix+'-active'));}
+    if(command==='MOVE_DAMAGE_COUNTERS'&&!d.prevented){const source=before.players.flatMap(p=>[p.active,...p.bench]).find(c=>idOf(c)===d.sourceInstanceId),target=before.players.flatMap(p=>[p.active,...p.bench]).find(c=>idOf(c)===d.targetInstanceId),next=after.players.flatMap(p=>[p.active,...p.bench]).find(c=>idOf(c)===d.targetInstanceId);if(source&&target&&next&&Number(next.damage||0)>Number(target.damage||0)){const from=document.querySelector('[data-card-id="'+CSS.escape(d.sourceInstanceId)+'"]'),to=document.querySelector('[data-card-id="'+CSS.escape(d.targetInstanceId)+'"]');animateCounterMove(from,to,Math.min(Number(d.counterCount||0),(Number(next.damage||0)-Number(target.damage||0))/10));}}
     if(command==='SHUFFLE_DECK'){metrics.shuffles++;const el=anchor(owner,'deck');if(animationsEnabled&&el){el.classList.remove('shuffle-flash');void el.offsetWidth;el.classList.add('shuffle-flash');setTimeout(()=>el.classList.remove('shuffle-flash'),450);}}
   }}
   function eventText(event){const d=event.details || {},c=d.command || event.type;
