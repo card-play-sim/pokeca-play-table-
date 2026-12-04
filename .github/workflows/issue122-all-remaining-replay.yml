@@ -1,10 +1,11 @@
-name: Issue122 remaining - Gengar all-slot legal and DOM qualification
+name: Issue122 remaining - reuse Gengar qualified engine and repair imported match
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
@@ -15,164 +16,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe
+          ref: 33a1287345c177a3419a840166615510970aefd6
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Restore only eleven outstanding original official evidence rows
+      - uses: actions/download-artifact@v4
+        with:
+          name: remaining-gengar-qualification
+          run-id: 47368256860
+          github-token: ${{ github.token }}
+          path: /tmp/prior-gengar
+      - name: Recover already qualified engine candidate onto latest UI main
         run: |
           set -euo pipefail
-          mkdir -p artifacts
+          git diff --name-only cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe HEAD
           python - <<'PY'
-          import json,subprocess,pathlib
-          ids=set('45268 46777 47417 47462 47750 47846 49650 49682 50145 50246 50882'.split())
-          old='f9793a32c557aa0fcbb584c2bffa0ab42e178e61'
-          def show(ref,path): return subprocess.check_output(['git','show',ref+':'+path])
-          p=pathlib.Path('data/effect-extensions/intake.json')
-          current=json.loads(p.read_bytes())
-          compiled=json.loads(pathlib.Path('data/effect-extensions/compiled.json').read_bytes())
-          scope=json.loads(pathlib.Path('reports/official-effect-continuation/fixed-2775-scope.json').read_bytes())
-          assert set(map(str,scope['officialCardIds']))-set(str(x['officialCardId']) for x in compiled['records'])==ids
-          oldrows={str(x['officialCardId']):x for x in json.loads(show(old,str(p)))['records']}
-          existing={str(x['officialCardId']):x for x in current['records']}
-          for i in sorted(ids):
-              row=oldrows[i]
-              proof=pathlib.Path(row['source']['path'])
-              raw=show(old,str(proof))
-              if proof.exists(): assert proof.read_bytes()==raw
-              else: proof.write_bytes(raw)
-              if i in existing: assert existing[i]==row
-              else: current['records'].append(row)
-          current['blocked']=[x for x in current['blocked'] if str(x.get('officialCardId')) not in ids]
-          p.write_text(json.dumps(current,ensure_ascii=False,indent=2)+'\n')
-          pathlib.Path('artifacts/remaining11.json').write_text(json.dumps({'ids':sorted(ids),'base':'cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe','source':old,'state':'CANDIDATE_ONLY'},indent=2)+'\n')
+          import pathlib,json,subprocess
+          root=pathlib.Path('/tmp/prior-gengar')
+          files=list(root.rglob('candidate.json'))
+          assert len(files)==1,files
+          r=json.loads(files[0].read_text())
+          assert r['baseCommit']=='cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe' and r['qualified']==['49682']
+          gaps=json.loads(files[0].with_name('execution-gaps.json').read_text())
+          assert gaps['gaps']==[]
+          changed=set(subprocess.check_output(['git','diff','--name-only',r['baseCommit'],'HEAD'],text=True).splitlines())
+          assert changed<=set('sw.js tests/test_g_base_008_browser.py ui/mobile.css ui/mobile.js'.split()),changed
+          patches=list(root.rglob('gengar-release-candidate.patch'))
+          assert len(patches)==1
+          subprocess.check_call(['git','apply','--check','--exclude=sw.js',str(patches[0])])
+          subprocess.check_call(['git','apply','--exclude=sw.js',str(patches[0])])
           PY
-      - name: Apply reviewed exact-wording knockout return candidate without modifying the live branch
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          def edit(path,a,b):
-              p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a[:80],s.count(a));p.write_text(s.replace(a,b))
-          p='engine/reference-effect-plans.cjs'
-          a=" if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。')"
-          edit(p,a," if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、トラッシュせず、手札にもどす。(ポケモン以外のカードは、すべてトラッシュする。)')return {mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',commands:['ADD_TO_HAND'],sharedWording:true};\n"+a)
-          p='engine/pokeca_reference_effect_runtime.cjs'
-          edit(p,"const passive=new Set(['PASSIVE_KO_SEARCH'","const passive=new Set(['PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH'")
-          a=" noteTrainerPrizeDamage(g,actor,mon,beforeDamage,value,wasActive,attackerRecord);"
-          edit(p,a,""" if(attackEffectActors.get(g)===actor&&defender&&defender.player.id!==actor&&value>0&&previousDamage<mon.hp&&mon.damage>=mon.hp){
-            const ability=enabledAbilities(g,mon).find(a=>a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON');
-            if(ability)event(g,defender.player.id,'ADD_STATE',{mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',effectId:ability.effectId,sourceOfficialCardId:record(mon).officialCardId,targetInstanceId:id(mon),printInstanceId:id(current(mon)),attackActor:actor,knockoutCause:true});
-           }
-          """+a)
-          a=" const result=functions().Core[method](g,actor);\n annotateReferenceKnockouts(g,start,snapshot);"
-          edit(p,a,""" const returns=method==='resolveKnockouts'?inPlay(g).flatMap(({player:owner,card:mon})=>{
-            if(owner.id===actor||mon.damage<mon.hp)return [];
-            const proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===owner.id&&h.details?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'&&h.details.knockoutCause===true&&h.details.attackActor===actor&&h.details.targetInstanceId===id(mon)&&h.details.printInstanceId===id(current(mon))&&h.details.sourceOfficialCardId===record(mon).officialCardId);
-            if(!proof||!enabledAbilities(g,mon).some(a=>a.effectId===proof.details.effectId&&a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'))return [];
-            return [{owner,ids:[...(mon.evolutionCards||[]),mon].map(id),effectId:proof.details.effectId,sourceOfficialCardId:proof.details.sourceOfficialCardId}];
-           }):[];
-           const result=functions().Core[method](g,actor);
-           annotateReferenceKnockouts(g,start,snapshot);
-           for(const row of returns){
-            const moved=row.ids.map(ident=>row.owner.discard.find(c=>id(c)===ident));
-            assert(moved.every(c=>c&&c.kind==='pokemon')&&new Set(row.ids).size===row.ids.length,'KO_RETURN_STACK_MISSING');
-            for(const c of moved)row.owner.hand.push(row.owner.discard.splice(row.owner.discard.indexOf(c),1)[0]);
-            event(g,row.owner.id,'ADD_TO_HAND',{mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',effectId:row.effectId,sourceOfficialCardId:row.sourceOfficialCardId,cardIds:row.ids,fromZone:'knockout'});
-           }""")
-          PY
-          node --check engine/reference-effect-plans.cjs
-          node --check engine/pokeca_reference_effect_runtime.cjs
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          node - <<'JS'
-          const fs=require('fs'),assert=require('node:assert/strict');
-          const ids=JSON.parse(fs.readFileSync('artifacts/remaining11.json')).ids;
-          const all=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
-          const out=ids.map(id=>({id,compiled:all.records.some(r=>r.officialCardId===id),reason:all.blocked.find(r=>r.officialCardId===id)?.reason||null}));
-          fs.writeFileSync('artifacts/remaining11-compile.json',JSON.stringify(out,null,2)+'\n');
-          console.log(JSON.stringify(out));
-          assert(all.records.some(r=>r.officialCardId==='49682'&&r.abilities.some(a=>a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON')));
-          JS
-      - name: Integrate knockout return into existing engine and browser qualification harness
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          def edit(path,a,b):
-              p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a[:100],s.count(a));p.write_text(s.replace(a,b))
-          p='scripts/lib/shared-effect-engine-worker.cjs'
-          a="    const resources=[...chain,...(basicEx||effectImmunity||typedReduction||auraReduction||outgoingReduction?[attacker]:[])"
-          edit(p,a,"    const koReturnTool=e.proofKoReturn?[...records.values()].find(c=>c.category==='tool'&&c.mainPlan?.mechanic==='TOOL_RETREAT_DISCOUNT_TWO'):null;\n    if(e.proofKoReturn&&!koReturnTool)return {blocked:'NO_KO_RETURN_LEGAL_TOOL_PRINT'};\n    const resources=[...chain,...(koReturnTool?[koReturnTool]:[]),...(basicEx||effectImmunity||typedReduction||auraReduction||outgoingReduction?[attacker]:[])")
-          a="    if(proofTool)requirements.push({side:0,zone:'hand',printId:proofTool.officialCardId});"
-          edit(p,a,a+"\n    if(koReturnTool)requirements.push({side:1,zone:'hand',printId:koReturnTool.officialCardId});")
-          a="function prepare(r, e, kind) {"
-          edit(p,a,a+"""
-            if(e.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'){
-              const t=prepare(r,{...e,proofKoReturn:true,plan:{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',mode:'knockout',counterCount:1}},kind);
-              if(t.blocked)return t;
-              const g=t.port.getSnapshot(),side=g.players[1],mon=side.active;
-              const move=(pred,to)=>{const zone=[side.deck,side.hand].find(z=>z.some(pred));if(!zone)return false;to.push(zone.splice(zone.findIndex(pred),1)[0]);return true;};
-              if(!mon.energyCards.length&&!move(c=>c.kind==='energy'&&!c.isSpecial,mon.energyCards))return {blocked:'NO_KO_RETURN_ENERGY'};
-              if(!mon.tools.length&&!move(c=>c.kind==='tool'&&E.getReferenceEffectRecord(c)?.mainPlan?.mechanic==='TOOL_RETREAT_DISCOUNT_TWO',mon.tools))return {blocked:'NO_KO_RETURN_TOOL'};
-              mon.energies=mon.energyCards.map(c=>c.energyType);
-              const q=port(g);
-              const before=q.getSnapshot(),option=q.getPokemonActions('you',before.players[0].active.id).find(o=>o.kind==='attack'&&(o.ok??o.enabled)&&o.action?.attackIndex===t.trigger.effectIndex);
-              if(!option)return {blocked:'NO_KO_RETURN_ATTACK_ACTION'};
-              return {...t,port:q,option,koReturnProof:true};
-            }
-          """)
-          a='  if(t.koSearchAbility){'
-          edit(p,a,"""  if(t.koReturnProof){
-              const initial=t.port.getSnapshot(),trace=[],scenarios=[];
-              for(const mode of ['lethal','nonlethal','protected']){
-                const start=structuredClone(initial),mon=start.players[1].active;
-                if(mode!=='lethal')mon.damage=0;
-                if(mode==='protected')mon.referenceProtection={opponentTurn:start.turnNumber};
-                const q=port(start),before=q.getSnapshot(),holder=before.players[1].active;
-                const option=q.getPokemonActions('you',before.players[0].active.id).find(o=>o.kind==='attack'&&(o.ok??o.enabled)&&o.action?.attackIndex===t.trigger.effectIndex);
-                assert(option&&q.canDispatch('you',option.action));
-                assert(E.getLegalActions(before,'you').actions.some(a=>JSON.stringify(a)===JSON.stringify(option.action)));
-                const stack=[holder.id,...holder.evolutionCards.map(c=>c.id)],attached=[...holder.energyCards,...holder.tools].map(c=>c.id);
-                assert(stack.length===3&&attached.length>=2);
-                assert(q.dispatch('you',option.action).ok);
-                const after=q.getSnapshot(),side=after.players[1],events=after.history.slice(before.history.length);
-                const returns=events.filter(h=>h.details?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'&&h.details.command==='ADD_TO_HAND'&&h.details.effectId===e.effectId);
-                assert.equal(returns.length,mode==='lethal'?1:0);
-                if(mode==='lethal'){
-                  assert(stack.every(id=>side.hand.some(c=>c.id===id)&&!side.discard.some(c=>c.id===id)));
-                  assert(attached.every(id=>side.discard.some(c=>c.id===id)&&!side.hand.some(c=>c.id===id)));
-                  assert(![side.active,...side.bench].some(c=>c?.id===holder.id));
-                  assert(events.some(h=>h.type==='knockout'&&h.details?.cardId===holder.id));
-                  assert.equal(after.pendingPrizeSelection?.count,holder.prizeCount);
-                }else{
-                  assert(side.active?.id===holder.id);
-                  if(mode==='protected')assert.equal(side.active.damage,holder.damage);
-                }
-                assert.deepEqual(Array.from(S.identities(before)),Array.from(S.identities(after)));
-                assert(q.restoreSession(q.getResumeSnapshot()).ok);
-                assert.deepEqual(q.getSnapshot(),after);
-                trace.push({before,after,actor:'you',action:option.action,option,ok:true});
-                scenarios.push({mode,stack,attached});
-              }
-              if(captureBrowserProof)captureBrowserProof(trace);
-              return {status:'SUCCEEDED',details:{scenarios}};
-            }
-          """+a)
-          p='scripts/build-intake-verification-fixtures.cjs'
-          a='        PASSIVE_RETREAT_COIN:3,'
-          edit(p,a,'        PASSIVE_ATTACK_KO_RETURN_POKEMON:3,\n'+a)
-          PY
-          node --check scripts/lib/shared-effect-engine-worker.cjs
-          node --check scripts/build-intake-verification-fixtures.cjs
-          export POKECA_INTAKE_EXACT_TARGETS=49682
-          node scripts/stage-card-auto-connect.cjs "$(git rev-parse HEAD)" work/card-auto-connect
-          cat work/card-auto-connect/execution-gaps.json
-          git restore --source=HEAD -- data/effect-extensions/compiled.json
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
@@ -180,9 +54,46 @@ jobs:
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
           node - <<'JS'
-          const assert=require('node:assert/strict'),r=require('./work/card-auto-connect/candidate.json');
-          assert.deepEqual(r.qualified.map(String),['49682']);
+          const fs=require('fs'),assert=require('node:assert/strict'),cp=require('child_process');
+          const path='data/effect-extensions/compiled.json', old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024})), now=JSON.parse(fs.readFileSync(path));
+          const before=new Map(old.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
+          assert.deepEqual(now.records.filter(r=>!before.has(r.officialCardId)).map(r=>r.officialCardId),['49682']);
+          assert(now.records.filter(r=>before.has(r.officialCardId)).every(r=>before.get(r.officialCardId)===JSON.stringify(r)));
+          assert.equal(now.records.length,old.records.length+1);
           JS
+      - name: Repair legal imported evolution deck and pending modal handling
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/fixtures/control-009-extension-manifest.cjs')
+          s=p.read_text()
+          a="   const total=name=>deck.cards.filter(c=>c.name===name).reduce((n,c)=>n+c.count,0);"
+          assert s.count(a)==1
+          s=s.replace(a,"""   if(records.length===1&&records[0].officialCardId==='49682'){
+              const target=records[0];
+              assert(target.abilities.some(a=>a.plan?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'));
+              const pick=(id,name)=>{const row=catalog.find(r=>r.officialCardId===id&&r.name===name);assert(row,'MATCH_GENGAR_PRINT_MISSING:'+id);return row;};
+              const rows=[[pick('48262','ゴース'),4],[pick('48263','ゴースト'),4],[target,4],
+                [pick('49465','基本悪エネルギー'),20],[pick('49600','ハイパーボール'),4],
+                [pick('48273','ふしぎなアメ'),4],[pick('45403','なかよしポフィン'),4],
+                [pick('50178','ヒカリ'),4],[pick('48253','リーリエの決心'),4],
+                [pick('47496','夜のタンカ'),4],[pick('49602','ポケモンいれかえ'),4]];
+              assert.equal(rows.reduce((n,[,count])=>n+count,0),60);
+              deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
+              continue;
+           }
+          """+a)
+          p.write_text(s)
+          p=Path('tests/test_control_013_browser.py')
+          s=p.read_text()
+          a="   await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)\n   if await toggle.count():await toggle.tap()\n   else:await page.locator('#sheet-close').tap()\n   for turn in range(120):"
+          assert s.count(a)==1
+          b="   await page.wait_for_function(\"!document.getElementById('sheet').open || document.getElementById('reference-choice')\")\n   if not (await snap()).get('pendingReferenceChoice') and not (await snap()).get('pendingPrizeSelection'):\n    await page.locator('#menu-open').tap()\n    toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)\n    if await toggle.is_visible():await toggle.tap()\n    elif await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()\n   await page.evaluate(\"localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')\")\n   for turn in range(120):"
+          p.write_text(s.replace(a,b))
+          PY
+          node --check tests/fixtures/control-009-extension-manifest.cjs
+          python -m py_compile tests/test_control_013_browser.py
       - name: Verify all exact candidate slots in Chromium and imported match
         run: |
           set -euo pipefail
@@ -207,7 +118,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: remaining-gengar-qualification
+          name: remaining-gengar-browser-repair
           path: |
             artifacts/
             work/card-auto-connect/
