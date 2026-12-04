@@ -1,104 +1,56 @@
-name: Issue122 remaining - promote verified Meganium
+name: Issue122 remaining - merge verified Meganium with AI main
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
   contents: write
-  actions: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  save-verified-aura:
+  regenerate-merge:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: df5f18dfbfeb3b9a1da6a47836154d31174b446f
+          ref: db746ba30bfab7258505ec080688e47d473ba3db
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reuse exact successful browser and AI receipts, not replay
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Merge exact verified candidate and regenerate only conflicting outputs
         run: |
           set -euo pipefail
-          gh run download 47265025015 --repo "$GITHUB_REPOSITORY" --name remaining-aura-candidate --dir /tmp/verified-aura
-          python - <<'PY'
-          import json,pathlib
-          p=pathlib.Path('/tmp/verified-aura/artifacts')
-          c=json.loads((p/'candidate.json').read_text())
-          assert c['baseCommit']=='34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5' and c['qualified']==['47801'] and not c['blockers']
-          slots=[]
-          for i in range(4):
-              d=json.loads((p/f'remaining-aura-{i}-browser.json').read_text())
-              assert d['browserShard']==i and not d['javascriptErrors']
-              for x in d['cases']:
-                  assert x['domExecuted'] and x['aiParity'] and x['offlineRestoreExact']
-                  slots.append((x['print'],x['effectKind'],x['effectIndex']))
-          assert sorted(slots)==[('47801','ability',0),('47801','attack',0)]
-          a=json.loads((p/'remaining-aura-full-ai-browser.json').read_text())['expandedAIMatch']
-          assert a['finished'] and '47801' in a['executedNewPrints']
-          print('REUSE_VERIFIED_AURA_RECEIPTS',slots)
-          PY
-          git worktree add --detach /tmp/verified-aura-tree 34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
-          git -C /tmp/verified-aura-tree apply --include=data/effect-extensions/compiled.json --include=data/effect-extensions/intake.json /tmp/verified-aura/artifacts/aura-candidate.patch
-          cp data/effect-extensions/compiled.json /tmp/before-compiled.json
-          cp data/effect-extensions/intake.json /tmp/before-intake.json
-          cp /tmp/verified-aura-tree/data/effect-extensions/intake.json /tmp/saved-intake.json
-          python - <<'PY'
-          import json,pathlib
-          p=pathlib.Path('tests/test_control_013_browser.py')
-          s=p.read_text()
-          anchor="     elif m=='PASSIVE_FIELD_DUAL_TYPE' and f.get('dualProof'):"
-          new="     elif m=='PASSIVE_BASIC_ENERGY_MULTIPLIER':\n      holder=before['players'][0]['active'];plan=f['e']['plan']\n      assert holder['id']==f['sourceId'] and attack_print==r['officialCardId'], 'EXACT_AURA_SOURCE_PRINT_REQUIRED'\n      assert holder['evolutionCards'], 'LEGAL_AURA_EVOLUTION_REQUIRED'\n      assert len(holder['energyCards'])==2 and all(c.get('energyType')==plan['energyType'] and not c.get('isSpecial') for c in holder['energyCards'])\n      assert holder['energies']==[plan['energyType']]*4\n      assert any(ev['type']=='attack' and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)\n      assert await page.evaluate(\"\"\"({game,action,type})=>{\n        const g=structuredClone(game),side=g.players[0],mon=side.active;\n        side.deck.push(mon.energyCards.pop());mon.energies=[type,type];\n        let current=g;const port=Pokeca.createUIPort({getGame:()=>current,setGame:x=>current=x});\n        return port.loadGame(g).ok&&!port.canDispatch('you',action);\n      }\"\"\",{'game':before,'action':option['action'],'type':plan['energyType']}), 'AURA_INSUFFICIENT_ENERGY_MUST_BE_REJECTED'\n"
-          assert s.count(anchor)==1
-          p.write_text(s.replace(anchor,new+anchor))
-          p=pathlib.Path('data/effect-extensions/intake.json')
-          base=json.loads(p.read_text()); saved=json.load(open('/tmp/saved-intake.json'))
-          selected=[r for r in saved['records'] if str(r['officialCardId'])=='47801']
-          assert len(selected)==1 and not any(str(r['officialCardId'])=='47801' for r in base['records'])
-          base['records']+=selected
-          p.write_text(json.dumps(base,ensure_ascii=False,indent=2)+'\n')
-          PY
-          # Reuse the existing physical evolution-chain fixture and early-evolution rejection.
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('scripts/lib/shared-effect-engine-worker.cjs')
-          s=p.read_text()
-          a="||e.proofCounterBoost||m==='PASSIVE_CHECKUP_COUNTERS'"
-          assert s.count(a)==2
-          s=s.replace(a,"||e.proofCounterBoost||e.proofEnergyAura||m==='PASSIVE_CHECKUP_COUNTERS'")
-          a="const trigger={...r.attacks[i],effectIndex:i};\n    const t=prepare(r,trigger,'attack');if(t.blocked)return t;"
-          assert s.count(a)==1
-          s=s.replace(a,"const trigger={...r.attacks[i],effectIndex:i,proofEnergyAura:true};\n    const t=prepare(r,trigger,'attack');if(t.blocked)return t;")
-          p.write_text(s)
-          PY
-          python -m py_compile tests/test_control_013_browser.py
+          old=db746ba30bfab7258505ec080688e47d473ba3db
+          main=c9cb31ce1cc4ab1b7547ee3366ad0b023be37fae
+          test "$(git rev-parse HEAD)" = "$old"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-commit --no-ff "$main"; then
+            test "$(git diff --name-only --diff-filter=U | sort | tr '\n' ' ')" = 'sw.js ui/engine.bundle.js '
+            git checkout --theirs -- sw.js ui/engine.bundle.js
+            git add sw.js ui/engine.bundle.js
+          fi
+          test "$(git rev-parse MERGE_HEAD)" = "$main"
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
           node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-          python - <<'PY'
-          import json
-          def read(p):return {str(r['officialCardId']):r for r in json.load(open(p))['records']}
-          for name in ['compiled','intake']:
-              a=read('/tmp/before-'+name+'.json'); b=read('data/effect-extensions/'+name+'.json')
-              old=read('/tmp/verified-aura-tree/data/effect-extensions/'+name+'.json')
-              assert set(b)-set(a)=={'47801'} and all(b.get(k)==v for k,v in a.items()),name
-              assert b['47801']==old['47801'], 'VERIFIED_EXACT_RECORD_CHANGED '+name
-              print('PRESERVED',name,len(a),'ADDED 47801')
-          PY
-          node tests/auto-connect-verified-two-print-scope.test.cjs
-          git diff --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/effect-extensions/compiled.json data/effect-extensions/intake.json engine ui/engine.bundle.js reports/ij-effect-coverage.json scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py sw.js
-          git diff --cached --stat
+          test "$(sha256sum ui/engine.bundle.js | cut -d' ' -f1)" = 207a2804f57edd55d525cf508513ff6852e422d392aabc6ada086a65fa5c688d
+          grep -F "pokeca-first-playable-v258-555d1d6bd8118bb7" sw.js
+          for p in data/effect-extensions/compiled.json data/effect-extensions/intake.json reports/ij-effect-coverage.json scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py; do
+            git show "$old:$p" | cmp - "$p"
+          done
+          for p in engine/pokeca_ai_baseline_policy.cjs engine/pokeca_reference_effect_runtime.cjs scripts/sync-reference-effects.cjs ui/mobile.js; do
+            git show "$main:$p" | cmp - "$p"
+          done
+          git add sw.js ui/engine.bundle.js
           git diff --quiet
-          git commit -m 'Promote verified Meganium exact print onto latest four-print main'
-          git push origin HEAD:refs/heads/parallel/05-release-meganium-20261204
+          git diff --cached --check
+          git commit -m 'Merge verified Meganium release with latest AI main'
+          git push origin HEAD:refs/heads/parallel/05-release-meganium-ai-sync-20261204
+          git rev-parse HEAD
