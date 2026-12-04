@@ -161,3 +161,7 @@ textarea { width: 100%; }
 #cards .search-card-name{display:block;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.61rem,2.65vw,.78rem);line-height:1.24;text-align:center}
 #cards .search-card-count{position:absolute;right:0;bottom:0;padding:.1rem .25rem;background:#155b4a;color:#fff;border-radius:.3rem;font-size:.7rem;font-weight:700}
 #cards .print-chooser-open{margin-top:0;padding:0 !important;min-height:30px !important;width:100%;font-size:.68rem !important;border-color:#b9cbc4;background:#f5f8f6}
+
+/* Explicit compact actions, keeping the five-column layout and full-card tap. */
+#cards .compact-search-card .add-card{margin-top:0;min-height:40px;padding:.1rem 0;width:100%;font-size:clamp(.66rem,2.5vw,.8rem);font-weight:650;background:#e9f4ef;color:#155b4a;border-color:#a9c8ba;border-radius:.3rem;white-space:nowrap}
+#cards .compact-search-card .print-chooser-open{min-height:40px !important;font-size:clamp(.64rem,2.4vw,.78rem) !important;white-space:nowrap;color:#314f44;border-radius:.3rem}

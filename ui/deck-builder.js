@@ -352,8 +352,11 @@ function drawCards() {
     const tile = document.createElement('article');
     tile.className = 'builder-card compact-search-card';
     tile.dataset.sortId=variants[0].id;
-    const imageButton = control('',card.name+'を追加',()=>change(card.id,1));
-    imageButton.className = 'search-card-tap add-card';
+    const imageButton = control('',card.name+'を1枚追加',()=>change(card.id,1));
+    imageButton.className = 'search-card-tap';
+    const add = control('＋追加',card.name+'を追加',()=>change(card.id,1));
+    add.className = 'add-card';
+    add.disabled = !loaded;
     const art = document.createElement('span');
     art.className = 'search-card-art';
     const label = document.createElement('strong');
@@ -380,13 +383,14 @@ function drawCards() {
       addImage(art,card);
       art.append(amount);
       imageButton.dataset.officialCardId=card.id;
-      imageButton.setAttribute('aria-label',card.name+'を追加');
+      imageButton.setAttribute('aria-label',card.name+'を1枚追加');
+      add.setAttribute('aria-label',card.name+'を追加');
       updateCount();
     };
     imageButton.append(art,label);
-    tile.append(imageButton);
+    tile.append(imageButton,add);
     if (variants.length>1) {
-      const chooser = control('▤ '+variants.length,card.name+'の絵柄・収録版を選ぶ',()=>showPrintChooser(variants,selectPrint));
+      const chooser = control('絵柄 '+variants.length,card.name+'の絵柄・収録版を選ぶ',()=>showPrintChooser(variants,selectPrint));
       chooser.className = 'print-chooser-open';
       tile.append(chooser);
     }
