@@ -23,11 +23,14 @@
   </details>
   <section id="editor-screen">
     <label for="deck-name">デッキ名</label><input id="deck-name" maxlength="60" disabled>
-    <h2 class="overview-title">デッキ全体</h2>
-    <div id="deck-overview" class="deck-overview"></div>
     <div class="builder-toolbar">
-      <a href="#search">＋ カードを追加</a><button id="save" disabled>保存</button>
+      <a class="builder-add" href="#search">＋ カードを追加</a><button id="save" disabled>保存</button>
     </div>
+    <div class="deck-composition-heading">
+      <h2 class="overview-title">デッキ全体</h2><span id="deck-remaining">あと60枚</span>
+    </div>
+    <div id="deck-overview" class="deck-overview"></div>
+    <h2 class="deck-breakdown-title">カードの内訳</h2>
     <div id="deck-list"></div>
     <details id="deck-menu">
       <summary>その他の操作</summary>

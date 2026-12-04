@@ -21,6 +21,19 @@ def run(base):
         page.get_by_role("link", name="新規デッキ").click()
         name = page.locator("#deck-name")
         name.fill("モバイル検証・下書き")
+        expect(page.locator('.deck-empty-guide')).to_be_visible()
+        expect(page.locator('#deck-remaining')).to_have_text('あと60枚')
+        assert page.evaluate("""() => {
+            const overview=document.querySelector('#deck-overview');
+            const guide=overview.querySelector('.deck-empty-guide');
+            const add=document.querySelector('.builder-add').getBoundingClientRect();
+            return guide.getBoundingClientRect().width>=overview.getBoundingClientRect().width-2 &&
+                guide.getBoundingClientRect().height<150 && add.height>=44 &&
+                add.bottom<overview.getBoundingClientRect().top && add.bottom<innerHeight &&
+                document.documentElement.scrollWidth<=innerWidth;
+        }""")
+        expect(page.locator('#deck-list.is-empty .builder-group')).to_have_count(6)
+        expect(page.locator('#deck-list.is-empty .builder-card')).to_have_count(0)
         def open_search():
             page.get_by_role("link", name="カードを追加").click()
             expect(page.get_by_role("heading", name="カード検索・追加")).to_be_visible()
@@ -51,8 +64,12 @@ def run(base):
         page.get_by_role('button',name='マダツボミを追加').click()
         expect(page.locator('#total')).to_have_text('1 / 60枚')
         back_to_editor()
+        expect(page.locator('.deck-empty-guide')).to_have_count(0)
+        expect(page.locator('#deck-remaining')).to_have_text('あと59枚')
         page.get_by_role('button',name='マダツボミを1枚減らす').click()
         expect(page.locator('#total')).to_have_text('0 / 60枚')
+        expect(page.locator('.deck-empty-guide')).to_be_visible()
+        expect(page.locator('#deck-remaining')).to_have_text('あと60枚')
         open_search()
         page.locator('#regulation').select_option('J')
         page.locator('#category').select_option('goods')

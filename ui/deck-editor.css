@@ -122,3 +122,20 @@ textarea { width: 100%; }
 .battle-diagnostics li { margin:.35rem 0; font-size:.86rem; }
 .battle-diagnostics button { background:#235949; color:#fff; border-radius:.5rem; border:0; padding:.5rem .7rem; }
 .battle-diagnostics textarea:not([hidden]) { display:block; margin-top:.55rem; min-height:7rem; white-space:pre; font-size:.8rem; color:#173a33; background:white; }
+
+/* UI 8: guide empty decks and prioritize the first action without changing editing semantics. */
+.deck-builder .builder-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;margin:.85rem 0 1rem}
+.deck-builder .builder-toolbar .builder-add{justify-content:center;background:#155b4a;color:white;font-weight:700;text-decoration:none;min-height:48px;border-color:#155b4a}
+.deck-builder .builder-toolbar #save{background:#fff;color:#155b4a;font-weight:650;min-width:74px}
+.deck-composition-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.2rem 0 .5rem}
+.deck-composition-heading .overview-title{margin:0}
+#deck-remaining{color:#536b63;font-size:.8rem;font-weight:650;text-align:right}
+.deck-overview.is-empty{grid-template-columns:minmax(0,1fr)}
+.deck-empty-guide{grid-column:1/-1;display:grid;gap:.35rem;justify-items:center;text-align:center;padding:1rem .65rem;border:1px dashed #a9c1b8;background:#f4f8f6;border-radius:.6rem;overflow-wrap:normal;line-height:1.5}
+.deck-empty-guide strong{font-size:.95rem}
+.deck-empty-guide span{font-size:.8rem;color:#4b625a}
+.deck-breakdown-title{font-size:.9rem;margin:1rem 0 .5rem;color:#3a514a}
+#deck-list.is-empty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+#deck-list.is-empty .builder-group{border:0;background:#f4f7f6;padding:.5rem;border-radius:.4rem}
+#deck-list.is-empty .builder-group h2{font-size:.78rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
+#deck-list .builder-group.is-empty .builder-card-grid{display:none}

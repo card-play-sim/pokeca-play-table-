@@ -35,7 +35,9 @@ function restoreDraft() {
 }
 function drawHeader() {
   $('header-name').textContent = current.name || '名称未設定';
-  $('total').textContent = total(current) + ' / 60枚';
+  const count = total(current);
+  $('total').textContent = count + ' / 60枚';
+  $('deck-remaining').textContent = count<60 ? 'あと'+(60-count)+'枚' : count===60 ? '60枚そろいました' : (count-60)+'枚超過';
 }
 const trainer = new Set(['trainer','goods','item','tool','support','supporter','stadium']);
 let cards = new Map();
@@ -194,14 +196,25 @@ function drawDeck() {
   const overview = $('deck-overview'), list = $('deck-list');
   overview.replaceChildren();
   list.replaceChildren();
-  if (!entries.length) overview.textContent = 'カードはまだありません。';
+  overview.classList.toggle('is-empty',!entries.length);
+  list.classList.toggle('is-empty',!entries.length);
+  if (!entries.length) {
+    const empty = document.createElement('div');
+    empty.className = 'deck-empty-guide';
+    const title = document.createElement('strong');
+    title.textContent = 'まだカードがありません';
+    const hint = document.createElement('span');
+    hint.textContent = '上の「カードを追加」からデッキを作りましょう。';
+    empty.append(title,hint);
+    overview.append(empty);
+  }
   for (const [category,title] of categories) {
     const group = entries.filter(entry=>entry.category===category);
     if (!group.length && ['unclassified','blocked'].includes(category)) continue;
     const heading = document.createElement('h2');
     heading.textContent = title+' '+group.reduce((sum,entry)=>sum+entry.count,0)+'枚';
     const section = document.createElement('div');
-    section.className = 'builder-group';
+    section.className = 'builder-group'+(!group.length?' is-empty':'');
     const grid = document.createElement('div');
     grid.className = 'builder-card-grid';
     section.append(heading,grid);
