@@ -1,0 +1,104 @@
+name: Legacy verified candidate reconciliation with current main
+on:
+  push:
+    branches: [fix/legacy-reconcile-current-20261205]
+    paths: ['.github/workflows/legacy-reconcile-current.yml']
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover exact existing candidate and merge only verified additions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin main fix/legacy-standard-batch-20261203
+          candidate=33e9142cadb5cad30bd811391e051c5362b92534
+          parent=8b105acf202e2cc1667f20862f71ed3c8c2cc50c
+          if ! git cat-file -e "$candidate^{commit}"; then
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/7b9f1b4e2aa8a48d4b783352018246a40118be99" --jq '.content' | base64 --decode > /tmp/legacy.bundle
+            printf '%s  %s\n' 134b89ac6c3a99a5d5ed6e7d6a8872ad8a8b6857bb24c343a423e40a24c3bbc5 /tmp/legacy.bundle | sha256sum --check
+            git bundle verify /tmp/legacy.bundle
+            git fetch /tmp/legacy.bundle refs/heads/checkpoint/local-legacy:refs/heads/legacy-import
+          fi
+          test "$(git rev-parse "$candidate^")" = "$parent"
+          git worktree add --detach "$RUNNER_TEMP/legacy" origin/main
+          mkdir -p "$GITHUB_WORKSPACE/legacy-reconcile-results"
+          cd "$RUNNER_TEMP/legacy"
+          git diff --name-only "$parent" "$candidate" > "$GITHUB_WORKSPACE/legacy-reconcile-results/candidate-files.txt"
+          git cherry-pick --no-commit "$candidate" || true
+          git diff --name-only --diff-filter=U > "$GITHUB_WORKSPACE/legacy-reconcile-results/conflicts.txt"
+          python - <<'PY'
+          import json,subprocess,os
+          from pathlib import Path
+          base='8b105acf202e2cc1667f20862f71ed3c8c2cc50c'
+          cand='33e9142cadb5cad30bd811391e051c5362b92534'
+          root=Path(os.environ['GITHUB_WORKSPACE'])/'legacy-reconcile-results'
+          def get(ref,p):return json.loads(subprocess.check_output(['git','show',ref+':'+p]))
+          def write(p,d):Path(p).write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+          data=['data/deck-building/official-import-verified-extension.json','data/deck-building/official-import-print-evidence.json','data/effect-extensions/intake.json','data/effect-extensions/compiled.json']
+          result={}
+          for p in data:
+              a,b,c=(get(ref,p) for ref in (base,'HEAD',cand))
+              def index(x):
+                  v={str(r['officialCardId']):r for r in x['records']}
+                  assert len(v)==len(x['records'])
+                  return v
+              ai,bi,ci=map(index,(a,b,c))
+              merged=dict(bi)
+              for k,r in ci.items():
+                  if ai.get(k)==r:continue
+                  if k in bi and bi[k]!=r and bi[k]!=ai.get(k):
+                      raise ValueError('DIVERGENT_EXACT_RECORD '+p+' '+k)
+                  merged[k]=r
+              assert not set(bi)-set(merged)
+              # Every changed candidate record must survive; prior main records may
+              # only be replaced when the candidate explicitly changes that same base.
+              assert all(merged[k]==r for k,r in ci.items() if r!=ai.get(k))
+              out=dict(b);out['records']=list(merged.values())
+              if p.endswith('compiled.json'):
+                  out['officialTeraPrints']=sorted(set(b.get('officialTeraPrints',[]))|set(c.get('officialTeraPrints',[])))
+              write(p,out)
+              subprocess.check_call(['git','add',p])
+              result[p]={'main':len(bi),'candidate':len(ci),'merged':len(merged),'new':len(set(merged)-set(bi))}
+          (root/'record-preservation.json').write_text(json.dumps(result,indent=2))
+          PY
+          # Generated files are rebuilt from the integrated source. Do not
+          # automatically pick either side for code or unrelated conflicts.
+          for p in ui/engine.bundle.js sw.js reports/ij-effect-coverage.json; do
+            git checkout HEAD -- "$p"
+          done
+          git diff --name-only --diff-filter=U > "$GITHUB_WORKSPACE/legacy-reconcile-results/remaining-conflicts.txt"
+          test ! -s "$GITHUB_WORKSPACE/legacy-reconcile-results/remaining-conflicts.txt"
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ij-effects.test.cjs /tmp/legacy-execution.json
+          cmp /tmp/legacy-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/legacy-execution.json
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          node tests/deck-classification.test.cjs
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git add -A
+          git diff --cached --check
+          git diff --cached --binary > "$GITHUB_WORKSPACE/legacy-reconcile-results/candidate.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-current-reconcile-evidence
+          path: legacy-reconcile-results/
