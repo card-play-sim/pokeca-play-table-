@@ -1,4 +1,4 @@
-name: Issue122 dual-core legal negative and attack execution evidence
+name: Issue122 attack-hit attachment choice candidate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -48,40 +48,140 @@ jobs:
           p.write_text(json.dumps(current,ensure_ascii=False,indent=2)+'\n')
           pathlib.Path('artifacts/remaining11.json').write_text(json.dumps({'ids':sorted(ids),'base':'33a1287345c177a3419a840166615510970aefd6','source':old,'state':'CANDIDATE_ONLY'},indent=2)+'\n')
           PY
-      - name: Verify both exact dual-core prints without introducing G tool
+      - name: Implement exact attack-hit discard and knockout energy routing with deferred legal choices
         run: |
           set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          def edit(path,a,b):
+              p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a[:100],s.count(a));p.write_text(s.replace(a,b))
+          p='engine/reference-effect-plans.cjs'
+          a=" if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。')"
+          edit(p,a,""" if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンについているエネルギーを1個選び、トラッシュする。')return {mechanic:'PASSIVE_HIT_DISCARD_ENERGY',commands:['DISCARD'],sharedWording:true};
+           if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けてきぜつしたとき、このポケモンについている「基本[雷]エネルギー」を2枚まで選び、ベンチポケモン1匹につけ替える。')return {mechanic:'PASSIVE_KO_ROUTE_ENERGY',commands:['MOVE_ENERGY'],type:'雷',limit:2,sharedWording:true};
+          """+a)
+          p='engine/pokeca_reference_effect_runtime.cjs'
+          edit(p,"const passive=new Set(['PASSIVE_KO_SEARCH'","const passive=new Set(['PASSIVE_HIT_DISCARD_ENERGY','PASSIVE_KO_ROUTE_ENERGY','PASSIVE_KO_SEARCH'")
+          a="function hitRetaliations(g,side,mon,attacker,value,attackDamage=false,previousDamage=mon.damage){"
+          edit(p,a,"""function reactiveEnergyContext(g,c){
+            const source=find(g,c.holderId),attacker=find(g,c.attackerId);
+            if(!source||!attacker||source.player.id!==c.playerId||attacker.player.id===c.playerId||source.player.active!==source.card)return null;
+            const ability=enabledAbilities(g,source.card).find(a=>a.effectId===c.effectId&&a.plan.mechanic===c.kind);
+            if(!ability||record(source.card)?.officialCardId!==c.sourceOfficialCardId)return null;
+            const proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===c.playerId&&h.details?.mechanic===c.kind&&h.details.effectId===c.effectId&&h.details.holderId===c.holderId&&h.details.attackerId===c.attackerId&&h.details.hitDamage===true);
+            if(!proof||g.referenceAttackTurnPending!==attacker.player.id)return null;
+            if(c.kind==='PASSIVE_KO_ROUTE_ENERGY'&&source.card.damage<source.card.hp)return null;
+            return {source:source.card,owner:source.player,attacker:attacker.card,other:attacker.player,plan:ability.plan};
+           }
+           function reactiveEnergyOptions(g,c){
+            const x=reactiveEnergyContext(g,c);if(!x)return [];
+            if(c.kind==='PASSIVE_HIT_DISCARD_ENERGY')return x.attacker.energyCards.map(id);
+            const eligible=x.source.energyCards.filter(e=>basicEnergy(e)&&e.energyType===x.plan.type);
+            if(!eligible.length)return [];
+            if(c.targetId===null)return [...x.owner.bench.filter(m=>m.damage<m.hp).map(id),null];
+            if(!x.owner.bench.some(m=>id(m)===c.targetId&&m.damage<m.hp))return [];
+            return [...eligible.map(id),null];
+           }
+           function finishReactiveEnergy(g,c,action){
+            const x=reactiveEnergyContext(g,c);assert(x,'REACTIVE_ENERGY_SOURCE_CHANGED');
+            const options=reactiveEnergyOptions(g,c);
+            if(c.kind==='PASSIVE_HIT_DISCARD_ENERGY'){
+             assert(options.includes(action.energyId),'REACTIVE_DISCARD_TARGET_CHANGED');
+             const i=x.attacker.energyCards.findIndex(e=>id(e)===action.energyId);
+             if(!opponentPokemonEffectBlocked(g,c.playerId,x.attacker)){
+              x.other.discard.push(x.attacker.energyCards.splice(i,1)[0]);
+              event(g,c.playerId,'DISCARD',{mechanic:c.kind,effectId:c.effectId,sourceOfficialCardId:c.sourceOfficialCardId,cardIds:[action.energyId],sourceInstanceId:id(x.attacker),fromZone:'attached'});
+             }
+             return true;
+            }
+            if(c.targetId===null){
+             assert(options.includes(action.benchInstanceId),'REACTIVE_ROUTE_BENCH_CHANGED');
+             if(action.benchInstanceId===null)return true;
+             c.targetId=action.benchInstanceId;c.options=reactiveEnergyOptions(g,c);return false;
+            }
+            assert(options.includes(action.energyId),'REACTIVE_ROUTE_ENERGY_CHANGED');
+            if(action.energyId===null)return true;
+            const target=x.owner.bench.find(m=>id(m)===c.targetId),i=x.source.energyCards.findIndex(e=>id(e)===action.energyId);
+            target.energyCards.push(x.source.energyCards.splice(i,1)[0]);
+            event(g,c.playerId,'MOVE_ENERGY',{mechanic:c.kind,effectId:c.effectId,sourceOfficialCardId:c.sourceOfficialCardId,energyId:action.energyId,sourceInstanceId:id(x.source),targetInstanceId:id(target)});
+            c.moved++;c.options=reactiveEnergyOptions(g,c);return c.moved>=x.plan.limit||!c.options.length;
+           }
+          """+a)
+          a="  if(p.mechanic==='PASSIVE_KO_SEARCH'){"
+          edit(p,a,"""  if(['PASSIVE_HIT_DISCARD_ENERGY','PASSIVE_KO_ROUTE_ENERGY'].includes(p.mechanic)){
+             if(holder!==mon||side.active!==mon||!attackDamage||!attacker)continue;
+             if(p.mechanic==='PASSIVE_KO_ROUTE_ENERGY'&&(previousDamage>=mon.hp||mon.damage<mon.hp))continue;
+             const data={kind:p.mechanic,playerId:side.id,holderId:id(mon),attackerId:id(attacker),effectId:a.effectId,sourceOfficialCardId:record(mon).officialCardId};
+             event(g,side.id,'ADD_STATE',{mechanic:p.mechanic,effectId:a.effectId,holderId:id(mon),attackerId:id(attacker),hitDamage:true});
+             out.push(data);continue;
+            }
+          """+a)
+          a="   if(reaction.kind==='TOOL_HEAVY_BATON'){"
+          edit(p,a,"""   if(['PASSIVE_HIT_DISCARD_ENERGY','PASSIVE_KO_ROUTE_ENERGY'].includes(reaction.kind)){
+              const choice={...reaction,...(reaction.kind==='PASSIVE_KO_ROUTE_ENERGY'?{targetId:null,moved:0}:{})};
+              choice.options=reactiveEnergyOptions(g,choice);
+              if(choice.options.some(v=>v!==null)){g.pendingReferenceChoice=choice;return;}
+              continue;
+             }
+          """+a)
+          a=" if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY')return {...action,energyId:value};"
+          edit(p,a,""" if(choice.kind==='PASSIVE_HIT_DISCARD_ENERGY')return {...action,energyId:value};
+           if(choice.kind==='PASSIVE_KO_ROUTE_ENERGY')return choice.targetId===null?{...action,benchInstanceId:value}:{...action,energyId:value};
+          """+a)
+          a="  else if(choice.kind==='TOOL_HEAVY_BATON'){if(!finishHeavyBaton(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}"
+          edit(p,a,a+"\n  else if(['PASSIVE_HIT_DISCARD_ENERGY','PASSIVE_KO_ROUTE_ENERGY'].includes(choice.kind)){if(!finishReactiveEnergy(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}")
+          a="||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='ABILITY_KO_MILL'||"
+          edit(p,a,"||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='PASSIVE_HIT_DISCARD_ENERGY'||choice.kind==='PASSIVE_KO_ROUTE_ENERGY'||choice.kind==='ABILITY_KO_MILL'||")
+          a=" if(choice?.kind==='TOOL_HEAVY_BATON'){"
+          edit(p,a,""" if(['PASSIVE_HIT_DISCARD_ENERGY','PASSIVE_KO_ROUTE_ENERGY'].includes(choice?.kind)){
+            const x=reactiveEnergyContext(g,choice),options=reactiveEnergyOptions(g,choice);
+            assert(x&&options.some(v=>v!==null)&&JSON.stringify(choice.options)===JSON.stringify(options),'INVALID_REACTIVE_ENERGY_CHOICE');
+            if(choice.kind==='PASSIVE_KO_ROUTE_ENERGY')assert(Number.isInteger(choice.moved)&&choice.moved>=0&&choice.moved<x.plan.limit&&(choice.targetId!==null||choice.moved===0),'INVALID_REACTIVE_ROUTE_COUNT');
+           }
+          """+a)
+          p='ui/mobile.js'
+          a="    if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY'){"
+          edit(p,a,"""    if(['PASSIVE_HIT_DISCARD_ENERGY','PASSIVE_KO_ROUTE_ENERGY'].includes(choice.kind)){
+              const discard=choice.kind==='PASSIVE_HIT_DISCARD_ENERGY',bench=!discard&&choice.targetId===null;
+              const holder=getCard(discard?choice.attackerId:choice.holderId)?.card;
+              openSheet(discard?'トラッシュする相手のエネルギーを選ぶ':bench?'エネルギーをつけ替えるベンチポケモンを選ぶ':'つけ替える基本雷エネルギーを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
+              for(const value of choice.options){
+               const card=value===null?null:bench?getCard(value)?.card:holder?.energyCards.find(c=>idOf(c)===value);
+               if(!card&&value!==null)continue;
+               const b=button(card?.name||'選択を終了',()=>{
+                if(dispatch('you',{type:'resolve_reference_choice',...(bench?{benchInstanceId:value}:{energyId:value})}).ok){closeSheet();render();}
+               });
+               if(card){b.className='selection-card-art';b.dataset.selectionId=value;b.setAttribute('aria-label',card.name);b.innerHTML=selectionArt(card);}
+               $('reference-choice').append(b);
+              }
+              return;
+             }
+          """+a)
+          PY
+          node --check engine/reference-effect-plans.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node --check ui/mobile.js
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
           node - <<'JS'
-          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),W=require('./scripts/lib/shared-effect-engine-worker.cjs');
-          const ctx={window:{},console,Math,performance,setTimeout};
-          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,cat=E.getReferenceEffectCatalog({includeExtensions:true});
-          assert(!cat.records.some(r=>r.name==='ブーストエナジー未来'));
-          const results=[];
-          for(const id of ['45268','46777']){
-            const r=cat.records.find(c=>c.officialCardId===id);
-            assert(r&&r.abilities.some(a=>a.plan?.requiresTool==='ブーストエナジー未来'));
-            let legalNegative,attack;
-            try {
-              legalNegative=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(E,[id]);
-              assert(legalNegative.length===1&&legalNegative[0].result==='PARTIAL'&&legalNegative[0].toolCondition==='NOT_TESTED_REQUIRED_TOOL_ABSENT');
-            }catch(e){legalNegative={error:e.message};}
-            try{
-              const e={...r.attacks[0],effectIndex:0};
-              attack=W.verifyCase(W.prepare(r,e,'attack'),e);
-            }catch(e){attack={status:'FAILED',reason:e.message};}
-            results.push({id,legalNegative,attack,positive:'UNAVAILABLE_G_REGULATION_REQUIRED_TOOL',release:'BLOCKED_PENDING_FULL_PROOF'});
-          }
-          fs.writeFileSync('artifacts/dual-core-exact-results.json',JSON.stringify(results,null,2)+'\n');
-          console.log(JSON.stringify(results));
+          const fs=require('fs'),assert=require('node:assert/strict'),all=require('./data/effect-extensions/compiled.json');
+          const out=['49650','50246'].map(id=>({id,record:all.records.find(r=>r.officialCardId===id),blocker:all.blocked.find(r=>r.officialCardId===id)}));
+          console.log(JSON.stringify(out.map(x=>({id:x.id,abilities:x.record?.abilities.map(a=>a.plan),blocker:x.blocker?.reason}))));
+          fs.writeFileSync('artifacts/reactive-energy-compile.json',JSON.stringify(out,null,2)+'\n');
+          assert(out.every(x=>x.record?.abilities.every(a=>a.plan)&&x.record.attacks.every(a=>a.plan)));
           JS
-      - name: Preserve candidate diagnostic only
+      - name: Preserve isolated candidate without promotion
         if: always()
-        uses: actions/upload-artifact@v4
+        run: |
+          mkdir -p artifacts
+          git diff --binary > artifacts/reactive-energy-candidate.patch
+          git status --short > artifacts/status.txt
+          git diff --check
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: remaining-dual-core-diagnostic
+          name: remaining-reactive-energy-candidate
           path: artifacts/
-          if-no-files-found: error
           retention-days: 90
+          if-no-files-found: error
