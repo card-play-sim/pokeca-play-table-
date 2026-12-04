@@ -139,3 +139,25 @@ textarea { width: 100%; }
 #deck-list.is-empty .builder-group{border:0;background:#f4f7f6;padding:.5rem;border-radius:.4rem}
 #deck-list.is-empty .builder-group h2{font-size:.78rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
 #deck-list .builder-group.is-empty .builder-card-grid{display:none}
+
+/* Compact five-column card picker. Details remain available in the print chooser and preview. */
+.deck-builder #search-screen:not([hidden]){padding:.5rem .45rem .75rem}
+#search-screen .picker-controls{position:sticky;top:-.5rem;z-index:3;background:#fff;padding:.25rem .2rem .4rem;box-shadow:0 2px 3px #0001}
+#search-screen .picker-heading{position:static;padding:0 .1rem .2rem}
+#search-screen .picker-heading strong{font-size:1rem}
+#search-screen .toolbar{margin:0 0 .2rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem}
+#search-screen #query{grid-column:1/-1}
+#search-screen .toolbar select,#search-screen .toolbar input{min-height:40px;padding:.3rem;font-size:.8rem;width:100%;min-width:0}
+#search-screen #card-sort{grid-column:1/-1}
+.picker-result-line{display:flex;align-items:center;justify-content:space-between;gap:.3rem;font-size:.72rem;color:#4b625a}
+#catalog-info,#picker-message{margin:.15rem 0;font-size:.72rem;overflow-wrap:anywhere}
+#picker-message:empty{display:none}
+#picker-message{background:#edf6f1;color:#174b3b;border-radius:.3rem;padding:.2rem .35rem}
+#cards.builder-card-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem .25rem}
+#cards .compact-search-card{padding:0;background:transparent;gap:.12rem;min-width:0}
+#cards .search-card-tap{display:flex;flex-direction:column;align-items:stretch;gap:.15rem;text-align:center;min-width:0;color:#192f2d}
+#cards .search-card-art{display:block;position:relative;min-width:0}
+#cards .search-card-art img{width:100%;height:auto;aspect-ratio:63/88;object-fit:contain;border-radius:2px}
+#cards .search-card-name{display:block;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.61rem,2.65vw,.78rem);line-height:1.24;text-align:center}
+#cards .search-card-count{position:absolute;right:0;bottom:0;padding:.1rem .25rem;background:#155b4a;color:#fff;border-radius:.3rem;font-size:.7rem;font-weight:700}
+#cards .print-chooser-open{margin-top:0;padding:0 !important;min-height:30px !important;width:100%;font-size:.68rem !important;border-color:#b9cbc4;background:#f5f8f6}
