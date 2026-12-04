@@ -1,0 +1,127 @@
+name: SV11 residual 38 exact print stage
+on:
+  push:
+    branches: [fix/sv11-mirror-residual-41-20261205]
+    paths: ['.github/workflows/sv11-residual-stage.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: sv11-residual-originals
+          run-id: 47368282134
+          github-token: ${{ github.token }}
+          path: cached-review
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage reviewed candidates in isolated latest-main worktree
+        shell: bash
+        run: |
+          git fetch origin main fix/sv11-mirror-missing-prints-20261204
+          git worktree add --detach "$RUNNER_TEMP/sv11-stage" 01fedecef4cb228c23be2ef8ce528628cea894a2
+          python - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          root=Path('reports/official-effect-continuation')
+          work=Path(os.environ['RUNNER_TEMP'])/'sv11-stage'
+          cache=Path('cached-review')
+          audit=json.loads((root/'sv11-mirror-official-audit-20261204.json').read_text())
+          review=json.loads((root/'sv11-final-mirror-page-20261205.json').read_text())
+          gate=json.loads((root/'sv11-cached-candidate-gate-20261204.json').read_text())
+          assert gate['calibrated'] and gate['allEffectSlotsPlanned']==160
+          originals={r['id']:r for r in audit['rows']}
+          reviews={r['id']:r for r in review['rows']}
+          ids=[r['id'] for r in review['rows'] if r['markStatus']=='I_TEMPLATE_MATCH_CANDIDATE' and r['mirrorSearchVerified'] and r['imageVerified'] and r['htmlVerified'] and r['id']!='48241']
+          assert len(ids)==38
+          def read(p): return json.loads((work/p).read_text())
+          def save(p,obj):
+              path=work/p
+              path.parent.mkdir(parents=True,exist_ok=True)
+              path.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
+          def raw(ident,suffix,digest):
+              paths=list(cache.rglob(ident+'.'+suffix))
+              assert len(paths)==1
+              b=paths[0].read_bytes()
+              assert hashlib.sha256(b).hexdigest()==digest
+              return b
+          seedpath='data/deck-building/official-import-print-evidence.json'
+          extpath='data/deck-building/official-import-verified-extension.json'
+          intakepath='data/effect-extensions/intake.json'
+          seeds,ext,intake=map(read,(seedpath,extpath,intakepath))
+          catalog=read('data/deck-building/catalog.json')
+          existing={str(r['officialCardId']) for r in catalog['records']+ext['records']+intake['records']}
+          staged=[]
+          for ident in ids:
+              if ident in existing: continue
+              r=originals[ident]; v=reviews[ident]; p=r['effectRecord']
+              html=raw(ident,'html',r['htmlSha256']).decode('utf-8')
+              raw(ident,'jpg',r['imageSha256'])
+              mirror_bytes=raw(ident,'mirror-search.json',v['mirrorSearchSha256']) if not v.get('mirrorSearchUrl') else (Path('final-mirror-pages')/(v['mirrorSearchUrl'].split('page=')[-1]+'.json')).read_bytes()
+              assert hashlib.sha256(mirror_bytes).hexdigest()==v['mirrorSearchSha256']
+              mirror=json.loads(mirror_bytes)
+              assert any('ミラー' in c and 'はい' in c for c in mirror['searchCondition'])
+              assert any(str(c['cardID'])==ident and c['cardNameAltText']==r['name'] and c['cardThumbFile']==r['imageSourceUrl'].replace('https://www.pokemon-card.com','') for c in mirror['cardList'])
+              category={'item':'goods','supporter':'support'}.get(r['category'],r['category'])
+              seed={'officialCardId':ident,'name':r['name'],'category':category,'set':r['pack'],'cardNumber':r['number'],'regulationMark':'I','officialPageUrl':r['officialPageUrl'],'imageSourceUrl':r['imageSourceUrl'],'basicEnergy':False,'aceSpec':False}
+              if category=='pokemon': seed['pokemonStage']={0:'たね',1:'1進化',2:'2進化'}[p['facts']['stage']]
+              assert 'ACE SPEC' not in p.get('text','')
+              proof={**seed,'verified':True,'pack':r['pack'],'number':r['number'],'legality':'printed-hij','markEvidence':{'imageSha256':r['imageSha256'],'method':'SV11-exact-JPEG-reviewed-mark-template' if ident!='48161' else 'full-official-JPEG-manual-mark-review','reviewedMark':'I','width':868,'height':1212,'templateOfficialCardId':'48161'},'source':{'kind':'official-import-verified-print','url':r['officialPageUrl'],'sha256':r['htmlSha256'],'identityName':r['name'],'identityImageUrl':r['imageSourceUrl']}}
+              if not any(str(x['officialCardId'])==ident for x in seeds['records']): seeds['records'].append(seed)
+              ext['records'].append(proof)
+              intake['records'].append(p)
+              save(p['source']['path'],{'url':r['officialPageUrl'],'htmlSha256':r['htmlSha256'],'html':html})
+              staged.append(ident)
+          for path,obj in ((seedpath,seeds),(extpath,ext),(intakepath,intake)): save(path,obj)
+          (work/'sv11-stage-ids.json').write_text(json.dumps(staged))
+          print('STAGED',len(staged))
+          PY
+          cd "$RUNNER_TEMP/sv11-stage"
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node - <<'JS'
+          const fs=require('fs'),assert=require('assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const ids=read('sv11-stage-ids.json');
+          const proofs=read('data/deck-building/official-import-verified-extension.json').records;
+          const compiled=read('data/effect-extensions/compiled.json');
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks;
+          const plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
+          const rows=ids.map(id=>{const p=proofs.find(r=>r.officialCardId===id),r=plans.get(id);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};const reason=connectionError(id,card,r);if(!reason)assert.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},r),'PRINT_IDENTITY_CONFLICT');return {id,reason,compilerReason:compiled.blocked.find(b=>String(b.officialCardId)===id)?.reason||null};});
+          fs.writeFileSync('sv11-stage-result.json',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,rows},null,2));
+          console.log('EXACT_CONNECTION_RESULTS',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,blocked:rows.filter(r=>r.reason)}));
+          assert(rows.length>0&&rows.every(r=>!r.reason),'exact print connection failures');
+          JS
+          node tests/deck-code-import.test.cjs
+          node tests/reference-effect-runtime-smoke.test.cjs
+          node tests/official-deck-gate.test.cjs
+          git add data ui/engine.bundle.js sw.js
+          git diff --cached --binary > "$GITHUB_WORKSPACE/sv11-candidate.patch"
+      - name: Build legal battle fixtures for all changed exact prints
+        run: |
+          cd "$RUNNER_TEMP/sv11-stage"
+          POKECA_INTAKE_RELEASE_BASE=HEAD POKECA_INTAKE_PREFIX=reports/sv11-stage node scripts/build-intake-verification-fixtures.cjs
+      - name: Preserve stage evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sv11-residual-38-stage-candidate
+          path: |
+            sv11-candidate.patch
+            ${{ runner.temp }}/sv11-stage/sv11-stage-ids.json
+            ${{ runner.temp }}/sv11-stage/sv11-stage-result.json
+            ${{ runner.temp }}/sv11-stage/reports/sv11-stage/
