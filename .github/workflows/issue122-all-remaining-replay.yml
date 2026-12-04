@@ -1,52 +1,72 @@
-name: Issue122 existing Gengar PR352 merge repair
+name: Issue122 Xatu imported match modal recovery
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
+  contents: read
+  actions: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  repair:
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: parallel/05-release-gengar-49682-20261205
+          ref: 700aaeaa18c284ee5a586662a1f282f289ab141d
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Merge latest main without replacing qualified Gengar or UI
+      - uses: actions/download-artifact@v4
+        with:
+          name: remaining-xatu-browser
+          run-id: 47448076300
+          github-token: ${{ github.token }}
+          path: /tmp/xatu
+      - name: Restore previously qualified exact print and modal guard
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 7372d43e16224423c3669e7c2d3b0310318c71c8
-          git fetch origin main
-          base=$(git rev-parse origin/main)
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ! git merge --no-commit --no-ff "$base"; then
-            conflicts=$(git diff --name-only --diff-filter=U)
-            test "$conflicts" = sw.js
-            git checkout --theirs -- sw.js
-            git add sw.js
-          fi
-          node scripts/build-pwa-release.cjs
-          node scripts/build-pwa-release.cjs --check
+          patch=$(find /tmp/xatu -name xatu-release-candidate.patch)
+          test -n "$patch"
+          git apply --check "$patch"
+          git apply "$patch"
+          git show d3207c63b215a145163a4f1c6b35c4c811a53719:tests/test_control_013_browser.py > tests/test_control_013_browser.py
+          python -m py_compile tests/test_control_013_browser.py
           node scripts/sync-reference-effects.cjs --check
-          node - "$base" <<'JS'
-          const assert=require('node:assert/strict'),cp=require('child_process'),fs=require('fs');
-          const path='data/effect-extensions/compiled.json',before=JSON.parse(cp.execFileSync('git',['show',process.argv[2]+':'+path],{maxBuffer:64*1024*1024})),after=require('./'+path);
-          const m=new Map(before.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
-          assert.deepEqual(after.records.filter(r=>!m.has(r.officialCardId)).map(r=>r.officialCardId),['49682']);
-          assert.equal(after.records.length,before.records.length+1);
-          assert(after.records.filter(r=>m.has(r.officialCardId)).every(r=>m.get(r.officialCardId)===JSON.stringify(r)));
-          for(const f of ['deck-builder.html','ui/deck-builder.js','ui/deck-editor.css','tests/deck-editor-browser.py'])assert(fs.readFileSync(f).equals(cp.execFileSync('git',['show',process.argv[2]+':'+f],{maxBuffer:64*1024*1024})),f);
-          JS
-          git add sw.js
-          git diff --cached --check
-          git commit -m 'Merge latest deck UI into existing qualified Gengar release PR'
-          git push origin HEAD:refs/heads/parallel/05-release-gengar-49682-20261205
+          node scripts/build-pwa-release.cjs --check
+      - name: Verify exact candidate slots and completed imported match in Chromium
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_RELEASE_BASE="$(git rev-parse HEAD)"
+          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          export POKECA_INTAKE_REPLAY_IDS=50882
+          export POKECA_INTAKE_ARTIFACT=remaining-xatu
+          python tests/test_control_013_browser.py
+      - name: Preserve candidate and evidence without promotion
+        if: always()
+        run: |
+          mkdir -p artifacts
+          git add -N data/effect-extensions/ || true
+          git diff --binary > artifacts/xatu-release-candidate.patch
+          git status --short > artifacts/status.txt
+          git diff --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remaining-xatu-browser-modal-recovery
+          path: |
+            artifacts/
+            work/card-auto-connect/
+          if-no-files-found: error
+          retention-days: 90
