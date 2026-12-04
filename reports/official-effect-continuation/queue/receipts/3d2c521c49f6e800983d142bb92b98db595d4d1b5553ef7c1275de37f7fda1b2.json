@@ -1,20 +1,29 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_2444B28328774A3E:45afe53899b8e96ecc680142a5237d4d42910ea6e448eea701da8f5f9790aab6",
   "taskFingerprint": "45afe53899b8e96ecc680142a5237d4d42910ea6e448eea701da8f5f9790aab6",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "b1716b72-8608-497e-9d7e-2e910ea867e1",
-  "status": "BLOCKED",
+  "executionFingerprint": "a78d7463e1aaf78493ff166defbf45da0f49943c2642f06e3baa82b80a1bd6e4",
+  "attemptId": "706be431-a2dc-46d9-91f6-3706ecc9f364",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45794:attack:サンダーランス:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "SCALED_ATTACK_DAMAGE",
+        "commands": [
+          "DAMAGE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "4ee225afaec09176c2861b9e839ed7ccc0bae4d4df6e7540a190b1d293f9aeaf"
+  "checksum": "dbf046c69ec4cf959ea2eb9b715f9eead1ed104e65c80ad246a0bdbcb21c9dfb"
 }
