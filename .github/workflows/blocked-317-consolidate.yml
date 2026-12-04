@@ -1,0 +1,144 @@
+name: Consolidate verified M2a 229 and MC 88 without losing published cards
+on:
+  push:
+    branches: [fix/m2a-mirror-batch-20261204]
+    paths: ['.github/workflows/blocked-317-consolidate.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: blocked-317-consolidate
+  cancel-in-progress: false
+jobs:
+  consolidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Consolidate already verified exact-print candidates with newest main
+        run: |
+          set -euo pipefail
+          branch=fix/m2a-mirror-batch-20261204
+          parent=$(git rev-parse HEAD)
+          common=c17fe6ef673b87c85c5d147dcb221ffab49059cb
+          m2a=2a6260dfd3a810d4702535991cfb4284a4036edc
+          mc=f5ad6893b9838e567f08561f7d0fa0099a9d95e3
+          git fetch origin main "$branch" fix/mc-missing-prints-20261204
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git merge-base --is-ancestor "$m2a" "$parent"
+          test "$(git rev-parse origin/fix/mc-missing-prints-20261204)" = "$mc"
+          base=$(git rev-parse origin/main)
+          git worktree add --detach "$RUNNER_TEMP/blocked-317" "$base"
+          cd "$RUNNER_TEMP/blocked-317"
+          export COMMON="$common" M2A="$m2a" MC="$mc" BASE="$base"
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          common,m2a,mc,base=(os.environ[k] for k in ('COMMON','M2A','MC','BASE'))
+          def git(*args):return subprocess.check_output(['git',*args])
+          def read(ref,path):return json.loads(git('show',ref+':'+path))
+          def index(rows):
+              result={str(r['officialCardId']):r for r in rows}
+              assert len(result)==len(rows)
+              return result
+          compiled='data/effect-extensions/compiled.json'
+          prior=index(read(common,compiled)['records'])
+          public=index(read(base,compiled)['records'])
+          candidates={}
+          for ref,count in [(m2a,229),(mc,88)]:
+              rows=index(read(ref,compiled)['records'])
+              assert all(rows[i]==v for i,v in prior.items())
+              delta=set(rows)-set(prior)
+              assert len(delta)==count
+              assert not delta.intersection(candidates)
+              for i in delta:
+                  if i in public:assert public[i]==rows[i],('ALREADY_PRESENT_CONFLICT',i)
+                  candidates[i]=(ref,rows[i])
+          assert len(candidates)==317
+          assert {'49727','49728','49586'}<=set(candidates)
+          for path in ['data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json']:
+              doc=json.loads(Path(path).read_text())
+              destination=index(doc['records'])
+              sources={r:index(read(r,path)['records']) for r in (m2a,mc)}
+              for ident,(ref,_) in sorted(candidates.items(),key=lambda x:int(x[0])):
+                  source=sources[ref][ident]
+                  if ident in destination:assert destination[ident]==source,('EXACT_LEDGER_CONFLICT',path,ident)
+                  else:doc['records'].append(source)
+              Path(path).write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
+          for ident,(ref,_) in candidates.items():
+              p=Path('data/effect-extensions/evidence/'+ident+'.json')
+              raw=git('show',ref+':'+str(p))
+              if p.exists():assert json.loads(p.read_bytes())==json.loads(raw),('EXACT_ORIGINAL_CONFLICT',ident)
+              else:p.write_bytes(raw)
+          Path('/tmp/blocked-317-prior.json').write_text(json.dumps(list(public.values())))
+          Path('/tmp/blocked-317-expected.json').write_text(json.dumps([v for _,v in candidates.values()]))
+          print('EXACT_DELTA',len(candidates),'ALREADY_PRESENT',len(set(candidates)&set(public)))
+          PY
+          # Preserve source changes from each successful candidate; regenerate shared outputs below.
+          for ref in "$m2a" "$mc"; do
+            git diff --name-only "$common" "$ref" | while IFS= read -r path; do
+              case "$path" in
+                data/effect-extensions/evidence/*|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|data/effect-extensions/intake.json|data/effect-extensions/compiled.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js) continue ;;
+                .github/workflows/m2a-*|.github/workflows/mc-*|reports/official-effect-continuation/m2a-mirror-discovery-verified.json|reports/official-effect-continuation/mc-*.json|scripts/audit_official_import_print_images.py|scripts/lib/shared-effect-engine-worker.cjs|scripts/stage-m2a-mirror-prints.py|tests/test_control_013_browser.py|tests/test_official_standard_mirrors.py|tools/classify-deck-search.py|scripts/build-effect-extensions.cjs|scripts/build-intake-verification-fixtures.cjs)
+                  git diff --binary "$common" "$ref" -- "$path" > /tmp/blocked-source.patch
+                  if git apply --reverse --check /tmp/blocked-source.patch; then echo "ALREADY_PRESENT $path"; else git apply --3way --index /tmp/blocked-source.patch; fi ;;
+                *) echo "UNREVIEWED_SOURCE_PATH $path"; exit 1 ;;
+              esac
+            done
+          done
+          git checkout "$parent" -- .github/workflows/blocked-317-consolidate.yml
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const compiled=read('data/effect-extensions/compiled.json');
+          const prior=read('/tmp/blocked-317-prior.json'),expected=read('/tmp/blocked-317-expected.json');
+          const map=new Map(compiled.records.map(r=>[String(r.officialCardId),r]));
+          const before=new Set(prior.map(r=>String(r.officialCardId)));
+          a.equal(map.size,compiled.records.length);
+          for(const row of prior)a.deepEqual(map.get(String(row.officialCardId)),row);
+          for(const row of expected)a.deepEqual(map.get(String(row.officialCardId)),row);
+          const ids=expected.map(r=>String(r.officialCardId));
+          a.equal(ids.length,317);
+          a.equal(map.size-before.size,ids.filter(i=>!before.has(i)).length);
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
+          const proof=new Map(read('data/deck-building/official-import-verified-extension.json').records.map(r=>[String(r.officialCardId),r]));
+          for(const id of ids){
+            const p=proof.get(id);a(p);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};
+            a(!connectionError(id,card,plans.get(id)),id);
+            a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);
+          }
+          console.log('PRESERVED',prior.length,'EXACT_VERIFIED',ids.length,'NEW',map.size-before.size);
+          JS
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/blocked-317-ij.json
+          cmp /tmp/blocked-317-ij.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/blocked-317-ij.json
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          git add data reports/ij-effect-coverage.json sw.js ui/engine.bundle.js
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$parent" -p "$base" -p "$mc" -m 'Consolidate 317 verified missing prints into existing PR 338 while preserving latest published UI')
+          git fetch origin main "$branch" fix/mc-missing-prints-20261204
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          test "$(git rev-parse origin/fix/mc-missing-prints-20261204)" = "$mc"
+          git push origin "$commit:refs/heads/$branch"
+          echo "SAVED_EXISTING_PR_338_317 $commit"
