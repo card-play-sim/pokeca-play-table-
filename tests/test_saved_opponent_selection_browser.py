@@ -52,6 +52,8 @@ async def main():
   start=page.locator('#deck-home-start')
   assert await picker.input_value()==''
   assert await start.is_disabled(), 'Must not silently default to fixed deck'
+  assert await picker.locator('option[value^="fixed:"]').count()==0
+  assert await picker.locator('optgroup[label="固定参照デッキ（検証用）"]').count()==0
   names=await picker.locator('option').all_text_contents()
   assert '相手の60枚デッキ（60/60枚）' in names,names
   assert '自分の60枚デッキ（60/60枚）' in names,names
@@ -67,6 +69,11 @@ async def main():
   await page.locator('#opening-choices').wait_for(timeout=30000)
   await finish_opening(page,bench=False)
   await page.wait_for_function('PokecaMobile.port.getSnapshot().referenceEffectValidation&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
+  assert await page.locator('#demo-open').is_hidden()
+  await page.locator('#menu-open').tap()
+  for label in ('固定デッキでAI対戦（検証用）','公式効果の検証対戦（参照版・未接続効果で停止）','固定2デッキで操作練習（公式効果未接続）','固定120枚の画像確認盤面','固定2デッキ（各60枚）を確認'):
+   assert await page.get_by_role('button',name=label,exact=True).count()==0,label
+  await page.locator('#sheet-close').tap()
   game=await page.evaluate('PokecaMobile.port.getSnapshot()')
   assert game['referenceEffectValidation']['sourceDeckIds']==[fixture['you']['id'],fixture['ai']['id']]
   for player,deck in zip(game['players'],(fixture['you'],fixture['ai'])):

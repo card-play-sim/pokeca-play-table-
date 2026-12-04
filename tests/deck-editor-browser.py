@@ -275,6 +275,7 @@ def run(base):
         assert page.locator("#deck-home").evaluate("node=>getComputedStyle(node).backgroundColor") == "rgb(255, 255, 255)"
         assert page.locator("#deck-home-grid").evaluate("node=>getComputedStyle(node).gridTemplateColumns.split(' ').length") == 2
 
+        page.goto(base + "/?validation=1")
         invalid = page.locator(".deck-home-card").filter(has=page.get_by_role("heading", name="モバイル検証", exact=True))
         invalid.get_by_role("button",name="対戦する").click()
         expect(page.locator("#deck-home-confirm")).to_be_visible()
@@ -309,6 +310,7 @@ def run(base):
         expect(page.locator('#total')).to_have_text('60 / 60枚')
         expect(page.locator('.overview-count')).to_have_count(3)
         page.locator('#builder-back').click()
+        page.goto(base + "/?validation=1")
         page.locator("#deck-home-search").fill("マリル")
         expect(page.locator(".deck-home-card")).to_have_count(1)
         tile.get_by_role("button",name="対戦する").click()
