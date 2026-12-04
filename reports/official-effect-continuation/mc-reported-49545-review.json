@@ -1,0 +1,91 @@
+{
+  "status": "DIAGNOSTIC_NOT_PUBLIC",
+  "mcAuditCounts": {
+    "IMAGE_HASH_VERIFIED_MARK_AND_EFFECT_REVIEW_PENDING": 119
+  },
+  "reportedPrint": {
+    "officialCardId": "49545",
+    "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49545",
+    "battleEligible": false,
+    "name": "ディアルガ",
+    "cardNumber": "502/742",
+    "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049545_P_DEIARUGA.jpg",
+    "htmlSha256": "2b758e1b17c87de5c85f5bdeadb8ff806ba29a8de268078226d02b4db24289f6",
+    "imageWidth": 868,
+    "imageHeight": 1212,
+    "imageSha256": "4676e801fd0c218bfa22d970105292a34d22ee4d9ec7cf4fa1c2192c334f0107",
+    "state": "IMAGE_HASH_VERIFIED_MARK_AND_EFFECT_REVIEW_PENDING"
+  },
+  "manualMarkReview": "I",
+  "effectCandidate": {
+    "facts": {
+      "hp": 140,
+      "evolvesFrom": null,
+      "retreatCost": 2,
+      "types": [
+        "鋼"
+      ],
+      "weakness": {
+        "types": [
+          "炎"
+        ],
+        "value": "×2"
+      },
+      "resistance": {
+        "types": [
+          "草"
+        ],
+        "value": "-30"
+      },
+      "stage": 0,
+      "basic": true,
+      "prizeCount": 1,
+      "rulePokemon": false,
+      "teraBenchProtection": false
+    },
+    "attacks": [
+      {
+        "name": "ビーム",
+        "cost": [
+          "鋼"
+        ],
+        "damage": "30",
+        "text": "",
+        "effectId": "reference-49545-attack-0",
+        "plan": {
+          "mechanic": "VANILLA_DAMAGE",
+          "commands": [
+            "DAMAGE"
+          ]
+        }
+      },
+      {
+        "name": "クロノバースト",
+        "cost": [
+          "鋼",
+          "鋼",
+          "無色"
+        ],
+        "damage": "80+",
+        "text": "のぞむなら、このポケモンについているエネルギーをすべて山札にもどして切り、80ダメージ追加。",
+        "effectId": "reference-49545-attack-1",
+        "plan": {
+          "mechanic": "ATTACK_OPTIONAL_ENERGY_BONUS",
+          "commands": [
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK",
+            "DAMAGE"
+          ],
+          "all": true,
+          "type": null,
+          "destination": "deck",
+          "base": 80,
+          "bonus": 80,
+          "sharedWording": true
+        }
+      }
+    ],
+    "abilities": [],
+    "allPlanned": true
+  }
+}
