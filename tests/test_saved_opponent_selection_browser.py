@@ -57,14 +57,34 @@ async def main():
   names=await picker.locator('option').all_text_contents()
   assert '相手の60枚デッキ（60/60枚）' in names,names
   assert '自分の60枚デッキ（60/60枚）' in names,names
-  await picker.select_option('saved:'+fixture['badId'])
+  rows=page.locator('#deck-home-opponent-list .opponent-choice')
+  assert await rows.count()==3
+  assert await rows.filter(has=page.locator('input:checked')).count()==0
+  assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：未選択'
+  async def choose(deck_id):
+   row=rows.filter(has=page.locator('input[value="saved:'+deck_id+'"]'))
+   await row.locator('.opponent-choice-name').tap()
+   assert await row.locator('input').is_checked()
+   assert await row.locator('.opponent-choice-state').inner_text()=='✓ 選択中'
+   assert await page.locator('#deck-home-opponent-list .is-selected').count()==1
+   assert await picker.input_value()=='saved:'+deck_id
+  await choose(fixture['badId'])
   assert await start.is_disabled(),'Unplayable opposing saved deck must block match'
   assert 'たねポケモン' in await page.locator('#deck-home-match-status').inner_text()
-  await picker.select_option('saved:'+fixture['you']['id'])
+  assert 'たねポケモンなし' in await page.locator('#deck-home-opponent-current').inner_text()
+  await choose(fixture['you']['id'])
   assert await start.is_enabled(),'Mirror match must be allowed'
-  await picker.select_option('saved:'+fixture['ai']['id'])
+  await choose(fixture['ai']['id'])
   assert await start.is_enabled()
   assert '相手の60枚デッキ' in await page.locator('#deck-home-match-status').inner_text()
+  assert '相手の60枚デッキ' in await page.locator('#deck-home-opponent-current').inner_text()
+  original_viewport=page.viewport_size
+  await page.set_viewport_size({'width':320,'height':568})
+  assert await modal.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+  assert await start.evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.top>=0 && r.height>=44;}')
+  await page.set_viewport_size(original_viewport)
+  (ROOT/'artifacts').mkdir(exist_ok=True)
+  await page.screenshot(path=str(ROOT/'artifacts/saved-opponent-selection-ui.png'))
   await start.tap()
   await page.locator('#opening-choices').wait_for(timeout=30000)
   await finish_opening(page,bench=False)
