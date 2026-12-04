@@ -47,6 +47,19 @@ async def main():
   assert identities(after)==identities(initial)
   await resume(after)
   assert await page.locator('#selection-cards:visible').count()==0
+  # Both public trash zones use the compact read-only gallery; no private deck leakage.
+  for side,player in [('self',0),('opponent',1)]:
+   await page.locator('#'+side+'-right .discard').tap()
+   gallery=page.locator('#card-gallery-grid')
+   assert await gallery.is_visible()
+   assert await gallery.evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+   assert await gallery.locator('[data-gallery-card-id]').evaluate_all('els=>els.map(e=>e.dataset.galleryCardId)')==[c['id'] for c in after['players'][player]['discard']]
+   assert await page.locator('#selection-confirm:visible').count()==0
+   await page.locator('#sheet-close').tap()
+   assert await snapshot()==after
+   await page.locator('#'+side+'-right .deck').tap()
+   assert await page.locator('#card-gallery-grid:visible').count()==0
+   await page.locator('#sheet-close').tap()
   # Cover all six fixed-deck search trainers (including the five requested families).
   for name,deck in [('ハイパーボール',0),('ポケパッド',1),('なかよしポフィン',1),('シアノ',0),('トウコ',0),('たけしのスカウト',0),('アカマツ',1)]:
    print('START search '+name,flush=True)
@@ -64,6 +77,40 @@ async def main():
    if name!='ハイパーボール':
     assert await page.locator('#selection-cards button').count()==len(initial['players'][0]['deck']),name
     assert await page.locator('#selection-cards button:enabled').count()==len(request['candidates']),name
+    panel=page.locator('#deck-selection-panel')
+    assert await panel.is_visible(),name
+    assert await panel.locator('.selection-target-context').count()==0
+    assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+    assert await panel.locator('button[data-selection-id]:enabled .deck-selection-art').first.evaluate('el=>Number(getComputedStyle(el).opacity)')==1
+    unavailable=panel.locator('button[data-selection-id]:disabled .deck-selection-art')
+    if await unavailable.count():
+     assert await unavailable.first.evaluate('el=>Number(getComputedStyle(el).opacity)')<=.5
+    assert await panel.locator('#deck-selection-count').inner_text()=='選択中 0 / '+str(request['max'])
+    actual_ids=await panel.locator('[data-selection-id]').evaluate_all('els=>els.map(e=>e.dataset.selectionId)')
+    assert actual_ids==[c.get('instanceId') or c['id'] for c in request['inspection']['cards']],name
+    if name=='なかよしポフィン':
+     candidate=request['candidates'][0]['id']
+     tile=panel.locator(f'[data-selection-id="{candidate}"]')
+     await tile.tap()
+     assert await tile.get_attribute('aria-pressed')=='true'
+     assert await tile.locator('.deck-selection-check').inner_text()=='✓ 選択中'
+     assert await panel.locator('#deck-selection-count').inner_text()=='選択中 1 / '+str(request['max'])
+     assert await tile.locator('..').get_attribute('data-selected')=='true'
+     await tile.tap()
+     assert await panel.locator('#deck-selection-count').inner_text()=='選択中 0 / '+str(request['max'])
+     original_viewport=page.viewport_size
+     await page.set_viewport_size({'width':320,'height':568})
+     assert await panel.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+     assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+     assert await panel.locator('[data-selection-id]').evaluate_all('els=>els.every(el=>el.getBoundingClientRect().width>=44)')
+     assert await panel.locator('.deck-selection-tile').evaluate_all('els=>els.every((el,i)=>i<5||el.getBoundingClientRect().top>=els[i-5].getBoundingClientRect().bottom-1)')
+     assert await panel.locator('#selection-cards').evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0}')
+     for selector in ('#deck-selection-count','#selection-confirm'):
+      assert await panel.locator(selector).evaluate('el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}')
+     await page.set_viewport_size(original_viewport)
+     await panel.locator('#selection-cards').evaluate('el=>el.scrollTop=0')
+     (ROOT/'artifacts').mkdir(exist_ok=True)
+     await page.screenshot(path=str(ROOT/'artifacts/deck-selection-compact.png'))
    await page.locator('#sheet-close').tap()
    assert await snapshot()==initial,(name,'cancel mutated state')
    await open_search()

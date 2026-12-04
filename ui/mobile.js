@@ -156,7 +156,7 @@ window.PokecaMobileBuild='258';
   }
   function refreshCurrentImageSheet(){
     if(!sheet.open||!refreshImageSheet)return;
-    const update=refreshImageSheet,scroll=$('sheet-content').scrollTop;update();$('sheet-content').scrollTop=scroll;
+    const update=refreshImageSheet,scroll=($('card-gallery-grid')||$('sheet-content')).scrollTop;update();($('card-gallery-grid')||$('sheet-content')).scrollTop=scroll;
   }
     function statesFor(snapshot,id){return port.getStatusView().filter(s=>s.targetInstanceId===id);}
   function badges(card,snapshot,owner){let html='';
@@ -452,7 +452,7 @@ window.PokecaMobileBuild='258';
       const title=visual?'自分だけが見られる山札':request.key==='attachTo'?'エネルギーをつける先を選ぶ':
         request.key==='energy'&&eligibility.some(c=>c.containerId)?'移動元のエネルギーを選ぶ':request.key==='stadiumPartner'?'組み合わせるもう片方を選ぶ':'効果の対象を選ぶ';
       const choices=await selectCards({title,min:request.min,max:request.max,constraints:request.constraints,
-        candidates:eligibility,visible:visual||eligibility});
+        candidates:eligibility,visible:visual||eligibility,privateDeck:!!visual||(eligibility.length>0&&eligibility.every(card=>view().players.some(p=>p.discard.some(c=>idOf(c)===idOf(card)))))});
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
     }
@@ -497,7 +497,7 @@ window.PokecaMobileBuild='258';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[]}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     let settled=false;
     const done=value=>{
@@ -509,16 +509,21 @@ window.PokecaMobileBuild='258';
       else resolve(value);
     };
     const cancel=()=>done(null);
-    openSheet(title,`<div class="selection-grid" id="selection-cards"></div><div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`);
+    const grid='<div class="selection-grid" id="selection-cards"></div>';
+    const footer=`<div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
+    const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
+    openSheet(title,privateDeck?`<div id="deck-selection-panel"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>薄いカードは選択不可・長押しで拡大</small></div>${grid}${footer}</div>`:grid+footer);
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
+      if(privateDeck)$('deck-selection-count').textContent='選択中 '+selectedIds.size+' / '+max;
       $('selection-confirm').disabled=selectedIds.size<min;
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
         item.setAttribute('aria-pressed',String(chosen));
         item.disabled=!chosen&&(!choices.has(id)||max===0||(max>1&&selectedIds.size>=max)||
           !Pokeca.isSelectionAllowed(candidates,[...(max===1?[]:selectedIds),id],constraints));
+        if(privateDeck){item.closest('.deck-selection-tile').dataset.selected=String(chosen);item.querySelector('.deck-selection-check').textContent=chosen?'✓ 選択中':'';}
       }
     }
     for(const card of visible){
@@ -532,15 +537,25 @@ window.PokecaMobileBuild='258';
       item.dataset.selectionId=id;
       item.className='selection-card-art';
       item.setAttribute('aria-label',[label,context,choice?'':'閲覧のみ'].filter(Boolean).join(' · '));
-      item.innerHTML=selectionArt(card);
-      if(context||!choice){
+      item.innerHTML=privateDeck?'<span class="deck-selection-art">'+selectionArt(card)+'</span>':selectionArt(card);
+      if(!privateDeck&&(context||!choice)){
         item.classList.add('selection-with-context');
         const note=document.createElement('span');
         note.className='selection-target-context';
         note.textContent=context||'閲覧のみ';
         item.append(note);
       }
-      $('selection-cards').append(item);
+      if(privateDeck){
+        // Keep the original legal IDs and native disabled state. The wrapper
+        // also receives long presses on disabled cards for read-only zoom.
+        const tile=document.createElement('div');
+        tile.className='deck-selection-tile selection-card-art';
+        tile.dataset.eligible=String(!!choice);
+        tile.dataset.cardName=label;
+        const name=document.createElement('span');name.className='deck-selection-name';name.textContent=label;
+        const check=document.createElement('span');check.className='deck-selection-check';check.setAttribute('aria-hidden','true');
+        item.append(name,check);tile.append(item);$('selection-cards').append(tile);
+      }else $('selection-cards').append(item);
     }
     $('selection-confirm').onclick=()=>done([...selectedIds]);
     update();
@@ -559,7 +574,7 @@ window.PokecaMobileBuild='258';
     if(!Array.isArray(filters)||!filters.every(f=>f.field==='cardType'&&f.operator==='EQUALS')){toast('この検索条件はまだ未対応です');return Promise.resolve(null);}
     const eligible=deck.filter(c=>filters.every(f=>c.cardType===f.value));
     const minimum=Math.min(search.min||0,eligible.length),maximum=search.max||1;
-    return selectCards({title,min:minimum,max:maximum,candidates:eligible.map(card=>({...card,id:idOf(card)})),visible:deck});
+    return selectCards({title,min:minimum,max:maximum,candidates:eligible.map(card=>({...card,id:idOf(card)})),visible:deck,privateDeck:true});
   }
 
   function referenceStopped(){return view().referenceEffectValidation&&window.PokecaReferenceValidationStop?.matchId===port.getSessionId();}
@@ -626,11 +641,7 @@ window.PokecaMobileBuild='258';
     const ids=event.details.cardIds||[];
     const cards=opponent?.hand.filter(card=>ids.includes(idOf(card)))||[];
     if(cards.length!==ids.length)return;
-    const html=cards.length
-      ?'<div class="selection-grid">'+cards.map(card=>
-        '<div class="card" aria-label="'+esc(card.name)+'">'+cardArt(card)+'</div>').join('')+'</div>'
-      :'<p>相手の手札は0枚です。</p>';
-    openSheet('相手の手札を確認',html);
+    showCardGallery('相手の手札を確認',cards,'効果によって公開されたカード・長押しで拡大');
   }
   function dispatch(playerId,action){if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません');return {ok:false,errors:['相手の番です']};}const result=dispatchWithPlayedCard(playerId,action);
     if(!result.ok){referenceStop(result.errors);toast((result.errors || ['操作できません']).map(e=>e==='Action player is not the current turn player'?'今は相手の番です':e).join(' / '));return result;}
@@ -734,8 +745,12 @@ window.PokecaMobileBuild='258';
     };
     paint();
   }
+  // Only callers with an already-authorized card list may open this gallery.
+  function showCardGallery(title,cards,description='',attributes=card=>'data-gallery-card-id="'+esc(idOf(card))+'"'){
+    openSheet(title,`<div id="deck-selection-panel" class="card-gallery-panel"><div class="deck-selection-summary"><strong>${cards.length}枚</strong><small>${esc(description||'長押しで拡大')}</small></div><div id="card-gallery-grid" class="compact-card-grid">${cards.map(card=>`<div class="deck-selection-tile gallery-tile discard-card" ${attributes(card)} aria-label="${esc(card.name)}"><div class="deck-selection-art">${cardArt(card)}</div><span class="deck-selection-name">${esc(card.name)}</span></div>`).join('')||'<p class="gallery-empty">カードはありません</p>'}</div></div>`);
+  }
   function zoneMenu(owner,zone){if(fixedImageBoard){showFixedImageZone(owner,zone);return;}const p=view().players.find(p=>p.id===owner);
-    if(zone==='discard'){openSheet((owner==='you'?'自分':'相手')+'のトラッシュ',p.discard.length?`<p>${p.discard.length}枚 · カードを一覧表示</p><div class="discard-grid">${p.discard.map(c=>`<div class="discard-card" data-gallery-card-id="${esc(idOf(c))}" aria-label="${esc(c.name)}">${cardArt(c)}</div>`).join('')}</div>`:'<p>カードはありません</p>');refreshImageSheet=()=>zoneMenu(owner,zone);return;}
+    if(zone==='discard'){showCardGallery((owner==='you'?'自分':'相手')+'のトラッシュ',p.discard);refreshImageSheet=()=>zoneMenu(owner,zone);return;}
     if(zone==='prize'){if(owner==='you'&&view().pendingPrizeSelection){prizeDialogOpen=false;showPrizeChoice();return;}openSheet('サイド',`<p>残り ${p.prizeCount}枚。サイド内容は非公開です。取得はエンジンのきぜつ処理に従います。</p>`);return;}
     openSheet((owner==='you'?'自分':'相手')+'の山札',`<p>${p.deckCount}枚 · 通常時の内容は非公開です。ワザの検索時に専用画面を開きます。</p><div id="deck-actions" class="menu-list"></div>`);
     if(owner==='you'&&view().mode==='practice')$('deck-actions').append(button('練習操作：山札一覧（公開）',()=>practiceDeckList(owner)));
@@ -744,7 +759,7 @@ window.PokecaMobileBuild='258';
   function practiceDeckList(owner){
     if(owner!=='you'||view().mode!=='practice')return;
     const cards=port.getSnapshot().players.find(p=>p.id===owner).deck;
-    openSheet('操作練習・自分の山札一覧',`<p>操作練習でのみ公開。暫定画像は正式採用版ではありません。</p><div class="discard-grid">${cards.map(c=>`<div class="discard-card" data-gallery-card-id="${esc(idOf(c))}" aria-label="${esc(c.name)}">${cardArt(c)}</div>`).join('')}</div>`);
+    showCardGallery('操作練習・自分の山札一覧',cards,'操作練習でのみ公開・長押しで拡大');
     refreshImageSheet=()=>practiceDeckList(owner);
   }
   // A touch-end may open an overlay before Chrome emits its compatibility click.
@@ -1076,6 +1091,16 @@ window.PokecaMobileBuild='258';
       }catch(error){toast('対戦準備エラー：'+error.message);}finally{if(start.isConnected)start.disabled=!activeId;}
     };
   }
+  function compactChoiceSheet(title,description='カードをタップ・長押しで拡大',gridId='reference-choice'){
+    openSheet(title,`<div id="deck-selection-panel"><div class="deck-selection-summary"><small>${esc(description)}</small></div><div class="selection-grid compact-card-grid" id="${gridId}"></div><div class="selection-footer" id="compact-choice-footer"></div></div>`);
+  }
+  function appendCompactChoice(card,item,gridId='reference-choice'){
+    if(!card){$('compact-choice-footer').append(item);return;}
+    const tile=document.createElement('div');tile.className='deck-selection-tile selection-card-art';tile.dataset.cardName=card.name;
+    item.className='selection-card-art';item.setAttribute('aria-label',item.getAttribute('aria-label')||card.name);
+    item.innerHTML='<span class="deck-selection-art">'+selectionArt(card)+'</span><span class="deck-selection-name">'+esc(card.name)+'</span>';
+    tile.append(item);$(gridId).append(tile);
+  }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
     if(choice.kind==='COIN_POST_SELECTION'){
@@ -1141,23 +1166,17 @@ window.PokecaMobileBuild='258';
       else $('reference-choice').append(button('効果を解決する',()=>{void resolveAction({kind:'attack',action:{type:'resolve_reference_choice',copyChoice:'apply'},requests:choice.requests});}));
       return;
     }
-    if(choice.kind==='ATTACK_COIN_SELF_SWAP'){
-      const owner=port.getSnapshot().players.find(p=>p.id==='you');
-      openSheet('どっきりへんしん：山札から選ぶ','<div class="menu-list" id="reference-choice"></div>');
-      for(const value of choice.options){const card=owner.deck.find(c=>idOf(c)===value);
-        $('reference-choice').append(button(value===null?'選ばない':card?.name||'ポケモン',()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}}));
-      }return;
-    }
-    if(choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'){
-      const order=choice.mode==='order',owner=port.getSnapshot().players.find(player=>player.id==='you');
-      openSheet(order?'山札を上から順に選ぶ':'山札から好きなカードを選ぶ（残り'+(choice.limit-choice.picked.length)+'枚まで）','<div class="selection-grid" id="reference-choice"></div>');
+    if(choice.kind==='ATTACK_COIN_SELF_SWAP'||choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'||choice.kind==='DECK_POKEMON_SEARCH'){
+      const order=choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'&&choice.mode==='order';
+      const owner=port.getSnapshot().players.find(player=>player.id==='you');
+      const title=choice.kind==='ATTACK_COIN_SELF_SWAP'?'どっきりへんしん：山札から選ぶ':choice.kind==='ATTACK_PRIVATE_DECK_CHOICE'?(order?'山札を上から順に選ぶ':'山札から好きなカードを選ぶ（残り'+(choice.limit-choice.picked.length)+'枚まで）'):choice.searchMode?(choice.searchMode==='energy'?'山札から基本エネルギーを選ぶ':choice.searchMode==='bench'?'山札からベンチに出すポケモンを選ぶ':'山札から好きなカードを選ぶ')+'（残り'+choice.remaining+'枚まで）':'山札からポケモンを選ぶ';
+      compactChoiceSheet(title);
       for(const value of choice.options){
         const card=order?choice.revealed.find(c=>c.id===value):owner.deck.find(c=>idOf(c)===value);
         if(!card&&value!==null)continue;
-        const label=card?.name||'選択を終了して山札を切る';
-        const item=button(label,()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}});
-        if(card){item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);}
-        $('reference-choice').append(item);
+        const item=button(card?.name||(choice.kind==='ATTACK_COIN_SELF_SWAP'?'選ばない':order?'選択を終了して山札を切る':'選ばずに山札を切る'),()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}});
+        if(card)item.dataset.selectionId=value;
+        appendCompactChoice(card,item);
       }
       return;
     }
@@ -1188,38 +1207,19 @@ window.PokecaMobileBuild='258';
       return;
     }
     if(choice.kind==='TRAINER_OPPONENT_TOP_BENCH'){
-      openSheet('公開した相手の山札からベンチに出す','<p>公開カードを確認し、出すポケモンを選んでください。</p><div class="selection-grid" id="revealed-opponent-top"></div><div class="menu-list" id="reference-choice"></div>');
+      compactChoiceSheet('公開した相手の山札からベンチに出す','薄いカードは選択不可・長押しで拡大','revealed-opponent-top');$('compact-choice-footer').id='reference-choice';
       for(const card of choice.revealed){
         const picked=choice.picked.includes(card.id),available=choice.options.includes(card.id);
         const label=card.name+(picked?'（選択済み）':available?'':'（選択不可）');
         const item=button(label,()=>{
           if(dispatch('you',{type:'resolve_reference_choice',deckCardId:card.id}).ok){closeSheet();render();}
         },{disabled:!available});
-        item.className='selection-card-art';item.dataset.selectionId=card.id;
-        item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);
-        const note=document.createElement('span');note.className='selection-choice-note';note.textContent=label;item.append(note);
-        $('revealed-opponent-top').append(item);
+        item.dataset.selectionId=card.id;item.setAttribute('aria-label',label);
+        appendCompactChoice(card,item,'revealed-opponent-top');if(picked)item.querySelector('.deck-selection-name').textContent=card.name+' ✓';
       }
       if(choice.options.includes(null))$('reference-choice').append(button('選択を終了して山札を切る',()=>{
         if(dispatch('you',{type:'resolve_reference_choice',deckCardId:null}).ok){closeSheet();render();}
       }));
-      return;
-    }
-    if(choice.kind==='DECK_POKEMON_SEARCH'){
-      openSheet(choice.searchMode?(choice.searchMode==='energy'?'山札から基本エネルギーを選ぶ':choice.searchMode==='bench'?'山札からベンチに出すポケモンを選ぶ':'山札から好きなカードを選ぶ')+'（残り'+choice.remaining+'枚まで）':'山札からポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
-      const owner=port.getSnapshot().players.find(player=>player.id==='you');
-      for(const cardId of choice.options){
-        const card=owner.deck.find(candidate=>idOf(candidate)===cardId);
-        const label=card?.name||'選ばずに山札を切る';
-        const item=button(label,()=>{
-          if(dispatch('you',{type:'resolve_reference_choice',deckCardId:cardId}).ok){closeSheet();render();}
-        });
-        if(card){
-          item.className='selection-card-art';item.dataset.selectionId=cardId;
-          item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);
-        }
-        $('reference-choice').append(item);
-      }
       return;
     }
     if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY'){
@@ -1240,7 +1240,7 @@ window.PokecaMobileBuild='258';
     if(choice.kind==='TRAINER_COIN_ENERGY'){
       const search=choice.energyId===null;
       const owner=port.getSnapshot().players.find(player=>player.id==='you');
-      openSheet(search?'山札から基本エネルギーを選ぶ':'エネルギーをつけるポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
+      if(search)compactChoiceSheet('山札から基本エネルギーを選ぶ');else openSheet('エネルギーをつけるポケモンを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
       for(const value of choice.options){
         const card=search?owner.deck.find(c=>idOf(c)===value):getCard(value)?.card;
         if(!card&&value!==null)continue;
@@ -1249,7 +1249,7 @@ window.PokecaMobileBuild='258';
           if(dispatch('you',{type:'resolve_reference_choice',...(search?{deckCardId:value}:{targetInstanceId:value})}).ok){closeSheet();render();}
         });
         if(card){item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',label);item.innerHTML=selectionArt(card);}
-        $('reference-choice').append(item);
+        if(search)appendCompactChoice(card,item);else $('reference-choice').append(item);
       }
       return;
     }
