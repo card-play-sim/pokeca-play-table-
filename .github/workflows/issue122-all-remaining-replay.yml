@@ -1,56 +1,54 @@
-name: Issue122 remaining - reuse Gengar qualified engine and repair imported match
+name: Stage previously qualified Gengar release for mandatory CI
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
+  pull-requests: write
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  remaining11:
+  stage:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 33a1287345c177a3419a840166615510970aefd6
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: remaining-gengar-qualification
-          run-id: 47368256860
+          name: remaining-gengar-browser-repair
+          run-id: 47384381188
           github-token: ${{ github.token }}
-          path: /tmp/prior-gengar
-      - name: Recover already qualified engine candidate onto latest UI main
+          path: /tmp/qualified-gengar
+      - name: Verify preserved qualification and stage only approved candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git diff --name-only cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe HEAD
+          base=33a1287345c177a3419a840166615510970aefd6
+          test "$(git rev-parse HEAD)" = "$base"
           python - <<'PY'
           import pathlib,json,subprocess
-          root=pathlib.Path('/tmp/prior-gengar')
-          files=list(root.rglob('candidate.json'))
-          assert len(files)==1,files
-          r=json.loads(files[0].read_text())
-          assert r['baseCommit']=='cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe' and r['qualified']==['49682']
-          gaps=json.loads(files[0].with_name('execution-gaps.json').read_text())
-          assert gaps['gaps']==[]
-          changed=set(subprocess.check_output(['git','diff','--name-only',r['baseCommit'],'HEAD'],text=True).splitlines())
-          assert changed<=set('sw.js tests/test_g_base_008_browser.py ui/mobile.css ui/mobile.js'.split()),changed
-          patches=list(root.rglob('gengar-release-candidate.patch'))
+          p=pathlib.Path('/tmp/qualified-gengar')
+          reports=list(p.rglob('remaining-gengar-browser.json'))
+          assert len(reports)==1,reports
+          r=json.loads(reports[0].read_text())
+          assert r['expandedAIMatch']['finished'] and r['expandedAIMatch']['executedNewPrints']==['49682']
+          assert len(r['cases'])==2 and all(x['print']=='49682' and x['domExecuted'] and x['offlineRestoreExact'] and x['aiParity'] for x in r['cases'])
+          assert not r['javascriptErrors']
+          patches=list(p.rglob('gengar-release-candidate.patch'))
           assert len(patches)==1
-          subprocess.check_call(['git','apply','--check','--exclude=sw.js',str(patches[0])])
-          subprocess.check_call(['git','apply','--exclude=sw.js',str(patches[0])])
+          subprocess.check_call(['git','apply','--check',str(patches[0])])
+          subprocess.check_call(['git','apply',str(patches[0])])
           PY
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
-          node scripts/build-pwa-release.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
           node - <<'JS'
@@ -61,66 +59,16 @@ jobs:
           assert(now.records.filter(r=>before.has(r.officialCardId)).every(r=>before.get(r.officialCardId)===JSON.stringify(r)));
           assert.equal(now.records.length,old.records.length+1);
           JS
-      - name: Repair legal imported evolution deck and pending modal handling
-        run: |
-          set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('tests/fixtures/control-009-extension-manifest.cjs')
-          s=p.read_text()
-          a="   const total=name=>deck.cards.filter(c=>c.name===name).reduce((n,c)=>n+c.count,0);"
-          assert s.count(a)==1
-          s=s.replace(a,"""   if(records.length===1&&records[0].officialCardId==='49682'){
-              const target=records[0];
-              assert(target.abilities.some(a=>a.plan?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'));
-              const pick=(id,name)=>{const row=catalog.find(r=>r.officialCardId===id&&r.name===name);assert(row,'MATCH_GENGAR_PRINT_MISSING:'+id);return row;};
-              const rows=[[pick('48262','ゴース'),4],[pick('48263','ゴースト'),4],[target,4],
-                [pick('49465','基本悪エネルギー'),20],[pick('49600','ハイパーボール'),4],
-                [pick('48273','ふしぎなアメ'),4],[pick('45403','なかよしポフィン'),4],
-                [pick('50178','ヒカリ'),4],[pick('48253','リーリエの決心'),4],
-                [pick('47496','夜のタンカ'),4],[pick('49602','ポケモンいれかえ'),4]];
-              assert.equal(rows.reduce((n,[,count])=>n+count,0),60);
-              deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
-              continue;
-           }
-          """+a)
-          p.write_text(s)
-          p=Path('tests/test_control_013_browser.py')
-          s=p.read_text()
-          a="   await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)\n   if await toggle.count():await toggle.tap()\n   else:await page.locator('#sheet-close').tap()\n   for turn in range(120):"
-          assert s.count(a)==1
-          b="   await page.wait_for_function(\"!document.getElementById('sheet').open || document.getElementById('reference-choice')\")\n   if not (await snap()).get('pendingReferenceChoice') and not (await snap()).get('pendingPrizeSelection'):\n    await page.locator('#menu-open').tap()\n    toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)\n    if await toggle.is_visible():await toggle.tap()\n    elif await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()\n   await page.evaluate(\"localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')\")\n   for turn in range(120):"
-          p.write_text(s.replace(a,b))
-          PY
-          node --check tests/fixtures/control-009-extension-manifest.cjs
-          python -m py_compile tests/test_control_013_browser.py
-      - name: Verify all exact candidate slots in Chromium and imported match
-        run: |
-          set -euo pipefail
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_RELEASE_BASE="$(git rev-parse HEAD)"
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          export POKECA_INTAKE_LOCAL_CANDIDATE=1
-          export POKECA_INTAKE_ARTIFACT=remaining-gengar
-          python tests/test_control_013_browser.py
-      - name: Preserve candidate and diagnostics without modifying main
-        if: always()
-        run: |
-          mkdir -p artifacts
-          git diff --binary > artifacts/gengar-release-candidate.patch
-          git status --short > artifacts/status.txt
           git diff --check
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: remaining-gengar-browser-repair
-          path: |
-            artifacts/
-            work/card-auto-connect/
-          if-no-files-found: error
-          retention-days: 90
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch=parallel/05-release-gengar-49682-20261205
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            echo 'Existing release branch must be reused; refusing overwrite'
+            exit 1
+          fi
+          git switch -c "$branch"
+          git add -u
+          git commit -m 'Connect qualified Gengar 49682 knockout return and legal battle verification'
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" --title '固定残11枚：ゲンガー49682の正式公開候補' --body 'Exact print 49682 only. Engine all-slot qualification: 47368256860. Candidate Chromium DOM, AI parity, offline restore and finished AI match with exact print: 47384381188. Mandatory CI, Pages SHA, public Chromium and independent audit remain required. No automatic merge or auto-connect reactivation.'
