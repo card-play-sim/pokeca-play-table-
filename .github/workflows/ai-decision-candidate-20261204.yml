@@ -1,4 +1,4 @@
-name: AI decision candidate generation and replay
+name: AI decision candidate integration and replay
 on:
   push:
     branches: [ai/decision-sync-20261204]
@@ -8,23 +8,39 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 1fcb1f9d0c680c10f7ba8a31a71238d4d855bec4
+          ref: c3131e47ab1bbdc1ff9c5fd9fb0c800e4ae5fd65
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Generate existing browser bundle and worker (no publish)
+      - name: Integrate latest main without overwriting card or UI changes
         run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main ai/decision-quality-20261204
+          test "$(git rev-parse origin/ai/decision-quality-20261204)" = 1fcb1f9d0c680c10f7ba8a31a71238d4d855bec4
+          git merge --no-commit --no-ff origin/main || {
+            test -f "$(git rev-parse --git-path MERGE_HEAD)"
+            for p in $(git diff --name-only --diff-filter=U); do
+              case "$p" in
+                ui/engine.bundle.js|sw.js) git checkout --theirs -- "$p"; git add "$p" ;;
+                *) echo "Unresolved source conflict: $p"; exit 1 ;;
+              esac
+            done
+          }
+          test -z "$(git diff --name-only --diff-filter=U)"
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-          git diff --exit-code -- data index.html ui/mobile.js
-      - name: Reproduce decisions and complete both fixed-deck orientations
+          git diff --exit-code origin/main -- data index.html ui/deck-home.js ui/deck-home.css ui/mobile.css
+          git add ui/engine.bundle.js sw.js
+          git commit -m 'Integrate current main into verified AI trial candidate'
+      - name: Recheck merged source, fixed-deck replays and persistence
         run: |
           node tests/ai-decision-quality.test.cjs
           node tests/ai-energy-policy.test.cjs
@@ -32,22 +48,19 @@ jobs:
           node tests/ai-training.test.cjs
           node tests/reference-matches.test.cjs
           node tests/reference-runtime-source-parity.test.cjs
-      - name: Trial AI four paired real matches (no adoption)
+          node tests/auto-connect-verified-two-print-scope.test.cjs
+      - name: Four paired trial matches
         run: |
           mkdir -p artifacts
           node -e 'const fs=require("node:fs"),{run}=require("./scripts/validate-reference-matches.cjs");(async()=>{const matches=[...await run({trialSide:"you"}),...await run({trialSide:"ai"})];fs.writeFileSync("artifacts/ai-trial-matches.json",JSON.stringify({matches,adopted:false},null,2));if(matches.length!==4||matches.some(x=>!x.completed||!x.saveReloadExact))process.exitCode=1;})().catch(e=>{console.error(e);process.exitCode=1;});'
-      - name: Save validated generated assets to a separate checkpoint only
+      - name: Update existing PR 340 only after integration gates
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add ui/engine.bundle.js sw.js
-          git commit -m 'Synchronize AI candidate generated assets after replay tests'
-          git push origin HEAD:refs/heads/ai/decision-quality-generated-20261204-$GITHUB_RUN_ID
+          git fetch origin main ai/decision-quality-20261204
+          test "$(git rev-parse origin/ai/decision-quality-20261204)" = 1fcb1f9d0c680c10f7ba8a31a71238d4d855bec4
+          git merge-base --is-ancestor origin/main HEAD
+          git push origin HEAD:refs/heads/ai/decision-quality-20261204
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ai-decision-candidate
-          path: |
-            reports/ai-decision-quality-20261204.json
-            artifacts/reference-match-results.json
-            artifacts/ai-trial-matches.json
+          name: ai-trial-integrated
+          path: artifacts/ai-trial-matches.json
