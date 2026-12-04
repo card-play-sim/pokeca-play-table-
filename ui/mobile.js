@@ -139,11 +139,22 @@ window.PokecaMobileBuild='258';
     }
     function adopt(result){if(!passed(result)||!result.gate?.ok||typeof result.gate.improvement!=='string')throw Error('不合格の候補は保存できません');const saved={accepted:true,profile:profile(result.profile),results:result.results,improvement:result.gate.improvement,changed:result.changed};put(profileKey,saved);return saved;}
     async function search(options){
-      const candidates=candidateProfiles(options.current).slice(0,3);let last=null;
-      for(let i=0;i<candidates.length;i++){
+      const all=candidateProfiles(options.current);
+      if(!all.length)return {accepted:false,reason:'変更候補なし'};
+      // Continue exploration across practice sessions/reloads for this incumbent.
+      // This cursor is not an adopted AI and never changes live-match settings.
+      const key='pokeca-ai-training-search-v1:'+JSON.stringify(profile(options.current));
+      const saved=get(key);
+      const start=Number.isInteger(saved)&&saved>=0?saved%all.length:0;
+      const count=Math.min(3,all.length);let last=null;
+      for(let i=0;i<count;i++){
         if(options.cancelled?.())throw Error('AI_TRAIN_CANCELLED');
-        options.onCandidate?.(i+1,candidates.length,candidates[i]);
-        last=await train({...options,candidate:candidates[i],progress:(n,total,results)=>options.progress?.(n,total,results,i+1,candidates.length)});
+        const index=(start+i)%all.length,candidate=all[index];
+        options.onCandidate?.(i+1,count,candidate);
+        last=await train({...options,candidate,progress:(n,total,results)=>options.progress?.(n,total,results,i+1,count)});
+        if(options.cancelled?.())throw Error('AI_TRAIN_CANCELLED');
+        // Only a completed evaluation advances the cursor. Interrupted matches retry.
+        put(key,(index+1)%all.length);
         // The held-out decks must never be used to select another candidate in the same run.
         if(last.accepted||last.results?.heldout?.games>0)return last;
       }
