@@ -1,0 +1,60 @@
+name: SV11 final mirror page evidence
+on:
+  push:
+    branches: [fix/sv11-mirror-residual-41-20261205]
+    paths: ['.github/workflows/sv11-final-mirror-page.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==11.3.0
+      - name: Fetch missing official mirror search page only
+        run: |
+          python - <<'PY'
+          import json,hashlib,sys
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from audit_official_import_print_images import download
+          root=Path('reports/official-effect-continuation')
+          path=root/'sv11-residual-41-evidence-20261205.json'
+          previous=json.loads(path.read_text())
+          audit=json.loads((root/'sv11-mirror-official-audit-20261204.json').read_text())
+          originals={r['id']:r for r in audit['rows']}
+          rows=[r.copy() for r in previous['rows']]
+          missing={r['id'] for r in rows if not r['mirrorSearchVerified']}
+          assert len(missing)==15
+          dest=Path('final-mirror-pages');dest.mkdir()
+          for page in (14,15):
+              if not missing:break
+              url='https://www.pokemon-card.com/card-search/resultAPI.php?keyword=&regulation_sidebar_form=all&sc_rare_mirror=1&page='+str(page)
+              b=download(url);d=json.loads(b)
+              assert d['result']==1 and int(d['thisPage'])==page
+              assert any('ミラー' in c and 'はい' in c for c in d['searchCondition'])
+              (dest/(str(page)+'.json')).write_bytes(b)
+              for c in d['cardList']:
+                  ident=str(c['cardID'])
+                  if ident not in missing:continue
+                  r=originals[ident]
+                  assert c['cardNameAltText']==r['name'] and c['cardThumbFile']==r['imageSourceUrl'].replace('https://www.pokemon-card.com','')
+                  row=next(x for x in rows if x['id']==ident)
+                  row.update(mirrorSearchVerified=True,mirrorSearchSha256=hashlib.sha256(b).hexdigest(),mirrorSearchUrl=url)
+                  missing.remove(ident)
+          result={**previous,'mirrorVerified':sum(r['mirrorSearchVerified'] for r in rows),'eligibleCandidates':sum(r['mirrorSearchVerified'] and r['imageVerified'] and r['htmlVerified'] and r['markStatus']!='UNREVIEWED' for r in rows),'rows':rows}
+          (root/'sv11-final-mirror-page-20261205.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+          print({k:v for k,v in result.items() if k!='rows'})
+          PY
+      - name: Preserve exact missing search evidence
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/official-effect-continuation/sv11-final-mirror-page-20261205.json final-mirror-pages/
+          git commit -m 'audit: recover final SV11 mirror search page'
+          git push origin HEAD:fix/sv11-mirror-residual-41-20261205
