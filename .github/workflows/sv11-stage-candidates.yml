@@ -86,6 +86,21 @@ jobs:
           print('STAGED',len(staged))
           PY
           cd "$RUNNER_TEMP/sv11-stage"
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/build-effect-extensions.cjs')
+          s=p.read_text()
+          old="&& !hijIds.has(ident))throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');"
+          # Match the actual trainer-only guard, leaving all other scopes untouched.
+          old="&&!hijIds.has(ident))throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');"
+          marker="if((record.mainPlan.sharedWording===true||ijMechanics.has(record.mainPlan.mechanic)||['COIN_DRAW_CARDS','HEAL_ACTIVE_DAMAGE','RETURN_HAND_PRIZE_DRAW','RETURN_HAND_COIN_DRAW','DISCARD_ONE_DRAW_OPP_BENCH'].includes(record.mainPlan.mechanic))"+old
+          assert s.count(marker)==1
+          check="""const exactTrainer=reviewed.get(ident);
+             const verifiedExactTrainer=exactTrainer?.verified===true&&exactTrainer.legality==='printed-hij'&&['H','I','J'].includes(exactTrainer.regulationMark)&&exactTrainer.markEvidence?.reviewedMark===exactTrainer.regulationMark&&/^[a-f0-9]{64}$/.test(exactTrainer.markEvidence?.imageSha256||'')&&exactTrainer.source?.kind==='official-import-verified-print'&&exactTrainer.source.sha256===row.source.sha256&&exactTrainer.source.url===url&&exactTrainer.source.identityName===row.name&&exactTrainer.source.identityImageUrl===row.imageSourceUrl&&exactTrainer.name===row.name&&exactTrainer.imageSourceUrl===row.imageSourceUrl&&({goods:'item',support:'supporter'}[exactTrainer.category]||exactTrainer.category)===row.category&&exactTrainer.officialPageUrl===url;
+             """
+          s=s.replace(marker,check+marker.replace("&&!hijIds.has(ident))","&&!hijIds.has(ident)&&!verifiedExactTrainer)"))
+          p.write_text(s)
+          PY
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
@@ -99,14 +114,15 @@ jobs:
           vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
           const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks;
           const plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
-          const rows=ids.map(id=>{const p=proofs.find(r=>r.officialCardId===id),r=plans.get(id);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};const reason=connectionError(id,card,r);if(!reason)assert.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},r),'PRINT_IDENTITY_CONFLICT');return {id,reason};});
+          const rows=ids.map(id=>{const p=proofs.find(r=>r.officialCardId===id),r=plans.get(id);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};const reason=connectionError(id,card,r);if(!reason)assert.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},r),'PRINT_IDENTITY_CONFLICT');return {id,reason,compilerReason:compiled.blocked.find(b=>String(b.officialCardId)===id)?.reason||null};});
           fs.writeFileSync('sv11-stage-result.json',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,rows},null,2));
+          console.log('EXACT_CONNECTION_RESULTS',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,blocked:rows.filter(r=>r.reason)}));
           assert(rows.length>0&&rows.every(r=>!r.reason),'exact print connection failures');
           JS
           node tests/deck-code-import.test.cjs
           node tests/reference-effect-runtime-smoke.test.cjs
           node tests/official-deck-gate.test.cjs
-          git add data ui/engine.bundle.js sw.js
+          git add data ui/engine.bundle.js sw.js scripts/build-effect-extensions.cjs
           git diff --cached --binary > "$GITHUB_WORKSPACE/sv11-candidate.patch"
       - name: Build legal battle fixtures for all changed exact prints
         run: |
