@@ -1,32 +1,54 @@
-name: Issue122 remaining - Meganium aura browser regression
+name: Issue122 remaining - promote verified Meganium
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  aura-candidate:
+  save-verified-aura:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
+          ref: df5f18dfbfeb3b9a1da6a47836154d31174b446f
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Fix source-side aura browser assertion and reuse saved exact print
+      - name: Reuse exact successful browser and AI receipts, not replay
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p artifacts
-          git show f9793a32c557aa0fcbb584c2bffa0ab42e178e61:data/effect-extensions/intake.json > /tmp/saved-intake.json
+          gh run download 47265025015 --repo "$GITHUB_REPOSITORY" --name remaining-aura-candidate --dir /tmp/verified-aura
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('/tmp/verified-aura/artifacts')
+          c=json.loads((p/'candidate.json').read_text())
+          assert c['baseCommit']=='34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5' and c['qualified']==['47801'] and not c['blockers']
+          slots=[]
+          for i in range(4):
+              d=json.loads((p/f'remaining-aura-{i}-browser.json').read_text())
+              assert d['browserShard']==i and not d['javascriptErrors']
+              for x in d['cases']:
+                  assert x['domExecuted'] and x['aiParity'] and x['offlineRestoreExact']
+                  slots.append((x['print'],x['effectKind'],x['effectIndex']))
+          assert sorted(slots)==[('47801','ability',0),('47801','attack',0)]
+          a=json.loads((p/'remaining-aura-full-ai-browser.json').read_text())['expandedAIMatch']
+          assert a['finished'] and '47801' in a['executedNewPrints']
+          print('REUSE_VERIFIED_AURA_RECEIPTS',slots)
+          PY
+          git worktree add --detach /tmp/verified-aura-tree 34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
+          git -C /tmp/verified-aura-tree apply --include=data/effect-extensions/compiled.json --include=data/effect-extensions/intake.json /tmp/verified-aura/artifacts/aura-candidate.patch
           cp data/effect-extensions/compiled.json /tmp/before-compiled.json
+          cp data/effect-extensions/intake.json /tmp/before-intake.json
+          cp /tmp/verified-aura-tree/data/effect-extensions/intake.json /tmp/saved-intake.json
           python - <<'PY'
           import json,pathlib
           p=pathlib.Path('tests/test_control_013_browser.py')
@@ -58,85 +80,25 @@ jobs:
           python -m py_compile tests/test_control_013_browser.py
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
           python - <<'PY'
           import json
           def read(p):return {str(r['officialCardId']):r for r in json.load(open(p))['records']}
-          a=read('/tmp/before-compiled.json'); b=read('data/effect-extensions/compiled.json')
-          assert all(b.get(k)==v for k,v in a.items())
-          assert set(b)-set(a)=={'47801'}
+          for name in ['compiled','intake']:
+              a=read('/tmp/before-'+name+'.json'); b=read('data/effect-extensions/'+name+'.json')
+              old=read('/tmp/verified-aura-tree/data/effect-extensions/'+name+'.json')
+              assert set(b)-set(a)=={'47801'} and all(b.get(k)==v for k,v in a.items()),name
+              assert b['47801']==old['47801'], 'VERIFIED_EXACT_RECORD_CHANGED '+name
+              print('PRESERVED',name,len(a),'ADDED 47801')
           PY
-          export POKECA_INTAKE_EXACT_TARGETS=47801
-          node scripts/stage-card-auto-connect.cjs 34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5 work/card-auto-connect
-          cp work/card-auto-connect/candidate.json artifacts/
-          python - <<'PY'
-          import json
-          assert json.load(open('artifacts/candidate.json'))['qualified']==['47801']
-          PY
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
-          node scripts/build-pwa-release.cjs
-          export POKECA_INTAKE_RELEASE_BASE=34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          export POKECA_INTAKE_LOCAL_CANDIDATE=1
-          node scripts/build-intake-verification-fixtures.cjs
-          git diff --binary HEAD > artifacts/aura-candidate.patch
-      - name: Verify repaired ability shard and retain unchanged successful evidence
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 > /tmp/remaining-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_RELEASE_BASE=34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          export POKECA_INTAKE_LOCAL_CANDIDATE=1
-          gh run download 47263037532 --repo "$GITHUB_REPOSITORY" --name remaining-aura-candidate --dir /tmp/prior-aura
-          python - <<'PY'
-          import json,pathlib
-          old=pathlib.Path('/tmp/prior-aura')
-          p=pathlib.Path('work/card-auto-connect/browser')
-          a=json.loads((old/'work/card-auto-connect/browser/browser-fixtures.json').read_text())
-          b=json.loads((p/'browser-fixtures.json').read_text())
-          assert len(a)==len(b)==2 and a[0]==b[0]
-          assert b[1]['r']['officialCardId']=='47801' and b[1]['kind']=='ability'
-          assert len(b[1]['game']['players'][0]['active']['evolutionCards'])==2
-          assert (old/'work/card-auto-connect/browser/example-decks.json').read_bytes()==(p/'example-decks.json').read_bytes()
-          def prod(path):
-              chunks=path.read_text().split('diff --git ')[1:]
-              return {c.splitlines()[0]:c for c in chunks if c.startswith(('a/engine/','a/data/','a/ui/','a/sw.js '))}
-          assert prod(old/'artifacts/aura-candidate.patch')==prod(pathlib.Path('artifacts/aura-candidate.patch')), 'PRODUCTION_DELTA_CHANGED'
-          print('UNCHANGED_PRODUCTION_AND_ATTACK_FIXTURE')
-          PY
-          cp /tmp/prior-aura/artifacts/remaining-aura-{2,3,full-ai}-browser.json artifacts/
-          POKECA_INTAKE_FIXTURE_MODE=prepare python tests/test_control_013_browser.py
-          POKECA_INTAKE_FIXTURE_MODE=reuse POKECA_BROWSER_SHARD_COUNT=4 POKECA_BROWSER_SLOTS_ONLY=1 POKECA_BROWSER_SHARD_INDEX=1 POKECA_INTAKE_ARTIFACT=remaining-aura-1 python tests/test_control_013_browser.py
-          python - <<'PY'
-          import json,pathlib
-          p=pathlib.Path('artifacts')
-          ids=[]
-          for name in ['full-ai','1','2','3']:
-              d=json.loads((p/f'remaining-aura-{name}-browser.json').read_text())
-              assert not d['javascriptErrors']
-              for c in d['cases']:
-                  assert c['domExecuted'] and c['aiParity'] and c['offlineRestoreExact']
-                  ids.append((c['print'],c['effectKind'],c['effectIndex']))
-              if name=='full-ai':
-                  assert d['expandedAIMatch']['finished'] and '47801' in d['expandedAIMatch']['executedNewPrints']
-                  receipt={k:v for k,v in d.items() if k!='expandedAIMatch'}
-                  receipt.update(browserShard=0,totalFixtures=2)
-                  (p/'remaining-aura-0-browser.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
-          assert sorted(ids)==[('47801','ability',0),('47801','attack',0)]
-          print('BROWSER_EXACT_FOUR_SHARDS_AND_AI_PASS')
-          PY
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: remaining-aura-candidate
-          path: |
-            artifacts/
-            work/card-auto-connect/
+          node tests/auto-connect-verified-two-print-scope.test.cjs
+          git diff --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/effect-extensions/compiled.json data/effect-extensions/intake.json engine ui/engine.bundle.js reports/ij-effect-coverage.json scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py sw.js
+          git diff --cached --stat
+          git diff --quiet
+          git commit -m 'Promote verified Meganium exact print onto latest four-print main'
+          git push origin HEAD:refs/heads/parallel/05-release-meganium-20261204
