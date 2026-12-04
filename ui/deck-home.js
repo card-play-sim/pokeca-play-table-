@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const saved = window.PokecaSavedDecks;
+  const validationUI = new URLSearchParams(location.search).get('validation') === '1';
   const $ = id => document.getElementById(id);
   const home = $('deck-home');
   const grid = $('deck-home-grid');
@@ -80,7 +81,7 @@
       const other = savedDecks.find(deck => deck.id === otherId);
       if (!other) throw Error('相手の保存デッキが見つかりません。');
       opponent = {id:other.id,name:other.name,cards:saved.matchEntries(other,chosen.cards,chosen.plans)};
-    } else if (opponentSelect.value.startsWith('fixed:')) {
+    } else if (validationUI && opponentSelect.value.startsWith('fixed:')) {
       const index = Number(opponentSelect.value.slice('fixed:'.length));
       if (!Number.isInteger(index) || index<0 || index>1 || !chosen.fixed.decks[index])
         throw Error('相手の固定デッキが見つかりません。');
@@ -115,7 +116,7 @@
       const decks = saved.read().decks;
       const deck = decks.find(entry => entry.id === id);
       if (!deck) throw Error('デッキが見つかりません。');
-      matchData ||= Promise.all([catalog,json('./data/fixed-test-decks.json')])
+      matchData ||= Promise.all([catalog,validationUI ? json('./data/fixed-test-decks.json') : Promise.resolve(null)])
         .catch(error => { matchData = null; throw error; });
       const [{cards,plans},fixed] = await matchData;
       chosen = {ownId:id,cards,plans,fixed};
@@ -135,7 +136,8 @@
         savedGroup.append(option);
       }
       opponentSelect.append(savedGroup);
-      // Preset decks remain optional test opponents, never the implicit default.
+      // Only explicit developer validation mode exposes preset test opponents.
+      if (validationUI) {
       const fixedGroup = document.createElement('optgroup');
       fixedGroup.label = '固定参照デッキ（検証用）';
       fixed.decks.forEach((opponent,index) => {
@@ -145,6 +147,7 @@
         fixedGroup.append(option);
       });
       opponentSelect.append(fixedGroup);
+      }
       $('deck-home-selection').textContent = '自分：'+deck.name+'（'+saved.total(deck)+'/60枚）';
       matchStatus.textContent = '相手のデッキを選んでください。';
       confirm.returnValue = '';

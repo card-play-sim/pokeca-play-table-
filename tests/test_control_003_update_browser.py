@@ -104,6 +104,7 @@ async def main():
     cache_hashes=await page.evaluate('''async()=>{const c=await caches.open(PokecaUpdateStatus.cacheName),out={};for(const url of Object.keys(PokecaUpdateStatus.releaseFiles)){const r=await c.match(new URL(url,location.href));out[url]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}return out;}''')
     assert cache_hashes==status['releaseFiles']
     await page.locator('#menu-open').tap();await page.get_by_text('最新版を確認・更新',exact=True).tap();await ready(page,BUILD)
+    await page.goto(base+'?validation=1#battle',wait_until='domcontentloaded');await ready(page,BUILD)
     # Keep SW enabled while exercising real manual setup after upgrade.
     for deck in (0,1):
      await page.evaluate('seed=>{Math.random=()=>seed/4294967296}',64 if deck==0 else 9)
