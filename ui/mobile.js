@@ -1080,17 +1080,18 @@ window.PokecaMobileBuild='258';
     if(publicHandActions.has(action.type)){
       const id=action.cardId??action.cardInstanceId??action.energyId??action.sourceInstanceId;
       const card=p.hand.find(c=>idOf(c)===id)??(Number.isInteger(action.cardIndex)?p.hand[action.cardIndex]:null);
-      return {name:card?.name||label,label};
+      return {name:card?.name||label,label,card};
     }
     if(action.type==='attack'||action.type==='attack_turn'){
       const mon=source||p.active;
-      return {name:mon?.name||label,label:label+(mon?.attacks?.[action.attackIndex??0]?.name?'：'+mon.attacks[action.attackIndex??0].name:'')};
+      return {name:mon?.name||label,label:label+(mon?.attacks?.[action.attackIndex??0]?.name?'：'+mon.attacks[action.attackIndex??0].name:''),card:mon};
     }
     if(action.type==='use_ability'&&source){
       const ability=source.abilities?.find(a=>a.id===action.abilityId);
-      return {name:source.name,label:label+(ability?.name?'：'+ability.name:'')};
+      return {name:source.name,label:label+(ability?.name?'：'+ability.name:''),card:source};
     }
-    return {name:source&&action.type==='retreat'?source.name:label,label};
+    if(action.type==='retreat'&&p.active)return {name:p.active.name,label,card:p.active};
+    return {name:label,label,card:null};
   }
   function publicBoardDelta(before,after){
     const changes=[],targets=new Set();
@@ -1130,17 +1131,35 @@ window.PokecaMobileBuild='258';
     }
     return node;
   }
-  const replayDelay=()=>new Promise(resolve=>setTimeout(resolve,OPPONENT_ACTION_PHASE_MS));
+  // Give visible cards a little longer than anonymous bookkeeping actions.
+  const replayDelay=(replay,phase)=>new Promise(resolve=>setTimeout(resolve,replay.card?(phase==='result'?700:650):OPPONENT_ACTION_PHASE_MS));
   function showOpponentReplayStage(replay,phase,lines){
     if(opponentReplay!==replay||port.getSessionId()!==replay.session)return false;
     const node=opponentReplayNode();node.hidden=false;node.dataset.phase=phase;
-    node.replaceChildren(...lines.map((line,index)=>{const el=document.createElement(index===0?'strong':'span');el.textContent=line;return el;}));
+    // Card source is captured before dispatch, but rendered only after a successful public action.
+    // Keep the same image element through all phases; never render private search or prize choices.
+    if(phase==='name'){
+      node.replaceChildren();node.classList.toggle('has-replay-card',!!replay.card);
+      if(replay.card){
+        const art=document.createElement('div');art.className='opponent-replay-art';
+        art.dataset.replayCardId=idOf(replay.card)||'';art.dataset.replayCardName=replay.card.name;
+        art.innerHTML=cardArt(replay.card);node.append(art);
+      }
+      const copy=document.createElement('div');copy.className='opponent-replay-copy';node.append(copy);
+    }
+    const copy=node.querySelector('.opponent-replay-copy');
+    if(!copy)return false;
+    const eyebrow=document.createElement('small');eyebrow.textContent=phase==='result'?'相手の行動・結果':'相手が使用';
+    const name=document.createElement('strong');name.textContent=lines[0].replace(/^相手：/,'');
+    const action=document.createElement('span');action.className='opponent-replay-action';action.textContent=replay.label;
+    copy.replaceChildren(eyebrow,name,action);
+    if(phase==='result'&&lines[2]){const result=document.createElement('span');result.className='opponent-replay-result';result.textContent=lines[2];copy.append(result);}
     return true;
   }
   function clearOpponentReplay(replay){
     if(opponentReplay!==replay)return;
     opponentReplay=null;
-    const node=$('opponent-action-replay');if(node){node.hidden=true;node.replaceChildren();delete node.dataset.phase;}
+    const node=$('opponent-action-replay');if(node){node.hidden=true;node.replaceChildren();node.classList.remove('has-replay-card');delete node.dataset.phase;}
     document.querySelectorAll('.opponent-action-changed').forEach(el=>el.classList.remove('opponent-action-changed'));
     clearPlayedCard('ai');
     render();
@@ -1148,7 +1167,7 @@ window.PokecaMobileBuild='258';
   function dispatchOpponentWithReplay(playerId,action,options,session){
     if(port.getSessionId()!==session)return {ok:false,errors:['対戦が切り替わりました']};
     if(location.hash!=='#battle'||!animationsEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return dispatchWithPlayedCard(playerId,action,options);
-    const before=view(),title=opponentActionTitle(action),replay={session,holdBoard:true,done:null};
+    const before=view(),title=opponentActionTitle(action),replay={session,holdBoard:true,done:null,card:title.card||null,label:title.label};
     opponentReplay=replay;
     let result;
     try{result=dispatchWithPlayedCard(playerId,action,options);}catch(error){clearOpponentReplay(replay);throw error;}
@@ -1157,16 +1176,16 @@ window.PokecaMobileBuild='258';
     replay.done=(async()=>{
       try{
         if(!showOpponentReplayStage(replay,'name',['相手：'+title.name]))return;
-        await replayDelay();
+        await replayDelay(replay,'name');
         if(!showOpponentReplayStage(replay,'action',['相手：'+title.name,title.label]))return;
-        await replayDelay();
+        await replayDelay(replay,'action');
         if(opponentReplay!==replay||port.getSessionId()!==session)return;
         replay.holdBoard=false;render();
         const delta=publicBoardDelta(before,after);
         for(const id of delta.targets)if(id!=null)document.querySelector('[data-card-id="'+CSS.escape(id)+'"]')?.classList.add('opponent-action-changed');
         if(!showOpponentReplayStage(replay,'result',['相手：'+title.name,title.label,delta.text]))return;
         try{animateEvents(before,after);}catch(_){metrics.animationErrors++;}
-        await replayDelay();
+        await replayDelay(replay,'result');
       }catch(_){metrics.animationErrors++;}
       finally{clearOpponentReplay(replay);}
     })();

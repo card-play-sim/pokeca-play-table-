@@ -186,7 +186,7 @@ async def main():
   await resume(after);reports.append({'name':'マシマシラ','family':'ability-target','domSelect':True,'sourceDamage':10,'targetDamage':30,'conserved':True,'reloadExact':True})
   # Exercise the real opponent UI runner, not the isolated training/engine path.
   initial=await page.evaluate(FIXTURE,{'hand':{'1':['ドラメシヤ','基本超エネルギー']}})
-  await page.evaluate("""()=>{PokecaMobile.setAnimationsEnabled(true);window.opponentReplayStages=[];let last=null;new MutationObserver(()=>{const n=document.querySelector('#opponent-action-replay');const phase=n?.dataset.phase;if(phase&&phase!==last){last=phase;window.opponentReplayStages.push({phase,time:performance.now(),text:n.textContent,bench:[...document.querySelectorAll('#opponent-bench [data-card-id]')].map(el=>[el.dataset.cardId,el.dataset.cardName,el.getAttribute('aria-label'),el.querySelector('.badge.damage')?.textContent,el.querySelector('.attached-energy')?.textContent])});}else if(!phase)last=null;}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','hidden']});}""")
+  await page.evaluate("""()=>{PokecaMobile.setAnimationsEnabled(true);window.opponentReplayStages=[];let last=null;new MutationObserver(()=>{const n=document.querySelector('#opponent-action-replay');const phase=n?.dataset.phase;if(phase&&phase!==last){last=phase;window.opponentReplayStages.push({phase,time:performance.now(),text:n.textContent,cardId:n.querySelector('.opponent-replay-art')?.dataset.replayCardId||null,cardName:n.querySelector('.opponent-replay-art')?.dataset.replayCardName||null,artWidth:n.querySelector('.opponent-replay-art')?.getBoundingClientRect().width||0,artFit:n.querySelector('.opponent-replay-art img')?getComputedStyle(n.querySelector('.opponent-replay-art img')).objectFit:null,bench:[...document.querySelectorAll('#opponent-bench [data-card-id]')].map(el=>[el.dataset.cardId,el.dataset.cardName,el.getAttribute('aria-label'),el.querySelector('.badge.damage')?.textContent,el.querySelector('.attached-energy')?.textContent])});}else if(!phase)last=null;}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','hidden']});}""")
   assert (await page.evaluate('PokecaMobile.dispatch("you",{type:"end_turn"})'))['ok']
   await page.wait_for_function('window.opponentReplayStages.some(s=>s.phase==="result")',timeout=60000)
   await page.wait_for_function('PokecaMobile.port.getSnapshot().turnPlayer==="you" && !PokecaMobile.isOpponentBusy() && document.querySelector("#opponent-action-replay")?.hidden',timeout=90000)
@@ -197,7 +197,16 @@ async def main():
    assert [name['phase'],action['phase'],result['phase']]==['name','action','result'],stages
    assert action['time']-name['time']>=450 and result['time']-action['time']>=450,stages
    assert name['bench']==action['bench'],('board painted before result',name,action)
+   if name['cardId']:
+    assert name['cardId']==action['cardId']==result['cardId'],stages
+    assert name['artWidth']>=76 and action['artWidth']>=76 and result['artWidth']>0,stages
+    assert name['artFit']==action['artFit']==result['artFit']=='contain',stages
+    assert action['time']-name['time']>=600 and result['time']-action['time']>=600,stages
+   else:
+    assert not action['cardId'] and not result['cardId'],stages
   assert any(s['phase']=='name' and ('ドラメシヤ' in s['text'] or '基本超エネルギー' in s['text']) for s in stages),stages
+  expected_public={c['id']:c['name'] for c in initial['players'][1]['hand'] if c['name'] in ('ドラメシヤ','基本超エネルギー')}
+  assert any(s['phase']=='name' and s['cardId'] in expected_public and s['cardName']==expected_public[s['cardId']] for s in stages),stages
   after=await snapshot();assert identities(after)==identities(initial)
   await resume(after)
   reports.append({'family':'opponent-action-replay','stages':len(stages),'ordered':True,'conserved':True,'reloadExact':True})
