@@ -1,59 +1,89 @@
-name: Issue122 fixed four - repair release coverage and rebase current UI
+name: Issue122 remaining - Meganium aura browser regression
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  repair-release-four:
+  aura-candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a0aa5027be7384772b821c769a4a20bbb2b95ac8
+          ref: 34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Preserve current main and original candidate; regenerate reports from execution evidence
+      - name: Fix source-side aura browser assertion and reuse saved exact print
         run: |
           set -euo pipefail
-          release=db83f0cb576630041a7f286acff1f44badc7325d
-          branch=parallel/05-release-fixed-four-20261204
-          test "$(git rev-parse refs/remotes/origin/$branch)" = "$release"
-          git diff --quiet 83b235562cbb0090bb34a4fe7ce049ce33af4047 HEAD -- data/effect-extensions/compiled.json data/effect-extensions/intake.json engine/pokeca_reference_effect_runtime.cjs engine/reference-effect-plans.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json scripts/lib/shared-effect-engine-worker.cjs ui/engine.bundle.js
+          mkdir -p artifacts
+          git show f9793a32c557aa0fcbb584c2bffa0ab42e178e61:data/effect-extensions/intake.json > /tmp/saved-intake.json
           cp data/effect-extensions/compiled.json /tmp/before-compiled.json
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ! git merge --no-commit --no-ff "$release"; then
-            test "$(git diff --name-only --diff-filter=U)" = sw.js
-            git checkout --ours sw.js
-            git add sw.js
-          fi
-          node tests/ij-effects.test.cjs /tmp/ij-execution.json
-          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
-          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/ij-execution.json
-          node scripts/build-pwa-release.cjs
-          node scripts/build-pwa-release.cjs --check
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('tests/test_control_013_browser.py')
+          s=p.read_text()
+          anchor="     elif m=='PASSIVE_FIELD_DUAL_TYPE' and f.get('dualProof'):"
+          new="     elif m=='PASSIVE_BASIC_ENERGY_MULTIPLIER':\n      holder=before['players'][0]['active'];plan=f['e']['plan']\n      assert holder['id']==f['sourceId'] and attack_print==r['officialCardId'], 'EXACT_AURA_SOURCE_PRINT_REQUIRED'\n      assert holder['evolutionCards'], 'LEGAL_AURA_EVOLUTION_REQUIRED'\n      assert len(holder['energyCards'])==2 and all(c.get('energyType')==plan['energyType'] and not c.get('isSpecial') for c in holder['energyCards'])\n      assert holder['energies']==[plan['energyType']]*4\n      assert any(ev['type']=='attack' and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)\n      assert await page.evaluate(\"\"\"({game,action,type})=>{\n        const g=structuredClone(game),side=g.players[0],mon=side.active;\n        side.deck.push(mon.energyCards.pop());mon.energies=[type,type];\n        let current=g;const port=Pokeca.createUIPort({getGame:()=>current,setGame:x=>current=x});\n        return port.loadGame(g).ok&&!port.canDispatch('you',action);\n      }\"\"\",{'game':before,'action':option['action'],'type':plan['energyType']}), 'AURA_INSUFFICIENT_ENERGY_MUST_BE_REJECTED'\n"
+          assert s.count(anchor)==1
+          p.write_text(s.replace(anchor,new+anchor))
+          p=pathlib.Path('data/effect-extensions/intake.json')
+          base=json.loads(p.read_text()); saved=json.load(open('/tmp/saved-intake.json'))
+          selected=[r for r in saved['records'] if str(r['officialCardId'])=='47801']
+          assert len(selected)==1 and not any(str(r['officialCardId'])=='47801' for r in base['records'])
+          base['records']+=selected
+          p.write_text(json.dumps(base,ensure_ascii=False,indent=2)+'\n')
+          PY
+          python -m py_compile tests/test_control_013_browser.py
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
           python - <<'PY'
           import json
-          def rec(p):return {str(r['officialCardId']):r for r in json.load(open(p))['records']}
-          old=rec('/tmp/before-compiled.json'); new=rec('data/effect-extensions/compiled.json')
-          assert all(new.get(k)==v for k,v in old.items())
-          assert set(new)-set(old)=={'46432','48387','48494','48637'}
-          r=json.load(open('reports/ij-effect-coverage.json'))
-          e=json.load(open('/tmp/ij-execution.json'))
-          assert {x['id'] for x in r['records'] if x['status']=='EXECUTION_PASS'}==set(e)
-          assert all(x['status']=='CONNECTED_UNTESTED' for x in r['records'] if x['id'] in {'48387','48494','48637'})
-          print('PRESERVED',len(old),'ADDED',sorted(set(new)-set(old)),'EXISTING_EXECUTION_PASS',len(e))
+          def read(p):return {str(r['officialCardId']):r for r in json.load(open(p))['records']}
+          a=read('/tmp/before-compiled.json'); b=read('data/effect-extensions/compiled.json')
+          assert all(b.get(k)==v for k,v in a.items())
+          assert set(b)-set(a)=={'47801'}
           PY
-          git add reports/ij-effect-coverage.json sw.js
-          git diff --cached --check
-          git commit -m 'Merge current main into existing four-print release and regenerate exact execution coverage'
-          git push origin HEAD:refs/heads/$branch
-          echo "REPAIRED_RELEASE_HEAD $(git rev-parse HEAD)"
+          export POKECA_INTAKE_EXACT_TARGETS=47801
+          node scripts/stage-card-auto-connect.cjs 34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5 work/card-auto-connect
+          cp work/card-auto-connect/candidate.json artifacts/
+          python - <<'PY'
+          import json
+          assert json.load(open('artifacts/candidate.json'))['qualified']==['47801']
+          PY
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
+          node scripts/build-pwa-release.cjs
+          export POKECA_INTAKE_RELEASE_BASE=34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
+          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          node scripts/build-intake-verification-fixtures.cjs
+          git diff --binary HEAD > artifacts/aura-candidate.patch
+      - name: Verify DOM execution, AI parity, restoration and full match
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/remaining-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_RELEASE_BASE=34a3b72264e3432ff9dfb83d609fe9f94cbbd2c5
+          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          bash scripts/run-intake-candidate-browser-shards.sh remaining-aura
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remaining-aura-candidate
+          path: |
+            artifacts/
+            work/card-auto-connect/
