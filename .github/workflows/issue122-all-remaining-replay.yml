@@ -1,74 +1,87 @@
-name: Stage previously qualified Gengar release for mandatory CI
+name: Issue122 dual-core legal negative and attack execution evidence
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
-  actions: read
-  pull-requests: write
+  contents: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  stage:
+  remaining11:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: 33a1287345c177a3419a840166615510970aefd6
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: remaining-gengar-browser-repair
-          run-id: 47384381188
-          github-token: ${{ github.token }}
-          path: /tmp/qualified-gengar
-      - name: Verify preserved qualification and stage only approved candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Restore only eleven outstanding original official evidence rows
         run: |
           set -euo pipefail
-          base=33a1287345c177a3419a840166615510970aefd6
-          test "$(git rev-parse HEAD)" = "$base"
+          mkdir -p artifacts
           python - <<'PY'
-          import pathlib,json,subprocess
-          p=pathlib.Path('/tmp/qualified-gengar')
-          reports=list(p.rglob('remaining-gengar-browser.json'))
-          assert len(reports)==1,reports
-          r=json.loads(reports[0].read_text())
-          assert r['expandedAIMatch']['finished'] and r['expandedAIMatch']['executedNewPrints']==['49682']
-          assert len(r['cases'])==2 and all(x['print']=='49682' and x['domExecuted'] and x['offlineRestoreExact'] and x['aiParity'] for x in r['cases'])
-          assert not r['javascriptErrors']
-          patches=list(p.rglob('gengar-release-candidate.patch'))
-          assert len(patches)==1
-          subprocess.check_call(['git','apply','--check',str(patches[0])])
-          subprocess.check_call(['git','apply',str(patches[0])])
+          import json,subprocess,pathlib
+          ids=set('45268 46777 47417 47462 47750 47846 49650 49682 50145 50246 50882'.split())
+          old='f9793a32c557aa0fcbb584c2bffa0ab42e178e61'
+          def show(ref,path): return subprocess.check_output(['git','show',ref+':'+path])
+          p=pathlib.Path('data/effect-extensions/intake.json')
+          current=json.loads(p.read_bytes())
+          compiled=json.loads(pathlib.Path('data/effect-extensions/compiled.json').read_bytes())
+          scope=json.loads(pathlib.Path('reports/official-effect-continuation/fixed-2775-scope.json').read_bytes())
+          assert set(map(str,scope['officialCardIds']))-set(str(x['officialCardId']) for x in compiled['records'])==ids
+          oldrows={str(x['officialCardId']):x for x in json.loads(show(old,str(p)))['records']}
+          existing={str(x['officialCardId']):x for x in current['records']}
+          for i in sorted(ids):
+              row=oldrows[i]
+              proof=pathlib.Path(row['source']['path'])
+              raw=show(old,str(proof))
+              if proof.exists(): assert proof.read_bytes()==raw
+              else: proof.write_bytes(raw)
+              if i in existing: assert existing[i]==row
+              else: current['records'].append(row)
+          current['blocked']=[x for x in current['blocked'] if str(x.get('officialCardId')) not in ids]
+          p.write_text(json.dumps(current,ensure_ascii=False,indent=2)+'\n')
+          pathlib.Path('artifacts/remaining11.json').write_text(json.dumps({'ids':sorted(ids),'base':'33a1287345c177a3419a840166615510970aefd6','source':old,'state':'CANDIDATE_ONLY'},indent=2)+'\n')
           PY
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
+      - name: Verify both exact dual-core prints without introducing G tool
+        run: |
+          set -euo pipefail
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
           node - <<'JS'
-          const fs=require('fs'),assert=require('node:assert/strict'),cp=require('child_process');
-          const path='data/effect-extensions/compiled.json', old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024})), now=JSON.parse(fs.readFileSync(path));
-          const before=new Map(old.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
-          assert.deepEqual(now.records.filter(r=>!before.has(r.officialCardId)).map(r=>r.officialCardId),['49682']);
-          assert(now.records.filter(r=>before.has(r.officialCardId)).every(r=>before.get(r.officialCardId)===JSON.stringify(r)));
-          assert.equal(now.records.length,old.records.length+1);
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),W=require('./scripts/lib/shared-effect-engine-worker.cjs');
+          const ctx={window:{},console,Math,performance,setTimeout};
+          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,cat=E.getReferenceEffectCatalog({includeExtensions:true});
+          assert(!cat.records.some(r=>r.name==='ブーストエナジー未来'));
+          const results=[];
+          for(const id of ['45268','46777']){
+            const r=cat.records.find(c=>c.officialCardId===id);
+            assert(r&&r.abilities.some(a=>a.plan?.requiresTool==='ブーストエナジー未来'));
+            let legalNegative,attack;
+            try {
+              legalNegative=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(E,[id]);
+              assert(legalNegative.length===1&&legalNegative[0].result==='PARTIAL'&&legalNegative[0].toolCondition==='NOT_TESTED_REQUIRED_TOOL_ABSENT');
+            }catch(e){legalNegative={error:e.message};}
+            try{
+              const e={...r.attacks[0],effectIndex:0};
+              attack=W.verifyCase(W.prepare(r,e,'attack'),e);
+            }catch(e){attack={status:'FAILED',reason:e.message};}
+            results.push({id,legalNegative,attack,positive:'UNAVAILABLE_G_REGULATION_REQUIRED_TOOL',release:'BLOCKED_PENDING_FULL_PROOF'});
+          }
+          fs.writeFileSync('artifacts/dual-core-exact-results.json',JSON.stringify(results,null,2)+'\n');
+          console.log(JSON.stringify(results));
           JS
-          git diff --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          branch=parallel/05-release-gengar-49682-20261205
-          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-            echo 'Existing release branch must be reused; refusing overwrite'
-            exit 1
-          fi
-          git switch -c "$branch"
-          git add -u
-          git commit -m 'Connect qualified Gengar 49682 knockout return and legal battle verification'
-          git push origin "HEAD:refs/heads/$branch"
-          gh pr create --base main --head "$branch" --title '固定残11枚：ゲンガー49682の正式公開候補' --body 'Exact print 49682 only. Engine all-slot qualification: 47368256860. Candidate Chromium DOM, AI parity, offline restore and finished AI match with exact print: 47384381188. Mandatory CI, Pages SHA, public Chromium and independent audit remain required. No automatic merge or auto-connect reactivation.'
+      - name: Preserve candidate diagnostic only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remaining-dual-core-diagnostic
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 90
