@@ -512,7 +512,7 @@ window.PokecaMobileBuild='258';
     const grid='<div class="selection-grid" id="selection-cards"></div>';
     const footer=`<div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
     const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
-    openSheet(title,privateDeck?`<div id="deck-selection-panel"><div class="deck-selection-summary"><strong>${max===0?'山札を確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>選択可能なカードをタップ・長押しで拡大</small></div>${grid}${footer}</div>`:grid+footer);
+    openSheet(title,privateDeck?`<div id="deck-selection-panel"><div class="deck-selection-summary"><strong>${max===0?'山札を確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>薄いカードは選択不可・長押しで拡大</small></div>${grid}${footer}</div>`:grid+footer);
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
