@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 10dc150923dc6de891987c15c4347df7426462a1
+          ref: 1fcb1f9d0c680c10f7ba8a31a71238d4d855bec4
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -29,8 +29,13 @@ jobs:
           node tests/ai-decision-quality.test.cjs
           node tests/ai-energy-policy.test.cjs
           node tests/ai-decision-replay.test.cjs
+          node tests/ai-training.test.cjs
           node tests/reference-matches.test.cjs
           node tests/reference-runtime-source-parity.test.cjs
+      - name: Trial AI four paired real matches (no adoption)
+        run: |
+          mkdir -p artifacts
+          node -e 'const fs=require("node:fs"),{run}=require("./scripts/validate-reference-matches.cjs");(async()=>{const matches=[...await run({trialSide:"you"}),...await run({trialSide:"ai"})];fs.writeFileSync("artifacts/ai-trial-matches.json",JSON.stringify({matches,adopted:false},null,2));if(matches.length!==4||matches.some(x=>!x.completed||!x.saveReloadExact))process.exitCode=1;})().catch(e=>{console.error(e);process.exitCode=1;});'
       - name: Save validated generated assets to a separate checkpoint only
         run: |
           git config user.name 'github-actions[bot]'
@@ -45,3 +50,4 @@ jobs:
           path: |
             reports/ai-decision-quality-20261204.json
             artifacts/reference-match-results.json
+            artifacts/ai-trial-matches.json
