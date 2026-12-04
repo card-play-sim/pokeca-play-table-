@@ -1,0 +1,27 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {chooseBaseline}=require('../engine/pokeca_ai_baseline_policy.cjs');
+const src=fs.readFileSync('ui/mobile.js','utf8').split('// AI_TRAINING_BEGIN:')[1].split('// AI_TRAINING_END')[0];
+const create=new Function(src.slice(src.indexOf('\n'))+'\nreturn createTrainingCore;')();
+async function fixtures(create,baseline,assert){
+ const memory=new Map(),storage={getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ const core=create(baseline,storage),standard=core.standard(),candidate=core.nextCandidate(standard);
+ const gate=core.safety(standard,candidate);assert.ok(gate.ok);assert.ok(gate.improvement);
+ assert.equal(core.adopted(),null);assert.equal(JSON.stringify(core.matchProfile('other')),JSON.stringify(standard));
+ let setups=0,actions=0;
+ const decks=Array.from({length:4},(_,i)=>({id:String(i),cards:[{referenceOfficialCardId:String(i+1),count:60}]}));
+ const fake={createReferenceValidationMatch(manifest,options){setups++;return {ok:true,game:{status:'active',turnPlayer:'ai',firstPlayer:options.firstPlayer,rng:options.rng()}};},createUIPort({getGame,setGame}){return {loadGame:()=>({ok:true}),getSnapshot:getGame,setGame};},async chooseAndDispatch(port,actor,choose){
+  const a={type:'evolve',cardId:'weak',targetInstanceId:'b1'},b={type:'evolve',cardId:'strong',targetInstanceId:'b2'};
+  const state=port.getSnapshot(),p={id:actor,prizes:3,active:{id:'a',hp:150,attacks:[]},bench:[{id:'b1',hp:70,energyCards:[]},{id:'b2',hp:70,energyCards:[{energyType:'雷'}]}],hand:[{id:'weak',hp:90,attacks:[{cost:['雷','雷']}]},{id:'strong',hp:150,attacks:[{cost:['雷']}]}]};
+  const result=choose({legalActions:[a,b],observation:{turnPlayer:actor,players:[p,{id:'other',active:{hp:120},bench:[{}]}]}});
+  actions++;port.setGame({...state,status:'finished',winner:result===b?'ai':'you'});return {ok:true,aiDiagnostic:{truncated:false}};
+ }};
+ const stopped=await core.train({engine:fake,decks,current:standard,candidate,cancelled:()=>true}).then(()=>false,e=>e.message==='AI_TRAIN_CANCELLED');assert.ok(stopped);assert.equal(setups,0);
+ const result=await core.train({engine:fake,decks,current:standard,candidate});assert.equal(result.accepted,true);assert.equal(setups,8);assert.equal(actions,8);
+ core.adopt(result);const reopened=create(baseline,storage);assert.deepEqual(reopened.adopted().profile,candidate);
+ reopened.setMatch('new',candidate);assert.deepEqual(create(baseline,storage).matchProfile('new'),candidate);
+ reopened.setMatch('new',standard);assert.deepEqual(reopened.matchProfile('new'),standard);
+ let rejected=false;try{reopened.adopt({...result,accepted:false});}catch{rejected=true;}assert.ok(rejected);assert.deepEqual(reopened.adopted().profile,candidate);
+ const wrong=await core.train({engine:fake,decks:[decks[0],decks[0],decks[2],decks[3]],current:standard,candidate}).then(()=>false,()=>true);assert.ok(wrong);
+}
+fixtures(create,chooseBaseline,assert).then(()=>console.log('PASS training candidate gate, 8-game schedule (mock), cancel, profile save/reload and rollback')).catch(e=>{console.error(e);process.exitCode=1;});
