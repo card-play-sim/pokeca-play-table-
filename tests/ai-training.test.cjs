@@ -23,7 +23,10 @@ async function fixtures(create,baseline,assert){
  reopened.setMatch('new',standard);assert.deepEqual(reopened.matchProfile('new'),standard);
  let rejected=false;try{reopened.adopt({...result,accepted:false});}catch{rejected=true;}assert.ok(rejected);assert.deepEqual(reopened.adopted().profile,candidate);
  // A rejected training candidate can be replaced, but a held-out rejection stops search.
- assert.equal(core.candidateProfiles(standard).length,6);
+ assert.equal(core.candidateProfiles(standard).length,26);
+ assert.equal(core.safety(standard,{version:1,evolution:0,bench:1,energy:0}).ok,true);
+ assert.equal(core.safety(standard,{version:1,evolution:0,bench:0,energy:1}).ok,true);
+ assert.equal(core.safety(candidate,standard).ok,false);
  assert.ok(core.candidateProfiles(candidate).every(p=>JSON.stringify(p)!==JSON.stringify(candidate)));
  const selectResult=await core.search({engine:fake,decks,current:standard});assert.equal(selectResult.accepted,true);
  // Reject all practice games; subsequent sessions must reach the other three profiles.
@@ -35,6 +38,8 @@ async function fixtures(create,baseline,assert){
  assert.equal((await runSearch(explorer)).accepted,false);
  assert.equal((await runSearch(create(baseline,cleanStorage))).accepted,false);
  assert.equal(seen.length,6);assert.equal(new Set(seen).size,6);
+ for(let i=0;i<7;i++)await runSearch(create(baseline,cleanStorage));
+ assert.equal(new Set(seen.slice(0,26)).size,26);
  assert.equal(explorer.adopted(),null);
  const wrong=await core.train({engine:fake,decks:[decks[0],decks[0],decks[2],decks[3]],current:standard,candidate}).then(()=>false,()=>true);assert.ok(wrong);
 }
