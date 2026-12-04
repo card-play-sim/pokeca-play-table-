@@ -1,0 +1,323 @@
+{
+  "scope": "All 26 nonzero profiles on internal reference pair, seeds 2 and 7 with candidate sides exchanged; prior six receipts reused, no duplicate execution needed",
+  "profiles": 26,
+  "completed": 104,
+  "accepted": 0,
+  "heldout": "not executed: no profile met the 3/4 training gate",
+  "counts": [
+    {
+      "wins": 0,
+      "profiles": 6
+    },
+    {
+      "wins": 1,
+      "profiles": 15
+    },
+    {
+      "wins": 2,
+      "profiles": 5
+    },
+    {
+      "wins": 3,
+      "profiles": 0
+    },
+    {
+      "wins": 4,
+      "profiles": 0
+    }
+  ],
+  "rows": [
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 1,
+        "energy": 1
+      },
+      "wins": 0,
+      "games": 4,
+      "source": "reports/ai-training-candidate-rejection-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 0,
+        "energy": 0
+      },
+      "wins": 2,
+      "games": 4,
+      "source": "reports/ai-training-candidate-rejection-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 1,
+        "energy": 0
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-candidate-rejection-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 2,
+        "energy": 2
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-search-continuation-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 0,
+        "energy": 0
+      },
+      "wins": 2,
+      "games": 4,
+      "source": "reports/ai-training-search-continuation-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 2,
+        "energy": 1
+      },
+      "wins": 0,
+      "games": 4,
+      "source": "reports/ai-training-search-continuation-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 0,
+        "energy": 1
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-1-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 0,
+        "energy": 2
+      },
+      "wins": 2,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-1-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 1,
+        "energy": 0
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-1-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 2,
+        "energy": 0
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-1-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 1,
+        "energy": 1
+      },
+      "wins": 0,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-1-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 1,
+        "energy": 2
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-2-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 2,
+        "energy": 1
+      },
+      "wins": 0,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-2-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 2,
+        "energy": 2
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-2-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 0,
+        "energy": 1
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-2-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 0,
+        "energy": 2
+      },
+      "wins": 2,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-2-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 1,
+        "energy": 2
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-3-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 2,
+        "energy": 0
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-3-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 2,
+        "energy": 1
+      },
+      "wins": 0,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-3-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 0,
+        "energy": 1
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-3-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 0,
+        "energy": 2
+      },
+      "wins": 2,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-3-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 1,
+        "energy": 0
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-4-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 1,
+        "energy": 1
+      },
+      "wins": 0,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-4-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 1,
+        "energy": 2
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-4-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 2,
+        "energy": 0
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-4-20261204.json"
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 2,
+        "energy": 2
+      },
+      "wins": 1,
+      "games": 4,
+      "source": "reports/ai-training-grid-batch-4-20261204.json"
+    }
+  ],
+  "limitations": [
+    "Single reference pair, only two seeds; no claim of general playing strength",
+    "Prototype experimental policies not included in these 104 grid games",
+    "No Chromium/device verification or deployment"
+  ],
+  "next": "Improve baseline decisions across action categories, including legal preparation before attack, without changing rules or adoption gate. Validate on independent decks."
+}
