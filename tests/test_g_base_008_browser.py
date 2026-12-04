@@ -64,6 +64,31 @@ async def main():
    if name!='ハイパーボール':
     assert await page.locator('#selection-cards button').count()==len(initial['players'][0]['deck']),name
     assert await page.locator('#selection-cards button:enabled').count()==len(request['candidates']),name
+    panel=page.locator('#deck-selection-panel')
+    assert await panel.is_visible(),name
+    assert await panel.locator('.selection-target-context').count()==0
+    assert await panel.locator('#deck-selection-count').inner_text()=='選択中 0 / '+str(request['max'])
+    actual_ids=await panel.locator('[data-selection-id]').evaluate_all('els=>els.map(e=>e.dataset.selectionId)')
+    assert actual_ids==[c.get('instanceId') or c['id'] for c in request['inspection']['cards']],name
+    if name=='なかよしポフィン':
+     candidate=request['candidates'][0]['id']
+     tile=panel.locator(f'[data-selection-id="{candidate}"]')
+     await tile.tap()
+     assert await tile.get_attribute('aria-pressed')=='true'
+     assert await tile.locator('.deck-selection-check').inner_text()=='✓ 選択中'
+     assert await panel.locator('#deck-selection-count').inner_text()=='選択中 1 / '+str(request['max'])
+     assert await tile.locator('..').get_attribute('data-selected')=='true'
+     await tile.tap()
+     assert await panel.locator('#deck-selection-count').inner_text()=='選択中 0 / '+str(request['max'])
+     original_viewport=page.viewport_size
+     await page.set_viewport_size({'width':320,'height':568})
+     assert await panel.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+     assert await panel.locator('#selection-cards').evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0}')
+     for selector in ('#deck-selection-count','#selection-confirm'):
+      assert await panel.locator(selector).evaluate('el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}')
+     await page.set_viewport_size(original_viewport)
+     await panel.locator('#selection-cards').evaluate('el=>el.scrollTop=0')
+     await page.screenshot(path=str(ROOT/'artifacts/deck-selection-compact.png'))
    await page.locator('#sheet-close').tap()
    assert await snapshot()==initial,(name,'cancel mutated state')
    await open_search()
