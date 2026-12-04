@@ -1,81 +1,59 @@
-name: Issue122 fixed four - promote already-qualified artifact
+name: Issue122 fixed four - repair release coverage and rebase current UI
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  actions: read
   contents: write
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  save-qualified-four:
+  repair-release-four:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 83b235562cbb0090bb34a4fe7ce049ce33af4047
+          ref: a0aa5027be7384772b821c769a4a20bbb2b95ac8
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reuse successful exact-print candidate artifact; no candidate replay
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Preserve current main and original candidate; regenerate reports from execution evidence
         run: |
           set -euo pipefail
-          gh run download 47231556556 --repo "$GITHUB_REPOSITORY" --name remaining17-combined-gate --dir /tmp/qualified-four
-          git diff --quiet 8b105acf202e2cc1667f20862f71ed3c8c2cc50c HEAD -- data/effect-extensions/compiled.json data/effect-extensions/intake.json engine/pokeca_reference_effect_runtime.cjs engine/reference-effect-plans.cjs reports/ij-effect-coverage.json scripts/lib/shared-effect-engine-worker.cjs ui/engine.bundle.js
+          release=db83f0cb576630041a7f286acff1f44badc7325d
+          branch=parallel/05-release-fixed-four-20261204
+          test "$(git rev-parse refs/remotes/origin/$branch)" = "$release"
+          git diff --quiet 83b235562cbb0090bb34a4fe7ce049ce33af4047 HEAD -- data/effect-extensions/compiled.json data/effect-extensions/intake.json engine/pokeca_reference_effect_runtime.cjs engine/reference-effect-plans.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json scripts/lib/shared-effect-engine-worker.cjs ui/engine.bundle.js
           cp data/effect-extensions/compiled.json /tmp/before-compiled.json
-          python - <<'PY'
-          import json,pathlib
-          root=pathlib.Path('/tmp/qualified-four/artifacts')
-          ids={'46432','48387','48494','48637'}
-          c=json.loads((root/'candidate.json').read_text())
-          assert c['baseCommit']=='8b105acf202e2cc1667f20862f71ed3c8c2cc50c' and set(c['qualified'])==ids
-          slots=[]
-          for n in range(4):
-              d=json.loads((root/f'remaining17-combined-{n}-browser.json').read_text())
-              assert d['browserShard']==n and d['totalFixtures']==8 and not d['javascriptErrors']
-              for case in d['cases']:
-                  assert case['domExecuted'] and case['aiParity'] and case['offlineRestoreExact']
-                  slots.append((case['print'],case['effectKind'],case['effectIndex']))
-          assert len(set(slots))==len(slots)==8 and {s[0] for s in slots}==ids
-          full=json.loads((root/'remaining17-combined-full-ai-browser.json').read_text())
-          assert full['expandedAIMatch']['finished'] and set(full['expandedAIMatch']['executedNewPrints']) & ids
-          assert not full['javascriptErrors']
-          print('REUSE_VERIFIED_RECEIPTS',sorted(ids),len(slots))
-          PY
-          git apply --check --exclude=sw.js /tmp/qualified-four/artifacts/qualified-candidate.patch
-          git apply --exclude=sw.js /tmp/qualified-four/artifacts/qualified-candidate.patch
-          cp /tmp/qualified-four/artifacts/family-march-legacy-target-isolation-20261203.cjs tests/fixtures/
-          # Official headings include class attributes. Preserve exact name comparison.
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('tests/fixtures/family-march-legacy-target-isolation-20261203.cjs')
-          s=p.read_text()
-          before="assert(evidence.html.includes('<h1>'+name+'</h1>'));"
-          after="assert.equal(evidence.html.match(/<h1[^>]*>(.*?)<\\/h1>/s)?.[1]?.trim(),name,'EXACT_OFFICIAL_HEADING:'+id);"
-          assert s.count(before)==1
-          p.write_text(s.replace(before,after))
-          PY
-          node tests/fixtures/family-march-legacy-target-isolation-20261203.cjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-commit --no-ff "$release"; then
+            test "$(git diff --name-only --diff-filter=U)" = sw.js
+            git checkout --ours sw.js
+            git add sw.js
+          fi
+          node tests/ij-effects.test.cjs /tmp/ij-execution.json
+          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/ij-execution.json
           node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check
           python - <<'PY'
           import json
-          def records(path):return {str(r['officialCardId']):r for r in json.load(open(path))['records']}
-          old=records('/tmp/before-compiled.json'); new=records('data/effect-extensions/compiled.json')
-          assert all(new.get(k)==v for k,v in old.items()), 'EXISTING_COMPILED_CHANGED'
-          assert set(new)-set(old)=={'46432','48387','48494','48637'},'NOT_EXACT_FOUR'
-          print('PRESERVED',len(old),'ADDED',sorted(set(new)-set(old)))
+          def rec(p):return {str(r['officialCardId']):r for r in json.load(open(p))['records']}
+          old=rec('/tmp/before-compiled.json'); new=rec('data/effect-extensions/compiled.json')
+          assert all(new.get(k)==v for k,v in old.items())
+          assert set(new)-set(old)=={'46432','48387','48494','48637'}
+          r=json.load(open('reports/ij-effect-coverage.json'))
+          e=json.load(open('/tmp/ij-execution.json'))
+          assert {x['id'] for x in r['records'] if x['status']=='EXECUTION_PASS'}==set(e)
+          assert all(x['status']=='CONNECTED_UNTESTED' for x in r['records'] if x['id'] in {'48387','48494','48637'})
+          print('PRESERVED',len(old),'ADDED',sorted(set(new)-set(old)),'EXISTING_EXECUTION_PASS',len(e))
           PY
-          git diff --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/effect-extensions/compiled.json data/effect-extensions/intake.json engine/pokeca_reference_effect_runtime.cjs engine/reference-effect-plans.cjs reports/ij-effect-coverage.json scripts/lib/shared-effect-engine-worker.cjs ui/engine.bundle.js sw.js tests/fixtures/family-march-legacy-target-isolation-20261203.cjs
-          git commit -m 'Promote four browser-qualified fixed-scope prints onto current main'
-          git push origin HEAD:refs/heads/parallel/05-release-fixed-four-20261204
-          echo "SAVED_RELEASE_HEAD $(git rev-parse HEAD)"
+          git add reports/ij-effect-coverage.json sw.js
+          git diff --cached --check
+          git commit -m 'Merge current main into existing four-print release and regenerate exact execution coverage'
+          git push origin HEAD:refs/heads/$branch
+          echo "REPAIRED_RELEASE_HEAD $(git rev-parse HEAD)"
