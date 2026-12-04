@@ -1,0 +1,121 @@
+name: SV11 mirror identity and mark review
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-mirror-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sv11-mirror-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==11.3.0
+      - name: Collect mirror search proof and hash-bound original review images
+        shell: bash
+        run: |
+          git fetch origin main
+          python - <<'PY'
+          import concurrent.futures, hashlib, io, json, re, subprocess, sys, time
+          from pathlib import Path
+          from urllib.parse import urlencode, urljoin
+          from PIL import Image
+          sys.path.insert(0,'scripts')
+          from audit_official_import_print_images import download
+          root=Path('reports/official-effect-continuation')
+          original=json.loads((root/'sv11-mirror-official-audit-20261204.json').read_text())
+          assert len(original['rows'])==160 and original['collected']==160
+          out=Path('sv11-original-review')
+          out.mkdir(exist_ok=True)
+          def digest(b): return hashlib.sha256(b).hexdigest()
+          def fetch(url):
+              for i in range(3):
+                  try: return download(url)
+                  except Exception:
+                      if i==2: raise
+                      time.sleep(2*(i+1))
+          def current(p): return json.loads(subprocess.check_output(['git','show','origin/main:'+p]))
+          intake=current('data/effect-extensions/intake.json')['records']
+          catalog=current('data/deck-building/catalog.json')['records']+current('data/deck-building/official-import-verified-extension.json')['records']
+          byid={str(r['officialCardId']):r for r in catalog}
+          fields=('name','category','text','attacks','abilities','rulesText','facts')
+          def search(row):
+              # Use official mirror filter, require returned exact ID, name and image URL.
+              for page in range(1,101):
+                  url='https://www.pokemon-card.com/card-search/resultAPI.php?'+urlencode({'keyword':row['name'],'regulation_sidebar_form':'all','sc_rare_mirror':1,'page':page})
+                  raw=fetch(url)
+                  result=json.loads(raw)
+                  conditions=result.get('searchCondition',[])
+                  if not any('ミラー' in str(c) and 'はい' in str(c) for c in conditions):
+                      raise ValueError('mirror search filter not confirmed: '+str(conditions))
+                  if str(result.get('result'))!='1': raise ValueError('search failed')
+                  for item in result.get('cardList',[]):
+                      if str(item['cardID'])==row['id']:
+                          if item['cardNameAltText']!=row['name'] or urljoin('https://www.pokemon-card.com',item['cardThumbFile'])!=row['imageSourceUrl']:
+                              raise ValueError('mirror search identity mismatch')
+                          (out/(row['id']+'.mirror-search.json')).write_bytes(raw)
+                          return {'url':url,'sha256':digest(raw),'searchCondition':conditions}
+                  if page>=int(result['maxPage']): break
+              raise ValueError('exact ID not returned by official mirror filter')
+          def collect(row):
+              ident=row['id']
+              result={k:row[k] for k in ('id','name','pack','number','category','officialPageUrl','imageSourceUrl','htmlSha256','imageSha256')}
+              result['alreadyRegisteredLatest']=ident in byid
+              p=row['effectRecord']
+              result['identicalRegisteredEffectIds']=[str(r['officialCardId']) for r in intake if str(r['officialCardId'])!=ident and str(r['officialCardId']) in byid and all(r.get(k)==p.get(k) for k in fields)]
+              try:
+                  raw=fetch(row['officialPageUrl'])
+                  jpg=fetch(row['imageSourceUrl'])
+                  if digest(raw)!=row['htmlSha256'] or digest(jpg)!=row['imageSha256']:
+                      raise ValueError('official bytes changed since first audit')
+                  with Image.open(io.BytesIO(jpg)) as im:
+                      if im.format!='JPEG': raise ValueError('not JPEG')
+                      result['imageDimensions']=list(im.size)
+                      im.verify()
+                  (out/(ident+'.html')).write_bytes(raw)
+                  (out/(ident+'.jpg')).write_bytes(jpg)
+                  result['originalBytesVerified']=True
+              except Exception as e: result['originalBytesError']=str(e)
+              try: result['mirrorSearchEvidence']=search(row)
+              except Exception as e: result['mirrorSearchError']=str(e)
+              # No unreviewed regulation mark inference or automatic adoption.
+              result['markReviewStatus']='REQUIRES_EXACT_IMAGE_MARK_REVIEW'
+              return result
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              rows=list(pool.map(collect,original['rows']))
+          report={'schemaVersion':1,'status':'MIRROR_REVIEW_ONLY_NO_ADOPTION',
+                  'mainCommit':subprocess.check_output(['git','rev-parse','origin/main'],text=True).strip(),
+                  'candidateCount':len(rows),'originalBytesVerified':sum(r.get('originalBytesVerified',False) for r in rows),
+                  'mirrorSearchVerified':sum('mirrorSearchEvidence' in r for r in rows),
+                  'identicalEffectFound':sum(bool(r['identicalRegisteredEffectIds']) for r in rows),
+                  'alreadyRegisteredLatest':sum(r['alreadyRegisteredLatest'] for r in rows),'rows':rows}
+          (root/'sv11-mirror-review-20261204.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          print({k:v for k,v in report.items() if k!='rows'})
+          PY
+      - name: Persist review index only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/official-effect-continuation/sv11-mirror-review-20261204.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'audit: bind SV11 mirror search evidence and exact image review index'
+            git push origin HEAD:fix/sv11-mirror-missing-prints-20261204
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sv11-exact-original-review
+          path: |
+            sv11-original-review/
+            reports/official-effect-continuation/sv11-mirror-review-20261204.json
+          retention-days: 7
