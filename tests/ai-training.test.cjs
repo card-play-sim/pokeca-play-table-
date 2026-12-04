@@ -22,6 +22,10 @@ async function fixtures(create,baseline,assert){
  reopened.setMatch('new',candidate);assert.deepEqual(create(baseline,storage).matchProfile('new'),candidate);
  reopened.setMatch('new',standard);assert.deepEqual(reopened.matchProfile('new'),standard);
  let rejected=false;try{reopened.adopt({...result,accepted:false});}catch{rejected=true;}assert.ok(rejected);assert.deepEqual(reopened.adopted().profile,candidate);
+ // A rejected training candidate can be replaced, but a held-out rejection stops search.
+ assert.equal(core.candidateProfiles(standard).length,6);
+ assert.ok(core.candidateProfiles(candidate).every(p=>JSON.stringify(p)!==JSON.stringify(candidate)));
+ const selectResult=await core.search({engine:fake,decks,current:standard});assert.equal(selectResult.accepted,true);
  const wrong=await core.train({engine:fake,decks:[decks[0],decks[0],decks[2],decks[3]],current:standard,candidate}).then(()=>false,()=>true);assert.ok(wrong);
 }
 fixtures(create,chooseBaseline,assert).then(()=>console.log('PASS training candidate gate, 8-game schedule (mock), cancel, profile save/reload and rollback')).catch(e=>{console.error(e);process.exitCode=1;});

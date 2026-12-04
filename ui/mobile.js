@@ -32,7 +32,8 @@ window.PokecaMobileBuild='258';
     const profile=p=>valid(p)?{version:1,evolution:p.evolution,bench:p.bench,energy:p.energy}:standard();
     function get(k){try{return JSON.parse(storage.getItem(k)||'null');}catch{return null;}}
     function put(k,v){storage.setItem(k,JSON.stringify(v));}
-    const adopted=()=>{const x=get(profileKey);return x?.accepted===true&&valid(x.profile)?x:null;};
+    const passed=x=>x?.accepted===true&&valid(x.profile)&&['training','heldout'].every(k=>x.results?.[k]?.games===4&&Number.isInteger(x.results[k].wins)&&x.results[k].wins>=3&&x.results[k].wins<=4)&&Number.isInteger(x.changed)&&x.changed>0;
+    const adopted=()=>{const x=get(profileKey);return passed(x)&&typeof x.improvement==='string'?x:null;};
     const matchProfile=id=>profile(id?get(sessionKey+id):null);
     function setMatch(id,p){if(id&&valid(p)){if(p.evolution||p.bench||p.energy)put(sessionKey+id,profile(p));else try{storage.removeItem(sessionKey+id);}catch{}}}
     const ident=c=>c?.id||c?.cardId;
@@ -90,7 +91,11 @@ window.PokecaMobileBuild='258';
       const win=choose(input,candidate)===hit&&choose(input,current)===hit;
       return {ok:noSkip&&win&&before===weak&&after===strong,win,noSkip,improvement:before===weak&&after===strong?'エネルギー付き後続を先に進化し、次のワザを準備':null};
     }
-    const nextCandidate=current=>{const c=profile(current);return {version:1,evolution:1,bench:c.bench===1?2:1,energy:c.energy===1?2:1};};
+    function candidateProfiles(current){
+      const c=profile(current),rows=[[1,1,1],[1,0,0],[1,1,0],[1,2,2],[2,0,0],[2,2,1]];
+      return rows.map(([evolution,bench,energy])=>({version:1,evolution,bench,energy})).filter(p=>JSON.stringify(p)!==JSON.stringify(c));
+    }
+    const nextCandidate=current=>candidateProfiles(current)[0];
     const deckSignature=d=>JSON.stringify(d.cards.map(c=>[String(c.referenceOfficialCardId),c.count]).sort((a,b)=>a[0].localeCompare(b[0])));
     async function train({engine,decks,current,candidate,cancelled=()=>false,progress=()=>{},yieldNow=()=>Promise.resolve(),seedFor=(i)=>[13579,24680,97531,86420][i]}){
       if(!Array.isArray(decks)||decks.length!==4||new Set(decks.map(deckSignature)).size!==4)throw Error('練習用2つ・未使用テスト用2つの異なるデッキが必要です');
@@ -132,8 +137,19 @@ window.PokecaMobileBuild='258';
       check();if(!changed)return {accepted:false,reason:'実対戦で判断の変化なし',results,gate,changed};
       return {accepted:true,profile:candidateProfile,results,gate,changed};
     }
-    function adopt(result){if(result?.accepted!==true||!valid(result.profile)||result.results?.training?.games!==4||result.results?.heldout?.games!==4||result.results.training.wins<3||result.results.heldout.wins<3||!result.gate?.ok||!(result.changed>0))throw Error('不合格の候補は保存できません');const saved={accepted:true,profile:profile(result.profile),results:result.results,improvement:result.gate.improvement,changed:result.changed};put(profileKey,saved);return saved;}
-    return {standard,profile,adopted,matchProfile,setMatch,choose,safety,nextCandidate,train,adopt,deckSignature};
+    function adopt(result){if(!passed(result)||!result.gate?.ok||typeof result.gate.improvement!=='string')throw Error('不合格の候補は保存できません');const saved={accepted:true,profile:profile(result.profile),results:result.results,improvement:result.gate.improvement,changed:result.changed};put(profileKey,saved);return saved;}
+    async function search(options){
+      const candidates=candidateProfiles(options.current).slice(0,3);let last=null;
+      for(let i=0;i<candidates.length;i++){
+        if(options.cancelled?.())throw Error('AI_TRAIN_CANCELLED');
+        options.onCandidate?.(i+1,candidates.length,candidates[i]);
+        last=await train({...options,candidate:candidates[i],progress:(n,total,results)=>options.progress?.(n,total,results,i+1,candidates.length)});
+        // The held-out decks must never be used to select another candidate in the same run.
+        if(last.accepted||last.results?.heldout?.games>0)return last;
+      }
+      return last||{accepted:false,reason:'変更候補なし'};
+    }
+    return {standard,profile,adopted,matchProfile,setMatch,choose,safety,nextCandidate,candidateProfiles,train,search,adopt,deckSignature};
   }
   // AI_TRAINING_END
   const aiTraining=createTrainingCore(Pokeca.chooseBaseline,{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)});
@@ -174,9 +190,11 @@ window.PokecaMobileBuild='258';
         const chosen=fields.map(f=>decks[Number(f.value)]);if(new Set(chosen).size!==4){status.textContent='異なる4デッキを選んでください';return;}
         trainingBusy=true;trainingStop=false;start.disabled=true;stop.textContent='途中停止';fields.forEach(f=>f.disabled=true);
         try{
-          const current=aiTraining.adopted()?.profile||aiTraining.standard(),candidate=aiTraining.nextCandidate(current);
-          status.textContent='練習対戦開始（最大8戦）';
-          const result=await aiTraining.train({engine:Pokeca,decks:chosen,current,candidate,cancelled:()=>trainingStop||location.hash==='#battle',yieldNow:trainingYield,progress:(n,total)=>{status.textContent='比較対戦 '+n+'/'+total+' 戦完了';}});
+          const current=aiTraining.adopted()?.profile||aiTraining.standard();
+          // Fresh practice seeds; matched candidates reuse the same seed and opening.
+          const seeds=Array.from({length:4},()=>Math.floor(Math.random()*4294967296)>>>0);
+          status.textContent='練習対戦開始（最大16戦）';
+          const result=await aiTraining.search({engine:Pokeca,decks:chosen,current,seedFor:i=>seeds[i],cancelled:()=>trainingStop||location.hash==='#battle',yieldNow:trainingYield,onCandidate:(i,total)=>{status.textContent='候補 '+i+'/'+total+' の比較を開始';},progress:(n,total,results,i,candidates)=>{status.textContent='候補 '+i+'/'+candidates+'：比較対戦 '+n+'/'+total+' 戦完了';}});
           if(trainingStop)throw Error('AI_TRAIN_CANCELLED');
           if(result.accepted){const s=aiTraining.adopt(result);status.textContent='合格・育成AIを保存しました。'+s.improvement+' / 練習 '+s.results.training.wins+'/4・未使用 '+s.results.heldout.wins+'/4';refreshTrainingSelection();}
           else status.textContent='採用せず：'+result.reason+'。以前の設定を保持します。';

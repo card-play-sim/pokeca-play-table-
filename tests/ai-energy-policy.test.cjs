@@ -15,4 +15,5 @@ observation.players[0].active.attacks=[{cost:['UNKNOWN']}];assert.equal(chooseBa
 observation.players[0].hand[2].isSpecial=true;observation.players[0].active.attacks=[{cost:['悪']}];assert.equal(chooseBaseline({legalActions:[water,dark],observation}),water,'unknown special-energy contributions must not be inferred');
 assert.throws(()=>chooseBaseline({legalActions:[]}),/No legal/);
 execFileSync(process.execPath,['scripts/sync-ai-policy.cjs','--check']);
+execFileSync(process.execPath,['tests/ai-training.test.cjs'],{stdio:'inherit'});
 console.log('PASS AI policy: known attack costs, matching basic energy, available attack, unknown/special energy safety and bundle synchronization');
