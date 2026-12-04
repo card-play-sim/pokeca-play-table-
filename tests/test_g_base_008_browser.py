@@ -64,6 +64,23 @@ async def main():
    if name!='ハイパーボール':
     assert await page.locator('#selection-cards button').count()==len(initial['players'][0]['deck']),name
     assert await page.locator('#selection-cards button:enabled').count()==len(request['candidates']),name
+    assert await page.locator('#deck-inspection').is_visible(),name
+    assert await page.locator('#selection-cards .selection-target-context').filter(has_text='閲覧のみ').count()==0
+    assert await page.locator('#deck-inspection-count').inner_text()=='選択中 0 / '+str(request['max'])
+    assert await page.locator('#selection-confirm').is_enabled()==(request['min']==0)
+    if request['candidates']:
+     cid=request['candidates'][0]['id']
+     target=page.locator(f'#selection-cards [data-selection-id="{cid}"]')
+     await target.tap()
+     assert await target.get_attribute('aria-pressed')=='true'
+     assert await target.locator('.deck-inspection-mark').inner_text()=='✓ 選択中'
+     assert await page.locator('#deck-inspection-count').inner_text()=='選択中 1 / '+str(request['max'])
+     await target.tap()
+     assert await target.get_attribute('aria-pressed')=='false'
+     assert await page.locator('#deck-inspection-count').inner_text()=='選択中 0 / '+str(request['max'])
+    assert await page.locator('#selection-confirm').evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=0&&r.height>=44}')
+    assert await page.locator('#selection-cards').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+    assert await snapshot()==initial,(name,'UI choice mutated state before confirmation')
    await page.locator('#sheet-close').tap()
    assert await snapshot()==initial,(name,'cancel mutated state')
    await open_search()

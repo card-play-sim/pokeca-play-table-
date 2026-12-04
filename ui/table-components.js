@@ -13,8 +13,8 @@
   // Native Android image menus must never appear over the zoomed card.
   dialog.addEventListener('contextmenu',e=>e.preventDefault(),true);
   dialog.addEventListener('dragstart',e=>e.preventDefault(),true);
-  doc.addEventListener('contextmenu',e=>{const el=e.target.closest('.card,.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card,#card-zoom');if(el){e.preventDefault();if(!dialog.open&&el.id!=='card-zoom')open(el);}},true);
-  doc.addEventListener('pointerdown',e=>{if(e.button!==0)return;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>open(el),480);},true);
+  doc.addEventListener('contextmenu',e=>{const el=e.target.closest('.card,.discard-card,.detail-art,.opening-card-art,.selection-card-art,.deck-inspection-tile,.fixed-image-card,#card-zoom');if(el){e.preventDefault();if(!dialog.open&&el.id!=='card-zoom')open(el);}},true);
+  doc.addEventListener('pointerdown',e=>{if(e.button!==0)return;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.deck-inspection-tile,.fixed-image-card');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>open(el),480);},true);
   doc.addEventListener('pointermove',e=>{if(origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>8)cancel();},true);
   doc.addEventListener('pointerup',()=>{cancel();if(held){until=Date.now()+700;held=false;}},true);doc.addEventListener('pointercancel',cancel,true);
   doc.addEventListener('click',e=>{if(Date.now()<until&&!e.target.closest('#card-zoom')){e.preventDefault();e.stopImmediatePropagation();}},true);

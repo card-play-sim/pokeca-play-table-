@@ -483,3 +483,27 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opening-compact button:focus-visible{outline:2px solid #b37b1e;outline-offset:1px}
 @media(max-height:620px){#opening-compact .opening-compact-art{max-height:clamp(52px,16dvh,100px)}}
 @media(orientation:landscape) and (max-height:520px){#opening-compact .opening-compact-grid{grid-template-columns:repeat(7,minmax(0,1fr))}#opening-compact .opening-compact-art{max-height:20dvh}}
+
+/* Private deck inspection only: preserve the engine's eligible IDs and original display order. */
+#sheet:has(#deck-inspection){padding:12px;max-height:90dvh;overflow:hidden;display:flex;flex-direction:column}
+#sheet:not([open]):has(#deck-inspection){display:none}
+#sheet:has(#deck-inspection) .sheet-head{position:static;flex:none;padding:0 0 6px}
+#sheet:has(#deck-inspection) #sheet-content{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding-bottom:0}
+#deck-inspection{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#deck-inspection .deck-inspection-summary{flex:none;border-bottom:1px solid #dce4de;padding:3px 0 7px}
+#deck-inspection .deck-inspection-summary>div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+#deck-inspection-count{font-size:13px;font-weight:700;color:#205c49;white-space:nowrap}
+#deck-inspection .deck-inspection-summary p{font-size:11px;color:#547064;margin:5px 0 0}
+#deck-inspection #selection-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0;padding:7px 2px;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1 1 auto;align-items:start}
+#deck-inspection .deck-inspection-tile{min-width:0;min-height:0;touch-action:pan-y;-webkit-touch-callout:none;user-select:none}
+#deck-inspection #selection-cards button.selection-card-art{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;width:100%;padding:3px;min-height:44px;aspect-ratio:auto;gap:2px;border:2px solid #529675;background:#f6faf7;box-shadow:none;touch-action:pan-y}
+#deck-inspection #selection-cards button.selection-card-art>img{width:100%;height:auto;aspect-ratio:63/88;object-fit:contain;display:block}
+#deck-inspection #selection-cards button.selection-card-art>img[hidden]{display:none!important}
+#deck-inspection #selection-cards button:disabled{border-color:#d4dbd7;background:#f3f4f3;opacity:.60;pointer-events:none}
+#deck-inspection #selection-cards button[aria-pressed=true]{border:3px solid #1a7955;background:#dcefe5;box-shadow:0 0 0 1px #1a7955}
+#deck-inspection .deck-inspection-mark{font-size:11px;line-height:16px;font-weight:700;color:#176046}
+#deck-inspection .deck-inspection-mark:empty{display:none}
+#deck-inspection .selection-footer{position:static;flex:none;padding:7px 0 max(4px,env(safe-area-inset-bottom));border-top:1px solid #dce4de}
+#deck-inspection .selection-footer button{min-height:44px}
+#deck-inspection .selection-footer #selection-count{font-size:13px;font-weight:700}
+@media (orientation:landscape) and (max-height:520px){#deck-inspection #selection-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
