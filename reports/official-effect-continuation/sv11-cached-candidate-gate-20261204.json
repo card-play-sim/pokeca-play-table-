@@ -1,0 +1,2684 @@
+{
+  "schemaVersion": 1,
+  "status": "CANDIDATE_DIAGNOSTIC_NOT_ADOPTION",
+  "mainCommit": "a363ef3034c86f6cce2c832f3846cb0b102803b9",
+  "anchorCalibration": {
+    "H": {
+      "distance": 103,
+      "id": "49784",
+      "sha256": "c4946bf9646a27abb1db969dfc91e2aca70532dde6e345df952dc8ae79300e1e"
+    },
+    "I": {
+      "distance": 1,
+      "id": "49718",
+      "sha256": "5a8eb2770022dfc5b9708db79e9e8861ca66877d765128980f62e9e90c5d61ab"
+    }
+  },
+  "calibrated": true,
+  "candidateCount": 160,
+  "marks": {
+    "I_TEMPLATE_MATCH_CANDIDATE": 121,
+    "UNREVIEWED": 38,
+    "I_PREVIOUS_MANUAL_REVIEW": 1
+  },
+  "allEffectSlotsPlanned": 160,
+  "rows": [
+    {
+      "id": "48087",
+      "name": "ツタージャ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48087",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48088",
+      "name": "ジャノビー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48088",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_PARALYZE_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48089",
+      "name": "ヤナップ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48089",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48090",
+      "name": "ヤナッキー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48090",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48091",
+      "name": "チュリネ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48091",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_PROTECT",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48092",
+      "name": "ドレディア",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48092",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_MULTI_STATUS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48093",
+      "name": "マラカッチ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48093",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48094",
+      "name": "カブルモ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48094",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "PASSIVE_EARLY_EVOLUTION"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48095",
+      "name": "タマゲタケ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48095",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_APPLY_STATUS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48096",
+      "name": "モロバレル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48096",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_STATUS_BONUS_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48097",
+      "name": "ビクティニ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48097",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "FULL_BENCH_REQUIRED_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48098",
+      "name": "ダルマッカ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48098",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48099",
+      "name": "ヒヒダルマ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48099",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_APPLY_STATUS",
+          "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48100",
+      "name": "ヒトモシ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48100",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_PEEK_OPTIONAL_DISCARD"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48101",
+      "name": "ランプラー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48101",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "DISCARD_ONE_SELF_ENERGY_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48102",
+      "name": "シャンデラ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48102",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "DISCARD_ALL_SELF_ENERGY_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48103",
+      "name": "メラルバ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48103",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_DISCARD_TOOL_BEFORE_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48104",
+      "name": "ウルガモス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48104",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ABILITY_HAND_COST_EFFECT"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48105",
+      "name": "ヒヤップ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48105",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48106",
+      "name": "ヒヤッキー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48106",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48107",
+      "name": "オタマロ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48107",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48108",
+      "name": "ガマガル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48108",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48109",
+      "name": "ガマゲロゲ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48109",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48110",
+      "name": "プロトーガ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48110",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48111",
+      "name": "アバゴーラ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48111",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "RETREAT_LOCK_ATTACK",
+          "PASSIVE_OPPONENT_EFFECT_IMMUNITY"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48112",
+      "name": "ママンボウ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48112",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_NAMED_DISCARD_BENCH"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48113",
+      "name": "クマシュン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48113",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_DISABLE_DEFENDER"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48114",
+      "name": "ツンベアー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48114",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_UNTIL_TAILS_DAMAGE",
+          "ATTACK_DISABLE_DEFENDER"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48115",
+      "name": "フリージオ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48115",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_SWITCH_THEN_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48116",
+      "name": "エモンガ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48116",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48117",
+      "name": "シビシラス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48117",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "HEAL_SELF_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48118",
+      "name": "シビビール",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48118",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "MASS_ENERGY_ROUTE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48119",
+      "name": "シビルドン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48119",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_PARALYZE_ATTACK",
+          "FIXED_COIN_HITS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48120",
+      "name": "ボルトロス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48120",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "DISCARD_ONE_SELF_ENERGY_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48121",
+      "name": "ムンナ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48121",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_EFFECT_SEQUENCE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48122",
+      "name": "ムシャーナ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48122",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_ZONE_TRANSFER",
+          "ATTACK_APPLY_STATUS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48123",
+      "name": "ユニラン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48123",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48124",
+      "name": "ダブラン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48124",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_FIELD_EVOLUTION",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48125",
+      "name": "ランクルス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48125",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_FIELD_EVOLUTION",
+          "SCALED_ATTACK_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48126",
+      "name": "リグレー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48126",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_ATTACHED_ENERGY_MOVE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48127",
+      "name": "オーベム",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48127",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "HEAL_SELF_ATTACK",
+          "SCALED_ATTACK_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48128",
+      "name": "ゴビット",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48128",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_FAILURE_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48129",
+      "name": "ゴルーグ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48129",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "FIXED_COIN_HITS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48130",
+      "name": "モグリュー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48130",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48131",
+      "name": "ドッコラー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48131",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48132",
+      "name": "ドテッコツ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48132",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_DISCARD_OPPONENT_DECK_TOP"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48133",
+      "name": "ローブシン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48133",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "FIXED_COIN_HITS",
+          "PASSIVE_DYNAMIC_MAX_HP"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48134",
+      "name": "ナゲキ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48134",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48135",
+      "name": "イシズマイ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48135",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SELF_COUNTER_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48136",
+      "name": "イワパレス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48136",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE",
+          "PASSIVE_FULL_HP_SURVIVAL"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48137",
+      "name": "ランドロス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48137",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "ATTACK_SPREAD_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48138",
+      "name": "フシデ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48138",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_APPLY_STATUS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48139",
+      "name": "ホイーガ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48139",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "CONTEXT_ATTACK_BONUS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48140",
+      "name": "ペンドラー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48140",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "CONTEXT_ATTACK_BONUS",
+          "PASSIVE_ACTIVE_HIT_RETALIATION"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48141",
+      "name": "メグロコ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48141",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_OPPONENT_CHOOSES_DISCARD"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48142",
+      "name": "ワルビル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48142",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_OPPONENT_CHOOSES_DISCARD"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48143",
+      "name": "ワルビアル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48143",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_OPPONENT_CHOOSES_DISCARD",
+          "CONTEXT_ATTACK_BONUS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48144",
+      "name": "バルチャイ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48144",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48145",
+      "name": "バルジーナ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48145",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "INSPECTED_OPPONENT_HAND_TRANSFER"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48146",
+      "name": "シュバルゴ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48146",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOIL_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48147",
+      "name": "コマタナ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48147",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RETREAT_LOCK_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48148",
+      "name": "キリキザン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48148",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "CONDITIONAL_ATTACK_BONUS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48149",
+      "name": "コバルオン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48149",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DISCARD_DEFENDER_ENERGY",
+          "CONTEXT_ATTACK_BONUS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48150",
+      "name": "キバゴ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48150",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SEARCH_REVEAL_TO_HAND_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48151",
+      "name": "オノンド",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48151",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "NO_NEXT_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48152",
+      "name": "オノノクス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48152",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "CONDITIONAL_ATTACK_BONUS",
+          "ATTACK_DIRECT_KNOCKOUT"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48153",
+      "name": "マメパト",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48153",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_REVEAL_OPPONENT_HAND",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48154",
+      "name": "ハトーボー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48154",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_COIN_OUTCOME"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48155",
+      "name": "ケンホロウ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48155",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "COIN_PROTECT"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48156",
+      "name": "タブンネ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48156",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_OPTIONAL_DRAW_TO_LIMIT"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48157",
+      "name": "チラーミィ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48157",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "FIXED_COIN_HITS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48158",
+      "name": "チラチーノ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48158",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "BENCH_COUNT_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48159",
+      "name": "エネルギーコイン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48159",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TRAINER_COIN_ENERGY"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48160",
+      "name": "古びたふたの化石",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48160",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TRAINER_FOSSIL_BASIC"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "markDistanceTo48161": 106
+    },
+    {
+      "id": "48161",
+      "name": "ポケギア3.0",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48161",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TOP_SUPPORTER_SEARCH"
+        ]
+      },
+      "markStatus": "I_PREVIOUS_MANUAL_REVIEW",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48162",
+      "name": "ふうせん",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48162",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TOOL_RETREAT_DISCOUNT_TWO"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48163",
+      "name": "Nの筋書き",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48163",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_ATTACHED_ENERGY_MOVE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48164",
+      "name": "博士の研究",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48164",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "DISCARD_HAND_DRAW"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "markDistanceTo48161": 99
+    },
+    {
+      "id": "48165",
+      "name": "マコモ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48165",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_HEAL_OWN"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48166",
+      "name": "プリズムエネルギー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48166",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ENERGY_STAGE_RAINBOW"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48167",
+      "name": "クルミル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48167",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48168",
+      "name": "クルマユ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48168",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "MASS_HEAL_OWN"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48169",
+      "name": "ハハコモリ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48169",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_HEAL_SCOPE",
+          "COIN_BONUS_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48170",
+      "name": "モンメン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48170",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "HEAL_SELF_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48171",
+      "name": "シキジカ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48171",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48172",
+      "name": "メブキジカ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48172",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "REPELLENT",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48173",
+      "name": "チョボマキ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48173",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "PASSIVE_EARLY_EVOLUTION"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48174",
+      "name": "アギルダー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48174",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_COIN_DISCARD_DEFENDER_ENERGY"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48175",
+      "name": "ビリジオン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48175",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_EFFECT_SEQUENCE",
+          "NO_NEXT_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48176",
+      "name": "ポカブ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48176",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48177",
+      "name": "チャオブー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48177",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48178",
+      "name": "エンブオー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48178",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "MASS_ENERGY_ROUTE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48179",
+      "name": "バオップ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48179",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48180",
+      "name": "バオッキー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48180",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48181",
+      "name": "クイタラン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48181",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SEARCH_REVEAL_TO_HAND_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48182",
+      "name": "ミジュマル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48182",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48183",
+      "name": "フタチマル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48183",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48184",
+      "name": "ダイケンキ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48184",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "ABILITY_SWITCH_OWN"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48185",
+      "name": "バスラオ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48185",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_GUARDED_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48186",
+      "name": "コアルヒー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48186",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DISCARD_DEFENDER_ENERGY",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48187",
+      "name": "スワンナ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48187",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "DISCARD_ONE_SELF_ENERGY_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48188",
+      "name": "バニプッチ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48188",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "COIN_BONUS_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48189",
+      "name": "バニリッチ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48189",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "COIN_PARALYZE_ATTACK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48190",
+      "name": "バイバニラ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48190",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "MASS_COIN_OUTCOME"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48191",
+      "name": "シママ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48191",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48192",
+      "name": "ゼブライカ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48192",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_SPLASH_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48193",
+      "name": "バチュル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48193",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_FAILURE_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48194",
+      "name": "デンチュラ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48194",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_ENERGY_COUNT_DISCARD"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48195",
+      "name": "マッギョ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48195",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "CONTEXT_ATTACK_BONUS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48196",
+      "name": "コロモリ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48196",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48197",
+      "name": "ココロモリ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48197",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_BENCH_STACK_RETURN",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48198",
+      "name": "シンボラー",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48198",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DAMAGE_REDUCTION",
+          "ATTACK_SELECTED_ENERGY_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48199",
+      "name": "デスマス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48199",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48200",
+      "name": "デスカーン",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48200",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_MOVE_BENCH_COUNTERS",
+          "CONFUSION"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48201",
+      "name": "ゴチム",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48201",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48202",
+      "name": "ゴチミル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48202",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "DECK_ORDER_SELECT",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48203",
+      "name": "ゴチルゼル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48203",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_CONTEXT_BONUS",
+          "MASS_HAND_FLOW"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48204",
+      "name": "プルリル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48204",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ITEM_LOCK"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48205",
+      "name": "ダンゴロ",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48205",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_CONDITIONAL_DAMAGE_PROTECTION",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48206",
+      "name": "ガントル",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48206",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 0
+    },
+    {
+      "id": "48207",
+      "name": "ギガイアス",
+      "mirrorSearchVerified": true,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48207",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48208",
+      "name": "ダゲキ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48208",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_GUARDED_DAMAGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48209",
+      "name": "アーケン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48209",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "FIXED_COIN_HITS"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48210",
+      "name": "アーケオス",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": true,
+      "effectCandidate": {
+        "id": "48210",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "OPPONENT_STAGE_CHANGE"
+        ]
+      },
+      "markStatus": "I_TEMPLATE_MATCH_CANDIDATE",
+      "markDistanceTo48161": 1
+    },
+    {
+      "id": "48211",
+      "name": "コジョフー",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48211",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48212",
+      "name": "コジョンド",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48212",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_IGNORE_DAMAGE_RULES"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48213",
+      "name": "テラキオン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48213",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48214",
+      "name": "チョロネコ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48214",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SEARCH_REVEAL_TO_HAND_ATTACK"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48215",
+      "name": "レパルダス",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48215",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_BLIND_HAND_CHOICE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48216",
+      "name": "ズルッグ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48216",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48217",
+      "name": "ズルズキン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48217",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_COUNT_COIN_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48218",
+      "name": "ヤブクロン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48218",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48219",
+      "name": "ダストダス",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48219",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_APPLY_STATUS"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48220",
+      "name": "ゾロア",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48220",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOIL_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48221",
+      "name": "ゾロアーク",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48221",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "BENCH_COUNT_DAMAGE",
+          "ATTACK_DEFERRED_COPY"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48222",
+      "name": "モノズ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48222",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_PARALYZE_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48223",
+      "name": "ジヘッド",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48223",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "FIXED_COIN_HITS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48224",
+      "name": "テッシード",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48224",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48225",
+      "name": "ナットレイ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48225",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_SELECTED_ENERGY_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48226",
+      "name": "ギアル",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48226",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_DAMAGE_REDUCTION"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48227",
+      "name": "ギギアル",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48227",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_DAMAGE_REDUCTION"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48228",
+      "name": "ギギギアル",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48228",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "PASSIVE_ENERGY_TEAM_REDUCTION"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48229",
+      "name": "アイアント",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48229",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48230",
+      "name": "クリムガン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48230",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "IGNORE_DEFENDER_EFFECTS",
+          "COIN_BONUS_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48231",
+      "name": "ミネズミ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48231",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SEARCH_REVEAL_TO_HAND_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48232",
+      "name": "ミルホッグ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48232",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_NEXT_NAMED_DAMAGE_SET",
+          "COIN_FAILURE_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48233",
+      "name": "ヨーテリー",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48233",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48234",
+      "name": "ハーデリア",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48234",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "REPELLENT",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48235",
+      "name": "ムーランド",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48235",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_POST_SELECTION",
+          "MASS_BOARD_BONUS"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48236",
+      "name": "ワシボン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48236",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48237",
+      "name": "ウォーグル",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48237",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48238",
+      "name": "トルネロス",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48238",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ATTACH_BASIC_FROM_HAND",
+          "ATTACK_BASIC_ENERGY_MOVE"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48239",
+      "name": "エネルギー回収",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48239",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOVER_BASIC_ENERGY"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48240",
+      "name": "ツールスクラッパー",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48240",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TRAINER_DISCARD_FIELD_CARDS"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48241",
+      "name": "古びたはねの化石",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48241",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TRAINER_FOSSIL_BASIC"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48242",
+      "name": "ブレイブバングル",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48242",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TOOL_EX_ATTACK_BOOST"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48243",
+      "name": "クラウン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48243",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_HAND_FLOW"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48244",
+      "name": "チェレン",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48244",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "DRAW_CARDS"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48245",
+      "name": "トウコ",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48245",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "HILDA"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    },
+    {
+      "id": "48246",
+      "name": "イグニッションエネルギー",
+      "mirrorSearchVerified": false,
+      "imageDigestVerified": false,
+      "effectCandidate": {
+        "id": "48246",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "IGNITION"
+        ]
+      },
+      "markStatus": "UNREVIEWED",
+      "imageReason": "cached original unavailable"
+    }
+  ]
+}
