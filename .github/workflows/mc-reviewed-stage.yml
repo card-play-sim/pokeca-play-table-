@@ -88,7 +88,57 @@ jobs:
           assert staged
           PY
           cd "$RUNNER_TEMP/mc-stage"
+          # Extend the existing exact-print provenance check to trainer categories.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/build-effect-extensions.cjs')
+          s=p.read_text()
+          start="   if((record.mainPlan.sharedWording===true||ijMechanics.has(record.mainPlan.mechanic)"
+          assert s.count(start)==1
+          idx=s.index(start)
+          end=s.index('\n',idx)
+          old=s[idx:end]
+          assert old.endswith("&&!hijIds.has(ident))throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');")
+          exact="""   const exact=reviewed.get(ident);
+             const expectedCategory=({item:'goods',supporter:'support'})[row.category]||row.category;
+             const verifiedMissingHij=exact?.verified===true&&exact.legality==='printed-hij'&&['H','I','J'].includes(exact.regulationMark)&&exact.markEvidence?.reviewedMark===exact.regulationMark&&/^[a-f0-9]{64}$/.test(exact.markEvidence?.imageSha256||'')&&exact.source?.kind==='official-import-verified-print'&&exact.source.sha256===row.source.sha256&&exact.source.url===url&&exact.source.identityName===row.name&&exact.source.identityImageUrl===row.imageSourceUrl&&exact.name===row.name&&exact.imageSourceUrl===row.imageSourceUrl&&exact.category===expectedCategory&&exact.officialPageUrl===url;
+          """
+          s=s[:idx]+exact+old.replace("&&!hijIds.has(ident))","&&!hijIds.has(ident)&&!verifiedMissingHij)")+s[end:]
+          p.write_text(s)
+          PY
           node scripts/build-effect-extensions.cjs
+          # Positive exact identities and negative proof mutations; always restore the candidate ledger.
+          node - <<'JS'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {build}=require('./scripts/build-effect-extensions.cjs');
+          const file='data/deck-building/official-import-verified-extension.json',original=fs.readFileSync(file,'utf8');
+          const ids=['49567','49572','49577','49579','49582'];
+          const rows=JSON.parse(fs.readFileSync('data/effect-extensions/intake.json')).records.filter(r=>ids.includes(r.officialCardId));
+          assert.equal(rows.length,5);
+          const test=()=>build({records:rows});
+          try{
+            assert.equal(test().records.length,5);
+            for(const [label,mutate] of [
+              ['no proof',p=>{p.verified=false}],
+              ['nonstandard mark',p=>{p.regulationMark='G';p.markEvidence.reviewedMark='G'}],
+              ['mismatched mark',p=>{p.markEvidence.reviewedMark='G'}],
+              ['missing image digest',p=>{p.markEvidence.imageSha256=''}],
+              ['wrong source digest',p=>{p.source.sha256='0'.repeat(64)}],
+              ['wrong identity',p=>{p.source.identityName='wrong'}],
+              ['wrong image URL',p=>{p.source.identityImageUrl='https://example.invalid/wrong.jpg'}],
+              ['wrong category',p=>{p.category='pokemon'}],
+              ['wrong official URL',p=>{p.officialPageUrl='https://example.invalid/wrong'}]
+            ]){
+              const ledger=JSON.parse(original);
+              for(const p of ledger.records.filter(p=>ids.includes(String(p.officialCardId))))mutate(p);
+              fs.writeFileSync(file,JSON.stringify(ledger));
+              const result=test();
+              assert.equal(result.records.length,0,label);
+              assert.equal(result.blocked.filter(r=>r.reason==='OUTSIDE_HIJ_MECHANIC_SCOPE').length,5,label);
+            }
+            console.log('MC_TRAINER_PROVENANCE_PASS: 5 positive, 45 negative');
+          }finally{fs.writeFileSync(file,original)}
+          JS
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node - <<'JS'
@@ -108,7 +158,7 @@ jobs:
           node tests/reference-effect-runtime-smoke.test.cjs
           node tests/official-deck-gate.test.cjs
           POKECA_INTAKE_RELEASE_BASE=HEAD POKECA_INTAKE_PREFIX=reports/mc-stage node scripts/build-intake-verification-fixtures.cjs
-          git add data ui/engine.bundle.js sw.js
+          git add data ui/engine.bundle.js sw.js scripts/build-effect-extensions.cjs
           git diff --cached --binary > "$GITHUB_WORKSPACE/mc-candidate.patch"
       - uses: actions/upload-artifact@v4
         if: always()
