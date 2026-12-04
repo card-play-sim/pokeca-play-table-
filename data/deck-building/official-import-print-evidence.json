@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "pokemon-card.com official card pages; manual full-card visual review 2026-11-22; additional exact print 47282 visually reviewed 2026-12-03; 2026-12-03 full original image visual mark review of five M2a prints; 2026-12-03 full original JPEG visual mark review of 50961",
+  "source": "pokemon-card.com official card pages; manual full-card visual review 2026-11-22; additional exact print 47282 visually reviewed 2026-12-03; 2026-12-03 full original image visual mark review of five M2a prints; 2026-12-03 full original JPEG visual mark review of 50961; 2026-12-04 full official JPEG visual review of MC 49475/49585/49586",
   "records": [
     {
       "officialCardId": "49573",
@@ -109,6 +109,39 @@
       "aceSpec": false,
       "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50961",
       "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M6a/050961_P_GENGAIEKKUSU.jpg"
+    },
+    {
+      "officialCardId": "49475",
+      "name": "ミニーブ",
+      "category": "pokemon",
+      "set": "MC",
+      "cardNumber": "069/742",
+      "regulationMark": "I",
+      "pokemonStage": "たね",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49475",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049475_P_MINIBU.jpg"
+    },
+    {
+      "officialCardId": "49585",
+      "name": "ボスの指令",
+      "category": "support",
+      "set": "MC",
+      "cardNumber": "724/742",
+      "regulationMark": "I",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49585",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049585_T_BOSUNOSHIREI.jpg"
+    },
+    {
+      "officialCardId": "49586",
+      "name": "リーリエの決心",
+      "category": "support",
+      "set": "MC",
+      "cardNumber": "729/742",
+      "regulationMark": "I",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49586",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/MC/049586_T_RIRIENOKESSHIN.jpg"
     }
   ]
 }
