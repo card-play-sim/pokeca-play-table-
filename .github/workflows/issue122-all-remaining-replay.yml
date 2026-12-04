@@ -1,4 +1,4 @@
-name: Issue122 remaining - merge verified Meganium with AI main
+name: Issue122 remaining - merge verified Meganium with AI and UI main
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -24,14 +24,18 @@ jobs:
         run: |
           set -euo pipefail
           old=db746ba30bfab7258505ec080688e47d473ba3db
-          main=c9cb31ce1cc4ab1b7547ee3366ad0b023be37fae
+          main=fdbb8286521e8aadccb8698fec45881891299e5f
           test "$(git rev-parse HEAD)" = "$old"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if ! git merge --no-commit --no-ff "$main"; then
-            test "$(git diff --name-only --diff-filter=U | sort | tr '\n' ' ')" = 'sw.js ui/engine.bundle.js '
-            git checkout --theirs -- sw.js ui/engine.bundle.js
-            git add sw.js ui/engine.bundle.js
+            mapfile -t conflicts < <(git diff --name-only --diff-filter=U)
+            test "${#conflicts[@]}" -gt 0
+            for p in "${conflicts[@]}"; do
+              case "$p" in sw.js|ui/engine.bundle.js) ;; *) echo "Unexpected conflict: $p"; exit 1;; esac
+            done
+            git checkout --theirs -- "${conflicts[@]}"
+            git add -- "${conflicts[@]}"
           fi
           test "$(git rev-parse MERGE_HEAD)" = "$main"
           node scripts/build-effect-extensions.cjs
@@ -41,16 +45,19 @@ jobs:
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
           test "$(sha256sum ui/engine.bundle.js | cut -d' ' -f1)" = 207a2804f57edd55d525cf508513ff6852e422d392aabc6ada086a65fa5c688d
-          grep -F "pokeca-first-playable-v258-555d1d6bd8118bb7" sw.js
+          # Verify the new cache identity and every manifest hash against the combined tree.
+          node scripts/build-pwa-release.cjs --check
+          sha256sum sw.js ui/engine.bundle.js
           for p in data/effect-extensions/compiled.json data/effect-extensions/intake.json reports/ij-effect-coverage.json scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py; do
             git show "$old:$p" | cmp - "$p"
           done
-          for p in engine/pokeca_ai_baseline_policy.cjs engine/pokeca_reference_effect_runtime.cjs scripts/sync-reference-effects.cjs ui/mobile.js; do
+          for p in engine/pokeca_ai_baseline_policy.cjs engine/pokeca_reference_effect_runtime.cjs scripts/sync-reference-effects.cjs ui/mobile.js ui/mobile.css tests/test_g_base_008_browser.py tests/test_ui_control_008_browser.py; do
             git show "$main:$p" | cmp - "$p"
           done
           git add sw.js ui/engine.bundle.js
           git diff --quiet
           git diff --cached --check
+          test "$(git diff --name-only --cached "$main" | sort | tr '\n' ' ')" = 'data/effect-extensions/compiled.json data/effect-extensions/intake.json reports/ij-effect-coverage.json scripts/lib/shared-effect-engine-worker.cjs sw.js tests/test_control_013_browser.py ui/engine.bundle.js '
           git commit -m 'Merge verified Meganium release with latest AI main'
           git push origin HEAD:refs/heads/parallel/05-release-meganium-ai-sync-20261204
           git rev-parse HEAD
