@@ -190,6 +190,48 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      if(kind==='ability'&&e.plan.mechanic==='SKYLINE'&&r.facts.basic){
+        const assert=require('node:assert/strict'),vm=require('node:vm');
+        const ctx={window:{},console,Math,performance,setTimeout};
+        vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+        const E=ctx.window.Pokeca,t=W.prepare(r,e,kind);
+        assert(!t.blocked&&t.port,'SKYLINE_PREPARE_FAILED');
+        const p=t.port,trace=[],initial=p.getSnapshot();
+        const rec=c=>E.getReferenceEffectRecord(c);
+        const holder=initial.players[0].hand.find(c=>c.id===t.sourceId);
+        assert(holder&&String(rec(holder).officialCardId)===String(r.officialCardId));
+        const opt=W.effectOption(t,e);
+        assert(opt&&(opt.ok??opt.enabled)&&opt.action.type==='bench_basic');
+        const apply=(option)=>{
+          const before=p.getSnapshot(),action=option.action;
+          assert(p.canDispatch('you',action));
+          assert(E.getLegalActions(before,'you').actions.some(a=>require('node:util').isDeepStrictEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(action)))));
+          assert(p.dispatch('you',action).ok);
+          const after=p.getSnapshot();
+          assert(p.restoreSession(p.getResumeSnapshot()).ok);
+          assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+          trace.push({actor:'you',action,option,before,after,ok:true});
+          return after;
+        };
+        const after=apply(opt),own=after.players[0],enemy=after.players[1];
+        assert(own.bench.some(c=>c.id===holder.id&&String(rec(c).officialCardId)===String(r.officialCardId)));
+        assert(own.active.basic&&rec(own.active).facts.retreatCost>0&&initial.players[0].active.retreatCost>0);
+        assert.equal(own.active.retreatCost,0);
+        assert.equal(enemy.active.retreatCost,initial.players[1].active.retreatCost);
+        assert.equal(own.bench.find(c=>c.id===holder.id).retreatCost,0);
+        const retreat=E.getLegalActions(after,'you').actions.find(a=>a.type==='retreat'&&a.benchInstanceId===holder.id&&!(a.energyIds||[]).length);
+        assert(retreat,'SKYLINE_NO_FREE_RETREAT');
+        const retreatOption=p.getPokemonActions('you',own.active.id).find(o=>o.kind==='retreat'&&(o.ok??o.enabled));
+        assert(retreatOption,'SKYLINE_NO_RETREAT_UI');
+        const moved=apply({...retreatOption,action:retreat});
+        assert.equal(moved.players[0].active.id,holder.id);
+        const previous=moved.players[0].bench.find(c=>c.id===own.active.id);
+        assert.deepEqual(JSON.parse(JSON.stringify(previous.energyCards)),JSON.parse(JSON.stringify(own.active.energyCards)));
+        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:{scenarios:['exact holder enters bench','free retreat without discarding energy','opponent unaffected','exact restore']}};
+        fixtures.push({r,kind,e,sourceId:holder.id,game:initial,option:opt,residual});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       const t = W.prepare(r, e, kind);
       if (t.blocked || !t.port) {if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_PREPARE:'+JSON.stringify({blocked:t.blocked,hasPort:!!t.port}));continue;}
       const p = t.port;
