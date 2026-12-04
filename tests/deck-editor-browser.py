@@ -357,6 +357,8 @@ def run(base):
         }""")
         Path('test-results').mkdir(exist_ok=True)
         page.screenshot(path='test-results/deck-work-002-battle.png',full_page=True)
+        # Wait for the opponent's visible action sequence before taking the resume baseline.
+        page.wait_for_function('!PokecaMobile.isOpponentBusy()',timeout=120000)
         match_id = page.evaluate("PokecaMobile.port.getSessionId()")
         saved_game = page.evaluate("PokecaMobile.port.getResumeSnapshot().game")
         page.get_by_role("link", name="デッキ一覧").click()
