@@ -21,11 +21,26 @@ def run(base):
         page.get_by_role("link", name="新規デッキ").click()
         name = page.locator("#deck-name")
         name.fill("モバイル検証・下書き")
+        expect(page.locator('.deck-empty-guide')).to_be_visible()
+        expect(page.locator('#deck-remaining')).to_have_text('あと60枚')
+        assert page.evaluate("""() => {
+            const overview=document.querySelector('#deck-overview');
+            const guide=overview.querySelector('.deck-empty-guide');
+            const add=document.querySelector('.builder-add').getBoundingClientRect();
+            return guide.getBoundingClientRect().width>=overview.getBoundingClientRect().width-2 &&
+                guide.getBoundingClientRect().height<150 && add.height>=44 &&
+                add.bottom<overview.getBoundingClientRect().top && add.bottom<innerHeight &&
+                document.documentElement.scrollWidth<=innerWidth;
+        }""")
+        expect(page.locator('#deck-list.is-empty .builder-group')).to_have_count(6)
+        expect(page.locator('#deck-list.is-empty .builder-card')).to_have_count(0)
         def open_search():
             page.get_by_role("link", name="カードを追加").click()
             expect(page.get_by_role("heading", name="カード検索・追加")).to_be_visible()
             expect(page.locator("#deck-overview")).to_be_visible()
             expect(page.locator("#search-screen")).to_be_visible()
+            assert page.locator('#cards').evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length") == 5
+            expect(page.locator('#card-sort')).to_be_visible()
         def back_to_editor():
             page.locator("#close-picker").click()
             expect(page.locator("#deck-overview")).to_be_visible()
@@ -48,11 +63,18 @@ def run(base):
         m7_image=page.locator('#cards .builder-card img')
         expect(m7_image).to_have_attribute('src','https://www.pokemon-card.com/assets/images/card_images/large/M7/050856_P_MADATSUBOMI.jpg')
         page.wait_for_function("document.querySelector('#cards img').naturalWidth>0",timeout=60000)
-        page.get_by_role('button',name='マダツボミを追加').click()
+        add_m7=page.get_by_role('button',name='マダツボミを追加',exact=True)
+        expect(add_m7).to_have_text('＋追加')
+        assert add_m7.bounding_box()['height']>=40
+        add_m7.click()
         expect(page.locator('#total')).to_have_text('1 / 60枚')
         back_to_editor()
+        expect(page.locator('.deck-empty-guide')).to_have_count(0)
+        expect(page.locator('#deck-remaining')).to_have_text('あと59枚')
         page.get_by_role('button',name='マダツボミを1枚減らす').click()
         expect(page.locator('#total')).to_have_text('0 / 60枚')
+        expect(page.locator('.deck-empty-guide')).to_be_visible()
+        expect(page.locator('#deck-remaining')).to_have_text('あと60枚')
         open_search()
         page.locator('#regulation').select_option('J')
         page.locator('#category').select_option('goods')
@@ -86,13 +108,18 @@ def run(base):
         # Partial matching also finds メガラティアスex; assert only the exact-name group.
         latias = page.locator('#cards .builder-card').filter(has=page.get_by_text('ラティアスex', exact=True))
         expect(latias).to_have_count(1)
+        expect(latias.locator('.add-card')).to_have_text('＋追加')
+        expect(latias.locator('.print-chooser-open')).to_contain_text('絵柄')
+        before_choose=page.locator('#total').inner_text()
         latias.locator('.print-chooser-open').click()
         expect(page.locator('#print-chooser')).to_be_visible()
         variant = page.locator('#chooser-cards .builder-card').filter(has_text='#48597')
         expect(variant).to_have_count(1)
         variant.get_by_role('button', name='ラティアスex #48597を選ぶ').click()
         expect(page.locator('#print-chooser')).not_to_be_visible()
-        expect(latias.locator('small').first).to_contain_text('#48597')
+        expect(page.locator('#total')).to_have_text(before_choose)
+        expect(latias.locator('.search-card-tap')).to_have_attribute('data-official-card-id','48597')
+        expect(latias.locator('small')).to_have_count(0)
         expect(latias.locator('img')).to_have_attribute('src', 'https://www.pokemon-card.com/assets/images/card_images/large/M2a/048597_P_RATEIASUEX.jpg')
         page.locator('#query').fill('48597')
         expect(page.locator('#cards .builder-card')).to_have_count(1)
@@ -101,7 +128,18 @@ def run(base):
         kichi = page.locator('#cards .builder-card').filter(has=page.get_by_text('キチキギスex', exact=True))
         expect(kichi).to_have_count(1)
         expect(kichi.locator('.print-chooser-open')).to_have_count(1)
+        page.locator('#query').fill('けーしぃ')
+        expect(page.locator('#cards .search-card-name').first).to_have_text('ケーシィ')
         page.locator('#query').fill('')
+        page.locator('#card-sort').select_option('name')
+        assert page.locator('#cards .search-card-name').evaluate_all("""els=>{
+            const key=v=>v.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+            const names=els.map(e=>e.textContent);const cmp=new Intl.Collator('ja',{numeric:true,sensitivity:'base'});
+            return names.every((n,i)=>!i||cmp.compare(key(names[i-1]),key(n))<=0);
+        }""")
+        page.locator('#card-sort').select_option('id-desc')
+        assert page.locator('#cards .builder-card').evaluate_all("els=>els.every((e,i)=>!i||Number(els[i-1].dataset.sortId)>=Number(e.dataset.sortId))")
+        page.locator('#card-sort').select_option('category')
         aces = [r for r in classification['records'] if r['aceSpec']]
         for index, ace in enumerate(aces[:2]):
             page.locator('#query').fill(ace['officialCardId'])
@@ -143,7 +181,7 @@ def run(base):
         image.click()
         expect(page.locator('#card-preview')).not_to_be_visible()
         expect(page.locator('#total')).to_have_text('1 / 60枚')
-        expect(page.locator('#in-deck-47832')).to_have_text('デッキ内 1枚')
+        expect(page.locator('#in-deck-47832')).to_have_text('×1')
         # Touch release can generate a click on the new backdrop when the
         # original thumbnail is near the bottom edge of the viewport.
         page.locator('#query').fill('')
@@ -167,7 +205,7 @@ def run(base):
         for _ in range(5):
             add.click()
         expect(page.locator("#total")).to_have_text("4 / 60枚")
-        expect(page.locator("#in-deck-47832")).to_have_text("デッキ内 4枚")
+        expect(page.locator("#in-deck-47832")).to_have_text("×4")
         expect(page.locator("#message")).to_contain_text("同名4枚制限")
         page.reload()
         expect(page.locator("#total")).to_have_text("4 / 60枚")

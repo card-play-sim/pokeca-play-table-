@@ -122,3 +122,46 @@ textarea { width: 100%; }
 .battle-diagnostics li { margin:.35rem 0; font-size:.86rem; }
 .battle-diagnostics button { background:#235949; color:#fff; border-radius:.5rem; border:0; padding:.5rem .7rem; }
 .battle-diagnostics textarea:not([hidden]) { display:block; margin-top:.55rem; min-height:7rem; white-space:pre; font-size:.8rem; color:#173a33; background:white; }
+
+/* UI 8: guide empty decks and prioritize the first action without changing editing semantics. */
+.deck-builder .builder-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;margin:.85rem 0 1rem}
+.deck-builder .builder-toolbar .builder-add{justify-content:center;background:#155b4a;color:white;font-weight:700;text-decoration:none;min-height:48px;border-color:#155b4a}
+.deck-builder .builder-toolbar #save{background:#fff;color:#155b4a;font-weight:650;min-width:74px}
+.deck-composition-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.2rem 0 .5rem}
+.deck-composition-heading .overview-title{margin:0}
+#deck-remaining{color:#536b63;font-size:.8rem;font-weight:650;text-align:right}
+.deck-overview.is-empty{grid-template-columns:minmax(0,1fr)}
+.deck-empty-guide{grid-column:1/-1;display:grid;gap:.35rem;justify-items:center;text-align:center;padding:1rem .65rem;border:1px dashed #a9c1b8;background:#f4f8f6;border-radius:.6rem;overflow-wrap:normal;line-height:1.5}
+.deck-empty-guide strong{font-size:.95rem}
+.deck-empty-guide span{font-size:.8rem;color:#4b625a}
+.deck-breakdown-title{font-size:.9rem;margin:1rem 0 .5rem;color:#3a514a}
+#deck-list.is-empty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+#deck-list.is-empty .builder-group{border:0;background:#f4f7f6;padding:.5rem;border-radius:.4rem}
+#deck-list.is-empty .builder-group h2{font-size:.78rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
+#deck-list .builder-group.is-empty .builder-card-grid{display:none}
+
+/* Compact five-column card picker. Details remain available in the print chooser and preview. */
+.deck-builder #search-screen:not([hidden]){padding:.5rem .45rem .75rem}
+#search-screen .picker-controls{position:sticky;top:-.5rem;z-index:3;background:#fff;padding:.25rem .2rem .4rem;box-shadow:0 2px 3px #0001}
+#search-screen .picker-heading{position:static;padding:0 .1rem .2rem}
+#search-screen .picker-heading strong{font-size:1rem}
+#search-screen .toolbar{margin:0 0 .2rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem}
+#search-screen #query{grid-column:1/-1}
+#search-screen .toolbar select,#search-screen .toolbar input{min-height:40px;padding:.3rem;font-size:.8rem;width:100%;min-width:0}
+#search-screen #card-sort{grid-column:1/-1}
+.picker-result-line{display:flex;align-items:center;justify-content:space-between;gap:.3rem;font-size:.72rem;color:#4b625a}
+#catalog-info,#picker-message{margin:.15rem 0;font-size:.72rem;overflow-wrap:anywhere}
+#picker-message:empty{display:none}
+#picker-message{background:#edf6f1;color:#174b3b;border-radius:.3rem;padding:.2rem .35rem}
+#cards.builder-card-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem .25rem}
+#cards .compact-search-card{padding:0;background:transparent;gap:.12rem;min-width:0}
+#cards .search-card-tap{display:flex;flex-direction:column;align-items:stretch;gap:.15rem;text-align:center;min-width:0;color:#192f2d}
+#cards .search-card-art{display:block;position:relative;min-width:0}
+#cards .search-card-art img{width:100%;height:auto;aspect-ratio:63/88;object-fit:contain;border-radius:2px}
+#cards .search-card-name{display:block;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.61rem,2.65vw,.78rem);line-height:1.24;text-align:center}
+#cards .search-card-count{position:absolute;right:0;bottom:0;padding:.1rem .25rem;background:#155b4a;color:#fff;border-radius:.3rem;font-size:.7rem;font-weight:700}
+#cards .print-chooser-open{margin-top:0;padding:0 !important;min-height:30px !important;width:100%;font-size:.68rem !important;border-color:#b9cbc4;background:#f5f8f6}
+
+/* Explicit compact actions, keeping the five-column layout and full-card tap. */
+#cards .compact-search-card .add-card{margin-top:0;min-height:40px;padding:.1rem 0;width:100%;font-size:clamp(.66rem,2.5vw,.8rem);font-weight:650;background:#e9f4ef;color:#155b4a;border-color:#a9c8ba;border-radius:.3rem;white-space:nowrap}
+#cards .compact-search-card .print-chooser-open{min-height:40px !important;font-size:clamp(.64rem,2.4vw,.78rem) !important;white-space:nowrap;color:#314f44;border-radius:.3rem}

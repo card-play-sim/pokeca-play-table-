@@ -6,7 +6,7 @@ const params = new URLSearchParams(location.search);
 const draftKey = 'pokeca.deck-draft.v1:' + (params.get('deck') || params.get('import') || 'new');
 const api = window.PokecaDeckCodeImport;
 const $ = id => document.getElementById(id);
-const say = message => $('message').textContent = message;
+const say = message => { $('message').textContent = message; $('picker-message').textContent = searching()?message:''; };
 const fresh = () => ({id:crypto.randomUUID(),name:'新しいデッキ',cards:{}});
 const copy = deck => JSON.parse(JSON.stringify(deck));
 const {rows,blocked,total,compositionError} = savedDecks;
@@ -35,7 +35,10 @@ function restoreDraft() {
 }
 function drawHeader() {
   $('header-name').textContent = current.name || '名称未設定';
-  $('total').textContent = total(current) + ' / 60枚';
+  const count = total(current);
+  $('total').textContent = count + ' / 60枚';
+  $('picker-total').textContent = count + ' / 60枚';
+  $('deck-remaining').textContent = count<60 ? 'あと'+(60-count)+'枚' : count===60 ? '60枚そろいました' : (count-60)+'枚超過';
 }
 const trainer = new Set(['trainer','goods','item','tool','support','supporter','stadium']);
 let cards = new Map();
@@ -194,14 +197,25 @@ function drawDeck() {
   const overview = $('deck-overview'), list = $('deck-list');
   overview.replaceChildren();
   list.replaceChildren();
-  if (!entries.length) overview.textContent = 'カードはまだありません。';
+  overview.classList.toggle('is-empty',!entries.length);
+  list.classList.toggle('is-empty',!entries.length);
+  if (!entries.length) {
+    const empty = document.createElement('div');
+    empty.className = 'deck-empty-guide';
+    const title = document.createElement('strong');
+    title.textContent = 'まだカードがありません';
+    const hint = document.createElement('span');
+    hint.textContent = '上の「カードを追加」からデッキを作りましょう。';
+    empty.append(title,hint);
+    overview.append(empty);
+  }
   for (const [category,title] of categories) {
     const group = entries.filter(entry=>entry.category===category);
     if (!group.length && ['unclassified','blocked'].includes(category)) continue;
     const heading = document.createElement('h2');
     heading.textContent = title+' '+group.reduce((sum,entry)=>sum+entry.count,0)+'枚';
     const section = document.createElement('div');
-    section.className = 'builder-group';
+    section.className = 'builder-group'+(!group.length?' is-empty':'');
     const grid = document.createElement('div');
     grid.className = 'builder-card-grid';
     section.append(heading,grid);
@@ -263,7 +277,7 @@ function change(id,delta) {
   if (searching()) {
     drawHeader();
     const amount = document.getElementById('in-deck-'+id);
-    if (amount) amount.textContent = 'デッキ内 '+count+'枚';
+    if (amount) { amount.textContent = '×'+count; amount.hidden = count===0; }
     drawDeck();
     refreshSearchCounts();
     say(cards.get(id).name+'を追加しました。');
@@ -299,22 +313,25 @@ function showPrintChooser(variants, select) {
   dialog.showModal();
 }
 
+// Normalize kana and full-width characters for searching and stable Japanese sorting.
+const searchKey = value => String(value??'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 function drawCards() {
-  const query = $('query').value.trim().toLowerCase();
+  const query = searchKey($('query').value.trim());
   const category = $('category').value;
   const regulation = $('regulation').value;
   const matches = [...cards.values()].filter(card =>
     (!regulation || (regulation === 'basic' ? card.basicEnergy : card.regulationMark === regulation)) &&
     (!category || categoryOf(card,current.categories?.[card.id])===category) &&
-    (card.name.toLowerCase().includes(query) || card.id.includes(query)));
+    (searchKey(card.name).includes(query) || card.id.includes(query)));
   const categoryOrder = [...categories.keys()];
   const japanese = new Intl.Collator('ja', {numeric:true, sensitivity:'base'});
-  matches.sort((a,b) =>
-    categoryOrder.indexOf(categoryOf(a)) - categoryOrder.indexOf(categoryOf(b)) ||
-    japanese.compare(a.name,b.name) ||
-    japanese.compare(a.pack || '',b.pack || '') ||
-    japanese.compare(a.number || '',b.number || '') ||
-    japanese.compare(a.id,b.id));
+  const sort = $('card-sort').value;
+  const rank = c=>!query?0:searchKey(c.name)===query||c.id===query?0:searchKey(c.name).startsWith(query)?1:2;
+  const byName = (a,b)=>japanese.compare(searchKey(a.name),searchKey(b.name)) || japanese.compare(a.name,b.name);
+  const byCategory = (a,b)=>categoryOrder.indexOf(categoryOf(a))-categoryOrder.indexOf(categoryOf(b));
+  const byPrint = (a,b)=>japanese.compare(a.pack||'',b.pack||'') || japanese.compare(a.number||'',b.number||'') || japanese.compare(a.id,b.id);
+  matches.sort((a,b)=>rank(a)-rank(b) ||
+    (sort==='id-desc'?japanese.compare(b.id,a.id):sort==='name'?byName(a,b)||byCategory(a,b):byCategory(a,b)||byName(a,b)) || byPrint(a,b));
   // A visible result is a name/category, not a single printing. Never remove
   // official print IDs: the chooser keeps every illustration, reprint and effect.
   const groups = new Map();
@@ -333,40 +350,47 @@ function drawCards() {
       variants.find(variant => (current.cards[variant.id] || 0) > 0) ||
       variants.find(variant => plans.has(variant.id)) || variants[0];
     const tile = document.createElement('article');
-    tile.className = 'builder-card';
+    tile.className = 'builder-card compact-search-card';
+    tile.dataset.sortId=variants[0].id;
     const imageButton = control('',card.name+'を1枚追加',()=>change(card.id,1));
     imageButton.className = 'search-card-tap';
-    const label = document.createElement('strong');
-    label.textContent = card.name;
-    const print = document.createElement('small');
-    const effect = document.createElement('small');
-    const amount = document.createElement('small');
-    const combined = document.createElement('small');
-    const add = control('＋ 追加',card.name+'を追加',()=>change(card.id,1));
+    const add = control('＋追加',card.name+'を追加',()=>change(card.id,1));
     add.className = 'add-card';
     add.disabled = !loaded;
+    const art = document.createElement('span');
+    art.className = 'search-card-art';
+    const label = document.createElement('strong');
+    label.className = 'search-card-name';
+    label.textContent = card.name;
+    const amount = document.createElement('span');
+    amount.className = 'search-card-count';
+    imageButton.disabled = !loaded;
     const updateCount = () => {
-      const sameNameCount = Object.entries(current.cards).reduce((sum,[id,count]) => {
-        const entry = cards.get(id);
-        return sum + (entry && entry.name===card.name && entry.category===card.category ? count : 0);
+      const count=current.cards[card.id]||0;
+      amount.textContent='×'+count;
+      amount.hidden=count===0;
+      const sameNameCount=Object.entries(current.cards).reduce((sum,[id,n])=>{
+        const entry=cards.get(id);
+        return sum+(entry&&entry.name===card.name&&entry.category===card.category?n:0);
       },0);
-      amount.textContent = 'デッキ内 '+(current.cards[card.id]||0)+'枚';
-      combined.textContent = '同名合計 '+sameNameCount+'枚';
+      imageButton.title=card.name+' #'+card.id+'・この版 '+count+'枚・同名 '+sameNameCount+'枚';
     };
     const selectPrint = selected => {
       card = selected;
       selectedPrints.set(key,selected.id);
       amount.id = 'in-deck-'+card.id;
-      imageButton.replaceChildren();
-      addImage(imageButton,card);
-      imageButton.setAttribute('aria-label',card.name+' #'+card.id+'を1枚追加');
-      print.textContent = [card.regulationMark || '基本エネルギー',card.pack,card.number,'#'+card.id].filter(Boolean).join(' ');
-      effect.textContent = plans.has(card.id) ? '対戦対応' : '対戦未対応';
+      art.replaceChildren();
+      addImage(art,card);
+      art.append(amount);
+      imageButton.dataset.officialCardId=card.id;
+      imageButton.setAttribute('aria-label',card.name+'を1枚追加');
+      add.setAttribute('aria-label',card.name+'を追加');
       updateCount();
     };
-    tile.append(imageButton,label,print,effect,amount,combined,add);
+    imageButton.append(art,label);
+    tile.append(imageButton,add);
     if (variants.length>1) {
-      const chooser = control('絵柄・収録版 '+variants.length+'種',card.name+'の絵柄・収録版を選ぶ',()=>showPrintChooser(variants,selectPrint));
+      const chooser = control('絵柄 '+variants.length,card.name+'の絵柄・収録版を選ぶ',()=>showPrintChooser(variants,selectPrint));
       chooser.className = 'print-chooser-open';
       tile.append(chooser);
     }
@@ -440,7 +464,7 @@ function loadImport() {
 
 $('deck-cover').onchange = event => { current.coverCardId = event.target.value; keepDraft(); };
 $('deck-name').oninput = event => { current.name = event.target.value; drawHeader(); keepDraft(); };
-$('query').oninput = $('category').onchange = $('regulation').onchange = () => { limit = 48; drawCards(); };
+$('query').oninput = $('category').onchange = $('regulation').onchange = $('card-sort').onchange = () => { limit = 48; drawCards(); $('search-screen').scrollTop=0; };
 $('more').onclick = () => { limit += 48; drawCards(); };
 $('category').add(new Option('すべて',''));
 for(const [key,label] of categories) if(key!=='blocked') $('category').add(new Option(label,key));
