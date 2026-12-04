@@ -18,3 +18,34 @@ assert.equal(choose(o,[end,{...retreat,energyIds:['1','2','3']}]),end,'avoid cos
 o=make();const hidden=JSON.parse(JSON.stringify(o));hidden.players[1].hand=[{id:'secret'}];hidden.players[1].deck=[{id:'secret2'}];
 assert.deepEqual(choose(o,[attack(0),attack(1)]),choose(hidden,[attack(0),attack(1)]),'hidden identities irrelevant');
 console.log('PASS AI decision replay fixtures');
+
+ // Opt-in preparation candidate: baseline remains unchanged for paired matches.
+const {choosePreparationCandidate}=require('../engine/pokeca_ai_baseline_policy.cjs');
+const draw={type:'use_ability',sourceInstanceId:'a',abilityId:'draw'},item={type:'play_item',cardId:'i'},supporter={type:'play_supporter',cardId:'s'},other={type:'play_supporter',cardId:'t'};
+const drawPlan={mechanic:'ABILITY_DRAW_CARDS',commands:['DRAW'],amount:2};
+function prepBoard(){
+ const g=make(),p=g.players[0];p.prizes=3;p.deckCount=20;p.handCount=3;
+ p.active.abilities=[{effectId:'draw',plan:{...drawPlan}}];
+ p.hand=[{id:'i',mainPlan:{mechanic:'DRAW_CARDS',commands:['DRAW'],amount:2}},{id:'s',mainPlan:{mechanic:'DRAW_CARDS',commands:['DRAW'],amount:3}},{id:'t',mainPlan:{mechanic:'OTHER',commands:['DISCARD']}}];
+ return g;
+}
+function prepCheck(g,actions,wanted,policy=choosePreparationCandidate){
+ const before=JSON.stringify({g,actions});assert.equal(policy({observation:g,legalActions:actions}),wanted);assert.equal(JSON.stringify({g,actions}),before);
+}
+const hit=attack(0);
+prepCheck(prepBoard(),[hit,draw],hit,chooseBaseline);
+prepCheck(prepBoard(),[hit,draw],draw);
+prepCheck(prepBoard(),[hit,item],item);
+prepCheck(prepBoard(),[hit,supporter,draw],draw);
+prepCheck(prepBoard(),[hit,supporter],supporter);
+prepCheck(prepBoard(),[hit,supporter,other],hit);
+o=prepBoard();o.players[1].active.hp=60;o.players[0].prizes=1;prepCheck(o,[hit,draw],hit);
+o=prepBoard();o.players[0].deckCount=3;prepCheck(o,[hit,draw],hit);
+o=prepBoard();o.players[0].handCount=10;prepCheck(o,[hit,draw],hit);
+o=prepBoard();o.players[0].active.abilities[0].plan={...drawPlan,commands:['DRAW','DISCARD']};prepCheck(o,[hit,draw],hit);
+o=prepBoard();o.players[0].active.abilities[0].plan={mechanic:'DASH',commands:['DRAW']};prepCheck(o,[hit,draw],draw);
+o=prepBoard();o.players[0].active.abilities[0].plan={mechanic:'RECON',commands:['SEARCH_DECK','ADD_TO_HAND','RETURN_TO_DECK']};prepCheck(o,[hit,draw],hit);
+const recon={...draw,selections:{cards:['visible-option']}};
+prepCheck(o,[hit,recon],recon);
+o=prepBoard();prepCheck(o,[hit,{...item,referenceTrainerCoinStart:true}],hit);
+console.log('PASS 14 opt-in AI preparation fixtures');
