@@ -524,3 +524,11 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #deck-selection-panel .compact-card-grid .deck-selection-tile>button:disabled .deck-selection-name{opacity:.6}
 #deck-selection-panel #compact-choice-footer:empty,#deck-selection-panel #reference-choice.selection-footer:empty{display:none}
 #deck-selection-panel .selection-footer>button{flex:1}
+
+/* Opponent replay floats above the field; it adds no row to the fixed gameplay grid. */
+#opponent-action-replay{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 94px);left:50%;transform:translateX(-50%);width:min(88vw,380px);box-sizing:border-box;padding:9px 12px;background:#172e43f2;color:#fff;border:1px solid #9fbfdb;border-radius:11px;box-shadow:0 4px 14px #0005;pointer-events:none;text-align:center;overflow-wrap:anywhere}
+#opponent-action-replay[hidden]{display:none}
+#opponent-action-replay strong,#opponent-action-replay span{display:block;font-size:13px;line-height:1.35}
+#opponent-action-replay strong{font-size:15px}
+#opponent-action-replay span+span{font-size:11px;color:#d1f4df;max-height:3.9em;overflow:hidden}
+.card.opponent-action-changed{outline:3px solid #ffbf45;outline-offset:-2px;box-shadow:0 0 12px #ffbf45}

@@ -172,6 +172,23 @@ async def main():
   after=await snapshot();assert after['players'][0]['active']['damage']==10
   assert after['players'][1]['bench'][0]['damage']==30;assert identities(after)==identities(initial)
   await resume(after);reports.append({'name':'マシマシラ','family':'ability-target','domSelect':True,'sourceDamage':10,'targetDamage':30,'conserved':True,'reloadExact':True})
+  # Exercise the real opponent UI runner, not the isolated training/engine path.
+  initial=await page.evaluate(FIXTURE,{'hand':{'1':['ドラメシヤ','基本超エネルギー']}})
+  await page.evaluate("""()=>{PokecaMobile.setAnimationsEnabled(true);window.opponentReplayStages=[];let last=null;new MutationObserver(()=>{const n=document.querySelector('#opponent-action-replay');const phase=n?.dataset.phase;if(phase&&phase!==last){last=phase;window.opponentReplayStages.push({phase,time:performance.now(),text:n.textContent,bench:document.querySelector('#opponent-bench').innerHTML});}else if(!phase)last=null;}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','hidden']});}""")
+  assert (await page.evaluate('PokecaMobile.dispatch("you",{type:"end_turn"})'))['ok']
+  await page.wait_for_function('window.opponentReplayStages.some(s=>s.phase==="result")',timeout=60000)
+  await page.wait_for_function('PokecaMobile.port.getSnapshot().turnPlayer==="you" && document.querySelector("#opponent-action-replay")?.hidden',timeout=90000)
+  stages=await page.evaluate('window.opponentReplayStages')
+  assert len(stages)>=3 and len(stages)%3==0,stages
+  for i in range(0,len(stages),3):
+   name,action,result=stages[i:i+3]
+   assert [name['phase'],action['phase'],result['phase']]==['name','action','result'],stages
+   assert action['time']-name['time']>=450 and result['time']-action['time']>=450,stages
+   assert name['bench']==action['bench'],'board painted before result'
+  assert any(s['phase']=='name' and ('ドラメシヤ' in s['text'] or '基本超エネルギー' in s['text']) for s in stages),stages
+  after=await snapshot();assert identities(after)==identities(initial)
+  await resume(after)
+  reports.append({'family':'opponent-action-replay','stages':len(stages),'ordered':True,'conserved':True,'reloadExact':True})
   assert not errors,errors
   report={'controlledFixtures':True,'physicalAndroidVerified':False,'url':page.url,'cases':reports,'javascriptErrors':errors}
   (ROOT/'artifacts').mkdir(exist_ok=True);(ROOT/'artifacts/g-base-008-browser-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
