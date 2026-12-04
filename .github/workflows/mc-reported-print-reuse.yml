@@ -1,0 +1,56 @@
+name: MC reported missing print audit reuse
+on:
+  push:
+    branches: [fix/mc-missing-prints-20261204]
+    paths: ['.github/workflows/mc-reported-print-reuse.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47264915322
+          github-token: ${{ github.token }}
+          name: mc-exact-print-byte-audit
+          path: saved-audit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reuse existing full MC audit and compile reported exact Dialga
+        run: |
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/mc-main" origin/main
+          python - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          p=next(Path('saved-audit').rglob('mc-exact-print-byte-audit.json'))
+          d=json.loads(p.read_text())
+          assert d['complete'] and len(d['results'])==119
+          row=next(x for x in d['results'] if x['officialCardId']=='49545')
+          assert row['name']=='ディアルガ' and row['cardNumber']=='502/742'
+          assert row['state']=='IMAGE_HASH_VERIFIED_MARK_AND_EFFECT_REVIEW_PENDING'
+          assert row['imageSourceUrl']=='https://www.pokemon-card.com/assets/images/card_images/large/MC/049545_P_DEIARUGA.jpg'
+          proof=json.loads(next(Path('saved-audit').rglob('html-49545.json')).read_text())
+          assert hashlib.sha256(proof['html'].encode()).hexdigest()==proof['htmlSha256']==row['htmlSha256']
+          root=Path(os.environ['RUNNER_TEMP'])/'mc-main'
+          program="""const fs=require('fs');const x=JSON.parse(fs.readFileSync(0,'utf8'));const p=require('./scripts/parse-official-pokemon-energy.cjs').parse(x.html);const r={...p,officialCardId:'49545',name:'ディアルガ',deckName:'ディアルガ',set:'OFFICIAL_PAGE_REFERENCE',cardNumber:'',officialPageUrl:x.url,imageSourceUrl:'https://www.pokemon-card.com/assets/images/card_images/large/MC/049545_P_DEIARUGA.jpg',deckPrintAdopted:false,source:{kind:'saved-official-extension',sha256:x.htmlSha256}};const c=require('./engine/reference-effect-plans.cjs').compile({records:[r]}).records[0];console.log(JSON.stringify({facts:c.facts,attacks:c.attacks,abilities:c.abilities,allPlanned:[...c.attacks,...c.abilities].every(e=>e.plan)}));"""
+          result=json.loads(subprocess.check_output(['node','-e',program],input=json.dumps(proof).encode(),cwd=root))
+          report={'status':'DIAGNOSTIC_NOT_PUBLIC','mcAuditCounts':d['counts'],'reportedPrint':row,'manualMarkReview':'I','effectCandidate':result}
+          out=Path('reports/official-effect-continuation/mc-reported-49545-review.json')
+          out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          print(json.dumps(report,ensure_ascii=False))
+          PY
+      - name: Preserve report and original audit index
+        run: |
+          cp "$(find saved-audit -name mc-exact-print-byte-audit.json)" reports/official-effect-continuation/mc-exact-print-byte-audit.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/official-effect-continuation/mc-exact-print-byte-audit.json reports/official-effect-continuation/mc-reported-49545-review.json
+          git commit -m 'audit: preserve all 119 MC byte results and reported Dialga candidate'
+          git push origin HEAD:fix/mc-missing-prints-20261204
