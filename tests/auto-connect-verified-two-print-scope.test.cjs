@@ -534,8 +534,353 @@ for(const [id,receipt] of verifiedHandoff320){
   assert(connected.has(id),'Verified handoff print missing: '+id);
   assert.equal(compiledDigest(connected.get(id)),receipt.hash,'Verified handoff print changed: '+id);
 }
-const handoffSupersedes=(row,checkpoint)=>verifiedHandoff320.get(String(row.id))?.[checkpoint]===row.reason;
-const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds,...verifiedDeferred291.keys(),...verifiedHandoff320.keys()])];
+// PR #342: candidate run 47231556556 and preservation run 47236949527
+// verified these four exact records, all eight browser effect slots, AI parity
+// and exact offline restoration. Pin records from saved commit db83f0cb57.
+const verifiedHandoff342 = new Map([
+  [
+    "46432",
+    {
+      "officialCardId": "46432",
+      "name": "イッカネズミ",
+      "deckName": "イッカネズミ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46432",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8/046432_P_IKKANEZUMI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ファミリーマーチ",
+          "cost": [
+            "無色"
+          ],
+          "damage": "0",
+          "text": "自分の山札から「イッカネズミ（『ポケモンex』をふくむ）」を2枚まで選び、ベンチに出す。そして山札を切る。",
+          "effectId": "reference-46432-attack-0",
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "bench",
+            "category": "pokemon",
+            "limit": 2,
+            "sharedWording": true,
+            "attackSearchBatch": true,
+            "names": [
+              "イッカネズミ",
+              "イッカネズミex"
+            ],
+            "privateSearch": true
+          }
+        },
+        {
+          "name": "れんぞくまえば",
+          "cost": [
+            "無色"
+          ],
+          "damage": "30×",
+          "text": "コインを4回投げ、オモテの数×30ダメージ。",
+          "effectId": "reference-46432-attack-1",
+          "plan": {
+            "mechanic": "FIXED_COIN_HITS",
+            "commands": [
+              "COIN_FLIP",
+              "DAMAGE"
+            ],
+            "flips": 4,
+            "unit": 30
+          }
+        }
+      ],
+      "abilities": [],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": "ワッカネズミ",
+        "retreatCost": 1,
+        "types": [
+          "無色"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46432.json",
+        "sha256": "fb3b1df0c1a21fe995e3688b6d5b00ee0109815d31310eb390c8a9436ed90fce",
+        "htmlSha256": "fb3b1df0c1a21fe995e3688b6d5b00ee0109815d31310eb390c8a9436ed90fce",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    }
+  ],
+  [
+    "48387",
+    {
+      "officialCardId": "48387",
+      "name": "フライゴン",
+      "deckName": "フライゴン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48387",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048387_P_FURAIGON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "カッターウインド",
+          "cost": [
+            "闘",
+            "闘"
+          ],
+          "damage": "130",
+          "text": "",
+          "effectId": "reference-48387-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "すなのはばたき",
+          "text": "自分の番に、このカードを手札から出して進化させたときと、このポケモンがバトル場で相手のワザのダメージを受けてきぜつしたとき、それぞれ1回使える。相手の山札を上から2枚トラッシュする。",
+          "effectId": "reference-48387-ability-0",
+          "plan": {
+            "mechanic": "ABILITY_EVOLVE_OR_KO_MILL",
+            "commands": [
+              "DISCARD"
+            ],
+            "origin": "evolve",
+            "amount": 2,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 150,
+        "evolvesFrom": "ビブラーバ",
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48387.json",
+        "sha256": "4f937d30e99a2b0465a8c120f21242a54ea75f717640d135fc393f13625a1559",
+        "htmlSha256": "4f937d30e99a2b0465a8c120f21242a54ea75f717640d135fc393f13625a1559",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    }
+  ],
+  [
+    "48494",
+    {
+      "officialCardId": "48494",
+      "name": "フライゴン",
+      "deckName": "フライゴン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48494",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2/048494_P_FURAIGON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "カッターウインド",
+          "cost": [
+            "闘",
+            "闘"
+          ],
+          "damage": "130",
+          "text": "",
+          "effectId": "reference-48494-attack-0",
+          "plan": {
+            "mechanic": "VANILLA_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "すなのはばたき",
+          "text": "自分の番に、このカードを手札から出して進化させたときと、このポケモンがバトル場で相手のワザのダメージを受けてきぜつしたとき、それぞれ1回使える。相手の山札を上から2枚トラッシュする。",
+          "effectId": "reference-48494-ability-0",
+          "plan": {
+            "mechanic": "ABILITY_EVOLVE_OR_KO_MILL",
+            "commands": [
+              "DISCARD"
+            ],
+            "origin": "evolve",
+            "amount": 2,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 150,
+        "evolvesFrom": "ビブラーバ",
+        "retreatCost": 1,
+        "types": [
+          "闘"
+        ],
+        "weakness": {
+          "types": [
+            "草"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48494.json",
+        "sha256": "bf80640c53d3c4e8a2e1518828b75a355be4113831e59ba877b6825cf827a3c6",
+        "htmlSha256": "bf80640c53d3c4e8a2e1518828b75a355be4113831e59ba877b6825cf827a3c6",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    }
+  ],
+  [
+    "48637",
+    {
+      "officialCardId": "48637",
+      "name": "モモワロウ",
+      "deckName": "モモワロウ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/48637",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M2a/048637_P_MOMOWAROU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "もちラッシュ",
+          "cost": [
+            "悪"
+          ],
+          "damage": "20",
+          "text": "次の自分の番、このポケモンの「もちラッシュ」のダメージは「+50」される。",
+          "effectId": "reference-48637-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_NAMED_NEXT_DAMAGE_BOOST",
+            "commands": [
+              "DAMAGE",
+              "ADD_STATE"
+            ],
+            "attackName": "もちラッシュ",
+            "amount": 50,
+            "sharedWording": true
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "さいごのくさり",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。",
+          "effectId": "reference-48637-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_KO_SEARCH",
+            "commands": [
+              "SEARCH_DECK",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "min": 1,
+            "limit": 1,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 80,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/48637.json",
+        "sha256": "c41d90bc45bcf1220a6083180883e143fd06807a950dcb1006be535dfd7ba661",
+        "htmlSha256": "c41d90bc45bcf1220a6083180883e143fd06807a950dcb1006be535dfd7ba661",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    }
+  ]
+]);
+for (const [id,record] of verifiedHandoff342) {
+  assert(connected.has(id),'Verified #342 print missing: '+id);
+  assert.deepEqual(connected.get(id),record,'Verified #342 exact record changed: '+id);
+}
+// Only the precise historical incomplete-evidence blocker can be superseded.
+// All other earlier/later blockers retain the original fail-closed behavior.
+const handoffSupersedes=(row,which)=>verifiedHandoff320.get(String(row.id))?.[which]===row.reason||
+  (which==='earlier'&&checkpoint.baseCommit==='43db0b1cb8917090f00861accb1bc5fc367882bc'&&
+   String(row.id)==='46432'&&row.reason==='EXECUTION_EVIDENCE_INCOMPLETE'&&verifiedHandoff342.has('46432'));
+const ids = [...new Set([...checkpoint.qualified.map(String),...priorPublicRecords.keys(),...previousBatchBlockers.keys(),...prior301Public.keys(),...prior302Public.keys(),...laterIds,...verifiedDeferred291.keys(),...verifiedHandoff320.keys(),...verifiedHandoff342.keys()])];
 assert(ids.length > 0, 'Candidate batch must contain verified scoped prints');
 assert.equal(new Set(ids).size, ids.length, 'Duplicate candidate official print IDs');
 const withheld = new Set(checkpoint.blockers.map(row => String(row.id)));
