@@ -21,6 +21,9 @@ async function fixtures(create,baseline,assert){
  core.adopt(result);const reopened=create(baseline,storage);assert.deepEqual(reopened.adopted().profile,candidate);
  reopened.setMatch('new',candidate);assert.deepEqual(create(baseline,storage).matchProfile('new'),candidate);
  reopened.setMatch('new',standard);assert.deepEqual(reopened.matchProfile('new'),standard);
+ reopened.setMatch('trial-session','trial');assert.equal(create(baseline,storage).trialMatch('trial-session'),true);assert.equal(reopened.trialMatch('new'),false);assert.deepEqual(reopened.adopted().profile,candidate);
+ reopened.setMatch('trial-session',standard);assert.equal(reopened.trialMatch('trial-session'),false);
+ reopened.setMatch('trial-session','trial');reopened.setMatch('trial-session',candidate);assert.equal(reopened.trialMatch('trial-session'),false);assert.deepEqual(reopened.matchProfile('trial-session'),candidate);
  let rejected=false;try{reopened.adopt({...result,accepted:false});}catch{rejected=true;}assert.ok(rejected);assert.deepEqual(reopened.adopted().profile,candidate);
  // A rejected training candidate can be replaced, but a held-out rejection stops search.
  assert.equal(core.candidateProfiles(standard).length,26);
