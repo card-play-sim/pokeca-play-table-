@@ -57,16 +57,69 @@ async def main():
   names=await picker.locator('option').all_text_contents()
   assert '相手の60枚デッキ（60/60枚）' in names,names
   assert '自分の60枚デッキ（60/60枚）' in names,names
-  await picker.select_option('saved:'+fixture['badId'])
+  rows=page.locator('#deck-home-opponent-list .opponent-choice')
+  assert await rows.count()==3
+  assert await rows.filter(has=page.locator('input:checked')).count()==0
+  assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：未選択'
+  async def choose(deck_id):
+   row=rows.filter(has=page.locator('input[value="saved:'+deck_id+'"]'))
+   await row.locator('.opponent-choice-name').tap()
+   assert await row.locator('input').is_checked()
+   assert await row.locator('.opponent-choice-state').inner_text()=='✓ 選択中'
+   assert await page.locator('#deck-home-opponent-list .is-selected').count()==1
+   assert await picker.input_value()=='saved:'+deck_id
+  await choose(fixture['badId'])
   assert await start.is_disabled(),'Unplayable opposing saved deck must block match'
   assert 'たねポケモン' in await page.locator('#deck-home-match-status').inner_text()
-  await picker.select_option('saved:'+fixture['you']['id'])
+  assert 'たねポケモンなし' in await page.locator('#deck-home-opponent-current').inner_text()
+  await choose(fixture['you']['id'])
   assert await start.is_enabled(),'Mirror match must be allowed'
-  await picker.select_option('saved:'+fixture['ai']['id'])
+  await choose(fixture['ai']['id'])
   assert await start.is_enabled()
   assert '相手の60枚デッキ' in await page.locator('#deck-home-match-status').inner_text()
+  assert '相手の60枚デッキ' in await page.locator('#deck-home-opponent-current').inner_text()
+  original_viewport=page.viewport_size
+  await page.set_viewport_size({'width':320,'height':568})
+  assert await modal.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+  assert await start.evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.top>=0 && r.height>=44;}')
+  await page.set_viewport_size(original_viewport)
+  (ROOT/'artifacts').mkdir(exist_ok=True)
+  await page.screenshot(path=str(ROOT/'artifacts/saved-opponent-selection-ui.png'))
   await start.tap()
   await page.locator('#opening-choices').wait_for(timeout=30000)
+  compact=page.locator('#opening-compact')
+  assert await compact.is_visible()
+  tiles=compact.locator('[data-opening-card]')
+  assert await tiles.count()==7
+  assert await page.locator('#opening-start').is_disabled()
+  assert await compact.locator('[data-opening-active],[data-opening-bench]').count()==0
+  assert await tiles.locator('.opening-compact-art img:not([hidden])').count()==7
+  basics=compact.locator('[data-opening-basic=true]')
+  assert await basics.count()==7
+  await basics.nth(0).tap()
+  assert await page.locator('#opening-mode-bench').get_attribute('aria-pressed')=='true'
+  assert await basics.nth(0).get_attribute('data-position')=='バトル場'
+  for i in range(1,6):await basics.nth(i).tap()
+  assert await page.locator('#opening-bench-count').inner_text()=='5 / 5匹'
+  assert await basics.nth(6).is_disabled()
+  await basics.nth(1).tap()
+  assert await page.locator('#opening-bench-count').inner_text()=='4 / 5匹'
+  await page.locator('#opening-mode-active').tap()
+  await basics.nth(2).tap()
+  assert await basics.nth(0).get_attribute('data-position')==''
+  assert await basics.nth(2).get_attribute('data-position')=='バトル場'
+  assert await page.locator('#opening-bench-count').inner_text()=='3 / 5匹'
+  await page.locator('#opening-clear').tap()
+  assert await page.locator('#opening-start').is_disabled()
+  assert await page.locator('#opening-bench-count').inner_text()=='0 / 5匹'
+  assert await compact.locator('[aria-pressed=true][data-opening-card]').count()==0
+  original_viewport=page.viewport_size
+  await page.set_viewport_size({'width':320,'height':568})
+  assert await compact.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+  assert await tiles.evaluate_all('els=>els.every(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.width>=44})')
+  assert await page.locator('#opening-start').evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=0&&r.height>=44}')
+  await page.set_viewport_size(original_viewport)
+  await page.screenshot(path=str(ROOT/'artifacts/compact-opening-ui.png'))
   await finish_opening(page,bench=False)
   await page.wait_for_function('PokecaMobile.port.getSnapshot().referenceEffectValidation&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   assert await page.locator('#demo-open').is_hidden()

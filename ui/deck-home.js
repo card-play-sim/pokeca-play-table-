@@ -13,6 +13,15 @@
   let matchData;
   const opponentSelect = $('deck-home-opponent');
   const matchStatus = $('deck-home-match-status');
+  const opponentList = $('deck-home-opponent-list');
+  const opponentCurrent = $('deck-home-opponent-current');
+  if (!validationUI) {
+    confirm.classList.add('opponent-list-mode');
+    opponentSelect.hidden = true;
+    opponentList.hidden = false;
+    opponentCurrent.hidden = false;
+    $('deck-home-opponent-label').removeAttribute('for');
+  }
   const startButton = $('deck-home-start');
   let chosen = null;
 
@@ -90,7 +99,55 @@
     return {decks:[{id:mine.id,name:mine.name,cards:mineCards},opponent]};
   }
 
+  function syncOpponentRows() {
+    if (validationUI) return;
+    let selectedLabel = '';
+    for (const row of opponentList.children) {
+      const radio = row.querySelector('input');
+      const selected = radio.value === opponentSelect.value;
+      radio.checked = selected;
+      row.classList.toggle('is-selected',selected);
+      row.querySelector('.opponent-choice-state').textContent = selected ? '✓ 選択中' : '';
+      if (selected) selectedLabel = row.querySelector('.opponent-choice-name').textContent;
+    }
+    opponentCurrent.textContent = '相手：'+(selectedLabel || '未選択');
+  }
+
+  function addOpponentRow(deck,catalogCards) {
+    const row = document.createElement('label');
+    row.className = 'opponent-choice';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'deck-home-opponent-choice';
+    radio.value = 'saved:'+deck.id;
+    radio.setAttribute('aria-describedby','deck-home-match-status');
+    radio.addEventListener('change',()=>{
+      if (!radio.checked) return;
+      opponentSelect.value = radio.value;
+      refreshOpponent();
+    });
+    const image = document.createElement('img');
+    image.src = saved.cover(deck,catalogCards)?.url || 'ui/card-back.svg';
+    image.alt = '';
+    image.loading = 'lazy';
+    const details = document.createElement('span');
+    details.className = 'opponent-choice-details';
+    const name = document.createElement('strong');
+    name.className = 'opponent-choice-name';
+    name.textContent = deck.name;
+    const count = document.createElement('span');
+    count.className = 'opponent-choice-count';
+    count.textContent = saved.total(deck)+' / 60枚';
+    details.append(name,count);
+    const state = document.createElement('span');
+    state.className = 'opponent-choice-state';
+    state.setAttribute('aria-hidden','true');
+    row.append(radio,image,details,state);
+    opponentList.append(row);
+  }
+
   function refreshOpponent() {
+    syncOpponentRows();
     pending = null;
     startButton.disabled = true;
     if (!opponentSelect.value) {
@@ -123,6 +180,7 @@
       pending = null;
       startButton.disabled = true;
       opponentSelect.replaceChildren();
+      opponentList.replaceChildren();
       const placeholder = document.createElement('option');
       placeholder.value = '';
       placeholder.textContent = '相手のデッキを選択';
@@ -134,6 +192,7 @@
         option.value = 'saved:'+opponent.id;
         option.textContent = opponent.name+'（'+saved.total(opponent)+'/60枚）';
         savedGroup.append(option);
+        if (!validationUI) addOpponentRow(opponent,cards);
       }
       opponentSelect.append(savedGroup);
       // Only explicit developer validation mode exposes preset test opponents.
@@ -149,7 +208,7 @@
       opponentSelect.append(fixedGroup);
       }
       $('deck-home-selection').textContent = '自分：'+deck.name+'（'+saved.total(deck)+'/60枚）';
-      matchStatus.textContent = '相手のデッキを選んでください。';
+      refreshOpponent();
       confirm.returnValue = '';
       confirm.showModal();
     } catch (error) {

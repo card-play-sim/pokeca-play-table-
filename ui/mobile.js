@@ -1207,6 +1207,55 @@ window.PokecaMobileBuild='258';
     const hand=[player.active,...player.hand];
     if(hand.length!==7)throw Error('OPENING_HAND_COUNT');
     let activeId=null;const benchIds=new Set();
+    // Keep the explicit diagnostic-only interface for validation fixtures.
+    // The normal saved-deck match uses the compact opening-hand UI.
+    let compactPaint=null;
+    if(!validationUI){
+      let mode='active';
+      openSheet('対戦準備',`<div id="opening-compact"><p class="opening-mulligans">引き直し：自分${preview.mulligans.you} / AI ${preview.mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><p id="opening-status" class="sr-only" aria-live="polite"></p><div class="opening-compact-footer"><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>対戦開始</button></div></div>`);
+      const list=$('opening-choices');
+      const tiles=hand.map(card=>{
+        const basic=card.kind==='pokemon'&&card.basic===true;
+        const tile=document.createElement('button');
+        tile.type='button';tile.className='opening-compact-card';tile.dataset.openingCard=card.id;
+        tile.dataset.openingBasic=String(basic);
+        tile.innerHTML='<span class="opening-compact-art">'+cardArt(card)+'</span><span class="opening-compact-name">'+esc(card.name)+'</span><span class="opening-compact-position"></span>';
+        tile.onclick=()=>{
+          if(!basic)return;
+          if(mode==='active'){
+            if(activeId===card.id)activeId=null;
+            else{benchIds.delete(card.id);activeId=card.id;mode='bench';}
+          }else if(benchIds.has(card.id))benchIds.delete(card.id);
+          else if(benchIds.size<5){
+            if(activeId===card.id)activeId=null;
+            benchIds.add(card.id);
+          }
+          compactPaint();
+        };
+        list.append(tile);return {card,basic,tile};
+      });
+      compactPaint=()=>{
+        $('opening-mode-active').setAttribute('aria-pressed',String(mode==='active'));
+        $('opening-mode-bench').setAttribute('aria-pressed',String(mode==='bench'));
+        $('opening-active-name').textContent=hand.find(c=>c.id===activeId)?.name||'未選択';
+        $('opening-bench-count').textContent=benchIds.size+' / 5匹';
+        $('opening-hint').textContent=mode==='active'?'バトル場に出すカードをタップ':'ベンチに出すカードをタップ（任意）';
+        for(const {card,basic,tile} of tiles){
+          const position=activeId===card.id?'バトル場':benchIds.has(card.id)?'ベンチ':'';
+          tile.dataset.position=position;
+          tile.disabled=!basic||(mode==='bench'&&!benchIds.has(card.id)&&benchIds.size>=5);
+          tile.setAttribute('aria-label',card.name+'、'+(position||(basic?'配置可能':'配置不可')));
+          tile.setAttribute('aria-pressed',String(!!position));
+          tile.querySelector('.opening-compact-position').textContent=position||(basic?'配置可能':'');
+        }
+        $('opening-status').textContent='バトル場：'+($('opening-active-name').textContent)+' / ベンチ：'+benchIds.size+'匹';
+        $('opening-start').disabled=!activeId;
+      };
+      $('opening-mode-active').onclick=()=>{mode='active';compactPaint();};
+      $('opening-mode-bench').onclick=()=>{mode='bench';compactPaint();};
+      $('opening-clear').onclick=()=>{activeId=null;benchIds.clear();mode='active';compactPaint();};
+      compactPaint();
+    }else{
     openSheet('対戦準備：最初の7枚から配置',`<p>バトル場にたねポケモンを1匹選んでください。ベンチは0〜5匹、任意です。確定前は選び直せます。</p><p>引き直し：自分${preview.mulligans.you}回 / AI ${preview.mulligans.ai}回</p><div id="opening-choices" class="selection-grid"></div><p id="opening-status"></p><div class="selection-footer"><button id="opening-clear">配置をすべて取消</button><button id="opening-start" class="primary" disabled>この配置で対戦開始</button></div>`);
     const paint=()=>{
       const list=$('opening-choices');list.innerHTML='';
@@ -1222,6 +1271,7 @@ window.PokecaMobileBuild='258';
       $('opening-start').disabled=!activeId;
     };
     $('opening-clear').onclick=()=>{activeId=null;benchIds.clear();paint();};paint();
+    }
     $('opening-start').onclick=async()=>{
       if(!activeId||aiPracticeRunning)return;
       const start=$('opening-start');start.disabled=true;
