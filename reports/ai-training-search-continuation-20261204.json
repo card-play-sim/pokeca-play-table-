@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "testedCommit": "3e6d51352ec76c9bf863c76a7b16d708300fbe34",
+  "purpose": "Evaluate the three previously unexplored profiles without changing adoption thresholds",
+  "engine": "Existing browser bundle executed as JavaScript with canonical UI port and legal actions; not Chromium",
+  "decks": "data/fixed-test-decks.json, internal reference pair only",
+  "matches": [
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 2,
+        "energy": 2
+      },
+      "wins": 1,
+      "games": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "steps": 59,
+          "changed": 2
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "ai",
+          "steps": 59,
+          "changed": 0
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "steps": 103,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "steps": 101,
+          "changed": 0
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 0,
+        "energy": 0
+      },
+      "wins": 2,
+      "games": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "steps": 59,
+          "changed": 0
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "ai",
+          "steps": 59,
+          "changed": 0
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "you",
+          "steps": 101,
+          "changed": 0
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "steps": 101,
+          "changed": 0
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 2,
+        "bench": 2,
+        "energy": 1
+      },
+      "wins": 0,
+      "games": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "steps": 59,
+          "changed": 2
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "steps": 40,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "steps": 103,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "steps": 101,
+          "changed": 0
+        }
+      ],
+      "accepted": false
+    }
+  ],
+  "completed": 12,
+  "accepted": 0,
+  "heldout": "not run: no candidate met training gate",
+  "mockRegression": "PASS: actual training core with mock engine: adoption, reload, cancellation, rejection, six distinct profiles over two sessions",
+  "limitations": [
+    "No user saved decks available",
+    "No Chromium or physical device verification",
+    "No improvement established; no adoption"
+  ]
+}

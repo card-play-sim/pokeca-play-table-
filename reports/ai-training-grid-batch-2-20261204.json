@@ -1,0 +1,261 @@
+{
+  "testedCommit": "dba074a3ee51d5d11beb71dba0cb59afaa9ff74b",
+  "scope": "internal reference pair, not held-out or browser",
+  "receipts": [
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 1,
+        "energy": 2
+      },
+      "wins": 1,
+      "matches": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 59,
+          "changed": 1
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "ai",
+          "win": true,
+          "step": 57,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 103,
+          "changed": 2
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "win": false,
+          "step": 101,
+          "changed": 0
+        }
+      ]
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 2,
+        "energy": 1
+      },
+      "wins": 0,
+      "matches": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 59,
+          "changed": 2
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "win": false,
+          "step": 40,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 103,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "win": false,
+          "step": 101,
+          "changed": 0
+        }
+      ]
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 0,
+        "bench": 2,
+        "energy": 2
+      },
+      "wins": 1,
+      "matches": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 59,
+          "changed": 2
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "ai",
+          "win": true,
+          "step": 59,
+          "changed": 0
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 103,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "win": false,
+          "step": 101,
+          "changed": 0
+        }
+      ]
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 0,
+        "energy": 1
+      },
+      "wins": 1,
+      "matches": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 59,
+          "changed": 1
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "win": false,
+          "step": 40,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "you",
+          "win": true,
+          "step": 133,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "win": false,
+          "step": 101,
+          "changed": 0
+        }
+      ]
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 0,
+        "energy": 2
+      },
+      "wins": 2,
+      "matches": [
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "ai",
+          "win": false,
+          "step": 59,
+          "changed": 1
+        },
+        {
+          "seed": 2,
+          "firstPlayer": "you",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "ai",
+          "win": true,
+          "step": 59,
+          "changed": 0
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "you",
+          "status": "finished",
+          "winner": "you",
+          "win": true,
+          "step": 133,
+          "changed": 1
+        },
+        {
+          "seed": 7,
+          "firstPlayer": "ai",
+          "challenger": "ai",
+          "status": "finished",
+          "winner": "you",
+          "win": false,
+          "step": 101,
+          "changed": 0
+        }
+      ]
+    }
+  ]
+}
