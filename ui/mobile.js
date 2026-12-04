@@ -537,7 +537,7 @@ window.PokecaMobileBuild='258';
       item.dataset.selectionId=id;
       item.className='selection-card-art';
       item.setAttribute('aria-label',[label,context,choice?'':'閲覧のみ'].filter(Boolean).join(' · '));
-      item.innerHTML=selectionArt(card);
+      item.innerHTML=privateDeck?'<span class="deck-selection-art">'+selectionArt(card)+'</span>':selectionArt(card);
       if(!privateDeck&&(context||!choice)){
         item.classList.add('selection-with-context');
         const note=document.createElement('span');

@@ -67,9 +67,9 @@ async def main():
     panel=page.locator('#deck-selection-panel')
     assert await panel.is_visible(),name
     assert await panel.locator('.selection-target-context').count()==0
-    assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==4
-    assert await panel.locator('button[data-selection-id]:enabled img:not([hidden])').first.evaluate('el=>Number(getComputedStyle(el).opacity)')==1
-    unavailable=panel.locator('button[data-selection-id]:disabled img:not([hidden])')
+    assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+    assert await panel.locator('button[data-selection-id]:enabled .deck-selection-art').first.evaluate('el=>Number(getComputedStyle(el).opacity)')==1
+    unavailable=panel.locator('button[data-selection-id]:disabled .deck-selection-art')
     if await unavailable.count():
      assert await unavailable.first.evaluate('el=>Number(getComputedStyle(el).opacity)')<=.5
     assert await panel.locator('#deck-selection-count').inner_text()=='選択中 0 / '+str(request['max'])
@@ -88,8 +88,9 @@ async def main():
      original_viewport=page.viewport_size
      await page.set_viewport_size({'width':320,'height':568})
      assert await panel.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
-     assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==4
+     assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
      assert await panel.locator('[data-selection-id]').evaluate_all('els=>els.every(el=>el.getBoundingClientRect().width>=44)')
+     assert await panel.locator('.deck-selection-tile').evaluate_all('els=>els.every((el,i)=>i<5||el.getBoundingClientRect().top>=els[i-5].getBoundingClientRect().bottom-1)')
      assert await panel.locator('#selection-cards').evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0}')
      for selector in ('#deck-selection-count','#selection-confirm'):
       assert await panel.locator(selector).evaluate('el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}')
