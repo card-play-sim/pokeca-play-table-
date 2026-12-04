@@ -116,7 +116,7 @@ jobs:
              out.push(data);continue;
             }
           """+a)
-          a="   if(reaction.kind==='TOOL_HEAVY_BATON'){"
+          a="  if(reaction.kind==='TOOL_HEAVY_BATON'){"
           edit(p,a,"""   if(['PASSIVE_HIT_DISCARD_ENERGY','PASSIVE_KO_ROUTE_ENERGY'].includes(reaction.kind)){
               const choice={...reaction,...(reaction.kind==='PASSIVE_KO_ROUTE_ENERGY'?{targetId:null,moved:0}:{})};
               choice.options=reactiveEnergyOptions(g,choice);
