@@ -47,6 +47,19 @@ async def main():
   assert identities(after)==identities(initial)
   await resume(after)
   assert await page.locator('#selection-cards:visible').count()==0
+  # Both public trash zones use the compact read-only gallery; no private deck leakage.
+  for side,player in [('self',0),('opponent',1)]:
+   await page.locator('#'+side+'-right .discard').tap()
+   gallery=page.locator('#card-gallery-grid')
+   assert await gallery.is_visible()
+   assert await gallery.evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+   assert await gallery.locator('[data-gallery-card-id]').evaluate_all('els=>els.map(e=>e.dataset.galleryCardId)')==[c['id'] for c in after['players'][player]['discard']]
+   assert await page.locator('#selection-confirm:visible').count()==0
+   await page.locator('#sheet-close').tap()
+   assert await snapshot()==after
+   await page.locator('#'+side+'-right .deck').tap()
+   assert await page.locator('#card-gallery-grid:visible').count()==0
+   await page.locator('#sheet-close').tap()
   # Cover all six fixed-deck search trainers (including the five requested families).
   for name,deck in [('ハイパーボール',0),('ポケパッド',1),('なかよしポフィン',1),('シアノ',0),('トウコ',0),('たけしのスカウト',0),('アカマツ',1)]:
    print('START search '+name,flush=True)
@@ -96,6 +109,7 @@ async def main():
       assert await panel.locator(selector).evaluate('el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}')
      await page.set_viewport_size(original_viewport)
      await panel.locator('#selection-cards').evaluate('el=>el.scrollTop=0')
+     (ROOT/'artifacts').mkdir(exist_ok=True)
      await page.screenshot(path=str(ROOT/'artifacts/deck-selection-compact.png'))
    await page.locator('#sheet-close').tap()
    assert await snapshot()==initial,(name,'cancel mutated state')
