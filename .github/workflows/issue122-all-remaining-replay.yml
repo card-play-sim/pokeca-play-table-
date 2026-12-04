@@ -1,4 +1,4 @@
-name: Issue122 fixed remaining 11 - exact evidence and KO return candidate
+name: Issue122 remaining 11 - qualify two existing plans and preserve eight blockers
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   remaining11:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +36,7 @@ jobs:
           assert set(map(str,scope['officialCardIds']))-set(str(x['officialCardId']) for x in compiled['records'])==ids
           oldrows={str(x['officialCardId']):x for x in json.loads(show(old,str(p)))['records']}
           existing={str(x['officialCardId']):x for x in current['records']}
+          pathlib.Path('artifacts/remaining11-official-rows.json').write_text(json.dumps([oldrows[i] for i in sorted(ids)],ensure_ascii=False,indent=2)+'\n')
           for i in sorted(ids):
               row=oldrows[i]
               proof=pathlib.Path(row['source']['path'])
@@ -48,100 +49,53 @@ jobs:
           p.write_text(json.dumps(current,ensure_ascii=False,indent=2)+'\n')
           pathlib.Path('artifacts/remaining11.json').write_text(json.dumps({'ids':sorted(ids),'base':'cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe','source':old,'state':'CANDIDATE_ONLY'},indent=2)+'\n')
           PY
-      - name: Apply reviewed exact-wording knockout return candidate without modifying the live branch
+      - name: Qualify independently compilable prints using existing all-slot release worker
         run: |
           set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          def edit(path,a,b):
-              p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a[:80],s.count(a));p.write_text(s.replace(a,b))
-          p='engine/reference-effect-plans.cjs'
-          a=" if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。')"
-          edit(p,a," if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、トラッシュせず、手札にもどす。(ポケモン以外のカードは、すべてトラッシュする。)')return {mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',commands:['ADD_TO_HAND'],sharedWording:true};\n"+a)
-          p='engine/pokeca_reference_effect_runtime.cjs'
-          edit(p,"const passive=new Set(['PASSIVE_KO_SEARCH'","const passive=new Set(['PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH'")
-          a=" noteTrainerPrizeDamage(g,actor,mon,beforeDamage,value,wasActive,attackerRecord);"
-          edit(p,a,""" if(attackEffectActors.get(g)===actor&&defender&&defender.player.id!==actor&&value>0&&previousDamage<mon.hp&&mon.damage>=mon.hp){
-            const ability=enabledAbilities(g,mon).find(a=>a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON');
-            if(ability)event(g,defender.player.id,'ADD_STATE',{mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',effectId:ability.effectId,sourceOfficialCardId:record(mon).officialCardId,targetInstanceId:id(mon),printInstanceId:id(current(mon)),attackActor:actor,knockoutCause:true});
-           }
-          """+a)
-          a=" const result=functions().Core[method](g,actor);\n annotateReferenceKnockouts(g,start,snapshot);"
-          edit(p,a,""" const returns=method==='resolveKnockouts'?inPlay(g).flatMap(({player:owner,card:mon})=>{
-            if(owner.id===actor||mon.damage<mon.hp)return [];
-            const proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===owner.id&&h.details?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'&&h.details.knockoutCause===true&&h.details.attackActor===actor&&h.details.targetInstanceId===id(mon)&&h.details.printInstanceId===id(current(mon))&&h.details.sourceOfficialCardId===record(mon).officialCardId);
-            if(!proof||!enabledAbilities(g,mon).some(a=>a.effectId===proof.details.effectId&&a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'))return [];
-            return [{owner,ids:[...(mon.evolutionCards||[]),mon].map(id),effectId:proof.details.effectId,sourceOfficialCardId:proof.details.sourceOfficialCardId}];
-           }):[];
-           const result=functions().Core[method](g,actor);
-           annotateReferenceKnockouts(g,start,snapshot);
-           for(const row of returns){
-            const moved=row.ids.map(ident=>row.owner.discard.find(c=>id(c)===ident));
-            assert(moved.every(c=>c&&c.kind==='pokemon')&&new Set(row.ids).size===row.ids.length,'KO_RETURN_STACK_MISSING');
-            for(const c of moved)row.owner.hand.push(row.owner.discard.splice(row.owner.discard.indexOf(c),1)[0]);
-            event(g,row.owner.id,'ADD_TO_HAND',{mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',effectId:row.effectId,sourceOfficialCardId:row.sourceOfficialCardId,cardIds:row.ids,fromZone:'knockout'});
-           }""")
-          PY
-          node --check engine/reference-effect-plans.cjs
-          node --check engine/pokeca_reference_effect_runtime.cjs
+          node scripts/build-effect-extensions.cjs
+          export POKECA_INTAKE_EXACT_TARGETS=45268,46777
+          node scripts/stage-card-auto-connect.cjs "$(git rev-parse HEAD)" work/card-auto-connect
+          git restore --source=HEAD -- data/effect-extensions/compiled.json
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
           node scripts/build-pwa-release.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
           node - <<'JS'
           const fs=require('fs'),assert=require('node:assert/strict');
-          const ids=JSON.parse(fs.readFileSync('artifacts/remaining11.json')).ids;
-          const all=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json'));
-          const out=ids.map(id=>({id,compiled:all.records.some(r=>r.officialCardId===id),reason:all.blocked.find(r=>r.officialCardId===id)?.reason||null}));
-          fs.writeFileSync('artifacts/remaining11-compile.json',JSON.stringify(out,null,2)+'\n');
-          console.log(JSON.stringify(out));
-          assert(all.records.some(r=>r.officialCardId==='49682'&&r.abilities.some(a=>a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON')));
+          const report=JSON.parse(fs.readFileSync('work/card-auto-connect/candidate.json'));
+          assert(report.qualified.length>0,'NO_ENGINE_QUALIFIED_PRINT');
+          assert(report.qualified.every(id=>['45268','46777'].includes(String(id))));
+          console.log('QUALIFIED_PRINTS '+JSON.stringify(report.qualified));
           JS
-      - name: Exercise new knockout return through the existing legal evolution and battle fixture
+      - name: Verify all qualified print slots in candidate Chromium and imported legal deck
         run: |
           set -euo pipefail
-          node - <<'JS'
-          const fs=require('fs'),assert=require('node:assert/strict'),W=require('./scripts/lib/shared-effect-engine-worker.cjs');
-          const r=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json')).records.find(x=>x.officialCardId==='49682');
-          const e={...r.abilities[0],effectIndex:0};
-          const results=[];
-          for(const lethal of [true,false]){
-            const t=W.prepare(r,{...e,plan:{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',mode:'knockout',counterCount:1}},'ability');
-            assert(!t.blocked,JSON.stringify(t));const p=t.port;
-            const initial=p.getSnapshot();
-            if(!lethal){initial.players[1].active.damage=0;assert(p.loadGame(initial).ok);}
-            const before=p.getSnapshot(),holder=before.players[1].active;
-            assert.equal(W.getReferenceEffectRecord(holder).officialCardId,'49682');
-            assert(holder.evolutionCards.length===2);
-            const stack=[holder.id,...holder.evolutionCards.map(c=>c.id)];
-            const attached=[...holder.energyCards,...holder.tools].map(c=>c.id);
-            const option=W.effectOption(t,e);
-            assert(option&&(option.ok??option.enabled));
-            assert(p.dispatch('you',option.action).ok);
-            const after=p.getSnapshot(),side=after.players[1];
-            const events=after.history.slice(before.history.length).filter(x=>x.details?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'&&x.details.command==='ADD_TO_HAND');
-            assert.equal(events.length,lethal?1:0);
-            if(lethal){assert(stack.every(id=>side.hand.some(c=>c.id===id)));assert(attached.every(id=>side.discard.some(c=>c.id===id)));assert(![side.active,...side.bench].some(c=>c?.id===holder.id));}
-            else assert([side.active,...side.bench].some(c=>c?.id===holder.id));
-            assert(p.restoreSession(p.getResumeSnapshot()).ok);
-            assert.deepEqual(p.getSnapshot(),after);
-            results.push({id:'49682',lethal,stack,attached,status:'ENGINE_SCENARIO_PASS'});
-          }
-          fs.writeFileSync('artifacts/ko-return-engine-candidate.json',JSON.stringify(results,null,2)+'\n');
-          console.log(JSON.stringify(results));
-          JS
-      - name: Preserve isolated source patch and exact evidence even when a candidate fails
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_RELEASE_BASE="$(git rev-parse HEAD)"
+          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          export POKECA_INTAKE_ARTIFACT=remaining11-existing-plans
+          python tests/test_control_013_browser.py
+      - name: Preserve exact candidate and blockers without changing main
         if: always()
         run: |
           mkdir -p artifacts
-          git diff --binary > artifacts/remaining11-candidate.patch
+          git diff --binary > artifacts/remaining11-existing-plans.patch
           git status --short > artifacts/status.txt
           git diff --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: remaining11-isolated-candidate
-          path: artifacts/
+          name: remaining11-next-stage
+          path: |
+            artifacts/
+            work/card-auto-connect/
           if-no-files-found: error
           retention-days: 90
