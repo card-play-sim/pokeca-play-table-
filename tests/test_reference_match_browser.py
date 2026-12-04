@@ -48,6 +48,7 @@ async def main():
    choices=0;human_turns=0;touch_bench=0
    for step in range(160):
     await page.wait_for_timeout(100)
+    await page.wait_for_function('!PokecaMobile.isOpponentBusy()',timeout=120000)
     s=await page.evaluate('PokecaMobile.port.getSnapshot()')
     assert not await page.evaluate('!!window.PokecaReferenceValidationStop')
     if s['status']=='finished':break

@@ -532,3 +532,24 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay strong{font-size:15px}
 #opponent-action-replay span+span{font-size:11px;color:#d1f4df;max-height:3.9em;overflow:hidden}
 .card.opponent-action-changed{outline:3px solid #ffbf45;outline-offset:-2px;box-shadow:0 0 12px #ffbf45}
+
+/* Target selection: a compact, position-labelled field overview, not a new engine action. */
+#deck-selection-panel.board-target-panel #selection-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.board-target-panel #selection-cards .deck-selection-tile>button{gap:3px;padding:4px}
+.board-target-panel .deck-selection-art{max-height:105px}
+.board-target-panel .deck-selection-name{min-height:0;font-size:11px;font-weight:700}
+.board-target-position{display:block;font-size:11px;color:#375d4d;font-weight:800}
+.board-target-damage{display:block;background:#a9443b;color:white;border-radius:6px;padding:3px 4px;font-size:11px;white-space:nowrap}
+.board-target-hp{display:block;font-size:11px;font-weight:800;color:#245642;white-space:nowrap}
+.board-target-panel .deck-selection-tile:has(button:disabled){opacity:.7}
+#deck-selection-panel.counter-count-panel #selection-cards{grid-template-columns:repeat(3,minmax(0,1fr));flex:0 0 auto;overflow:visible}
+#deck-selection-panel.counter-count-panel #selection-cards button{min-height:48px;aspect-ratio:auto;font-size:17px}
+#deck-selection-panel.counter-count-panel #selection-cards button[aria-pressed=true]{border-color:#176c4d;background:#e2f1e9;box-shadow:none}
+#counter-move-preview{padding:8px 4px;overflow:auto;min-height:0;flex:1 1 auto}
+.counter-preview-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+.counter-preview-side{display:flex;flex-direction:column;gap:5px;background:#eaf0ea;border-radius:9px;padding:8px;overflow-wrap:anywhere}
+.counter-preview-side b{font-size:14px;color:#a43e34}
+.counter-preview-side em{color:#a43e34;font-weight:800;font-style:normal}
+#counter-move-preview>small{display:block;margin-top:8px;color:#536b63;font-size:11px}
+.flying-counter{position:fixed;z-index:2;background:#ad473d;color:white;border:2px solid white;border-radius:999px;padding:6px 9px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px #0004}
+.card .badge.damage{font-size:12px;font-weight:900;min-width:24px;text-align:center;box-shadow:0 1px 4px #0004}

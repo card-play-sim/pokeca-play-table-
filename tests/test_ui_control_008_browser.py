@@ -68,7 +68,9 @@ async def main():
   await page.locator('#selection-cards button').first.tap();await page.locator('#selection-confirm').tap()
   move_target=page.locator(f'[data-selection-id="{bench}"]')
   assert await move_target.locator('img:not([hidden])').evaluate('async img=>{await img.decode();return img.alt==="マシマシラ"&&img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
-  assert 'ベンチ' in await move_target.locator('.selection-target-context').inner_text()
+  assert 'ベンチ' in await move_target.locator('.board-target-position').inner_text()
+  assert 'ダメカン' in await move_target.locator('.board-target-damage').inner_text()
+  assert 'HP' in await move_target.locator('.board-target-hp').inner_text()
   await move_target.tap();await page.locator('#selection-confirm').tap()
   await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].bench[0].energyCards.length===1');assert await page.locator('#self-active .attached-energy-card[aria-label^="悪 "]').locator('b').inner_text()=='2';assert await page.locator('#self-bench .attached-energy-card[aria-label^="悪 "]').locator('b').inner_text()=='1'
   # Hand-use abilities use the same action menu as every hand action family.
