@@ -1,0 +1,121 @@
+name: MC reviewed exact prints candidate stage
+on:
+  push:
+    branches: [fix/mc-missing-prints-20261204]
+    paths: ['.github/workflows/mc-reviewed-stage.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47264915322
+          github-token: ${{ github.token }}
+          name: mc-exact-print-byte-audit
+          path: saved-audit
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47385390767
+          github-token: ${{ github.token }}
+          name: mc-reviewed-originals
+          path: saved-images
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Stage only reviewed exact prints against latest main
+        run: |
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/mc-stage" origin/main
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path('reports/official-effect-continuation')
+          work=Path(os.environ['RUNNER_TEMP'])/'mc-stage'
+          originals={r['officialCardId']:r for r in json.loads((root/'mc-exact-print-byte-audit.json').read_text())['results']}
+          parsed={r['officialCardId']:r for r in json.loads((root/'mc-parsed-effect-candidates.json').read_text())}
+          review=json.loads((root/'mc-mark-effect-review.json').read_text())
+          assert len(originals)==len(parsed)==review['count']==119
+          rows=[r for r in review['rows'] if r['markStatus']=='TEMPLATE_MATCH_CANDIDATE' and r['mark'] in 'HIJ' and r['effectCandidate']['slots']>0 and r['effectCandidate']['slots']==r['effectCandidate']['planned']]
+          assert len(rows)==88 and any(r['id']=='49545' for r in rows)
+          def read(p):return json.loads((work/p).read_text())
+          def save(p,obj):
+              path=work/p
+              path.parent.mkdir(parents=True,exist_ok=True)
+              path.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
+          def exactly_one(root,name):
+              files=list(Path(root).rglob(name))
+              assert len(files)==1,(name,len(files))
+              return files[0]
+          seedpath='data/deck-building/official-import-print-evidence.json'
+          extpath='data/deck-building/official-import-verified-extension.json'
+          intakepath='data/effect-extensions/intake.json'
+          seeds,ext,intake=map(read,(seedpath,extpath,intakepath))
+          catalog=read('data/deck-building/catalog.json')
+          existing={str(r['officialCardId']) for r in catalog['records']+ext['records']+intake['records']}
+          staged=[]; skipped=[]
+          for v in rows:
+              ident=v['id'];r=originals[ident];p=parsed[ident]
+              if ident in existing:
+                  skipped.append(ident);continue
+              proof= json.loads(exactly_one('saved-audit','html-'+ident+'.json').read_text())
+              assert hashlib.sha256(proof['html'].encode()).hexdigest()==proof['htmlSha256']==r['htmlSha256']==p['source']['sha256']
+              assert hashlib.sha256(exactly_one('saved-images',ident+'.jpg').read_bytes()).hexdigest()==r['imageSha256']
+              assert p['name']==r['name']==v['name'] and p['imageSourceUrl']==r['imageSourceUrl'] and p['officialPageUrl']==r['officialPageUrl']
+              category={'item':'goods','supporter':'support'}.get(p['category'],p['category'])
+              assert category in ('pokemon','goods','support','tool','stadium','energy')
+              assert 'ACE SPEC' not in p.get('text','') and not any('ACE SPEC' in x for x in p.get('rulesText',[]))
+              seed={'officialCardId':ident,'name':r['name'],'category':category,'set':'MC','cardNumber':r['cardNumber'],'regulationMark':v['mark'],'officialPageUrl':r['officialPageUrl'],'imageSourceUrl':r['imageSourceUrl'],'basicEnergy':False,'aceSpec':False}
+              if category=='pokemon':seed['pokemonStage']={0:'たね',1:'1進化',2:'2進化'}[p['facts']['stage']]
+              exact={**seed,'verified':True,'pack':'MC','number':r['cardNumber'],'legality':'printed-hij','markEvidence':{'imageSha256':r['imageSha256'],'method':'MC-exact-JPEG-reviewed-mark-template','reviewedMark':v['mark'],'width':r['imageWidth'],'height':r['imageHeight'],'templateOfficialCardId':{'H':'49784','I':'49718','J':'49573'}[v['mark']]},'source':{'kind':'official-import-verified-print','url':r['officialPageUrl'],'sha256':r['htmlSha256'],'identityName':r['name'],'identityImageUrl':r['imageSourceUrl']}}
+              if not any(str(x['officialCardId'])==ident for x in seeds['records']):seeds['records'].append(seed)
+              ext['records'].append(exact)
+              intake['records'].append(p)
+              save(p['source']['path'],proof)
+              staged.append(ident)
+          for path,obj in ((seedpath,seeds),(extpath,ext),(intakepath,intake)):save(path,obj)
+          (work/'mc-stage-ids.json').write_text(json.dumps(staged))
+          print('MC_STAGE',json.dumps({'staged':staged,'alreadyPresentNeedsIndependentCheck':skipped,'excluded':31}))
+          assert staged
+          PY
+          cd "$RUNNER_TEMP/mc-stage"
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node - <<'JS'
+          const fs=require('fs'),assert=require('assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const ids=read('mc-stage-ids.json'),proofs=read('data/deck-building/official-import-verified-extension.json').records,compiled=read('data/effect-extensions/compiled.json');
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks;
+          const plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
+          const rows=ids.map(id=>{const p=proofs.find(r=>r.officialCardId===id),r=plans.get(id);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};const reason=connectionError(id,card,r);if(!reason)assert.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},r),'PRINT_IDENTITY_CONFLICT');return {id,reason,compilerReason:compiled.blocked.find(b=>String(b.officialCardId)===id)?.reason||null};});
+          fs.writeFileSync('mc-stage-result.json',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,rows},null,2));
+          console.log('MC_EXACT_CONNECTION',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,blocked:rows.filter(r=>r.reason)}));
+          assert(rows.every(r=>!r.reason),'exact print connection failures');
+          JS
+          node tests/deck-code-import.test.cjs
+          node tests/reference-effect-runtime-smoke.test.cjs
+          node tests/official-deck-gate.test.cjs
+          POKECA_INTAKE_RELEASE_BASE=HEAD POKECA_INTAKE_PREFIX=reports/mc-stage node scripts/build-intake-verification-fixtures.cjs
+          git add data ui/engine.bundle.js sw.js
+          git diff --cached --binary > "$GITHUB_WORKSPACE/mc-candidate.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mc-reviewed-candidate-stage
+          path: |
+            mc-candidate.patch
+            ${{ runner.temp }}/mc-stage/mc-stage-ids.json
+            ${{ runner.temp }}/mc-stage/mc-stage-result.json
+            ${{ runner.temp }}/mc-stage/reports/mc-stage/
