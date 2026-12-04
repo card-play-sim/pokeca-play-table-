@@ -1,0 +1,59 @@
+{
+  "base": "8b105acf202e2cc1667f20862f71ed3c8c2cc50c",
+  "candidate": "614e456b8e9d7bfa172bec33d114cc24d7e0b1df",
+  "mode": "old vs new; policy assignment swapped for each seed, both deck orientations; same initial seed; not a statistically significant strength estimate",
+  "games": [
+    {
+      "seed": 2,
+      "newSide": "you",
+      "winner": "you",
+      "turn": 11,
+      "attacks": 6,
+      "knockouts": 2,
+      "completed": true,
+      "saveReloadExact": true,
+      "newWon": true
+    },
+    {
+      "seed": 2,
+      "newSide": "ai",
+      "winner": "ai",
+      "turn": 14,
+      "attacks": 9,
+      "knockouts": 5,
+      "completed": true,
+      "saveReloadExact": true,
+      "newWon": true
+    },
+    {
+      "seed": 7,
+      "newSide": "you",
+      "winner": "you",
+      "turn": 13,
+      "attacks": 5,
+      "knockouts": 3,
+      "completed": true,
+      "saveReloadExact": true,
+      "newWon": true
+    },
+    {
+      "seed": 7,
+      "newSide": "ai",
+      "winner": "you",
+      "turn": 33,
+      "attacks": 15,
+      "knockouts": 4,
+      "completed": true,
+      "saveReloadExact": true,
+      "newWon": false
+    }
+  ],
+  "newWins": 3,
+  "newLosses": 1,
+  "limitations": [
+    "Only two initial seeds, no strength guarantee",
+    "Unmodeled conditional and coin-dependent attacks are not certified knockouts",
+    "Multi-step trainer/evolution combinations and special-energy planning remain limited",
+    "No live browser or device test yet"
+  ]
+}

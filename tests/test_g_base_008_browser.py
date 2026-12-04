@@ -47,6 +47,19 @@ async def main():
   assert identities(after)==identities(initial)
   await resume(after)
   assert await page.locator('#selection-cards:visible').count()==0
+  # Both public trash zones use the compact read-only gallery; no private deck leakage.
+  for side,player in [('self',0),('opponent',1)]:
+   await page.locator('#'+side+'-right .discard').tap()
+   gallery=page.locator('#card-gallery-grid')
+   assert await gallery.is_visible()
+   assert await gallery.evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+   assert await gallery.locator('[data-gallery-card-id]').evaluate_all('els=>els.map(e=>e.dataset.galleryCardId)')==[c['id'] for c in after['players'][player]['discard']]
+   assert await page.locator('#selection-confirm:visible').count()==0
+   await page.locator('#sheet-close').tap()
+   assert await snapshot()==after
+   await page.locator('#'+side+'-right .deck').tap()
+   assert await page.locator('#card-gallery-grid:visible').count()==0
+   await page.locator('#sheet-close').tap()
   # Cover all six fixed-deck search trainers (including the five requested families).
   for name,deck in [('ハイパーボール',0),('ポケパッド',1),('なかよしポフィン',1),('シアノ',0),('トウコ',0),('たけしのスカウト',0),('アカマツ',1)]:
    print('START search '+name,flush=True)
@@ -64,6 +77,40 @@ async def main():
    if name!='ハイパーボール':
     assert await page.locator('#selection-cards button').count()==len(initial['players'][0]['deck']),name
     assert await page.locator('#selection-cards button:enabled').count()==len(request['candidates']),name
+    panel=page.locator('#deck-selection-panel')
+    assert await panel.is_visible(),name
+    assert await panel.locator('.selection-target-context').count()==0
+    assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+    assert await panel.locator('button[data-selection-id]:enabled .deck-selection-art').first.evaluate('el=>Number(getComputedStyle(el).opacity)')==1
+    unavailable=panel.locator('button[data-selection-id]:disabled .deck-selection-art')
+    if await unavailable.count():
+     assert await unavailable.first.evaluate('el=>Number(getComputedStyle(el).opacity)')<=.5
+    assert await panel.locator('#deck-selection-count').inner_text()=='選択中 0 / '+str(request['max'])
+    actual_ids=await panel.locator('[data-selection-id]').evaluate_all('els=>els.map(e=>e.dataset.selectionId)')
+    assert actual_ids==[c.get('instanceId') or c['id'] for c in request['inspection']['cards']],name
+    if name=='なかよしポフィン':
+     candidate=request['candidates'][0]['id']
+     tile=panel.locator(f'[data-selection-id="{candidate}"]')
+     await tile.tap()
+     assert await tile.get_attribute('aria-pressed')=='true'
+     assert await tile.locator('.deck-selection-check').inner_text()=='✓ 選択中'
+     assert await panel.locator('#deck-selection-count').inner_text()=='選択中 1 / '+str(request['max'])
+     assert await tile.locator('..').get_attribute('data-selected')=='true'
+     await tile.tap()
+     assert await panel.locator('#deck-selection-count').inner_text()=='選択中 0 / '+str(request['max'])
+     original_viewport=page.viewport_size
+     await page.set_viewport_size({'width':320,'height':568})
+     assert await panel.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+     assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+     assert await panel.locator('[data-selection-id]').evaluate_all('els=>els.every(el=>el.getBoundingClientRect().width>=44)')
+     assert await panel.locator('.deck-selection-tile').evaluate_all('els=>els.every((el,i)=>i<5||el.getBoundingClientRect().top>=els[i-5].getBoundingClientRect().bottom-1)')
+     assert await panel.locator('#selection-cards').evaluate('el=>{el.scrollTop=el.scrollHeight;return el.scrollTop>0}')
+     for selector in ('#deck-selection-count','#selection-confirm'):
+      assert await panel.locator(selector).evaluate('el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}')
+     await page.set_viewport_size(original_viewport)
+     await panel.locator('#selection-cards').evaluate('el=>el.scrollTop=0')
+     (ROOT/'artifacts').mkdir(exist_ok=True)
+     await page.screenshot(path=str(ROOT/'artifacts/deck-selection-compact.png'))
    await page.locator('#sheet-close').tap()
    assert await snapshot()==initial,(name,'cancel mutated state')
    await open_search()
@@ -119,12 +166,50 @@ async def main():
    elif req['key']=='target':ident=target
    elif req['kind']=='COUNT':ident='3'
    else:raise AssertionError(req)
-   await page.locator(f'#selection-cards [data-selection-id="{ident}"]').tap();await page.locator('#selection-confirm').tap()
+   if req['key'] in ('source','target'):
+    assert await page.locator('.board-target-panel').is_visible()
+    tile=page.locator(f'#selection-cards [data-selection-id="{ident}"]')
+    assert await tile.locator('.board-target-position').is_visible()
+    assert await tile.locator('.board-target-hp').is_visible()
+    assert 'ダメカン' in await tile.locator('.board-target-damage').inner_text()
+   await page.locator(f'#selection-cards [data-selection-id="{ident}"]').tap()
+   if req['kind']=='COUNT':
+    preview=page.locator('#counter-move-preview')
+    assert 'ダメカン 4 → 1個' in await preview.inner_text()
+    assert 'ダメカン 0 → 3個' in await preview.inner_text()
+    assert await snapshot()==initial
+   await page.locator('#selection-confirm').tap()
   await page.locator('#confirm-ok').tap();await page.wait_for_function('!document.querySelector("#sheet").open')
   await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].active.damage===10')
   after=await snapshot();assert after['players'][0]['active']['damage']==10
   assert after['players'][1]['bench'][0]['damage']==30;assert identities(after)==identities(initial)
   await resume(after);reports.append({'name':'マシマシラ','family':'ability-target','domSelect':True,'sourceDamage':10,'targetDamage':30,'conserved':True,'reloadExact':True})
+  # Exercise the real opponent UI runner, not the isolated training/engine path.
+  initial=await page.evaluate(FIXTURE,{'hand':{'1':['ドラメシヤ','基本超エネルギー']}})
+  await page.evaluate("""()=>{PokecaMobile.setAnimationsEnabled(true);window.opponentReplayStages=[];let last=null;new MutationObserver(()=>{const n=document.querySelector('#opponent-action-replay');const phase=n?.dataset.phase;if(phase&&phase!==last){last=phase;window.opponentReplayStages.push({phase,time:performance.now(),text:n.textContent,cardId:n.querySelector('.opponent-replay-art')?.dataset.replayCardId||null,cardName:n.querySelector('.opponent-replay-art')?.dataset.replayCardName||null,artWidth:n.querySelector('.opponent-replay-art')?.getBoundingClientRect().width||0,artFit:n.querySelector('.opponent-replay-art img')?getComputedStyle(n.querySelector('.opponent-replay-art img')).objectFit:null,bench:[...document.querySelectorAll('#opponent-bench [data-card-id]')].map(el=>[el.dataset.cardId,el.dataset.cardName,el.getAttribute('aria-label'),el.querySelector('.badge.damage')?.textContent,el.querySelector('.attached-energy')?.textContent])});}else if(!phase)last=null;}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','hidden']});}""")
+  assert (await page.evaluate('PokecaMobile.dispatch("you",{type:"end_turn"})'))['ok']
+  await page.wait_for_function('window.opponentReplayStages.some(s=>s.phase==="result")',timeout=60000)
+  await page.wait_for_function('PokecaMobile.port.getSnapshot().turnPlayer==="you" && !PokecaMobile.isOpponentBusy() && document.querySelector("#opponent-action-replay")?.hidden',timeout=90000)
+  stages=await page.evaluate('window.opponentReplayStages')
+  assert len(stages)>=3 and len(stages)%3==0,stages
+  for i in range(0,len(stages),3):
+   name,action,result=stages[i:i+3]
+   assert [name['phase'],action['phase'],result['phase']]==['name','action','result'],stages
+   assert action['time']-name['time']>=450 and result['time']-action['time']>=450,stages
+   assert name['bench']==action['bench'],('board painted before result',name,action)
+   if name['cardId']:
+    assert name['cardId']==action['cardId']==result['cardId'],stages
+    assert name['artWidth']>=76 and action['artWidth']>=76 and result['artWidth']>0,stages
+    assert name['artFit']==action['artFit']==result['artFit']=='contain',stages
+    assert action['time']-name['time']>=600 and result['time']-action['time']>=600,stages
+   else:
+    assert not action['cardId'] and not result['cardId'],stages
+  assert any(s['phase']=='name' and ('ドラメシヤ' in s['text'] or '基本超エネルギー' in s['text']) for s in stages),stages
+  expected_public={c['id']:c['name'] for c in initial['players'][1]['hand'] if c['name'] in ('ドラメシヤ','基本超エネルギー')}
+  assert any(s['phase']=='name' and s['cardId'] in expected_public and s['cardName']==expected_public[s['cardId']] for s in stages),stages
+  after=await snapshot();assert identities(after)==identities(initial)
+  await resume(after)
+  reports.append({'family':'opponent-action-replay','stages':len(stages),'ordered':True,'conserved':True,'reloadExact':True})
   assert not errors,errors
   report={'controlledFixtures':True,'physicalAndroidVerified':False,'url':page.url,'cases':reports,'javascriptErrors':errors}
   (ROOT/'artifacts').mkdir(exist_ok=True);(ROOT/'artifacts/g-base-008-browser-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')

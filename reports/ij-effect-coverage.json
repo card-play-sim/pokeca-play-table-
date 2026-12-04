@@ -5,8 +5,8 @@
   "audit": {
     "I": {
       "total": 1894,
-      "connected": 1886,
-      "missing": 8
+      "connected": 1890,
+      "missing": 4
     },
     "J": {
       "total": 871,
@@ -16,13 +16,15 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1886,
+      "CONNECTED_UNTESTED": 1884,
       "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 7
+      "ENGINE_CONNECTION_REQUIRED": 3,
+      "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 866,
-      "ENGINE_CONNECTION_REQUIRED": 5
+      "CONNECTED_UNTESTED": 865,
+      "ENGINE_CONNECTION_REQUIRED": 5,
+      "EXECUTION_PASS": 1
     }
   },
   "playability": {
@@ -30,13 +32,13 @@
       "total": 1894,
       "playable": 0,
       "incomplete": 1894,
-      "executionVerified": 0
+      "executionVerified": 6
     },
     "J": {
       "total": 871,
       "playable": 0,
       "incomplete": 871,
-      "executionVerified": 0
+      "executionVerified": 1
     }
   },
   "records": [
@@ -5228,8 +5230,7 @@
       "name": "モモワロウ",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48637.json"
     },
     {
@@ -11161,8 +11162,7 @@
       "name": "メガニウム",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47801.json"
     },
     {
@@ -12546,8 +12546,7 @@
       "name": "フライゴン",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48387.json"
     },
     {
@@ -13019,8 +13018,7 @@
       "name": "フライゴン",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48494.json"
     },
     {
@@ -14988,7 +14986,7 @@
       "name": "ポケパッド",
       "mark": "J",
       "category": "goods",
-      "status": "CONNECTED_UNTESTED",
+      "status": "EXECUTION_PASS",
       "proof": "data/effect-extensions/evidence/49378.json"
     },
     {
@@ -18614,7 +18612,7 @@
       "name": "ポケモンセンターのお姉さん",
       "mark": "I",
       "category": "support",
-      "status": "CONNECTED_UNTESTED",
+      "status": "EXECUTION_PASS",
       "proof": "data/effect-extensions/evidence/47174.json"
     },
     {
@@ -18702,7 +18700,7 @@
       "name": "ポケモンセンターのお姉さん",
       "mark": "I",
       "category": "support",
-      "status": "CONNECTED_UNTESTED",
+      "status": "EXECUTION_PASS",
       "proof": "data/effect-extensions/evidence/47732.json"
     },
     {
@@ -18718,7 +18716,7 @@
       "name": "あなあけスコップ",
       "mark": "I",
       "category": "goods",
-      "status": "CONNECTED_UNTESTED",
+      "status": "EXECUTION_PASS",
       "proof": "data/effect-extensions/evidence/48251.json"
     },
     {
@@ -18790,7 +18788,7 @@
       "name": "メガシグナル",
       "mark": "I",
       "category": "goods",
-      "status": "CONNECTED_UNTESTED",
+      "status": "EXECUTION_PASS",
       "proof": "data/effect-extensions/evidence/48340.json"
     },
     {
@@ -19334,7 +19332,7 @@
       "name": "メガシグナル",
       "mark": "I",
       "category": "goods",
-      "status": "CONNECTED_UNTESTED",
+      "status": "EXECUTION_PASS",
       "proof": "data/effect-extensions/evidence/50502.json"
     },
     {
@@ -19438,7 +19436,7 @@
       "name": "エネルギーリサイクル",
       "mark": "I",
       "category": "goods",
-      "status": "CONNECTED_UNTESTED",
+      "status": "EXECUTION_PASS",
       "proof": "data/effect-extensions/evidence/50782.json"
     },
     {
@@ -22135,13 +22133,13 @@
     "groups": {
       "H": {
         "total": 1864,
-        "ENGINE_CONNECTED": 1861,
-        "ENGINE_CONNECTION_REQUIRED": 3
+        "ENGINE_CONNECTED": 1862,
+        "ENGINE_CONNECTION_REQUIRED": 2
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1694,
-        "MECHANIC_REQUIRED": 8
+        "ENGINE_CONNECTED": 1698,
+        "MECHANIC_REQUIRED": 4
       },
       "J": {
         "total": 869,
@@ -22154,7 +22152,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5057,
-    "unconnected": 16
+    "engineConnected": 5062,
+    "unconnected": 11
   }
 }

@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "testedCommit": "c4cb61895b861f7fb91ba570da7414dc09759d9d",
+  "engine": "existing browser bundle, canonical UI port, direct legal actions (not Chromium)",
+  "purpose": "training candidate rejection; not evidence of accepted trained AI",
+  "decks": "existing repository fixed validation pair, internal tests only; not surfaced in UI",
+  "seeds": [
+    2,
+    7
+  ],
+  "matches": [
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 1,
+        "energy": 1
+      },
+      "wins": 0,
+      "changes": [
+        1,
+        1,
+        2,
+        0
+      ],
+      "steps": [
+        59,
+        40,
+        103,
+        101
+      ]
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 0,
+        "energy": 0
+      },
+      "wins": 2,
+      "changes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "steps": [
+        59,
+        59,
+        101,
+        101
+      ]
+    },
+    {
+      "profile": {
+        "version": 1,
+        "evolution": 1,
+        "bench": 1,
+        "energy": 0
+      },
+      "wins": 1,
+      "changes": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "steps": [
+        59,
+        57,
+        103,
+        101
+      ]
+    }
+  ],
+  "order": [
+    {
+      "seed": 2,
+      "first": "you",
+      "candidate": "you"
+    },
+    {
+      "seed": 2,
+      "first": "you",
+      "candidate": "ai"
+    },
+    {
+      "seed": 7,
+      "first": "ai",
+      "candidate": "you"
+    },
+    {
+      "seed": 7,
+      "first": "ai",
+      "candidate": "ai"
+    }
+  ],
+  "completed": 12,
+  "accepted": 0,
+  "heldout": "not run because all candidates failed training acceptance",
+  "example": {
+    "seed": 2,
+    "turn": 11,
+    "actor": "you",
+    "before": {
+      "type": "attach_energy",
+      "cardIndex": 7,
+      "target": 0
+    },
+    "after": {
+      "type": "attach_energy",
+      "cardIndex": 7,
+      "target": 2
+    },
+    "assessment": "changed but candidate lost; not claimed as improvement"
+  },
+  "limitations": [
+    "No user saved decks available in this environment",
+    "No browser/device execution",
+    "First three candidate settings failed training gate; no adoption"
+  ]
+}

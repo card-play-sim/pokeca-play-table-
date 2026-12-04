@@ -23,11 +23,14 @@
   </details>
   <section id="editor-screen">
     <label for="deck-name">デッキ名</label><input id="deck-name" maxlength="60" disabled>
-    <h2 class="overview-title">デッキ全体</h2>
-    <div id="deck-overview" class="deck-overview"></div>
     <div class="builder-toolbar">
-      <a href="#search">＋ カードを追加</a><button id="save" disabled>保存</button>
+      <a class="builder-add" href="#search">＋ カードを追加</a><button id="save" disabled>保存</button>
     </div>
+    <div class="deck-composition-heading">
+      <h2 class="overview-title">デッキ全体</h2><span id="deck-remaining">あと60枚</span>
+    </div>
+    <div id="deck-overview" class="deck-overview"></div>
+    <h2 class="deck-breakdown-title">カードの内訳</h2>
     <div id="deck-list"></div>
     <details id="deck-menu">
       <summary>その他の操作</summary>
@@ -39,13 +42,17 @@
     </details>
   </section>
   <section id="search-screen" hidden role="dialog" aria-modal="true" aria-label="カード追加">
+    <div class="picker-controls">
     <div class="picker-heading"><strong>カード追加</strong><a href="#" id="close-picker" aria-label="カード追加を閉じる">×</a></div>
     <div class="toolbar">
       <input id="query" type="search" placeholder="カード名・公式IDで検索" aria-label="カード名・公式IDで検索">
       <select id="category" aria-label="カード分類"></select>
       <select id="regulation" aria-label="レギュレーション"><option value="">H・I・J＋基本エネルギー</option><option>H</option><option>I</option><option>J</option><option value="basic">基本エネルギー</option></select>
+      <select id="card-sort" aria-label="並び順"><option value="category">分類 → 名前</option><option value="name">名前順</option><option value="id-desc">公式IDの大きい順</option></select>
     </div>
-    <p id="catalog-info" role="status"></p>
+    <div class="picker-result-line"><p id="catalog-info" role="status"></p><strong id="picker-total">0 / 60枚</strong></div>
+    <p id="picker-message" role="status"></p>
+    </div>
     <div class="builder-card-grid" id="cards"></div>
     <button id="more" hidden>さらに表示</button>
   </section>

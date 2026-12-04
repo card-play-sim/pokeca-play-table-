@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const saved = window.PokecaSavedDecks;
+  const validationUI = new URLSearchParams(location.search).get('validation') === '1';
   const $ = id => document.getElementById(id);
   const home = $('deck-home');
   const grid = $('deck-home-grid');
@@ -12,6 +13,15 @@
   let matchData;
   const opponentSelect = $('deck-home-opponent');
   const matchStatus = $('deck-home-match-status');
+  const opponentList = $('deck-home-opponent-list');
+  const opponentCurrent = $('deck-home-opponent-current');
+  if (!validationUI) {
+    confirm.classList.add('opponent-list-mode');
+    opponentSelect.hidden = true;
+    opponentList.hidden = false;
+    opponentCurrent.hidden = false;
+    $('deck-home-opponent-label').removeAttribute('for');
+  }
   const startButton = $('deck-home-start');
   let chosen = null;
 
@@ -80,7 +90,7 @@
       const other = savedDecks.find(deck => deck.id === otherId);
       if (!other) throw Error('相手の保存デッキが見つかりません。');
       opponent = {id:other.id,name:other.name,cards:saved.matchEntries(other,chosen.cards,chosen.plans)};
-    } else if (opponentSelect.value.startsWith('fixed:')) {
+    } else if (validationUI && opponentSelect.value.startsWith('fixed:')) {
       const index = Number(opponentSelect.value.slice('fixed:'.length));
       if (!Number.isInteger(index) || index<0 || index>1 || !chosen.fixed.decks[index])
         throw Error('相手の固定デッキが見つかりません。');
@@ -89,7 +99,55 @@
     return {decks:[{id:mine.id,name:mine.name,cards:mineCards},opponent]};
   }
 
+  function syncOpponentRows() {
+    if (validationUI) return;
+    let selectedLabel = '';
+    for (const row of opponentList.children) {
+      const radio = row.querySelector('input');
+      const selected = radio.value === opponentSelect.value;
+      radio.checked = selected;
+      row.classList.toggle('is-selected',selected);
+      row.querySelector('.opponent-choice-state').textContent = selected ? '✓ 選択中' : '';
+      if (selected) selectedLabel = row.querySelector('.opponent-choice-name').textContent;
+    }
+    opponentCurrent.textContent = '相手：'+(selectedLabel || '未選択');
+  }
+
+  function addOpponentRow(deck,catalogCards) {
+    const row = document.createElement('label');
+    row.className = 'opponent-choice';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'deck-home-opponent-choice';
+    radio.value = 'saved:'+deck.id;
+    radio.setAttribute('aria-describedby','deck-home-match-status');
+    radio.addEventListener('change',()=>{
+      if (!radio.checked) return;
+      opponentSelect.value = radio.value;
+      refreshOpponent();
+    });
+    const image = document.createElement('img');
+    image.src = saved.cover(deck,catalogCards)?.url || 'ui/card-back.svg';
+    image.alt = '';
+    image.loading = 'lazy';
+    const details = document.createElement('span');
+    details.className = 'opponent-choice-details';
+    const name = document.createElement('strong');
+    name.className = 'opponent-choice-name';
+    name.textContent = deck.name;
+    const count = document.createElement('span');
+    count.className = 'opponent-choice-count';
+    count.textContent = saved.total(deck)+' / 60枚';
+    details.append(name,count);
+    const state = document.createElement('span');
+    state.className = 'opponent-choice-state';
+    state.setAttribute('aria-hidden','true');
+    row.append(radio,image,details,state);
+    opponentList.append(row);
+  }
+
   function refreshOpponent() {
+    syncOpponentRows();
     pending = null;
     startButton.disabled = true;
     if (!opponentSelect.value) {
@@ -115,13 +173,14 @@
       const decks = saved.read().decks;
       const deck = decks.find(entry => entry.id === id);
       if (!deck) throw Error('デッキが見つかりません。');
-      matchData ||= Promise.all([catalog,json('./data/fixed-test-decks.json')])
+      matchData ||= Promise.all([catalog,validationUI ? json('./data/fixed-test-decks.json') : Promise.resolve(null)])
         .catch(error => { matchData = null; throw error; });
       const [{cards,plans},fixed] = await matchData;
       chosen = {ownId:id,cards,plans,fixed};
       pending = null;
       startButton.disabled = true;
       opponentSelect.replaceChildren();
+      opponentList.replaceChildren();
       const placeholder = document.createElement('option');
       placeholder.value = '';
       placeholder.textContent = '相手のデッキを選択';
@@ -133,9 +192,11 @@
         option.value = 'saved:'+opponent.id;
         option.textContent = opponent.name+'（'+saved.total(opponent)+'/60枚）';
         savedGroup.append(option);
+        if (!validationUI) addOpponentRow(opponent,cards);
       }
       opponentSelect.append(savedGroup);
-      // Preset decks remain optional test opponents, never the implicit default.
+      // Only explicit developer validation mode exposes preset test opponents.
+      if (validationUI) {
       const fixedGroup = document.createElement('optgroup');
       fixedGroup.label = '固定参照デッキ（検証用）';
       fixed.decks.forEach((opponent,index) => {
@@ -145,8 +206,9 @@
         fixedGroup.append(option);
       });
       opponentSelect.append(fixedGroup);
+      }
       $('deck-home-selection').textContent = '自分：'+deck.name+'（'+saved.total(deck)+'/60枚）';
-      matchStatus.textContent = '相手のデッキを選んでください。';
+      refreshOpponent();
       confirm.returnValue = '';
       confirm.showModal();
     } catch (error) {

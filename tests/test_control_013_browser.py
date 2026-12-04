@@ -1317,6 +1317,19 @@ async def main():
      elif m=='PASSIVE_BENCH_ATTACKS':
       holder=await page.evaluate("card=>Pokeca.getReferenceEffectRecord(card)?.officialCardId",before['players'][0]['active'])
       assert holder==r['officialCardId']
+     elif m=='PASSIVE_BASIC_ENERGY_MULTIPLIER':
+      holder=before['players'][0]['active'];plan=f['e']['plan']
+      assert holder['id']==f['sourceId'] and attack_print==r['officialCardId'], 'EXACT_AURA_SOURCE_PRINT_REQUIRED'
+      assert holder['evolutionCards'], 'LEGAL_AURA_EVOLUTION_REQUIRED'
+      assert len(holder['energyCards'])==2 and all(c.get('energyType')==plan['energyType'] and not c.get('isSpecial') for c in holder['energyCards'])
+      assert holder['energies']==[plan['energyType']]*4
+      assert any(ev['type']=='attack' and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)
+      assert await page.evaluate("""({game,action,type})=>{
+        const g=structuredClone(game),side=g.players[0],mon=side.active;
+        side.deck.push(mon.energyCards.pop());mon.energies=[type,type];
+        let current=g;const port=Pokeca.createUIPort({getGame:()=>current,setGame:x=>current=x});
+        return port.loadGame(g).ok&&!port.canDispatch('you',action);
+      }""",{'game':before,'action':option['action'],'type':plan['energyType']}), 'AURA_INSUFFICIENT_ENERGY_MUST_BE_REJECTED'
      elif m=='PASSIVE_FIELD_DUAL_TYPE' and f.get('dualProof'):
       proof=f['dualProof'];holder=before['players'][0]['active']
       assert holder['id']==f['sourceId'] and attack_print==r['officialCardId']
