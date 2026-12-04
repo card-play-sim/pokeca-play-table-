@@ -22,10 +22,12 @@
   <dialog id="deck-home-confirm" aria-labelledby="deck-home-confirm-title">
     <h2 id="deck-home-confirm-title">対戦相手を選ぶ</h2>
     <p id="deck-home-selection"></p>
-    <label for="deck-home-opponent">相手のデッキ</label>
+    <label id="deck-home-opponent-label" for="deck-home-opponent">相手のデッキ</label>
     <select id="deck-home-opponent" aria-describedby="deck-home-match-status" required>
       <option value="">相手のデッキを選択</option>
     </select>
+    <div id="deck-home-opponent-list" role="group" aria-labelledby="deck-home-opponent-label" hidden></div>
+    <p id="deck-home-opponent-current" aria-live="polite" hidden>相手：未選択</p>
     <p id="deck-home-match-status" role="status">相手のデッキを選んでください。</p>
     <form method="dialog"><button value="cancel">キャンセル</button><button id="deck-home-start" value="start" disabled>対戦準備へ</button></form>
   </dialog>
