@@ -9,7 +9,7 @@ const records=new Map(fullCatalog.records.map(r=>[r.officialCardId,r]));
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
 const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
 const unresolved=new Set();
-const passive=new Set(['PASSIVE_KO_SEARCH','PASSIVE_BASIC_ENERGY_MULTIPLIER','PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS','PASSIVE_ACTIVE_POKEMON_HAND_LOCK','PASSIVE_ACE_SPEC_HAND_LOCK','PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK','PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+const passive=new Set(['PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH','PASSIVE_BASIC_ENERGY_MULTIPLIER','PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS','PASSIVE_ACTIVE_POKEMON_HAND_LOCK','PASSIVE_ACE_SPEC_HAND_LOCK','PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK','PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
 const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
 function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
 function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
@@ -718,8 +718,20 @@ function takeReferencePrizes(g,p,count){
 function referenceCoreStep(g,actor,method){
  if(method==='resolveKnockouts')awardTrainerPrizeBonus(g,actor);
  const snapshot=knockoutFieldSnapshot(g),start=g.history.length;
+ const returns=method==='resolveKnockouts'?inPlay(g).flatMap(({player:owner,card:mon})=>{
+  if(owner.id===actor||mon.damage<mon.hp)return [];
+  const proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===owner.id&&h.details?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'&&h.details.knockoutCause===true&&h.details.attackActor===actor&&h.details.targetInstanceId===id(mon)&&h.details.printInstanceId===id(current(mon))&&h.details.sourceOfficialCardId===record(mon).officialCardId);
+  if(!proof||!enabledAbilities(g,mon).some(a=>a.effectId===proof.details.effectId&&a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'))return [];
+  return [{owner,ids:[...(mon.evolutionCards||[]),mon].map(id),effectId:proof.details.effectId,sourceOfficialCardId:proof.details.sourceOfficialCardId}];
+ }):[];
  const result=functions().Core[method](g,actor);
  annotateReferenceKnockouts(g,start,snapshot);
+ for(const row of returns){
+  const moved=row.ids.map(ident=>row.owner.discard.find(c=>id(c)===ident));
+  assert(moved.every(c=>c&&c.kind==='pokemon')&&new Set(row.ids).size===row.ids.length,'KO_RETURN_STACK_MISSING');
+  for(const c of moved)row.owner.hand.push(row.owner.discard.splice(row.owner.discard.indexOf(c),1)[0]);
+  event(g,row.owner.id,'ADD_TO_HAND',{mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',effectId:row.effectId,sourceOfficialCardId:row.sourceOfficialCardId,cardIds:row.ids,fromZone:'knockout'});
+ }
  return result;
 }
 const simultaneousKnockoutResolution=new WeakSet();
@@ -1256,6 +1268,10 @@ function damage(g,actor,mon,amount,options={}){
  }
  if(g.referencePrizeBonusAttackActor===actor&&defender?.player.id!==actor&&defender&&value>0&&beforeDamage<mon.hp&&mon.damage>=mon.hp)
   event(g,actor,'ADD_STATE',{mechanic:'ATTACK_DAMAGE_KO_CAUSE',targetPlayerId:defender.player.id,targetInstanceId:id(mon),officialCardId:record(mon).officialCardId});
+ if(attackEffectActors.get(g)===actor&&defender&&defender.player.id!==actor&&value>0&&previousDamage<mon.hp&&mon.damage>=mon.hp){
+  const ability=enabledAbilities(g,mon).find(a=>a.plan.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON');
+  if(ability)event(g,defender.player.id,'ADD_STATE',{mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',effectId:ability.effectId,sourceOfficialCardId:record(mon).officialCardId,targetInstanceId:id(mon),printInstanceId:id(current(mon)),attackActor:actor,knockoutCause:true});
+ }
  noteTrainerPrizeDamage(g,actor,mon,beforeDamage,value,wasActive,attackerRecord);
  queueAttackHitRetaliation(g,actor,mon,attacker,defender,value,options);
  if(value>0&&defender&&defender.player.id!==actor){

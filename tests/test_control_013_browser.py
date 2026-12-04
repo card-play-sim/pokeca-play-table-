@@ -2377,9 +2377,13 @@ async def main():
     if not pending:break
     if pending['playerId']=='you':await page.locator('#reference-choice button').first.tap()
     else:await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.playerId!=="ai"')
-   await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
-   if await toggle.count():await toggle.tap()
-   else:await page.locator('#sheet-close').tap()
+   await page.wait_for_function("!document.getElementById('sheet').open || document.getElementById('reference-choice')")
+   if not (await snap()).get('pendingReferenceChoice') and not (await snap()).get('pendingPrizeSelection'):
+    await page.locator('#menu-open').tap()
+    toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+    if await toggle.is_visible():await toggle.tap()
+    elif await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
+   await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
    for turn in range(120):
     state=await snap()
     if state['status']=='finished':break
