@@ -1,4 +1,4 @@
-name: Issue122 final four compiler candidate and reaction integration inventory
+name: Issue122 final four runtime reaction candidate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,12 +7,12 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-final-four-compiler-candidate
+  group: remaining17-final-four-runtime-candidate
   cancel-in-progress: false
 jobs:
-  inspect:
+  candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,47 +23,127 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: 15922318529
-          run-id: 47497119644
+          artifact-ids: 15924395861
+          run-id: 47499845372
           github-token: ${{ github.token }}
           path: /tmp/four
-      - name: Compile exact official ability wording in isolated candidate
+      - name: Integrate exact candidate and pre-knockout energy choices
         run: |
           set -euo pipefail
           mkdir -p artifacts
+          cp "$(find /tmp/four -name reference-effect-plans.cjs -type f)" engine/reference-effect-plans.cjs
+          cp "$(find /tmp/four -name four-intake.json -type f)" data/effect-extensions/intake.json
+          cp "$(find /tmp/four -name four-compiled.json -type f)" data/effect-extensions/compiled.json
           python - <<'PY'
           from pathlib import Path
-          p=Path('engine/reference-effect-plans.cjs')
+          p=Path('engine/pokeca_reference_effect_runtime.cjs')
           s=p.read_text()
-          anchor="  if(kind==='ABILITY'&&generic==='自分の[水]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつするたび、1回使える。"
-          assert s.count(anchor)==1
-          lines="""  if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンについているエネルギーを1個選び、トラッシュする。')return {mechanic:'PASSIVE_ACTIVE_HIT_DISCARD_ENERGY',commands:['DISCARD'],limit:1,sharedWording:true};
-            if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けてきぜつしたとき、このポケモンについている「基本[雷]エネルギー」を2枚まで選び、ベンチポケモン1匹につけ替える。')return {mechanic:'PASSIVE_ACTIVE_KO_ENERGY_ROUTE',commands:['MOVE_ENERGY'],type:'雷',limit:2,sameTarget:true,sharedWording:true};
+          def one(a,b):
+              global s
+              assert s.count(a)==1, (a,s.count(a))
+              s=s.replace(a,b)
+          one("const passive=new Set([","const passive=new Set(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE',")
+          anchor="function hitRetaliations(g,side,mon,attacker,value,attackDamage=false,previousDamage=mon.damage){"
+          functions="""function postHitEnergyContext(g,c){
+           const holder=find(g,c.holderId),attacker=find(g,c.attackerId);
+           if(!holder||holder.player.id!==c.playerId||holder.player.active!==holder.card||!attacker||attacker.player.id!==g.turnPlayer||c.playerId===g.turnPlayer||g.referenceAttackTurnPending!==g.turnPlayer)return null;
+           const a=enabledAbilities(g,holder.card).find(a=>a.effectId===c.effectId&&a.plan.mechanic===c.kind);
+           const proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===c.playerId&&h.details?.mechanic===c.kind&&h.details.effectId===c.effectId&&h.details.holderId===c.holderId&&h.details.attackerId===c.attackerId&&h.details.hitDamage===true);
+           if(!a||!proof)return null;
+           if(c.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'&&(!proof.details.knockoutCause||holder.card.damage<holder.card.hp))return null;
+           return {owner:holder.player,holder:holder.card,attacker:attacker.card,attackerOwner:attacker.player,plan:a.plan};
+          }
+          function postHitEnergyOptions(g,c){
+           const x=postHitEnergyContext(g,c);if(!x)return [];
+           if(c.kind==='PASSIVE_ACTIVE_HIT_DISCARD_ENERGY')return x.attacker.energyCards.map(e=>({energyId:id(e)}));
+           const eligible=x.holder.energyCards.filter(e=>basicEnergy(e)&&e.energyType===x.plan.type);
+           const targets=x.owner.bench.filter(t=>t.damage<t.hp&&(!c.benchInstanceId||id(t)===c.benchInstanceId));
+           return [...eligible.flatMap(e=>targets.map(t=>({energyId:id(e),benchInstanceId:id(t)}))),{energyId:null,benchInstanceId:null}];
+          }
+          function finishPostHitEnergy(g,c,action){
+           const x=postHitEnergyContext(g,c);assert(x,'POST_HIT_ENERGY_SOURCE_CHANGED');
+           assert(postHitEnergyOptions(g,c).some(o=>Object.keys(o).every(k=>o[k]===action[k])),'POST_HIT_ENERGY_SELECTION_CHANGED');
+           if(c.kind==='PASSIVE_ACTIVE_HIT_DISCARD_ENERGY'){
+            const i=x.attacker.energyCards.findIndex(e=>id(e)===action.energyId);
+            assert(i>=0,'POST_HIT_ENERGY_MISSING');x.attackerOwner.discard.push(x.attacker.energyCards.splice(i,1)[0]);
+            event(g,c.playerId,'DISCARD',{mechanic:c.kind,effectId:c.effectId,holderId:c.holderId,attackerId:c.attackerId,sourceOfficialCardId:record(x.holder).officialCardId,cardIds:[action.energyId],fromZone:'attached',owner:x.attackerOwner.id});return true;
+           }
+           if(action.energyId===null)return true;
+           const i=x.holder.energyCards.findIndex(e=>id(e)===action.energyId),target=x.owner.bench.find(t=>id(t)===action.benchInstanceId);
+           assert(i>=0&&target,'POST_HIT_ROUTE_CHANGED');
+           target.energyCards.push(x.holder.energyCards.splice(i,1)[0]);c.moved++;c.benchInstanceId=id(target);
+           event(g,c.playerId,'MOVE_ENERGY',{mechanic:c.kind,effectId:c.effectId,holderId:c.holderId,attackerId:c.attackerId,energyId:action.energyId,sourceInstanceId:id(x.holder),targetInstanceId:id(target),sourceOfficialCardId:record(x.holder).officialCardId});
+           if(c.moved>=x.plan.limit)return true;
+           c.options=postHitEnergyOptions(g,c);return !c.options.some(o=>o.energyId!==null);
+          }
           """
-          p.write_text(s.replace(anchor,lines+anchor))
+          one(anchor,functions+anchor)
+          anchor="  if(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH'].includes(p.mechanic)){"
+          one(anchor,"""  if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(p.mechanic)){
+           if(!attackDamage||holder!==mon||side.active!==mon||!attacker)continue;
+           const knockoutCause=previousDamage<mon.hp&&mon.damage>=mon.hp;
+           if(p.mechanic==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'&&!knockoutCause)continue;
+           const reaction={kind:p.mechanic,playerId:side.id,holderId:id(holder),attackerId:id(attacker),effectId:a.effectId};
+           event(g,side.id,'ADD_STATE',{mechanic:p.mechanic,effectId:a.effectId,holderId:id(holder),attackerId:id(attacker),hitDamage:true,knockoutCause});out.push(reaction);continue;
+          }
+          """+anchor)
+          one(" if(choice.kind==='CIRCULATOR'||choice.kind==='TOOL_HEAVY_BATON')return {...action,...value};"," if(['CIRCULATOR','TOOL_HEAVY_BATON','PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice.kind))return {...action,...value};")
+          anchor="  if(reaction.kind==='TOOL_HEAVY_BATON'){"
+          one(anchor,"""  if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(reaction.kind)){
+           const choice={...reaction,...(reaction.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'?{moved:0,benchInstanceId:null}:{})};choice.options=postHitEnergyOptions(g,choice);
+           if(choice.options.some(o=>o.energyId!==null)){g.pendingReferenceChoice=choice;return;}
+           continue;
+          }
+          """+anchor)
+          anchor="  else if(choice.kind==='TOOL_HEAVY_BATON'){if(!finishHeavyBaton(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}"
+          one(anchor,"  else if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice.kind)){if(!finishPostHitEnergy(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}\n"+anchor)
+          one("choice.kind==='PASSIVE_HIT_NAMED_BENCH'||choice.kind==='ABILITY_KO_MILL'||","choice.kind==='PASSIVE_HIT_NAMED_BENCH'||choice.kind==='PASSIVE_ACTIVE_HIT_DISCARD_ENERGY'||choice.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'||choice.kind==='ABILITY_KO_MILL'||")
+          anchor=" if(choice?.kind==='TOOL_HEAVY_BATON'){"
+          one(anchor,""" if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice?.kind)){
+           const x=postHitEnergyContext(g,choice);assert(x&&JSON.stringify(choice.options)===JSON.stringify(postHitEnergyOptions(g,choice))&&choice.options.some(o=>o.energyId!==null),'INVALID_POST_HIT_ENERGY_CHOICE');
+           if(choice.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'){
+            const moved=g.history.filter(h=>h.turnNumber===g.turnNumber&&h.player===choice.playerId&&h.details?.command==='MOVE_ENERGY'&&h.details.mechanic===choice.kind&&h.details.effectId===choice.effectId&&h.details.holderId===choice.holderId&&h.details.attackerId===choice.attackerId);
+            assert(Number.isInteger(choice.moved)&&choice.moved===moved.length&&choice.moved>=0&&choice.moved<x.plan.limit&&(!choice.moved?choice.benchInstanceId===null:moved.every(h=>h.details.targetInstanceId===choice.benchInstanceId)),'INVALID_POST_HIT_ROUTE_COUNT');
+           }
+          }
+          """+anchor)
+          p.write_text(s)
+          p=Path('ui/mobile.js');s=p.read_text()
+          anchor="    if(choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'){"
+          one(anchor,"""    if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice.kind)){
+            const route=choice.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE';
+            const source=getCard(route?choice.holderId:choice.attackerId)?.card;
+            openSheet(route?'フォトンコード：基本雷エネルギーを選ぶ（2枚まで）':'こうらのトゲ：相手のエネルギーをトラッシュ','<div class="selection-grid" id="reference-choice"></div>');
+            for(const value of choice.options){
+              const energy=(source?.energyCards||[]).find(e=>idOf(e)===value.energyId);
+              const target=route&&value.benchInstanceId?getCard(value.benchInstanceId)?.card:null;
+              if(value.energyId!==null&&(!energy||route&&!target))continue;
+              const label=value.energyId===null?'選択を終了':energy.name+(target?' → '+target.name:' をトラッシュ');
+              const b=button(label,()=>{if(dispatch('you',{type:'resolve_reference_choice',...value}).ok){closeSheet();render();}});
+              b.setAttribute('aria-label',label);
+              if(energy){b.className='selection-card-art';b.dataset.selectionId=value.energyId;b.innerHTML=selectionArt(energy)+(target?selectionArt(target):'');const note=document.createElement('span');note.className='selection-choice-note';note.textContent=label;b.append(note);}
+              $('reference-choice').append(b);
+            }
+            return;
+          }
+          """+anchor)
+          p.write_text(s)
           PY
-          node <<'JS'
-          const fs=require('fs'),cp=require('child_process'),assert=require('node:assert/strict');
-          const read=p=>JSON.parse(fs.readFileSync(p)),{build}=require('./scripts/build-effect-extensions.cjs');
-          const source=cp.execFileSync('find',['/tmp/four','-name','four-intake-candidate.json','-type','f'],{encoding:'utf8'}).trim();
-          const incoming=read(source),base=read('data/effect-extensions/intake.json'),previous=read('data/effect-extensions/compiled.json');
-          const ids=['45268','46777','49650','50246'];assert.deepEqual(incoming.records.map(x=>x.officialCardId).sort(),ids);
-          const candidate={...base,records:[...base.records,...incoming.records],blocked:(base.blocked||[]).filter(x=>!ids.includes(x.officialCardId))};
-          const compiled=build(candidate),byId=new Map(compiled.records.map(r=>[r.officialCardId,r]));
-          for(const r of previous.records)assert.deepEqual(byId.get(r.officialCardId),r,'PREVIOUS_RELEASE_CHANGED:'+r.officialCardId);
-          assert.equal(compiled.records.length,previous.records.length+4);
-          for(const id of ids){const r=byId.get(id);assert(r,id);assert.equal(r.abilities.length,1);assert.equal(r.attacks.length,1);assert(r.abilities[0].plan&&r.attacks[0].plan,id);}
-          fs.writeFileSync('artifacts/four-intake.json',JSON.stringify(candidate,null,2)+'\n');
-          fs.writeFileSync('artifacts/four-compiled.json',JSON.stringify(compiled,null,2)+'\n');
-          fs.copyFileSync('engine/reference-effect-plans.cjs','artifacts/reference-effect-plans.cjs');
-          console.log('COMPILER_CANDIDATE_ONLY',JSON.stringify({preserved:previous.records.length,newIds:ids,mechanics:ids.map(id=>byId.get(id).abilities[0].plan.mechanic),runtimeQualified:false}));
-          JS
-          git grep -n -E 'TOOL_HEAVY_BATON|PASSIVE_TEAM_KO_ENERGY_RETURN|PASSIVE_FIELD_DUAL_TYPE' -- engine scripts/lib ui/mobile.js tests/fixtures tests/test_control_013_browser.py | cut -c1-600 > artifacts/integration-inventory.txt
-          cat artifacts/integration-inventory.txt
-          git diff --name-only
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node --check engine/reference-effect-plans.cjs
+          node --check ui/mobile.js
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --check
+          git diff --stat
+          git diff --binary > artifacts/runtime-candidate.patch
+          echo RUNTIME_CANDIDATE_ONLY_NO_GAMEPLAY_PASS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-four-compiler-only-candidate
+          name: final-four-runtime-candidate
           path: artifacts/
           if-no-files-found: error
