@@ -1,4 +1,4 @@
-name: Issue122 Iron Treads final release staging
+name: Issue122 Iron Treads regenerate exact coverage report
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -16,104 +16,48 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fec37da5b4a6dd2520559c23ca026ef332336a0d
+          ref: bcf6b24d597207ff8970e9eeabff83913bfdc606
           fetch-depth: 0
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15927721628
-          run-id: 47507838258
-          github-token: ${{ github.token }}
-          path: /tmp/iron
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Recheck exact scope and stage only verified release candidate
+      - name: Regenerate and verify actual classification report on existing PR branch
         run: |
           set -euo pipefail
           base=53054b2ebc52fa327000b895c26ec819b715f97a
-          staged=fec37da5b4a6dd2520559c23ca026ef332336a0d
+          head=bcf6b24d597207ff8970e9eeabff83913bfdc606
           branch=parallel/05-release-iron-treads-20261205
           git fetch origin main "$branch"
           test "$(git rev-parse origin/main)" = "$base"
-          test "$(git rev-parse "origin/$branch")" = "$staged"
-          p=$(find /tmp/iron -name iron-scope-aware-preparation.patch)
-          test -f "$p"
-          git apply --check "$p"
-          git apply "$p"
-          mkdir -p artifacts
-          node tests/fixtures/iron-official-dependency-predicate.cjs > artifacts/iron-isolated-current-bundle.json
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('scripts/verify-public-intake-union.py')
-          s=p.read_text()
-          anchor='def expected_slots('
-          assert s.count(anchor)==1
-          check="""def verify_conditional_scope(row):
-              # Two H prints have a G-only tool dependency. Require both the actual
-              # legal DOM receipt and all authenticated isolated predicate cases.
-              if slot(row) not in {("45268","ability",0),("46777","ability",0)}:
-                  return
-              scope = row.get("conditionalScope", {})
-              require(scope.get("scope") == "HIJ_REACHABLE_PLUS_ISOLATED_OFFICIAL_G_DEPENDENCY"
-                      and scope.get("dependencyOfficialId") == "44374"
-                      and scope.get("dependencySourceSha256") == "b17c0d92662eaccf1e91d600fa9c9f18c9b777076b87e6330869e9c9aaefe0b5"
-                      and scope.get("toolAdopted") is False
-                      and scope.get("legalPositiveTriggerVerified") is False,
-                      "IRON_CONDITIONAL_SCOPE_MISSING")
-              cases = scope.get("isolatedPredicate", [])
-              expected = {(i, n): sorted(types) for i in ("45268","46777") for n,types in (
-                  ("unattached",["鋼"]),("wrong-tool",["鋼"]),("exact-G-tool",["闘","鋼"]),
-                  ("bench-exact-G-tool",["闘","鋼"]),("outside-field",["鋼"]),("removed-tool",["鋼"]))}
-              require(len(cases)==len(expected) and
-                      {(c["id"],c["scenario"]):sorted(c["types"]) for c in cases}==expected and
-                      all(c.get("isolatedPredicateOnly") is True for c in cases),
-                      "IRON_ISOLATED_PREDICATE_INCOMPLETE")
-
-          """
-          s=s.replace(anchor,check+anchor)
-          anchor='        seen.update(got)'
-          assert s.count(anchor)==1
-          s=s.replace(anchor,'        for result in row["results"]:\n            verify_conditional_scope(result)\n'+anchor)
-          anchor='    print("PUBLIC_INTAKE_UNION_SELF_TEST PASS")'
-          assert s.count(anchor)==1
-          s=s.replace(anchor,'''    for iron in ("45268","46777"):
-                  try:
-                      verify_conditional_scope({"print":iron,"effectKind":"ability","effectIndex":0})
-                  except ValueError:
-                      pass
-                  else:
-                      raise AssertionError("IRON_UNPROVEN_SCOPE_ACCEPTED")
-          '''+anchor)
-          p.write_text(s)
-          PY
-          python scripts/verify-public-intake-union.py --self-test
-          python scripts/audit-exact-target-completion.py --self-test
-          python -m py_compile tests/test_control_013_browser.py
-          node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
+          test "$(git rev-parse "origin/$branch")" = "$head"
+          test "$(git rev-parse HEAD)" = "$head"
           node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/ij-execution.json
+          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/ij-execution.json
+          node scripts/report-ij-effect-coverage.cjs /tmp/ij-coverage.json /tmp/ij-execution.json
+          cmp /tmp/ij-coverage.json reports/ij-effect-coverage.json
+          node tests/deck-code-import.test.cjs
           node tests/imported-deck-match.test.cjs
+          node scripts/build-pwa-release.cjs --check
           git diff --check
-          git add -u
-          git add tests/fixtures/iron-current-legal-browser-capture.cjs tests/fixtures/iron-official-dependency-predicate.cjs
-          git diff --cached --check
-          git diff --cached --stat
+          git diff --stat
+          test "$(git diff --name-only)" = reports/ij-effect-coverage.json
+          git add reports/ij-effect-coverage.json
           git fetch origin main "$branch"
           test "$(git rev-parse origin/main)" = "$base"
-          test "$(git rev-parse "origin/$branch")" = "$staged"
+          test "$(git rev-parse "origin/$branch")" = "$head"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Connect two H Iron Treads prints with explicit legal and isolated conditional evidence'
+          git commit -m 'Regenerate classification coverage for the two newly connected H prints'
           git push origin HEAD:refs/heads/"$branch"
-          git rev-parse HEAD > artifacts/iron-release-head.txt
+          mkdir -p artifacts
+          git rev-parse HEAD > artifacts/iron-report-head.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-final-release-staging
+          name: iron-report-regeneration
           path: artifacts/
-          if-no-files-found: error
+          if-no-files-found: warn
