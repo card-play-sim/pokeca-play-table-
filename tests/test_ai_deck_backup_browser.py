@@ -11,6 +11,7 @@ with sync_playwright() as p:
             break
         except Exception:
             time.sleep(1)
+    page.locator("#deck-home-ai-toggle").click()
     page.locator("#ai-deck-transfer-open").wait_for(state="visible",timeout=30000)
     payload=page.evaluate("""async()=>{
       const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();
@@ -29,6 +30,7 @@ with sync_playwright() as p:
     page.locator("#ai-transfer-close").click()
     expect(page.locator("#deck-home-grid")).to_contain_text("共有AIテスト")
     page.reload()
+    page.locator("#deck-home-ai-toggle").click()
     page.locator("#ai-deck-transfer-open").click()
     expect(page.locator("#ai-transfer-export")).to_be_enabled(timeout=60000)
     with page.expect_download() as download:
