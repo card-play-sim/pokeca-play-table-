@@ -136,15 +136,21 @@ function addImage(parent, card) {
   parent.append(img);
 }
 const previewDialog=$('card-preview');
-let backdropPressed = false;
+const previewDismiss=$('preview-dismiss');
+let dismissPressed = null;
+const dismissArea=target=>target===previewDialog?'backdrop':previewDismiss.contains(target)?'image':null;
 previewDialog.addEventListener('contextmenu',event=>event.preventDefault());
 previewDialog.addEventListener('dragstart',event=>event.preventDefault());
 previewDialog.addEventListener('pointerdown',event=>{
-  backdropPressed = event.target === previewDialog;
+  dismissPressed = dismissArea(event.target);
 });
+previewDialog.addEventListener('pointercancel',()=>{dismissPressed=null;});
 previewDialog.addEventListener('click',event=>{
-  if(backdropPressed && event.target===previewDialog)previewDialog.close();
-  backdropPressed = false;
+  const area=dismissArea(event.target);
+  // Require a new press after opening, so a long-press release cannot dismiss.
+  const shouldClose=area && (dismissPressed===area || (area==='image' && event.detail===0));
+  dismissPressed=null;
+  if(shouldClose)previewDialog.close();
 });
 previewDialog.addEventListener('close',()=>{$('preview-image').removeAttribute('src');});
 function showPreview(card){
@@ -154,7 +160,7 @@ function showPreview(card){
   $('preview-image').alt=card.name;
   $('preview-title').textContent=card.name;
   if(!dialog.open){
-    backdropPressed = false;
+    dismissPressed = null;
     dialog.showModal();
   }
 }
@@ -235,7 +241,12 @@ function drawDeck() {
       badge.textContent = '×'+count;
       thumb.append(badge);
       overview.append(thumb);
-      addImage(tile,card);
+      if(card?.url){
+        const artButton=control('',name+'を拡大',()=>showPreview(card));
+        artButton.className='edit-card-preview';
+        addImage(artButton,card);
+        tile.append(artButton);
+      }else addImage(tile,card);
       const label = document.createElement('strong');
       label.textContent = name;
       const quantity = document.createElement('div');
