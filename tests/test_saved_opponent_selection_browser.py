@@ -64,9 +64,11 @@ async def main():
   for width in (320,360,412):
    await page.set_viewport_size({'width':width,'height':800})
    assert await page.locator('#deck-home').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
-   assert await page.locator('.deck-home-grid').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===2')
+   assert await page.locator('.deck-home-grid').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===4')
    assert await page.locator('.deck-home-actions button,.deck-home-actions a,.deck-home-nav a').evaluate_all('es=>es.every(e=>e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)')
    assert await page.locator('.deck-home-card img').evaluate_all('es=>es.every(e=>getComputedStyle(e).objectFit==="contain")')
+   assert await page.locator('.deck-home-card').evaluate_all('es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.scrollWidth<=e.clientWidth+1)')
+   assert await page.locator('.deck-cover,.deck-home-actions button,.deck-home-actions a').evaluate_all('es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.getBoundingClientRect().height>=44)')
   await page.set_viewport_size(original_home_viewport)
   (ROOT/'artifacts').mkdir(exist_ok=True)
   await page.screenshot(path=str(ROOT/'artifacts/deck-home-readability.png'))
