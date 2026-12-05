@@ -148,6 +148,7 @@
 
   function refreshOpponent() {
     syncOpponentRows();
+    window.PokecaMobile.refreshDeckAI?.(null);
     pending = null;
     startButton.disabled = true;
     if (!opponentSelect.value) {
@@ -158,6 +159,7 @@
       const manifest = selectedManifest();
       pending = manifest;
       const [mine,opponent] = manifest.decks;
+      window.PokecaMobile.refreshDeckAI?.(opponent);
       matchStatus.textContent = mine.name+'（60枚） 対 '+opponent.name+'（60枚）';
       startButton.disabled = false;
     } catch (error) {
