@@ -94,6 +94,40 @@ jobs:
                 # Historical public audit belongs to its recorded baseline, not this candidate.
                 git show "$candidate:$path" | python -c 'import json,sys,os; d=json.load(sys.stdin); assert d["current"]==os.environ["OLD"]'
                 echo "PRESERVED_CURRENT_PUBLIC_AUDIT $path" ;;
+              ui/deck-builder.js)
+                # The old candidate changes only two fallback labels. The current
+                # compact search UI intentionally removed the second label.
+                python - <<'PY'
+          import os,subprocess
+          from pathlib import Path
+          path='ui/deck-builder.js'
+          def read(ref):return subprocess.check_output(['git','show',ref+':'+path]).decode()
+          old=read(os.environ['OLD'])
+          candidate=read(os.environ['CANDIDATE'])
+          pairs=[("variant.regulationMark || '基本エネルギー'","variant.regulationMark || (variant.legacyStandard ? '旧版使用可' : '基本エネルギー')"),("card.regulationMark || '基本エネルギー'","card.regulationMark || (card.legacyStandard ? '旧版使用可' : '基本エネルギー')")]
+          expected=old
+          for a,b in pairs:
+              assert expected.count(a)==1
+              expected=expected.replace(a,b)
+          assert expected==candidate, 'Unexpected legacy builder changes'
+          p=Path(path)
+          current=p.read_text()
+          a,b=pairs[0]
+          if current.count(a)==1 and b not in current:
+              current=current.replace(a,b)
+          else:
+              assert current.count(b)==1 and a not in current
+          a,b=pairs[1]
+          if current.count(a)==1 and b not in current:
+              current=current.replace(a,b)
+          elif b in current:
+              assert current.count(b)==1 and a not in current
+          else:
+              assert a not in current and 'print.textContent' not in current and 'tile.append(imageButton,add)' in current
+          p.write_text(current)
+          print('LEGACY_LABEL_RECONCILED_KEEP_CURRENT_UI')
+          PY
+                git add -- "$path" ;;
               engine/pokeca_reference_effect_runtime.cjs|scripts/*legacy*|tests/*legacy*|scripts/build-effect-extensions.cjs|scripts/audit_official_import_print_images.py|scripts/parse-official-pokemon-energy.cjs|scripts/sync-reference-effects.cjs|scripts/build-intake-verification-fixtures.cjs|scripts/lib/shared-effect-engine-worker.cjs|tests/test_control_013_browser.py|tests/deck-blocker-browser.py|tests/deck-code-import.test.cjs|ui/deck-code-import.js|reports/official-effect-continuation/legacy-*.json|data/deck-building/official-regulation.html)
                 git diff --binary "$old" "$candidate" -- "$path" >/tmp/legacy-source.patch
                 if git apply --reverse --check /tmp/legacy-source.patch; then echo "ALREADY_PRESENT $path"; else git apply --3way --index /tmp/legacy-source.patch; fi ;;
