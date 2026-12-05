@@ -6,7 +6,7 @@ function test(name,fn){try{fn();results.push({name,status:'PASS'});}catch(e){res
 function fixture(row){const frame=S.create(E,manifest,row);let game=frame.game;const port=E.createUIPort({getGame:()=>game,setGame:g=>game=g});assert(port.loadGame(game).ok);return {frame,port,snapshot:()=>port.getSnapshot()};}
 const reject=(p,a)=>{const before=JSON.stringify(p.getSnapshot());assert.equal(p.dispatch('you',a).ok,false);assert.equal(JSON.stringify(p.getSnapshot()),before);};
 for(const row of rows.filter(x=>x.kind==='ability'&&!['SKYLINE','FAIRY_ZONE'].includes(x.plan.mechanic))){test(row.cardName+' ability gateway, AI parity and reuse rejection',()=>{
- const {frame,port,snapshot}=fixture(row);if(row.plan.mechanic==='MEOWTH_ENTRY')assert(port.dispatch('you',{type:'bench_basic',cardId:frame.sourceId}).ok);
+ const {frame,port,snapshot}=fixture(row);if(row.plan.mechanic==='MEOWTH_ENTRY')return require('./fixtures/verify-immediate-entry.cjs')(E,S,port,frame,row);
  const option=S.option(E,port,frame);assert(option&&(option.ok??option.enabled));const before=snapshot(),legal=E.getLegalActions(before,'you').actions;
  assert(legal.some(a=>a.type==='use_ability'&&a.sourceInstanceId===frame.sourceId&&a.abilityId===row.effectId),'AI sees same ability');
  assert(port.dispatch('you',option.action).ok);S.verify(E,frame,before,snapshot(),option.action);reject(port,option.action);
