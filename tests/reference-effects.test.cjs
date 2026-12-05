@@ -242,7 +242,22 @@ test('shared damage-counter transfer preserves total counters across multiple ta
 });
 test('Adrena Brain requires Dark, moves up to three, and cannot duplicate counters',()=>{const t=setup({active:['マシマシラ','ドラメシヤ'],energy:{0:{active:['基本悪エネルギー']}},damage:{0:50}});const a=ability(t,'you','マシマシラ');t.do('you',a);assert.equal(t.g.players[0].active.damage,20);assert.equal(t.g.players[1].active.damage,30);t.reject('you',a,/USED/);});
 test('hand Excite Dive keeps its real evolution stage and shared entry event',()=>{const t=setup({active:['メガガルーラex','ドラメシヤ'],hand:{0:['ファイアローex']}});const c=t.g.players[0].hand[0],a=t.port.getHandOptions('you',c.id).find(o=>o.action.type==='use_ability');assert(a?.ok,JSON.stringify(a));t.do('you',a.action);assert.equal(t.g.players[0].bench[0].name,'ファイアローex');assert.equal(t.g.players[0].bench[0].basic,false);assert.equal(t.g.players[0].bench[0].stage,2);});
-test('Meowth trigger is only the immediate from-hand Bench window',()=>{const t=setup({hand:{0:['ニャースex']}});const c=t.g.players[0].hand[0];t.do('you',{type:'bench_basic',cardId:c.id});const a=ability(t,'you','ニャースex');t.do('you',a);assert(t.g.players[0].hand.some(c=>c.cardType==='SUPPORTER'));t.reject('you',a,/USED|ENTRY/);});
+test('Meowth trigger is only the immediate from-hand Bench window',()=>{
+ const t=setup({hand:{0:['ニャースex']}}),c=t.g.players[0].hand[0],effect=E.getReferenceEffectRecord(c).abilities[0];
+ t.do('you',{type:'bench_basic',cardId:c.id});
+ const choice=t.g.pendingReferenceChoice;
+ assert.equal(choice?.kind,'BENCH_ENTRY_SUPPORTER_SEARCH');assert.equal(choice.sourceId,c.id);
+ const manual={type:'use_ability',sourceInstanceId:c.id,abilityId:effect.effectId,selections:{cards:[]}};
+ t.reject('you',manual);t.reject('you',{type:'end_turn'});
+ const target=t.g.players[0].deck.find(c=>c.cardType==='SUPPORTER');assert(target);assert(choice.options.includes(target.id));
+ t.do('you',{type:'resolve_reference_choice',entrySelection:target.id});
+ assert(!t.g.pendingReferenceChoice);assert(t.g.players[0].hand.some(c=>c.id===target.id));assert(!t.g.players[0].deck.some(c=>c.id===target.id));
+ t.reject('you',manual,/USED|ENTRY/);
+ const declined=setup({hand:{0:['ニャースex']}}),d=declined.g.players[0].hand[0];
+ declined.do('you',{type:'bench_basic',cardId:d.id});declined.do('you',{type:'resolve_reference_choice',entrySelection:'decline'});
+ assert(!declined.g.pendingReferenceChoice);assert(!declined.g.players[0].turnLimits.abilityNames?.MEOWTH_ENTRY);
+ declined.reject('you',{...manual,sourceInstanceId:d.id},/USED|ENTRY/);
+});
 test('Hero Cape HP is recalculated when Jamming Tower removes the tool effect',()=>{const t=setup({hand:{0:['ヒーローマント'],1:['ジャミングタワー']}});const c=t.g.players[0].hand[0];t.do('you',{type:'attach_tool',cardId:c.id,targetInstanceId:t.g.players[0].active.id});assert.equal(t.g.players[0].active.hp,180);t.g.players[0].active.damage=100;t.do('you',{type:'end_turn'});t.do('ai',actionFor(t,'ai','ジャミングタワー','play_stadium'));assert.equal(t.g.status,'finished');assert.equal(t.g.winner,'ai');});
 test('Rocket Energy is two typed units only on Rocket Pokemon and Ignition expires',()=>{let t=setup({hand:{0:['ロケット団のエネルギー']},bench:{1:['スボミー']}});t.do('you',{type:'attach_energy',cardIndex:0,target:'active'});const a=t.port.getPokemonActions('you',t.g.players[0].active.id).find(x=>x.label==='ねくびをかく');assert(a.enabled,JSON.stringify(a));t=setup({active:['メガガルーラex','ドラメシヤ'],hand:{0:['ロケット団のエネルギー']}});t.reject('you',{type:'attach_energy',cardIndex:0,target:'active'},/ROCKET/);t=setup({active:['ファイアローex','ドラメシヤ'],hand:{0:['イグニッションエネルギー']}});const id=t.g.players[0].hand[0].id;t.do('you',{type:'attach_energy',cardIndex:0,target:'active'});assert.equal(t.g.players[0].active.energies.length,3);t.do('you',{type:'end_turn'});assert(t.g.players[0].discard.some(c=>c.id===id));assert.equal(t.g.players[0].active.energyCards.length,0);});
 test('Ruins is two counters on a non-Dark Basic entry, not guessed attack damage',()=>{const t=setup({hand:{0:['危ない廃墟','シェイミ']}});t.do('you',actionFor(t,'you','危ない廃墟','play_stadium'));const c=t.g.players[0].hand.find(c=>c.name==='シェイミ');t.do('you',{type:'bench_basic',cardId:c.id});assert.equal(t.g.players[0].bench[0].damage,20);});

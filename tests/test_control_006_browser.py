@@ -52,7 +52,12 @@ async def main():
    if m=='MEOWTH_ENTRY':
     await page.locator(f'#self-hand [data-card-id="{ident}"]').tap();await page.locator('#self-bench .bench-slot.empty').first.tap();await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].bench.some(c=>c.id===id)',arg=ident)
    option=await page.evaluate('Control006.option(Pokeca,PokecaMobile.port,controlFrame)');before=await snapshot();assert option.get('ok',option.get('enabled'))
-   if m in ('SKYLINE','FAIRY_ZONE'):
+   if m=='MEOWTH_ENTRY':
+    await page.locator('#reference-choice').get_by_role('button',name='使う',exact=True).tap()
+    await page.locator('#selection-cards [data-selection-id="'+option['action']['entrySelection']+'"]').tap()
+    await page.locator('#selection-confirm').tap()
+    await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
+   elif m in ('SKYLINE','FAIRY_ZONE'):
     await page.locator(f'#self-hand [data-card-id="{ident}"]').tap();await page.locator('#self-bench .bench-slot.empty').first.tap()
    else:
     await page.locator('#ability-button').tap();await page.locator('#quick-actions').get_by_role('button',name=('['+('手札' if m=='EXCITE_DIVE' else ('ベンチ'+str(next(i for i,c in enumerate(before['players'][0]['bench']) if c['id']==ident)+1) if m=='MEOWTH_ENTRY' else 'バトル場'))+'] ')+row['cardName']+' · '+option['label'],exact=True).tap();await choose(option)
@@ -79,7 +84,7 @@ async def main():
     await page.locator('#card-zoom-close').tap()
     await page.wait_for_timeout(750)
    assert await page.locator(f'[data-card-id="{ident}"] [data-legal-mark="特性"]').count()==0
-   await restore(after,offline=m in ('EXCITE_DIVE','RECON'));results.append({'offlineAfterAbility':m in ('EXCITE_DIVE','RECON'),'effectId':row['effectId'],'name':row['cardName'],'referencePrint':row['officialCardId'],'status':'PASS','domQuickAbility':m not in ('SKYLINE','FAIRY_ZONE'),'passiveDetails':m in ('SKYLINE','FAIRY_ZONE'),'checks':checks,'saveReloadExact':True})
+   await restore(after,offline=m in ('EXCITE_DIVE','RECON','MEOWTH_ENTRY'));results.append({'offlineAfterAbility':m in ('EXCITE_DIVE','RECON','MEOWTH_ENTRY'),'effectId':row['effectId'],'name':row['cardName'],'referencePrint':row['officialCardId'],'status':'PASS','domQuickAbility':m not in ('SKYLINE','FAIRY_ZONE'),'passiveDetails':m in ('SKYLINE','FAIRY_ZONE'),'checks':checks,'saveReloadExact':True})
   for mechanic in ('ENERGY_SWITCH','AKAMATSU','PHANTOM'):
    row=next(r for r in rows if r['plan']['mechanic']==mechanic);print('START shared choice',mechanic,flush=True);frame=await fixture(row);option=await page.evaluate('Control006.option(Pokeca,PokecaMobile.port,controlFrame)');before=await snapshot();ident=frame['sourceId']
    if mechanic=='PHANTOM':await page.locator('#attack-button').tap();await page.locator('#quick-actions').get_by_role('button',name=row['cardName']+' · '+option['label'],exact=True).tap()

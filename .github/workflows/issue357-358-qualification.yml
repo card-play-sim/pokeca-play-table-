@@ -1,0 +1,89 @@
+name: Entry ability and damage immunity qualification
+on:
+  push:
+    branches: [fix/entry-ability-timing-20261205]
+    paths: ['.github/workflows/issue357-358-qualification.yml','engine/pokeca_reference_effect_runtime.cjs','ui/mobile.js','scripts/lib/shared-effect-engine-worker.cjs','tests/issue357-358-entry-and-immunity.test.cjs','tests/test_issue357_entry_browser.py','tests/fixtures/control-005-scenarios.js','scripts/build-intake-verification-fixtures.cjs','tests/test_control_013_browser.py','tests/test_control_006_browser.py','tests/control-006-abilities.test.cjs','tests/shared-operation-origins.test.cjs','tests/fixtures/verify-immediate-entry.cjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: issue357-358-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integrate current main without overwriting source changes
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git rev-parse origin/main > /tmp/entry-base
+          if ! git merge --no-commit --no-ff origin/main; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            test -n "$conflicts"
+            while IFS= read -r path; do
+              case "$path" in
+                sw.js|ui/engine.bundle.js|data/reference-effects/plans.json) git checkout --theirs -- "$path"; git add "$path";;
+                *) echo "SOURCE_CONFLICT:$path"; exit 1;;
+              esac
+            done <<< "$conflicts"
+          fi
+      - name: Rebuild canonical PWA using existing pipeline
+        run: |
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node --check ui/mobile.js
+          if test -f ui/deck-storage.js; then node --check ui/deck-storage.js; node tests/deck-import-cache-recovery.test.cjs; fi
+          node --check scripts/lib/shared-effect-engine-worker.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- data/effect-extensions/compiled.json
+      - name: Exact print battle qualification for both effects
+        run: |
+          mkdir -p artifacts
+          set -o pipefail
+          node tests/issue357-358-entry-and-immunity.test.cjs 2>&1 | tee artifacts/issue357-358-battle.log
+      - name: Shared runtime regression
+        run: |
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
+          node tests/control-005-effect-matrix.test.cjs
+          node tests/control-006-abilities.test.cjs
+          node tests/shared-operation-origins.test.cjs
+      - name: Exact-print entry prompt Chromium and offline restore
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/entry-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          python tests/test_issue357_entry_browser.py
+          if test -f tests/test_deck_storage_quota_browser.py; then python tests/test_deck_storage_quota_browser.py; fi
+      - name: Preserve generated candidate only after qualification
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js data/reference-effects/plans.json sw.js
+          git diff --cached --check
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null || ! git diff --cached --quiet; then
+            git commit -m 'Integrate current main and regenerate qualified entry-ability PWA'
+          fi
+          git merge-base --is-ancestor "$(cat /tmp/entry-base)" HEAD
+          git push origin HEAD:fix/entry-ability-timing-20261205
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue357-358-battle-evidence
+          path: artifacts/
+          if-no-files-found: warn
