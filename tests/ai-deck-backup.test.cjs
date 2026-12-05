@@ -16,4 +16,10 @@ for(const bad of [{...data,version:2},{...data,profile:{...profile,energy:3}},{.
 assert.throws(()=>codec.restore(raw,new Map(),plans,'unknown'));assert.equal(saved.read(storage).decks.length,1);
 const failStorage={...storage,setItem(k,v){if(k===saved.key)throw Error('quota');storage.setItem(k,v);}};
 assert.throws(()=>create(failStorage,saved).restore(raw,cards,plans,'quota'));assert.equal(saved.read(storage).decks.length,1);assert.equal(codec.lookup({...restored,id:'quota'}),null);
+const combinedPlans=new Map(plans);combinedPlans.set('101',{facts:{combinedStadium:{}}});
+const v2=codec.encode(deck,{profile,halves:[{id:'101',count:4,left:2}]},g);assert.equal(v2.version,2);
+assert.throws(()=>codec.preview(raw,cards,combinedPlans,'missing'),/左右/);
+assert.throws(()=>codec.preview(JSON.stringify(v2),cards,plans,'extraneous'),/左右/);
+assert.throws(()=>codec.parse(JSON.stringify({...v2,halves:[{id:'101',count:4,left:5}]})));
+const combined=codec.restore(JSON.stringify(v2),cards,combinedPlans,'combined');assert.deepEqual(codec.lookup(combined).halves,v2.halves);assert.equal(saved.read(storage).decks.find(d=>d.id==='combined').cards['101'],4);
 console.log('PASS complete 60-card transfer, exact ID binding, format rejection, no overwrite, rollback');
