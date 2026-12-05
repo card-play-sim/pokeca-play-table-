@@ -3,7 +3,7 @@ on:
   push:
     branches: [ai/deck-backup-20261205]
 permissions:
-  contents: read
+  contents: write
 jobs:
   backup:
     runs-on: ubuntu-24.04
@@ -34,3 +34,12 @@ jobs:
           python tests/test_ai_deck_backup_browser.py
           python tests/test_ai_deck_specialist_browser.py
           python tests/test_ai_growth_browser.py
+      - name: Save verified PWA manifest
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sw.js
+          if ! git diff --cached --quiet; then
+            git commit -m 'Regenerate verified deck AI backup PWA manifest'
+            git push origin HEAD:refs/heads/ai/deck-backup-20261205
+          fi
