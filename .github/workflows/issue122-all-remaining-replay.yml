@@ -1,10 +1,10 @@
-name: Issue122 Iron Treads scope-aware release preparation
+name: Issue122 Iron Treads final release staging
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: remaining17-iron-exact-dependency-predicate
@@ -12,109 +12,118 @@ concurrency:
 jobs:
   isolated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           ref: 53054b2ebc52fa327000b895c26ec819b715f97a
           fetch-depth: 0
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: 15927432579
-          run-id: 47507031656
+          artifact-ids: 15927721628
+          run-id: 47507838258
           github-token: ${{ github.token }}
           path: /tmp/iron
-      - name: Apply verified candidate and preserve explicit conditional ability scope
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recheck exact scope and stage only verified release candidate
         run: |
           set -euo pipefail
-          mkdir -p artifacts
-          p=$(find /tmp/iron -name iron-mobile-candidate.patch)
+          base=53054b2ebc52fa327000b895c26ec819b715f97a
+          branch=parallel/05-release-iron-treads-20261205
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse "origin/$branch")" = "$base"
+          p=$(find /tmp/iron -name iron-scope-aware-preparation.patch)
           test -f "$p"
           git apply --check "$p"
           git apply "$p"
-          cat > tests/fixtures/iron-official-dependency-predicate.cjs <<'PREDICATE'
-          'use strict';
-          function verify(){
-          const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict'),vm=require('vm');
-          const read=p=>JSON.parse(fs.readFileSync(p)),sha=s=>crypto.createHash('sha256').update(s).digest('hex'),norm=s=>s.normalize('NFKC').replace(/\s+/g,'');
-          const path='data/effect-extensions/evidence/44374.json',proof=read(path),html=proof.html;
-          assert.equal(sha(html),proof.htmlSha256);assert.equal(proof.htmlSha256,'b17c0d92662eaccf1e91d600fa9c9f18c9b777076b87e6330869e9c9aaefe0b5');
-          assert.equal(proof.url,'https://www.pokemon-card.com/card-search/details.php/card/44374');assert(html.includes('<meta property="og:url" content="'+proof.url+'"'));
-          const name=html.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].trim(),body=html.match(/<h2[^>]*>ポケモンのどうぐ<\/h2>\s*<p>(.*?)<\/p>/s)[1],image=html.match(/<img class="fit" src="([^"]+)"/)[1];
-          assert.equal(norm(name),'ブーストエナジー未来');assert(body.includes('「未来」のポケモン')&&body.includes('「+20」'));
-          const classification=read('data/deck-building/catalog.json').records;
-          assert(classification.every(r=>typeof r.source?.identityName==='string'&&r.source.identityName.length>0),'MISSING_CLASSIFICATION_IDENTITY');
-          assert(!classification.some(r=>String(r.officialCardId)==='44374'||norm(r.source.identityName)===norm(name)),'LEGAL_DEPENDENCY_AVAILABLE_REASSESS');
-          const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);const E=ctx.window.Pokeca;
-          // Unit-test only: expose the authenticated tool identity to the type
-          // predicate. Do not supply a fake executable tool plan or adopt it.
-          const source={path,sha256:proof.htmlSha256,textSha256:sha(body)};
-          const tool={officialCardId:'44374',name,deckName:name,category:'tool',set:'SV4M',cardNumber:'062/066',officialPageUrl:proof.url,imageSourceUrl:'https://www.pokemon-card.com'+image,source,deckPrintAdopted:false,facts:{},attacks:[],abilities:[],text:body,mainPlan:null};
-          // Only alter the in-memory bundle in a separate VM; never write it or change the legal catalog.
-          const originalBundle=fs.readFileSync('ui/engine.bundle.js','utf8');
-          const replaceOnce=(s,from,to)=>{assert.equal(s.split(from).length,2,'BUNDLE_ANCHOR:'+from);return s.replace(from,to);};
-          let isolated=replaceOnce(originalBundle,"const fullCatalog=require('./pokeca_effect_extensions').catalog(catalog);","const fullCatalog=require('./pokeca_effect_extensions').catalog(catalog); if(!fullCatalog.records.some(r=>r.officialCardId==='44374'))fullCatalog.records.push(window.__ironTool);");
-          isolated=replaceOnce(isolated,'module.exports={previewAIFollowup','window.__ironRuntime=module.exports={previewAIFollowup');
-          const isolatedCtx={window:{__ironTool:tool},console,Math,performance,setTimeout};
-          vm.runInNewContext(isolated,isolatedCtx);
-          const runtime=isolatedCtx.window.__ironRuntime;
-          assert(runtime&&typeof runtime.effectiveTypes==='function');
-          const exact=runtime.referenceRecord('44374'),results=[];
-          assert(exact&&norm(exact.name)===norm(name));
-          const physical=(r,id)=>({id,name:r.deckName,validationReference:{officialCardId:r.officialCardId,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false},tools:[],energyCards:[]});
-          for(const id of ['45268','46777']){
-           const r=runtime.referenceRecord(id);assert(r&&r.abilities.some(a=>a.plan?.requiresTool==='ブーストエナジー未来'));
-           const holder=physical(r,'holder-'+id),dependency=physical(exact,'tool-'+id);
-           const other=E.getReferenceEffectCatalog({includeExtensions:true}).records.find(x=>x.category==='tool'&&norm(x.name)!==norm(name));
-           assert(other);
-           const own={id:'you',active:holder,bench:[],hand:[]},opp={id:'ai',active:null,bench:[]},g={players:[own,opp],turnPlayer:'you',turnNumber:2,history:[]};
-           const check=(scenario,expected)=>{assert.deepEqual([...runtime.effectiveTypes(g,holder)].sort(),[...expected].sort(),id+':'+scenario);results.push({id,scenario,types:expected,isolatedPredicateOnly:true});};
-           check('unattached',r.facts.types);
-           holder.tools=[physical(other,'other-tool-'+id)];check('wrong-tool',r.facts.types);
-           holder.tools=[dependency];check('exact-G-tool', ['闘','鋼']);
-           own.active=null;own.bench=[holder];check('bench-exact-G-tool',['闘','鋼']);
-           own.bench=[];own.hand=[holder];check('outside-field',r.facts.types);
-           own.hand=[];own.active=holder;holder.tools=[];check('removed-tool',r.facts.types);
-          }
-          assert.equal(results.length,12);
-          
-          return {scope:'HIJ_REACHABLE_PLUS_ISOLATED_OFFICIAL_G_DEPENDENCY',dependencyOfficialId:'44374',dependencySourceSha256:proof.htmlSha256,toolAdopted:false,legalPositiveTriggerVerified:false,isolatedPredicate:results};
-          }
-          module.exports={verify};
-          if(require.main===module)console.log(JSON.stringify(verify()));
-          PREDICATE
+          mkdir -p artifacts
           node tests/fixtures/iron-official-dependency-predicate.cjs > artifacts/iron-isolated-current-bundle.json
-          node <<'JS'
-          const fs=require('fs'),assert=require('node:assert/strict');
-          const p='tests/fixtures/iron-current-legal-browser-capture.cjs';
-          let s=fs.readFileSync(p,'utf8');
-          const a="fixture.conditionalScope={dependency:r.abilities[0].plan.requiresTool,legalPositiveTriggerVerified:false};";
-          assert.equal(s.split(a).length,2);
-          s=s.replace(a,"fixture.conditionalScope={...require('./iron-official-dependency-predicate.cjs').verify(),dependency:r.abilities[0].plan.requiresTool};");
-          fs.writeFileSync(p,s);
-          const py='tests/test_control_013_browser.py';s=fs.readFileSync(py,'utf8');
-          const marker="    if m=='ATTACK_BASIC_ENERGY_MOVE':";
-          const position=s.indexOf(marker);assert(position>=0);
-          const receipt="    cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})";
-          const idx=s.lastIndexOf(receipt);assert(idx>position);
-          s=s.slice(0,idx)+s.slice(idx).replace(receipt,receipt+"\n    if f.get('conditionalScope'):cases[-1]['conditionalScope']=f['conditionalScope']");
-          fs.writeFileSync(py,s);
-          JS
-          node --check tests/fixtures/iron-current-legal-browser-capture.cjs
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('scripts/verify-public-intake-union.py')
+          s=p.read_text()
+          anchor='def expected_slots('
+          assert s.count(anchor)==1
+          check="""def verify_conditional_scope(row):
+              # Two H prints have a G-only tool dependency. Require both the actual
+              # legal DOM receipt and all authenticated isolated predicate cases.
+              if slot(row) not in {("45268","ability",0),("46777","ability",0)}:
+                  return
+              scope = row.get("conditionalScope", {})
+              require(scope.get("scope") == "HIJ_REACHABLE_PLUS_ISOLATED_OFFICIAL_G_DEPENDENCY"
+                      and scope.get("dependencyOfficialId") == "44374"
+                      and scope.get("dependencySourceSha256") == "b17c0d92662eaccf1e91d600fa9c9f18c9b777076b87e6330869e9c9aaefe0b5"
+                      and scope.get("toolAdopted") is False
+                      and scope.get("legalPositiveTriggerVerified") is False,
+                      "IRON_CONDITIONAL_SCOPE_MISSING")
+              cases = scope.get("isolatedPredicate", [])
+              expected = {(i, n): sorted(types) for i in ("45268","46777") for n,types in (
+                  ("unattached",["鋼"]),("wrong-tool",["鋼"]),("exact-G-tool",["闘","鋼"]),
+                  ("bench-exact-G-tool",["闘","鋼"]),("outside-field",["鋼"]),("removed-tool",["鋼"]))}
+              require(len(cases)==len(expected) and
+                      {(c["id"],c["scenario"]):sorted(c["types"]) for c in cases}==expected and
+                      all(c.get("isolatedPredicateOnly") is True for c in cases),
+                      "IRON_ISOLATED_PREDICATE_INCOMPLETE")
+
+          """
+          s=s.replace(anchor,check+anchor)
+          anchor='        seen.update(got)'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'        for result in row["results"]:\n            verify_conditional_scope(result)\n'+anchor)
+          anchor='    print("PUBLIC_INTAKE_UNION_SELF_TEST PASS")'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'''    for iron in ("45268","46777"):
+                  try:
+                      verify_conditional_scope({"print":iron,"effectKind":"ability","effectIndex":0})
+                  except ValueError:
+                      pass
+                  else:
+                      raise AssertionError("IRON_UNPROVEN_SCOPE_ACCEPTED")
+          '''+anchor)
+          p.write_text(s)
+          p=Path('.github/workflows/historical-public-receipt-audit.yml')
+          s=p.read_text()
+          anchor='          repo=os.environ["GITHUB_REPOSITORY"]'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'''          union_spec=importlib.util.spec_from_file_location("union","scripts/verify-public-intake-union.py")
+                    union=importlib.util.module_from_spec(union_spec);union_spec.loader.exec_module(union)
+          '''+anchor)
+          anchor='                      seen.update(actual)'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'                      for result in rec["results"]: union.verify_conditional_scope(result)\n'+anchor)
+          p.write_text(s)
+          PY
+          python scripts/verify-public-intake-union.py --self-test
+          python scripts/audit-exact-target-completion.py --self-test
+          python -m py_compile tests/test_control_013_browser.py
           node scripts/build-effect-extensions.cjs --check
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
           node tests/deck-classification.test.cjs
+          node tests/imported-deck-match.test.cjs
           git diff --check
-          git add tests/fixtures/iron-official-dependency-predicate.cjs tests/fixtures/iron-current-legal-browser-capture.cjs
-          git diff HEAD --binary > artifacts/iron-scope-aware-preparation.patch
+          git add -u
+          git add tests/fixtures/iron-current-legal-browser-capture.cjs tests/fixtures/iron-official-dependency-predicate.cjs
+          git diff --cached --check
+          git diff --cached --stat
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse "origin/$branch")" = "$base"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Connect two H Iron Treads prints with explicit legal and isolated conditional evidence'
+          git push origin HEAD:refs/heads/"$branch"
+          git rev-parse HEAD > artifacts/iron-release-head.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-scope-aware-release-preparation
+          name: iron-final-release-staging
           path: artifacts/
           if-no-files-found: error
