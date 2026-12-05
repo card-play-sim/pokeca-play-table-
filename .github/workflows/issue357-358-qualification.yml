@@ -8,7 +8,7 @@ permissions:
   contents: write
 concurrency:
   group: issue357-358-qualification
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   qualify:
     runs-on: ubuntu-24.04
@@ -41,6 +41,7 @@ jobs:
         run: |
           node --check engine/pokeca_reference_effect_runtime.cjs
           node --check ui/mobile.js
+          if test -f ui/deck-storage.js; then node --check ui/deck-storage.js; node tests/deck-import-cache-recovery.test.cjs; fi
           node --check scripts/lib/shared-effect-engine-worker.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
@@ -66,6 +67,7 @@ jobs:
           trap 'kill "$server"' EXIT
           export POKECA_TEST_URL=http://127.0.0.1:8765/
           python tests/test_issue357_entry_browser.py
+          if test -f tests/test_deck_storage_quota_browser.py; then python tests/test_deck_storage_quota_browser.py; fi
       - name: Preserve generated candidate only after qualification
         run: |
           git config user.name 'github-actions[bot]'
