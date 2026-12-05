@@ -339,7 +339,16 @@ window.PokecaMobileBuild='258';
     const current=document.createElement('p');current.id='ai-mode-current';current.setAttribute('aria-live','polite');field.append(current);
     select.addEventListener('change',refreshTrainingSelection);
     confirm.insertBefore(field,$('deck-home-match-status'));refreshTrainingSelection();
-    new MutationObserver(()=>{if(confirm.open)refreshTrainingSelection();}).observe(confirm,{attributes:true,attributeFilter:['open']});
+    const order=document.createElement('fieldset');order.id='opening-order-choices';
+    const orderLegend=document.createElement('legend');orderLegend.textContent='先攻・後攻';order.append(orderLegend);
+    const orderRow=document.createElement('div');orderRow.className='opening-order-row';
+    for(const [value,label] of [['you','先攻'],['ai','後攻'],['random','ランダムコイントス']]){
+      const choice=document.createElement('label'),radio=document.createElement('input');
+      radio.type='radio';radio.name='opening-order';radio.value=value;radio.checked=value==='random';
+      const name=document.createElement('span');name.textContent=label;choice.append(radio,name);orderRow.append(choice);
+    }
+    order.append(orderRow);confirm.insertBefore(order,$('deck-home-match-status'));
+    new MutationObserver(()=>{if(confirm.open){refreshTrainingSelection();order.querySelector('input[value="random"]').checked=true;}}).observe(confirm,{attributes:true,attributeFilter:['open']});
     const launch=button('AI育成・練習する',()=>{void openTraining();});launch.id='ai-training-open';home.insertBefore(launch,$('deck-home-grid'));
     const specialist=button('デッキ専用AIを育てる',()=>{void openDeckTraining();});specialist.id='ai-deck-training-open';home.insertBefore(specialist,$('deck-home-grid'));
     const transfer=button('育成AIのバックアップ・共有',()=>{void openDeckAITransfer();});transfer.id='ai-deck-transfer-open';home.insertBefore(transfer,$('deck-home-grid'));
@@ -1707,7 +1716,7 @@ window.PokecaMobileBuild='258';
       return record&&!entry.referenceCombinedHalf?[{deck,index,entry,position,record}]:[];
     }));
   }
-  function chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile){
+  function chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile,coinFirst=null,coinRandom=false){
     openSheet('複合スタジアムの左右を確認','<div id="stadium-halves" class="menu-list"></div>');
     const form=$('stadium-halves');
     const choices=unresolved.map(({deck,entry,record})=>{
@@ -1731,14 +1740,14 @@ window.PokecaMobileBuild='258';
           return [['left',left],['right',entry.count-left]].filter(([,count])=>count>0).map(([referenceCombinedHalf,count])=>({...entry,referenceCombinedHalf,count}));
         });
       }
-      try{chooseReferenceOpening(chosen,firstDeck,referenceIds,aiProfile);}catch(error){toast('対戦準備エラー：'+error.message);}
+      try{chooseReferenceOpening(chosen,firstDeck,referenceIds,aiProfile,coinFirst,coinRandom);}catch(error){toast('対戦準備エラー：'+error.message);}
     },{disabled:true});
     for(const input of choices)input.onchange=()=>{next.disabled=choices.some(choice=>choice.value==='');};
     form.append(next);
   }
-  function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard(),coinFirst=null){
+  function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard(),coinFirst=null,coinRandom=false){
     const unresolved=unresolvedStadiumHalves(manifest,referenceIds);
-    if(unresolved.length){chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile);return;}
+    if(unresolved.length){chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile,coinFirst,coinRandom);return;}
     if(!validationUI&&coinFirst===null){
       // One unbiased random bit, generated before seeing the opening hand.
       const heads=(crypto.getRandomValues(new Uint8Array(1))[0]&1)===0;
@@ -1750,7 +1759,7 @@ window.PokecaMobileBuild='258';
         if(!sheet.open||!panel.isConnected)return;
         coin.classList.remove('spinning');coin.textContent=heads?'表':'裏';coin.dataset.face=heads?'heads':'tails';
         result.textContent=heads?'オモテ：自分が先攻':'ウラ：相手が先攻';
-        setTimeout(()=>{if(sheet.open&&panel.isConnected)try{chooseReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,first);}catch(error){toast('対戦準備エラー：'+error.message);}},1100);
+        setTimeout(()=>{if(sheet.open&&panel.isConnected)try{chooseReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,first,true);}catch(error){toast('対戦準備エラー：'+error.message);}},1100);
       },1500);
       return;
     }
@@ -1770,7 +1779,7 @@ window.PokecaMobileBuild='258';
     let compactPaint=null;
     if(!validationUI){
       let mode='active';
-      openSheet('対戦準備',`<div id="opening-compact"><p class="opening-mulligans"><strong id="opening-coin-summary" data-first-player="${coinFirst||''}">${coinFirst==='you'?'表・自分が先攻':coinFirst==='ai'?'裏・相手が先攻':''}</strong>　引き直し：自分${preview.mulligans.you} / AI ${preview.mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><p id="opening-status" class="sr-only" aria-live="polite"></p><div class="opening-compact-footer"><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>対戦開始</button></div></div>`);
+      openSheet('対戦準備',`<div id="opening-compact"><p class="opening-mulligans"><strong id="opening-coin-summary" data-first-player="${coinFirst||''}">${coinFirst==='you'?(coinRandom?'表・自分が先攻':'自分が先攻（指定）'):coinFirst==='ai'?(coinRandom?'裏・自分が後攻':'自分が後攻（指定）'):''}</strong>　引き直し：自分${preview.mulligans.you} / AI ${preview.mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><p id="opening-status" class="sr-only" aria-live="polite"></p><div class="opening-compact-footer"><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>対戦開始</button></div></div>`);
       const list=$('opening-choices');
       const tiles=hand.map(card=>{
         const basic=card.kind==='pokemon'&&card.basic===true;
@@ -2397,7 +2406,8 @@ window.PokecaMobileBuild='258';
     if(mode?.value==='deck-trained'){const trained=deckTraining(manifest.decks[1]).adopted();selected=trained?.profile;if(!selected)throw Error('このデッキ構成の専用AIは未育成です');const plans=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));manifest={...manifest,decks:[manifest.decks[0],applyTrainingHalves(manifest.decks[1],plans,trained.halves||[])]};}
     if(mode?.value==='shared-trained'){const shared=deckTransfer().lookup(manifest.decks[1]);selected=shared?.profile;if(!selected)throw Error('このデッキ構成の共有AIがありません');const plans=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));manifest={...manifest,decks:[manifest.decks[0],applyTrainingHalves(manifest.decks[1],plans,shared.halves||[])]};}
     if(mode){mode.value='standard';refreshTrainingSelection();}
-    chooseReferenceOpening(manifest,0,{},selected||aiTraining.standard());
+    const order=$('opening-order-choices')?.querySelector('input:checked')?.value;
+    chooseReferenceOpening(manifest,0,{},selected||aiTraining.standard(),order==='you'||order==='ai'?order:null);
   };
   window.PokecaMobile.returnToDecks = async () => {
     await sessionReady;

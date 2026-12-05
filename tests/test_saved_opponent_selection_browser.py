@@ -92,13 +92,37 @@ async def main():
   await page.set_viewport_size(original_viewport)
   (ROOT/'artifacts').mkdir(exist_ok=True)
   await page.screenshot(path=str(ROOT/'artifacts/saved-opponent-selection-ui.png'))
+  order=page.locator('#opening-order-choices')
+  assert await order.locator('input').count()==3
+  assert await order.locator('input[value="random"]').is_checked()
+  # Random and explicit second are real preparation flows; cancel before committing.
+  for value in ('random','ai'):
+   await order.locator(f'label:has(input[value="{value}"])').tap()
+   assert await order.locator(f'input[value="{value}"]').is_checked()
+   await start.tap()
+   if value=='random':
+    await page.locator('#opening-coin-panel').wait_for()
+    await page.locator('#opening-coin[data-face]').wait_for()
+    face=await page.locator('#opening-coin').get_attribute('data-face')
+    assert face in ('heads','tails')
+    expected='you' if face=='heads' else 'ai'
+   else:
+    expected='ai'
+   await page.locator('#opening-choices').wait_for(timeout=30000)
+   assert await page.locator('#opening-coin-summary').get_attribute('data-first-player')==expected
+   if value=='ai':assert '指定' in await page.locator('#opening-coin-summary').inner_text()
+   await page.locator('#sheet-close').tap()
+   await page.evaluate("location.hash=''")
+   await page.locator('#deck-home').wait_for(state='visible')
+   await page.get_by_role('button',name='対戦する',exact=True).first.tap()
+   await modal.wait_for(state='visible')
+   await choose(fixture['ai']['id'])
+  await order.locator('label:has(input[value="you"])').tap()
+  assert await order.locator('input[value="you"]').is_checked()
   await start.tap()
-  await page.locator('#opening-coin-panel').wait_for()
-  await page.locator('#opening-coin[data-face]').wait_for()
-  face=await page.locator('#opening-coin').get_attribute('data-face')
-  assert face in ('heads','tails')
   await page.locator('#opening-choices').wait_for(timeout=30000)
-  assert await page.locator('#opening-coin-summary').get_attribute('data-first-player')==('you' if face=='heads' else 'ai')
+  assert await page.locator('#opening-coin-summary').get_attribute('data-first-player')=='you'
+  assert '指定' in await page.locator('#opening-coin-summary').inner_text()
   compact=page.locator('#opening-compact')
   assert await compact.is_visible()
   tiles=compact.locator('[data-opening-card]')
@@ -140,6 +164,7 @@ async def main():
    assert await page.get_by_role('button',name=label,exact=True).count()==0,label
   await page.locator('#sheet-close').tap()
   game=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  assert game['turnPlayer']=='you', 'Explicit first must be reflected in the actual match'
   assert game['referenceEffectValidation']['sourceDeckIds']==[fixture['you']['id'],fixture['ai']['id']]
   for player,deck in zip(game['players'],(fixture['you'],fixture['ai'])):
    actual=[c for c in [player['active'],*player['bench'],*player['hand'],*player['deck'],*player['prizeCards'],*player['discard']] if c]
@@ -157,7 +182,7 @@ async def main():
           'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
-          'openedRealMatch':True,'savedSessionExactAfterReload':True,
+          'openedRealMatch':True,'openingOrderChoices':3,'randomFaceMatchesPreview':True,'explicitSecondPreview':True,'explicitFirstRealMatch':True,'savedSessionExactAfterReload':True,
           'savedDecksUnchanged':True,'javascriptErrors':errors,
           'physicalAndroidVerified':False}
   (ROOT/'artifacts').mkdir(exist_ok=True)
