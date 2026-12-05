@@ -35,5 +35,7 @@ const engine={
  const rejected=await other.train({engine:{...engine,async chooseAndDispatch(p){p.setGame({status:'finished',winner:'you'});return {ok:true};}},decks:[decks[1],decks[0],decks[2]],current,candidate});
  assert.equal(rejected.accepted,false);assert.equal(other.adopted(),null);
  assert.throws(()=>createDeckTraining(chooseBaseline,storage,{id:'bad',cards:[{referenceOfficialCardId:'1',count:59}]}));
+ const mirror=await core.train({engine,decks:[decks[0],decks[0],decks[2]],current,candidate});assert(mirror.accepted);await assert.rejects(core.train({engine,decks:[decks[0],decks[1],decks[1]],current,candidate}),/異なる構成/);
+ const split={...decks[0],cards:[{referenceOfficialCardId:'1',count:20,referenceCombinedHalf:'left'},{referenceOfficialCardId:'1',count:40,referenceCombinedHalf:'right'}]};assert.equal(core.deckSignature(split),core.deckSignature(decks[0]));core.adopt({...result,halves:[{id:'1',count:60,left:20}]});assert.deepEqual(core.adopted().halves,[{id:'1',count:60,left:20}]);
  console.log('PASS specialist isolation, exact composition, paired target-only comparisons, incumbent gate and persistence');
 })().catch(e=>{console.error(e);process.exitCode=1;});
