@@ -127,6 +127,7 @@ for (const r of selected) {
         continue;
       }
       const auraTraceCounts={
+        PASSIVE_ATTACK_KO_RETURN_POKEMON:3,
         PASSIVE_RETREAT_COIN:3,
         PASSIVE_MIN_DAMAGE_IMMUNITY:2,
         PASSIVE_OPPONENT_RETURN_LOCK:2,

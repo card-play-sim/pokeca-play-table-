@@ -10,8 +10,8 @@
     },
     "J": {
       "total": 879,
-      "connected": 874,
-      "missing": 5
+      "connected": 875,
+      "missing": 4
     }
   },
   "counts": {
@@ -22,8 +22,8 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 873,
-      "ENGINE_CONNECTION_REQUIRED": 5,
+      "CONNECTED_UNTESTED": 874,
+      "ENGINE_CONNECTION_REQUIRED": 4,
       "EXECUTION_PASS": 1
     }
   },
@@ -15426,8 +15426,7 @@
       "name": "ゲンガー",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49682.json"
     },
     {
@@ -22503,8 +22502,8 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 864,
-        "MECHANIC_REQUIRED": 5
+        "ENGINE_CONNECTED": 865,
+        "MECHANIC_REQUIRED": 4
       },
       "basicEnergyException": {
         "total": 638,
@@ -22512,7 +22511,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5062,
-    "unconnected": 11
+    "engineConnected": 5063,
+    "unconnected": 10
   }
 }
