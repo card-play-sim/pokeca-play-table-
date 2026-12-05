@@ -104,7 +104,7 @@ html.deck-home-active, html.deck-home-active body { height: auto; max-height: no
 }
 
 /* Saved-deck home: information hierarchy and compact, accessible phone layout. */
-#deck-home{padding:16px 12px calc(86px + env(safe-area-inset-bottom));background:#f7f9f6}
+#deck-home{padding:16px 12px calc(86px + env(safe-area-inset-bottom));background:#fff}
 #deck-home h1{font-size:clamp(25px,6.8vw,30px);line-height:1.2;margin:0;font-weight:800;letter-spacing:.02em}
 .deck-home-header{margin-bottom:15px;gap:8px}
 #deck-home .deck-home-header .home-button{font-size:14px;font-weight:650;padding:8px 10px;background:#fff;white-space:nowrap;border-color:#88a69b}
