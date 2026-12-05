@@ -53,7 +53,7 @@ def audit(row):
         raise RuntimeError("UNVERIFIED_PAGE_ID:" + card_id)
     if not OFFICIAL_IMAGE.fullmatch(image_url) or "/" + card_id.zfill(6) + "_" not in image_url:
         raise RuntimeError("UNVERIFIED_OFFICIAL_IMAGE_URL:" + card_id)
-    if mark not in ("G", "H", "I", "J") or category not in CATEGORIES:
+    if mark not in ("G", "H", "I", "J") or category not in (*CATEGORIES, "pokemon"):
         raise RuntimeError("UNKNOWN_MARK_OR_CATEGORY:" + card_id)
     html_bytes = download(page_url)
     html = unescape(html_bytes.decode("utf-8"))
@@ -61,7 +61,16 @@ def audit(row):
     plain = re.sub(r"\s+", " ", plain)
     number = row["cardNumber"]
     number_left, number_right = number.split("/")
-    if name not in plain or CATEGORIES[category] not in plain:
+    if category == "pokemon":
+        heading = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S)
+        heading_name = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", heading[1])).strip() if heading else ""
+        stage = row.get("pokemonStage")
+        stage_pattern = {"たね": r"たね", "1進化": r"1\s*進化", "2進化": r"2\s*進化"}.get(stage)
+        if (mark not in ("H", "I", "J") or heading_name != name or not stage_pattern or
+                not re.search(stage_pattern, plain) or not re.search(r"HP\s*\d+", plain) or
+                "/large/" + row["set"] + "/" not in image_url):
+            raise RuntimeError("OFFICIAL_POKEMON_IDENTITY_MISMATCH:" + card_id)
+    elif name not in plain or CATEGORIES[category] not in plain:
         raise RuntimeError("OFFICIAL_PAGE_NAME_OR_CATEGORY_MISMATCH:" + card_id)
     if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + re.escape(str(int(number_right))) + r"\b", plain):
         raise RuntimeError("OFFICIAL_PAGE_PRINT_NUMBER_MISMATCH:" + card_id)
@@ -78,7 +87,9 @@ def audit(row):
     # this exact JPEG digest; do not infer a mark from its package code.
     page_sha = sha256(html_bytes).hexdigest()
     image_sha = sha256(raw).hexdigest()
-    exception = (mark == "G" and category == "support" and name == "ボスの指令")
+    exception = (mark == "G" and (category, name) in {
+        ("support", "ボスの指令"), ("goods", "ハイパーボール")
+    })
     exception_proof = official_legacy_exception(name) if exception else None
     return {
         **row,

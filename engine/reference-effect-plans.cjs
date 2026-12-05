@@ -1273,6 +1273,11 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&energyRetaliation)return {mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['PLACE_DAMAGE_COUNTERS'],mode:'energy',type:energyRetaliation[1],counterCount:Number(energyRetaliation[2]),sharedWording:true};
  const activeEnergyRetaliation=generic.match(/^このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、このポケモンについている\[([草炎水雷超闘悪鋼])\]エネルギーの数×([1-9]\d?)個ぶんのダメカンを、ワザを使ったポケモンにのせる。$/);
  if(kind==='ABILITY'&&activeEnergyRetaliation)return {mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['PLACE_DAMAGE_COUNTERS'],mode:'energy',type:activeEnergyRetaliation[1],counterCount:Number(activeEnergyRetaliation[2]),activeOnly:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、トラッシュせず、手札にもどす。(ポケモン以外のカードは、すべてトラッシュする。)')return {mechanic:'PASSIVE_ATTACK_KO_RETURN_POKEMON',commands:['ADD_TO_HAND'],sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。')return {mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['COIN_FLIP','ADD_STATE'],mode:'coinKnockout',sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分のポケモン全員についている「基本[草]エネルギー」は、それぞれ[草]エネルギー2個ぶんとしてはたらく。この特性の効果は重ならない。')return {mechanic:'PASSIVE_BASIC_ENERGY_MULTIPLIER',commands:['ADD_STATE'],energyType:'草',units:2,nonStack:true,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札から出して進化させたときと、このポケモンがバトル場で相手のワザのダメージを受けてきぜつしたとき、それぞれ1回使える。相手の山札を上から2枚トラッシュする。')return {mechanic:'ABILITY_EVOLVE_OR_KO_MILL',commands:['DISCARD'],origin:'evolve',amount:2,sharedWording:true};
+ if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')return {mechanic:'PASSIVE_KO_SEARCH',commands:['SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],min:1,limit:1,sharedWording:true};
  const koRetaliation=generic.match(/^このポケモンが、バトル場で相手のポケモンからワザのダメージを受けてきぜつしたとき、ワザを使ったポケモンにダメカンを([1-9]\d?)個のせる。$/);
  if(kind==='ABILITY'&&koRetaliation)return {mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['PLACE_DAMAGE_COUNTERS'],mode:'knockout',counterCount:Number(koRetaliation[1]),sharedWording:true};
  if(kind==='ABILITY'&&generic==="自分の番に、このカードを手札からベンチに出したとき、1回使える。自分の山札を上から4枚見て、その中から基本エネルギーを1枚選び、このポケモンにつける。残りのカードはウラにして切り、山札の下にもどす。")return {mechanic:'MASS_ENERGY_ROUTE',commands:['SEARCH_DECK','ATTACH_ENERGY','RETURN_TO_DECK','SHUFFLE_DECK'],zone:'deck',type:null,limit:1,topWindow:4,remainder:'shuffleBottom',target:'self',holderType:null,team:null,multi:false,heal:null,origin:'bench',sharedWording:true};
@@ -1729,6 +1734,8 @@ function plan(entry,kind){
   return {mechanic:'ATTACK_PRIOR_DAMAGE_BONUS',commands:['DAMAGE'],base:parseInt(entry.damage,10),sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがバトル場にいるかぎり、おたがいの場の「ルールを持つポケモン」(「未来」のポケモンをのぞく)の特性は、すべてなくなる。')
   return {mechanic:'PASSIVE_RULE_ABILITY_SUPPRESSION',commands:['ADD_STATE'],exceptPrism:'future',sharedWording:true};
+ if(kind==='ABILITY'&&generic==='自分の手札が5枚なら、このポケモンがきぜつしても、相手はサイドをとれない。')
+  return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,denyAll:true,requiredHandCount:5,sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンが、相手の「ポケモンex」からワザのダメージを受けてきぜつしても、相手はサイドをとれない。')
   return {mechanic:'PASSIVE_ATTACK_PRIZE_REDUCTION',commands:['ADD_STATE'],self:true,exOnly:true,denyAll:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のやけどのポケモンは、やけどでのせるダメカンの数が3個多くなる。")return {mechanic:'PASSIVE_CHECKUP_BURN_BOOST',commands:['ADD_STATE'],amount:3,sharedWording:true};

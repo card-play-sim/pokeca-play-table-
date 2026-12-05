@@ -14,7 +14,7 @@ async def main():
    device=dict(p.devices['Pixel 5']);device.pop('default_browser_type',None)
    context=await browser.new_context(**device,service_workers='block');page=await context.new_page();errors=[]
    page.on('pageerror',lambda e:errors.append(str(e)))
-   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'#battle',wait_until='domcontentloaded')
+   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'?validation=1#battle',wait_until='domcontentloaded')
    await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"')
    await page.evaluate('seed=>{let n=seed;Math.random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}',seed)
    await page.get_by_role('button',name='固定デッキで検証用AI対戦を開始',exact=True).tap()
@@ -48,6 +48,7 @@ async def main():
    choices=0;human_turns=0;touch_bench=0
    for step in range(160):
     await page.wait_for_timeout(100)
+    await page.wait_for_function('!PokecaMobile.isOpponentBusy()',timeout=120000)
     s=await page.evaluate('PokecaMobile.port.getSnapshot()')
     assert not await page.evaluate('!!window.PokecaReferenceValidationStop')
     if s['status']=='finished':break

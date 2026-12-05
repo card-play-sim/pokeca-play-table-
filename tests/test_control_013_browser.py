@@ -1098,6 +1098,15 @@ async def main():
      assert all(resolved[card['id']]['damage']==card['damage']+(10*plan['amount'] if card['id'] in wanted else 0) for card in candidates)
     if f.get('sharedAttackEvents') is not None:
      assert f['sharedAttackEvents'] and all(event in events for event in f['sharedAttackEvents'])
+    if f.get('trainerEffectEvents') is not None:
+     assert f['trainerEffectEvents'] and all(event in events for event in f['trainerEffectEvents'])
+     if m=='RECYCLE_BASIC_ENERGY':
+      selected=set(option['action']['selections']['cards'])
+      assert selected and selected<={card['id'] for card in after['players'][0]['deck']}
+      assert not selected.intersection(card['id'] for card in after['players'][0]['discard'])
+     elif m=='HEAL_AND_CLEAR_STATUS':
+      target=after['players'][0]['active']
+      assert not target['statusCondition'] and target['damage']==max(0,before['players'][0]['active']['damage']-f['e']['plan']['amount'])
     if m=='ATTACK_DISABLE_SELECTED_MOVE':
      previous=before['players'][1]['active']
      enemy=after['players'][1]
@@ -1317,6 +1326,19 @@ async def main():
      elif m=='PASSIVE_BENCH_ATTACKS':
       holder=await page.evaluate("card=>Pokeca.getReferenceEffectRecord(card)?.officialCardId",before['players'][0]['active'])
       assert holder==r['officialCardId']
+     elif m=='PASSIVE_BASIC_ENERGY_MULTIPLIER':
+      holder=before['players'][0]['active'];plan=f['e']['plan']
+      assert holder['id']==f['sourceId'] and attack_print==r['officialCardId'], 'EXACT_AURA_SOURCE_PRINT_REQUIRED'
+      assert holder['evolutionCards'], 'LEGAL_AURA_EVOLUTION_REQUIRED'
+      assert len(holder['energyCards'])==2 and all(c.get('energyType')==plan['energyType'] and not c.get('isSpecial') for c in holder['energyCards'])
+      assert holder['energies']==[plan['energyType']]*4
+      assert any(ev['type']=='attack' and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)
+      assert await page.evaluate("""({game,action,type})=>{
+        const g=structuredClone(game),side=g.players[0],mon=side.active;
+        side.deck.push(mon.energyCards.pop());mon.energies=[type,type];
+        let current=g;const port=Pokeca.createUIPort({getGame:()=>current,setGame:x=>current=x});
+        return port.loadGame(g).ok&&!port.canDispatch('you',action);
+      }""",{'game':before,'action':option['action'],'type':plan['energyType']}), 'AURA_INSUFFICIENT_ENERGY_MUST_BE_REJECTED'
      elif m=='PASSIVE_FIELD_DUAL_TYPE' and f.get('dualProof'):
       proof=f['dualProof'];holder=before['players'][0]['active']
       assert holder['id']==f['sourceId'] and attack_print==r['officialCardId']
@@ -1913,7 +1935,14 @@ async def main():
      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==defender['id'] and ev['details'].get('amount',0)>0 for ev in events)
      reactions=[ev['details'] for ev in events if ev.get('details',{}).get('mechanic')=='PASSIVE_ACTIVE_HIT_RETALIATION' and ev['details'].get('effectId')==f['e']['effectId']]
      assert len(reactions)==1 and reactions[0]['targetInstanceId']==attacker['id']
-     if plan.get('status'):
+     if plan.get('mode')=='coinKnockout':
+      reaction=reactions[0]
+      assert reaction['command']=='COIN_FLIP' and isinstance(reaction['heads'],bool)
+      assert reaction['sourceInstanceId']==defender['id']
+      assert any(ev.get('details',{}).get('command')=='DAMAGE' and ev['details'].get('targetInstanceId')==defender['id'] and ev['details'].get('amount',0)>=defender['hp']-defender['damage'] for ev in events)
+      direct=[ev['details'] for ev in events if ev.get('details',{}).get('mechanic')==m and ev['details'].get('command')=='ADD_STATE' and ev['details'].get('directKnockout') and ev['details'].get('targetInstanceId')==attacker['id']]
+      assert len(direct)==int(reaction['heads'])
+     elif plan.get('status'):
       assert reactions[0]['status']==plan['status']
      else:
       expected=plan['counterCount']
@@ -2357,9 +2386,14 @@ async def main():
     if not pending:break
     if pending['playerId']=='you':await page.locator('#reference-choice button').first.tap()
     else:await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.playerId!=="ai"')
-   await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
-   if await toggle.count():await toggle.tap()
-   else:await page.locator('#sheet-close').tap()
+   # Wait for the pending selection UI before touching the menu after an imported match.
+   await page.wait_for_function("!document.getElementById('sheet').open || document.getElementById('reference-choice')")
+   if not (await snap()).get('pendingReferenceChoice') and not (await snap()).get('pendingPrizeSelection'):
+    await page.locator('#menu-open').tap()
+    toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+    if await toggle.is_visible():await toggle.tap()
+    elif await page.locator('#sheet-close').is_visible():await page.locator('#sheet-close').tap()
+   await page.evaluate("localStorage.setItem('pokeca-ai-paused:'+PokecaMobile.port.getSessionId(),'off')")
    for turn in range(120):
     state=await snap()
     if state['status']=='finished':break

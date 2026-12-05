@@ -16,7 +16,7 @@ async def main():
     'window.PokecaMobile&&window.PokecaImageRegistryStatus?.state==="ready"'
     '&&document.getElementById("save-status").textContent==="自動保存済"'
     '&&PokecaMobile.port.getSnapshot().referenceEffectValidation')
-  await page.goto(os.environ.get('POKECA_TEST_URL','https://card-play-sim.github.io/pokeca-play-table-/')+'#battle',wait_until='domcontentloaded')
+  await page.goto(os.environ.get('POKECA_TEST_URL','https://card-play-sim.github.io/pokeca-play-table-/')+'?validation=1#battle',wait_until='domcontentloaded')
   await page.wait_for_function('navigator.serviceWorker.controller&&window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
   await page.wait_for_timeout(500)
   # Use the actual two 60-card reference match, not the effect-disconnected

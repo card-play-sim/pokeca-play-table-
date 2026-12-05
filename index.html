@@ -22,16 +22,18 @@
   <dialog id="deck-home-confirm" aria-labelledby="deck-home-confirm-title">
     <h2 id="deck-home-confirm-title">対戦相手を選ぶ</h2>
     <p id="deck-home-selection"></p>
-    <label for="deck-home-opponent">相手のデッキ</label>
+    <label id="deck-home-opponent-label" for="deck-home-opponent">相手のデッキ</label>
     <select id="deck-home-opponent" aria-describedby="deck-home-match-status" required>
       <option value="">相手のデッキを選択</option>
     </select>
+    <div id="deck-home-opponent-list" role="group" aria-labelledby="deck-home-opponent-label" hidden></div>
+    <p id="deck-home-opponent-current" aria-live="polite" hidden>相手：未選択</p>
     <p id="deck-home-match-status" role="status">相手のデッキを選んでください。</p>
     <form method="dialog"><button value="cancel">キャンセル</button><button id="deck-home-start" value="start" disabled>対戦準備へ</button></form>
   </dialog>
 </main>
 <div class="app" id="app" hidden>
-<header class="topbar"><div class="brand"><span class="brand-mark">◈</span><div><h1>PLAY TABLE</h1><small>ポケカ · <strong id="build-revision">v258</strong></small></div></div><div class="top-actions"><button id="demo-open" aria-label="固定デッキで検証用AI対戦を開始">固定デッキ対戦</button><a id="battle-home" href="./">デッキ一覧</a><button id="history-open" aria-label="履歴を開く">履歴 <span id="history-count">0</span></button><button id="menu-open" aria-label="メニューを開く">⋯</button></div></header>
+<header class="topbar"><div class="brand"><span class="brand-mark">◈</span><div><h1>PLAY TABLE</h1><small>ポケカ · <strong id="build-revision">v258</strong></small></div></div><div class="top-actions"><button id="demo-open" hidden style="display:none" aria-label="固定デッキで検証用AI対戦を開始">固定デッキ対戦</button><a id="battle-home" href="./">デッキ一覧</a><button id="history-open" aria-label="履歴を開く">履歴 <span id="history-count">0</span></button><button id="menu-open" aria-label="メニューを開く">⋯</button></div></header>
 <div class="turnbar"><span class="live-dot"></span><strong id="turn-label"></strong><span id="game-note">実証・練習盤面</span></div>
 <main class="table" aria-label="対戦盤面">
 <section class="side opponent" aria-label="相手の場">

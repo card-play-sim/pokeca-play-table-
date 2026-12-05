@@ -56,7 +56,9 @@ async def main():
      await page.goto(base+('update.html?build='+BUILD if recovery else '#battle'),wait_until='domcontentloaded');return context,page
     async def ready(page,build,timeout=60000):
      try:
-      await page.wait_for_function('build=>window.PokecaMobile&&PokecaUpdateStatus?.state==="ready"&&PokecaUpdateStatus.controllerBuild===build&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',arg=build,timeout=timeout)
+      # During recovery, mobile.js can load before app-update.js and the registry.
+      # Missing globals mean not ready yet, not a fatal evaluation error.
+      await page.wait_for_function('build=>window.PokecaMobile&&window.PokecaUpdateStatus?.state==="ready"&&window.PokecaUpdateStatus.controllerBuild===build&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status")?.textContent==="自動保存済"',arg=build,timeout=timeout)
      except Exception:
       diagnostic=await page.evaluate('async()=>({status:window.PokecaUpdateStatus,save:document.getElementById("save-status")?.textContent,notice:document.getElementById("app-update-status")?.textContent,caches:await caches.keys(),reg:await(async()=>{const r=await navigator.serviceWorker.getRegistration();return {active:r?.active?.state,waiting:r?.waiting?.state,installing:r?.installing?.state,controller:navigator.serviceWorker.controller?.state};})(),cacheSizes:await Promise.all((await caches.keys()).map(async name=>({name,count:(await(await caches.open(name)).keys()).length}))),controller:await new Promise(resolve=>{const c=new MessageChannel();c.port1.onmessage=e=>resolve(e.data);navigator.serviceWorker.controller?.postMessage({type:"RELEASE_INFO"},[c.port2]);setTimeout(()=>resolve(null),1000);})})')
       diagnostic['requests']=requests;diagnostic['phase']=phase['value'];(ROOT/'artifacts/control-003-failure.json').write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+'\n');print(json.dumps(diagnostic,ensure_ascii=False),flush=True);raise
@@ -102,6 +104,7 @@ async def main():
     cache_hashes=await page.evaluate('''async()=>{const c=await caches.open(PokecaUpdateStatus.cacheName),out={};for(const url of Object.keys(PokecaUpdateStatus.releaseFiles)){const r=await c.match(new URL(url,location.href));out[url]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}return out;}''')
     assert cache_hashes==status['releaseFiles']
     await page.locator('#menu-open').tap();await page.get_by_text('最新版を確認・更新',exact=True).tap();await ready(page,BUILD)
+    await page.goto(base+'?validation=1#battle',wait_until='domcontentloaded');await ready(page,BUILD)
     # Keep SW enabled while exercising real manual setup after upgrade.
     for deck in (0,1):
      await page.evaluate('seed=>{Math.random=()=>seed/4294967296}',64 if deck==0 else 9)

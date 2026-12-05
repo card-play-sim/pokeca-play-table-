@@ -452,3 +452,120 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 @media (max-width: 600px) {
   #app:not([hidden]) { height: calc(100dvh - 72px); max-height: calc(100dvh - 72px); min-height: 0; }
 }
+
+/* Compact opening hand: scoped to the ordinary saved-deck setup only. */
+#sheet:has(#opening-compact){max-height:92dvh;padding:12px;max-width:min(96vw,520px);width:min(96vw,520px)}
+#sheet:has(#opening-compact) .sheet-head{top:-12px;padding:0 0 6px}
+#sheet:has(#opening-compact) #sheet-content{padding-bottom:0}
+#opening-compact{display:flex;flex-direction:column;gap:7px;min-width:0}
+#opening-compact .opening-mulligans{font-size:11px;text-align:right;margin:0;color:var(--muted)}
+#opening-compact .opening-zones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#opening-compact .opening-zones button{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;min-height:50px;padding:5px 7px;border:2px solid #b6c8bf;background:#f7f9f7;color:#25423a}
+#opening-compact .opening-zones button[aria-pressed=true]{border-color:#246c55;background:#e2f1e9}
+#opening-compact .opening-zones strong{font-size:14px}
+#opening-compact .opening-zones span{font-size:12px;overflow-wrap:anywhere}
+#opening-compact #opening-hint{margin:0;text-align:center;font-size:12px;line-height:1.4;font-weight:600}
+#opening-compact .opening-compact-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:start}
+#opening-compact .opening-compact-card{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:44px;padding:0;border:0;background:transparent;color:var(--ink);touch-action:manipulation}
+#opening-compact .opening-compact-art{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:63/88;max-height:clamp(52px,20dvh,145px);border:2px solid transparent;border-radius:6px;overflow:hidden;background:#edf0eb}
+#opening-compact .opening-compact-art img{display:block;width:100%;height:100%;object-fit:contain}
+#opening-compact .opening-compact-art img[hidden]{display:none!important}
+#opening-compact .opening-compact-card[data-opening-basic=true] .opening-compact-art{border-color:#75a88d}
+#opening-compact .opening-compact-card[data-opening-basic=false] .opening-compact-art{opacity:.60}
+#opening-compact .opening-compact-card[data-position="バトル場"] .opening-compact-art,#opening-compact .opening-compact-card[data-position="ベンチ"] .opening-compact-art{border-color:#137551;box-shadow:inset 0 0 0 1px #137551}
+#opening-compact .opening-compact-card:disabled{opacity:1}
+#opening-compact .opening-compact-card[data-opening-basic=true]:disabled:not([aria-pressed=true]) .opening-compact-art{opacity:.55}
+#opening-compact .opening-compact-name{font-size:10px;line-height:1.25;min-height:25px;overflow-wrap:anywhere}
+#opening-compact .opening-compact-position{font-size:10px;line-height:15px;min-height:15px;font-weight:700;color:#267353}
+#opening-compact .opening-compact-card[aria-pressed=true] .opening-compact-position{background:#21664d;color:white;border-radius:4px;padding:0 4px}
+#opening-compact .opening-compact-footer{position:sticky;bottom:-12px;z-index:1;display:grid;grid-template-columns:1fr 1.5fr;gap:8px;padding:6px 0 max(5px,env(safe-area-inset-bottom));background:var(--paper)}
+#opening-compact .opening-compact-footer button{min-height:44px;font-size:14px;min-width:0}
+#opening-compact button:focus-visible{outline:2px solid #b37b1e;outline-offset:1px}
+@media(max-height:620px){#opening-compact .opening-compact-art{max-height:clamp(52px,16dvh,100px)}}
+@media(orientation:landscape) and (max-height:520px){#opening-compact .opening-compact-grid{grid-template-columns:repeat(7,minmax(0,1fr))}#opening-compact .opening-compact-art{max-height:20dvh}}
+
+/* Private deck inspection: compact five-column cards, fixed count and decision.
+   Scoped here so attack, bench and discard target dialogs stay unchanged. */
+#sheet:has(#deck-selection-panel)[open]{display:flex;flex-direction:column;overflow:hidden;height:min(88dvh,760px);max-height:88dvh;width:min(96vw,520px);max-width:min(96vw,520px);padding:12px}
+#sheet:has(#deck-selection-panel) .sheet-head{position:static;flex-shrink:0;padding:0 0 6px}
+#sheet:has(#deck-selection-panel) #sheet-content{display:flex;flex:1 1 auto;min-height:0;padding-bottom:0;overflow:hidden}
+#deck-selection-panel{display:flex;flex:1 1 auto;flex-direction:column;gap:6px;min-height:0;min-width:0;width:100%}
+#deck-selection-panel .deck-selection-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;padding:7px 8px;border-radius:8px;background:#e5efe9;color:#183f33;flex-shrink:0}
+#deck-selection-panel .deck-selection-summary strong{font-size:14px}
+#deck-selection-count{font-size:14px;font-weight:700;white-space:nowrap}
+#deck-selection-panel .deck-selection-summary small{grid-column:1/-1;font-size:11px;color:#42625a}
+#deck-selection-panel #selection-cards{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:4px;align-items:start;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1 1 0;margin:0;padding:3px}
+#deck-selection-panel .deck-selection-tile{min-width:0;border:2px solid #bdc9c2;border-radius:8px;background:#f6f9f6;overflow:hidden;touch-action:pan-y;-webkit-touch-callout:none;user-select:none}
+#deck-selection-panel #selection-cards .deck-selection-tile>button{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;min-height:44px;aspect-ratio:auto;padding:2px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:#183f33;touch-action:pan-y;opacity:1}
+#deck-selection-panel .deck-selection-art{display:block;position:relative;width:100%;aspect-ratio:63/88;flex:none;overflow:hidden}
+#deck-selection-panel .deck-selection-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+#deck-selection-panel .deck-selection-art img[hidden]{display:none!important}
+#deck-selection-panel .deck-selection-name{display:block;width:100%;font-size:10px;line-height:1.25;overflow-wrap:anywhere;min-height:25px}
+#deck-selection-panel .deck-selection-check{font-size:11px;line-height:1.3;font-weight:700;color:#176c4d}
+#deck-selection-panel .deck-selection-check{min-height:14px}
+#deck-selection-panel .deck-selection-tile:has(button:not(:disabled)){border-color:#75a88d}
+#deck-selection-panel .deck-selection-tile[data-selected=true]:has(button){border-color:#176c4d;background:#e2f1e9;box-shadow:inset 0 0 0 1px #176c4d}
+#deck-selection-panel #selection-cards .deck-selection-tile>button:disabled{pointer-events:none}
+#deck-selection-panel #selection-cards .deck-selection-tile>button:disabled .deck-selection-art{opacity:.46}
+#deck-selection-panel #selection-cards .deck-selection-tile>button:disabled>.deck-selection-name{opacity:.6}
+#deck-selection-panel .deck-selection-tile:has(button:disabled){background:#f0f2ef;border-color:#d9dfdb}
+#deck-selection-panel .selection-footer{position:static;flex-shrink:0;margin:0;padding:6px 0 max(4px,env(safe-area-inset-bottom))}
+#deck-selection-panel .selection-footer #selection-count{font-size:14px;font-weight:700}
+#deck-selection-panel .selection-footer button{min-height:44px;font-size:14px}
+@media(orientation:landscape) and (max-height:520px){#deck-selection-panel .deck-selection-art{max-height:100px}}
+
+/* Shared five-column card gallery: public discard, practice deck and authorized reveals. */
+#deck-selection-panel .compact-card-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;align-items:start;gap:4px;flex:1 1 0;min-height:0;margin:0;padding:3px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+#deck-selection-panel .gallery-tile.discard-card{display:flex;flex-direction:column;gap:2px;align-items:center;aspect-ratio:auto;padding:2px;box-shadow:none;text-align:center;touch-action:pan-y}
+#deck-selection-panel .gallery-empty{grid-column:1/-1;margin:8px 0}
+#deck-selection-panel .compact-card-grid .deck-selection-tile>button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;min-width:0;min-height:44px;aspect-ratio:auto;padding:2px;border:0;background:transparent;box-shadow:none;opacity:1;touch-action:pan-y}
+#deck-selection-panel .compact-card-grid .deck-selection-tile>button:disabled{pointer-events:none}
+#deck-selection-panel .compact-card-grid .deck-selection-tile>button:disabled .deck-selection-art{opacity:.46}
+#deck-selection-panel .compact-card-grid .deck-selection-tile>button:disabled .deck-selection-name{opacity:.6}
+#deck-selection-panel #compact-choice-footer:empty,#deck-selection-panel #reference-choice.selection-footer:empty{display:none}
+#deck-selection-panel .selection-footer>button{flex:1}
+
+/* Opponent replay floats above the field; it adds no row to the fixed gameplay grid. */
+#opponent-action-replay{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 94px);left:50%;transform:translateX(-50%);width:min(88vw,380px);box-sizing:border-box;padding:9px 12px;background:#172e43f2;color:#fff;border:1px solid #9fbfdb;border-radius:11px;box-shadow:0 4px 14px #0005;pointer-events:none;text-align:center;overflow-wrap:anywhere}
+#opponent-action-replay[hidden]{display:none}
+#opponent-action-replay strong,#opponent-action-replay span{display:block;font-size:13px;line-height:1.35}
+#opponent-action-replay strong{font-size:15px}
+#opponent-action-replay span+span{font-size:11px;color:#d1f4df;max-height:3.9em;overflow:hidden}
+.card.opponent-action-changed{outline:3px solid #ffbf45;outline-offset:-2px;box-shadow:0 0 12px #ffbf45}
+
+/* Target selection: a compact, position-labelled field overview, not a new engine action. */
+#deck-selection-panel.board-target-panel #selection-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.board-target-panel #selection-cards .deck-selection-tile>button{gap:3px;padding:4px}
+.board-target-panel .deck-selection-art{max-height:105px}
+.board-target-panel .deck-selection-name{min-height:0;font-size:11px;font-weight:700}
+.board-target-position{display:block;font-size:11px;color:#375d4d;font-weight:800}
+.board-target-damage{display:block;background:#a9443b;color:white;border-radius:6px;padding:3px 4px;font-size:11px;white-space:nowrap}
+.board-target-hp{display:block;font-size:11px;font-weight:800;color:#245642;white-space:nowrap}
+.board-target-panel .deck-selection-tile:has(button:disabled){opacity:.7}
+#deck-selection-panel.counter-count-panel #selection-cards{grid-template-columns:repeat(3,minmax(0,1fr));flex:0 0 auto;overflow:visible}
+#deck-selection-panel.counter-count-panel #selection-cards button{min-height:48px;aspect-ratio:auto;font-size:17px}
+#deck-selection-panel.counter-count-panel #selection-cards button[aria-pressed=true]{border-color:#176c4d;background:#e2f1e9;box-shadow:none}
+#counter-move-preview{padding:8px 4px;overflow:auto;min-height:0;flex:1 1 auto}
+.counter-preview-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+.counter-preview-side{display:flex;flex-direction:column;gap:5px;background:#eaf0ea;border-radius:9px;padding:8px;overflow-wrap:anywhere}
+.counter-preview-side b{font-size:14px;color:#a43e34}
+.counter-preview-side em{color:#a43e34;font-weight:800;font-style:normal}
+#counter-move-preview>small{display:block;margin-top:8px;color:#536b63;font-size:11px}
+.flying-counter{position:fixed;z-index:2;background:#ad473d;color:white;border:2px solid white;border-radius:999px;padding:6px 9px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px #0004}
+.card .badge.damage{font-size:12px;font-weight:900;min-width:24px;text-align:center;box-shadow:0 1px 4px #0004}
+
+/* UI 7: prominent, uncropped public card preview, compact result so the board remains readable. */
+#opponent-action-replay{width:min(94vw,420px);padding:9px 12px;text-align:left;border:2px solid #d9c17a;background:#172e43fa;box-shadow:0 6px 22px #0008;display:flex;gap:12px;align-items:center}
+#opponent-action-replay[hidden]{display:none}
+#opponent-action-replay .opponent-replay-art{width:clamp(82px,24vw,108px);aspect-ratio:63/88;flex:none;display:grid;place-items:center;overflow:visible;align-self:center}
+#opponent-action-replay .opponent-replay-art img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0;border-radius:4px;grid-area:1/1}
+#opponent-action-replay .opponent-replay-art img[hidden]{display:none}
+#opponent-action-replay .opponent-replay-copy{flex:1;min-width:0;display:grid;gap:4px}
+#opponent-action-replay small{color:#f9dd92;font-size:12px;font-weight:700;letter-spacing:.04em}
+#opponent-action-replay strong{font-size:18px;line-height:1.25}
+#opponent-action-replay .opponent-replay-action{color:#fff;font-size:15px;font-weight:700;line-height:1.35}
+#opponent-action-replay .opponent-replay-result{font-size:12px;color:#d1f4df;line-height:1.35;max-height:none;overflow:visible}
+#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:58px}
+#opponent-action-replay[data-phase="result"]{border-color:#a1e3b7;padding:7px 10px}
+#opponent-action-replay:not(.has-replay-card){text-align:center;border-color:#9fbfdb}
+@media(max-height:480px) and (orientation:landscape){#opponent-action-replay{top:calc(env(safe-area-inset-top,0px) + 40px);max-width:360px}#opponent-action-replay .opponent-replay-art{width:76px}#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:48px}}

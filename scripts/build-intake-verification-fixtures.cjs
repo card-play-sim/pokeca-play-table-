@@ -127,6 +127,7 @@ for (const r of selected) {
         continue;
       }
       const auraTraceCounts={
+        PASSIVE_ATTACK_KO_RETURN_POKEMON:3,
         PASSIVE_RETREAT_COIN:3,
         PASSIVE_MIN_DAMAGE_IMMUNITY:2,
         PASSIVE_OPPONENT_RETURN_LOCK:2,
@@ -191,7 +192,7 @@ for (const r of selected) {
         continue;
       }
       const t = W.prepare(r, e, kind);
-      if (t.blocked || !t.port) continue;
+      if (t.blocked || !t.port) {if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_PREPARE:'+JSON.stringify({blocked:t.blocked,hasPort:!!t.port}));continue;}
       const p = t.port;
       if(t.pairedProof){
         if(W.verifyCase(t,e).status!=="SUCCEEDED")continue;
@@ -252,12 +253,12 @@ for (const r of selected) {
       }
       if(e.plan.mechanic==="PASSIVE_ATTACK_PRIZE_REDUCTION"){
         let proof;
-        if(W.verifyCase(t,e,value=>{proof=value;}).status!=="SUCCEEDED"||!proof)continue;
-        if(!p.loadGame(proof.game).ok)continue;
+        const result=W.verifyCase(t,e,value=>{proof=value;});if(result.status!=="SUCCEEDED"||!proof){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_VERIFY:'+JSON.stringify({result,hasProof:!!proof}));continue;}
+        const loaded=p.loadGame(proof.game);if(!loaded.ok){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_LOAD:'+JSON.stringify(loaded));continue;}
         const game=p.getSnapshot(),legalActions=W.getLegalActions(game,"ai").actions.filter(a=>a.type!=="draw");
-        if(!legalActions.length)continue;
+        if(!legalActions.length){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_NO_AI_ACTION');continue;}
         const choice=W.chooseBaseline({legalActions,observation:p.getView("ai")});
-        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex)continue;
+        if(choice.type!==proof.action.type||choice.attackIndex!==proof.action.attackIndex){if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_AI_CHOICE:'+JSON.stringify({choice,expected:proof.action}));continue;}
         const {targetId,prizeCount,event}=proof;
         fixtures.push({r,kind,e,sourceId:t.sourceId,game,option:{ok:true,action:choice},enemyTrigger:{targetId,prizeCount,event}});
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
@@ -376,7 +377,8 @@ for (const r of selected) {
             end.pendingPrizeSelection?.playerId !== "you" ||
             end.pendingPrizeSelection.count !== target.prizeCount + e.plan.amount) continue;
       }
-      const observedDamageEvents = p.getSnapshot().history.slice(game.history.length).filter(event =>
+      const result = p.getSnapshot();
+      const observedDamageEvents = result.history.slice(game.history.length).filter(event =>
         (event.details?.command === "DAMAGE" && event.details.targetInstanceId) ||
         (event.details?.command === "COIN_FLIP" && typeof event.details.heads === "boolean"));
       const printedDamageEvents = ["VANILLA_DAMAGE", "ATTACK_UNDAMAGED_BONUS", "ATTACK_ATTACHED_TOOL_COUNT", "BENCH_COUNT_DAMAGE", "FULL_BENCH_REQUIRED_DAMAGE", "SELF_COUNTER_DAMAGE", "COIN_BONUS_DAMAGE",
@@ -392,7 +394,22 @@ for (const r of selected) {
         "SUPPORTER_SWITCH_THEN_DRAW_TO_LIMIT","SUPPORTER_SEARCH_BY_STAGE","ATTACK_ACCELERATE_BASIC_ENERGY","SEARCH_REVEAL_TO_HAND_ATTACK","SEARCH_BASIC_TO_BENCH_ATTACK"].includes(e.plan.mechanic)
         ? p.getSnapshot().history.slice(game.history.length).filter(event=>event.type==="attack"||event.details?.command&&!event.details.reference)
         : undefined;
-      fixtures.push({ r, kind, e, sourceId: t.sourceId, game, option, printedDamageEvents, sharedAttackEvents, trigger: t.trigger });
+      let trainerEffectEvents;
+      if (e.plan.mechanic === 'RECYCLE_BASIC_ENERGY') {
+        const selected = option.action.selections.cards;
+        if (!selected.length || !selected.every(id => game.players[0].discard.some(card => card.id===id && card.kind==='energy' && !card.isSpecial) && result.players[0].deck.some(card => card.id===id))) continue;
+        trainerEffectEvents = result.history.slice(game.history.length).filter(event => event.details?.command==='SHUFFLE_DECK' && !event.details.reference);
+        if (trainerEffectEvents.length!==1) continue;
+      }
+      if (e.plan.mechanic === 'HEAL_AND_CLEAR_STATUS' && !e.plan.oneStatus) {
+        const before = game.players[0].active, after = result.players[0].active;
+        if (!before.statusCondition || !before.damage || after.id!==before.id || after.statusCondition ||
+            after.damage!==Math.max(0,before.damage-e.plan.amount)) continue;
+        trainerEffectEvents = result.history.slice(game.history.length).filter(event =>
+          ['HEAL','STATUS_CONDITION'].includes(event.details?.command) && event.details.targetInstanceId===before.id && !event.details.reference);
+        if (trainerEffectEvents.length!==2) continue;
+      }
+      fixtures.push({ r, kind, e, sourceId: t.sourceId, game, option, printedDamageEvents, sharedAttackEvents, trainerEffectEvents, trigger: t.trigger });
       patterns.set(e.plan.mechanic, (patterns.get(e.plan.mechanic) || 0) + 1);
     } catch (error) {
       if (previous) console.error(error);
