@@ -191,6 +191,20 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+       const finalTwo=require('../tests/fixtures/final-two-energy-release-adapter-20261205.cjs').capture(r,kind,e);
+       if(finalTwo){
+         fixtures.push(finalTwo);
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
+      const finalSix=require('../tests/fixtures/final-six-browser-capture-20261205.cjs').capture(r,kind,e);
+      if(finalSix){
+        fixtures.push(finalSix);
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
+      const iron=require('../tests/fixtures/iron-current-legal-browser-capture.cjs').capture(r,kind,e);
+      if(iron){fixtures.push(iron);patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);continue;}
       const t = W.prepare(r, e, kind);
       if (t.blocked || !t.port) {if(e.plan.requiredHandCount!==undefined)throw Error('HAND_COUNT_FIXTURE_PREPARE:'+JSON.stringify({blocked:t.blocked,hasPort:!!t.port}));continue;}
       const p = t.port;
