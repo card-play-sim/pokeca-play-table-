@@ -1484,6 +1484,17 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    if(choice.kind==='BENCH_ENTRY_SUPPORTER_SEARCH'){
+      const resolve=value=>{if(dispatch('you',{type:'resolve_reference_choice',entrySelection:value}).ok){closeSheet();render();}};
+      openSheet('特性「'+choice.label+'」を使いますか？','<div class="menu-list" id="reference-choice"></div>');
+      $('reference-choice').append(button('使う',async()=>{
+        const visible=choice.inspection||[],candidates=visible.filter(c=>choice.options.includes(idOf(c)));
+        const selected=await selectCards({title:'山札からサポートを選ぶ',min:0,max:Math.min(1,candidates.length),candidates,visible,privateDeck:true});
+        if(selected===null||selected===undefined){showReferenceChoice();return;}
+        resolve(selected[0]??null);
+      }),button('使わない',()=>resolve('decline')));
+      return;
+    }
     if(choice.kind==='COIN_POST_SELECTION'){
       const owner=state.players.find(side=>side.id===choice.playerId);
       const titles={
