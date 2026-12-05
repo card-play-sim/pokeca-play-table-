@@ -1,13 +1,13 @@
-name: Issue122 six qualified prints AI backup preservation staging
+name: Issue122 stage six exact prints in existing PR354
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
-  group: remaining17-six-ai-backup-staging
+  group: remaining17-six-existing-pr-staging
   cancel-in-progress: false
 jobs:
   stage:
@@ -16,260 +16,76 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dd2960973d69571c53ab8206472d1b1433d3d8d1
+          ref: parallel/05-release-xatu-50882-20261205
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: 15899942926
-          run-id: 47446786546
+          artifact-ids: 15918439543
+          run-id: 47486837469
           github-token: ${{ github.token }}
-          path: /tmp/final-six
-      - name: Rebase source changes only and regenerate derived assets
+          path: /tmp/six-stage
+      - name: Restore verified candidate and preserve existing PR evidence
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          base=$(git rev-parse HEAD)
-          patch=$(find /tmp/final-six -name final-six-candidate.patch -type f)
-          test -n "$patch"
-          # Reapply the exact previously qualified source edits to the new base.
-          python - <<'PY'
-          import json,subprocess,pathlib
-          ids=set('47417 47462 47750 47846 50145 50882'.split())
-          old='f9793a32c557aa0fcbb584c2bffa0ab42e178e61'
-          def show(ref,path): return subprocess.check_output(['git','show',ref+':'+path])
-          p=pathlib.Path('data/effect-extensions/intake.json')
-          current=json.loads(p.read_bytes())
-          compiled=json.loads(pathlib.Path('data/effect-extensions/compiled.json').read_bytes())
-          scope=json.loads(pathlib.Path('reports/official-effect-continuation/fixed-2775-scope.json').read_bytes())
-          assert ids <= set(map(str,scope['officialCardIds']))-set(str(x['officialCardId']) for x in compiled['records'])
-          oldrows={str(x['officialCardId']):x for x in json.loads(show(old,str(p)))['records']}
-          existing={str(x['officialCardId']):x for x in current['records']}
-          for i in sorted(ids):
-              row=oldrows[i]
-              proof=pathlib.Path(row['source']['path'])
-              raw=show(old,str(proof))
-              if proof.exists(): assert proof.read_bytes()==raw
-              else: proof.write_bytes(raw)
-              if i in existing: assert existing[i]==row
-              else: current['records'].append(row)
-          current['blocked']=[x for x in current['blocked'] if str(x.get('officialCardId')) not in ids]
-          p.write_text(json.dumps(current,ensure_ascii=False,indent=2)+'\n')
-          pathlib.Path('artifacts/remaining11.json').write_text(json.dumps({'ids':sorted(ids),'base':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'source':old,'state':'CANDIDATE_ONLY'},indent=2)+'\n')
-          PY
-          python - <<'PY'
-          from pathlib import Path
-          def edit(path,a,b):
-              p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a[:100],s.count(a));p.write_text(s.replace(a,b))
-          p='engine/reference-effect-plans.cjs'
-          a=" if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')"
-          edit(p,a,"""  if(kind==='ABILITY'&&generic==='自分の[水]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつするたび、1回使える。きぜつしたポケモンについている「基本[水]エネルギー」はトラッシュせず、すべて手札にもどす。')return {mechanic:'PASSIVE_TEAM_KO_ENERGY_RETURN',commands:['RETURN_TO_HAND'],type:'水',sharedWording:true};
-            if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、自分の山札から、名前に「ドガース」とつくポケモンを2枚まで選び、ベンチに出す。そして山札を切る。')return {mechanic:'PASSIVE_HIT_NAMED_BENCH',commands:['SEARCH_DECK','BENCH_FROM_ZONE','SHUFFLE_DECK'],nameContains:'ドガース',limit:2,sharedWording:true};
-            if(kind==='ABILITY'&&generic==='対戦準備でポケモンをバトル場に出すとき、このカードが手札にあるなら、ウラにしてバトル場に出してよい。')return {mechanic:'PASSIVE_OPENING_ACTIVE_EXCEPTION',commands:['ADD_STATE'],sharedWording:true};
-            if(kind==='ABILITY'&&generic==='相手の番に、このカードが相手のワザ・特性・グッズ・サポートの効果で山札からトラッシュされたとき、相手の山札を上から8枚トラッシュする。')return {mechanic:'PASSIVE_DECK_DISCARD_REACTION',commands:['DISCARD'],amount:8,sharedWording:true};
-            if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からエネルギーを1枚選び、相手のポケモンにつける。')return {mechanic:'ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH',commands:['REVEAL','ATTACH_ENERGY'],origin:'evolve',sharedWording:true};
-          """+a)
-          a="  if(generic==='自分の番に、このポケモンがベンチからバトル場に出たとき、1回使える。自分の場のポケモンについている[鋼]エネルギーを好きなだけ選び、このポケモンにつけ替える。')"
-          edit(p,a,"""  if(generic==='自分の番に、自分の「メガラティアスex」がベンチからバトル場に出たとき、1回使える。自分のベンチポケモンについているエネルギーを好きなだけ選び、バトルポケモンにつけ替える。')return movePlan('ownBench','ownActive',null,{origin:'namedActiveEntry',entryName:'メガラティアスex',optional:true,anyCount:true,repeated:true});
-          """+a)
-          p='engine/pokeca_reference_effect_runtime.cjs'
-          edit(p,"const passive=new Set(['PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH'","const passive=new Set(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH','PASSIVE_OPENING_ACTIVE_EXCEPTION','PASSIVE_DECK_DISCARD_REACTION','PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH'")
-          a=" if(a.plan.origin==='activeEntry')assert(g.turnPlayer===actor&&card.referenceActiveEntryWindow===g.referenceActionSequence&&card.referenceActiveEntryTurn===g.turnNumber,'ACTIVE_ENTRY_WINDOW_REQUIRED');"
-          edit(p,a,a+"\n if(a.plan.origin==='namedActiveEntry')assert(g.turnPlayer===actor&&card.referenceNamedActiveEntryWindow===g.referenceActionSequence&&card.referenceNamedActiveEntryTurn===g.turnNumber&&record(p.active)?.name===a.plan.entryName,'NAMED_ACTIVE_ENTRY_WINDOW_REQUIRED');")
-          a="  if(active&&prior.active?.id!==id(active)&&prior.bench.some(c=>id(c)===id(active))&&record(active)?.abilities.some(a=>a.plan?.origin==='activeEntry')){"
-          edit(p,a,"""  if(active&&prior.active?.id!==id(active)&&prior.bench.some(c=>id(c)===id(active))){
-             for(const holder of field(player(g,actor)))if(record(holder)?.abilities.some(a=>a.plan?.origin==='namedActiveEntry'&&a.plan.entryName===record(active)?.name)){
-              holder.referenceNamedActiveEntryWindow=g.referenceActionSequence;holder.referenceNamedActiveEntryTurn=g.turnNumber;
-             }
-            }
-          """+a)
-          a=" if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'){"
-          # distinguish requests from all other uses
-          edit(p,a+"\n  const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));",""" if(m==='ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH'){
-            const pool=o.hand.filter(c=>c.kind==='energy'),n=Math.min(1,pool.length);
-            cardRequest('opponentEnergy',pool,n,n);
-            if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
-            cardRequest('opponentHolder',opp,n,n);
-           }
-          """+a+"\n  const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));")
-          a="  case 'INSPECTED_OPPONENT_HAND_TRANSFER':{"
-          edit(p,a,"""  case 'ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH':{
-             event(g,actor,'REVEAL',{mechanic:m,cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
-             const chosen=ids('opponentEnergy');
-             if(!chosen.length){assert(!o.hand.some(c=>c.kind==='energy'),'OPPONENT_ENERGY_SELECTION_REQUIRED');break;}
-             const i=o.hand.findIndex(c=>id(c)===chosen[0]&&c.kind==='energy'),target=field(o).find(c=>id(c)===ids('opponentHolder')[0]);
-             assert(i>=0&&target,'OPPONENT_ENERGY_ATTACH_CHANGED');
-             if(!opponentPokemonEffectBlocked(g,actor,target)){
-              target.energyCards.push(o.hand.splice(i,1)[0]);
-              event(g,actor,'ATTACH_ENERGY',{mechanic:m,effectId:effect.effectId,energyId:chosen[0],targetInstanceId:id(target),fromZone:'hand',sourceOfficialCardId:record(card).officialCardId});
-             }
-             break;
-            }
-          """+a)
-          a="function hitRetaliations(g,side,mon,attacker,value,attackDamage=false,previousDamage=mon.damage){"
-          edit(p,a,"""function finalHitContext(g,c){
-            const source=find(g,c.holderId),target=find(g,c.targetId);
-            if(!source||!target||source.player.id!==c.playerId||target.player.id!==c.playerId)return null;
-            const a=enabledAbilities(g,source.card).find(a=>a.effectId===c.effectId&&a.plan.mechanic===c.kind);
-            const proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===c.playerId&&h.details?.mechanic===c.kind&&h.details.effectId===c.effectId&&h.details.holderId===c.holderId&&h.details.targetId===c.targetId&&h.details.hitDamage===true);
-            if(!a||!proof||g.referenceAttackTurnPending!==g.turnPlayer||g.turnPlayer===c.playerId)return null;
-            if(c.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'&&(target.card.damage<target.card.hp||!effectiveTypes(g,target.card).includes(a.plan.type)))return null;
-            if(c.kind==='PASSIVE_HIT_NAMED_BENCH'&&(source.card!==target.card||source.player.active!==source.card))return null;
-            return {owner:source.player,source:source.card,target:target.card,plan:a.plan};
-           }
-           function finalHitOptions(g,c){
-            const x=finalHitContext(g,c);if(!x)return [];
-            if(c.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN')return x.target.energyCards.some(e=>basicEnergy(e)&&e.energyType===x.plan.type)?['use','skip']:[];
-            return [...x.owner.deck.filter(e=>e.kind==='pokemon'&&record(e)?.name.includes(x.plan.nameContains)&&record(e)?.facts.basic===true&&x.owner.bench.length<benchLimit(g,x.owner)).map(id),null];
-           }
-           function finishFinalHit(g,c,action){
-            const x=finalHitContext(g,c);assert(x,'FINAL_HIT_SOURCE_CHANGED');const options=finalHitOptions(g,c);
-            if(c.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'){
-             assert(options.includes(action.recoveryDecision),'FINAL_KO_RECOVERY_INVALID');
-             if(action.recoveryDecision==='use'){
-              const moved=x.target.energyCards.filter(e=>basicEnergy(e)&&e.energyType===x.plan.type);
-              for(const e of moved)x.owner.hand.push(x.target.energyCards.splice(x.target.energyCards.indexOf(e),1)[0]);
-              event(g,c.playerId,'RETURN_TO_HAND',{mechanic:c.kind,effectId:c.effectId,sourceOfficialCardId:record(x.source).officialCardId,cardIds:moved.map(id),fromZone:'attached'});
-             }
-             return true;
-            }
-            assert(options.includes(action.deckCardId),'FINAL_HIT_SEARCH_INVALID');
-            if(action.deckCardId!==null){
-             const card=x.owner.deck.find(e=>id(e)===action.deckCardId);
-             bench(g,x.owner,card,false);c.picked.push(id(card));
-             event(g,c.playerId,'BENCH_FROM_ZONE',{mechanic:c.kind,effectId:c.effectId,sourceOfficialCardId:record(x.source).officialCardId,cardIds:[id(card)],fromZone:'deck'});
-             c.options=finalHitOptions(g,c);
-             if(c.picked.length<x.plan.limit&&c.options.length>1)return false;
-            }
-            event(g,c.playerId,'SEARCH_DECK',{mechanic:c.kind,effectId:c.effectId,selectedCount:c.picked.length,destination:'bench',privateTo:c.playerId});
-            shuffle(g,x.owner);return true;
-           }
-          """+a)
-          a="  if(p.mechanic==='PASSIVE_KO_SEARCH'){"
-          edit(p,a,"""  if(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH'].includes(p.mechanic)){
-             if(!attackDamage)continue;
-             if(p.mechanic==='PASSIVE_TEAM_KO_ENERGY_RETURN'&&(previousDamage>=mon.hp||mon.damage<mon.hp||!effectiveTypes(g,mon).includes(p.type)))continue;
-             if(p.mechanic==='PASSIVE_HIT_NAMED_BENCH'&&(holder!==mon||side.active!==mon))continue;
-             const reaction={kind:p.mechanic,playerId:side.id,holderId:id(holder),targetId:id(mon),effectId:a.effectId};
-             event(g,side.id,'ADD_STATE',{mechanic:p.mechanic,effectId:a.effectId,holderId:id(holder),targetId:id(mon),hitDamage:true});out.push(reaction);continue;
-            }
-          """+a)
-          a="  if(reaction.kind==='TOOL_HEAVY_BATON'){"
-          edit(p,a,"""  if(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH'].includes(reaction.kind)){
-             const choice={...reaction,...(reaction.kind==='PASSIVE_HIT_NAMED_BENCH'?{picked:[]}:{})};choice.options=finalHitOptions(g,choice);
-             if(choice.options.some(v=>v!==null)){g.pendingReferenceChoice=choice;return;}
-             if(choice.kind==='PASSIVE_HIT_NAMED_BENCH'&&choice.options.includes(null))finishFinalHit(g,choice,{deckCardId:null});
-             continue;
-            }
-          """+a)
-          a=" if(choice.kind==='ABILITY_KO_MILL')return {...action,millDecision:value};"
-          edit(p,a,a+"\n if(choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN')return {...action,recoveryDecision:value};\n if(choice.kind==='PASSIVE_HIT_NAMED_BENCH')return {...action,deckCardId:value};")
-          a="  else if(choice.kind==='TOOL_HEAVY_BATON'){if(!finishHeavyBaton(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}"
-          edit(p,a,a+"\n  else if(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH'].includes(choice.kind)){if(!finishFinalHit(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}")
-          a="||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='ABILITY_KO_MILL'||"
-          edit(p,a,"||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'||choice.kind==='PASSIVE_HIT_NAMED_BENCH'||choice.kind==='ABILITY_KO_MILL'||")
-          a=" if(choice?.kind==='TOOL_HEAVY_BATON'){"
-          edit(p,a,""" if(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH'].includes(choice?.kind)){
-            const x=finalHitContext(g,choice);assert(x&&JSON.stringify(choice.options)===JSON.stringify(finalHitOptions(g,choice)),'INVALID_FINAL_HIT_CHOICE');
-            if(choice.kind==='PASSIVE_HIT_NAMED_BENCH')assert(Array.isArray(choice.picked)&&choice.picked.length<x.plan.limit&&new Set(choice.picked).size===choice.picked.length,'INVALID_FINAL_HIT_SEARCH_COUNT');
-           }
-          """+a)
-          a="function execute(g,actor,action){"
-          edit(p,a,"""const deckDiscardEffectAction=new WeakMap();
-           function execute(g,actor,action){
-            const prior=deckDiscardEffectAction.get(g);
-            const isAttack=['attack','attack_turn','effect_attack'].includes(action.type);
-            const isCardEffect=isAttack||['use_ability','play_item','play_supporter'].includes(action.type);
-            if(isCardEffect)deckDiscardEffectAction.set(g,actor);
-            else if(action.type==='resolve_reference_choice'&&g.referenceAttackTurnPending===g.turnPlayer)deckDiscardEffectAction.set(g,g.turnPlayer);
-            try{return executeFinalSixInner(g,actor,action);}finally{if(prior===undefined)deckDiscardEffectAction.delete(g);else deckDiscardEffectAction.set(g,prior);}
-           }
-           function executeFinalSixInner(g,actor,action){
-          """)
-          a="function event(g,a,command,details={}){g.history.push({turnNumber:g.turnNumber,player:a,type:'effect_command',details:{command,...copy(details)}});}"
-          edit(p,a,"""function event(g,a,command,details={}){
-            g.history.push({turnNumber:g.turnNumber,player:a,type:'effect_command',details:{command,...copy(details)}});
-            const actor=deckDiscardEffectAction.get(g);
-            if(command!=='DISCARD'||details.fromZone!=='deck'||actor!==g.turnPlayer||a!==actor||!Array.isArray(details.cardIds)||details.mechanic==='PASSIVE_DECK_DISCARD_REACTION')return;
-            const other=opponent(g,actor),owner=player(g,actor);
-            for(const ident of new Set(details.cardIds)){
-             const card=other.discard.find(c=>id(c)===ident),ability=record(card)?.abilities.find(x=>x.plan?.mechanic==='PASSIVE_DECK_DISCARD_REACTION');
-             if(!ability)continue;
-             const moved=owner.deck.splice(0,ability.plan.amount);owner.discard.push(...moved);
-             event(g,other.id,'DISCARD',{mechanic:ability.plan.mechanic,effectId:ability.effectId,sourceOfficialCardId:record(card).officialCardId,sourceInstanceId:ident,cardIds:moved.map(id),fromZone:'deck',playerId:owner.id});
-            }
-           }""")
-          # Setup exception only; no changes to Basic-only bench or evolution rules.
-          p='ui/engine.bundle.js'
-          a=" const hasBasic=hand=>hand.some(c=>c.kind==='pokemon'&&c.basic===true);"
-          edit(p,a," const openingActiveAllowed=c=>c.kind==='pokemon'&&(c.basic===true||require('./pokeca_reference_effect_runtime').record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));\n const hasBasic=hand=>hand.some(openingActiveAllowed);")
-          edit(p,"hand.find(c=>c.kind==='pokemon'&&c.basic===true)?.id:selectedActive","hand.find(openingActiveAllowed)?.id:selectedActive")
-          edit(p,"hand.findIndex(c=>c.kind==='pokemon'&&c.basic===true):hand.findIndex(c=>c.id===selectedActive&&c.kind==='pokemon'&&c.basic===true)","hand.findIndex(openingActiveAllowed):hand.findIndex(c=>c.id===selectedActive&&openingActiveAllowed(c))")
-          p='ui/mobile.js'
-          a="    let activeId=null;const benchIds=new Set();"
-          edit(p,a,a+"\n    const openingActiveAllowed=c=>c.kind==='pokemon'&&(c.basic===true||Pokeca.getReferenceEffectRecord(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));")
-          edit(p,"          if(!basic)return;\n          if(mode==='active'){","          if(mode==='active'?!openingActiveAllowed(card):!basic)return;\n          if(mode==='active'){")
-          edit(p,"tile.disabled=!basic||(mode==='bench'&&!benchIds.has(card.id)&&benchIds.size>=5);","tile.disabled=(mode==='active'?!openingActiveAllowed(card):!basic)||(mode==='bench'&&!benchIds.has(card.id)&&benchIds.size>=5);")
-          edit(p,"},{disabled:!basic});active.dataset.openingActive=card.id;","},{disabled:!openingActiveAllowed(card)});active.dataset.openingActive=card.id;")
-          a="    if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY'){"
-          edit(p,a,"""    if(choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'){
-              openSheet('ダイバーキャッチ：基本水エネルギーを手札にもどす','<div class="menu-list" id="reference-choice"></div>');
-              for(const value of choice.options)$('reference-choice').append(button(value==='use'?'使う':'使わない',()=>{if(dispatch('you',{type:'resolve_reference_choice',recoveryDecision:value}).ok){closeSheet();render();}}));
-              return;
-             }
-             if(choice.kind==='PASSIVE_HIT_NAMED_BENCH'){
-              compactChoiceSheet('山札からドガースを選ぶ');
-              const own=port.getSnapshot().players.find(p=>p.id==='you');
-              for(const value of choice.options){
-               const card=value===null?null:own.deck.find(c=>idOf(c)===value);
-               if(!card&&value!==null)continue;
-               const item=button(card?.name||'選択を終了して山札を切る',()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}});
-               if(card){item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',card.name);item.innerHTML=selectionArt(card);appendCompactChoice(card,item);}
-               else $('reference-choice').append(item);
-              }
-              return;
-             }
-          """+a)
-          PY
-          node --check engine/reference-effect-plans.cjs
-          node --check engine/pokeca_reference_effect_runtime.cjs
-          node --check ui/mobile.js
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
+          previous=bd28891970c79ae26955abdc1988e1ab195bfd76
+          base=dd2960973d69571c53ab8206472d1b1433d3d8d1
+          test "$(git rev-parse HEAD)" = "$previous"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$base"
+          receipt=$(find /tmp/six-stage -name six-integration-staging.json -type f)
+          patch=$(find /tmp/six-stage -name six-latest-main-candidate.patch -type f)
+          test -n "$receipt" && test -n "$patch"
+          node - "$receipt" "$base" <<'JS'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),r=JSON.parse(fs.readFileSync(process.argv[2]));
+          assert.equal(r.state,'STAGING_ONLY');assert.equal(r.base,process.argv[3]);assert.equal(r.releaseAuthorized,false);
+          assert.deepEqual(r.added,['47417','47462','47750','47846','50145','50882']);assert.equal(r.preserved,5013);
+          JS
+          git worktree add --detach /tmp/six-candidate "$base"
+          git -C /tmp/six-candidate apply --check "$patch"
+          git -C /tmp/six-candidate apply "$patch"
+          git -C /tmp/six-candidate diff --check
+          git -C /tmp/six-candidate diff --name-only | sort > artifacts/candidate-paths.txt
+          printf '%s\n' data/effect-extensions/compiled.json data/effect-extensions/intake.json engine/pokeca_reference_effect_runtime.cjs engine/reference-effect-plans.cjs sw.js ui/engine.bundle.js ui/mobile.js | sort > /tmp/allowed-paths
+          diff -u /tmp/allowed-paths artifacts/candidate-paths.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-commit --no-ff "$base"; then
+            test "$(git diff --name-only --diff-filter=U)" = sw.js
+            git checkout --theirs -- sw.js
+            git add sw.js
+          fi
+          while IFS= read -r f; do cp "/tmp/six-candidate/$f" "$f"; git add "$f"; done < artifacts/candidate-paths.txt
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-          git diff HEAD --check
           node tests/ai-training.test.cjs
           node tests/ai-deck-backup.test.cjs
           node tests/ai-deck-specialist.test.cjs
-          node - "$base" <<'JS'
-          const assert=require('node:assert/strict'),cp=require('child_process'),fs=require('fs');
-          const base=process.argv[2],path='data/effect-extensions/compiled.json';
-          const old=JSON.parse(cp.execFileSync('git',['show',base+':'+path],{maxBuffer:64*1024*1024})),now=require('./'+path);
-          const prior=new Map(old.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
-          const added=now.records.filter(r=>!prior.has(r.officialCardId)).map(r=>r.officialCardId).sort();
+          node - "$base" "$previous" <<'JS'
+          const fs=require('fs'),cp=require('child_process'),assert=require('node:assert/strict');
+          const [base,previous]=process.argv.slice(2),p='data/effect-extensions/compiled.json';
+          const read=(ref,path)=>cp.execFileSync('git',['show',ref+':'+path],{maxBuffer:64*1024*1024});
+          const before=JSON.parse(read(base,p)),prior=JSON.parse(read(previous,p)),after=require('./'+p);
+          const old=new Map(before.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
+          const added=after.records.filter(r=>!old.has(r.officialCardId)).map(r=>r.officialCardId).sort();
           assert.deepEqual(added,['47417','47462','47750','47846','50145','50882']);
-          assert.equal(now.records.length,old.records.length+6);
-          assert(now.records.filter(r=>prior.has(r.officialCardId)).every(r=>prior.get(r.officialCardId)===JSON.stringify(r)));
-          const records=now.records.filter(r=>added.includes(r.officialCardId));
-          const previousPR='bd28891970c79ae26955abdc1988e1ab195bfd76';
-          const xatu=JSON.parse(cp.execFileSync('git',['show',previousPR+':'+path],{maxBuffer:64*1024*1024})).records.find(r=>r.officialCardId==='50882');
-          assert.deepEqual(records.find(r=>r.officialCardId==='50882'),xatu,'EXISTING_XATU_PR_RECORD_CHANGED');
-          assert(records.every(r=>[...r.attacks,...r.abilities].every(a=>a.plan)));
-          for(const f of ['deck-builder.html','ui/deck-builder.js','ui/deck-editor.css','tests/deck-editor-browser.py','tests/ai-training.test.cjs','tests/test_ai_growth_browser.py','.github/workflows/ai-training-growth-20261205.yml','ui/deck-home.js','tests/ai-deck-backup.test.cjs','tests/ai-deck-specialist.test.cjs','tests/ai-deck-specialist-real.cjs','tests/test_ai_deck_backup_browser.py','tests/test_ai_deck_specialist_browser.py','.github/workflows/ai-deck-backup-20261205.yml','.github/workflows/ai-deck-specialist-20261205.yml'])assert(fs.readFileSync(f).equals(cp.execFileSync('git',['show',base+':'+f],{maxBuffer:64*1024*1024})),f);
-          const result={state:'STAGING_ONLY',base,preserved:old.records.length,added,sourceRecords:records.map(r=>({id:r.officialCardId,abilities:r.abilities.length,attacks:r.attacks.length})),releaseAuthorized:false};
-          fs.writeFileSync('artifacts/six-integration-staging.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+          assert.equal(after.records.length,before.records.length+6);
+          assert(after.records.filter(r=>old.has(r.officialCardId)).every(r=>old.get(r.officialCardId)===JSON.stringify(r)));
+          assert.deepEqual(after.records.find(r=>r.officialCardId==='50882'),prior.records.find(r=>r.officialCardId==='50882'));
+          for(const f of ['reports/ij-effect-coverage.json','tests/fixtures/control-009-extension-manifest.cjs'])assert(fs.readFileSync(f).equals(read(previous,f)),f);
+          for(const f of ['ui/deck-home.js','tests/ai-deck-backup.test.cjs','tests/ai-deck-specialist.test.cjs','tests/test_ai_deck_backup_browser.py','tests/test_ai_deck_specialist_browser.py'])assert(fs.readFileSync(f).equals(read(base,f)),f);
+          fs.writeFileSync('artifacts/pr354-staging.json',JSON.stringify({state:'PR_CANDIDATE_ONLY',base,previous,added,preserved:before.records.length,releaseAuthorized:false},null,2));
           JS
-          # Check that the only changes to the latest mobile code are the previously qualified card UI changes.
-          git diff HEAD -- ui/mobile.js > artifacts/mobile-preservation.diff
-          git diff HEAD --binary > artifacts/six-latest-main-candidate.patch
-          git diff HEAD --stat > artifacts/six-latest-main-stat.txt
+          git diff --cached --check
+          git commit -m 'Stage six qualified exact prints in existing PR354 preserving current AI and prior evidence'
+          git push origin HEAD:refs/heads/parallel/05-release-xatu-50882-20261205
+          git rev-parse HEAD > artifacts/pr354-head.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: six-latest-main-integration-staging
+          name: six-existing-pr354-staging
           path: artifacts/
           if-no-files-found: warn
