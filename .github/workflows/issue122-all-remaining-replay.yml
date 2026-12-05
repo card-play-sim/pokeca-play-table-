@@ -1,52 +1,139 @@
-name: Issue122 existing Xatu PR354 AI preservation merge repair
+name: Issue122 Koffing hit reaction Chromium DOM qualification
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
+  contents: read
+  actions: read
 concurrency:
-  group: remaining17-xatu-merge-repair
+  group: remaining17-koffing-dom-47462
   cancel-in-progress: false
 jobs:
-  repair:
+  qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: parallel/05-release-xatu-50882-20261205
+          ref: c17fe6ef673b87c85c5d147dcb221ffab49059cb
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Merge latest main preserving qualified Xatu, UI and growth AI
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15899942926
+          run-id: 47446786546
+          github-token: ${{ github.token }}
+          path: /tmp/final-six
+      - name: Restore exact previously compiled candidate in isolation
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 7e780764b109392c8a9ec25402a7e5115b5eb730
-          git fetch origin main
-          base=$(git rev-parse origin/main)
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ! git merge --no-commit --no-ff "$base"; then
-            conflicts=$(git diff --name-only --diff-filter=U)
-            test "$conflicts" = sw.js
-            git checkout --theirs -- sw.js
-            git add sw.js
-          fi
-          node scripts/build-pwa-release.cjs
-          node scripts/build-pwa-release.cjs --check
+          patch=$(find /tmp/final-six -name final-six-candidate.patch -type f)
+          test -n "$patch"
+          git apply --check "$patch"
+          git apply "$patch"
+          node --check engine/reference-effect-plans.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
           node scripts/sync-reference-effects.cjs --check
-          node - "$base" <<'JS'
-          const assert=require('node:assert/strict'),cp=require('child_process'),fs=require('fs');
-          const path='data/effect-extensions/compiled.json',before=JSON.parse(cp.execFileSync('git',['show',process.argv[2]+':'+path],{maxBuffer:64*1024*1024})),after=require('./'+path);
-          const m=new Map(before.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
-          assert.deepEqual(after.records.filter(r=>!m.has(r.officialCardId)).map(r=>r.officialCardId),['50882']);
-          assert.equal(after.records.length,before.records.length+1);
-          assert(after.records.filter(r=>m.has(r.officialCardId)).every(r=>m.get(r.officialCardId)===JSON.stringify(r)));
-          for(const f of ['deck-builder.html','ui/deck-builder.js','ui/deck-editor.css','tests/deck-editor-browser.py','ui/mobile.js','tests/ai-training.test.cjs','tests/test_ai_growth_browser.py','.github/workflows/ai-training-growth-20261205.yml'])assert(fs.readFileSync(f).equals(cp.execFileSync('git',['show',process.argv[2]+':'+f],{maxBuffer:64*1024*1024})),f);
+          node scripts/build-pwa-release.cjs --check
+      - name: Build legal opponent-hit trace for actual user choice
+        run: |
+          mkdir -p artifacts
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const exact=all.find(r=>r.officialCardId==='47462');
+          const mechanic='PASSIVE_HIT_NAMED_BENCH',ability=exact.abilities.find(a=>a.plan.mechanic===mechanic);
+          assert(exact.facts.basic&&ability);
+          const witness=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&r.name!==exact.name&&!exact.facts.weakness?.types.some(t=>r.facts.types.includes(t))&&!exact.facts.resistance?.types.some(t=>r.facts.types.includes(t))).flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)<exact.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色'));
+          assert(witness,'NO_AUTHENTIC_ATTACK_WITNESS');
+          const energy=all.find(r=>r.category==='energy'&&r.name==='基本超エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+          const filler=all.find(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&r.name!==exact.name&&r.name!==witness.r.name);
+          const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
+          assert(energy&&filler&&trainers.every(Boolean));
+          const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+          for(const [i,d] of manifest.decks.entries()){
+            const rows=[[exact,4],[witness.r,4],[filler,4],[energy,24],...trainers.map(r=>[r,4])];
+            assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
+            d.id='exact-koffing-'+i;d.name='Exact Koffing qualification '+i;
+            d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
+          }
+          const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:exact.officialCardId},{side:1,zone:'deck',printId:exact.officialCardId},{side:1,zone:'deck',printId:exact.officialCardId}]});
+          assert(!frame.blocked,JSON.stringify(frame));
+          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
+          const original=frame.game,ids=Array.from(S.identities(original));
+          const action=S.option(E,open(original),frame).action;
+          const legal=E.getLegalActions(original,'you').actions;
+          assert(legal.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
+          // Mirror the two symmetric legal decks to exercise the human's choice.
+          const g=JSON.parse(JSON.stringify(original));g.players.reverse();g.players[0].id='you';g.players[1].id='ai';g.turnPlayer='ai';
+          if(g.firstPlayer)g.firstPlayer=g.firstPlayer==='you'?'ai':'you';
+          const p=open(g);
+          const hit=p.getPokemonActions('ai',g.players[1].active.id).find(x=>x.kind==='attack'&&x.action.attackIndex===witness.i);
+          assert(hit?.ok??hit?.enabled);
+          assert(E.getLegalActions(g,'ai').actions.some(a=>a.type===hit.action.type&&a.attackIndex===hit.action.attackIndex));
+          assert(p.dispatch('ai',hit.action).ok);
+          const pending=p.getSnapshot(),choice=pending.pendingReferenceChoice;
+          assert(choice?.kind===mechanic&&choice.playerId==='you'&&choice.effectId===ability.effectId);
+          const chosen=[];
+          for(let n=0;n<2;n++){
+            const id=p.getSnapshot().pendingReferenceChoice.options.find(x=>x!==null);assert(id);
+            assert(p.dispatch('you',{type:'resolve_reference_choice',deckCardId:id}).ok);chosen.push(id);
+          }
+          const after=p.getSnapshot();
+          assert.deepEqual(Array.from(S.identities(after)),ids);
+          fs.writeFileSync('artifacts/koffing-dom-trace.json',JSON.stringify({pending,after,chosen}));
           JS
-          git add sw.js
-          git diff --cached --check
-          git commit -m 'Merge latest UI and growth AI into existing qualified Xatu release PR'
-          git push origin HEAD:refs/heads/parallel/05-release-xatu-50882-20261205
+      - name: Exercise actual two-card selection DOM and offline restore
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/koffing-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          cat > tests/_koffing_candidate_dom.py <<'PY'
+          import asyncio,json
+          from pathlib import Path
+          from playwright.async_api import async_playwright
+          from test_fixed_deck_browser_images import session_ca_args
+          A=Path('artifacts')
+          async def main():
+           f=json.loads((A/'koffing-dom-trace.json').read_text());errors=[]
+           async with async_playwright() as pw:
+            b=await pw.chromium.launch(args=session_ca_args())
+            device=dict(pw.devices['Pixel 5']);device.pop('default_browser_type',None)
+            c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+            await page.goto('http://127.0.0.1:8765/#battle',wait_until='domcontentloaded')
+            ready='window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"'
+            await page.wait_for_function(ready,timeout=60000)
+            await page.locator('#menu-open').tap()
+            toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+            if await toggle.count():await toggle.tap()
+            else:await page.locator('#sheet-close').tap()
+            await page.evaluate('g=>{const r=PokecaMobile.port.loadGame(g);if(!r.ok)throw Error(JSON.stringify(r));localStorage.setItem("pokeca-ai-paused:"+PokecaMobile.port.getSessionId(),"off");}',f['pending'])
+            async def snap():return await page.evaluate('PokecaMobile.port.getSnapshot()')
+            for ident in f['chosen']:
+             await page.locator('#reference-choice [data-selection-id="'+ident+'"]').tap(timeout=15000)
+             await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].bench.some(c=>c.id===id)',arg=ident)
+            end=await snap()
+            for k in ['players','turnPlayer','turnNumber','pendingReferenceChoice','status']:assert end.get(k)==f['after'].get(k),('STATE_MISMATCH',k)
+            await page.wait_for_function(ready)
+            await c.set_offline(True);await page.reload();await page.wait_for_function(ready,timeout=60000);assert await snap()==end
+            assert not errors,errors
+            report={'id':'47462','scope':'candidate ability DOM only','domExecuted':True,'selected':2,'offlineRestoreExact':True,'physicalAndroidVerified':False}
+            (A/'koffing-dom.json').write_text(json.dumps(report));print(json.dumps(report))
+            await b.close()
+          asyncio.run(main())
+          PY
+          python tests/_koffing_candidate_dom.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: koffing-exact-dom
+          path: artifacts/
+          if-no-files-found: warn
