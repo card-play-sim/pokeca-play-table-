@@ -1,4 +1,4 @@
-name: Issue122 exact final two energy reaction gameplay qualification
+name: Issue122 final two exact mobile energy choices and Iron Treads dependency check
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,12 +7,145 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-final-two-energy-reaction-qualification
+  group: remaining17-final-two-mobile-and-iron-dependency
   cancel-in-progress: false
 jobs:
-  gameplay:
+  mobile:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15923659936
+          github-token: ${{ github.token }}
+          run-id: 47500065355
+          path: /tmp/patch
+      - name: Download separately qualified gameplay fixture
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15924571586
+          github-token: ${{ github.token }}
+          run-id: 47500350235
+          path: /tmp/gameplay
+      - run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          mapfile -t p < <(find /tmp/patch -type f -name runtime-candidate.patch)
+          test "${#p[@]}" -eq 1
+          git apply --check "${p[0]}"
+          git apply "${p[0]}"
+          mapfile -t f < <(find /tmp/gameplay -name final-four-energy-legal-20261205.cjs -type f)
+          test "${#f[@]}" -eq 1
+          cp "${f[0]}" tests/fixtures/final-four-energy-legal-20261205.cjs
+          node tests/fixtures/final-four-energy-legal-20261205.cjs
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/fixtures/final-four-energy-legal-20261205.cjs')
+          s=p.read_text()
+          def one(a,b):
+              global s
+              assert s.count(a)==1,(a,s.count(a))
+              s=s.replace(a,b)
+          one("function run(E,only){","function run(E,only,capture){")
+          one("const g=clone(frame.game),ids=Array.from(S.identities(g)),def=g.players[1],mon=def.active;","const g=clone(frame.game);g.players.reverse();g.players[0].id='you';g.players[1].id='ai';g.turnPlayer='ai';if(g.firstPlayer)g.firstPlayer=g.firstPlayer==='you'?'ai':'you';const ids=Array.from(S.identities(g)),def=g.players[0],mon=def.active;")
+          one("const initial=clone(g),lethal=","const initial=clone(g),lethal=")
+          # Flip remaining actor/side references simultaneously, except the already mirrored opening.
+          start=s.index("for(const variant of route?")
+          end=s.index("return results;",start)
+          tail=s[start:end]
+          tail=tail.replace("players[0]","players[SIDE1]").replace("players[1]","players[0]").replace("players[SIDE1]","players[1]")
+          tail=tail.replace("'you'","'ACTOR1'").replace("'ai'","'you'").replace("'ACTOR1'","'ai'")
+          tail=tail.replace("const chosen=[];","const chosen=[],choices=[];const pending=clone(s);")
+          tail=tail.replace("chosen.push(value.energyId);","chosen.push(value.energyId);choices.push(value);")
+          tail=tail.replace("if(route&&count<2)send(p,'you',{type:'resolve_reference_choice',energyId:null,benchInstanceId:null});","if(route&&count<2){const v={energyId:null,benchInstanceId:null};send(p,'you',{type:'resolve_reference_choice',...v});choices.push(v);}")
+          tail=tail.replace("results.push({id,variant,chosen:chosen.length,identities:120,status:'SUCCEEDED'});","if(capture&&choices.length)capture({id,variant,pending,choices,after:clone(s)});results.push({id,variant,chosen:chosen.length,identities:120,status:'SUCCEEDED'});")
+          s=s[:start]+tail+s[end:]
+          p.with_name('final-four-energy-browser-capture-20261205.cjs').write_text(s)
+          PY
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const cases=[],r=require('./tests/fixtures/final-four-energy-browser-capture-20261205.cjs')(ctx.window.Pokeca,null,c=>cases.push(c));
+          assert.equal(r.length,8);assert.equal(cases.length,5);
+          fs.writeFileSync('artifacts/final-two-browser-cases.json',JSON.stringify(cases));
+          console.log('MIRRORED_GATEWAY_PASS',JSON.stringify(r));
+          JS
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Replay live human choices in mobile DOM and offline restore
+        run: |
+          set -euo pipefail
+          cat > tests/final_four_energy_dom.py <<'PY'
+          import asyncio,json
+          from pathlib import Path
+          from playwright.async_api import async_playwright
+          from test_fixed_deck_browser_images import session_ca_args
+          async def main():
+           cases=json.loads(Path('artifacts/final-two-browser-cases.json').read_text());errors=[];results=[]
+           ready='window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"'
+           async with async_playwright() as p:
+            b=await p.chromium.launch(headless=True,args=['--no-sandbox'])
+            for case in cases:
+             c=await b.new_context(**p.devices['Pixel 5'],service_workers='allow')
+             page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+             try:
+              await page.goto('http://127.0.0.1:8765/',wait_until='domcontentloaded')
+              await page.wait_for_function(ready,timeout=60000)
+              await page.locator('#menu-open').tap()
+              toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+              if await toggle.count():await toggle.tap()
+              else:await page.locator('#sheet-close').tap()
+              await page.evaluate('g=>{const r=PokecaMobile.port.loadGame(g);if(!r.ok)throw Error(JSON.stringify(r));localStorage.setItem("pokeca-ai-paused:"+PokecaMobile.port.getSessionId(),"off");}',case['pending'])
+              for v in case['choices']:
+               before=await page.evaluate('PokecaMobile.port.getSnapshot().history.length')
+               if v['energyId'] is None:await page.locator('#reference-choice').get_by_role('button',name='選択を終了',exact=True).tap(timeout=15000)
+               else:
+                tile=page.locator('#reference-choice [data-selection-id="'+v['energyId']+'"]').first
+                await tile.wait_for(timeout=15000);assert await tile.locator('img').count()>0
+                await tile.tap()
+               await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n||!PokecaMobile.port.getSnapshot().pendingReferenceChoice',arg=before,timeout=15000)
+              end=await page.evaluate('PokecaMobile.port.getSnapshot()')
+              for key in ['players','turnPlayer','turnNumber','pendingReferenceChoice','status']:assert end.get(key)==case['after'].get(key),(case['id'],case['variant'],key)
+              await page.wait_for_function(ready,timeout=60000)
+              await c.set_offline(True);await page.reload();await page.wait_for_function(ready,timeout=60000)
+              assert await page.evaluate('PokecaMobile.port.getSnapshot()')==end
+              results.append({'id':case['id'],'variant':case['variant'],'domExecuted':True,'offlineRestoreExact':True})
+             finally:await c.close()
+            await b.close()
+           assert not errors,errors
+           Path('artifacts/final-two-dom-results.json').write_text(json.dumps(results,ensure_ascii=False))
+           print('EXACT_MOBILE_REACTION_CASES',json.dumps(results))
+          asyncio.run(main())
+          PY
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/four-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20);do if curl -fsS http://127.0.0.1:8765/ >/dev/null;then break;fi;sleep 1;done
+          python tests/final_four_energy_dom.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-two-mobile-energy-choices
+          path: |
+            artifacts/
+            tests/fixtures/final-four-energy-browser-capture-20261205.cjs
+            tests/final_four_energy_dom.py
+          if-no-files-found: warn
+  iron:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,100 +159,27 @@ jobs:
           artifact-ids: 15923659936
           run-id: 47500065355
           github-token: ${{ github.token }}
-          path: /tmp/four
-      - name: Execute real gateway reaction choices, KO, invalid actions and resume
+          path: /tmp/patch
+      - name: Check exact Iron Treads prints without widening H I J legality
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          mapfile -t patches < <(find /tmp/four -type f -name runtime-candidate.patch)
-          test "${#patches[@]}" -eq 1
-          git apply --check "${patches[0]}"
-          git apply "${patches[0]}"
-          cat > tests/fixtures/final-four-energy-legal-20261205.cjs <<'JS'
-          'use strict';
+          mapfile -t p < <(find /tmp/patch -type f -name runtime-candidate.patch)
+          test "${#p[@]}" -eq 1
+          git apply --check "${p[0]}"
+          git apply "${p[0]}"
+          node <<'JS'
           const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-          function run(E,only){
-           const S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
-           const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
-           const basic=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&!r.facts.teraBenchProtection);
-           const energy=t=>all.find(r=>r.name==='基本'+t+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
-           const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-           const clone=x=>JSON.parse(JSON.stringify(x)),results=[];
-           for(const id of only?[only]:['49650','50246']){
-            const target=all.find(r=>r.officialCardId===id),ability=target.abilities[0],route=id==='50246',mechanic=ability.plan.mechanic;
-            const witness=basic.filter(r=>r.name!==target.name&&!target.facts.weakness?.types.some(t=>r.facts.types.includes(t))&&!target.facts.resistance?.types.some(t=>r.facts.types.includes(t))).flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&Number(a.damage)<target.facts.hp&&a.cost.length>=1&&a.cost.every(t=>t==='無色'));
-            const filler=basic.find(r=>![witness?.r.name,target.name].includes(r.name));
-            assert(witness&&filler&&trainers.every(Boolean));
-            const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
-            for(const [i,d] of manifest.decks.entries()){
-             const rows=[[target,4],[witness.r,4],[filler,4],[energy('雷'),14],[energy('超'),10],...trainers.map(r=>[r,4])];
-             assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-             d.id='exact-energy-reaction-'+id+'-'+i;d.name=d.id;
-             d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
-            }
-            const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:id},{side:1,zone:'bench',printId:filler.officialCardId},{side:1,zone:'bench',printId:filler.officialCardId},{side:1,zone:'deck',printId:energy('雷').officialCardId},{side:1,zone:'deck',printId:energy('雷').officialCardId},{side:1,zone:'deck',printId:energy('雷').officialCardId},{side:1,zone:'deck',printId:energy('超').officialCardId}]});
-            assert(!frame.blocked,JSON.stringify(frame));
-            const g=clone(frame.game),ids=Array.from(S.identities(g)),def=g.players[1],mon=def.active;
-            assert.equal(new Set(ids).size,120);assert.equal(record(mon).officialCardId,id);
-            const lightning=[];
-            for(const [type,n] of [['雷',3],['超',1]])for(let i=0;i<n;i++){
-             const k=def.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===type);assert(k>=0);
-             const c=def.deck.splice(k,1)[0];mon.energyCards.push(c);if(type==='雷')lightning.push(c.id);
-            }
-            mon.energies=mon.energyCards.map(c=>c.energyType);
-            const open=state=>{let game=clone(state);const p=E.createUIPort({getGame:()=>game,setGame:x=>game=x});const z=p.loadGame(game);assert(z.ok,JSON.stringify(z));return p;};
-            const send=(p,actor,action)=>{const z=p.dispatch(actor,action);assert(z.ok,JSON.stringify({id,actor,action,z}));};
-            for(const variant of route?['zero','one','two','nonlethal','shield']:['hit','ko','shield']){
-             const initial=clone(g),lethal=route?variant!=='nonlethal'&&variant!=='shield':variant==='ko';
-             if(lethal)initial.players[1].active.damage=mon.hp-10;
-             if(variant==='shield')initial.players[1].active.referenceProtection={opponentTurn:initial.turnNumber};
-             const p=open(initial),option=p.getPokemonActions('you',initial.players[0].active.id).find(x=>x.kind==='attack'&&x.action.attackIndex===witness.i);assert(option,variant);
-             assert(E.getLegalActions(initial,'you').actions.some(a=>a.type===option.action.type&&a.attackIndex===option.action.attackIndex));
-             send(p,'you',option.action);
-             let s=p.getSnapshot(),c=s.pendingReferenceChoice;
-             const chosen=[];
-             if(variant==='shield'||route&&variant==='nonlethal')assert(c?.kind!==mechanic,JSON.stringify(c));
-             else{
-              assert(c?.kind===mechanic&&c.playerId==='ai'&&c.effectId===ability.effectId,JSON.stringify({id,variant,c}));
-              const real=c.options.filter(o=>o.energyId!==null);assert(real.length>0);
-              if(route)assert(real.every(o=>lightning.includes(o.energyId)));
-              const before=JSON.stringify(s);
-              assert(!p.dispatch('you',{type:'resolve_reference_choice',...real[0]}).ok);assert.equal(JSON.stringify(p.getSnapshot()),before);
-              assert(!p.dispatch('ai',{type:'resolve_reference_choice',...real[0],energyId:'invalid-energy'}).ok);assert.equal(JSON.stringify(p.getSnapshot()),before);
-              assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.equal(JSON.stringify(p.getSnapshot()),before);
-              const count=route?({zero:0,one:1,two:2})[variant]:1;
-              let bench;
-              for(let n=0;n<count;n++){
-               c=p.getSnapshot().pendingReferenceChoice;const value=c.options.find(o=>o.energyId!==null);assert(value);
-               if(route&&n===0)bench=value.benchInstanceId;
-               if(route&&n>0)assert(c.options.filter(o=>o.energyId!==null).every(o=>o.benchInstanceId===bench));
-               assert(E.getLegalActions(p.getSnapshot(),'ai').actions.some(a=>a.type==='resolve_reference_choice'&&Object.keys(value).every(k=>a[k]===value[k])));
-               send(p,'ai',{type:'resolve_reference_choice',...value});chosen.push(value.energyId);
-               if(route&&n===0){assert(p.restoreSession(p.getResumeSnapshot()).ok);}
-              }
-              if(route&&count<2)send(p,'ai',{type:'resolve_reference_choice',energyId:null,benchInstanceId:null});
-              s=p.getSnapshot();assert(s.pendingReferenceChoice?.kind!==mechanic);
-              if(route){
-               for(const e of chosen)assert(s.players[1].bench.some(t=>t.id===bench&&t.energyCards.some(c=>c.id===e))||s.players[1].active?.id===bench&&s.players[1].active.energyCards.some(c=>c.id===e));
-               for(const e of lightning.filter(e=>!chosen.includes(e)))assert(s.players[1].discard.some(c=>c.id===e));
-               assert(s.players[1].discard.some(c=>c.id===mon.energyCards.find(e=>e.energyType==='超').id));
-              }else assert(s.players[0].discard.some(e=>e.id===chosen[0]));
-             }
-             s=p.getSnapshot();assert.deepEqual(Array.from(S.identities(s)),ids);assert(p.restoreSession(p.getResumeSnapshot()).ok);
-             results.push({id,variant,chosen:chosen.length,identities:120,status:'SUCCEEDED'});
-            }
-           }
-           return results;
-          }
-          module.exports=run;
-          if(require.main===module){const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);const results=run(ctx.window.Pokeca);console.log(JSON.stringify(results));fs.writeFileSync('artifacts/final-two-results.json',JSON.stringify(results,null,2));}
+          const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,rows=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(E,['45268','46777']);
+          assert.equal(rows.length,2);
+          for(const row of rows)assert.equal(row.result,'PARTIAL','Do not certify unreachable positive trigger');
+          fs.writeFileSync('artifacts/iron-legal-condition.json',JSON.stringify(rows,null,2));console.log('IRON_LEGAL_NEGATIVE_ONLY',JSON.stringify(rows));
           JS
-          cp tests/fixtures/final-four-energy-legal-20261205.cjs artifacts/
-          node tests/fixtures/final-four-energy-legal-20261205.cjs
-          git diff --check
+          node tests/deck-classification.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-two-energy-legal-gameplay
+          name: iron-treads-legal-negative-only
           path: artifacts/
           if-no-files-found: warn
