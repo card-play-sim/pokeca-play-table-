@@ -31,8 +31,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          git apply --check /tmp/four/runtime-candidate.patch
-          git apply /tmp/four/runtime-candidate.patch
+          mapfile -t patches < <(find /tmp/four -type f -name runtime-candidate.patch)
+          test "${#patches[@]}" -eq 1
+          git apply --check "${patches[0]}"
+          git apply "${patches[0]}"
           cat > tests/fixtures/final-four-energy-legal-20261205.cjs <<'JS'
           'use strict';
           const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
@@ -112,8 +114,8 @@ jobs:
           module.exports=run;
           if(require.main===module){const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);const results=run(ctx.window.Pokeca);console.log(JSON.stringify(results));fs.writeFileSync('artifacts/final-two-results.json',JSON.stringify(results,null,2));}
           JS
-          node tests/fixtures/final-four-energy-legal-20261205.cjs
           cp tests/fixtures/final-four-energy-legal-20261205.cjs artifacts/
+          node tests/fixtures/final-four-energy-legal-20261205.cjs
           git diff --check
       - uses: actions/upload-artifact@v4
         if: always()
