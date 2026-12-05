@@ -33,6 +33,7 @@
   const storage=window.PokecaDeckStorage;
   const catalog = Promise.all([saved.loadCatalog(),storage.ready()]).then(([result])=>result);
   function render() {
+    if(!storage.isReady())return;
     grid.replaceChildren();
     const query = $('deck-home-search').value.trim().toLocaleLowerCase();
     let decks;
@@ -266,7 +267,9 @@
   };
   $('deck-home-search').oninput = render;
   window.addEventListener('hashchange', () => route(true));
-  window.addEventListener('pageshow', () => {void storage.refresh().then(()=>route(false)).catch(error=>{status.textContent=error.message;});});
+  const refreshSaved=()=>{void storage.refresh().then(()=>route(false)).catch(error=>{status.textContent=error.message;});};
+  window.addEventListener('pageshow',refreshSaved);
+  window.addEventListener('focus',refreshSaved);
   window.addEventListener('pokeca-deck-ai-imported', () => {if(!home.hidden)render();});
   catalog.then(async result => {
     cards = result.cards;
