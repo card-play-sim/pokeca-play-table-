@@ -301,6 +301,7 @@ window.PokecaMobileBuild='258';
     const launch=button('AI育成・練習する',()=>{void openTraining();});launch.id='ai-training-open';home.insertBefore(launch,$('deck-home-grid'));
     const specialist=button('デッキ専用AIを育てる',()=>{void openDeckTraining();});specialist.id='ai-deck-training-open';home.insertBefore(specialist,$('deck-home-grid'));
     const transfer=button('育成AIのバックアップ・共有',()=>{void openDeckAITransfer();});transfer.id='ai-deck-transfer-open';home.insertBefore(transfer,$('deck-home-grid'));
+    const duel=button('育成AI同士の自動対戦',()=>{void openAIDuel();});duel.id='ai-duel-open';home.insertBefore(duel,$('deck-home-grid'));
     window.addEventListener('hashchange',()=>{if(location.hash==='#battle'&&trainingBusy)trainingStop=true;});
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&trainingBusy)trainingStop=true;});
   }
@@ -424,6 +425,98 @@ window.PokecaMobileBuild='258';
         importButton.disabled=true;
         try{const raw=pending,id=crypto.randomUUID();const deck=await window.PokecaDeckStorage.mutate(staged=>createDeckAITransfer(staged,saved).restore(raw,cards,plans,id));pending=null;importButton.disabled=true;file.value='';preview.textContent='';status.textContent=deck.name+'：60枚と共有AIを追加しました。対戦時に共有・復元AIを選択できます。';window.dispatchEvent(new Event('pokeca-deck-ai-imported'));}
         catch(e){status.textContent='復元失敗：'+e.message;importButton.disabled=!pending;}
+      };
+    }catch(e){status.textContent='デッキ確認失敗：'+e.message;}
+  }
+  // AI_DUEL_BEGIN
+  async function runDeckAIDuel({engine,choose,players,games=4,seedFor,cancelled=()=>false,yieldNow=()=>Promise.resolve(),progress=()=>{}}){
+    if(![2,4,10].includes(games)||!Array.isArray(players)||players.length!==2||players[0].key===players[1].key)throw Error('異なるAIを2つ選択してください');
+    for(const p of players){
+      if(!p.deck?.cards?.length||p.deck.cards.reduce((s,c)=>s+c.count,0)!==60||p.profile?.version!==1||!['evolution','bench','energy'].every(k=>Number.isInteger(p.profile[k])&&p.profile[k]>=0&&p.profile[k]<=2))throw Error('60枚と有効なAI設定が必要です');
+    }
+    const check=()=>{if(cancelled())throw Error('AI_DUEL_CANCELLED');};
+    const report={version:1,createdAt:Date.now(),players:players.map(p=>({name:p.deck.name,source:p.source,profile:{...p.profile},cards:p.deck.cards.map(c=>({id:String(c.referenceOfficialCardId),count:c.count}))})),requested:games,wins:[0,0],unfinished:0,results:[]};
+    const rnd=seed=>{let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};};
+    for(let i=0;i<games;i++){
+      check();
+      const seed= i%2===0 ? seedFor(i/2)>>>0 : report.results[i-1].seed;
+      const firstPlayer=i%2===0?'you':'ai';
+      const result={seed,first:firstPlayer==='you'?0:1,winner:null,actions:0};
+      try{
+        const built=engine.createReferenceValidationMatch({decks:players.map(p=>p.deck)},{rng:rnd(seed),firstPlayer,firstDeck:0});
+        if(!built.ok)throw Error('対戦開始失敗：'+built.stage);
+        let game=built.game;
+        const port=engine.createUIPort({getGame:()=>game,setGame:x=>{game=x;}});
+        if(!port.loadGame(game).ok)throw Error('対戦盤面検証失敗');
+        for(let step=0;step<=400;step++){
+          check();
+          const state=port.getSnapshot();
+          if(state.status==='finished'){
+            if(!['you','ai'].includes(state.winner))throw Error('勝者未確定');
+            result.winner=state.winner==='you'?0:1;
+            break;
+          }
+          if(step===400)throw Error('手数上限');
+          const actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer;
+          if(!['you','ai'].includes(actor))throw Error('行動者不明');
+          const dispatched=await engine.chooseAndDispatch(port,actor,input=>{
+            const legalActions=input.legalActions.filter(a=>a.type!=='draw');
+            if(!legalActions.length)throw Error('合法手なし');
+            return choose({...input,legalActions},players[actor==='you'?0:1].profile);
+          });
+          if(!dispatched.ok||dispatched.aiDiagnostic?.truncated)throw Error('対戦処理未完了：'+(dispatched.errors||[]).join(' / '));
+          result.actions++;await yieldNow();
+        }
+      }catch(e){if(e.message==='AI_DUEL_CANCELLED')throw e;result.error=String(e.message||e).slice(0,300);}
+      check();
+      if(result.winner===null)report.unfinished++;else report.wins[result.winner]++;
+      report.results.push(result);progress(report);await yieldNow();
+    }
+    check();return report;
+  }
+  // AI_DUEL_END
+  const aiDuelHistoryKey='pokeca-ai-duel-history-v1';
+  function readAIDuelHistory(){try{const rows=JSON.parse(localStorage.getItem(aiDuelHistoryKey)||'[]');return Array.isArray(rows)?rows.filter(x=>x?.version===1&&Array.isArray(x.players)&&x.players.length===2&&Array.isArray(x.wins)&&x.wins.length===2&&Array.isArray(x.results)).slice(0,10):[];}catch{return [];}}
+  async function openAIDuel(){
+    if(trainingBusy||aiPracticeRunning||location.hash==='#battle'||document.querySelector('dialog[open]'))return;
+    const dialog=document.createElement('dialog');dialog.id='ai-duel-dialog';dialog.style.cssText='width:min(90vw,420px);max-height:85vh;overflow:auto;padding:16px';
+    dialog.innerHTML='<h2>AI同士の対戦</h2><p>自分のデッキ専用AIと共有AIを選べます。先攻・後攻を同数にして自動対戦します。育成設定は変更しません。</p><label>AI A<select id="ai-duel-a"></select></label><label>AI B<select id="ai-duel-b"></select></label><label>対戦数<select id="ai-duel-games"><option value="2">2戦</option><option value="4" selected>4戦</option><option value="10">10戦</option></select></label><p id="ai-duel-status" role="status">デッキ確認中</p><button id="ai-duel-start" disabled>自動対戦開始</button> <button id="ai-duel-stop">閉じる</button><p id="ai-duel-score"></p><button id="ai-duel-export" disabled>結果JSONを書き出す</button><details><summary>最近のAI対戦結果</summary><div id="ai-duel-history"></div></details>';
+    document.body.append(dialog);dialog.showModal();
+    const a=$('ai-duel-a'),b=$('ai-duel-b'),games=$('ai-duel-games'),status=$('ai-duel-status'),start=$('ai-duel-start'),stop=$('ai-duel-stop'),score=$('ai-duel-score'),exportButton=$('ai-duel-export'),historyPanel=$('ai-duel-history');
+    let last=null;
+    const resultText=r=>r.players[0].name+' '+r.wins[0]+'勝 ／ '+r.players[1].name+' '+r.wins[1]+'勝 ／ 未完走 '+r.unfinished+'戦';
+    function renderHistory(){historyPanel.replaceChildren();for(const r of readAIDuelHistory()){const p=document.createElement('p');p.textContent=new Date(r.createdAt).toLocaleString()+' '+resultText(r);const btn=button('結果JSON',()=>downloadJSON(r,'pokeca-ai-duel-'+r.createdAt+'.json'));historyPanel.append(p,btn);}}
+    renderHistory();
+    const close=()=>{if(trainingBusy){trainingStop=true;stop.disabled=true;status.textContent='停止処理中';}else dialog.close();};
+    stop.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    exportButton.onclick=()=>{if(last)downloadJSON(last,'pokeca-ai-duel-'+last.createdAt+'.json');};
+    try{
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
+      const options=[];
+      for(const d of saved.read().decks){try{
+        const entries=saved.matchEntries(d,cards,plans);
+        if(entries.some(e=>plans.get(String(e.referenceOfficialCardId))?.facts?.combinedStadium))continue;
+        const deck={id:d.id,name:d.name,cards:entries},core=deckTraining(deck),local=core.adopted(),shared=deckTransfer().lookup(deck);
+        if(local)options.push({key:JSON.stringify([d.id,'local']),deck,source:'育成済み',profile:local.profile,label:d.name+'（育成AI Lv.'+core.growthView().level+'）'});
+        if(shared)options.push({key:JSON.stringify([d.id,'shared']),deck,source:'共有・申告成績未検証',profile:shared.profile,label:d.name+'（共有AI）'});
+      }catch{}}
+      options.forEach((p,i)=>{a.append(new Option(p.label,String(i)));b.append(new Option(p.label,String(i)));});
+      if(options.length>1)b.value='1';
+      const refresh=()=>{start.disabled=options.length<2||a.value===b.value;status.textContent=options.length<2?'育成済みまたは共有AIが2つ必要です':a.value===b.value?'異なるAIを選んでください':'準備完了';};
+      a.onchange=b.onchange=refresh;refresh();
+      start.onclick=async()=>{
+        if(trainingBusy||aiPracticeRunning||location.hash==='#battle'||start.disabled)return;
+        const players=[options[Number(a.value)],options[Number(b.value)]],count=Number(games.value);
+        const seeds=crypto.getRandomValues(new Uint32Array(count/2));
+        trainingBusy=true;trainingStop=false;start.disabled=true;stop.textContent='途中停止';[a,b,games].forEach(x=>x.disabled=true);
+        last=null;exportButton.disabled=true;score.textContent='';status.textContent='自動対戦開始';
+        try{
+          const report=await runDeckAIDuel({engine:Pokeca,choose:aiTraining.choose,players,games:count,seedFor:i=>seeds[i],cancelled:()=>trainingStop||location.hash==='#battle',yieldNow:trainingYield,progress:r=>{status.textContent=r.results.length+'/'+count+'戦完了';score.textContent=resultText(r);}});
+          last=report;exportButton.disabled=false;score.textContent=resultText(report);
+          try{localStorage.setItem(aiDuelHistoryKey,JSON.stringify([report,...readAIDuelHistory()].slice(0,10)));renderHistory();status.textContent=report.unfinished?'対戦終了・未完走あり（勝敗に含めません）':'全対戦完走・結果保存済み';}
+          catch{status.textContent='対戦終了・端末保存失敗。結果JSONを書き出せます。';}
+        }catch(e){status.textContent=e.message==='AI_DUEL_CANCELLED'?'途中停止・育成設定は変更していません。途中結果は保存しません。':'対戦停止：'+e.message;}
+        finally{trainingBusy=false;stop.disabled=false;stop.textContent='閉じる';[a,b,games].forEach(x=>x.disabled=false);start.disabled=a.value===b.value;if(location.hash==='#battle')resumeReferenceAI();}
       };
     }catch(e){status.textContent='デッキ確認失敗：'+e.message;}
   }
