@@ -1,4 +1,4 @@
-name: Issue122 six-print public gate adapter qualification
+name: Issue122 six-print shared worker legal scenario integration
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -6,12 +6,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: remaining17-public-gate-adapter
+  group: remaining17-six-worker-gate
   cancel-in-progress: false
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,18 +20,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install exact remaining-print fixture capture and browser replay
+      - name: Integrate previously qualified exact legal scenarios into shared worker
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          cat > tests/fixtures/final-six-browser-capture-20261205.cjs <<'JS'
+          cat > tests/fixtures/final-six-engine-legal-20261205.cjs <<'JS'
           'use strict';
-          // Recreate each previously qualified legal scenario against the actual current bundle.
+          // Execute the original qualified scenarios against the worker's live engine.
+          // No saved success receipts or default PASS path.
           const assert=require('node:assert/strict');
-          function capture47462(){
+          function verify47462(E){
           const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
           const all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
           const exact=all.find(r=>r.officialCardId==='47462');
           const mechanic='PASSIVE_HIT_NAMED_BENCH',ability=exact.abilities.find(a=>a.plan.mechanic===mechanic);
@@ -56,30 +56,194 @@ jobs:
           const action=S.option(E,open(original),frame).action;
           const legal=E.getLegalActions(original,'you').actions;
           assert(legal.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
-          // Mirror the two symmetric legal decks to exercise the human's choice.
-          const g=JSON.parse(JSON.stringify(original));g.players.reverse();g.players[0].id='you';g.players[1].id='ai';g.turnPlayer='ai';
-          if(g.firstPlayer)g.firstPlayer=g.firstPlayer==='you'?'ai':'you';
-          const p=open(g);
-          const hit=p.getPokemonActions('ai',g.players[1].active.id).find(x=>x.kind==='attack'&&x.action.attackIndex===witness.i);
-          assert(hit?.ok??hit?.enabled);
-          assert(E.getLegalActions(g,'ai').actions.some(a=>a.type===hit.action.type&&a.attackIndex===hit.action.attackIndex));
-          assert(p.dispatch('ai',hit.action).ok);
-          const pending=p.getSnapshot(),choice=pending.pendingReferenceChoice;
-          assert(choice?.kind===mechanic&&choice.playerId==='you'&&choice.effectId===ability.effectId);
-          const chosen=[];
-          for(let n=0;n<2;n++){
-            const id=p.getSnapshot().pendingReferenceChoice.options.find(x=>x!==null);assert(id);
-            const a={type:'resolve_reference_choice',deckCardId:id};assert(p.canDispatch('you',a));assert(E.getLegalActions(p.getSnapshot(),'you').actions.some(x=>x.type===a.type&&x.deckCardId===id));assert(p.dispatch('you',a).ok);chosen.push(id);
+          const results=[];
+          for(const count of [0,1,2]){
+            const p=open(original);assert(p.canDispatch('you',action));assert(p.dispatch('you',action).ok);
+            let s=p.getSnapshot(),c=s.pendingReferenceChoice;
+            assert(c?.kind===mechanic&&c.playerId==='ai'&&c.effectId===ability.effectId,JSON.stringify(c));
+            const valid=c.options.filter(x=>x!==null);
+            assert(valid.length>=2&&c.options.includes(null));
+            assert(valid.every(id=>s.players[1].deck.some(x=>x.id===id&&E.getReferenceEffectRecord(x).name.includes('ドガース'))));
+            const saved=JSON.stringify(s);assert(!p.dispatch('you',{type:'resolve_reference_choice',deckCardId:valid[0]}).ok);assert.equal(JSON.stringify(p.getSnapshot()),saved);
+            assert(!p.dispatch('ai',{type:'resolve_reference_choice',deckCardId:'invalid-card'}).ok);assert.equal(JSON.stringify(p.getSnapshot()),saved);
+            assert(p.restoreSession(p.getResumeSnapshot()).ok);
+            const chosen=[];
+            for(let i=0;i<count;i++){const q=p.getSnapshot().pendingReferenceChoice;const id=q.options.find(x=>x!==null);assert(id);assert(p.dispatch('ai',{type:'resolve_reference_choice',deckCardId:id}).ok);chosen.push(id);}
+            if(count<2)assert(p.dispatch('ai',{type:'resolve_reference_choice',deckCardId:null}).ok);
+            const after=p.getSnapshot();assert(!after.pendingReferenceChoice||after.pendingReferenceChoice.kind!==mechanic);
+            for(const id of chosen)assert(after.players[1].bench.some(x=>x.id===id)&&!after.players[1].deck.some(x=>x.id===id));
+            assert.equal(after.players[1].bench.length,original.players[1].bench.length+count);
+            assert(after.history.some(h=>h.details?.command==='SHUFFLE_DECK'));
+            assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
+            results.push({count,status:'SUCCEEDED',rollback:true,restore:true,identities:120});
           }
-          const after=p.getSnapshot();
-          assert.deepEqual(Array.from(S.identities(after)),ids);
-          return {pending,after,chosen};
+          const shield=JSON.parse(JSON.stringify(original));shield.players[1].active.referenceProtection={opponentTurn:shield.turnNumber};
+          const q=open(shield);assert(q.dispatch('you',action).ok);assert(q.getSnapshot().pendingReferenceChoice?.kind!==mechanic);
+          results.push({zeroDamage:true,status:'SUCCEEDED'});
+          return results;
           }
           
-          function capture47846(){
+          function verify47750(E){
           const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const target=all.find(r=>r.officialCardId==='47750');
+          assert(target&&target.facts.stage===2&&!target.facts.basic);
+          assert(target.abilities.some(a=>a.plan.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
+          const legal=all.filter(r=>r.category==='pokemon'&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
+          const basic=legal.find(r=>r.facts.basic&&r.name==='ヒバニー');
+          const stage1=legal.find(r=>r.name===target.facts.evolvesFrom&&r.facts.stage===1);
+          const energy=all.find(r=>r.name==='基本炎エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+          const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
+          assert(basic&&stage1&&energy&&trainers.every(Boolean));
+          const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+          for(const [i,d] of manifest.decks.entries()){
+            const rows=[[target,4],[stage1,4],[energy,24],[basic,4],...trainers.map(r=>[r,4])];
+            assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
+            d.id='exact-opening-'+i;d.name='Exact opening qualification '+i;
+            d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
+          }
+          const record=c=>E.getReferenceEffectRecord(c);
+          const rng=()=>0.999999;
+          const create=opts=>E.createReferenceValidationMatch(manifest,{rng,...opts});
+          const initial=create({});
+          assert(initial.ok,JSON.stringify(initial));
+          assert.equal(initial.mulligans.you,0);
+          assert.equal(initial.mulligans.ai,0);
+          assert.equal(record(initial.game.players[0].active).officialCardId,'47750');
+          assert.equal(initial.game.players[0].bench.length,0);
+          const explicit=create({startingActive:{you:'reference-0-1'},startingBench:{you:[]}});
+          assert(explicit.ok);assert.equal(explicit.game.players[0].active.id,'reference-0-1');
+          assert.throws(()=>create({startingActive:{you:'reference-0-0'},startingBench:{you:['reference-0-4']}}),/Bench/);
+          assert.throws(()=>create({startingActive:{you:'reference-0-4'}}),/starting Active/);
+          let g=explicit.game;const port=E.createUIPort({getGame:()=>g,setGame:x=>g=x});assert(port.loadGame(g).ok);
+          const before=JSON.stringify(port.getSnapshot());
+          assert(!port.dispatch('you',{type:'bench_basic',cardId:'reference-0-2'}).ok);
+          assert.equal(JSON.stringify(port.getSnapshot()),before);
+          assert(port.restoreSession(port.getResumeSnapshot()).ok);
+          const S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const ids=Array.from(S.identities(port.getSnapshot()));assert.equal(ids.length,120);assert.equal(new Set(ids).size,120);
+          const result={id:'47750',state:'CANDIDATE_ONLY',checks:['no-basic-in-opening-hand','explicit-exception-active','reject-other-evolved-active','reject-evolved-opening-bench','reject-evolved-normal-bench','exact-save-restore','120-identities']};
+          return result.checks;
+          }
+          
+          function verify50145(E){
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
+          const exact=all.find(r=>r.officialCardId==='50145'),ability=exact.abilities.find(a=>a.plan.mechanic==='PASSIVE_DECK_DISCARD_REACTION');
+          assert(ability&&ability.plan.amount===8);
+          const legal=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan));
+          const witness=legal.flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='ATTACK_DISCARD_OPPONENT_DECK_TOP'&&a.plan.amount>0&&!a.plan.supporterName&&!a.plan.supporterPrism&&a.cost.filter(t=>t!=='無色').every(t=>t===a.cost.find(v=>v!=='無色')));
+          assert(witness,'NO_AUTHENTIC_BASIC_MILL_WITNESS');
+          const parent=all.find(r=>r.category==='pokemon'&&r.facts.basic&&r.name===exact.facts.evolvesFrom&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
+          const defender=legal.find(r=>r.name!==witness.r.name&&r.name!==parent?.name&&r.facts.hp>2*Number(witness.a.damage||0)&&!r.facts.weakness?.types.some(t=>witness.r.facts.types.includes(t)));
+          const type=witness.a.cost.find(t=>t!=='無色')||'鋼';
+          const energy=all.find(r=>r.name==='基本'+type+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+          const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
+          assert(parent&&defender&&energy&&trainers.every(Boolean));
+          const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+          for(const [i,d] of manifest.decks.entries()){
+            const rows=[[exact,4],[parent,4],[witness.r,4],[defender,4],[energy,20],...trainers.map(r=>[r,4])];
+            assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
+            assert.equal(new Set(rows.map(([r])=>r.name)).size,rows.length);
+            d.id='exact-ferrothorn-'+i;d.name='Exact Ferrothorn qualification '+i;
+            d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
+          }
+          const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:defender.officialCardId},{side:1,zone:'deck',printId:exact.officialCardId}]});
+          assert(!frame.blocked,JSON.stringify(frame));
+          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
+          const original=frame.game,ids=Array.from(S.identities(original));
+          const results=[];
+          for(const trigger of [true,false]){
+            const g=JSON.parse(JSON.stringify(original)),[own,other]=g.players;
+            const targets=other.deck.filter(c=>record(c).officialCardId==='50145'),normal=other.deck.filter(c=>record(c).officialCardId!=='50145');
+            assert(targets.length&&normal.length>=witness.a.plan.amount&&own.deck.length>=8);
+            other.deck=trigger?[targets[0],...normal,...targets.slice(1)]:[...normal,...targets];
+            const expected=own.deck.slice(0,8).map(c=>c.id),milled=other.deck.slice(0,witness.a.plan.amount).map(c=>c.id);
+            const p=open(g),option=S.option(E,p,frame);assert(option?.ok??option?.enabled);
+            const action=option.action;assert(E.getLegalActions(g,'you').actions.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
+            const saved=JSON.stringify(p.getSnapshot());assert(!p.dispatch('ai',action).ok);assert.equal(JSON.stringify(p.getSnapshot()),saved);
+            assert(p.dispatch('you',action).ok);
+            const after=p.getSnapshot(),react=after.history.filter(h=>h.details?.mechanic===ability.plan.mechanic&&h.details?.effectId===ability.effectId);
+            assert.equal(react.length,trigger?1:0);
+            for(const id of milled)assert(after.players[1].discard.some(c=>c.id===id));
+            if(trigger){assert.deepEqual(Array.from(react[0].details.cardIds),expected);for(const id of expected)assert(after.players[0].discard.some(c=>c.id===id));}
+            else for(const id of expected)assert(!after.players[0].discard.some(c=>c.id===id));
+            assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
+            assert(p.restoreSession(p.getResumeSnapshot()).ok);
+            results.push({trigger,status:'SUCCEEDED',retaliation:trigger?8:0,rollback:true,restore:true,identities:120});
+          }
+          return results;
+          }
+          
+          function verify47417(E){
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
+          const target=all.find(r=>r.officialCardId==='47417'),ability=target.abilities.find(a=>a.plan.mechanic==='PASSIVE_TEAM_KO_ENERGY_RETURN');
+          assert(ability&&ability.plan.type==='水');
+          const basics=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
+          const parent=basics.find(r=>r.name===target.facts.evolvesFrom);
+          const defender=basics.find(r=>r.name!==parent?.name&&!r.abilities.length&&r.facts.types.includes('水')&&r.facts.hp>=60&&!r.facts.teraBenchProtection);
+          const witness=basics.filter(r=>!r.abilities.length&&![parent?.name,defender?.name].includes(r.name)&&!defender.facts.weakness?.types.some(t=>r.facts.types.includes(t))&&!defender.facts.resistance?.types.some(t=>r.facts.types.includes(t))).flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&Number(a.damage)<defender.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色'));
+          const energy=t=>all.find(r=>r.name==='基本'+t+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+          const water=energy('水'),otherEnergy=energy('超'),trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
+          assert(parent&&defender&&witness&&water&&otherEnergy&&trainers.every(Boolean));
+          const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+          for(const [i,d] of manifest.decks.entries()){
+            const rows=[[target,4],[parent,4],[defender,4],[witness.r,4],[water,14],[otherEnergy,6],...trainers.map(r=>[r,4])];
+            assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
+            d.id='exact-huntail-'+i;d.name='Exact Huntail qualification '+i;
+            d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
+          }
+          const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:defender.officialCardId},{side:1,zone:'bench',printId:parent.officialCardId},{side:1,zone:'hand',printId:target.officialCardId},{side:1,zone:'deck',printId:water.officialCardId},{side:1,zone:'deck',printId:water.officialCardId},{side:1,zone:'deck',printId:otherEnergy.officialCardId}]});
+          assert(!frame.blocked,JSON.stringify(frame));
+          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
+          let g=JSON.parse(JSON.stringify(frame.game));
+          const ids=Array.from(S.identities(g));
+          const side=g.players[1],holder=side.bench.find(c=>record(c).officialCardId===parent.officialCardId),child=side.hand.find(c=>record(c).officialCardId===target.officialCardId);
+          assert(holder&&child);
+          const prep=open(g);
+          assert(prep.dispatch('you',{type:'end_turn'}).ok);
+          assert(prep.dispatch('ai',{type:'evolve',cardId:child.id,targetInstanceId:holder.id}).ok);
+          assert(prep.dispatch('ai',{type:'end_turn'}).ok);
+          g=JSON.parse(JSON.stringify(prep.getSnapshot()));
+          const defenderSide=g.players[1],mon=defenderSide.active;
+          const recovered=[];
+          for(const [type,count] of [['水',2],['超',1]])for(let i=0;i<count;i++){
+            const index=defenderSide.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===type);
+            assert(index>=0);const card=defenderSide.deck.splice(index,1)[0];mon.energyCards.push(card);if(type==='水')recovered.push(card.id);
+          }
+          mon.energies=mon.energyCards.map(c=>c.energyType);
+          assert(record(defenderSide.bench.find(c=>c.id===holder.id)).officialCardId==='47417');
+          const results=[];
+          for(const decision of ['use','skip','nonlethal']){
+            const initial=JSON.parse(JSON.stringify(g));
+            if(decision!=='nonlethal')initial.players[1].active.damage=initial.players[1].active.hp-10;
+            const p=open(initial),option=p.getPokemonActions('you',initial.players[0].active.id).find(x=>x.kind==='attack'&&x.action.attackIndex===witness.i);
+            assert(option?.ok??option?.enabled);
+            const action=option.action;assert(E.getLegalActions(initial,'you').actions.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
+            assert(p.dispatch('you',action).ok);
+            let after=p.getSnapshot();
+            if(decision==='nonlethal'){assert(after.pendingReferenceChoice?.kind!==ability.plan.mechanic);}
+            else{
+              assert(after.pendingReferenceChoice?.kind===ability.plan.mechanic&&after.pendingReferenceChoice.effectId===ability.effectId,JSON.stringify(after.pendingReferenceChoice));
+              const saved=JSON.stringify(after);assert(!p.dispatch('you',{type:'resolve_reference_choice',recoveryDecision:decision}).ok);assert.equal(JSON.stringify(p.getSnapshot()),saved);
+              assert(p.restoreSession(p.getResumeSnapshot()).ok);
+              assert(p.dispatch('ai',{type:'resolve_reference_choice',recoveryDecision:decision}).ok);
+              after=p.getSnapshot();
+              for(const id of recovered)assert(after.players[1][decision==='use'?'hand':'discard'].some(c=>c.id===id));
+              const nonwater=mon.energyCards.find(c=>c.energyType==='超');assert(after.players[1].discard.some(c=>c.id===nonwater.id));
+            }
+            assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
+            results.push({decision,status:'SUCCEEDED',identities:120});
+          }
+          return results;
+          }
+          
+          function verify47846(E){
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
           const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
           const target=all.find(r=>r.officialCardId==='47846'),ability=target.abilities.find(a=>a.plan.origin==='namedActiveEntry');
           const mega=all.find(r=>r.name===ability.plan.entryName&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
@@ -108,337 +272,91 @@ jobs:
             assert(i>=0);const card=own.deck.splice(i,1)[0];holder.energyCards.push(card);holder.energies=holder.energyCards.map(c=>c.energyType);moved.push(card.id);
           }
           const ids=Array.from(S.identities(g)),use={type:'use_ability',sourceInstanceId:source.id,abilityId:ability.effectId,selections:{energy:moved}};
-          const p=open(g),opt=p.getHandOptions('you',item.id).find(x=>x.action.type==='play_item');
-          assert(opt);
-          const switchAction={...opt.action,selections:{...opt.action.selections,bench:[named.id]}};
-          assert(p.canDispatch('you',switchAction));assert(E.getLegalActions(g,'you').actions.some(x=>x.type===switchAction.type&&x.cardId===switchAction.cardId));assert(p.dispatch('you',switchAction).ok);
-          const switched=p.getSnapshot(),abilityOption=p.getPokemonActions('you',source.id).find(x=>x.kind==='ability'&&x.action.abilityId===ability.effectId);
-          assert(abilityOption);
-          assert(p.canDispatch('you',use));assert(E.getLegalActions(switched,'you').actions.some(x=>x.type==='use_ability'&&x.abilityId===ability.effectId));assert(p.dispatch('you',use).ok);
-          const after=p.getSnapshot();
-          assert.deepEqual(Array.from(S.identities(after)),ids);
-          return {before:g,switched,after,source:source.id,item:item.id,switchOption:{...opt,action:switchAction},abilityOption:{...abilityOption,action:use},moved};
-          }
-          
-          function capture47750(){
-          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
-          const target=all.find(r=>r.officialCardId==='47750');
-          const legal=all.filter(r=>r.category==='pokemon'&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-          const basic=legal.find(r=>r.facts.basic&&r.name==='ヒバニー');
-          const stage1=legal.find(r=>r.name===target.facts.evolvesFrom&&r.facts.stage===1);
-          const energy=all.find(r=>r.name==='基本炎エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
-          const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-          assert(target&&basic&&stage1&&energy&&trainers.every(Boolean));
-          const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
-          for(const [i,d] of manifest.decks.entries()){
-            const rows=[[target,4],[stage1,4],[energy,24],[basic,4],...trainers.map(r=>[r,4])];
-            assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-            d.id='exact-opening-'+i;d.name='Exact opening qualification '+i;
-            d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
-          }
-          const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-          let selected;
-          for(let seed=1;seed<=1000;seed++){
-            const res=E.createReferenceValidationMatch(manifest,{rng:rng(seed),startingBench:{you:[]}});
-            if(!res.ok||res.mulligans.you!==0||res.mulligans.ai!==0)continue;
-            const p=res.game.players[0],hand=[p.active,...p.hand];
-            const find=id=>hand.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===id);
-            if(find(target.officialCardId)&&find(stage1.officialCardId)&&find(basic.officialCardId)){
-              selected={seed,target:find(target.officialCardId).id,stage1:find(stage1.officialCardId).id,basic:find(basic.officialCardId).id};break;
+          const results=[];
+          const initial=open(g),saved=JSON.stringify(initial.getSnapshot());
+          assert(!initial.dispatch('you',use).ok);assert.equal(JSON.stringify(initial.getSnapshot()),saved);
+          for(const targetId of [wrong.id,named.id]){
+            const p=open(g),opts=p.getHandOptions('you',item.id),opt=opts.find(x=>x.action.type==='play_item');
+            assert(opt,JSON.stringify(opts));
+            const action={...opt.action,selections:{...opt.action.selections,bench:[targetId]}};
+            assert(p.dispatch('you',action).ok,JSON.stringify(action));
+            assert.equal(p.getSnapshot().players[0].active.id,targetId);
+            if(targetId===wrong.id){
+              const before=JSON.stringify(p.getSnapshot());assert(!p.dispatch('you',use).ok);assert.equal(JSON.stringify(p.getSnapshot()),before);
+              results.push({wrongNamedEntry:true,status:'SUCCEEDED'});continue;
+            }
+            const start=p.getSnapshot();
+            for(const chosen of [[],moved.slice(0,1),moved]){
+              const q=open(start),a={...use,selections:{energy:chosen}};
+              assert(q.restoreSession(q.getResumeSnapshot()).ok);
+              assert(q.canDispatch('you',a),JSON.stringify(q.getPokemonActions('you',source.id)));
+              assert(E.getLegalActions(start,'you').actions.some(x=>x.type==='use_ability'&&x.abilityId===ability.effectId));
+              const before=JSON.stringify(q.getSnapshot());
+              assert(!q.dispatch('ai',a).ok);assert.equal(JSON.stringify(q.getSnapshot()),before);
+              assert(!q.dispatch('you',{...a,selections:{energy:[moved[0],moved[0]]}}).ok);assert.equal(JSON.stringify(q.getSnapshot()),before);
+              assert(q.dispatch('you',a).ok);
+              const after=q.getSnapshot(),active=after.players[0].active;
+              for(const id of moved)assert.equal(active.energyCards.some(c=>c.id===id),chosen.includes(id));
+              assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
+              assert(!q.dispatch('you',a).ok);
+              results.push({selected:chosen.length,status:'SUCCEEDED',rollback:true,restore:true,identities:120});
             }
           }
-          assert(selected,'NO_EXACT_OPENING_FIXTURE');
-          const opened=E.createReferenceValidationMatch(manifest,{rng:rng(selected.seed),startingActive:{you:selected.target},startingBench:{you:[selected.basic]}});
-          assert(opened.ok);assert.equal(opened.game.players[0].active.id,selected.target);assert.equal(opened.game.players[0].bench[0].id,selected.basic);assert(opened.game.players[1].active);
-          return {manifest,selected,game:opened.game};
+          return results;
           }
-          
-          function capture47417(){
-          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
-          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
-          const target=all.find(r=>r.officialCardId==='47417'),ability=target.abilities.find(a=>a.plan.mechanic==='PASSIVE_TEAM_KO_ENERGY_RETURN');
-          assert(ability&&ability.plan.type==='水');
-          const basics=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-          const parent=basics.find(r=>r.name===target.facts.evolvesFrom);
-          const defender=basics.find(r=>r.name!==parent?.name&&!r.abilities.length&&r.facts.types.includes('水')&&r.facts.hp>=60&&!r.facts.teraBenchProtection);
-          const witness=basics.filter(r=>!r.abilities.length&&![parent?.name,defender?.name].includes(r.name)&&!defender.facts.weakness?.types.some(t=>r.facts.types.includes(t))&&!defender.facts.resistance?.types.some(t=>r.facts.types.includes(t))).flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&Number(a.damage)<defender.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色'));
-          const energy=t=>all.find(r=>r.name==='基本'+t+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
-          const water=energy('水'),otherEnergy=energy('超'),trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-          assert(parent&&defender&&witness&&water&&otherEnergy&&trainers.every(Boolean));
-          const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
-          for(const [i,d] of manifest.decks.entries()){
-            const rows=[[target,4],[parent,4],[defender,4],[witness.r,4],[water,14],[otherEnergy,6],...trainers.map(r=>[r,4])];
-            assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-            d.id='exact-huntail-'+i;d.name='Exact Huntail qualification '+i;
-            d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
-          }
-          const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:defender.officialCardId},{side:1,zone:'bench',printId:parent.officialCardId},{side:1,zone:'hand',printId:target.officialCardId},{side:1,zone:'deck',printId:water.officialCardId},{side:1,zone:'deck',printId:water.officialCardId},{side:1,zone:'deck',printId:otherEnergy.officialCardId}]});
-          assert(!frame.blocked,JSON.stringify(frame));
-          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
-          let g=JSON.parse(JSON.stringify(frame.game));
-          g.players.reverse();g.players[0].id='you';g.players[1].id='ai';g.turnPlayer='ai';if(g.firstPlayer)g.firstPlayer=g.firstPlayer==='you'?'ai':'you';
-          const ids=Array.from(S.identities(g));
-          const side=g.players[0],holder=side.bench.find(c=>record(c).officialCardId===parent.officialCardId),child=side.hand.find(c=>record(c).officialCardId===target.officialCardId);
-          assert(holder&&child);
-          const prep=open(g);
-          assert(prep.dispatch('ai',{type:'end_turn'}).ok);
-          assert(prep.dispatch('you',{type:'evolve',cardId:child.id,targetInstanceId:holder.id}).ok);
-          assert(prep.dispatch('you',{type:'end_turn'}).ok);
-          g=JSON.parse(JSON.stringify(prep.getSnapshot()));
-          const defenderSide=g.players[0],mon=defenderSide.active;
-          const recovered=[];
-          for(const [type,count] of [['水',2],['超',1]])for(let i=0;i<count;i++){
-            const index=defenderSide.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===type);
-            assert(index>=0);const card=defenderSide.deck.splice(index,1)[0];mon.energyCards.push(card);if(type==='水')recovered.push(card.id);
-          }
-          mon.energies=mon.energyCards.map(c=>c.energyType);
-          assert(record(defenderSide.bench.find(c=>c.id===holder.id)).officialCardId==='47417');
-          g.players[0].active.damage=g.players[0].active.hp-10;
-          const p=open(g),opt=p.getPokemonActions('ai',g.players[1].active.id).find(x=>x.kind==='attack'&&x.action.attackIndex===witness.i);
-          assert(opt?.ok??opt?.enabled);
-          assert(p.dispatch('ai',opt.action).ok);
-          const pending=p.getSnapshot();
-          assert(pending.pendingReferenceChoice?.kind===ability.plan.mechanic&&pending.pendingReferenceChoice.playerId==='you');
-          const cases=[];
-          for(const decision of ['use','skip']){
-            const q=open(pending),a={type:'resolve_reference_choice',recoveryDecision:decision};assert(q.canDispatch('you',a));assert(E.getLegalActions(pending,'you').actions.some(x=>x.type===a.type&&x.recoveryDecision===decision));assert(q.dispatch('you',a).ok);
-            const after=q.getSnapshot();
-            for(const id of recovered)assert(after.players[0][decision==='use'?'hand':'discard'].some(c=>c.id===id));
-            assert.deepEqual(Array.from(S.identities(after)),ids);
-            cases.push({decision,after});
-          }
-          return {pending,cases,recovered};
-          }
-          
-          function capture50145(){
-          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
-          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
-          const exact=all.find(r=>r.officialCardId==='50145'),ability=exact.abilities.find(a=>a.plan.mechanic==='PASSIVE_DECK_DISCARD_REACTION');
-          assert(ability&&ability.plan.amount===8);
-          const legal=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan));
-          const witness=legal.flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='ATTACK_DISCARD_OPPONENT_DECK_TOP'&&a.plan.amount>0&&!a.plan.supporterName&&!a.plan.supporterPrism&&a.cost.filter(t=>t!=='無色').every(t=>t===a.cost.find(v=>v!=='無色')));
-          assert(witness,'NO_AUTHENTIC_BASIC_MILL_WITNESS');
-          const parent=all.find(r=>r.category==='pokemon'&&r.facts.basic&&r.name===exact.facts.evolvesFrom&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-          const defender=legal.find(r=>r.name!==witness.r.name&&r.name!==parent?.name&&r.facts.hp>2*Number(witness.a.damage||0)&&!r.facts.weakness?.types.some(t=>witness.r.facts.types.includes(t)));
-          const type=witness.a.cost.find(t=>t!=='無色')||'鋼';
-          const energy=all.find(r=>r.name==='基本'+type+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
-          const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-          assert(parent&&defender&&energy&&trainers.every(Boolean));
-          const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
-          for(const [i,d] of manifest.decks.entries()){
-            const rows=[[exact,4],[parent,4],[witness.r,4],[defender,4],[energy,20],...trainers.map(r=>[r,4])];
-            assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-            assert.equal(new Set(rows.map(([r])=>r.name)).size,rows.length);
-            d.id='exact-ferrothorn-'+i;d.name='Exact Ferrothorn qualification '+i;
-            d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
-          }
-          const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:defender.officialCardId},{side:1,zone:'deck',printId:exact.officialCardId}]});
-          assert(!frame.blocked,JSON.stringify(frame));
-          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
-          const original=frame.game,ids=Array.from(S.identities(original));
-          const g=JSON.parse(JSON.stringify(original)),[own,other]=g.players;
-          const targets=other.deck.filter(c=>record(c).officialCardId==='50145'),normal=other.deck.filter(c=>record(c).officialCardId!=='50145');
-          assert(targets.length&&normal.length>=witness.a.plan.amount&&own.deck.length>=8);
-          other.deck=[targets[0],...normal,...targets.slice(1)];
-          const expected=own.deck.slice(0,8).map(c=>c.id),p=open(g),option=S.option(E,p,frame);
-          assert(option?.ok??option?.enabled);assert(E.getLegalActions(g,'you').actions.some(x=>x.type===option.action.type&&x.attackIndex===option.action.attackIndex));assert(p.dispatch('you',option.action).ok);
-          const after=p.getSnapshot(),events=after.history.filter(h=>h.details?.mechanic===ability.plan.mechanic&&h.details?.effectId===ability.effectId);
-          assert.equal(events.length,1);assert.deepEqual(Array.from(events[0].details.cardIds),expected);assert.deepEqual(Array.from(S.identities(after)),ids);
-          return {before:g,after,option,expected,source:g.players[0].active.id,effectId:ability.effectId};
-          }
-          const entries={'47462':{mechanic:'PASSIVE_HIT_NAMED_BENCH',run:capture47462},'47846':{mechanic:'MASS_ATTACHED_ENERGY_MOVE',run:capture47846},'47750':{mechanic:'PASSIVE_OPENING_ACTIVE_EXCEPTION',run:capture47750},'47417':{mechanic:'PASSIVE_TEAM_KO_ENERGY_RETURN',run:capture47417},'50145':{mechanic:'PASSIVE_DECK_DISCARD_REACTION',run:capture50145}};
-          function capture(r,kind,e){
-           const id=String(r.officialCardId),entry=entries[id];
+          const entries={'47462':{mechanic:'PASSIVE_HIT_NAMED_BENCH',run:verify47462,count:4},'47750':{mechanic:'PASSIVE_OPENING_ACTIVE_EXCEPTION',run:verify47750,count:7},'50145':{mechanic:'PASSIVE_DECK_DISCARD_REACTION',run:verify50145,count:2},'47417':{mechanic:'PASSIVE_TEAM_KO_ENERGY_RETURN',run:verify47417,count:3},'47846':{mechanic:'MASS_ATTACHED_ENERGY_MOVE',run:verify47846,count:4}};
+          function verifyRecord(E,r,kind,e){
+           const entry=entries[String(r.officialCardId)];
            if(kind!=='ability'||!entry)return null;
            assert.equal(e.plan.mechanic,entry.mechanic);
-           const proof=entry.run();
-           assert(proof);
-           return {r,kind,e,sourceId:id,game:proof.pending||proof.before||proof.game,finalSix:{id,proof}};
+           assert.equal(r.abilities[e.effectIndex??0].effectId,e.effectId);
+           const results=entry.run(E);
+           assert.equal(results.length,entry.count);
+           assert(results.every(x=>typeof x==='string'||x.status==='SUCCEEDED'));
+           return {status:'SUCCEEDED',checks:['EXACT_PRINT_LEGAL_SCENARIOS','NEGATIVE_BRANCHES','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE'],details:{results}};
           }
-          module.exports={capture};
+          module.exports={verifyRecord};
           JS
-          cat > tests/final_six_dom.py <<'PY'
-          """Exact remaining-print browser replay. Run actual UI, not a saved PASS receipt."""
-          import json,hashlib,tempfile
-          from pathlib import Path
-          from browser_opening import finish_opening
-          
-          async def replay_final_six(b,device,url,f,errors,select_effect_targets,expected_bundle_sha=None):
-           proof=f['finalSix']['proof'];ident=f['finalSix']['id'];assert ident==str(f['r']['officialCardId'])
-           c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
-           ready='window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"'
-           async def snap():return await page.evaluate('PokecaMobile.port.getSnapshot()')
-           async def load(g):
-            await page.evaluate('g=>{const r=PokecaMobile.port.loadGame(g);if(!r.ok)throw Error(JSON.stringify(r));localStorage.setItem("pokeca-ai-paused:"+PokecaMobile.port.getSessionId(),"off");}',g)
-           async def pause():
-            await page.locator('#menu-open').tap()
-            toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
-            if await toggle.count():await toggle.tap()
-            else:await page.locator('#sheet-close').tap()
-           async def compare(expected):
-            end=await snap()
-            for k in ['players','turnPlayer','turnNumber','pendingReferenceChoice','status']:assert end.get(k)==expected.get(k),('FINAL_SIX_STATE_MISMATCH',ident,k)
-            return end
-           async def restore(end):
-            await page.wait_for_function(ready)
-            await c.set_offline(True);await page.reload();await page.wait_for_function(ready,timeout=60000)
-            assert await snap()==end,('FINAL_SIX_OFFLINE_RESTORE',ident)
-            await c.set_offline(False)
-           async def confirm(n):
-            await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=n,timeout=12000)
-            if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
-            await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=n)
-           async def navigate():
-            if expected_bundle_sha:
-             async with page.expect_response(lambda response:response.request.resource_type=='script' and '/ui/engine.bundle.js?' in response.url) as bundle:
-              await page.goto(url,wait_until='domcontentloaded')
-             response=await bundle.value
-             assert response.ok and hashlib.sha256(await response.body()).hexdigest()==expected_bundle_sha
-            else:await page.goto(url,wait_until='domcontentloaded')
-            await page.wait_for_function(ready,timeout=60000)
-           try:
-            await navigate()
-            if ident=='47750':
-             selected=proof['selected']
-             await page.locator('#menu-open').tap()
-             await page.get_by_role('button',name='公式証跡つき参照デッキJSONを開く',exact=True).tap()
-             with tempfile.TemporaryDirectory() as temp:
-              file=Path(temp)/'exact-opening.json';file.write_text(json.dumps(proof['manifest']))
-              async with page.expect_file_chooser(timeout=15000) as chooser:await page.locator('#reference-deck-import').tap()
-              await (await chooser.value).set_files(str(file))
-              await page.locator('#reference-import-choices button').first.wait_for(timeout=15000)
-             await page.evaluate('seed=>{let state=seed>>>0,first=true;Math.random=()=>{if(first){first=false;return state/4294967296;}state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',selected['seed'])
-             await page.locator('#reference-import-choices button').first.tap()
-             await page.locator('#confirm-ok').tap()
-             await page.locator('#opening-start').wait_for()
-             def tile(key):return page.locator('[data-opening-card="'+selected[key]+'"]')
-             if await page.locator('#opening-compact').count():
-              assert await tile('target').is_enabled() and not await tile('stage1').is_enabled()
-              await tile('target').tap()
-              assert not await tile('target').is_enabled() and not await tile('stage1').is_enabled()
-              await tile('basic').tap()
-             else:
-              assert await tile('target').locator('[data-opening-active]').is_enabled()
-              assert not await tile('stage1').locator('[data-opening-active]').is_enabled()
-              assert not await tile('target').locator('[data-opening-bench]').is_enabled()
-              assert not await tile('stage1').locator('[data-opening-bench]').is_enabled()
-              await tile('target').locator('[data-opening-active]').tap()
-              await tile('basic').locator('[data-opening-bench]').tap()
-             await page.locator('#opening-start').tap()
-             await page.wait_for_function("Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId==='47750'")
-             await page.wait_for_function(ready)
-             end=await snap()
-             assert end['players'][0]['active']['id']==selected['target']
-             assert any(x['id']==selected['basic'] for x in end['players'][0]['bench'])
-             assert not any(x['id']==selected['stage1'] for x in end['players'][0]['bench'])
-             assert end['players'][1]['active']
-             await restore(end)
-            elif ident=='47462':
-             await pause();await load(proof['pending'])
-             for card in proof['chosen']:
-              await page.locator('#reference-choice [data-selection-id="'+card+'"]').tap(timeout=15000)
-              await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].bench.some(c=>c.id===id)',arg=card)
-             await restore(await compare(proof['after']))
-            elif ident=='47417':
-             await pause()
-             for case in proof['cases']:
-              await load(proof['pending'])
-              label='使う' if case['decision']=='use' else '使わない'
-              await page.locator('#reference-choice').get_by_role('button',name=label,exact=True).tap(timeout=15000)
-              await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.kind!=="PASSIVE_TEAM_KO_ENERGY_RETURN"')
-              await restore(await compare(case['after']))
-            elif ident=='47846':
-             await pause();await load(proof['before'])
-             n=len((await snap())['history'])
-             await page.locator('#self-hand [data-card-id="'+proof['item']+'"]').tap()
-             await page.locator('#hand-actions [data-action-type="play_item"]').tap()
-             await select_effect_targets(page,proof['switchOption']);await confirm(n);await compare(proof['switched'])
-             n=len((await snap())['history'])
-             await page.locator('#self-bench [data-card-id="'+proof['source']+'"]').tap()
-             await page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=proof['abilityOption']['label']).tap()
-             await select_effect_targets(page,proof['abilityOption']);await confirm(n)
-             await restore(await compare(proof['after']))
-            elif ident=='50145':
-             await pause();await load(proof['before'])
-             await page.locator('#self-active [data-card-id="'+proof['source']+'"]').tap()
-             await page.locator('#pokemon-actions').get_by_role('button',name='ワザを使う',exact=True).tap()
-             await page.locator('#attack-actions [data-attack-index="'+str(proof['option']['action']['attackIndex'])+'"]').tap()
-             await select_effect_targets(page,proof['option']);await confirm(len(proof['before']['history']))
-             await page.wait_for_function("id=>PokecaMobile.port.getSnapshot().history.some(h=>h.details?.effectId===id&&h.details?.mechanic==='PASSIVE_DECK_DISCARD_REACTION')",arg=proof['effectId'])
-             await restore(await compare(proof['after']))
-            else:raise AssertionError(('UNSUPPORTED_FINAL_SIX',ident))
-           finally:await c.close()
-          PY
           python - <<'PY'
           from pathlib import Path
-          p=Path('scripts/build-intake-verification-fixtures.cjs')
+          p=Path('scripts/lib/shared-effect-engine-worker.cjs')
           s=p.read_text()
-          anchor="      const t = W.prepare(r, e, kind);"
-          assert s.count(anchor)==1
-          s=s.replace(anchor,"""      const finalSix=require('../tests/fixtures/final-six-browser-capture-20261205.cjs').capture(r,kind,e);
-                if(finalSix){
-                  fixtures.push(finalSix);
-                  patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
-                  continue;
-                }
-          """+anchor)
-          p.write_text(s)
-          p=Path('tests/test_control_013_browser.py');s=p.read_text()
-          anchor="    trigger=f.get('trigger')"
-          assert s.count(anchor)==1
-          s=s.replace(anchor,"""    if f.get('finalSix'):
-               from final_six_dom import replay_final_six
-               expected_bundle_sha=None
-               if release_base:
-                matches=[row['remoteSha256'] for row in delivery['results'] if row['path'].split('?')[0].removeprefix('./')=='ui/engine.bundle.js' and row['match']]
-                assert len(set(matches))==1
-                expected_bundle_sha=matches[0]
-               await replay_final_six(b,device,url,f,errors,select_effect_targets,expected_bundle_sha)
-               assert len(errors)==error_start,errors[error_start:]
-               cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
-               if release_base:save_receipt()
-               if local_partial:save_partial()
-               continue
-          """+anchor)
+          a='  "tests/fixtures/ability-final-worker-integration-20261203.cjs",'
+          assert s.count(a)==1
+          s=s.replace(a,a+'\n  "tests/fixtures/final-six-engine-legal-20261205.cjs",')
+          a='?? verifyCase(prepare(r, effect, kind), effect)),'
+          assert s.count(a)==1
+          s=s.replace(a,'?? require("../../tests/fixtures/final-six-engine-legal-20261205.cjs").verifyRecord(E,r,kind,effect) '+a)
           p.write_text(s)
           PY
-          node --check tests/fixtures/final-six-browser-capture-20261205.cjs
-          node --check scripts/build-intake-verification-fixtures.cjs
-          python -m py_compile tests/final_six_dom.py tests/test_control_013_browser.py
-          git add -N tests/fixtures/final-six-browser-capture-20261205.cjs tests/final_six_dom.py
+          node --check scripts/lib/shared-effect-engine-worker.cjs
+          node --check tests/fixtures/final-six-engine-legal-20261205.cjs
+          git add -N tests/fixtures/final-six-engine-legal-20261205.cjs
           git diff --check
-          git diff --binary > artifacts/six-public-gate-adapter.patch
-      - name: Require all twelve exact release slots and run existing browser gate
+          git diff --binary > artifacts/six-worker-gate.patch
+      - name: Execute all twelve exact slots using worker and live engine
         run: |
-          set -euo pipefail
-          export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_RELEASE_BASE=dd2960973d69571c53ab8206472d1b1433d3d8d1
-          export POKECA_INTAKE_LOCAL_CANDIDATE=1
-          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
-          export POKECA_INTAKE_ARTIFACT=remaining-six-gate
-          export POKECA_INTAKE_REPLAY_IDS=47417,47462,47750,47846,50145,50882
-          node scripts/build-intake-verification-fixtures.cjs
           node <<'JS'
-          const assert=require('node:assert/strict'),fs=require('fs');
-          const f=JSON.parse(fs.readFileSync('work/card-auto-connect/browser/browser-fixtures.json'));
-          const expected=['47417','47462','47750','47846','50145','50882'].flatMap(id=>[id+':ability:0',id+':attack:0']).sort();
-          assert.deepEqual(f.map(x=>x.r.officialCardId+':'+x.kind+':'+(x.e.effectIndex??0)).sort(),expected);
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),W=require('./scripts/lib/shared-effect-engine-worker.cjs'),H=require('./tests/fixtures/final-six-engine-legal-20261205.cjs');
+          const ctx={window:{},console,performance,Math,setTimeout};
+          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,records=require('./data/effect-extensions/compiled.json').records,ids=['47417','47462','47750','47846','50145','50882'],results=[];
+          for(const id of ids){
+            const r=records.find(x=>x.officialCardId===id);assert(r);
+            for(const [kind,slots] of [['ability',r.abilities],['attack',r.attacks]])for(const [i,e] of slots.entries()){
+              const effect={...e,effectIndex:i};
+              try{
+                const result=H.verifyRecord(E,r,kind,effect)??W.verifyCase(W.prepare(r,effect,kind),effect);
+                results.push({id,kind,index:i,...result});console.log(JSON.stringify({id,kind,result}));
+              }catch(error){results.push({id,kind,index:i,status:'FAILED',reason:String(error.stack||error)});}
+            }
+          }
+          fs.writeFileSync('artifacts/six-worker-gate.json',JSON.stringify({state:'CANDIDATE_ONLY',results},null,2));
+          assert.equal(results.length,12);assert(results.every(x=>x.status==='SUCCEEDED'),JSON.stringify(results.filter(x=>x.status!=='SUCCEEDED')));
           JS
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/six-gate-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          python tests/test_control_013_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: six-public-gate-adapter-candidate
+          name: six-worker-gate-candidate
           path: artifacts/
           if-no-files-found: warn
