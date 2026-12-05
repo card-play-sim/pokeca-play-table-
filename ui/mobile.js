@@ -845,7 +845,7 @@ window.PokecaMobileBuild='258';
     openSheet(getCard(id)?.card.name||'手札','<div class="menu-list" id="hand-actions"></div>');
     addHandActions(id,$('hand-actions'));
   }
-  function attackCostLabel(card,index){const cost=card?.attacks?.[index]?.cost;if(!Array.isArray(cost))return '';const labels={C:'無色',無色:'無色'};return ' · 必要エネ '+(cost.length?cost.map(x=>labels[x]||x).join('・'):'なし');}
+  function attackCostLabel(card,index){let cost=card?.attacks?.[index]?.cost;if(Array.isArray(cost)&&cost.length===1&&cost[0]==='void'){const exact=Pokeca.getReferenceEffectRecord?.(card)?.attacks?.[index];if(exact?.name===card.attacks[index].name&&Array.isArray(exact.cost)&&exact.cost.length===0)cost=exact.cost;}if(!Array.isArray(cost))return '';const labels={C:'無色',無色:'無色'};return ' · 必要エネ '+(cost.length?cost.map(x=>labels[x]||x).join('・'):'なし');}
   function pokemonMenu(id,owner){if(owner!=='you')return;if(view().turnPlayer!=='you'){toast('今は相手の番です');return;}
     const options=port.getPokemonActions('you',id),entry=getCard(id);
     openSheet(entry.card.name,'<div class="menu-list" id="pokemon-actions"></div>');const container=$('pokemon-actions');
