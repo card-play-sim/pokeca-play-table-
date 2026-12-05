@@ -89,6 +89,11 @@ async def main():
   await page.locator('#opening-choices').wait_for(timeout=30000)
   compact=page.locator('#opening-compact')
   assert await compact.is_visible()
+  first_order=compact.locator('#opening-first-player')
+  assert await first_order.locator('option').evaluate_all('els=>els.map(e=>e.value)')==['you','ai','random']
+  await first_order.select_option('ai');assert await first_order.input_value()=='ai'
+  await first_order.select_option('random');assert await first_order.input_value()=='random'
+  await first_order.select_option('you')
   tiles=compact.locator('[data-opening-card]')
   assert await tiles.count()==7
   assert await page.locator('#opening-start').is_disabled()
