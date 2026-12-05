@@ -22,4 +22,48 @@ with sync_playwright() as p:
     expect(page.locator("#ai-deck-training-reasons")).to_contain_text("保存59枚")
     expect(page.locator("#ai-deck-training-reasons")).to_contain_text("999999")
     expect(page.locator("#ai-deck-training-start")).to_be_disabled()
+    page.locator("#ai-deck-training-stop").click()
+    page.locator("#ai-training-open").click()
+    expect(page.locator("#ai-training-progress")).to_contain_text("保存 2件")
+    expect(page.locator("#ai-training-start")).to_be_disabled()
+    page.locator('.ai-training-slot[data-slot="0"]').click()
+    expect(page.locator("#ai-training-picker-list button")).to_have_count(2)
+    assert page.locator("#ai-training-picker-list button").evaluate_all("es=>es.every(e=>e.disabled)")
+    page.locator("#ai-training-stop").click()
+    page.evaluate("""async()=>{
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();
+      const picks=[],names=new Set();
+      for(const r of plans.values()){
+        if(r.category!=='pokemon'||r.facts?.basic!==true||names.has(r.name))continue;
+        const id=String(r.officialCardId),card=cards.get(id);
+        if(!card||saved.connectionError(id,card,r))continue;
+        picks.push(id);names.add(r.name);if(picks.length===18)break;
+      }
+      if(picks.length!==18)throw Error('不足');
+      const decks=Array.from({length:4},(_,i)=>({id:'general-'+i,name:'保存'+i,cards:Object.fromEntries(picks.slice(i,i+15).map(id=>[id,4])),blocked:[]}));
+      decks.push({...decks[0],id:'general-copy',name:'同構成の保存'});
+      decks.push({id:'general-invalid',name:'未完成',cards:{},blocked:[]});
+      await window.PokecaDeckStorage.mutate(s=>s.setItem(saved.key,JSON.stringify({decks})));
+    }""")
+    page.locator("#ai-training-open").click()
+    expect(page.locator("#ai-training-progress")).to_contain_text("保存 6件 ／ 育成可能 5件")
+    expect(page.locator("#ai-training-start")).to_be_enabled()
+    for width in (320,360,412):
+        page.set_viewport_size({"width":width,"height":800})
+        assert page.locator("#ai-training-dialog").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        assert page.locator(".ai-training-slot").evaluate_all("es=>es.every(e=>e.getBoundingClientRect().height>=44)")
+    page.locator('.ai-training-slot[data-slot="0"]').click()
+    expect(page.locator("#ai-training-picker-title")).to_have_text("練習用1を選択")
+    expect(page.locator("#ai-training-picker-list button")).to_have_count(6)
+    expect(page.locator('[data-deck-id="general-invalid"]')).to_be_disabled()
+    page.locator('[data-deck-id="general-1"]').click()
+    expect(page.locator('.ai-training-slot[data-slot="0"]')).to_contain_text("保存1")
+    expect(page.locator('.ai-training-slot[data-slot="1"]')).to_contain_text("同構成の保存")
+    expect(page.locator("#ai-training-start")).to_be_enabled()
+    page.locator('.ai-training-slot[data-slot="0"]').click()
+    page.locator('[data-deck-id="general-0"]').click()
+    expect(page.locator('.ai-training-slot[data-slot="0"]')).to_contain_text("保存0")
+    expect(page.locator('.ai-training-slot[data-slot="1"]')).to_contain_text("保存1")
+    expect(page.locator("#ai-training-start")).to_be_enabled()
+    page.locator("#ai-training-stop").click()
     browser.close()
