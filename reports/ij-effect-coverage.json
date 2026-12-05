@@ -4,40 +4,40 @@
   "completionGate": "PUBLIC_BATTLE_VERIFICATION_REQUIRED",
   "audit": {
     "I": {
-      "total": 1931,
-      "connected": 1927,
+      "total": 1932,
+      "connected": 1928,
       "missing": 4
     },
     "J": {
-      "total": 879,
-      "connected": 875,
+      "total": 904,
+      "connected": 900,
       "missing": 4
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1921,
+      "CONNECTED_UNTESTED": 1922,
       "MECHANIC_REQUIRED": 1,
       "ENGINE_CONNECTION_REQUIRED": 3,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 874,
+      "CONNECTED_UNTESTED": 899,
       "ENGINE_CONNECTION_REQUIRED": 4,
       "EXECUTION_PASS": 1
     }
   },
   "playability": {
     "I": {
-      "total": 1931,
+      "total": 1932,
       "playable": 0,
-      "incomplete": 1931,
+      "incomplete": 1932,
       "executionVerified": 6
     },
     "J": {
-      "total": 879,
+      "total": 904,
       "playable": 0,
-      "incomplete": 879,
+      "incomplete": 904,
       "executionVerified": 1
     }
   },
@@ -20616,6 +20616,30 @@
       "proof": "data/effect-extensions/evidence/50961.json"
     },
     {
+      "id": "49467",
+      "name": "チコリータ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49467.json"
+    },
+    {
+      "id": "49468",
+      "name": "ベイリーフ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49468.json"
+    },
+    {
+      "id": "49469",
+      "name": "メガメガニウムex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49469.json"
+    },
+    {
       "id": "49473",
       "name": "ビリジオン",
       "mark": "I",
@@ -20648,12 +20672,60 @@
       "proof": "data/effect-extensions/evidence/49477.json"
     },
     {
+      "id": "49480",
+      "name": "ヒトカゲ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49480.json"
+    },
+    {
+      "id": "49481",
+      "name": "リザード",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49481.json"
+    },
+    {
+      "id": "49482",
+      "name": "メガリザードンYex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49482.json"
+    },
+    {
       "id": "49486",
       "name": "ビクティニ",
       "mark": "I",
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49486.json"
+    },
+    {
+      "id": "49487",
+      "name": "ポカブ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49487.json"
+    },
+    {
+      "id": "49488",
+      "name": "チャオブー",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49488.json"
+    },
+    {
+      "id": "49489",
+      "name": "メガエンブオーex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49489.json"
     },
     {
       "id": "49492",
@@ -20672,6 +20744,38 @@
       "proof": "data/effect-extensions/evidence/49495.json"
     },
     {
+      "id": "49499",
+      "name": "ワニノコ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49499.json"
+    },
+    {
+      "id": "49500",
+      "name": "アリゲイツ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49500.json"
+    },
+    {
+      "id": "49501",
+      "name": "メガオーダイルex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49501.json"
+    },
+    {
+      "id": "49502",
+      "name": "レジアイスex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49502.json"
+    },
+    {
       "id": "49503",
       "name": "キュレムex",
       "mark": "I",
@@ -20686,6 +20790,22 @@
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49505.json"
+    },
+    {
+      "id": "49509",
+      "name": "ピカチュウ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49509.json"
+    },
+    {
+      "id": "49510",
+      "name": "ライチュウ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49510.json"
     },
     {
       "id": "49512",
@@ -20736,6 +20856,30 @@
       "proof": "data/effect-extensions/evidence/49519.json"
     },
     {
+      "id": "49520",
+      "name": "ミライドンex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49520.json"
+    },
+    {
+      "id": "49521",
+      "name": "リーリエのピッピex",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49521.json"
+    },
+    {
+      "id": "49522",
+      "name": "マリルリex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49522.json"
+    },
+    {
       "id": "49526",
       "name": "ボチ",
       "mark": "I",
@@ -20752,12 +20896,28 @@
       "proof": "data/effect-extensions/evidence/49530.json"
     },
     {
+      "id": "49531",
+      "name": "マッギョex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49531.json"
+    },
+    {
       "id": "49532",
       "name": "ガケガニ",
       "mark": "I",
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49532.json"
+    },
+    {
+      "id": "49533",
+      "name": "コライドンex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49533.json"
     },
     {
       "id": "49534",
@@ -20784,12 +20944,36 @@
       "proof": "data/effect-extensions/evidence/49537.json"
     },
     {
+      "id": "49540",
+      "name": "バルチャイ",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49540.json"
+    },
+    {
+      "id": "49541",
+      "name": "バルジーナex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49541.json"
+    },
+    {
       "id": "49542",
       "name": "ペパーのマフィティフex",
       "mark": "I",
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49542.json"
+    },
+    {
+      "id": "49544",
+      "name": "レジスチルex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49544.json"
     },
     {
       "id": "49545",
@@ -20808,6 +20992,14 @@
       "proof": "data/effect-extensions/evidence/49546.json"
     },
     {
+      "id": "49547",
+      "name": "トゲデマルex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49547.json"
+    },
+    {
       "id": "49554",
       "name": "スバメ",
       "mark": "I",
@@ -20822,6 +21014,14 @@
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49555.json"
+    },
+    {
+      "id": "49557",
+      "name": "ザングースex",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49557.json"
     },
     {
       "id": "49558",
@@ -20846,6 +21046,14 @@
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49563.json"
+    },
+    {
+      "id": "49564",
+      "name": "ジジーロン",
+      "mark": "J",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/49564.json"
     },
     {
       "id": "49567",
