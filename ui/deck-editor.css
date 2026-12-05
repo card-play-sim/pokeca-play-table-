@@ -83,8 +83,9 @@ textarea { width: 100%; }
 .deck-builder img { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 #card-preview { width: min(92vw,440px); max-height: 94dvh; border: 0; border-radius: .8rem; padding: .75rem; background: white; color: #192f2d; }
 #card-preview::backdrop { background: rgba(0,0,0,.75); }
-#card-preview form { display: flex; justify-content: flex-end; }
-#card-preview img { width: 100%; max-height: 77dvh; object-fit: contain; }
+#preview-dismiss, .deck-builder .edit-card-preview { display:block; width:100%; min-height:0; padding:0; border:0; background:transparent; border-radius:0; }
+#preview-dismiss:focus:not(:focus-visible), .deck-builder .edit-card-preview:focus:not(:focus-visible) { outline:none; }
+#card-preview img { width: 100%; max-height: 86dvh; object-fit: contain; }
 #card-preview h2 { font-size: .95rem; margin: .35rem 0; }
 
 /* Long-press cards stay inside the app; zoom preserves the entire official print. */
@@ -182,3 +183,36 @@ textarea { width: 100%; }
 #search-screen #picker-message{margin:.08rem 0;font-size:.68rem}
 #cards .compact-search-card{scroll-margin-top:0;content-visibility:auto;contain-intrinsic-size:auto 170px}
 #cards .search-card-name{min-height:2.48em}
+
+/* Representative artwork is visible beside its selector, without affecting deck contents. */
+#deck-cover-panel{display:flex;align-items:center;gap:.55rem;margin:0 0 .8rem;padding:.45rem;background:#f4f8f6;border:1px solid #d5e1dc;border-radius:.55rem}
+#deck-cover-image{width:48px;flex:0 0 48px;aspect-ratio:63/88;object-fit:contain}
+.deck-cover-field{flex:1;min-width:0}
+.deck-cover-label{display:block;margin:0 0 .15rem;font-size:.75rem;font-weight:650}
+#deck-cover{width:100%;min-width:0;font-size:.82rem;display:flex;align-items:center;justify-content:space-between;gap:.35rem;text-align:left;min-height:44px}
+#deck-cover-name{min-width:0;overflow-wrap:anywhere}
+#deck-cover>span:last-child{flex-shrink:0;font-size:.72rem;color:#155b4a}
+#deck-cover-image{cursor:pointer}
+#cover-chooser{width:min(95vw,760px);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;background:#fff;color:#192f2d;border:0;border-radius:.8rem;padding:.65rem}
+#cover-chooser::backdrop{background:rgba(0,0,0,.65)}
+.cover-chooser-heading{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.35rem}
+.cover-chooser-heading h2{font-size:1rem;margin:0}
+.cover-chooser-heading button{min-width:44px;padding:.15rem;font-size:1.2rem}
+#cover-auto{width:100%;margin-bottom:.5rem;font-size:.8rem;min-height:40px}
+#cover-cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem .25rem}
+.deck-builder .cover-card{position:relative;min-width:0;min-height:0;padding:2px;display:flex;flex-direction:column;align-items:stretch;gap:.2rem;background:#fff;border:2px solid transparent;border-radius:.35rem;touch-action:pan-y}
+.cover-card img{width:100%;aspect-ratio:63/88;object-fit:contain}
+.cover-card-name{font-size:clamp(.6rem,2.5vw,.75rem);line-height:1.25;overflow-wrap:anywhere;text-align:center}
+.deck-builder .cover-card[aria-pressed="true"],#cover-auto[aria-pressed="true"]{border-color:#155b4a;background:#e8f3ed}
+.cover-card-mark{position:absolute;right:2px;top:2px;background:#155b4a;color:white;border-radius:50%;font-weight:700;width:1.2rem;height:1.2rem;line-height:1.2rem;text-align:center}
+.deck-builder :is(#cover-chooser,#deck-cover,#deck-cover-image){-webkit-tap-highlight-color:transparent}
+.deck-builder :is(.cover-card,#deck-cover):focus-visible{outline:2px solid #277362;outline-offset:2px}
+
+/* Suppress native Android/WebKit tap flash on card artwork and the zoom layer only.
+   Keep an intentional visible keyboard focus indicator; do not alter card selection. */
+.deck-builder :is(.deck-overview button, .edit-card-preview, .search-card-tap, #card-preview){-webkit-tap-highlight-color:transparent}
+.deck-builder :is(.deck-overview button, .edit-card-preview, .search-card-tap, #preview-dismiss):focus:not(:focus-visible){outline:none}
+.deck-builder :is(.deck-overview button, .edit-card-preview, .search-card-tap, #preview-dismiss):focus-visible{outline:2px solid #277362;outline-offset:2px}
+
+#cover-save-status{font-size:.72rem;color:#365b4c;margin:.2rem 0 0;line-height:1.35;overflow-wrap:anywhere}
+#cover-save-status:empty{display:none}
