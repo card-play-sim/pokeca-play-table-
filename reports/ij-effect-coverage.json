@@ -10,8 +10,8 @@
     },
     "J": {
       "total": 871,
-      "connected": 867,
-      "missing": 4
+      "connected": 868,
+      "missing": 3
     }
   },
   "counts": {
@@ -22,8 +22,8 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 866,
-      "ENGINE_CONNECTION_REQUIRED": 4,
+      "CONNECTED_UNTESTED": 867,
+      "ENGINE_CONNECTION_REQUIRED": 3,
       "EXECUTION_PASS": 1
     }
   },
@@ -20163,8 +20163,7 @@
       "name": "ネイティオ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50882.json"
     },
     {
@@ -20630,8 +20629,8 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 865,
-        "MECHANIC_REQUIRED": 4
+        "ENGINE_CONNECTED": 866,
+        "MECHANIC_REQUIRED": 3
       },
       "basicEnergyException": {
         "total": 638,
@@ -20639,7 +20638,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5063,
-    "unconnected": 10
+    "engineConnected": 5064,
+    "unconnected": 9
   }
 }

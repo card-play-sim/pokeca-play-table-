@@ -2321,6 +2321,12 @@ function requests(g,actor,card,effect){
   const count=Math.min(1,attacks.length);
   add('attackChoice','CARD',attacks,count,count);
  }
+ if(m==='ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH'){
+  const pool=o.hand.filter(c=>c.kind==='energy'),n=Math.min(1,pool.length);
+  cardRequest('opponentEnergy',pool,n,n);
+  if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
+  cardRequest('opponentHolder',opp,n,n);
+ }
  if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'){
   const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));
   const count=plan.destination==='bench'?
@@ -4233,6 +4239,18 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
    const energy=p.hand.splice(index,1)[0];p.discard.push(energy);
    event(g,actor,'DISCARD',{cardIds:[id(energy)],fromZone:'hand',sourceInstanceId:id(card)});
    counters(g,actor,target,plan.amount);break;
+  }
+  case 'ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH':{
+   event(g,actor,'REVEAL',{mechanic:m,cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
+   const chosen=ids('opponentEnergy');
+   if(!chosen.length){assert(!o.hand.some(c=>c.kind==='energy'),'OPPONENT_ENERGY_SELECTION_REQUIRED');break;}
+   const i=o.hand.findIndex(c=>id(c)===chosen[0]&&c.kind==='energy'),target=field(o).find(c=>id(c)===ids('opponentHolder')[0]);
+   assert(i>=0&&target,'OPPONENT_ENERGY_ATTACH_CHANGED');
+   if(!opponentPokemonEffectBlocked(g,actor,target)){
+    target.energyCards.push(o.hand.splice(i,1)[0]);
+    event(g,actor,'ATTACH_ENERGY',{mechanic:m,effectId:effect.effectId,energyId:chosen[0],targetInstanceId:id(target),fromZone:'hand',sourceOfficialCardId:record(card).officialCardId});
+   }
+   break;
   }
   case 'INSPECTED_OPPONENT_HAND_TRANSFER':{
    if(action.type==='attack_turn'&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));

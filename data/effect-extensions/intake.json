@@ -251109,6 +251109,68 @@
         "htmlSha256": "5e5e1783fda9aba921ae3b0c6ea9883805fee023b423d186e336688accd038a8",
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       }
+    },
+    {
+      "officialCardId": "50882",
+      "name": "ネイティオ",
+      "deckName": "ネイティオ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50882",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M7/050882_P_NEITEIO.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "サイコキネシス",
+          "cost": [
+            "超",
+            "無色"
+          ],
+          "damage": "20+",
+          "text": "相手のバトルポケモンについているエネルギーの数×40ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "エナジーリープ",
+          "text": "自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からエネルギーを1枚選び、相手のポケモンにつける。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 100,
+        "evolvesFrom": "ネイティ",
+        "retreatCost": 1,
+        "types": [
+          "超"
+        ],
+        "weakness": {
+          "types": [
+            "悪"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "闘"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50882.json",
+        "sha256": "cce6a48da90a25a45f12ad275c34a7a6938d4635d9230f2e5951ddca4d20ffb2",
+        "htmlSha256": "cce6a48da90a25a45f12ad275c34a7a6938d4635d9230f2e5951ddca4d20ffb2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
   "blocked": []
