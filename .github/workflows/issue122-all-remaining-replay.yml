@@ -1,4 +1,4 @@
-name: Issue122 Iron Treads current-main legal scope candidate
+name: Issue122 Iron Treads exact four-slot mobile browser candidate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   isolated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,130 +24,111 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: 15923659936
-          run-id: 47500065355
+          artifact-ids: 15927470210
+          run-id: 47506441372
           github-token: ${{ github.token }}
-          path: /tmp/four
-      - name: Rebase only the two exact H prints and verify reachable legal actions and isolated dependency
+          path: /tmp/iron
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exercise both attacks and both conditional abilities in the actual mobile DOM
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          mapfile -t p < <(find /tmp/four -type f -name runtime-candidate.patch)
-          test "${#p[@]}" -eq 1
-          test "$(git rev-parse HEAD)" = 53054b2ebc52fa327000b895c26ec819b715f97a
-          git worktree add --detach /tmp/iron-old 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
-          git -C /tmp/iron-old apply --check --include=data/effect-extensions/intake.json "${p[0]}"
-          git -C /tmp/iron-old apply --include=data/effect-extensions/intake.json "${p[0]}"
-          node <<'REBASE'
-          const fs=require('fs'),assert=require('node:assert/strict');
-          const path='data/effect-extensions/intake.json',read=p=>JSON.parse(fs.readFileSync(p));
-          const current=read(path),source=read('/tmp/iron-old/'+path),ids=new Set(['45268','46777']);
-          const rows=source.records.filter(r=>ids.has(String(r.officialCardId)));
-          assert.equal(rows.length,2);
-          assert.equal(new Set(rows.map(r=>String(r.officialCardId))).size,2);
-          assert(!current.records.some(r=>ids.has(String(r.officialCardId))),'ALREADY_ADOPTED_REASSESS');
-          const previous=JSON.stringify(current.records);
-          current.records.push(...rows);
-          assert.equal(JSON.stringify(current.records.slice(0,-2)),previous);
-          if(Array.isArray(current.blocked))current.blocked=current.blocked.filter(r=>!ids.has(String(r.officialCardId)));
-          fs.writeFileSync(path,JSON.stringify(current,null,2)+'\n');
-          REBASE
-          node scripts/build-effect-extensions.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          node <<'TEST'
-          const fs=require('fs'),assert=require('node:assert/strict');
-          const path='tests/deck-classification.test.cjs';
-          let s=fs.readFileSync(path,'utf8');
-          const from=s.indexOf('const unsupported=[...cards.values()].find');
-          const to=s.indexOf('const mismatchCards=new Map(cards);',from);
-          assert(from>=0&&to>from);
-          s=s.slice(0,from)+`// Preserve the missing-plan rejection even when every legal print is connected.
-          const missingPlans=new Map(plans);
-          const natural=[...cards.values()].find(c=>!plans.has(c.id)&&!c.basicEnergy);
-          const noPlan=natural||cards.get('45268');
-          assert(noPlan&&!noPlan.basicEnergy);
-          if(!natural){
-            assert([...cards.values()].every(c=>c.basicEnergy||plans.has(c.id)),'UNEXPECTED_MISSING_PLAN');
-            assert(missingPlans.delete(noPlan.id),'MISSING_PLAN_FIXTURE_NOT_REMOVED');
+          p=$(find /tmp/iron -name iron-current-main-candidate.patch)
+          test -f "$p"
+          git apply --check "$p"
+          git apply "$p"
+          cat > tests/fixtures/iron-current-legal-browser-capture.cjs <<'JS'
+          'use strict';
+          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+          const ids=new Set(['45268','46777']),clone=x=>JSON.parse(JSON.stringify(x));
+          function capture(r,kind,e){
+            const id=String(r.officialCardId);
+            if(!ids.has(id))return null;
+            assert(['attack','ability'].includes(kind));
+            assert.equal(r.abilities[0].plan.mechanic,'PASSIVE_FIELD_DUAL_TYPE');
+            assert.equal(r.abilities[0].plan.requiresTool,'ブーストエナジー未来');
+            const ctx={window:{},console,Math,performance,setTimeout};
+            vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+            const E=ctx.window.Pokeca,catalog=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+            const norm=x=>String(x).normalize('NFKC').replace(/\s+/g,'');
+            assert(!catalog.some(x=>norm(x.name)===norm(r.abilities[0].plan.requiresTool)),'LEGAL_DEPENDENCY_NOW_AVAILABLE');
+            const api=Object.create(null);
+            for(const key of ['getReferenceEffectCatalog','getReferenceEffectRecord','createReferenceValidationMatch','getLegalActions'])api[key]=(...args)=>E[key](...args);
+            let captured;
+            api.createUIPort=opts=>{
+              const p=E.createUIPort(opts);
+              return {...p,dispatch(actor,a){
+                const before=p.getSnapshot(),own=before.players[0],holder=own.active;
+                let fixture;
+                if(!captured&&actor==='you'&&a.type==='attack_turn'&&String(E.getReferenceEffectRecord(holder)?.officialCardId)===id){
+                  assert.equal(a.attackIndex,0);
+                  assert(p.canDispatch(actor,a));
+                  const option=p.getPokemonActions(actor,holder.id).find(o=>(o.ok??o.enabled)&&o.action?.type==='attack_turn'&&o.action.attackIndex===a.attackIndex);
+                  assert(option,'MISSING_MOBILE_ATTACK_OPTION');
+                  assert.deepEqual(clone(holder.types),clone(r.facts.types));
+                  assert(own.bench.length>0&&holder.energyCards.length>0);
+                  fixture={r,kind,e,sourceId:holder.id,game:clone(before),option:{...clone(option),action:clone(a)}};
+                  if(kind==='ability'){
+                    fixture.trigger=r.attacks[0];
+                    fixture.dualProof={types:clone(r.facts.types),printed:clone(r.facts.types),target:before.players[1].active.id,damageBefore:before.players[1].active.damage};
+                    fixture.conditionalScope={dependency:r.abilities[0].plan.requiresTool,legalPositiveTriggerVerified:false};
+                  }
+                }
+                const z=p.dispatch(actor,a);
+                if(fixture&&z.ok){
+                  const end=p.getSnapshot(),old=before.players[0],next=end.players[0];
+                  assert.equal(end.players[1].active.damage-before.players[1].active.damage,60);
+                  const moved=old.active.energyCards.filter(c=>!next.active.energyCards.some(x=>x.id===c.id));
+                  assert.equal(moved.length,1,'EXACTLY_ONE_PHYSICAL_ENERGY_MUST_MOVE');
+                  const dest=next.bench.find(c=>c.energyCards.some(x=>x.id===moved[0].id));
+                  assert(dest&&old.bench.some(c=>c.id===dest.id&&!c.energyCards.some(x=>x.id===moved[0].id)),'EXACT_BENCH_ENERGY_MOVE_REQUIRED');
+                  fixture.ironMove={energyId:moved[0].id,targetId:dest.id};
+                  if(fixture.dualProof)fixture.dualProof.damageAfter=end.players[1].active.damage;
+                  captured=fixture;
+                }
+                return z;
+              }};
+            };
+            const counts={actions:0,parity:0,rollbacks:0,restores:0};
+            const guarded=require('./attack-final-worker-integration-20261202.cjs').guardedEngine(api,counts);
+            const rows=require('./ability-dual-type-legal-prints-20261202.cjs')(guarded,[id]);
+            assert(rows.length===1&&rows[0].result==='PARTIAL'&&rows[0].toolCondition==='NOT_TESTED_REQUIRED_TOOL_ABSENT');
+            assert(captured&&counts.parity===1&&counts.rollbacks===2&&counts.restores>=2);
+            return captured;
           }
-          assert.throws(()=>saved.matchEntries({cards:{[noPlan.id]:4,[basic.id]:56}},cards,missingPlans),/BLOCKED/);
-          assert.throws(()=>saved.matchEntries({cards:{[noPlan.id]:4,'49465':56}},cards,missingPlans),/公式効果計画なし.*\\[ID [0-9]+\\]/);
-          for(const id of ['45268','46777']){
-            assert(cards.has(id)&&plans.has(id),'IRON_H_PRINT_NOT_CONNECTED:'+id);
-            assert.equal(saved.matchEntries({cards:{[id]:4,'49465':56}},cards,plans).reduce((n,r)=>n+r.count,0),60);
-          }
-          `+s.slice(to);
-          fs.writeFileSync(path,s);
-          TEST
-          node tests/deck-classification.test.cjs
-          node tests/imported-deck-match.test.cjs
-          node <<'JS'
-          const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict'),vm=require('vm');
-          const read=p=>JSON.parse(fs.readFileSync(p)),sha=s=>crypto.createHash('sha256').update(s).digest('hex'),norm=s=>s.normalize('NFKC').replace(/\s+/g,'');
-          const path='data/effect-extensions/evidence/44374.json',proof=read(path),html=proof.html;
-          assert.equal(sha(html),proof.htmlSha256);assert.equal(proof.htmlSha256,'b17c0d92662eaccf1e91d600fa9c9f18c9b777076b87e6330869e9c9aaefe0b5');
-          assert.equal(proof.url,'https://www.pokemon-card.com/card-search/details.php/card/44374');assert(html.includes('<meta property="og:url" content="'+proof.url+'"'));
-          const name=html.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].trim(),body=html.match(/<h2[^>]*>ポケモンのどうぐ<\/h2>\s*<p>(.*?)<\/p>/s)[1],image=html.match(/<img class="fit" src="([^"]+)"/)[1];
-          assert.equal(norm(name),'ブーストエナジー未来');assert(body.includes('「未来」のポケモン')&&body.includes('「+20」'));
-          const classification=read('data/deck-building/catalog.json').records;
-          assert(classification.every(r=>typeof r.source?.identityName==='string'&&r.source.identityName.length>0),'MISSING_CLASSIFICATION_IDENTITY');
-          assert(!classification.some(r=>String(r.officialCardId)==='44374'||norm(r.source.identityName)===norm(name)),'LEGAL_DEPENDENCY_AVAILABLE_REASSESS');
-          const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,counts={actions:0,parity:0,rollbacks:0,restores:0};
-          const guarded=require('./tests/fixtures/attack-final-worker-integration-20261202.cjs').guardedEngine(E,counts);
-          const legal=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(guarded,['45268','46777']);
-          assert(counts.actions>0&&counts.parity===2&&counts.rollbacks===4&&counts.restores>=4);
-          const compiled=read('data/effect-extensions/compiled.json').records;
-          const prior=JSON.parse(require('child_process').execFileSync('git',['show','HEAD:data/effect-extensions/compiled.json'],{encoding:'utf8',maxBuffer:64*1024*1024})).records;
-          const map=new Map(compiled.map(r=>[String(r.officialCardId),r]));
-          assert.equal(compiled.length,prior.length+2);assert(prior.every(r=>JSON.stringify(map.get(String(r.officialCardId)))===JSON.stringify(r)));
-          assert(!map.has('44374'),'G_TOOL_ADOPTED');
-          assert.equal(legal.length,2);assert(legal.every(r=>r.result==='PARTIAL'&&r.toolCondition==='NOT_TESTED_REQUIRED_TOOL_ABSENT'));
-          // Unit-test only: expose the authenticated tool identity to the type
-          // predicate. Do not supply a fake executable tool plan or adopt it.
-          const source={path,sha256:proof.htmlSha256,textSha256:sha(body)};
-          const tool={officialCardId:'44374',name,deckName:name,category:'tool',set:'SV4M',cardNumber:'062/066',officialPageUrl:proof.url,imageSourceUrl:'https://www.pokemon-card.com'+image,source,deckPrintAdopted:false,facts:{},attacks:[],abilities:[],text:body,mainPlan:null};
-          // Only alter the in-memory bundle in a separate VM; never write it or change the legal catalog.
-          const originalBundle=fs.readFileSync('ui/engine.bundle.js','utf8');
-          const replaceOnce=(s,from,to)=>{assert.equal(s.split(from).length,2,'BUNDLE_ANCHOR:'+from);return s.replace(from,to);};
-          let isolated=replaceOnce(originalBundle,"const fullCatalog=require('./pokeca_effect_extensions').catalog(catalog);","const fullCatalog=require('./pokeca_effect_extensions').catalog(catalog); if(!fullCatalog.records.some(r=>r.officialCardId==='44374'))fullCatalog.records.push(window.__ironTool);");
-          isolated=replaceOnce(isolated,'module.exports={previewAIFollowup','window.__ironRuntime=module.exports={previewAIFollowup');
-          const isolatedCtx={window:{__ironTool:tool},console,Math,performance,setTimeout};
-          vm.runInNewContext(isolated,isolatedCtx);
-          const runtime=isolatedCtx.window.__ironRuntime;
-          assert(runtime&&typeof runtime.effectiveTypes==='function');
-          const exact=runtime.referenceRecord('44374'),results=[];
-          assert(exact&&norm(exact.name)===norm(name));
-          const physical=(r,id)=>({id,name:r.deckName,validationReference:{officialCardId:r.officialCardId,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false},tools:[],energyCards:[]});
-          for(const id of ['45268','46777']){
-           const r=runtime.referenceRecord(id);assert(r&&r.abilities.some(a=>a.plan?.requiresTool==='ブーストエナジー未来'));
-           const holder=physical(r,'holder-'+id),dependency=physical(exact,'tool-'+id);
-           const other=E.getReferenceEffectCatalog({includeExtensions:true}).records.find(x=>x.category==='tool'&&norm(x.name)!==norm(name));
-           assert(other);
-           const own={id:'you',active:holder,bench:[],hand:[]},opp={id:'ai',active:null,bench:[]},g={players:[own,opp],turnPlayer:'you',turnNumber:2,history:[]};
-           const check=(scenario,expected)=>{assert.deepEqual([...runtime.effectiveTypes(g,holder)].sort(),[...expected].sort(),id+':'+scenario);results.push({id,scenario,types:expected,isolatedPredicateOnly:true});};
-           check('unattached',r.facts.types);
-           holder.tools=[physical(other,'other-tool-'+id)];check('wrong-tool',r.facts.types);
-           holder.tools=[dependency];check('exact-G-tool', ['闘','鋼']);
-           own.active=null;own.bench=[holder];check('bench-exact-G-tool',['闘','鋼']);
-           own.bench=[];own.hand=[holder];check('outside-field',r.facts.types);
-           own.hand=[];own.active=holder;holder.tools=[];check('removed-tool',r.facts.types);
-          }
-          assert.equal(results.length,12);
-          const report={baseCommit:'53054b2ebc52fa327000b895c26ec819b715f97a',counts,priorRecords:prior.length,candidateRecords:compiled.length,legal,isolatedPredicate:results,dependencyOfficialId:'44374',dependencySourceSha256:proof.htmlSha256,toolAdopted:false,legalPositiveTriggerVerified:false,formalReleaseAuthorized:false};
-          fs.writeFileSync('artifacts/iron-dependency-predicate.json',JSON.stringify(report,null,2));
-          console.log('IRON_ISOLATED_PREDICATE_ONLY',JSON.stringify(report));
+          module.exports={capture};
           JS
+          node <<'JS'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          function replace(path,a,b){const s=fs.readFileSync(path,'utf8');assert.equal(s.split(a).length,2,'ANCHOR:'+a);fs.writeFileSync(path,s.replace(a,b));}
+          const builder='scripts/build-intake-verification-fixtures.cjs';
+          const anchor='      const t = W.prepare(r, e, kind);';
+          replace(builder,anchor,"      const iron=require('../tests/fixtures/iron-current-legal-browser-capture.cjs').capture(r,kind,e);\n      if(iron){fixtures.push(iron);patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);continue;}\n"+anchor);
+          const py='tests/test_control_013_browser.py';
+          const old="    if m=='ATTACK_BASIC_ENERGY_MOVE':";
+          replace(py,old,"    if f.get('ironMove'):\n     move=f['ironMove'];own=before['players'][0];resolved=after['players'][0]\n     energy=move['energyId'];target=move['targetId']\n     assert any(c['id']==energy for c in own['active']['energyCards'])\n     assert not any(c['id']==energy for c in resolved['active']['energyCards'])\n     assert any(c['id']==energy for mon in resolved['bench'] if mon['id']==target for c in mon['energyCards'])\n     if f.get('conditionalScope'):\n      assert f['conditionalScope']['legalPositiveTriggerVerified'] is False\n      assert await page.evaluate(\"name=>!Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.some(r=>r.name.normalize('NFKC').replace(/\\s+/g,'')===name)\",f['conditionalScope']['dependency'])\n"+old);
+          JS
+          node --check tests/fixtures/iron-current-legal-browser-capture.cjs
+          python -m py_compile tests/test_control_013_browser.py
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/iron-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20);do if curl -fsS http://127.0.0.1:8765/ >/dev/null;then break;fi;sleep 1;done
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_RELEASE_BASE=53054b2ebc52fa327000b895c26ec819b715f97a
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          export POKECA_INTAKE_PREFIX=work/iron-exact
+          python tests/test_control_013_browser.py
           git diff --check
-          git diff --binary > artifacts/iron-current-main-candidate.patch
-          git diff --stat
+          git add tests/fixtures/iron-current-legal-browser-capture.cjs
+          git diff HEAD --binary > artifacts/iron-mobile-candidate.patch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-current-main-legal-scope-candidate
+          name: iron-four-slot-mobile-candidate
           path: artifacts/
           if-no-files-found: warn
