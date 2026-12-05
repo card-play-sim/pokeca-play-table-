@@ -95,7 +95,7 @@ jobs:
           replace(worker,'  "tests/fixtures/final-six-engine-legal-20261205.cjs",','  "tests/fixtures/final-six-engine-legal-20261205.cjs",\n  "tests/fixtures/final-four-energy-legal-20261205.cjs",\n  "tests/fixtures/final-two-energy-release-adapter-20261205.cjs",')
           replace(worker,'?? verifyCase(prepare(r, effect, kind), effect))','?? require("../../tests/fixtures/final-two-energy-release-adapter-20261205.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect))')
           builder='scripts/build-intake-verification-fixtures.cjs'
-          anchor="       const finalSix=require('../tests/fixtures/final-six-browser-capture-20261205.cjs').capture(r,kind,e);"
+          anchor="      const finalSix=require('../tests/fixtures/final-six-browser-capture-20261205.cjs').capture(r,kind,e);"
           replace(builder,anchor,"""       const finalTwo=require('../tests/fixtures/final-two-energy-release-adapter-20261205.cjs').capture(r,kind,e);
                  if(finalTwo){
                    fixtures.push(finalTwo);
