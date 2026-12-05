@@ -1,4 +1,5 @@
 name: Deck AI duel candidate
+# Revalidate against main f4877d36 after all nine prior checks passed.
 on:
   push:
     branches: [ai/deck-ai-duel-20261205]
