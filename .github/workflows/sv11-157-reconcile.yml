@@ -20,86 +20,48 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Preserve 119 plus 38 verified exact records and latest main
+      - name: Merge latest main and regenerate only derived assets
         run: |
           set -euo pipefail
           branch=fix/sv11-mirror-missing-prints-20261204
           parent=$(git rev-parse HEAD)
-          common=33a1287345c177a3419a840166615510970aefd6
-          first=01fedecef4cb228c23be2ef8ce528628cea894a2
           git fetch origin main "$branch"
-          test "$(git rev-parse origin/$branch)" = "$parent"
-          git merge-base --is-ancestor "$first" "$parent"
           base=$(git rev-parse origin/main)
-          test "$base" = db55902f0301f98f3dba02482338b31817d8f5ec
-          test "$(git rev-parse HEAD^)" = 29ca8a6b6edc2ca57df328dbb0a80528674e6342
-          git worktree add --detach "$RUNNER_TEMP/sv11-verified" "$parent^"
-          git worktree add --detach "$RUNNER_TEMP/sv11-157" "$base"
-          cd "$RUNNER_TEMP/sv11-157"
-          export COMMON="$common" FIRST="$first" BASE="$base"
-          python - <<'PY'
-          import json,os,subprocess
-          from pathlib import Path
-          root=Path(os.environ['RUNNER_TEMP'])/'sv11-verified'
-          def git(*a):return subprocess.check_output(['git',*a])
-          def read(ref,p):return json.loads(git('show',ref+':'+p))
-          def index(rows):
-              d={str(r['officialCardId']):r for r in rows}
-              assert len(d)==len(rows)
-              return d
-          p='data/effect-extensions/compiled.json'
-          original=index(read(os.environ['COMMON'],p)['records'])
-          first=index(read(os.environ['FIRST'],p)['records'])
-          verified=index(json.loads((root/p).read_text())['records'])
-          current=index(json.loads(Path(p).read_text())['records'])
-          assert all(first[i]==v for i,v in original.items())
-          assert all(verified[i]==v for i,v in first.items())
-          ids={i for i in set(verified)-set(original) if 48087<=int(i)<=48246}
-          assert len(set(first)-set(original))==119 and len(ids-set(first))==38 and len(ids)==157
-          assert all(48087<=int(i)<=48246 for i in ids)
-          for i in ids&set(current):assert current[i]==verified[i],('EXACT_EXISTING_CONFLICT',i)
-          for p in ['data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json']:
-              doc=json.loads(Path(p).read_text()); dest=index(doc['records'])
-              source=index(json.loads((root/p).read_text())['records'])
-              for i in sorted(ids,key=int):
-                  if i in dest:assert dest[i]==source[i],('LEDGER_CONFLICT',p,i)
-                  else:doc['records'].append(source[i])
-              Path(p).write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
-          for i in ids:
-              p=Path('data/effect-extensions/evidence/'+i+'.json')
-              raw=(root/p).read_bytes()
-              if p.exists():assert json.loads(p.read_bytes())==json.loads(raw)
-              else:p.write_bytes(raw)
-          Path('/tmp/sv11-prior.json').write_text(json.dumps(list(current.values())))
-          Path('/tmp/sv11-expected.json').write_text(json.dumps([verified[i] for i in sorted(ids)]))
-          print('SV11_VERIFIED_DELTA',len(ids))
-          PY
-          git diff --name-only "$common" "$first" | while IFS= read -r path; do
-            case "$path" in
-              data/effect-extensions/evidence/*|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|data/effect-extensions/intake.json|data/effect-extensions/compiled.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js|scripts/build-effect-extensions.cjs) continue ;;
-              .github/workflows/sv11-*|reports/official-effect-continuation/sv11-*.json|reports/sv11-stage/*.json|scripts/build-effect-extensions.cjs)
-                git diff --binary "$common" "$first" -- "$path" >/tmp/sv11-source.patch
-                if git apply --reverse --check /tmp/sv11-source.patch; then echo "ALREADY_PRESENT $path"; else git apply --3way --index /tmp/sv11-source.patch; fi ;;
-              *) echo "UNREVIEWED_PATH $path"; exit 1 ;;
+          test "$base" = 5a7749cc4822fbd741ac962a8f863d2820a5904a
+          test "$(git rev-parse HEAD^)" = 8ae869625e731857d76fe28f6793a7e221667bd7
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git show "$base:data/effect-extensions/compiled.json" > /tmp/sv11-main.json
+          git show "$parent:data/effect-extensions/compiled.json" > /tmp/sv11-verified.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-commit --no-ff "$base" || true
+          git rev-parse --verify MERGE_HEAD
+          while IFS= read -r file; do
+            case "$file" in
+              sw.js|ui/engine.bundle.js) git checkout --theirs -- "$file"; git add "$file";;
+              *) echo "UNEXPECTED_CONFLICT $file"; exit 1;;
             esac
-          done
-          git checkout "$parent" -- .github/workflows/sv11-157-reconcile.yml
-          node scripts/build-effect-extensions.cjs
+          done < <(git diff --name-only --diff-filter=U)
+          test -z "$(git diff --name-only --diff-filter=U)"
+          git checkout "$base" -- sw.js ui/engine.bundle.js
+          node scripts/build-effect-extensions.cjs --check
           node scripts/sync-reference-effects.cjs
+          node scripts/sync-reference-effects.cjs --check
           node - <<'JS'
           const fs=require('fs'),a=require('assert/strict'),vm=require('vm');
-          const read=p=>JSON.parse(fs.readFileSync(p)),compiled=read('data/effect-extensions/compiled.json');
-          const prior=read('/tmp/sv11-prior.json'),expected=read('/tmp/sv11-expected.json');
-          const map=new Map(compiled.records.map(r=>[String(r.officialCardId),r])),old=new Set(prior.map(r=>String(r.officialCardId)));
-          a.equal(map.size,compiled.records.length);
-          for(const row of [...prior,...expected])a.deepEqual(map.get(String(row.officialCardId)),row);
-          a.equal(expected.length,157);a.equal(map.size-old.size,expected.filter(r=>!old.has(String(r.officialCardId))).length);
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const index=rows=>{const m=new Map(rows.map(r=>[String(r.officialCardId),r]));a.equal(m.size,rows.length);return m};
+          const prior=index(read('/tmp/sv11-main.json').records),verified=index(read('/tmp/sv11-verified.json').records),current=index(read('data/effect-extensions/compiled.json').records);
+          a.equal(prior.size,6113);a.equal(verified.size,6270);a.equal(current.size,6270);
+          for(const [i,r] of prior)a.deepEqual(current.get(i),r);
+          for(const [i,r] of verified)a.deepEqual(current.get(i),r);
+          const ids=[...verified.keys()].filter(i=>!prior.has(i));a.equal(ids.length,157);a(ids.every(i=>Number(i)>=48087&&Number(i)<=48246));
           const ctx={window:{},localStorage:{getItem:()=>null}};
           vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
-          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
-          const proof=new Map(read('data/deck-building/official-import-verified-extension.json').records.map(r=>[String(r.officialCardId),r]));
-          for(const row of expected){const id=String(row.officialCardId),p=proof.get(id);a(p);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};a(!connectionError(id,card,plans.get(id)),id);a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);}
-          console.log('PRESERVED',prior.length,'SV11_VERIFIED',expected.length,'NEW',map.size-old.size);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),read('data/effect-extensions/compiled.json'));
+          const proof=index(read('data/deck-building/official-import-verified-extension.json').records);
+          for(const id of ids){const p=proof.get(id);a(p);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};a(!connectionError(id,card,plans.get(id)),id);a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);}
+          console.log('PRESERVED',prior.size,'SV11_VERIFIED',ids.length);
           JS
           node tests/deck-classification.test.cjs
           node tests/ij-coverage.test.cjs
@@ -110,16 +72,12 @@ jobs:
           node scripts/build-pwa-release.cjs --check
           node tests/deck-code-import.test.cjs
           node tests/imported-deck-match.test.cjs
-          git add data reports/ij-effect-coverage.json ui/engine.bundle.js sw.js
+          git add data/reference-effects/plans.json reports/ij-effect-coverage.json ui/engine.bundle.js sw.js
           git diff --cached --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          tree=$(git write-tree)
-          commit=$(git commit-tree "$tree" -p "$parent" -p "$base" -m 'Consolidate 157 verified SV11 exact print candidates into existing PR 349')
+          git diff --cached --exit-code "$base" -- ui/mobile.js ui/mobile.css ui/deck-home.js ui/deck-home.css engine/reference-effect-plans.cjs
           git fetch origin main "$branch"
           test "$(git rev-parse origin/main)" = "$base"
           test "$(git rev-parse origin/$branch)" = "$parent"
-          git push origin "$commit:refs/heads/$branch"
-          echo "SAVED_PR_349_157 $commit"
-
-# Reconcile preserved 157-print candidate against current main after UI advancement.
+          git commit -m 'Merge current main with 157 verified SV11 prints and regenerate derived assets'
+          git push origin HEAD:refs/heads/"$branch"
+          echo "SAVED_PR_349_157 $(git rev-parse HEAD)"
