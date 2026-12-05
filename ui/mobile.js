@@ -185,13 +185,48 @@ window.PokecaMobileBuild='258';
   const trainingYield=()=>new Promise(resolve=>setTimeout(resolve,0));
   function refreshTrainingSelection(){
     const select=$('ai-training-mode');if(!select)return;
-    const enabled=Boolean(aiTraining.adopted());select.options[1].disabled=!enabled;if(!enabled&&select.value==='trained')select.value='standard';
+    const adopted=aiTraining.adopted();
+    select.options[1].disabled=!adopted;
+    select.options[2].disabled=typeof Pokeca.choosePreparationCandidate!=='function';
+    if(!select.value||select.selectedOptions[0]?.disabled)select.value='standard';
+    const descriptions={
+      standard:'従来の基本判断で対戦',
+      trial:select.options[2].disabled?'このバージョンでは使用不可':'進化・後続準備・エネルギー配分を見直した試験版',
+      trained:adopted?'育成済み · 練習 '+adopted.results.training.wins+'/4・未使用デッキ '+adopted.results.heldout.wins+'/4':'未育成 · AI育成・練習から利用可能'
+    };
+    for(const row of $('ai-mode-choices')?.querySelectorAll('.ai-mode-choice')||[]){
+      const radio=row.querySelector('input'),option=Array.from(select.options).find(o=>o.value===radio.value);
+      radio.disabled=Boolean(option?.disabled);
+      radio.checked=radio.value===select.value;
+      row.classList.toggle('is-selected',radio.checked);
+      row.classList.toggle('is-unavailable',radio.disabled);
+      row.querySelector('.ai-mode-description').textContent=descriptions[radio.value];
+      row.querySelector('.ai-mode-state').textContent=radio.checked?'✓ 選択中':radio.disabled?'使用不可':'';
+    }
+    $('ai-mode-current').textContent='使用するAI：'+select.selectedOptions[0].textContent;
   }
   function installTrainingControls(){
     const home=$('deck-home'),confirm=$('deck-home-confirm');if(!home||!confirm)return;
-    const label=document.createElement('label');label.textContent='対戦AI';
-    const select=document.createElement('select');select.id='ai-training-mode';select.append(new Option('標準AI','standard'),new Option('育成AI','trained'),new Option('改善AI（試験版）','trial'));select.options[2].disabled=typeof Pokeca.choosePreparationCandidate!=='function';label.append(select);
-    confirm.insertBefore(label,$('deck-home-match-status'));refreshTrainingSelection();
+    const field=document.createElement('fieldset');field.id='ai-mode-choices';
+    const legend=document.createElement('legend');legend.textContent='対戦AIを選ぶ';field.append(legend);
+    // Retain the existing mode ID and values for the engine.
+    const select=document.createElement('select');select.id='ai-training-mode';select.hidden=true;select.setAttribute('aria-label','対戦AI');select.append(new Option('標準AI','standard'),new Option('育成AI','trained'),new Option('改善AI（試験版）','trial'));
+    field.append(select);
+    for(const [value,name] of [['standard','標準AI'],['trial','改善AI（試験版）'],['trained','育成AI']]){
+      const row=document.createElement('label');row.className='ai-mode-choice';
+      const radio=document.createElement('input');radio.type='radio';radio.name='ai-mode-choice';radio.value=value;
+      const details=document.createElement('span');details.className='ai-mode-details';
+      const title=document.createElement('strong');title.textContent=name;
+      const description=document.createElement('span');description.className='ai-mode-description';
+      details.append(title,description);
+      const state=document.createElement('span');state.className='ai-mode-state';state.setAttribute('aria-hidden','true');
+      radio.addEventListener('change',()=>{if(radio.checked&&!radio.disabled){select.value=value;refreshTrainingSelection();}});
+      row.append(radio,details,state);field.append(row);
+    }
+    const current=document.createElement('p');current.id='ai-mode-current';current.setAttribute('aria-live','polite');field.append(current);
+    select.addEventListener('change',refreshTrainingSelection);
+    confirm.insertBefore(field,$('deck-home-match-status'));refreshTrainingSelection();
+    new MutationObserver(()=>{if(confirm.open)refreshTrainingSelection();}).observe(confirm,{attributes:true,attributeFilter:['open']});
     const launch=button('AI育成・練習する',()=>{void openTraining();});launch.id='ai-training-open';home.insertBefore(launch,$('deck-home-grid'));
     window.addEventListener('hashchange',()=>{if(location.hash==='#battle'&&trainingBusy)trainingStop=true;});
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&trainingBusy)trainingStop=true;});
@@ -1981,7 +2016,7 @@ window.PokecaMobileBuild='258';
     await sessionReady;
     if(aiPracticeRunning)throw Error('AI操作が完了するまで待ってください');
     if(trainingBusy)throw Error('AI育成を停止してから開始してください');
-    const mode=$('ai-training-mode'),selected=mode?.value==='trial'&&typeof Pokeca.choosePreparationCandidate==='function'?'trial':mode?.value==='trained'?aiTraining.adopted()?.profile:aiTraining.standard();if(mode)mode.value='standard';
+    const mode=$('ai-training-mode'),selected=mode?.value==='trial'&&typeof Pokeca.choosePreparationCandidate==='function'?'trial':mode?.value==='trained'?aiTraining.adopted()?.profile:aiTraining.standard();if(mode){mode.value='standard';refreshTrainingSelection();}
     chooseReferenceOpening(manifest,0,{},selected||aiTraining.standard());
   };
   window.PokecaMobile.returnToDecks = async () => {
