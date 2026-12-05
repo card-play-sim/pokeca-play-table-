@@ -56,6 +56,17 @@ with sync_playwright() as p:
     expect(page.locator("#ai-training-picker-title")).to_have_text("練習用1を選択")
     expect(page.locator("#ai-training-picker-list button")).to_have_count(6)
     expect(page.locator('[data-deck-id="general-invalid"]')).to_be_disabled()
+    for width in (320,360,412):
+        page.set_viewport_size({"width":width,"height":800})
+        assert page.locator("#ai-training-picker-list").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===4")
+        assert page.locator("#ai-training-dialog").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        assert page.locator(".ai-training-choice").evaluate_all("es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)")
+        assert page.locator(".ai-training-choice img").evaluate_all("es=>es.length===6&&es.every(e=>getComputedStyle(e).objectFit==='contain'&&e.getBoundingClientRect().width>0)")
+    assert page.locator('[data-deck-id="general-0"] img').evaluate("""async img=>{
+      const saved=window.PokecaSavedDecks,{cards}=await saved.loadCatalog();
+      const deck=saved.read().decks.find(d=>d.id==='general-0');
+      return img.getAttribute('src')===saved.cover(deck,cards)?.url;
+    }""")
     page.locator('[data-deck-id="general-1"]').click()
     expect(page.locator('.ai-training-slot[data-slot="0"]')).to_contain_text("保存1")
     expect(page.locator('.ai-training-slot[data-slot="1"]')).to_contain_text("同構成の保存")
