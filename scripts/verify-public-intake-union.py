@@ -22,6 +22,27 @@ def slot(row):
             and kind and type(index) is int and index >= 0, "INVALID_SLOT")
     return (print_id, kind, index)
 
+def verify_conditional_scope(row):
+    # Two H prints have a G-only tool dependency. Require both the actual
+    # legal DOM receipt and all authenticated isolated predicate cases.
+    if slot(row) not in {("45268","ability",0),("46777","ability",0)}:
+        return
+    scope = row.get("conditionalScope", {})
+    require(scope.get("scope") == "HIJ_REACHABLE_PLUS_ISOLATED_OFFICIAL_G_DEPENDENCY"
+            and scope.get("dependencyOfficialId") == "44374"
+            and scope.get("dependencySourceSha256") == "b17c0d92662eaccf1e91d600fa9c9f18c9b777076b87e6330869e9c9aaefe0b5"
+            and scope.get("toolAdopted") is False
+            and scope.get("legalPositiveTriggerVerified") is False,
+            "IRON_CONDITIONAL_SCOPE_MISSING")
+    cases = scope.get("isolatedPredicate", [])
+    expected = {(i, n): sorted(types) for i in ("45268","46777") for n,types in (
+        ("unattached",["鋼"]),("wrong-tool",["鋼"]),("exact-G-tool",["闘","鋼"]),
+        ("bench-exact-G-tool",["闘","鋼"]),("outside-field",["鋼"]),("removed-tool",["鋼"]))}
+    require(len(cases)==len(expected) and
+            {(c["id"],c["scenario"]):sorted(c["types"]) for c in cases}==expected and
+            all(c.get("isolatedPredicateOnly") is True for c in cases),
+            "IRON_ISOLATED_PREDICATE_INCOMPLETE")
+
 def expected_slots(old, new, replay=(), target=()):
     def by_id(data):
         rows = data["records"]
@@ -67,6 +88,8 @@ def verify(receipts, expected, head, base, replay=()):
         require(all(x.get("domExecuted") is True and x.get("aiParity") is True
                     and x.get("offlineRestoreExact") is True for x in row["results"]),
                 "PUBLIC_GAMEPLAY_PROOF_MISSING")
+        for result in row["results"]:
+            verify_conditional_scope(result)
         seen.update(got)
     require(seen == expected, "PUBLIC_DELTA_SLOT_MISMATCH")
     return {"state":"PUBLIC_DELTA_VERIFIED", "commit":head, "baseCommit":base,
@@ -113,6 +136,13 @@ def self_test():
         pass
     else:
         raise AssertionError("UNREQUESTED_PUBLIC_REPLAY_ACCEPTED")
+    for iron in ("45268","46777"):
+        try:
+            verify_conditional_scope({"print":iron,"effectKind":"ability","effectIndex":0})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("IRON_UNPROVEN_SCOPE_ACCEPTED")
     print("PUBLIC_INTAKE_UNION_SELF_TEST PASS")
 
 def main(root, base, head, output, requested_replay=""):
