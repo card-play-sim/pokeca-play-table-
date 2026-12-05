@@ -130,6 +130,12 @@
  }
  function option(E,port,frame){
   const row=frame.row,m=row.plan.mechanic;
+  if(m==='MEOWTH_ENTRY'){
+   const state=port.getSnapshot(),choice=state.pendingReferenceChoice;
+   if(choice?.kind!=='BENCH_ENTRY_SUPPORTER_SEARCH'||choice.sourceId!==frame.sourceId)return null;
+   const action=E.getLegalActions(state,'you').actions.find(x=>x.type==='resolve_reference_choice'&&choice.options.includes(x.entrySelection)&&x.entrySelection!==null&&x.entrySelection!=='decline');
+   return action?{kind:'reference_choice',label:row.effectName,action,enabled:port.canDispatch('you',action),requests:[]}:null;
+  }
   if(['SKYLINE','FAIRY_ZONE'].includes(m))return port.getHandOptions('you',frame.sourceId).find(x=>x.action.type==='bench_basic');
   if(row.kind==='attack')return port.getPokemonActions('you',frame.sourceId).find(x=>x.kind==='attack'&&x.action.attackIndex===row.index);
   if(row.kind==='ability'&&m!=='EXCITE_DIVE')return port.getPokemonActions('you',frame.sourceId).find(x=>x.kind==='ability'&&x.action.abilityId===row.effectId);
@@ -143,7 +149,7 @@
  function verify(E,frame,before,after,action){
   const checks=[],expect=(ok,label)=>{if(!ok)throw Error('EXPECTED_STATE_MISMATCH:'+label);checks.push(label);},m=frame.row.plan.mechanic,p=after.players[0],o=after.players[1],bp=before.players[0],bo=before.players[1],find=(g,ident)=>g.players.flatMap(x=>[x.active,...x.bench,...x.hand,...x.deck,...x.discard,...x.prizeCards]).find(c=>c?.id===ident);
   expect(identities(before).join('|')===identities(after).join('|')&&new Set(identities(after)).size===120,'120 physical identities conserved');
-  const chosen=action.selections?.cards||[];
+  const chosen=m==='MEOWTH_ENTRY'?[action.entrySelection].filter(x=>x&&x!=='decline'):action.selections?.cards||[];
   if(frame.row.kind==='attack'){
    let amount=parseInt(frame.row.damage,10)||0,target=bo.active,bench=false;
    if(m==='COMBO')amount=frame.variant==='tails'?200:300;
@@ -167,7 +173,11 @@
    if(['DASH','REVERSAL_DRAW','RUN_AWAY_DRAW'].includes(m))expect(p.hand.length-bp.hand.length===(m==='DASH'?2:3),'exact ability draw count');
    if(m==='RUN_AWAY_DRAW')expect(p.deck.some(c=>c.id===frame.sourceId),'real source returned to deck');
    if(m==='EXCITE_DIVE')expect(p.bench.some(c=>c.id===frame.sourceId&&!c.basic&&c.stage===2),'hand evolution enters through ability without changing stage');
-   if(m==='MEOWTH_ENTRY')expect(chosen.length===1&&p.hand.some(c=>c.id===chosen[0]&&c.cardType==='SUPPORTER'),'immediate-entry supporter search');
+   if(m==='MEOWTH_ENTRY'){
+    expect(before.pendingReferenceChoice?.kind==='BENCH_ENTRY_SUPPORTER_SEARCH'&&!after.pendingReferenceChoice,'immediate-entry choice resolved');
+    expect(chosen.length===1&&p.hand.some(c=>c.id===chosen[0]&&c.cardType==='SUPPORTER'),'immediate-entry supporter search');
+    expect(p.turnLimits.abilityNames?.MEOWTH_ENTRY===true,'shared turn limit recorded');
+   }
    if(m==='RECON'){expect(p.hand.some(c=>c.id===chosen[0]),'top-card choice in hand');expect(p.deck.at(-1).id===bp.deck.slice(0,2).find(c=>c.id!==chosen[0]).id,'unchosen inspected card on bottom');}
    if(m==='ADRENA_BRAIN'){expect(find(after,action.selections.source[0]).damage===find(before,action.selections.source[0]).damage-30,'source counters removed');expect(find(after,action.selections.target[0]).damage===find(before,action.selections.target[0]).damage+30,'same counters added to target');}
    if(m==='SKYLINE')expect([p.active,...p.bench].filter(c=>E.getReferenceEffectRecord(c).facts.basic).every(c=>c.retreatCost===0),'all own Basics retreat free');
