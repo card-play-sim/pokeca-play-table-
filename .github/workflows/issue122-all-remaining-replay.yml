@@ -1,4 +1,4 @@
-name: Issue122 Cinderace exact opening DOM qualification
+name: Issue122 Latios named active entry Chromium DOM qualification
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-cinderace-dom-47750
+  group: remaining17-latios-dom-47846
   cancel-in-progress: false
 jobs:
   qualify:
@@ -38,114 +38,113 @@ jobs:
           node --check engine/pokeca_reference_effect_runtime.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-      - name: Build exact legal candidate import decks
+      - name: Build exact legal browser action trace
         run: |
           mkdir -p artifacts
           node <<'JS'
           const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
           const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
-          const target=all.find(r=>r.officialCardId==='47750');
-          const legal=all.filter(r=>r.category==='pokemon'&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-          const basic=legal.find(r=>r.facts.basic&&r.name==='ヒバニー');
-          const stage1=legal.find(r=>r.name===target.facts.evolvesFrom&&r.facts.stage===1);
-          const energy=all.find(r=>r.name==='基本炎エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
+          const target=all.find(r=>r.officialCardId==='47846'),ability=target.abilities.find(a=>a.plan.origin==='namedActiveEntry');
+          const mega=all.find(r=>r.name===ability.plan.entryName&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
+          const basic=all.find(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&![target.name,mega?.name].includes(r.name));
+          const energy=all.find(r=>r.name==='基本超エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
           const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-          assert(target&&basic&&stage1&&energy&&trainers.every(Boolean));
+          const swap=trainers.find(r=>r?.mainPlan?.mechanic==='SWITCH');
+          assert(target.facts.basic&&mega&&basic&&energy&&swap&&trainers.every(Boolean));
           const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
           for(const [i,d] of manifest.decks.entries()){
-            const rows=[[target,4],[stage1,4],[energy,24],[basic,4],...trainers.map(r=>[r,4])];
+            const rows=[[target,4],[mega,4],[basic,4],[energy,24],...trainers.map(r=>[r,4])];
             assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-            d.id='exact-opening-'+i;d.name='Exact opening qualification '+i;
+            d.id='exact-latios-'+i;d.name='Exact Latios qualification '+i;
             d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
           }
-          const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-          let selected;
-          for(let seed=1;seed<=1000;seed++){
-            const res=E.createReferenceValidationMatch(manifest,{rng:rng(seed),startingBench:{you:[]}});
-            if(!res.ok||res.mulligans.you!==0||res.mulligans.ai!==0)continue;
-            const p=res.game.players[0],hand=[p.active,...p.hand];
-            const find=id=>hand.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===id);
-            if(find(target.officialCardId)&&find(stage1.officialCardId)&&find(basic.officialCardId)){
-              selected={seed,target:find(target.officialCardId).id,stage1:find(stage1.officialCardId).id,basic:find(basic.officialCardId).id};break;
-            }
+          const frame=S.create(E,manifest,{cardName:target.deckName,category:'pokemon',officialCardId:target.officialCardId,kind:'ability',index:0,plan:ability.plan,locations:[{deck:0}],fixtureRequirements:[{side:0,zone:'bench',printId:mega.officialCardId},{side:0,zone:'bench',printId:basic.officialCardId},{side:0,zone:'hand',printId:swap.officialCardId}]});
+          assert(!frame.blocked,JSON.stringify(frame));
+          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
+          const g=JSON.parse(JSON.stringify(frame.game)),own=g.players[0],source=own.active;
+          const named=own.bench.find(c=>record(c).officialCardId===mega.officialCardId),wrong=own.bench.find(c=>record(c).officialCardId===basic.officialCardId);
+          const item=own.hand.find(c=>record(c).officialCardId===swap.officialCardId);
+          assert(named&&wrong&&item&&record(source).officialCardId==='47846');
+          const moved=[];
+          for(const holder of [source,wrong]){
+            const i=own.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
+            assert(i>=0);const card=own.deck.splice(i,1)[0];holder.energyCards.push(card);holder.energies=holder.energyCards.map(c=>c.energyType);moved.push(card.id);
           }
-          assert(selected,'NO_EXACT_OPENING_FIXTURE');
-          fs.writeFileSync('artifacts/cinderace-decks.json',JSON.stringify(manifest));
-          fs.writeFileSync('artifacts/cinderace-opening-selection.json',JSON.stringify(selected));console.log(selected);
+          const ids=Array.from(S.identities(g)),use={type:'use_ability',sourceInstanceId:source.id,abilityId:ability.effectId,selections:{energy:moved}};
+          const p=open(g),opt=p.getHandOptions('you',item.id).find(x=>x.action.type==='play_item');
+          assert(opt);
+          const switchAction={...opt.action,selections:{...opt.action.selections,bench:[named.id]}};
+          assert(p.dispatch('you',switchAction).ok);
+          const switched=p.getSnapshot(),abilityOption=p.getPokemonActions('you',source.id).find(x=>x.kind==='ability'&&x.action.abilityId===ability.effectId);
+          assert(abilityOption);
+          assert(p.dispatch('you',use).ok);
+          const after=p.getSnapshot();
+          assert.deepEqual(Array.from(S.identities(after)),ids);
+          fs.writeFileSync('artifacts/latios-dom-trace.json',JSON.stringify({before:g,switched,after,source:source.id,item:item.id,switchOption:{...opt,action:switchAction},abilityOption:{...abilityOption,action:use},moved}));
           JS
-      - name: Exercise actual browser opening controls and offline restore
+      - name: Replay actual card and ability DOM controls and offline restore
         run: |
           set -euo pipefail
           pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/opening-http.log 2>&1 &
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/latios-http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
-          cat > /tmp/cinderace-dom.py <<'PY'
+          cat > tests/_latios_candidate_dom.py <<'PY'
           import asyncio,json
           from pathlib import Path
           from playwright.async_api import async_playwright
+          from test_control_013_browser import select_effect_targets
+          from test_fixed_deck_browser_images import session_ca_args
           A=Path('artifacts')
           async def main():
-           selected=json.loads((A/'cinderace-opening-selection.json').read_text())
-           errors=[]
+           f=json.loads((A/'latios-dom-trace.json').read_text());errors=[]
            async with async_playwright() as pw:
-            browser=await pw.chromium.launch()
+            b=await pw.chromium.launch(args=session_ca_args())
             device=dict(pw.devices['Pixel 5']);device.pop('default_browser_type',None)
-            c=await browser.new_context(**device,service_workers='allow')
-            page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+            c=await b.new_context(**device,service_workers='allow');page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
             await page.goto('http://127.0.0.1:8765/#battle',wait_until='domcontentloaded')
             ready='window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"'
             await page.wait_for_function(ready,timeout=60000)
+            await page.evaluate('g=>{const r=PokecaMobile.port.loadGame(g);if(!r.ok)throw Error(JSON.stringify(r));}',f['before'])
             await page.locator('#menu-open').tap()
-            await page.get_by_role('button',name='公式証跡つき参照デッキJSONを開く',exact=True).tap()
-            file_input=page.locator('#reference-deck-import')
-            async with page.expect_file_chooser(timeout=15000) as chooser:
-             await file_input.tap()
-            await (await chooser.value).set_files(str((A/'cinderace-decks.json').resolve()))
-            await page.locator('#reference-import-choices button').first.wait_for(timeout=15000)
-            await page.evaluate('seed=>{let state=seed>>>0,first=true;Math.random=()=>{if(first){first=false;return state/4294967296;}state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',selected['seed'])
-            await page.locator('#reference-import-choices button').first.tap()
-            await page.locator('#confirm-ok').tap()
-            await page.locator('#opening-start').wait_for()
-            def tile(key):return page.locator('[data-opening-card="'+selected[key]+'"]')
-            if await page.locator('#opening-compact').count():
-             assert await tile('target').is_enabled()
-             assert not await tile('stage1').is_enabled()
-             await tile('target').tap()
-             assert not await tile('target').is_enabled()
-             assert not await tile('stage1').is_enabled()
-             await tile('basic').tap()
-             mode='compact'
-            else:
-             assert await tile('target').locator('[data-opening-active]').is_enabled()
-             assert not await tile('stage1').locator('[data-opening-active]').is_enabled()
-             assert not await tile('target').locator('[data-opening-bench]').is_enabled()
-             assert not await tile('stage1').locator('[data-opening-bench]').is_enabled()
-             await tile('target').locator('[data-opening-active]').tap()
-             await tile('basic').locator('[data-opening-bench]').tap()
-             mode='diagnostic'
-            await page.locator('#opening-start').tap()
-            await page.wait_for_function("Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId==='47750'")
+            toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
+            if await toggle.count():await toggle.tap()
+            else:await page.locator('#sheet-close').tap()
+            async def snap():return await page.evaluate('PokecaMobile.port.getSnapshot()')
+            async def confirm(n):
+             await page.wait_for_function("n=>document.querySelector('#confirm-dialog').open||PokecaMobile.port.getSnapshot().history.length>n",arg=n,timeout=12000)
+             if await page.locator('#confirm-ok').is_visible():await page.locator('#confirm-ok').tap()
+             await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=n)
+            async def compare(expected):
+             s=await snap()
+             for k in ['players','turnPlayer','turnNumber','pendingReferenceChoice','status']:assert s.get(k)==expected.get(k),('STATE_MISMATCH',k)
+             return s
+            n=len((await snap())['history'])
+            await page.locator('#self-hand [data-card-id="'+f['item']+'"]').tap()
+            await page.locator('#hand-actions [data-action-type="play_item"]').tap()
+            await select_effect_targets(page,f['switchOption'])
+            await confirm(n);await compare(f['switched'])
+            n=len((await snap())['history'])
+            await page.locator('#self-bench [data-card-id="'+f['source']+'"]').tap()
+            await page.locator('#pokemon-actions [data-action-kind="ability"]').filter(has_text=f['abilityOption']['label']).tap()
+            await select_effect_targets(page,f['abilityOption'])
+            await confirm(n);end=await compare(f['after'])
+            assert all(any(c['id']==ident for c in end['players'][0]['active']['energyCards']) for ident in f['moved'])
             await page.wait_for_function(ready)
-            before=await page.evaluate('PokecaMobile.port.getSnapshot()')
-            assert before['players'][0]['active']['id']==selected['target']
-            assert any(x['id']==selected['basic'] for x in before['players'][0]['bench'])
-            assert not any(x['id']==selected['stage1'] for x in before['players'][0]['bench'])
-            await c.set_offline(True);await page.reload();await page.wait_for_function(ready,timeout=60000)
-            after=await page.evaluate('PokecaMobile.port.getSnapshot()')
-            assert before==after
+            await c.set_offline(True);await page.reload();await page.wait_for_function(ready,timeout=60000);assert await snap()==end
             assert not errors,errors
-            result={'id':'47750','scope':'candidate opening DOM only','mode':mode,'openingActive':True,'normalEvolutionRejected':True,'basicBench':True,'offlineRestoreExact':True,'physicalAndroidVerified':False}
-            (A/'cinderace-opening-dom.json').write_text(json.dumps(result));print(json.dumps(result))
-            await browser.close()
+            report={'id':'47846','scope':'candidate ability DOM only','domExecuted':True,'offlineRestoreExact':True,'physicalAndroidVerified':False}
+            (A/'latios-dom.json').write_text(json.dumps(report));print(json.dumps(report))
+            await b.close()
           asyncio.run(main())
           PY
-          python /tmp/cinderace-dom.py
+          python tests/_latios_candidate_dom.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cinderace-exact-opening-dom
+          name: latios-exact-dom
           path: artifacts/
           if-no-files-found: warn
