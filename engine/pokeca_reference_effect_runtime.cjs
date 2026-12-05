@@ -3169,6 +3169,8 @@ function preflight(g,actor,action){
    }
    const matching=choice.options.some(value=>{
     const expected=referenceChoiceAction(choice,value);
+    // Entry choice is an exclusive action, not a generic target selection.
+    if(choice.kind==='BENCH_ENTRY_SUPPORTER_SEARCH'&&Object.keys(action).some(key=>!Object.hasOwn(expected,key)))return false;
     return Object.keys(expected).every(key=>expected[key]===action[key]);
    });
    assert(matching,'INVALID_REFERENCE_CHOICE');
