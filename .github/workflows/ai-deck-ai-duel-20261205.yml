@@ -32,6 +32,14 @@ jobs:
           elif ! git diff --cached --quiet; then
             git commit -m 'Rebuild AI duel release'
           fi
+      - name: Ensure unrelated main repairs are preserved
+        run: |
+          git diff --name-only origin/main HEAD | while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/ai-deck-ai-duel-20261205.yml|sw.js|ui/mobile.js|tests/ai-deck-duel-real.cjs|tests/ai-deck-duel.test.cjs|tests/test_ai_deck_duel_browser.py) ;;
+              *) echo "Unexpected change: $file"; exit 1 ;;
+            esac
+          done
       - name: Verify duel and existing AI behavior
         run: |
           node --check ui/mobile.js
