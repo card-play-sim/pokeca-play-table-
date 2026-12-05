@@ -1,153 +1,86 @@
-name: Issue122 qualified final two isolated release gate
+name: Issue122 qualified final two complete browser gate and release staging
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
-  group: remaining17-final-two-isolated-release-gate
+  group: remaining17-final-two-release-stage
   cancel-in-progress: false
 jobs:
-  qualification:
+  stage:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
-          persist-credentials: false
+          ref: parallel/05-release-final-two-20261205
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: 15923659936
-          run-id: 47500065355
+          artifact-ids: 15925021867
+          run-id: 47501775188
           github-token: ${{ github.token }}
-          path: /tmp/patch
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15924571586
-          run-id: 47500350235
-          github-token: ${{ github.token }}
-          path: /tmp/gameplay
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15923859542
-          run-id: 47501295946
-          github-token: ${{ github.token }}
-          path: /tmp/browser
-      - name: Preserve only two qualified exact records and attach live public replay adapters
+          path: /tmp/two
+      - name: Verify exact qualified patch, current main, all four browser slots and imported match
         run: |
           set -euo pipefail
+          base=9ed2569d5fb9209498f78db6b6cb1a0a158862d0
+          test "$(git rev-parse HEAD)" = "$base"
+          git fetch origin main parallel/05-release-final-two-20261205
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse origin/parallel/05-release-final-two-20261205)" = "$base"
           mkdir -p artifacts
-          mapfile -t p < <(find /tmp/patch -type f -name runtime-candidate.patch)
+          mapfile -t p < <(find /tmp/two -type f -name exact-two-release-gate.patch)
           test "${#p[@]}" -eq 1
           git apply --check "${p[0]}"
           git apply "${p[0]}"
-          cp "$(find /tmp/gameplay -type f -name final-four-energy-legal-20261205.cjs)" tests/fixtures/
-          cp "$(find /tmp/browser -type f -name final-four-energy-browser-capture-20261205.cjs)" tests/fixtures/
-          node <<'JS'
-          const fs=require('fs'),cp=require('child_process'),assert=require('node:assert/strict');
-          const read=p=>JSON.parse(fs.readFileSync(p)),base=p=>JSON.parse(cp.execFileSync('git',['show','HEAD:'+p],{maxBuffer:64*1024*1024})),write=(p,x)=>fs.writeFileSync(p,JSON.stringify(x,null,2)+'\n');
-          const intake='data/effect-extensions/intake.json',compiled='data/effect-extensions/compiled.json',prior=base(intake),old=base(compiled),wanted=['49650','50246'];
-          const added=read(intake).records.filter(r=>wanted.includes(r.officialCardId));
-          assert.equal(added.length,2);const candidate={...prior,records:[...prior.records,...added],blocked:(prior.blocked||[]).filter(r=>!wanted.includes(r.officialCardId))};
-          const next=require('./scripts/build-effect-extensions.cjs').build(candidate),index=new Map(next.records.map(r=>[r.officialCardId,r]));
-          assert.equal(next.records.length,old.records.length+2);
-          for(const r of old.records)assert.deepEqual(index.get(r.officialCardId),r);
-          assert(!index.has('45268')&&!index.has('46777'));
-          write(intake,candidate);write(compiled,next);
-          console.log('EXACT_TWO_PRESERVED',JSON.stringify({previous:old.records.length,next:next.records.length,ids:wanted,excluded:['45268','46777']}));
-          JS
-          cat > tests/fixtures/final-two-energy-release-adapter-20261205.cjs <<'JS'
-          'use strict';
-          const assert=require('node:assert/strict');
-          const ids=new Set(['49650','50246']);
-          function verifyRecord(E,r,kind,e){
-           if(kind!=='ability'||!ids.has(String(r.officialCardId)))return null;
-           assert.equal(e.effectId,r.abilities[e.effectIndex??0].effectId);
-           const results=require('./final-four-energy-legal-20261205.cjs')(E,String(r.officialCardId));
-           assert.equal(results.length,String(r.officialCardId)==='49650'?3:5);
-           assert(results.every(x=>x.id===String(r.officialCardId)&&x.status==='SUCCEEDED'&&x.identities===120));
-           return {status:'SUCCEEDED',checks:['EXACT_PRINT_LEGAL_SCENARIOS','NEGATIVE_BRANCHES','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE'],details:{results}};
-          }
-          function capture(r,kind,e){
-           if(kind!=='ability'||!ids.has(String(r.officialCardId)))return null;
-           const fs=require('fs'),vm=require('vm'),ctx={window:{},console,Math,performance,setTimeout};
-           vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-           const E=ctx.window.Pokeca,cases=[],id=String(r.officialCardId);
-           const results=require('./final-four-energy-browser-capture-20261205.cjs')(E,id,c=>cases.push(c));
-           assert.equal(results.length,id==='49650'?3:5);assert.equal(cases.length,id==='49650'?2:3);
-           for(const c of cases){assert.equal(c.id,id);assert.equal(c.pending.pendingReferenceChoice.effectId,e.effectId);assert.equal(E.getReferenceEffectRecord(c.pending.players[0].active).officialCardId,id);}
-           return {r,kind,e,sourceId:cases[0].pending.players[0].active.id,game:cases[0].pending,finalSix:{id,proof:{cases}}};
-          }
-          module.exports={verifyRecord,capture};
-          JS
-          python - <<'PY'
-          from pathlib import Path
-          def replace(path,old,new):
-              p=Path(path);s=p.read_text();assert s.count(old)==1,(path,old,s.count(old));p.write_text(s.replace(old,new))
-          worker='scripts/lib/shared-effect-engine-worker.cjs'
-          replace(worker,'  "tests/fixtures/final-six-engine-legal-20261205.cjs",','  "tests/fixtures/final-six-engine-legal-20261205.cjs",\n  "tests/fixtures/final-four-energy-legal-20261205.cjs",\n  "tests/fixtures/final-two-energy-release-adapter-20261205.cjs",')
-          replace(worker,'?? verifyCase(prepare(r, effect, kind), effect))','?? require("../../tests/fixtures/final-two-energy-release-adapter-20261205.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect))')
-          builder='scripts/build-intake-verification-fixtures.cjs'
-          anchor="      const finalSix=require('../tests/fixtures/final-six-browser-capture-20261205.cjs').capture(r,kind,e);"
-          replace(builder,anchor,"""       const finalTwo=require('../tests/fixtures/final-two-energy-release-adapter-20261205.cjs').capture(r,kind,e);
-                 if(finalTwo){
-                   fixtures.push(finalTwo);
-                   patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
-                   continue;
-                 }
-          """+anchor)
-          anchor="  else:raise AssertionError(('UNSUPPORTED_FINAL_SIX',ident))"
-          replace('tests/final_six_dom.py',anchor,"""  elif ident in ('49650','50246'):
-             await pause()
-             for case in proof['cases']:
-              assert case['id']==ident
-              await load(case['pending'])
-              for v in case['choices']:
-               before=len((await snap())['history'])
-               if v['energyId'] is None:await page.locator('#reference-choice').get_by_role('button',name='選択を終了',exact=True).tap(timeout=15000)
-               else:
-                tile=page.locator('#reference-choice [data-selection-id="'+v['energyId']+'"]').first
-                await tile.wait_for(timeout=15000);assert await tile.locator('img').count()>0
-                await tile.tap()
-               await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n||!PokecaMobile.port.getSnapshot().pendingReferenceChoice',arg=before,timeout=15000)
-              await restore(await compare(case['after']))
-          """+anchor)
-          PY
           node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
           node tests/deck-classification.test.cjs
           node tests/fixtures/final-four-energy-legal-20261205.cjs
-          POKECA_INTAKE_RELEASE_BASE=9ed2569d5fb9209498f78db6b6cb1a0a158862d0 POKECA_INTAKE_LOCAL_CANDIDATE=1 POKECA_INTAKE_PREFIX=work/final-two node scripts/build-intake-verification-fixtures.cjs
-          node <<'JS'
-          const fs=require('fs'),assert=require('node:assert/strict'),vm=require('vm');
-          const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,W=require('./scripts/lib/shared-effect-engine-worker.cjs'),adapter=require('./tests/fixtures/final-two-energy-release-adapter-20261205.cjs');
-          const fixtures=JSON.parse(fs.readFileSync('work/final-two/browser-fixtures.json'));
-          assert.deepEqual(fixtures.map(f=>f.r.officialCardId+':'+f.kind).sort(),['49650:ability','49650:attack','50246:ability','50246:attack']);
-          for(const f of fixtures){const result=adapter.verifyRecord(E,f.r,f.kind,f.e)??W.verifyCase(W.prepare(f.r,f.e,f.kind),f.e);assert.equal(result.status,'SUCCEEDED',JSON.stringify(result));console.log('EXACT_SLOT_PASS',f.r.officialCardId,f.kind);}
-          JS
-          node tests/ij-coverage.test.cjs
-          node tests/ij-effects.test.cjs /tmp/ij-execution.json
-          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
-          node scripts/report-ij-effect-coverage.cjs /tmp/ij-coverage.json /tmp/ij-execution.json
-          cp /tmp/ij-coverage.json reports/ij-effect-coverage.json
+          node tests/ai-training.test.cjs
+          node tests/ai-deck-backup.test.cjs
+          node tests/ai-deck-specialist.test.cjs
+          node tests/deck-import-cache-recovery.test.cjs
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/two-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20);do if curl -fsS http://127.0.0.1:8765/ >/dev/null;then break;fi;sleep 1;done
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_RELEASE_BASE="$base"
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          export POKECA_INTAKE_PREFIX=work/final-two
+          python tests/test_control_013_browser.py
           git diff --check
+          git add -u
           git add tests/fixtures/final-four-energy-legal-20261205.cjs tests/fixtures/final-four-energy-browser-capture-20261205.cjs tests/fixtures/final-two-energy-release-adapter-20261205.cjs
-          git diff HEAD --binary > artifacts/exact-two-release-gate.patch
-          echo EXACT_TWO_RELEASE_GATE_CANDIDATE
+          git diff --cached --check
+          git diff --cached --stat
+          git fetch origin main parallel/05-release-final-two-20261205
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse origin/parallel/05-release-final-two-20261205)" = "$base"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Connect exact Turtonator and Miraidon with all-slot release verification'
+          git push origin HEAD:refs/heads/parallel/05-release-final-two-20261205
+          git rev-parse HEAD > artifacts/final-two-release-head.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-two-release-gate
+          name: final-two-complete-browser-release-stage
           path: artifacts/
           if-no-files-found: warn
