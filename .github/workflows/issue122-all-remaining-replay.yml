@@ -1,4 +1,4 @@
-name: Issue122 Koffing exact hit reaction qualification
+name: Issue122 Cinderace opening active exception qualification
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -38,67 +38,55 @@ jobs:
           node --check engine/pokeca_reference_effect_runtime.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-      - name: Exercise exact Koffing attack-triggered choice and boundaries
+      - name: Verify exact opening selection and reject illegal evolved bench
         run: |
           mkdir -p artifacts
           node <<'JS'
           const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
           const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
-          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
-          const exact=all.find(r=>r.officialCardId==='47462');
-          const mechanic='PASSIVE_HIT_NAMED_BENCH',ability=exact.abilities.find(a=>a.plan.mechanic===mechanic);
-          assert(exact.facts.basic&&ability);
-          const witness=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&r.name!==exact.name&&!exact.facts.weakness?.types.some(t=>r.facts.types.includes(t))&&!exact.facts.resistance?.types.some(t=>r.facts.types.includes(t))).flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>0&&Number(a.damage)<exact.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色'));
-          assert(witness,'NO_AUTHENTIC_ATTACK_WITNESS');
-          const energy=all.find(r=>r.category==='energy'&&r.name==='基本超エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
-          const filler=all.find(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&r.name!==exact.name&&r.name!==witness.r.name);
+          const E=ctx.window.Pokeca,all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const target=all.find(r=>r.officialCardId==='47750');
+          assert(target&&target.facts.stage===2&&!target.facts.basic);
+          assert(target.abilities.some(a=>a.plan.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
+          const legal=all.filter(r=>r.category==='pokemon'&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
+          const basic=legal.find(r=>r.facts.basic&&r.name==='ヒバニー');
+          const stage1=legal.find(r=>r.name===target.facts.evolvesFrom&&r.facts.stage===1);
+          const energy=all.find(r=>r.name==='基本炎エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
           const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-          assert(energy&&filler&&trainers.every(Boolean));
+          assert(basic&&stage1&&energy&&trainers.every(Boolean));
           const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
           for(const [i,d] of manifest.decks.entries()){
-            const rows=[[exact,4],[witness.r,4],[filler,4],[energy,24],...trainers.map(r=>[r,4])];
+            const rows=[[target,4],[stage1,4],[energy,24],[basic,4],...trainers.map(r=>[r,4])];
             assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-            d.id='exact-koffing-'+i;d.name='Exact Koffing qualification '+i;
+            d.id='exact-opening-'+i;d.name='Exact opening qualification '+i;
             d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
           }
-          const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:exact.officialCardId},{side:1,zone:'deck',printId:exact.officialCardId},{side:1,zone:'deck',printId:exact.officialCardId}]});
-          assert(!frame.blocked,JSON.stringify(frame));
-          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
-          const original=frame.game,ids=Array.from(S.identities(original));
-          const action=S.option(E,open(original),frame).action;
-          const legal=E.getLegalActions(original,'you').actions;
-          assert(legal.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
-          const results=[];
-          for(const count of [0,1,2]){
-            const p=open(original);assert(p.canDispatch('you',action));assert(p.dispatch('you',action).ok);
-            let s=p.getSnapshot(),c=s.pendingReferenceChoice;
-            assert(c?.kind===mechanic&&c.playerId==='ai'&&c.effectId===ability.effectId,JSON.stringify(c));
-            const valid=c.options.filter(x=>x!==null);
-            assert(valid.length>=2&&c.options.includes(null));
-            assert(valid.every(id=>s.players[1].deck.some(x=>x.id===id&&E.getReferenceEffectRecord(x).name.includes('ドガース'))));
-            const saved=JSON.stringify(s);assert(!p.dispatch('you',{type:'resolve_reference_choice',deckCardId:valid[0]}).ok);assert.equal(JSON.stringify(p.getSnapshot()),saved);
-            assert(!p.dispatch('ai',{type:'resolve_reference_choice',deckCardId:'invalid-card'}).ok);assert.equal(JSON.stringify(p.getSnapshot()),saved);
-            assert(p.restoreSession(p.getResumeSnapshot()).ok);
-            const chosen=[];
-            for(let i=0;i<count;i++){const q=p.getSnapshot().pendingReferenceChoice;const id=q.options.find(x=>x!==null);assert(id);assert(p.dispatch('ai',{type:'resolve_reference_choice',deckCardId:id}).ok);chosen.push(id);}
-            if(count<2)assert(p.dispatch('ai',{type:'resolve_reference_choice',deckCardId:null}).ok);
-            const after=p.getSnapshot();assert(!after.pendingReferenceChoice||after.pendingReferenceChoice.kind!==mechanic);
-            for(const id of chosen)assert(after.players[1].bench.some(x=>x.id===id)&&!after.players[1].deck.some(x=>x.id===id));
-            assert.equal(after.players[1].bench.length,original.players[1].bench.length+count);
-            assert(after.history.some(h=>h.details?.command==='SHUFFLE_DECK'));
-            assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
-            results.push({count,status:'SUCCEEDED',rollback:true,restore:true,identities:120});
-          }
-          const shield=JSON.parse(JSON.stringify(original));shield.players[1].active.referenceProtection={opponentTurn:shield.turnNumber};
-          const q=open(shield);assert(q.dispatch('you',action).ok);assert(q.getSnapshot().pendingReferenceChoice?.kind!==mechanic);
-          results.push({zeroDamage:true,status:'SUCCEEDED'});
-          fs.writeFileSync('artifacts/koffing-exact-hit.json',JSON.stringify({id:'47462',state:'CANDIDATE_ONLY',results},null,2));
-          console.log(JSON.stringify(results));
+          const record=c=>E.getReferenceEffectRecord(c);
+          const rng=()=>0.999999;
+          const create=opts=>E.createReferenceValidationMatch(manifest,{rng,...opts});
+          const initial=create({});
+          assert(initial.ok,JSON.stringify(initial));
+          assert.equal(initial.mulligans.you,0);
+          assert.equal(initial.mulligans.ai,0);
+          assert.equal(record(initial.game.players[0].active).officialCardId,'47750');
+          assert.equal(initial.game.players[0].bench.length,0);
+          const explicit=create({startingActive:{you:'reference-0-1'},startingBench:{you:[]}});
+          assert(explicit.ok);assert.equal(explicit.game.players[0].active.id,'reference-0-1');
+          assert.throws(()=>create({startingActive:{you:'reference-0-0'},startingBench:{you:['reference-0-4']}}),/Bench/);
+          assert.throws(()=>create({startingActive:{you:'reference-0-4'}}),/starting Active/);
+          let g=explicit.game;const port=E.createUIPort({getGame:()=>g,setGame:x=>g=x});assert(port.loadGame(g).ok);
+          const before=JSON.stringify(port.getSnapshot());
+          assert(!port.dispatch('you',{type:'bench_basic',cardId:'reference-0-2'}).ok);
+          assert.equal(JSON.stringify(port.getSnapshot()),before);
+          assert(port.restoreSession(port.getResumeSnapshot()).ok);
+          const S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
+          const ids=Array.from(S.identities(port.getSnapshot()));assert.equal(ids.length,120);assert.equal(new Set(ids).size,120);
+          const result={id:'47750',state:'CANDIDATE_ONLY',checks:['no-basic-in-opening-hand','explicit-exception-active','reject-other-evolved-active','reject-evolved-opening-bench','reject-evolved-normal-bench','exact-save-restore','120-identities']};
+          fs.writeFileSync('artifacts/cinderace-opening.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
           JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: koffing-exact-hit-qualification
+          name: cinderace-opening-qualification
           path: artifacts/
           if-no-files-found: warn
