@@ -85,7 +85,11 @@ async def main():
     assert await preview.locator('.attachment-preview-card').get_attribute('data-attachment-id')==other['id']
     assert other['name'] in await preview.inner_text()
     active=state['players'][0]['active']['id']
-    await page.locator(f'#selection-cards [data-selection-id="{active}"]').tap()
+    target_tile=page.locator(f'#selection-cards [data-selection-id="{active}"]')
+    assert 'エネ 0枚' in await target_tile.locator('.board-target-energy').inner_text()
+    assert 'どうぐ 0枚' in await target_tile.locator('.board-target-tools').inner_text()
+    assert 'なし' in await target_tile.locator('.board-target-tools').inner_text()
+    await target_tile.tap()
     assert state['players'][0]['active']['name'] in await page.locator('#attachment-destination').inner_text()
     assert await snap()==state
     await page.locator('#selection-confirm').tap()
@@ -94,7 +98,7 @@ async def main():
     assert any(c['id']==first['id'] for c in applied['players'][0]['hand'])
     reports.append({'kind':'attachment-preview','name':name,'exactRemainingEnergy':True,'selectedDestination':True,'legalDispatch':True})
   # Energy attachment, moving actual physical energy, tool and stadium effects.
-  state=await page.evaluate(FIXTURE,{'hand':{'0':['基本悪エネルギー','エネルギーつけかえ','ヒーローマント','危ない廃墟','シェイミ']},'bench':{'0':['マシマシラ']}})
+  state=await page.evaluate(FIXTURE,{'hand':{'0':['基本悪エネルギー','エネルギーつけかえ','ヒーローマント','危ない廃墟','シェイミ']},'bench':{'0':['マシマシラ']},'energy':{'0':{'0':['基本悪エネルギー']}}})
   cards={c['name']:c['id'] for c in state['players'][0]['hand']};active=state['players'][0]['active']['id'];bench=state['players'][0]['bench'][0]['id']
   await page.locator(f'#self-hand [data-card-id="{cards["基本悪エネルギー"]}"]').tap()
   assert '基本悪エネルギー' in await page.locator('#hand-attachment-hint').inner_text()
@@ -109,12 +113,18 @@ async def main():
   await page.locator(f'#self-hand [data-card-id="{cards["シェイミ"]}"]').tap();await page.locator('#self-bench .bench-slot.empty').first.tap()
   await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].bench.some(c=>c.name==="シェイミ"&&c.damage===20)')
   await page.locator(f'#self-hand [data-card-id="{cards["エネルギーつけかえ"]}"]').tap();await page.locator('#hand-actions button:enabled').first.tap()
-  await page.locator(f'#selection-cards [data-selection-id="{cards["基本悪エネルギー"]}"]').tap();await page.locator('#selection-confirm').tap()
+  energy_source=page.locator(f'#selection-cards [data-selection-id="{cards["基本悪エネルギー"]}"]')
+  assert 'ヒーローマント' in await energy_source.locator('.selection-target-context').inner_text()
+  await energy_source.tap();await page.locator('#selection-confirm').tap()
   await page.locator('#attachment-preview').wait_for()
   assert await page.locator('#attachment-preview .attachment-preview-card').get_attribute('data-attachment-id')==cards['基本悪エネルギー']
-  await page.locator(f'#selection-cards [data-selection-id="{bench}"]').tap();await page.locator('#selection-confirm').tap()
-  await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].bench[0].energyCards.length===1')
-  after=await snap();assert after['players'][0]['bench'][0]['energyCards'][0]['id']==cards['基本悪エネルギー'];assert after['players'][0]['normalEnergyAttached'];assert any(c['id']==cards['エネルギーつけかえ'] for c in after['players'][0]['discard']);await restore(after)
+  target=page.locator(f'#selection-cards [data-selection-id="{bench}"]')
+  assert 'エネ 1枚' in await target.locator('.board-target-energy').inner_text()
+  assert '基本悪エネルギー ×1' in await target.locator('.board-target-energy').inner_text()
+  assert 'どうぐ 0枚' in await target.locator('.board-target-tools').inner_text()
+  await target.tap();await page.locator('#selection-confirm').tap()
+  await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].bench[0].energyCards.length===2')
+  after=await snap();assert any(c['id']==cards['基本悪エネルギー'] for c in after['players'][0]['bench'][0]['energyCards']);assert after['players'][0]['normalEnergyAttached'];assert any(c['id']==cards['エネルギーつけかえ'] for c in after['players'][0]['discard']);await restore(after)
   reports.append({'kind':'cross-category-effects','energyAttachAndMove':True,'toolHP':180,'stadiumDamage':20,'itemDiscard':True,'saveReloadExact':True})
   # Normal evolution remains subject to first-turn and entered-turn restrictions.
   evolution=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ロケット団のニューラ'],'hand':{'0':['ドロンチ']}})
