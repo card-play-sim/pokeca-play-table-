@@ -5,25 +5,23 @@
   "audit": {
     "I": {
       "total": 1705,
-      "connected": 1701,
-      "missing": 4
+      "connected": 1705,
+      "missing": 0
     },
     "J": {
       "total": 871,
-      "connected": 867,
-      "missing": 4
+      "connected": 869,
+      "missing": 2
     }
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1695,
-      "MECHANIC_REQUIRED": 1,
-      "ENGINE_CONNECTION_REQUIRED": 3,
+      "CONNECTED_UNTESTED": 1699,
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 866,
-      "ENGINE_CONNECTION_REQUIRED": 4,
+      "CONNECTED_UNTESTED": 868,
+      "ENGINE_CONNECTION_REQUIRED": 2,
       "EXECUTION_PASS": 1
     }
   },
@@ -2140,8 +2138,7 @@
       "name": "ロケット団のドガース",
       "mark": "I",
       "category": "pokemon",
-      "status": "MECHANIC_REQUIRED",
-      "reason": "UNSUPPORTED_POKEMON_OR_ENERGY_EFFECT_PATTERN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47462.json"
     },
     {
@@ -3429,8 +3426,7 @@
       "name": "ラティオス",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47846.json"
     },
     {
@@ -9672,8 +9668,7 @@
       "name": "ハンテール",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47417.json"
     },
     {
@@ -10969,8 +10964,7 @@
       "name": "エースバーン",
       "mark": "I",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/47750.json"
     },
     {
@@ -16330,8 +16324,7 @@
       "name": "ナットレイ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50145.json"
     },
     {
@@ -20163,8 +20156,7 @@
       "name": "ネイティオ",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50882.json"
     },
     {
@@ -20625,13 +20617,12 @@
       },
       "I": {
         "total": 1702,
-        "ENGINE_CONNECTED": 1698,
-        "MECHANIC_REQUIRED": 4
+        "ENGINE_CONNECTED": 1702
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 865,
-        "MECHANIC_REQUIRED": 4
+        "ENGINE_CONNECTED": 867,
+        "MECHANIC_REQUIRED": 2
       },
       "basicEnergyException": {
         "total": 638,
@@ -20639,7 +20630,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5063,
-    "unconnected": 10
+    "engineConnected": 5069,
+    "unconnected": 4
   }
 }

@@ -44,6 +44,23 @@ module.exports=function(fixed,records,{catalog=null}={}){
     deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
     continue;
  }
+   if(records.length===1&&records[0].officialCardId==='50882'){
+    const target=records[0];
+    const parent=legal.find(r=>r.name===target.facts.evolvesFrom&&r.facts.basic);
+    assert(parent,'MATCH_XATU_PARENT_MISSING');
+    const types=[...new Set(target.attacks.flatMap(a=>a.cost).filter(t=>t!=='無色'))];
+    assert(types.length===1,'MATCH_XATU_ATTACK_TYPES');
+    const energy=catalog.find(r=>r.category==='energy'&&r.name==='基本'+types[0]+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+    assert(energy,'MATCH_XATU_ENERGY_MISSING');
+    const pick=(id,name)=>{const r=catalog.find(r=>r.officialCardId===id&&r.name===name);assert(r,'MATCH_XATU_PRINT_MISSING:'+id);return r;};
+    const rows=[[parent,4],[target,4],[energy,28],
+      [pick('49600','ハイパーボール'),4],[pick('45403','なかよしポフィン'),4],
+      [pick('50178','ヒカリ'),4],[pick('48253','リーリエの決心'),4],
+      [pick('47496','夜のタンカ'),4],[pick('49602','ポケモンいれかえ'),4]];
+    assert.equal(rows.reduce((n,[,count])=>n+count,0),60);
+    deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
+    continue;
+ }
    const total=name=>deck.cards.filter(c=>c.name===name).reduce((n,c)=>n+c.count,0);
    const add=(row,want)=>{
     protectedNames.add(row.name);
