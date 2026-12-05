@@ -4,6 +4,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch()
     page=browser.new_page(viewport={"width":360,"height":800},is_mobile=True,has_touch=True)
     page.goto("http://127.0.0.1:8765/")
+    page.locator("#deck-home-ai-toggle").click()
     page.locator("#ai-deck-training-open").wait_for(state="visible",timeout=30000)
     page.evaluate("""async()=>{
       const saved=window.PokecaSavedDecks;
