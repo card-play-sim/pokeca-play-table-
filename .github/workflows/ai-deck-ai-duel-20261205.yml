@@ -1,0 +1,70 @@
+name: Deck AI duel candidate
+# Revalidate against main 5a7749cc including current deck home and mobile UI repairs.
+on:
+  push:
+    branches: [ai/deck-ai-duel-20261205]
+permissions:
+  contents: write
+jobs:
+  duel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integrate latest main
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          if ! git merge --no-commit --no-ff origin/main; then
+            test "$(git diff --name-only --diff-filter=U)" = sw.js
+            git checkout --theirs sw.js
+            git add sw.js
+          fi
+          node scripts/build-pwa-release.cjs
+          git add sw.js
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            git commit -m 'Integrate latest main and rebuild AI duel release'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'Rebuild AI duel release'
+          fi
+      - name: Ensure unrelated main repairs are preserved
+        run: |
+          git diff --name-only origin/main HEAD | while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/ai-deck-ai-duel-20261205.yml|sw.js|ui/mobile.js|tests/ai-deck-duel-real.cjs|tests/ai-deck-duel.test.cjs|tests/test_ai_deck_duel_browser.py) ;;
+              *) echo "Unexpected change: $file"; exit 1 ;;
+            esac
+          done
+      - name: Verify duel and existing AI behavior
+        run: |
+          node --check ui/mobile.js
+          node tests/ai-deck-duel.test.cjs
+          node tests/ai-deck-specialist.test.cjs
+          node tests/ai-deck-backup.test.cjs
+          node tests/ai-training.test.cjs
+          node scripts/build-pwa-release.cjs --check
+      - name: Four actual AI games
+        run: node tests/ai-deck-duel-real.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Verify mobile duel dialog and previous AI UI
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/duel-server.log 2>&1 &
+          python tests/test_ai_deck_duel_browser.py
+          python tests/test_ai_deck_specialist_browser.py
+          python tests/test_ai_growth_browser.py
+      - name: Save verified candidate
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor origin/main HEAD
+          git push origin HEAD:refs/heads/ai/deck-ai-duel-20261205
