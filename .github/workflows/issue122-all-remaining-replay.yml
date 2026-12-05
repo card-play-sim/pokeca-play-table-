@@ -44,7 +44,8 @@ jobs:
           const name=html.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].trim(),body=html.match(/<h2[^>]*>ポケモンのどうぐ<\/h2>\s*<p>(.*?)<\/p>/s)[1],image=html.match(/<img class="fit" src="([^"]+)"/)[1];
           assert.equal(norm(name),'ブーストエナジー未来');assert(body.includes('「未来」のポケモン')&&body.includes('「+20」'));
           const classification=read('data/deck-building/catalog.json').records;
-          assert(!classification.some(r=>String(r.officialCardId)==='44374'||norm(r.name)===norm(name)),'LEGAL_DEPENDENCY_AVAILABLE_REASSESS');
+          assert(classification.every(r=>typeof r.source?.identityName==='string'&&r.source.identityName.length>0),'MISSING_CLASSIFICATION_IDENTITY');
+          assert(!classification.some(r=>String(r.officialCardId)==='44374'||norm(r.source.identityName)===norm(name)),'LEGAL_DEPENDENCY_AVAILABLE_REASSESS');
           const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
           const E=ctx.window.Pokeca,legal=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(E,['45268','46777']);
           assert.equal(legal.length,2);assert(legal.every(r=>r.result==='PARTIAL'&&r.toolCondition==='NOT_TESTED_REQUIRED_TOOL_ABSENT'));
