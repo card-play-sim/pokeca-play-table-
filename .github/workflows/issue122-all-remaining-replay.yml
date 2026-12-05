@@ -96,12 +96,12 @@ jobs:
            cases=json.loads(Path('artifacts/final-two-browser-cases.json').read_text());errors=[];results=[]
            ready='window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"'
            async with async_playwright() as p:
-            b=await p.chromium.launch(headless=True,args=['--no-sandbox'])
+            b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM_EXECUTABLE'),args=session_ca_args())
             for case in cases:
-             c=await b.new_context(**p.devices['Pixel 5'],service_workers='allow')
+             device=dict(p.devices['Pixel 5']);device.pop('default_browser_type',None);c=await b.new_context(**device,service_workers='allow')
              page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
              try:
-              await page.goto('http://127.0.0.1:8765/',wait_until='domcontentloaded')
+              await page.goto('http://127.0.0.1:8765/#battle',wait_until='domcontentloaded')
               await page.wait_for_function(ready,timeout=60000)
               await page.locator('#menu-open').tap()
               toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
@@ -176,7 +176,30 @@ jobs:
           for(const row of rows)assert.equal(row.result,'PARTIAL','Do not certify unreachable positive trigger');
           fs.writeFileSync('artifacts/iron-legal-condition.json',JSON.stringify(rows,null,2));console.log('IRON_LEGAL_NEGATIVE_ONLY',JSON.stringify(rows));
           JS
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/deck-classification.test.cjs');s=p.read_text()
+          old="""const unsupported=[...cards.values()].find(c=>!plans.has(c.id)&&!c.basicEnergy);assert.throws(()=>saved.matchEntries({cards:{[unsupported.id]:4,[basic.id]:56}},cards,plans),/BLOCKED/);
+          // BLOCKED must identify whether a print lacks a plan or conflicts with verified identity.
+          const noPlan=[...cards.values()].find(c=>!plans.has(c.id)&&!c.basicEnergy);
+          assert(noPlan);
+          assert.throws(()=>saved.matchEntries({cards:{[noPlan.id]:4,'49465':56}},cards,plans),/公式効果計画なし.*\[ID [0-9]+\]/);"""
+          # Python indentation stripping in YAML keeps the original JS lines at column zero.
+          assert s.count(old)==1
+          new="""// All four exact candidate records must be present. When no naturally
+          // unsupported print remains, inject an absent plan into a test-only copy.
+          for(const id of ['45268','46777','49650','50246'])assert(cards.has(id)&&plans.has(id),'MISSING_EXACT_CANDIDATE:'+id);
+          const unsupported=[...cards.values()].find(c=>!plans.has(c.id)&&!c.basicEnergy);
+          const noPlan=unsupported||cards.get('49650');assert(noPlan&&!noPlan.basicEnergy);
+          const negativePlans=new Map(plans);negativePlans.delete(noPlan.id);
+          assert(!negativePlans.has(noPlan.id));
+          assert.throws(()=>saved.matchEntries({cards:{[noPlan.id]:4,[basic.id]:56}},cards,negativePlans),/BLOCKED/);
+          // BLOCKED must still distinguish missing plans from verified identity conflicts.
+          assert.throws(()=>saved.matchEntries({cards:{[noPlan.id]:4,'49465':56}},cards,negativePlans),/公式効果計画なし.*\[ID [0-9]+\]/);"""
+          p.write_text(s.replace(old,new))
+          PY
           node tests/deck-classification.test.cjs
+          cp tests/deck-classification.test.cjs artifacts/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
