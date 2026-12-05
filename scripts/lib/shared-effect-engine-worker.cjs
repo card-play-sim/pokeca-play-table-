@@ -4303,8 +4303,8 @@ function prepare(r, e, kind) {
     }
   }
   if (m === "HEAL_DAMAGE") frame.game.players[0].active.damage = Math.min(frame.game.players[0].active.hp-10,e.plan.discardRecoveryForbidden?160:40);
-  if(m==='HEAL_AND_CLEAR_STATUS'&&e.plan.oneStatus){const own=frame.game.players[0];own.active.damage=Math.min(30,own.active.hp-10);own.active.statusCondition='CONFUSED';if(own.bench.length)own.bench[0].damage=10;}
-  if (["RECOVER_TYPED_DISCARD", "RECOVER_BASIC_ENERGY"].includes(m)) {
+  if(m==='HEAL_AND_CLEAR_STATUS'){const own=frame.game.players[0];own.active.damage=Math.min(e.plan.oneStatus?30:e.plan.amount,own.active.hp-10);own.active.statusCondition='CONFUSED';if(e.plan.oneStatus&&own.bench.length)own.bench[0].damage=10;}
+  if (["RECOVER_TYPED_DISCARD", "RECOVER_BASIC_ENERGY", "RECYCLE_BASIC_ENERGY"].includes(m)) {
     const p = frame.game.players[0],
       eligible = (c) =>
         c.kind === "pokemon"
