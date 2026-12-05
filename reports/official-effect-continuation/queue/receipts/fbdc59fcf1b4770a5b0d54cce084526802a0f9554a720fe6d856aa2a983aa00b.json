@@ -1,20 +1,45 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_A0B14A119EF3662B:3f2f644823559d66fe351638e40afd58742853e81cd3e4c89ebf3df8a38112ab",
   "taskFingerprint": "3f2f644823559d66fe351638e40afd58742853e81cd3e4c89ebf3df8a38112ab",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "60f2476f-0ed7-433c-a894-5468b9246744",
-  "status": "BLOCKED",
+  "executionFingerprint": "ebdef199cdfc9bc8235443df392fd4925789cfc8594905f881b9e78cb261ee81",
+  "attemptId": "6f3642d9-3eee-4091-9a21-c77731f008f0",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50616:ability:ばつぐんフェロモン:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_WEAKNESS_MULTIPLIER",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "exactPrint": "50616",
+          "scenarios": [
+            {
+              "id": "50616",
+              "enabled": false,
+              "seed": 20,
+              "result": "PASS"
+            },
+            {
+              "id": "50616",
+              "enabled": true,
+              "seed": 20,
+              "result": "PASS"
+            }
+          ],
+          "counts": {
+            "actions": 10,
+            "parity": 2,
+            "rollbacks": 4,
+            "restores": 2
+          }
+        }
       }
     ]
   },
-  "checksum": "98faa3a3290669b4437455917538ce1f9e5cce4be697aefd12821a40fcde324a"
+  "checksum": "9442d2a3cc9345aaebc088f9ea001cd955d9676a6e4bbe190f4be0f27b258465"
 }
