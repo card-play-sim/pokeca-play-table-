@@ -1,0 +1,58 @@
+name: Deck specialist AI candidate
+on:
+  push:
+    branches: [ai/deck-specialist-20261205]
+permissions:
+  contents: write
+jobs:
+  specialist:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integrate latest main
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          if ! git merge --no-commit --no-ff origin/main; then
+            test "$(git diff --name-only --diff-filter=U)" = sw.js
+            git checkout --theirs sw.js
+            git add sw.js
+          fi
+          node scripts/build-pwa-release.cjs
+          git add sw.js
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            git commit -m 'Integrate latest main and regenerate specialist release'
+          elif ! git diff --cached --quiet; then
+            git commit -m 'Regenerate specialist release'
+          fi
+      - name: Verify specialist isolation and existing AI
+        run: |
+          node --check ui/mobile.js
+          node --check ui/deck-home.js
+          node tests/ai-deck-specialist.test.cjs
+          node tests/ai-training.test.cjs
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          node scripts/build-pwa-release.cjs --check
+      - name: Actual paired specialist matches
+        run: node tests/ai-deck-specialist-real.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Verify specialist mobile and existing growth screens
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/specialist-server.log 2>&1 &
+          python tests/test_ai_deck_specialist_browser.py
+          python tests/test_ai_growth_browser.py
+      - name: Save verified specialist candidate
+        run: git push origin HEAD:refs/heads/ai/deck-specialist-20261205
