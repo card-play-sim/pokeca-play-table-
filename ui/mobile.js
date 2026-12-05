@@ -285,7 +285,7 @@ window.PokecaMobileBuild='258';
     return {parse,encode,lookup,preview,restore,maxSize};
   }
   // AI_BACKUP_END
-  const deckTransfer=()=>createDeckAITransfer(localStorage,window.PokecaSavedDecks);
+  const deckTransfer=()=>createDeckAITransfer(window.PokecaDeckStorage.read,window.PokecaSavedDecks);
   let trainingBusy=false,trainingStop=false;
   const trainingYield=()=>new Promise(resolve=>setTimeout(resolve,0));
   function refreshTrainingSelection(){
@@ -330,7 +330,7 @@ window.PokecaMobileBuild='258';
     const close=()=>{if(trainingBusy){trainingStop=true;stop.disabled=true;status.textContent='停止処理中';}else dialog.close();};
     stop.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     try{
-      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();if(!dialog.open)return;
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
       const unique=new Map();
       for(const d of saved.read().decks){
         try{const entries=saved.matchEntries(d,cards,plans);if(entries.some(e=>plans.get(String(e.referenceOfficialCardId))?.facts?.combinedStadium))continue;const entry={id:d.id,name:d.name,cards:entries};const sig=aiTraining.deckSignature(entry);if(!unique.has(sig))unique.set(sig,entry);}catch{}
@@ -365,7 +365,7 @@ window.PokecaMobileBuild='258';
     const close=()=>{if(trainingBusy){trainingStop=true;stop.disabled=true;status.textContent='停止処理中';}else dialog.close();};
     stop.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     try{
-      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();if(!dialog.open)return;
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
       const decks=[];
       for(const d of saved.read().decks){try{const entries=saved.matchEntries(d,cards,plans);if(entries.some(e=>plans.get(String(e.referenceOfficialCardId))?.facts?.combinedStadium))continue;const entry={id:d.id,name:d.name,cards:entries};deckTraining(entry);decks.push(entry);}catch{}}
       if(!decks.length){status.textContent='対戦可能なデッキがありません';return;}
@@ -397,7 +397,7 @@ window.PokecaMobileBuild='258';
     const transfer=deckTransfer(),status=$('ai-transfer-status'),select=$('ai-transfer-deck'),exportButton=$('ai-transfer-export'),importButton=$('ai-transfer-import'),file=$('ai-transfer-file'),preview=$('ai-transfer-preview');
     let pending=null,fileSeq=0;
     try{
-      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();if(!dialog.open)return;
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
       const exports=[];
       for(const d of saved.read().decks){try{
         const deck={id:d.id,name:d.name,cards:saved.matchEntries(d,cards,plans)};
@@ -419,10 +419,11 @@ window.PokecaMobileBuild='258';
           const checked=transfer.preview(raw,cards,plans,'preview');pending=raw;preview.textContent=checked.data.deck.name+'：60枚・'+checked.data.deck.cards.length+'種類。申告育成記録 '+checked.data.stats.games+'戦。既存デッキとは別に追加します。';importButton.disabled=false;status.textContent='形式と公式カードを照合済み。育成実績は未検証です。';
         }catch(e){if(seq===fileSeq)status.textContent='読み込み不可：'+e.message;}
       };
-      importButton.onclick=()=>{
+      importButton.onclick=async()=>{
         if(!pending)return;
-        try{const deck=transfer.restore(pending,cards,plans,crypto.randomUUID());pending=null;importButton.disabled=true;file.value='';preview.textContent='';status.textContent=deck.name+'：60枚と共有AIを追加しました。対戦時に共有・復元AIを選択できます。';window.dispatchEvent(new Event('pokeca-deck-ai-imported'));}
-        catch(e){status.textContent='復元失敗：'+e.message;}
+        importButton.disabled=true;
+        try{const raw=pending,id=crypto.randomUUID();const deck=await window.PokecaDeckStorage.mutate(staged=>createDeckAITransfer(staged,saved).restore(raw,cards,plans,id));pending=null;importButton.disabled=true;file.value='';preview.textContent='';status.textContent=deck.name+'：60枚と共有AIを追加しました。対戦時に共有・復元AIを選択できます。';window.dispatchEvent(new Event('pokeca-deck-ai-imported'));}
+        catch(e){status.textContent='復元失敗：'+e.message;importButton.disabled=!pending;}
       };
     }catch(e){status.textContent='デッキ確認失敗：'+e.message;}
   }
