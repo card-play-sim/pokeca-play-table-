@@ -1800,6 +1800,22 @@ window.PokecaMobileBuild='258';
       }));
       return;
     }
+    if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice.kind)){
+  const route=choice.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE';
+  const source=getCard(route?choice.holderId:choice.attackerId)?.card;
+  openSheet(route?'フォトンコード：基本雷エネルギーを選ぶ（2枚まで）':'こうらのトゲ：相手のエネルギーをトラッシュ','<div class="selection-grid" id="reference-choice"></div>');
+  for(const value of choice.options){
+    const energy=(source?.energyCards||[]).find(e=>idOf(e)===value.energyId);
+    const target=route&&value.benchInstanceId?getCard(value.benchInstanceId)?.card:null;
+    if(value.energyId!==null&&(!energy||route&&!target))continue;
+    const label=value.energyId===null?'選択を終了':energy.name+(target?' → '+target.name:' をトラッシュ');
+    const b=button(label,()=>{if(dispatch('you',{type:'resolve_reference_choice',...value}).ok){closeSheet();render();}});
+    b.setAttribute('aria-label',label);
+    if(energy){b.className='selection-card-art';b.dataset.selectionId=value.energyId;b.innerHTML=selectionArt(energy)+(target?selectionArt(target):'');const note=document.createElement('span');note.className='selection-choice-note';note.textContent=label;b.append(note);}
+    $('reference-choice').append(b);
+  }
+  return;
+}
     if(choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'){
     openSheet('ダイバーキャッチ：基本水エネルギーを手札にもどす','<div class="menu-list" id="reference-choice"></div>');
     for(const value of choice.options)$('reference-choice').append(button(value==='use'?'使う':'使わない',()=>{if(dispatch('you',{type:'resolve_reference_choice',recoveryDecision:value}).ok){closeSheet();render();}}));

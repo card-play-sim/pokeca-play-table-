@@ -9,7 +9,7 @@ const records=new Map(fullCatalog.records.map(r=>[r.officialCardId,r]));
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
 const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
 const unresolved=new Set();
-const passive=new Set(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH','PASSIVE_OPENING_ACTIVE_EXCEPTION','PASSIVE_DECK_DISCARD_REACTION','PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH','PASSIVE_BASIC_ENERGY_MULTIPLIER','PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS','PASSIVE_ACTIVE_POKEMON_HAND_LOCK','PASSIVE_ACE_SPEC_HAND_LOCK','PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK','PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
+const passive=new Set(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE','PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH','PASSIVE_OPENING_ACTIVE_EXCEPTION','PASSIVE_DECK_DISCARD_REACTION','PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH','PASSIVE_BASIC_ENERGY_MULTIPLIER','PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS','PASSIVE_ACTIVE_POKEMON_HAND_LOCK','PASSIVE_ACE_SPEC_HAND_LOCK','PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK','PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
 const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
 function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
 function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
@@ -1173,11 +1173,50 @@ function finalHitContext(g,c){
   event(g,c.playerId,'SEARCH_DECK',{mechanic:c.kind,effectId:c.effectId,selectedCount:c.picked.length,destination:'bench',privateTo:c.playerId});
   shuffle(g,x.owner);return true;
  }
+function postHitEnergyContext(g,c){
+ const holder=find(g,c.holderId),attacker=find(g,c.attackerId);
+ if(!holder||holder.player.id!==c.playerId||holder.player.active!==holder.card||!attacker||attacker.player.id!==g.turnPlayer||c.playerId===g.turnPlayer||g.referenceAttackTurnPending!==g.turnPlayer)return null;
+ const a=enabledAbilities(g,holder.card).find(a=>a.effectId===c.effectId&&a.plan.mechanic===c.kind);
+ const proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===c.playerId&&h.details?.mechanic===c.kind&&h.details.effectId===c.effectId&&h.details.holderId===c.holderId&&h.details.attackerId===c.attackerId&&h.details.hitDamage===true);
+ if(!a||!proof)return null;
+ if(c.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'&&(!proof.details.knockoutCause||holder.card.damage<holder.card.hp))return null;
+ return {owner:holder.player,holder:holder.card,attacker:attacker.card,attackerOwner:attacker.player,plan:a.plan};
+}
+function postHitEnergyOptions(g,c){
+ const x=postHitEnergyContext(g,c);if(!x)return [];
+ if(c.kind==='PASSIVE_ACTIVE_HIT_DISCARD_ENERGY')return x.attacker.energyCards.map(e=>({energyId:id(e)}));
+ const eligible=x.holder.energyCards.filter(e=>basicEnergy(e)&&e.energyType===x.plan.type);
+ const targets=x.owner.bench.filter(t=>t.damage<t.hp&&(!c.benchInstanceId||id(t)===c.benchInstanceId));
+ return [...eligible.flatMap(e=>targets.map(t=>({energyId:id(e),benchInstanceId:id(t)}))),{energyId:null,benchInstanceId:null}];
+}
+function finishPostHitEnergy(g,c,action){
+ const x=postHitEnergyContext(g,c);assert(x,'POST_HIT_ENERGY_SOURCE_CHANGED');
+ assert(postHitEnergyOptions(g,c).some(o=>Object.keys(o).every(k=>o[k]===action[k])),'POST_HIT_ENERGY_SELECTION_CHANGED');
+ if(c.kind==='PASSIVE_ACTIVE_HIT_DISCARD_ENERGY'){
+  const i=x.attacker.energyCards.findIndex(e=>id(e)===action.energyId);
+  assert(i>=0,'POST_HIT_ENERGY_MISSING');x.attackerOwner.discard.push(x.attacker.energyCards.splice(i,1)[0]);
+  event(g,c.playerId,'DISCARD',{mechanic:c.kind,effectId:c.effectId,holderId:c.holderId,attackerId:c.attackerId,sourceOfficialCardId:record(x.holder).officialCardId,cardIds:[action.energyId],fromZone:'attached',owner:x.attackerOwner.id});return true;
+ }
+ if(action.energyId===null)return true;
+ const i=x.holder.energyCards.findIndex(e=>id(e)===action.energyId),target=x.owner.bench.find(t=>id(t)===action.benchInstanceId);
+ assert(i>=0&&target,'POST_HIT_ROUTE_CHANGED');
+ target.energyCards.push(x.holder.energyCards.splice(i,1)[0]);c.moved++;c.benchInstanceId=id(target);
+ event(g,c.playerId,'MOVE_ENERGY',{mechanic:c.kind,effectId:c.effectId,holderId:c.holderId,attackerId:c.attackerId,energyId:action.energyId,sourceInstanceId:id(x.holder),targetInstanceId:id(target),sourceOfficialCardId:record(x.holder).officialCardId});
+ if(c.moved>=x.plan.limit)return true;
+ c.options=postHitEnergyOptions(g,c);return !c.options.some(o=>o.energyId!==null);
+}
 function hitRetaliations(g,side,mon,attacker,value,attackDamage=false,previousDamage=mon.damage){
  if(value<=0)return [];
  const out=[];
  for(const holder of field(side))for(const a of enabledAbilities(g,holder)){
   const p=a.plan;
+  if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(p.mechanic)){
+ if(!attackDamage||holder!==mon||side.active!==mon||!attacker)continue;
+ const knockoutCause=previousDamage<mon.hp&&mon.damage>=mon.hp;
+ if(p.mechanic==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'&&!knockoutCause)continue;
+ const reaction={kind:p.mechanic,playerId:side.id,holderId:id(holder),attackerId:id(attacker),effectId:a.effectId};
+ event(g,side.id,'ADD_STATE',{mechanic:p.mechanic,effectId:a.effectId,holderId:id(holder),attackerId:id(attacker),hitDamage:true,knockoutCause});out.push(reaction);continue;
+}
   if(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH'].includes(p.mechanic)){
    if(!attackDamage)continue;
    if(p.mechanic==='PASSIVE_TEAM_KO_ENERGY_RETURN'&&(previousDamage>=mon.hp||mon.damage<mon.hp||!effectiveTypes(g,mon).includes(p.type)))continue;
@@ -2935,7 +2974,7 @@ function referenceChoiceAction(choice,value){
  if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY')return {...action,energyId:value};
  if(choice.kind==='TOOL_END_TURN_ENERGY')return {...action,energyId:value};
  if(choice.kind==='ZERO_BENCH_DISCARD')return {...action,benchInstanceId:value};
- if(choice.kind==='CIRCULATOR'||choice.kind==='TOOL_HEAVY_BATON')return {...action,...value};
+ if(['CIRCULATOR','TOOL_HEAVY_BATON','PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice.kind))return {...action,...value};
  if(choice.kind==='DECK_POKEMON_SEARCH'||choice.kind==='TOOL_KO_SEARCH')return {...action,deckCardId:value};
  if(choice.kind==='ATTACK_BOTH_HAND_ENERGY')return {...action,routeChoice:value};
  if(choice.kind==='ATTACK_COIN_SELF_SWAP')return {...action,deckCardId:value};
@@ -3488,6 +3527,11 @@ function finishAttack(g,actor){
    if(choice.kind==='PASSIVE_HIT_NAMED_BENCH'&&choice.options.includes(null))finishFinalHit(g,choice,{deckCardId:null});
    continue;
   }
+  if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(reaction.kind)){
+ const choice={...reaction,...(reaction.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'?{moved:0,benchInstanceId:null}:{})};choice.options=postHitEnergyOptions(g,choice);
+ if(choice.options.some(o=>o.energyId!==null)){g.pendingReferenceChoice=choice;return;}
+ continue;
+}
   if(reaction.kind==='TOOL_HEAVY_BATON'){
    const choice={...reaction,moved:0};choice.options=heavyBatonOptions(g,choice);
    if(choice.options.length){g.pendingReferenceChoice=choice;return;}
@@ -6151,13 +6195,14 @@ const deckDiscardEffectAction=new WeakMap();
    if(action.millDecision==='use'){const other=opponent(g,actor),moved=other.deck.splice(0,a.plan.amount);other.discard.push(...moved);event(g,actor,'DISCARD',{mechanic:a.plan.mechanic,effectId:a.effectId,cardIds:moved.map(id),fromZone:'deck',owner:other.id});}
   }
   else if(choice.kind==='TOOL_KO_SEARCH'){if(!finishToolKoSearch(g,p,choice,action.deckCardId))return {referenceEffect:true,adoptedPrint:false};}
+  else if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice.kind)){if(!finishPostHitEnergy(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}
   else if(choice.kind==='TOOL_HEAVY_BATON'){if(!finishHeavyBaton(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}
   else if(['PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH'].includes(choice.kind)){if(!finishFinalHit(g,choice,action))return {referenceEffect:true,adoptedPrint:false};}
   else if(choice.kind==='SWITCH'&&choice.attackSwitchDamage!==undefined){const a=g.referenceAttackTurnPending;chooseBenchSwitch(g,a,p,action.benchInstanceId);attackEffectActors.set(g,a);try{damage(g,a,p.active,choice.attackSwitchDamage);}finally{attackEffectActors.delete(g);}}
   else if(choice.kind==='SWITCH'&&choice.attackSwitchAfter){chooseBenchSwitch(g,g.referenceAttackTurnPending,p,action.benchInstanceId);}
   else switchMon(g,p,action.benchInstanceId);
   delete g.pendingReferenceChoice;
-  if(choice.kind==='ABILITY_COIN_FORCE_SWITCH'&&choice.attackCoin||choice.kind==='SWITCH'&&choice.attackEffectId||choice.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||choice.kind==='CIRCULATOR'||choice.kind==='TOOL_KO_SEARCH'||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'||choice.kind==='PASSIVE_HIT_NAMED_BENCH'||choice.kind==='ABILITY_KO_MILL'||choice.kind==='PROMOTE'&&g.referenceAttackAwaitingPromotion)finishAttack(g,g.referenceAttackTurnPending);
+  if(choice.kind==='ABILITY_COIN_FORCE_SWITCH'&&choice.attackCoin||choice.kind==='SWITCH'&&choice.attackEffectId||choice.kind==='ATTACK_COIN_BENCH_KNOCKOUT'||choice.kind==='CIRCULATOR'||choice.kind==='TOOL_KO_SEARCH'||choice.kind==='TOOL_HEAVY_BATON'||choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'||choice.kind==='PASSIVE_HIT_NAMED_BENCH'||choice.kind==='PASSIVE_ACTIVE_HIT_DISCARD_ENERGY'||choice.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'||choice.kind==='ABILITY_KO_MILL'||choice.kind==='PROMOTE'&&g.referenceAttackAwaitingPromotion)finishAttack(g,g.referenceAttackTurnPending);
  }else if(action.type==='use_stadium'){
   executeStadiumAction(g,actor,action);
  }else if(action.type==='evolve'){
@@ -6698,6 +6743,13 @@ function validateGame(g){
   const x=finalHitContext(g,choice);assert(x&&JSON.stringify(choice.options)===JSON.stringify(finalHitOptions(g,choice)),'INVALID_FINAL_HIT_CHOICE');
   if(choice.kind==='PASSIVE_HIT_NAMED_BENCH')assert(Array.isArray(choice.picked)&&choice.picked.length<x.plan.limit&&new Set(choice.picked).size===choice.picked.length,'INVALID_FINAL_HIT_SEARCH_COUNT');
  }
+ if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice?.kind)){
+ const x=postHitEnergyContext(g,choice);assert(x&&JSON.stringify(choice.options)===JSON.stringify(postHitEnergyOptions(g,choice))&&choice.options.some(o=>o.energyId!==null),'INVALID_POST_HIT_ENERGY_CHOICE');
+ if(choice.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE'){
+  const moved=g.history.filter(h=>h.turnNumber===g.turnNumber&&h.player===choice.playerId&&h.details?.command==='MOVE_ENERGY'&&h.details.mechanic===choice.kind&&h.details.effectId===choice.effectId&&h.details.holderId===choice.holderId&&h.details.attackerId===choice.attackerId);
+  assert(Number.isInteger(choice.moved)&&choice.moved===moved.length&&choice.moved>=0&&choice.moved<x.plan.limit&&(!choice.moved?choice.benchInstanceId===null:moved.every(h=>h.details.targetInstanceId===choice.benchInstanceId)),'INVALID_POST_HIT_ROUTE_COUNT');
+ }
+}
  if(choice?.kind==='TOOL_HEAVY_BATON'){
   const options=heavyBatonOptions(g,choice);
   assert(g.referenceAttackTurnPending===g.turnPlayer&&choice.playerId!==g.turnPlayer&&Number.isInteger(choice.moved)&&choice.moved>=0&&choice.moved<choice.limit&&options.length>0&&JSON.stringify(choice.options)===JSON.stringify(options),'INVALID_HEAVY_BATON_STATE');

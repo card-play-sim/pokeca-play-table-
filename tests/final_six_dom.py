@@ -106,5 +106,19 @@ async def replay_final_six(b,device,url,f,errors,select_effect_targets,expected_
    await select_effect_targets(page,proof['option']);await confirm(len(proof['before']['history']))
    await page.wait_for_function("id=>PokecaMobile.port.getSnapshot().history.some(h=>h.details?.effectId===id&&h.details?.mechanic==='PASSIVE_DECK_DISCARD_REACTION')",arg=proof['effectId'])
    await restore(await compare(proof['after']))
+  elif ident in ('49650','50246'):
+   await pause()
+   for case in proof['cases']:
+    assert case['id']==ident
+    await load(case['pending'])
+    for v in case['choices']:
+     before=len((await snap())['history'])
+     if v['energyId'] is None:await page.locator('#reference-choice').get_by_role('button',name='選択を終了',exact=True).tap(timeout=15000)
+     else:
+      tile=page.locator('#reference-choice [data-selection-id="'+v['energyId']+'"]').first
+      await tile.wait_for(timeout=15000);assert await tile.locator('img').count()>0
+      await tile.tap()
+     await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n||!PokecaMobile.port.getSnapshot().pendingReferenceChoice',arg=before,timeout=15000)
+    await restore(await compare(case['after']))
   else:raise AssertionError(('UNSUPPORTED_FINAL_SIX',ident))
  finally:await c.close()

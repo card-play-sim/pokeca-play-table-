@@ -10,8 +10,8 @@
     },
     "J": {
       "total": 871,
-      "connected": 869,
-      "missing": 2
+      "connected": 871,
+      "missing": 0
     }
   },
   "counts": {
@@ -20,8 +20,7 @@
       "EXECUTION_PASS": 6
     },
     "J": {
-      "CONNECTED_UNTESTED": 868,
-      "ENGINE_CONNECTION_REQUIRED": 2,
+      "CONNECTED_UNTESTED": 870,
       "EXECUTION_PASS": 1
     }
   },
@@ -6618,8 +6617,7 @@
       "name": "バクガメス",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49650.json"
     },
     {
@@ -7555,8 +7553,7 @@
       "name": "ミライドン",
       "mark": "J",
       "category": "pokemon",
-      "status": "ENGINE_CONNECTION_REQUIRED",
-      "reason": "NO_EFFECT_PLAN",
+      "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/50246.json"
     },
     {
@@ -20621,8 +20618,7 @@
       },
       "J": {
         "total": 869,
-        "ENGINE_CONNECTED": 867,
-        "MECHANIC_REQUIRED": 2
+        "ENGINE_CONNECTED": 869
       },
       "basicEnergyException": {
         "total": 638,
@@ -20630,7 +20626,7 @@
       }
     },
     "total": 5073,
-    "engineConnected": 5069,
-    "unconnected": 4
+    "engineConnected": 5071,
+    "unconnected": 2
   }
 }

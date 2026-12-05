@@ -321492,6 +321492,161 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "49650",
+      "name": "バクガメス",
+      "deckName": "バクガメス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49650",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M3/049650_P_BAKUGAMESU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ヒートブレス",
+          "cost": [
+            "炎",
+            "炎",
+            "無色"
+          ],
+          "damage": "80+",
+          "text": "コインを1回投げオモテなら、80ダメージ追加。",
+          "effectId": "reference-49650-attack-0",
+          "plan": {
+            "mechanic": "COIN_BONUS_DAMAGE",
+            "commands": [
+              "COIN_FLIP",
+              "DAMAGE"
+            ],
+            "base": 80,
+            "bonus": 80
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "こうらのトゲ",
+          "text": "このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンについているエネルギーを1個選び、トラッシュする。",
+          "effectId": "reference-49650-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ACTIVE_HIT_DISCARD_ENERGY",
+            "commands": [
+              "DISCARD"
+            ],
+            "limit": 1,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49650.json",
+        "sha256": "20eaffcfeb93a8006d35cf6ad88c0bdde1f4e5dc473a63838cb888fea76739e2",
+        "htmlSha256": "20eaffcfeb93a8006d35cf6ad88c0bdde1f4e5dc473a63838cb888fea76739e2",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "50246",
+      "name": "ミライドン",
+      "deckName": "ミライドン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50246",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M5/050246_P_MIRAIDON.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "かみなり",
+          "cost": [
+            "雷",
+            "雷"
+          ],
+          "damage": "90",
+          "text": "このポケモンにも30ダメージ。",
+          "effectId": "reference-50246-attack-0",
+          "plan": {
+            "mechanic": "RECOIL_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "amount": 30
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "フォトンコード",
+          "text": "このポケモンが、バトル場で相手のポケモンからワザのダメージを受けてきぜつしたとき、このポケモンについている「基本[雷]エネルギー」を2枚まで選び、ベンチポケモン1匹につけ替える。",
+          "effectId": "reference-50246-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ACTIVE_KO_ENERGY_ROUTE",
+            "commands": [
+              "MOVE_ENERGY"
+            ],
+            "type": "雷",
+            "limit": 2,
+            "sameTarget": true,
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 120,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "雷"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50246.json",
+        "sha256": "495727102002d6c8eb59c3684fd15758504b58a8a8b5c97325cb094a67b5ea5c",
+        "htmlSha256": "495727102002d6c8eb59c3684fd15758504b58a8a8b5c97325cb094a67b5ea5c",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
