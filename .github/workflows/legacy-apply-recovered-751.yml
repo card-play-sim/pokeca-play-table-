@@ -59,7 +59,27 @@ jobs:
           const before=new Set(read(old,l).map(r=>String(r.officialCardId))),verified=read(candidate,l).filter(r=>!before.has(String(r.officialCardId)));
           const ledger=new Map(JSON.parse(fs.readFileSync(l)).records.map(r=>[String(r.officialCardId),r]));
           a.equal(verified.length,751);
-          for(const r of verified){a.deepEqual(ledger.get(String(r.officialCardId)),r);a(m.has(String(r.officialCardId)));}
+          const vm=require('vm'),ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks;
+          const compiled=JSON.parse(fs.readFileSync(p)),plans=plansFrom(JSON.parse(fs.readFileSync('data/reference-effects/plans.json')),compiled);
+          const oldCompiled=new Set(read(old,p).map(r=>String(r.officialCardId)));
+          const exact=read(candidate,p).filter(r=>!oldCompiled.has(String(r.officialCardId)));
+          a.equal(exact.length,742);
+          const exactIds=new Set(exact.map(r=>String(r.officialCardId)));
+          a.equal(exactIds.size,742);
+          for(const r of exact)a.deepEqual(m.get(String(r.officialCardId)),r);
+          let reused=0;
+          for(const r of verified){
+            const id=String(r.officialCardId);
+            a.deepEqual(ledger.get(id),r);
+            const card={name:r.name,url:r.imageSourceUrl,category:r.category,pack:r.pack,number:r.number,regulationMark:r.regulationMark};
+            a(!connectionError(id,card,plans.get(id)),id);
+            a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);
+            if(!exactIds.has(id)){a(plans.has(id),id);reused++;}
+          }
+          a.equal(reused,9);
+          console.log('EXACT_NEW_742_REUSED_9_ALL_751_PLAYABLE');
           console.log('RECOVERED_EXACT_751_AND_PRESERVED',prior.length);
           JS
           node scripts/build-effect-extensions.cjs --check
