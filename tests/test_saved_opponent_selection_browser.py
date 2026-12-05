@@ -82,6 +82,13 @@ async def main():
   await page.set_viewport_size({'width':320,'height':568})
   assert await modal.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
   assert await start.evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.top>=0 && r.height>=44;}')
+  # All five choices must stay reachable without moving the match action off screen.
+  choices=page.locator('#ai-mode-choices')
+  assert await choices.locator('.ai-mode-choice').count()==5
+  await choices.locator('.ai-mode-choice').last.scroll_into_view_if_needed()
+  assert await choices.locator('.ai-mode-choice').last.evaluate('el=>{const r=el.getBoundingClientRect(),p=el.closest("fieldset").getBoundingClientRect();return r.bottom<=p.bottom+1&&r.top>=p.top-1;}')
+  assert await start.evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.top>=0 && r.height>=44;}')
+  await choices.evaluate('el=>el.scrollTop=0')
   await page.set_viewport_size(original_viewport)
   (ROOT/'artifacts').mkdir(exist_ok=True)
   await page.screenshot(path=str(ROOT/'artifacts/saved-opponent-selection-ui.png'))

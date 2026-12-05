@@ -118,3 +118,19 @@ html.deck-home-active, html.deck-home-active body { height: auto; max-height: no
 .ai-mode-choice:has(input:focus-visible){outline:2px solid #b78427;outline-offset:1px}
 #ai-mode-current{font-size:.8rem;font-weight:700;margin:.15rem 0 0;color:#1d554b}
 #deck-home-confirm.opponent-list-mode[open]{max-height:min(92dvh,780px)}
+
+/* Bound both selectors independently; keep the match action inside the viewport. */
+#deck-home-confirm.opponent-list-mode[open]{height:min(92dvh,780px);overflow:hidden;box-sizing:border-box;gap:.4rem;padding:.65rem}
+#deck-home-confirm.opponent-list-mode #deck-home-opponent-list{flex:1 1 0;min-height:64px}
+#deck-home-confirm.opponent-list-mode #ai-mode-choices{flex:1 1 0;min-height:74px;overflow-y:auto;overscroll-behavior:contain;padding:.25rem .2rem}
+#deck-home-confirm.opponent-list-mode .ai-mode-choice{flex-shrink:0}
+#deck-home-confirm.opponent-list-mode #deck-home-selection,
+#deck-home-confirm.opponent-list-mode #deck-home-opponent-current{padding:.35rem .5rem;font-size:.9rem}
+#deck-home-confirm.opponent-list-mode #deck-home-match-status{flex:0 1 auto;max-height:3.2rem;min-height:1.2rem;font-size:.82rem}
+#deck-home-confirm.opponent-list-mode form{position:sticky;bottom:0;flex:0 0 auto;background:#fff;z-index:2}
+@media(max-height:600px){
+ #deck-home-confirm.opponent-list-mode[open]{gap:.25rem;padding:.45rem}
+ #deck-home-confirm.opponent-list-mode h2{font-size:1.05rem}
+ #deck-home-confirm.opponent-list-mode #deck-home-selection,
+ #deck-home-confirm.opponent-list-mode #deck-home-opponent-current{padding:.25rem .4rem;font-size:.82rem}
+}
