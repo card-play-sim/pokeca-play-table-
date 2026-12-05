@@ -321647,6 +321647,174 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "45268",
+      "name": "テツノワダチ",
+      "deckName": "テツノワダチ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/45268",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV5M/045268_P_TETSUNOWADACHI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "パスホイール",
+          "cost": [
+            "鋼",
+            "無色"
+          ],
+          "damage": "60",
+          "text": "このポケモンについているエネルギーを1個選び、ベンチポケモンにつけ替える。",
+          "effectId": "reference-45268-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+            "commands": [
+              "DAMAGE",
+              "MOVE_ENERGY"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "デュアルコア",
+          "text": "このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。",
+          "effectId": "reference-45268-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_FIELD_DUAL_TYPE",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "types": [
+              "闘",
+              "鋼"
+            ],
+            "requiresTool": "ブーストエナジー未来",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/45268.json",
+        "sha256": "4474407055eb1e6ae612e695910d864e97928e134596e33f2e6abd39acdbd61a",
+        "htmlSha256": "4474407055eb1e6ae612e695910d864e97928e134596e33f2e6abd39acdbd61a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
+    },
+    {
+      "officialCardId": "46777",
+      "name": "テツノワダチ",
+      "deckName": "テツノワダチ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/46777",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV8a/046777_P_TETSUNOWADACHI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "パスホイール",
+          "cost": [
+            "鋼",
+            "無色"
+          ],
+          "damage": "60",
+          "text": "このポケモンについているエネルギーを1個選び、ベンチポケモンにつけ替える。",
+          "effectId": "reference-46777-attack-0",
+          "plan": {
+            "mechanic": "ATTACK_DAMAGE_MOVE_ENERGY",
+            "commands": [
+              "DAMAGE",
+              "MOVE_ENERGY"
+            ]
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "デュアルコア",
+          "text": "このポケモンに「ブーストエナジー未来」がついているかぎり、このポケモンは[闘]と[鋼]の2つのタイプになる。",
+          "effectId": "reference-46777-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_FIELD_DUAL_TYPE",
+            "commands": [
+              "ADD_STATE"
+            ],
+            "types": [
+              "闘",
+              "鋼"
+            ],
+            "requiresTool": "ブーストエナジー未来",
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 2,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/46777.json",
+        "sha256": "3342c552e75ae848a65f1935f181345c4a2c1af3378e12af8ae4d00d3a016d69",
+        "htmlSha256": "3342c552e75ae848a65f1935f181345c4a2c1af3378e12af8ae4d00d3a016d69",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
