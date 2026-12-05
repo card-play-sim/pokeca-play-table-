@@ -1,5 +1,5 @@
 name: Deck AI duel candidate
-# Revalidate against main 2ac88604 including zero-energy attack repairs.
+# Revalidate against main 5a7749cc including current deck home and mobile UI repairs.
 on:
   push:
     branches: [ai/deck-ai-duel-20261205]
