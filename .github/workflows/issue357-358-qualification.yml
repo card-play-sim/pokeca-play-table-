@@ -2,7 +2,7 @@ name: Entry ability and damage immunity qualification
 on:
   push:
     branches: [fix/entry-ability-timing-20261205]
-    paths: ['.github/workflows/issue357-358-qualification.yml','engine/pokeca_reference_effect_runtime.cjs','ui/mobile.js','scripts/lib/shared-effect-engine-worker.cjs','tests/issue357-358-entry-and-immunity.test.cjs']
+    paths: ['.github/workflows/issue357-358-qualification.yml','engine/pokeca_reference_effect_runtime.cjs','ui/mobile.js','scripts/lib/shared-effect-engine-worker.cjs','tests/issue357-358-entry-and-immunity.test.cjs','tests/test_issue357_entry_browser.py','tests/fixtures/control-005-scenarios.js','scripts/build-intake-verification-fixtures.cjs','tests/test_control_013_browser.py','tests/test_control_006_browser.py']
   workflow_dispatch:
 permissions:
   contents: write
@@ -38,6 +38,15 @@ jobs:
           node tests/reference-runtime-source-parity.test.cjs
           node tests/reference-effect-cross-family-rejection.test.cjs
           node tests/control-005-effect-matrix.test.cjs
+      - name: Exact-print entry prompt Chromium and offline restore
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/entry-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          python tests/test_issue357_entry_browser.py
       - name: Preserve generated candidate only after qualification
         run: |
           git config user.name 'github-actions[bot]'
