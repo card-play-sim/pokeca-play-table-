@@ -25,14 +25,14 @@ window.PokecaMobileBuild='258';
   function downloadJSON(value,filename){const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   let game=Pokeca.createPracticeGame(),port,selected=null,drag=null,longTimer=null,suppressClick=0,toastTimer=null;
   // AI_TRAINING_BEGIN: versioned local training, no network or live-match learning.
-  function createTrainingCore(baseline,storage){
+  function createTrainingCore(baseline,storage,{deckSpecific=false}={}){
     const profileKey='pokeca-ai-training-v1',sessionKey='pokeca-ai-training-match-v1:';
     const standard=()=>({version:1,evolution:0,bench:0,energy:0});
     const valid=p=>p?.version===1&&['evolution','bench','energy'].every(k=>Number.isInteger(p[k])&&p[k]>=0&&p[k]<=2);
     const profile=p=>valid(p)?{version:1,evolution:p.evolution,bench:p.bench,energy:p.energy}:standard();
     function get(k){try{return JSON.parse(storage.getItem(k)||'null');}catch{return null;}}
     function put(k,v){storage.setItem(k,JSON.stringify(v));}
-    const passed=x=>x?.accepted===true&&valid(x.profile)&&['training','heldout'].every(k=>x.results?.[k]?.games===4&&Number.isInteger(x.results[k].wins)&&x.results[k].wins>=3&&x.results[k].wins<=4)&&Number.isInteger(x.changed)&&x.changed>0;
+    const passed=x=>x?.accepted===true&&valid(x.profile)&&['training','heldout'].every(k=>x.results?.[k]?.games===4&&Number.isInteger(x.results[k].wins)&&x.results[k].wins>=3&&x.results[k].wins<=4)&&Number.isInteger(x.changed)&&x.changed>0&&(!deckSpecific||['training','heldout'].every(k=>Number.isInteger(x.results[k].referenceWins)&&x.results[k].referenceWins>=0&&x.results[k].referenceWins<x.results[k].wins));
     const adopted=()=>{const x=get(profileKey);return passed(x)&&typeof x.improvement==='string'?x:null;};
     const growthKey='pokeca-ai-growth-v1';
     let growthWarning=false;
@@ -134,7 +134,7 @@ window.PokecaMobileBuild='258';
     const nextCandidate=current=>candidateProfiles(current)[0];
     const deckSignature=d=>JSON.stringify(d.cards.map(c=>[String(c.referenceOfficialCardId),c.count]).sort((a,b)=>a[0].localeCompare(b[0])));
     async function train({engine,decks,current,candidate,cancelled=()=>false,progress=()=>{},yieldNow=()=>Promise.resolve(),seedFor=(i)=>[13579,24680,97531,86420][i]}){
-      if(!Array.isArray(decks)||decks.length!==4||new Set(decks.map(deckSignature)).size!==4)throw Error('練習用2つ・未使用テスト用2つの異なるデッキが必要です');
+      if(!Array.isArray(decks)||decks.length!==(deckSpecific?3:4)||new Set(decks.map(deckSignature)).size!==decks.length)throw Error(deckSpecific?'育成対象・練習相手・未使用検証相手は異なる3デッキが必要です':'練習用2つ・未使用テスト用2つの異なるデッキが必要です');
       const candidateProfile=profile(candidate),currentProfile=profile(current),gate=safety(currentProfile,candidateProfile);
       if(!gate.ok)return {accepted:false,reason:'再現盤面の安全性検査に不合格',gate};
       if(JSON.stringify(candidateProfile)===JSON.stringify(currentProfile))return {accepted:false,reason:'変更候補なし',gate};
@@ -142,7 +142,7 @@ window.PokecaMobileBuild='258';
       const results={training:{wins:0,games:0},heldout:{wins:0,games:0}};
       const check=()=>{if(cancelled())throw Error('AI_TRAIN_CANCELLED');};
       const rnd=seed=>{let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};};
-      async function play(pair,seed,firstPlayer,challenger){
+      async function play(pair,seed,firstPlayer,challenger,useCandidate=true){
         check();const built=engine.createReferenceValidationMatch({decks:pair},{rng:rnd(seed),firstPlayer,firstDeck:0});if(!built.ok)throw Error('練習対戦の開始失敗：'+built.stage);
         let game=built.game;const isolated=engine.createUIPort({getGame:()=>game,setGame:x=>{game=x;}});
         const loaded=isolated.loadGame(game);if(!loaded.ok)throw Error('練習盤面の検証失敗');
@@ -151,8 +151,8 @@ window.PokecaMobileBuild='258';
           const actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer;
           const result=await engine.chooseAndDispatch(isolated,actor,input=>{
             const legalActions=input.legalActions.filter(a=>a.type!=='draw');if(!legalActions.length)throw Error('合法手なし');
-            const q={...input,legalActions},base=choose(q,currentProfile),selected=choose(q,actor===challenger?candidateProfile:currentProfile);
-            if(actor===challenger&&selected!==base){
+            const q={...input,legalActions},base=choose(q,deckSpecific&&actor!==challenger?standard():currentProfile),selected=choose(q,actor===challenger&&useCandidate?candidateProfile:deckSpecific&&actor!==challenger?standard():currentProfile);
+            if(actor===challenger&&useCandidate&&selected!==base){
               if(selected.type!==base.type||!['evolve','bench_basic','attach_energy'].includes(selected.type))throw Error('勝ち筋・後続準備の優先順位が悪化');
               changed++;
             }
@@ -163,7 +163,17 @@ window.PokecaMobileBuild='258';
         }
         throw Error('練習対戦の手数上限');
       }
-      for(const [group,pair,offset] of [['training',decks.slice(0,2),0],['heldout',decks.slice(2,4),2]]){
+      if(deckSpecific){
+        for(const [group,opponent,offset] of [['training',decks[1],0],['heldout',decks[2],2]]){
+          const pair=[decks[0],opponent],row=results[group];row.referenceWins=0;
+          for(let i=0;i<2;i++)for(const firstPlayer of ['you','ai']){
+            check();const seed=seedFor(offset+i);
+            row.referenceWins+=Number(await play(pair,seed,firstPlayer,'you',false));progress(++done,16,results);
+            row.wins+=Number(await play(pair,seed,firstPlayer,'you',true));row.games++;progress(++done,16,results);
+          }
+          if(row.wins<3||row.wins<=row.referenceWins)return {accepted:false,reason:group==='training'?'練習相手で現行AIを上回れず':'未使用相手で現行AIを上回れず',results,gate,changed};
+        }
+      }else for(const [group,pair,offset] of [['training',decks.slice(0,2),0],['heldout',decks.slice(2,4),2]]){
         for(let i=0;i<2;i++)for(const challenger of ['you','ai']){
           check();const firstPlayer=i===0?'you':'ai',win=await play(pair,seedFor(offset+i),firstPlayer,challenger);
           results[group].games++;results[group].wins+=Number(win);progress(++done,8,results);await yieldNow();
@@ -202,6 +212,16 @@ window.PokecaMobileBuild='258';
   }
   // AI_TRAINING_END
   const aiTraining=createTrainingCore(Pokeca.chooseBaseline,{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k)});
+  // AI_DECK_SCOPE_BEGIN
+  function createDeckTraining(baseline,storage,deck){
+    if(typeof deck?.id!=='string'||!deck.id||!Array.isArray(deck.cards)||!deck.cards.length||deck.cards.some(c=>!/^\d+$/.test(String(c.referenceOfficialCardId))||!Number.isInteger(c.count)||c.count<1)||deck.cards.reduce((n,c)=>n+c.count,0)!==60||new Set(deck.cards.map(c=>String(c.referenceOfficialCardId))).size!==deck.cards.length)throw Error('デッキ専用AIには公式ID付き60枚が必要です');
+    const signature=JSON.stringify(deck.cards.map(c=>[String(c.referenceOfficialCardId),c.count]).sort((a,b)=>a[0].localeCompare(b[0])));
+    const prefix='pokeca-ai-deck-v1:'+JSON.stringify([deck.id,signature])+':';
+    const scoped={getItem:k=>storage.getItem(prefix+k),setItem:(k,v)=>storage.setItem(prefix+k,v),removeItem:k=>storage.removeItem(prefix+k)};
+    return createTrainingCore(baseline,scoped,{deckSpecific:true});
+  }
+  // AI_DECK_SCOPE_END
+  const deckTraining=deck=>createDeckTraining(Pokeca.chooseBaseline,localStorage,deck);
   let trainingBusy=false,trainingStop=false;
   const trainingYield=()=>new Promise(resolve=>setTimeout(resolve,0));
   function refreshTrainingSelection(){
@@ -212,8 +232,10 @@ window.PokecaMobileBuild='258';
     const home=$('deck-home'),confirm=$('deck-home-confirm');if(!home||!confirm)return;
     const label=document.createElement('label');label.textContent='対戦AI';
     const select=document.createElement('select');select.id='ai-training-mode';select.append(new Option('標準AI','standard'),new Option('育成AI','trained'),new Option('改善AI（試験版）','trial'));select.options[2].disabled=typeof Pokeca.choosePreparationCandidate!=='function';label.append(select);
+    select.append(new Option('デッキ専用育成AI（未育成）','deck-trained'));select.options[3].disabled=true;
     confirm.insertBefore(label,$('deck-home-match-status'));refreshTrainingSelection();
     const launch=button('AI育成・練習する',()=>{void openTraining();});launch.id='ai-training-open';home.insertBefore(launch,$('deck-home-grid'));
+    const specialist=button('デッキ専用AIを育てる',()=>{void openDeckTraining();});specialist.id='ai-deck-training-open';home.insertBefore(specialist,$('deck-home-grid'));
     window.addEventListener('hashchange',()=>{if(location.hash==='#battle'&&trainingBusy)trainingStop=true;});
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&trainingBusy)trainingStop=true;});
   }
@@ -265,6 +287,39 @@ window.PokecaMobileBuild='258';
           if(result.accepted){const s=aiTraining.adopt(result);status.textContent='合格・育成AIを保存しました。'+s.improvement+' / 練習 '+s.results.training.wins+'/4・未使用 '+s.results.heldout.wins+'/4';refreshTrainingSelection();renderGrowth();}
           else status.textContent='採用せず：'+result.reason+'。以前の設定を保持します。';
         }catch(e){status.textContent=e.message==='AI_TRAIN_CANCELLED'?'途中停止しました。保存済みAIは変更していません。':'練習停止：'+e.message+'。保存済みAIは変更していません。';}
+        finally{trainingBusy=false;start.disabled=false;stop.disabled=false;stop.textContent='閉じる';fields.forEach(f=>f.disabled=false);if(location.hash==='#battle')resumeReferenceAI();}
+      };
+    }catch(e){status.textContent='デッキ確認失敗：'+e.message;}
+  }
+  async function openDeckTraining(){
+    if(trainingBusy||aiPracticeRunning||location.hash==='#battle'||$('ai-deck-training-dialog'))return;
+    const dialog=document.createElement('dialog');dialog.id='ai-deck-training-dialog';dialog.style.cssText='width:min(90vw,420px);max-height:85vh;overflow:auto;padding:16px';
+    dialog.innerHTML='<h2>デッキ専用育成AI</h2><p>対象デッキだけを育てます。同じ乱数・先攻後攻で現在のAIと比較し、練習相手と未使用検証相手の両方で改善した場合のみ保存します。</p><div id="ai-deck-training-fields"></div><p id="ai-deck-training-growth"></p><p id="ai-deck-training-status" role="status">デッキ確認中</p><button id="ai-deck-training-start" disabled>育成する</button> <button id="ai-deck-training-stop">閉じる</button>';
+    document.body.append(dialog);dialog.showModal();
+    const status=$('ai-deck-training-status'),start=$('ai-deck-training-start'),stop=$('ai-deck-training-stop'),growth=$('ai-deck-training-growth');
+    const close=()=>{if(trainingBusy){trainingStop=true;stop.disabled=true;status.textContent='停止処理中';}else dialog.close();};
+    stop.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    try{
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();if(!dialog.open)return;
+      const decks=[];
+      for(const d of saved.read().decks){try{const entries=saved.matchEntries(d,cards,plans);if(entries.some(e=>plans.get(String(e.referenceOfficialCardId))?.facts?.combinedStadium))continue;const entry={id:d.id,name:d.name,cards:entries};deckTraining(entry);decks.push(entry);}catch{}}
+      if(!decks.length){status.textContent='対戦可能なデッキがありません';return;}
+      const fields=['育てるデッキ','練習相手','未使用検証相手'].map((name,i)=>{const label=document.createElement('label');label.textContent=name;const field=document.createElement('select');decks.forEach((d,j)=>field.append(new Option(d.name,String(j))));field.value=String(Math.min(i,decks.length-1));label.append(field);$('ai-deck-training-fields').append(label);return field;});
+      const chosen=()=>fields.map(f=>decks[Number(f.value)]);
+      const render=()=>{const target=chosen()[0],core=deckTraining(target),g=core.growthView();growth.textContent=target.name+'：Lv.'+g.level+' / 候補比較 '+g.games+'戦 / '+(g.games?(100*g.wins/g.games).toFixed(1)+'%':'未測定')+' / 採用 '+g.adoptions+'回'+(core.adopted()?' / 対戦利用可能':' / 未育成')+'。候補勝率は現行AIの勝率ではありません。';};
+      const refresh=()=>{render();const ok=new Set(chosen().map(aiTraining.deckSignature)).size===3;start.disabled=!ok;status.textContent=ok?'準備完了':'構成が異なる3デッキを選んでください';};
+      fields.forEach(f=>f.onchange=refresh);refresh();
+      start.onclick=async()=>{
+        if(trainingBusy||aiPracticeRunning||location.hash==='#battle')return;
+        const list=chosen();if(new Set(list.map(aiTraining.deckSignature)).size!==3)return;
+        const core=deckTraining(list[0]),current=core.adopted()?.profile||core.standard(),seeds=Array.from(crypto.getRandomValues(new Uint32Array(4)));
+        trainingBusy=true;trainingStop=false;start.disabled=true;stop.textContent='途中停止';fields.forEach(f=>f.disabled=true);
+        try{
+          const result=await core.search({engine:Pokeca,decks:list,current,seedFor:i=>seeds[i],cancelled:()=>trainingStop||location.hash==='#battle',yieldNow:trainingYield,onEvaluation:render,progress:(n,total,_r,i,count)=>{status.textContent='候補 '+i+'/'+count+'：比較 '+n+'/'+total+'戦';}});
+          if(trainingStop)throw Error('AI_TRAIN_CANCELLED');
+          if(result.accepted){const s=core.adopt(result);status.textContent='採用：練習 '+s.results.training.wins+'/4（旧 '+s.results.training.referenceWins+'/4）、検証 '+s.results.heldout.wins+'/4（旧 '+s.results.heldout.referenceWins+'/4）';}else status.textContent='不採用：'+result.reason;
+          render();
+        }catch(e){status.textContent=e.message==='AI_TRAIN_CANCELLED'?'途中停止・既存AI維持':'育成停止：'+e.message;}
         finally{trainingBusy=false;start.disabled=false;stop.disabled=false;stop.textContent='閉じる';fields.forEach(f=>f.disabled=false);if(location.hash==='#battle')resumeReferenceAI();}
       };
     }catch(e){status.textContent='デッキ確認失敗：'+e.message;}
@@ -2015,11 +2070,18 @@ window.PokecaMobileBuild='258';
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveSafely();});
   window.addEventListener('pagehide',saveSafely);
   })();
+  window.PokecaMobile.refreshDeckAI = deck => {
+    const select=$('ai-training-mode');if(!select?.options[3])return;
+    let core=null;try{if(deck)core=deckTraining(deck);}catch{}
+    const trained=core?.adopted(),g=core?.growthView();select.options[3].disabled=!trained;select.options[3].textContent=trained?'デッキ専用育成AI Lv.'+g.level:'デッキ専用育成AI（未育成）';if(!trained&&select.value==='deck-trained')select.value='standard';
+  };
   window.PokecaMobile.startSavedDeck = async (manifest) => {
     await sessionReady;
     if(aiPracticeRunning)throw Error('AI操作が完了するまで待ってください');
     if(trainingBusy)throw Error('AI育成を停止してから開始してください');
-    const mode=$('ai-training-mode'),selected=mode?.value==='trial'&&typeof Pokeca.choosePreparationCandidate==='function'?'trial':mode?.value==='trained'?aiTraining.adopted()?.profile:aiTraining.standard();if(mode)mode.value='standard';
+    const mode=$('ai-training-mode');let selected=mode?.value==='trial'&&typeof Pokeca.choosePreparationCandidate==='function'?'trial':mode?.value==='trained'?aiTraining.adopted()?.profile:aiTraining.standard();
+    if(mode?.value==='deck-trained'){selected=deckTraining(manifest.decks[1]).adopted()?.profile;if(!selected)throw Error('このデッキ構成の専用AIは未育成です');}
+    if(mode)mode.value='standard';
     chooseReferenceOpening(manifest,0,{},selected||aiTraining.standard());
   };
   window.PokecaMobile.returnToDecks = async () => {
