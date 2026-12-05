@@ -132,3 +132,5 @@ jobs:
           test "$(git rev-parse origin/$branch)" = "$parent"
           git push origin "$commit:refs/heads/$branch"
           echo "SAVED_PR_349_157 $commit"
+
+# Reconcile preserved 157-print candidate against current main after UI advancement.
