@@ -523,7 +523,17 @@ function drawCards() {
   refreshSearchCounts = () => { rebuildCounts(); counters.forEach(update => update()); };
 }
 
+let savingDeck=false;
+window.addEventListener('beforeunload',event=>{
+  if(savingDeck){event.preventDefault();event.returnValue='';}
+});
 async function persist(change) {
+  if(savingDeck)return;
+  savingDeck=true;
+  $('save').disabled=true;
+  $('remove').disabled=true;
+  $('duplicate').disabled=true;
+  say('保存中…');
   try {
     if (!storageReady) throw Error('保存形式が不正です');
     await storage.mutate(staged=>{
@@ -531,8 +541,11 @@ async function persist(change) {
       staged.setItem(KEY,JSON.stringify({...latest,decks:change(latest.decks)}));
     });
     try { sessionStorage.removeItem(draftKey); } catch {}
+    savingDeck=false;
     location.href = './';
   } catch {
+    savingDeck=false;
+    $('save').disabled=$('remove').disabled=$('duplicate').disabled=false;
     say('保存データを更新できませんでした。');
   }
 }
