@@ -2333,14 +2333,16 @@ function prepare(r, e, kind) {
       c.name.endsWith('ex')&&verifiedMegaRecord(c)!==Boolean(e.proofNonMega)&&
       c.attacks.every(a=>a.plan)&&c.abilities.every(a=>a.plan)&&c.attacks.some(damageAttack))
       .sort((a,b)=>a.attacks.find(damageAttack).cost.length-b.attacks.find(damageAttack).cost.length)[0]:null;
-    const attacker=mega?chosen:records.get(e.plan.attacker==='ex'?'49264':'47301');
+    const negative=e.plan.attacker==='ability'&&e.proofNoAbility;
+    const ordinary=negative?[...records.values()].filter(c=>c.category==='pokemon'&&c.facts.basic&&c.abilities.length===0&&c.name.endsWith('ex')===Boolean(e.proofEx)&&c.attacks.every(a=>a.plan)&&c.attacks.some(a=>damageAttack(a)&&Number(a.damage)<=100)).sort((a,b)=>a.attacks.find(damageAttack).cost.length-b.attacks.find(damageAttack).cost.length)[0]:null;
+    const attacker=negative?ordinary:mega?chosen:records.get(e.plan.attacker==='ex'?'49264':'47301');
     if(mega&&!attacker)return {blocked:'NO_EXACT_MEGA_IMMUNITY_ATTACKER'};
     if(!attacker)return {blocked:'NO_IMMUNITY_ATTACKER'};
     const attackIndex=attacker.attacks.findIndex(damageAttack);
     if(attackIndex<0)return {blocked:'NO_IMMUNITY_ATTACK'};
     const trigger={...attacker.attacks[attackIndex],effectIndex:attackIndex};
     const manifest=require("../../tests/fixtures/control-009-extension-manifest.cjs")(
-      fixed,mega?[r,attacker]:[r],mega?{catalog:[...records.values()]}:undefined);
+      fixed,mega||negative?[r,attacker]:[r],mega||negative?{catalog:[...records.values()]}:undefined);
     const deck=manifest.decks[0],existing=deck.cards.find(c=>c.name===attacker.deckName);
     if(existing)existing.referenceOfficialCardId=attacker.officialCardId;
     else{
@@ -5288,6 +5290,42 @@ function verifyCheckupSleepHeal(t,e){
 }
 function verifyCase(t, e, captureBrowserProof) {
   if (t.blocked) return { status: "BLOCKED", reason: t.blocked };
+  if(e.plan.mechanic==='MEOWTH_ENTRY'){
+    const start=t.port.getSnapshot(),choice=start.pendingReferenceChoice;
+    assert(choice?.kind==='BENCH_ENTRY_SUPPORTER_SEARCH'&&choice.sourceId===t.sourceId&&choice.effectId===e.effectId,'IMMEDIATE_ENTRY_CHOICE_MISSING');
+    assert.equal(t.port.getView('ai').pendingReferenceChoice.options,undefined);
+    assert.equal(t.port.getView('ai').pendingReferenceChoice.inspection,undefined);
+    const candidates=start.players[0].deck.filter(c=>c.cardType==='SUPPORTER').map(c=>c.id);
+    assert.deepEqual(Array.from(choice.options),[...candidates,null,'decline']);
+    const legal=E.getLegalActions(start,'you').actions;
+    assert(legal.length&&legal.every(a=>a.type==='resolve_reference_choice'&&t.port.canDispatch('you',a)));
+    const scenarios=[];
+    for(const value of [candidates[0],null,'decline'].filter(v=>v!==undefined)){
+      const p=port(structuredClone(start)),action={type:'resolve_reference_choice',entrySelection:value};
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+      assert(legal.some(a=>a.type===action.type&&a.entrySelection===value));
+      const old=JSON.stringify(p.getSnapshot());
+      for(const [actor,invalid] of [['ai',action],['you',{...action,entrySelection:'forged'}],['you',{type:'end_turn'}]]){
+        assert.equal(p.dispatch(actor,invalid).ok,false);assert.equal(JSON.stringify(p.getSnapshot()),old);
+      }
+      assert(p.dispatch('you',action).ok);
+      const after=p.getSnapshot(),side=after.players[0],events=after.history.slice(start.history.length);
+      assert(!after.pendingReferenceChoice);
+      assert.equal(Boolean(side.turnLimits.abilityNames?.MEOWTH_ENTRY),value!=='decline');
+      assert.equal(events.some(h=>h.details?.command==='SHUFFLE_DECK'),value!=='decline');
+      if(value&&value!=='decline'){
+        assert(side.hand.some(c=>c.id===value)&&!side.deck.some(c=>c.id===value));
+        assert(events.some(h=>h.details?.command==='REVEAL'&&h.details.cardIds?.includes(value)));
+      }else assert.equal(side.hand.length,start.players[0].hand.length);
+      assert.equal(p.dispatch('you',{type:'use_ability',sourceInstanceId:t.sourceId,abilityId:e.effectId,selections:{cards:[]}}).ok,false);
+      assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(after)));
+      assert(p.restoreSession(p.getResumeSnapshot()).ok);
+      assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
+      scenarios.push({mode:value==='decline'?'decline':value===null?'empty-search':'search'});
+      if(captureBrowserProof&&value===candidates[0])captureBrowserProof([{before:start,after,actor:'you',action,option:{kind:'reference_choice',action,enabled:true},ok:true}]);
+    }
+    return {status:'SUCCEEDED',details:{scenarios},checks:['IMMEDIATE_ENTRY_CHOICE','INVALID_ACTION_ROLLBACK','AI_UI_LEGAL_PARITY','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE']};
+  }
   if(t.koReturnProof){
     const initial=t.port.getSnapshot(),trace=[],scenarios=[];
     for(const mode of ['lethal','nonlethal','protected']){
@@ -11381,6 +11419,20 @@ function verifyCase(t, e, captureBrowserProof) {
     assert(e.plan.attacker==='basicEx'?source.facts.basic&&source.name.endsWith('ex'):e.plan.attacker==='ex'?source.name.endsWith('ex'):e.plan.attacker==='mega'?verifiedMegaRecord(source):source.abilities.length>0);
     assert(effectEvents.some(ev=>ev?.command==='DAMAGE'&&ev.targetInstanceId===before.players[1].active.id&&ev.amount===0));
     assert.equal(after.players[1].active.damage,before.players[1].active.damage);
+    if(e.plan.attacker==='ability'){
+      for(const proofEx of [false,true]){
+        const negative=prepare(defender,{...e,proofNoAbility:true,proofEx},'ability');
+        assert(!negative.blocked,negative.blocked);
+        const start=negative.port.getSnapshot(),option=effectOption(negative,e),attacker=E.getReferenceEffectRecord(start.players[0].active);
+        assert.equal(attacker.abilities.length,0);assert.equal(attacker.name.endsWith('ex'),proofEx);
+        assert(negative.port.dispatch('you',option.action).ok);
+        const result=negative.port.getSnapshot();
+        verifyPrintedAttack(start,result,negative.trigger,Number(negative.trigger.damage));
+        assert(result.history.slice(start.history.length).some(ev=>ev.details?.command==='DAMAGE'&&ev.details.targetInstanceId===start.players[1].active.id&&ev.details.amount>0));
+        assert.deepEqual(Array.from(S.identities(start)),Array.from(S.identities(result)));
+        assert(negative.port.restoreSession(negative.port.getResumeSnapshot()).ok);
+      }
+    }
     if(e.plan.attacker==='mega'){
       const negative=prepare(defender,{...e,proofNonMega:true},'ability');
       assert(!negative.blocked,negative.blocked);
