@@ -7,6 +7,7 @@ permissions:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,6 +39,14 @@ jobs:
           node tests/reference-runtime-source-parity.test.cjs
           node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check
+      - name: Actual 100-game benchmark
+        run: node tests/ai-strength-benchmark-real.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-strength-100
+          path: artifacts/ai-strength-100.json
+          if-no-files-found: warn
       - run: |
           git config user.name github-actions[bot]
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
