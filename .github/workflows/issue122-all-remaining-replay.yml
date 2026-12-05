@@ -1,4 +1,4 @@
-name: Issue122 Latios named active entry qualification
+name: Issue122 Cinderace exact opening DOM qualification
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,12 +7,12 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-latios-47846
+  group: remaining17-cinderace-dom-47750
   cancel-in-progress: false
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,76 +38,114 @@ jobs:
           node --check engine/pokeca_reference_effect_runtime.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-      - name: Verify authentic switch and named energy movement window
+      - name: Build exact legal candidate import decks
         run: |
           mkdir -p artifacts
           node <<'JS'
           const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
           const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
-          const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
-          const target=all.find(r=>r.officialCardId==='47846'),ability=target.abilities.find(a=>a.plan.origin==='namedActiveEntry');
-          const mega=all.find(r=>r.name===ability.plan.entryName&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-          const basic=all.find(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&![target.name,mega?.name].includes(r.name));
-          const energy=all.find(r=>r.name==='基本超エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+          const E=ctx.window.Pokeca,all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const target=all.find(r=>r.officialCardId==='47750');
+          const legal=all.filter(r=>r.category==='pokemon'&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
+          const basic=legal.find(r=>r.facts.basic&&r.name==='ヒバニー');
+          const stage1=legal.find(r=>r.name===target.facts.evolvesFrom&&r.facts.stage===1);
+          const energy=all.find(r=>r.name==='基本炎エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
           const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-          const swap=trainers.find(r=>r?.mainPlan?.mechanic==='SWITCH');
-          assert(target.facts.basic&&mega&&basic&&energy&&swap&&trainers.every(Boolean));
+          assert(target&&basic&&stage1&&energy&&trainers.every(Boolean));
           const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
           for(const [i,d] of manifest.decks.entries()){
-            const rows=[[target,4],[mega,4],[basic,4],[energy,24],...trainers.map(r=>[r,4])];
+            const rows=[[target,4],[stage1,4],[energy,24],[basic,4],...trainers.map(r=>[r,4])];
             assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-            d.id='exact-latios-'+i;d.name='Exact Latios qualification '+i;
+            d.id='exact-opening-'+i;d.name='Exact opening qualification '+i;
             d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
           }
-          const frame=S.create(E,manifest,{cardName:target.deckName,category:'pokemon',officialCardId:target.officialCardId,kind:'ability',index:0,plan:ability.plan,locations:[{deck:0}],fixtureRequirements:[{side:0,zone:'bench',printId:mega.officialCardId},{side:0,zone:'bench',printId:basic.officialCardId},{side:0,zone:'hand',printId:swap.officialCardId}]});
-          assert(!frame.blocked,JSON.stringify(frame));
-          const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
-          const g=JSON.parse(JSON.stringify(frame.game)),own=g.players[0],source=own.active;
-          const named=own.bench.find(c=>record(c).officialCardId===mega.officialCardId),wrong=own.bench.find(c=>record(c).officialCardId===basic.officialCardId);
-          const item=own.hand.find(c=>record(c).officialCardId===swap.officialCardId);
-          assert(named&&wrong&&item&&record(source).officialCardId==='47846');
-          const moved=[];
-          for(const holder of [source,wrong]){
-            const i=own.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
-            assert(i>=0);const card=own.deck.splice(i,1)[0];holder.energyCards.push(card);holder.energies=holder.energyCards.map(c=>c.energyType);moved.push(card.id);
-          }
-          const ids=Array.from(S.identities(g)),use={type:'use_ability',sourceInstanceId:source.id,abilityId:ability.effectId,selections:{energy:moved}};
-          const results=[];
-          const initial=open(g),saved=JSON.stringify(initial.getSnapshot());
-          assert(!initial.dispatch('you',use).ok);assert.equal(JSON.stringify(initial.getSnapshot()),saved);
-          for(const targetId of [wrong.id,named.id]){
-            const p=open(g),opts=p.getHandOptions('you',item.id),opt=opts.find(x=>x.action.type==='play_item');
-            assert(opt,JSON.stringify(opts));
-            const action={...opt.action,selections:{...opt.action.selections,bench:[targetId]}};
-            assert(p.dispatch('you',action).ok,JSON.stringify(action));
-            assert.equal(p.getSnapshot().players[0].active.id,targetId);
-            if(targetId===wrong.id){
-              const before=JSON.stringify(p.getSnapshot());assert(!p.dispatch('you',use).ok);assert.equal(JSON.stringify(p.getSnapshot()),before);
-              results.push({wrongNamedEntry:true,status:'SUCCEEDED'});continue;
-            }
-            const start=p.getSnapshot();
-            for(const chosen of [[],moved.slice(0,1),moved]){
-              const q=open(start),a={...use,selections:{energy:chosen}};
-              assert(q.restoreSession(q.getResumeSnapshot()).ok);
-              assert(q.canDispatch('you',a),JSON.stringify(q.getPokemonActions('you',source.id)));
-              assert(E.getLegalActions(start,'you').actions.some(x=>x.type==='use_ability'&&x.abilityId===ability.effectId));
-              const before=JSON.stringify(q.getSnapshot());
-              assert(!q.dispatch('ai',a).ok);assert.equal(JSON.stringify(q.getSnapshot()),before);
-              assert(!q.dispatch('you',{...a,selections:{energy:[moved[0],moved[0]]}}).ok);assert.equal(JSON.stringify(q.getSnapshot()),before);
-              assert(q.dispatch('you',a).ok);
-              const after=q.getSnapshot(),active=after.players[0].active;
-              for(const id of moved)assert.equal(active.energyCards.some(c=>c.id===id),chosen.includes(id));
-              assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
-              assert(!q.dispatch('you',a).ok);
-              results.push({selected:chosen.length,status:'SUCCEEDED',rollback:true,restore:true,identities:120});
+          const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+          let selected;
+          for(let seed=1;seed<=1000;seed++){
+            const res=E.createReferenceValidationMatch(manifest,{rng:rng(seed),startingBench:{you:[]}});
+            if(!res.ok||res.mulligans.you!==0||res.mulligans.ai!==0)continue;
+            const p=res.game.players[0],hand=[p.active,...p.hand];
+            const find=id=>hand.find(c=>E.getReferenceEffectRecord(c)?.officialCardId===id);
+            if(find(target.officialCardId)&&find(stage1.officialCardId)&&find(basic.officialCardId)){
+              selected={seed,target:find(target.officialCardId).id,stage1:find(stage1.officialCardId).id,basic:find(basic.officialCardId).id};break;
             }
           }
-          fs.writeFileSync('artifacts/latios-entry.json',JSON.stringify({id:'47846',state:'CANDIDATE_ONLY',results},null,2));console.log(JSON.stringify(results));
+          assert(selected,'NO_EXACT_OPENING_FIXTURE');
+          fs.writeFileSync('artifacts/cinderace-decks.json',JSON.stringify(manifest));
+          fs.writeFileSync('artifacts/cinderace-opening-selection.json',JSON.stringify(selected));console.log(selected);
           JS
+      - name: Exercise actual browser opening controls and offline restore
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/opening-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          cat > /tmp/cinderace-dom.py <<'PY'
+          import asyncio,json
+          from pathlib import Path
+          from playwright.async_api import async_playwright
+          A=Path('artifacts')
+          async def main():
+           selected=json.loads((A/'cinderace-opening-selection.json').read_text())
+           errors=[]
+           async with async_playwright() as pw:
+            browser=await pw.chromium.launch()
+            device=dict(pw.devices['Pixel 5']);device.pop('default_browser_type',None)
+            c=await browser.new_context(**device,service_workers='allow')
+            page=await c.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+            await page.goto('http://127.0.0.1:8765/#battle',wait_until='domcontentloaded')
+            ready='window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"'
+            await page.wait_for_function(ready,timeout=60000)
+            await page.locator('#menu-open').tap()
+            await page.get_by_role('button',name='公式証跡つき参照デッキJSONを開く',exact=True).tap()
+            file_input=page.locator('#reference-deck-import')
+            async with page.expect_file_chooser(timeout=15000) as chooser:
+             await file_input.tap()
+            await (await chooser.value).set_files(str((A/'cinderace-decks.json').resolve()))
+            await page.locator('#reference-import-choices button').first.wait_for(timeout=15000)
+            await page.evaluate('seed=>{let state=seed>>>0,first=true;Math.random=()=>{if(first){first=false;return state/4294967296;}state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}',selected['seed'])
+            await page.locator('#reference-import-choices button').first.tap()
+            await page.locator('#confirm-ok').tap()
+            await page.locator('#opening-start').wait_for()
+            def tile(key):return page.locator('[data-opening-card="'+selected[key]+'"]')
+            if await page.locator('#opening-compact').count():
+             assert await tile('target').is_enabled()
+             assert not await tile('stage1').is_enabled()
+             await tile('target').tap()
+             assert not await tile('target').is_enabled()
+             assert not await tile('stage1').is_enabled()
+             await tile('basic').tap()
+             mode='compact'
+            else:
+             assert await tile('target').locator('[data-opening-active]').is_enabled()
+             assert not await tile('stage1').locator('[data-opening-active]').is_enabled()
+             assert not await tile('target').locator('[data-opening-bench]').is_enabled()
+             assert not await tile('stage1').locator('[data-opening-bench]').is_enabled()
+             await tile('target').locator('[data-opening-active]').tap()
+             await tile('basic').locator('[data-opening-bench]').tap()
+             mode='diagnostic'
+            await page.locator('#opening-start').tap()
+            await page.wait_for_function("Pokeca.getReferenceEffectRecord(PokecaMobile.port.getSnapshot().players[0].active)?.officialCardId==='47750'")
+            await page.wait_for_function(ready)
+            before=await page.evaluate('PokecaMobile.port.getSnapshot()')
+            assert before['players'][0]['active']['id']==selected['target']
+            assert any(x['id']==selected['basic'] for x in before['players'][0]['bench'])
+            assert not any(x['id']==selected['stage1'] for x in before['players'][0]['bench'])
+            await c.set_offline(True);await page.reload();await page.wait_for_function(ready,timeout=60000)
+            after=await page.evaluate('PokecaMobile.port.getSnapshot()')
+            assert before==after
+            assert not errors,errors
+            result={'id':'47750','scope':'candidate opening DOM only','mode':mode,'openingActive':True,'normalEvolutionRejected':True,'basicBench':True,'offlineRestoreExact':True,'physicalAndroidVerified':False}
+            (A/'cinderace-opening-dom.json').write_text(json.dumps(result));print(json.dumps(result))
+            await browser.close()
+          asyncio.run(main())
+          PY
+          python /tmp/cinderace-dom.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: latios-named-entry-qualification
+          name: cinderace-exact-opening-dom
           path: artifacts/
           if-no-files-found: warn
