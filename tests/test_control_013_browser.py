@@ -159,6 +159,19 @@ async def main():
    error_start=len(errors)
    case_start=len(cases)
    try:
+    if f.get('finalSix'):
+     from final_six_dom import replay_final_six
+     expected_bundle_sha=None
+     if release_base:
+      matches=[row['remoteSha256'] for row in delivery['results'] if row['path'].split('?')[0].removeprefix('./')=='ui/engine.bundle.js' and row['match']]
+      assert len(set(matches))==1
+      expected_bundle_sha=matches[0]
+     await replay_final_six(b,device,url,f,errors,select_effect_targets,expected_bundle_sha)
+     assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:save_receipt()
+     if local_partial:save_partial()
+     continue
     trigger=f.get('trigger')
     kind='attack' if trigger else f['kind']
     option=f.get('option') if m=='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION' else f['option']
