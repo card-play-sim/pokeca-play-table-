@@ -263,6 +263,7 @@ def run(base):
         expect(page.get_by_role("heading", name="ポケモン 3枚")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.locator("#save").click()
+        page.wait_for_url(base + "/")  # Save is asynchronous; reload only after durable commit/navigation.
         page.reload()
         tile = page.locator(".deck-home-card").filter(has_text="モバイル検証")
         tile.get_by_role("link", name="編集する").click()
@@ -350,6 +351,7 @@ def run(base):
         expect(page.locator('#total')).to_have_text('60 / 60枚')
         page.locator('#deck-name').fill('公式コード実測')
         page.locator('#save').click()
+        page.wait_for_url(base + "/")
         page.goto(base + "/")
         expect(page.get_by_role("heading", name="デッキ", exact=True)).to_be_visible()
         expect(page.locator("#app")).to_be_hidden()
