@@ -1,4 +1,4 @@
-name: Issue122 Huntail exact knockout energy recovery qualification
+name: Issue122 Latios named active entry qualification
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-intake-20261203
+  group: remaining17-latios-47846
   cancel-in-progress: false
 jobs:
   qualify:
@@ -38,7 +38,7 @@ jobs:
           node --check engine/pokeca_reference_effect_runtime.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-      - name: Verify legal evolution and water energy recovery after knockout
+      - name: Verify authentic switch and named energy movement window
         run: |
           mkdir -p artifacts
           node <<'JS'
@@ -46,69 +46,68 @@ jobs:
           const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
           const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
           const all=E.getReferenceEffectCatalog({includeExtensions:true}).records,record=c=>E.getReferenceEffectRecord(c);
-          const target=all.find(r=>r.officialCardId==='47417'),ability=target.abilities.find(a=>a.plan.mechanic==='PASSIVE_TEAM_KO_ENERGY_RETURN');
-          assert(ability&&ability.plan.type==='水');
-          const basics=all.filter(r=>r.category==='pokemon'&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-          const parent=basics.find(r=>r.name===target.facts.evolvesFrom);
-          const defender=basics.find(r=>r.name!==parent?.name&&!r.abilities.length&&r.facts.types.includes('水')&&r.facts.hp>=60&&!r.facts.teraBenchProtection);
-          const witness=basics.filter(r=>!r.abilities.length&&![parent?.name,defender?.name].includes(r.name)&&!defender.facts.weakness?.types.some(t=>r.facts.types.includes(t))&&!defender.facts.resistance?.types.some(t=>r.facts.types.includes(t))).flatMap(r=>r.attacks.map((a,i)=>({r,a,i}))).find(({a})=>a.plan.mechanic==='VANILLA_DAMAGE'&&Number(a.damage)>=20&&Number(a.damage)<defender.facts.hp&&a.cost.length>0&&a.cost.every(t=>t==='無色'));
-          const energy=t=>all.find(r=>r.name==='基本'+t+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
-          const water=energy('水'),otherEnergy=energy('超'),trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
-          assert(parent&&defender&&witness&&water&&otherEnergy&&trainers.every(Boolean));
+          const target=all.find(r=>r.officialCardId==='47846'),ability=target.abilities.find(a=>a.plan.origin==='namedActiveEntry');
+          const mega=all.find(r=>r.name===ability.plan.entryName&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
+          const basic=all.find(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan)&&![target.name,mega?.name].includes(r.name));
+          const energy=all.find(r=>r.name==='基本超エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+          const trainers=['49600','45403','50178','48253','47496','49602'].map(id=>all.find(r=>r.officialCardId===id));
+          const swap=trainers.find(r=>r?.mainPlan?.mechanic==='SWITCH');
+          assert(target.facts.basic&&mega&&basic&&energy&&swap&&trainers.every(Boolean));
           const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
           for(const [i,d] of manifest.decks.entries()){
-            const rows=[[target,4],[parent,4],[defender,4],[witness.r,4],[water,14],[otherEnergy,6],...trainers.map(r=>[r,4])];
+            const rows=[[target,4],[mega,4],[basic,4],[energy,24],...trainers.map(r=>[r,4])];
             assert.equal(rows.reduce((s,[,n])=>s+n,0),60);
-            d.id='exact-huntail-'+i;d.name='Exact Huntail qualification '+i;
+            d.id='exact-latios-'+i;d.name='Exact Latios qualification '+i;
             d.cards=rows.map(([r,count])=>({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
           }
-          const frame=S.create(E,manifest,{cardName:witness.r.deckName,category:'pokemon',officialCardId:witness.r.officialCardId,kind:'attack',index:witness.i,plan:witness.a.plan,cost:witness.a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'active',printId:defender.officialCardId},{side:1,zone:'bench',printId:parent.officialCardId},{side:1,zone:'hand',printId:target.officialCardId},{side:1,zone:'deck',printId:water.officialCardId},{side:1,zone:'deck',printId:water.officialCardId},{side:1,zone:'deck',printId:otherEnergy.officialCardId}]});
+          const frame=S.create(E,manifest,{cardName:target.deckName,category:'pokemon',officialCardId:target.officialCardId,kind:'ability',index:0,plan:ability.plan,locations:[{deck:0}],fixtureRequirements:[{side:0,zone:'bench',printId:mega.officialCardId},{side:0,zone:'bench',printId:basic.officialCardId},{side:0,zone:'hand',printId:swap.officialCardId}]});
           assert(!frame.blocked,JSON.stringify(frame));
           const open=g=>{let state=JSON.parse(JSON.stringify(g));const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(p.loadGame(state).ok);return p;};
-          let g=JSON.parse(JSON.stringify(frame.game));
-          const ids=Array.from(S.identities(g));
-          const side=g.players[1],holder=side.bench.find(c=>record(c).officialCardId===parent.officialCardId),child=side.hand.find(c=>record(c).officialCardId===target.officialCardId);
-          assert(holder&&child);
-          const prep=open(g);
-          assert(prep.dispatch('you',{type:'end_turn'}).ok);
-          assert(prep.dispatch('ai',{type:'evolve',cardId:child.id,targetInstanceId:holder.id}).ok);
-          assert(prep.dispatch('ai',{type:'end_turn'}).ok);
-          g=JSON.parse(JSON.stringify(prep.getSnapshot()));
-          const defenderSide=g.players[1],mon=defenderSide.active;
-          const recovered=[];
-          for(const [type,count] of [['水',2],['超',1]])for(let i=0;i<count;i++){
-            const index=defenderSide.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial&&c.energyType===type);
-            assert(index>=0);const card=defenderSide.deck.splice(index,1)[0];mon.energyCards.push(card);if(type==='水')recovered.push(card.id);
+          const g=JSON.parse(JSON.stringify(frame.game)),own=g.players[0],source=own.active;
+          const named=own.bench.find(c=>record(c).officialCardId===mega.officialCardId),wrong=own.bench.find(c=>record(c).officialCardId===basic.officialCardId);
+          const item=own.hand.find(c=>record(c).officialCardId===swap.officialCardId);
+          assert(named&&wrong&&item&&record(source).officialCardId==='47846');
+          const moved=[];
+          for(const holder of [source,wrong]){
+            const i=own.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);
+            assert(i>=0);const card=own.deck.splice(i,1)[0];holder.energyCards.push(card);holder.energies=holder.energyCards.map(c=>c.energyType);moved.push(card.id);
           }
-          mon.energies=mon.energyCards.map(c=>c.energyType);
-          assert(record(defenderSide.bench.find(c=>c.id===holder.id)).officialCardId==='47417');
+          const ids=Array.from(S.identities(g)),use={type:'use_ability',sourceInstanceId:source.id,abilityId:ability.effectId,selections:{energy:moved}};
           const results=[];
-          for(const decision of ['use','skip','nonlethal']){
-            const initial=JSON.parse(JSON.stringify(g));
-            if(decision!=='nonlethal')initial.players[1].active.damage=initial.players[1].active.hp-10;
-            const p=open(initial),option=p.getPokemonActions('you',initial.players[0].active.id).find(x=>x.kind==='attack'&&x.action.attackIndex===witness.i);
-            assert(option?.ok??option?.enabled);
-            const action=option.action;assert(E.getLegalActions(initial,'you').actions.some(a=>a.type===action.type&&a.attackIndex===action.attackIndex));
-            assert(p.dispatch('you',action).ok);
-            let after=p.getSnapshot();
-            if(decision==='nonlethal'){assert(after.pendingReferenceChoice?.kind!==ability.plan.mechanic);}
-            else{
-              assert(after.pendingReferenceChoice?.kind===ability.plan.mechanic&&after.pendingReferenceChoice.effectId===ability.effectId,JSON.stringify(after.pendingReferenceChoice));
-              const saved=JSON.stringify(after);assert(!p.dispatch('you',{type:'resolve_reference_choice',recoveryDecision:decision}).ok);assert.equal(JSON.stringify(p.getSnapshot()),saved);
-              assert(p.restoreSession(p.getResumeSnapshot()).ok);
-              assert(p.dispatch('ai',{type:'resolve_reference_choice',recoveryDecision:decision}).ok);
-              after=p.getSnapshot();
-              for(const id of recovered)assert(after.players[1][decision==='use'?'hand':'discard'].some(c=>c.id===id));
-              const nonwater=mon.energyCards.find(c=>c.energyType==='超');assert(after.players[1].discard.some(c=>c.id===nonwater.id));
+          const initial=open(g),saved=JSON.stringify(initial.getSnapshot());
+          assert(!initial.dispatch('you',use).ok);assert.equal(JSON.stringify(initial.getSnapshot()),saved);
+          for(const targetId of [wrong.id,named.id]){
+            const p=open(g),opts=p.getHandOptions('you',item.id),opt=opts.find(x=>x.action.type==='play_item');
+            assert(opt,JSON.stringify(opts));
+            const action={...opt.action,selections:{...opt.action.selections,bench:[targetId]}};
+            assert(p.dispatch('you',action).ok,JSON.stringify(action));
+            assert.equal(p.getSnapshot().players[0].active.id,targetId);
+            if(targetId===wrong.id){
+              const before=JSON.stringify(p.getSnapshot());assert(!p.dispatch('you',use).ok);assert.equal(JSON.stringify(p.getSnapshot()),before);
+              results.push({wrongNamedEntry:true,status:'SUCCEEDED'});continue;
             }
-            assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
-            results.push({decision,status:'SUCCEEDED',identities:120});
+            const start=p.getSnapshot();
+            for(const chosen of [[],moved.slice(0,1),moved]){
+              const q=open(start),a={...use,selections:{energy:chosen}};
+              assert(q.restoreSession(q.getResumeSnapshot()).ok);
+              assert(q.canDispatch('you',a),JSON.stringify(q.getPokemonActions('you',source.id)));
+              assert(E.getLegalActions(start,'you').actions.some(x=>x.type==='use_ability'&&x.abilityId===ability.effectId));
+              const before=JSON.stringify(q.getSnapshot());
+              assert(!q.dispatch('ai',a).ok);assert.equal(JSON.stringify(q.getSnapshot()),before);
+              assert(!q.dispatch('you',{...a,selections:{energy:[moved[0],moved[0]]}}).ok);assert.equal(JSON.stringify(q.getSnapshot()),before);
+              assert(q.dispatch('you',a).ok);
+              const after=q.getSnapshot(),active=after.players[0].active;
+              for(const id of moved)assert.equal(active.energyCards.some(c=>c.id===id),chosen.includes(id));
+              assert.deepEqual(Array.from(S.identities(after)),ids);assert.equal(new Set(ids).size,120);
+              assert(!q.dispatch('you',a).ok);
+              results.push({selected:chosen.length,status:'SUCCEEDED',rollback:true,restore:true,identities:120});
+            }
           }
-          fs.writeFileSync('artifacts/huntail-ko.json',JSON.stringify({id:'47417',state:'CANDIDATE_ONLY',results},null,2));console.log(JSON.stringify(results));
+          fs.writeFileSync('artifacts/latios-entry.json',JSON.stringify({id:'47846',state:'CANDIDATE_ONLY',results},null,2));console.log(JSON.stringify(results));
           JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: huntail-ko-qualification
+          name: latios-named-entry-qualification
           path: artifacts/
           if-no-files-found: warn
