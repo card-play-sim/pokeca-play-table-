@@ -57,7 +57,20 @@ jobs:
           for path in [ledger,'data/deck-building/official-import-print-evidence.json','data/effect-extensions/intake.json']:
               doc=json.loads(Path(path).read_text()); dest=index(doc['records']); source=index(read(candidate,path)['records'])
               for ident in sorted(ids&set(source),key=int):
-                  if ident in dest:assert dest[ident]==source[ident],('PUBLIC_LEDGER_CONFLICT',path,ident)
+                  if ident in dest:
+                      if dest[ident]==source[ident]:continue
+                      # Only the already observed uncompiled Rare Candy intake row is eligible.
+                      # The candidate is browser verified; preserve all published compiled records.
+                      assert path=='data/effect-extensions/intake.json' and ident=='44506' and ident in added and ident not in current,('PUBLIC_LEDGER_CONFLICT',path,ident)
+                      a,b=dest[ident],source[ident]
+                      fields=('officialCardId','name','deckName','category','officialPageUrl','imageSourceUrl','deckPrintAdopted')
+                      assert all(a[k]==b[k] for k in fields)
+                      assert a['set']=='OFFICIAL_PAGE_REFERENCE' and a['cardNumber']=='' and b['set']=='SVG' and b['cardNumber']=='035/049'
+                      assert a['source']['kind']=='saved-official-extension' and b['source']['kind']=='saved-official-standard-legacy-print'
+                      assert {k:v for k,v in a['source'].items() if k!='kind'}=={k:v for k,v in b['source'].items() if k!='kind'}
+                      assert b['source']['sha256']=='f1944691cb4a2e67fc192f14c35c501eec9567bdb771990b232b8e1565656ae2'
+                      doc['records'][doc['records'].index(a)]=b
+                      print('RECONCILED_UNCOMPILED_INTAKE',ident)
                   else:doc['records'].append(source[ident])
               if path==ledger:assert ids<=set(source)
               if path.endswith('/intake.json'):assert added<=set(source)
