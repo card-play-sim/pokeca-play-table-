@@ -252,7 +252,7 @@ async def main():
       await page.wait_for_function('n=>PokecaMobile.port.getSnapshot().history.length>n',arg=n)
      for step in proof['trace']:
       await load_game(step['before'])
-      if (step['before'].get('pendingReferenceChoice') or {}).get('kind')=='ROTOM_EXCESS_TOOL':
+      if (step['before'].get('pendingReferenceChoice') or {}).get('kind') in ('ROTOM_EXCESS_TOOL','BENCH_ENTRY_SUPPORTER_SEARCH'):
        # This mandatory choice already owns the modal. Do not open the menu
        # or dismiss the choice. No AI turn can run during this own-side choice.
        assert step['actor']=='you' and step['action']['type']=='resolve_reference_choice'
@@ -339,11 +339,26 @@ async def main():
         await page.get_by_role('button',name=name+'を置く',exact=True).tap()
         await confirm_action(n)
        elif typ=='resolve_reference_choice':
-        choice=before['pendingReferenceChoice'];assert choice['kind']=='ROTOM_EXCESS_TOOL'
-        await page.locator('#reference-choice button').nth(choice['options'].index(a['toolId'])).tap()
+        choice=before['pendingReferenceChoice']
+        if choice['kind']=='BENCH_ENTRY_SUPPORTER_SEARCH':
+         value=a['entrySelection']
+         if value=='decline':
+          await page.locator('#reference-choice').get_by_role('button',name='使わない',exact=True).tap()
+         else:
+          await page.locator('#reference-choice').get_by_role('button',name='使う',exact=True).tap()
+          if value is not None:
+           await page.locator('#selection-cards [data-selection-id="'+value+'"]').tap()
+          await page.locator('#selection-confirm').tap()
+        else:
+         assert choice['kind']=='ROTOM_EXCESS_TOOL'
+         await page.locator('#reference-choice button').nth(choice['options'].index(a['toolId'])).tap()
         await page.wait_for_function('!PokecaMobile.port.getSnapshot().pendingReferenceChoice')
        else:raise AssertionError(('UNSUPPORTED_RESIDUAL_DOM_ACTION',typ))
        end=await snap();expected=step['after']
+       if m=='MEOWTH_ENTRY' and typ=='bench_basic':
+        assert end['pendingReferenceChoice']['kind']=='BENCH_ENTRY_SUPPORTER_SEARCH'
+        await page.locator('#reference-choice').get_by_role('button',name='使う',exact=True).wait_for(state='visible')
+        assert await page.locator('#reference-choice').get_by_role('button',name='使わない',exact=True).is_visible()
        if actor=='ai':
         assert end['players'][0]['active']['id']==expected['players'][0]['active']['id']
         assert end['players'][0]['active']['damage']==expected['players'][0]['active']['damage']
@@ -353,7 +368,7 @@ async def main():
         # and all remaining player state, without requiring identical random order.
         actual_players=json.loads(json.dumps(end['players']))
         expected_players=json.loads(json.dumps(expected['players']))
-        if typ=='use_ability' and m in ('ABILITY_MIGHTY_CHANGE','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION'):
+        if (typ=='use_ability' and m in ('ABILITY_MIGHTY_CHANGE','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION')) or (m=='MEOWTH_ENTRY' and typ=='resolve_reference_choice'):
          for pair in (actual_players,expected_players):
           pair[0]['deck'].sort(key=lambda c:c['id'])
         assert actual_players==expected_players,('RESIDUAL_PLAYER_STATE_MISMATCH',r['officialCardId'],typ)

@@ -13,7 +13,7 @@ for(const record of E.getReferenceEffectCatalog().records){
   const row={...original,officialCardId:record.officialCardId,effectId:ability.effectId,plan:ability.plan,text:ability.text,effectName:ability.name};
   const manifest=clone(base);for(const d of manifest.decks)for(const card of d.cards)if(card.name===record.deckName)card.referenceOfficialCardId=record.officialCardId;
   test(record.officialCardId+' '+ability.plan.mechanic+' legal UI/AI/save connection',()=>{
-   const {frame,port}=fixture(row,manifest);if(row.plan.mechanic==='MEOWTH_ENTRY')assert(port.dispatch('you',{type:'bench_basic',cardId:frame.sourceId}).ok);
+   const {frame,port}=fixture(row,manifest);if(row.plan.mechanic==='MEOWTH_ENTRY')return require('./fixtures/verify-immediate-entry.cjs')(E,S,port,frame,row);
    const option=S.option(E,port,frame);assert(option&&(option.ok??option.enabled));const before=port.getSnapshot();
    assert(E.getLegalActions(before,'you').actions.some(a=>JSON.stringify(a)===JSON.stringify(option.action)));
    const info=port.getCardInfo('you',frame.sourceId).entries.find(e=>e.id===row.effectId);assert.equal(info.actionAvailable,true);assert(info.activationOrigin.zones.length);
