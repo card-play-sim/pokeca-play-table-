@@ -1,6 +1,7 @@
 (() => {
 'use strict';
 const api = window.PokecaDeckCodeImport;
+const storage = window.PokecaDeckStorage;
 const $ = id => document.getElementById(id);
 const status = message => $('status').textContent = message;
 const code = () => $('code').value.trim();
@@ -61,7 +62,7 @@ async function inspect(read) {
 
 function history() {
   $('saved-decks').replaceChildren();
-  for (const saved of api.readImports(localStorage)) {
+  for (const saved of api.readImports(storage.read)) {
     const button = document.createElement('button');
     button.textContent = (saved.name || saved.deckCode) + ' · 60枚';
     button.onclick = () => {
@@ -88,14 +89,15 @@ async function save(edit) {
   if (!deck) return;
   const snapshot=deck;
   $('save').disabled=$('edit').disabled=true;
-  let historySaved=false;
   try {
     // Use the same verified print catalog as the displayed 60-card recipe.
     const exactCatalog=await catalog;
     if(snapshot!==deck)return;
-    api.saveImport(localStorage,snapshot);
-    historySaved=true;
-    const result=api.saveBuilderDeck(localStorage,snapshot,exactCatalog);
+    const result=await storage.mutate(staged=>{
+      const result=api.saveBuilderDeck(staged,snapshot,exactCatalog);
+      api.saveImport(staged,snapshot);
+      return result;
+    });
     if(edit) {
       location.href='deck-builder.html?deck='+encodeURIComponent(result.id);
       return;
@@ -107,8 +109,7 @@ async function save(edit) {
       status('デッキ一覧には保存できましたが、取り込み履歴の表示に失敗しました（'+(error?.name||'UNKNOWN')+'）。');
     }
   } catch(error) {
-    const prefix=historySaved?'取り込み履歴は保存済みですが、デッキ一覧に反映できません。':'';
-    status(prefix+saveFailureMessage(error));
+    status(saveFailureMessage(error));
   } finally {
     if(snapshot===deck)$('save').disabled=$('edit').disabled=false;
   }
@@ -173,7 +174,7 @@ if (window.isSecureContext && navigator.serviceWorker && navigator.onLine !== fa
   navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
     .then(reg => reg.update()).catch(() => {});
 }
-try { history(); } catch (error) { status(saveFailureMessage(error)); }
+storage.ready().then(history).catch(error=>status(saveFailureMessage(error)));
 for (const id of ['code', 'lookup-submit', 'html-file', 'recipe', 'import']) {
   $(id).disabled = false;
 }

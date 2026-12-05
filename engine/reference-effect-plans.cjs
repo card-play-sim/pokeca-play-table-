@@ -1278,6 +1278,13 @@ function plan(entry,kind){
  if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分はコインを1回投げる。オモテなら、ワザを使ったポケモンをきぜつさせる。')return {mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['COIN_FLIP','ADD_STATE'],mode:'coinKnockout',sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンがいるかぎり、自分のポケモン全員についている「基本[草]エネルギー」は、それぞれ[草]エネルギー2個ぶんとしてはたらく。この特性の効果は重ならない。')return {mechanic:'PASSIVE_BASIC_ENERGY_MULTIPLIER',commands:['ADD_STATE'],energyType:'草',units:2,nonStack:true,sharedWording:true};
  if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札から出して進化させたときと、このポケモンがバトル場で相手のワザのダメージを受けてきぜつしたとき、それぞれ1回使える。相手の山札を上から2枚トラッシュする。')return {mechanic:'ABILITY_EVOLVE_OR_KO_MILL',commands:['DISCARD'],origin:'evolve',amount:2,sharedWording:true};
+  if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンについているエネルギーを1個選び、トラッシュする。')return {mechanic:'PASSIVE_ACTIVE_HIT_DISCARD_ENERGY',commands:['DISCARD'],limit:1,sharedWording:true};
+  if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けてきぜつしたとき、このポケモンについている「基本[雷]エネルギー」を2枚まで選び、ベンチポケモン1匹につけ替える。')return {mechanic:'PASSIVE_ACTIVE_KO_ENERGY_ROUTE',commands:['MOVE_ENERGY'],type:'雷',limit:2,sameTarget:true,sharedWording:true};
+  if(kind==='ABILITY'&&generic==='自分の[水]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつするたび、1回使える。きぜつしたポケモンについている「基本[水]エネルギー」はトラッシュせず、すべて手札にもどす。')return {mechanic:'PASSIVE_TEAM_KO_ENERGY_RETURN',commands:['RETURN_TO_HAND'],type:'水',sharedWording:true};
+  if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、自分の山札から、名前に「ドガース」とつくポケモンを2枚まで選び、ベンチに出す。そして山札を切る。')return {mechanic:'PASSIVE_HIT_NAMED_BENCH',commands:['SEARCH_DECK','BENCH_FROM_ZONE','SHUFFLE_DECK'],nameContains:'ドガース',limit:2,sharedWording:true};
+  if(kind==='ABILITY'&&generic==='対戦準備でポケモンをバトル場に出すとき、このカードが手札にあるなら、ウラにしてバトル場に出してよい。')return {mechanic:'PASSIVE_OPENING_ACTIVE_EXCEPTION',commands:['ADD_STATE'],sharedWording:true};
+  if(kind==='ABILITY'&&generic==='相手の番に、このカードが相手のワザ・特性・グッズ・サポートの効果で山札からトラッシュされたとき、相手の山札を上から8枚トラッシュする。')return {mechanic:'PASSIVE_DECK_DISCARD_REACTION',commands:['DISCARD'],amount:8,sharedWording:true};
+  if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からエネルギーを1枚選び、相手のポケモンにつける。')return {mechanic:'ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH',commands:['REVEAL','ATTACH_ENERGY'],origin:'evolve',sharedWording:true};
  if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')return {mechanic:'PASSIVE_KO_SEARCH',commands:['SEARCH_DECK','ADD_TO_HAND','SHUFFLE_DECK'],min:1,limit:1,sharedWording:true};
  const koRetaliation=generic.match(/^このポケモンが、バトル場で相手のポケモンからワザのダメージを受けてきぜつしたとき、ワザを使ったポケモンにダメカンを([1-9]\d?)個のせる。$/);
  if(kind==='ABILITY'&&koRetaliation)return {mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',commands:['PLACE_DAMAGE_COUNTERS'],mode:'knockout',counterCount:Number(koRetaliation[1]),sharedWording:true};
@@ -1421,6 +1428,7 @@ function plan(entry,kind){
  if(kind==='ABILITY'){
   if(generic==='自分の番に、このカードを手札からベンチに出したとき、1回使える。このポケモンをバトルポケモンと入れ替える。入れ替えた場合、自分の場のポケモンについているエネルギーを好きなだけ選び、このポケモンにつけ替える。')
    return movePlan('ownField','self',null,{origin:'bench',optional:true,anyCount:true,switchBeforeMove:true,repeated:true,commands:['SWITCH','MOVE_ENERGY']});
+  if(generic==='自分の番に、自分の「メガラティアスex」がベンチからバトル場に出たとき、1回使える。自分のベンチポケモンについているエネルギーを好きなだけ選び、バトルポケモンにつけ替える。')return movePlan('ownBench','ownActive',null,{origin:'namedActiveEntry',entryName:'メガラティアスex',optional:true,anyCount:true,repeated:true});
   if(generic==='自分の番に、このポケモンがベンチからバトル場に出たとき、1回使える。自分の場のポケモンについている[鋼]エネルギーを好きなだけ選び、このポケモンにつけ替える。')
    return movePlan('ownField','self',null,{origin:'activeEntry',type:'鋼',optional:true,anyCount:true,repeated:true});
   const move=generic.match(/^自分の番に(1回|何回でも)使える。自分の場のポケモンについている(基本エネルギー|「基本\[([草炎水雷超闘悪鋼])\]エネルギー」|エネルギー)を1個選び、(自分の別のポケモン|このポケモン)につけ替える。$/);

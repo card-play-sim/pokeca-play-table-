@@ -191,6 +191,20 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+       const finalTwo=require('../tests/fixtures/final-two-energy-release-adapter-20261205.cjs').capture(r,kind,e);
+       if(finalTwo){
+         fixtures.push(finalTwo);
+         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+         continue;
+       }
+      const finalSix=require('../tests/fixtures/final-six-browser-capture-20261205.cjs').capture(r,kind,e);
+      if(finalSix){
+        fixtures.push(finalSix);
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
+      const iron=require('../tests/fixtures/iron-current-legal-browser-capture.cjs').capture(r,kind,e);
+      if(iron){fixtures.push(iron);patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);continue;}
       if(kind==='ability'&&e.plan.mechanic==='SKYLINE'&&r.facts.basic){
         const assert=require('node:assert/strict'),vm=require('node:vm');
         const ctx={window:{},console,Math,performance,setTimeout};

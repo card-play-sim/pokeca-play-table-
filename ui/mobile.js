@@ -285,7 +285,7 @@ window.PokecaMobileBuild='258';
     return {parse,encode,lookup,preview,restore,maxSize};
   }
   // AI_BACKUP_END
-  const deckTransfer=()=>createDeckAITransfer(localStorage,window.PokecaSavedDecks);
+  const deckTransfer=()=>createDeckAITransfer(window.PokecaDeckStorage.read,window.PokecaSavedDecks);
   let trainingBusy=false,trainingStop=false;
   const trainingYield=()=>new Promise(resolve=>setTimeout(resolve,0));
   function refreshTrainingSelection(){
@@ -330,7 +330,7 @@ window.PokecaMobileBuild='258';
     const close=()=>{if(trainingBusy){trainingStop=true;stop.disabled=true;status.textContent='停止処理中';}else dialog.close();};
     stop.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     try{
-      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();if(!dialog.open)return;
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
       const unique=new Map();
       for(const d of saved.read().decks){
         try{const entries=saved.matchEntries(d,cards,plans);if(entries.some(e=>plans.get(String(e.referenceOfficialCardId))?.facts?.combinedStadium))continue;const entry={id:d.id,name:d.name,cards:entries};const sig=aiTraining.deckSignature(entry);if(!unique.has(sig))unique.set(sig,entry);}catch{}
@@ -365,7 +365,7 @@ window.PokecaMobileBuild='258';
     const close=()=>{if(trainingBusy){trainingStop=true;stop.disabled=true;status.textContent='停止処理中';}else dialog.close();};
     stop.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     try{
-      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();if(!dialog.open)return;
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
       const decks=[];
       for(const d of saved.read().decks){try{const entries=saved.matchEntries(d,cards,plans);if(entries.some(e=>plans.get(String(e.referenceOfficialCardId))?.facts?.combinedStadium))continue;const entry={id:d.id,name:d.name,cards:entries};deckTraining(entry);decks.push(entry);}catch{}}
       if(!decks.length){status.textContent='対戦可能なデッキがありません';return;}
@@ -397,7 +397,7 @@ window.PokecaMobileBuild='258';
     const transfer=deckTransfer(),status=$('ai-transfer-status'),select=$('ai-transfer-deck'),exportButton=$('ai-transfer-export'),importButton=$('ai-transfer-import'),file=$('ai-transfer-file'),preview=$('ai-transfer-preview');
     let pending=null,fileSeq=0;
     try{
-      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();if(!dialog.open)return;
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
       const exports=[];
       for(const d of saved.read().decks){try{
         const deck={id:d.id,name:d.name,cards:saved.matchEntries(d,cards,plans)};
@@ -419,10 +419,11 @@ window.PokecaMobileBuild='258';
           const checked=transfer.preview(raw,cards,plans,'preview');pending=raw;preview.textContent=checked.data.deck.name+'：60枚・'+checked.data.deck.cards.length+'種類。申告育成記録 '+checked.data.stats.games+'戦。既存デッキとは別に追加します。';importButton.disabled=false;status.textContent='形式と公式カードを照合済み。育成実績は未検証です。';
         }catch(e){if(seq===fileSeq)status.textContent='読み込み不可：'+e.message;}
       };
-      importButton.onclick=()=>{
+      importButton.onclick=async()=>{
         if(!pending)return;
-        try{const deck=transfer.restore(pending,cards,plans,crypto.randomUUID());pending=null;importButton.disabled=true;file.value='';preview.textContent='';status.textContent=deck.name+'：60枚と共有AIを追加しました。対戦時に共有・復元AIを選択できます。';window.dispatchEvent(new Event('pokeca-deck-ai-imported'));}
-        catch(e){status.textContent='復元失敗：'+e.message;}
+        importButton.disabled=true;
+        try{const raw=pending,id=crypto.randomUUID();const deck=await window.PokecaDeckStorage.mutate(staged=>createDeckAITransfer(staged,saved).restore(raw,cards,plans,id));pending=null;importButton.disabled=true;file.value='';preview.textContent='';status.textContent=deck.name+'：60枚と共有AIを追加しました。対戦時に共有・復元AIを選択できます。';window.dispatchEvent(new Event('pokeca-deck-ai-imported'));}
+        catch(e){status.textContent='復元失敗：'+e.message;importButton.disabled=!pending;}
       };
     }catch(e){status.textContent='デッキ確認失敗：'+e.message;}
   }
@@ -1588,6 +1589,7 @@ window.PokecaMobileBuild='258';
     const hand=[player.active,...player.hand];
     if(hand.length!==7)throw Error('OPENING_HAND_COUNT');
     let activeId=null;const benchIds=new Set();
+    const openingActiveAllowed=c=>c.kind==='pokemon'&&(c.basic===true||Pokeca.getReferenceEffectRecord(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
     // Keep the explicit diagnostic-only interface for validation fixtures.
     // The normal saved-deck match uses the compact opening-hand UI.
     let compactPaint=null;
@@ -1602,7 +1604,7 @@ window.PokecaMobileBuild='258';
         tile.dataset.openingBasic=String(basic);
         tile.innerHTML='<span class="opening-compact-art">'+cardArt(card)+'</span><span class="opening-compact-name">'+esc(card.name)+'</span><span class="opening-compact-position"></span>';
         tile.onclick=()=>{
-          if(!basic)return;
+          if(mode==='active'?!openingActiveAllowed(card):!basic)return;
           if(mode==='active'){
             if(activeId===card.id)activeId=null;
             else{benchIds.delete(card.id);activeId=card.id;mode='bench';}
@@ -1624,7 +1626,7 @@ window.PokecaMobileBuild='258';
         for(const {card,basic,tile} of tiles){
           const position=activeId===card.id?'バトル場':benchIds.has(card.id)?'ベンチ':'';
           tile.dataset.position=position;
-          tile.disabled=!basic||(mode==='bench'&&!benchIds.has(card.id)&&benchIds.size>=5);
+          tile.disabled=(mode==='active'?!openingActiveAllowed(card):!basic)||(mode==='bench'&&!benchIds.has(card.id)&&benchIds.size>=5);
           tile.setAttribute('aria-label',card.name+'、'+(position||(basic?'配置可能':'配置不可')));
           tile.setAttribute('aria-pressed',String(!!position));
           tile.querySelector('.opening-compact-position').textContent=position||(basic?'配置可能':'');
@@ -1644,7 +1646,7 @@ window.PokecaMobileBuild='258';
         const basic=card.kind==='pokemon'&&card.basic===true,wrapper=document.createElement('div');
         wrapper.dataset.openingCard=card.id;
         wrapper.innerHTML='<div class="discard-card">'+cardArt(card)+'</div><strong>'+esc(card.name)+'</strong><p>'+(activeId===card.id?'バトル場':benchIds.has(card.id)?'ベンチ':basic?'未配置':'開始準備では配置できません')+'</p>';
-        const active=button('バトル場に選ぶ',()=>{benchIds.delete(card.id);activeId=card.id;paint();},{disabled:!basic});active.dataset.openingActive=card.id;active.setAttribute('aria-pressed',String(activeId===card.id));
+        const active=button('バトル場に選ぶ',()=>{benchIds.delete(card.id);activeId=card.id;paint();},{disabled:!openingActiveAllowed(card)});active.dataset.openingActive=card.id;active.setAttribute('aria-pressed',String(activeId===card.id));
         const bench=button(benchIds.has(card.id)?'ベンチを取消':'ベンチに選ぶ',()=>{if(benchIds.has(card.id))benchIds.delete(card.id);else{if(activeId===card.id)activeId=null;benchIds.add(card.id);}paint();},{disabled:!basic||(!benchIds.has(card.id)&&benchIds.size>=5)});bench.dataset.openingBench=card.id;
         wrapper.append(active,bench);list.append(wrapper);
       }
@@ -1798,6 +1800,39 @@ window.PokecaMobileBuild='258';
       }));
       return;
     }
+    if(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE'].includes(choice.kind)){
+  const route=choice.kind==='PASSIVE_ACTIVE_KO_ENERGY_ROUTE';
+  const source=getCard(route?choice.holderId:choice.attackerId)?.card;
+  openSheet(route?'フォトンコード：基本雷エネルギーを選ぶ（2枚まで）':'こうらのトゲ：相手のエネルギーをトラッシュ','<div class="selection-grid" id="reference-choice"></div>');
+  for(const value of choice.options){
+    const energy=(source?.energyCards||[]).find(e=>idOf(e)===value.energyId);
+    const target=route&&value.benchInstanceId?getCard(value.benchInstanceId)?.card:null;
+    if(value.energyId!==null&&(!energy||route&&!target))continue;
+    const label=value.energyId===null?'選択を終了':energy.name+(target?' → '+target.name:' をトラッシュ');
+    const b=button(label,()=>{if(dispatch('you',{type:'resolve_reference_choice',...value}).ok){closeSheet();render();}});
+    b.setAttribute('aria-label',label);
+    if(energy){b.className='selection-card-art';b.dataset.selectionId=value.energyId;b.innerHTML=selectionArt(energy)+(target?selectionArt(target):'');const note=document.createElement('span');note.className='selection-choice-note';note.textContent=label;b.append(note);}
+    $('reference-choice').append(b);
+  }
+  return;
+}
+    if(choice.kind==='PASSIVE_TEAM_KO_ENERGY_RETURN'){
+    openSheet('ダイバーキャッチ：基本水エネルギーを手札にもどす','<div class="menu-list" id="reference-choice"></div>');
+    for(const value of choice.options)$('reference-choice').append(button(value==='use'?'使う':'使わない',()=>{if(dispatch('you',{type:'resolve_reference_choice',recoveryDecision:value}).ok){closeSheet();render();}}));
+    return;
+   }
+   if(choice.kind==='PASSIVE_HIT_NAMED_BENCH'){
+    compactChoiceSheet('山札からドガースを選ぶ');
+    const own=port.getSnapshot().players.find(p=>p.id==='you');
+    for(const value of choice.options){
+     const card=value===null?null:own.deck.find(c=>idOf(c)===value);
+     if(!card&&value!==null)continue;
+     const item=button(card?.name||'選択を終了して山札を切る',()=>{if(dispatch('you',{type:'resolve_reference_choice',deckCardId:value}).ok){closeSheet();render();}});
+     if(card){item.className='selection-card-art';item.dataset.selectionId=value;item.setAttribute('aria-label',card.name);item.innerHTML=selectionArt(card);appendCompactChoice(card,item);}
+     else $('reference-choice').append(item);
+    }
+    return;
+   }
     if(choice.kind==='ABILITY_COIN_ROUTE_ENERGY'){
       openSheet('オモテ：相手のバトルポケモンのエネルギーを選ぶ','<div class="selection-grid" id="reference-choice"></div>');
       const energies=getCard(choice.targetInstanceId)?.card?.energyCards||[];
