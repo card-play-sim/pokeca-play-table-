@@ -1,20 +1,52 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_3A4BAF7BFF86A121:7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
   "taskFingerprint": "7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "239d0276-535c-454b-b81f-5a75c9b81f12",
-  "status": "BLOCKED",
+  "executionFingerprint": "a4e6afd55fbb4cfc8ba7c9bfbe4b7825a9b418b9e8062a33a26c666c64e68588",
+  "attemptId": "f0b34f97-48be-4728-8aa6-346cb67d70c5",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45915:ability:エースキャンセラー:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ACE_SPEC_HAND_LOCK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "id": "45915",
+          "results": [
+            {
+              "scenario": "hand-tool",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "hand-item",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "deck-tool",
+              "seed": 3283,
+              "deckOriginAllowed": true
+            }
+          ],
+          "counts": {
+            "actions": 14,
+            "parity": 0,
+            "rollbacks": 2,
+            "restores": 5
+          }
+        }
       }
     ]
   },
-  "checksum": "fee5588b8dcc8419933a7a27c7bdf58dcafb9f57d5d1ca170b1160b2089f5325"
+  "checksum": "c451b8e0977a9bd5710793ba3dd7233105aca0f0219ccfafe7eb2a916ab0cc53"
 }

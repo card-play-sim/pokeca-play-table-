@@ -1,8 +1,8 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_5DFBF2677CCB9375:4335ee8ef60404caca1bf1483882481200ee2cd714be53994372675864f9e9b5",
   "taskFingerprint": "4335ee8ef60404caca1bf1483882481200ee2cd714be53994372675864f9e9b5",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "855f99f0-8d56-47a7-a795-65c42981dfa4",
+  "executionFingerprint": "a4e6afd55fbb4cfc8ba7c9bfbe4b7825a9b418b9e8062a33a26c666c64e68588",
+  "attemptId": "728eea7f-ec1f-4cc9-8a95-3260688c2689",
   "status": "SUCCEEDED",
   "result": {
     "status": "SUCCEEDED",
@@ -15,13 +15,6 @@
           "PREVENT_DAMAGE"
         ],
         "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ],
         "reused": true
       },
       {
@@ -31,16 +24,9 @@
           "PREVENT_DAMAGE"
         ],
         "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ],
         "reused": true
       }
     ]
   },
-  "checksum": "05498c5c1e783841e67319a7286a2b2c9b5ed6028dff4af54b2b2ba46d7b3181"
+  "checksum": "4d72a01c3d28ba3a6e82a4e2c4aa378d282e012f6d6da3d22494e2a75ee8bc05"
 }
