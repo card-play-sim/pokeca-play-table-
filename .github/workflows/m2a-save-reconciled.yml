@@ -1,0 +1,65 @@
+name: Save verified M2a 229 reconciliation into existing PR
+on:
+  push:
+    branches: [fix/m2a-mirror-batch-20261204]
+    paths: ['.github/workflows/m2a-save-reconciled.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: m2a-reconciled-229
+          run-id: 47444781214
+          github-token: ${{ github.token }}
+          path: verified
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Persist tested tree to original candidate branch only
+        run: |
+          set -euo pipefail
+          branch=fix/m2a-mirror-batch-20261204
+          parent=$(git rev-parse HEAD)
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          base=$(cat "$(find verified -name m2a-reconciled-base.txt -type f)")
+          test "$base" = c17fe6ef673b87c85c5d147dcb221ffab49059cb
+          test "$(git rev-parse origin/main)" = "$base"
+          patch=$(find "$GITHUB_WORKSPACE/verified" -name m2a-reconciled.patch -type f)
+          git worktree add --detach "$RUNNER_TEMP/m2a-save" "$base"
+          cd "$RUNNER_TEMP/m2a-save"
+          git apply --index "$patch"
+          git checkout "$parent" -- .github/workflows/m2a-verified-reconcile.yml .github/workflows/m2a-save-reconciled.yml
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --cached --check
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const path='data/effect-extensions/compiled.json';
+          const old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024})).records;
+          const candidate=JSON.parse(cp.execFileSync('git',['show','448cd4e10bd2e3677875ad5b77976df51582c2d8:'+path],{maxBuffer:64*1024*1024})).records;
+          const next=JSON.parse(fs.readFileSync(path)).records, map=new Map(next.map(r=>[String(r.officialCardId),r]));
+          a.equal(map.size,next.length);
+          for(const r of old)a.deepEqual(map.get(String(r.officialCardId)),r);
+          for(const r of candidate)a.deepEqual(map.get(String(r.officialCardId)),r);
+          a.equal(next.length-old.length,229);
+          console.log('PRESERVED',old.length,'ADDED',229);
+          JS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$parent" -p "$base" -m 'Reconcile existing PR 338 with latest main using verified 229-print patch')
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git push origin "$commit:refs/heads/$branch"
+          echo "SAVED_EXISTING_PR_338 $commit"

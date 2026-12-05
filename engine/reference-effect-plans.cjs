@@ -938,6 +938,7 @@ function plan(entry,kind){
  const draw=kind==='ATTACK'&&text.match(/^自分の山札を([1-9])枚引く。$/);
  if(draw&&/^\d+$/.test(String(entry.damage||'0')))return {mechanic:'ATTACK_DRAW',commands:['DAMAGE','DRAW'],draw:Number(draw[1])};
  const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};
+ if(kind==='ABILITY'&&text==="このポケモンがいるかぎり、相手の場の[竜]ポケモン全員の弱点は、すべて[超]タイプになる。［弱点は「×2」で計算する。］"){const exact=byText.get("このポケモンがいるかぎり、相手の場の竜ポケモン全員の弱点は、すべて超タイプになる。［弱点は「×2」で計算する。］");return {...exact,commands:[...exact.commands]};}
  const generic=text.normalize('NFKC');
  if(kind==='ABILITY'&&generic.replace(/\s/g,'')==="このポケモンに「ポケモンのどうぐ」がついているなら、相手は手札から「ACESPEC」のカードを出して使えない。")return {mechanic:'PASSIVE_ACE_SPEC_HAND_LOCK',commands:['ADD_STATE'],sharedWording:true};
  if(kind==='ABILITY'&&generic==="このポケモンがいるかぎり、相手のバトルポケモンのHPは、回復しない。")return {mechanic:'PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK',commands:['ADD_STATE'],sharedWording:true};

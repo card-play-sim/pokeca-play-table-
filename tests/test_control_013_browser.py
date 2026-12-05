@@ -1214,7 +1214,7 @@ async def main():
       assert attack_print==r['officialCardId'] and before['turnNumber']==1
       assert any(ev['type']=='attack' and ev['turnNumber']==1 and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
-     elif m=='BENCH_DAMAGE_PROTECTION' and f['e']['plan'].get('opponentAttackEffects'):
+     elif m=='BENCH_NON_RULE_PROTECTION' or m=='BENCH_DAMAGE_PROTECTION' and f['e']['plan'].get('opponentAttackEffects'):
       holders=await page.evaluate("""a=>a.cards.filter(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.printId&&Pokeca.getReferenceEffectRecord(c).abilities.some(e=>e.effectId===a.effectId)).map(c=>c.id)""",{'cards':before['players'][1]['bench'],'printId':r['officialCardId'],'effectId':f['e']['effectId']})
       assert len(holders)==1
       holder=next(c for c in before['players'][1]['bench'] if c['id']==holders[0])

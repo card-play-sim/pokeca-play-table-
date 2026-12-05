@@ -1,0 +1,74 @@
+name: Save verified MC 88 print candidate
+on:
+  push:
+    branches: [fix/mc-missing-prints-20261204]
+    paths: ['.github/workflows/mc-save-verified.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: mc-reviewed-88-browser-evidence
+          run-id: 47444855527
+          github-token: ${{ github.token }}
+          path: verified
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Persist browser-verified exact print patch on candidate branch
+        run: |
+          set -euo pipefail
+          branch=fix/mc-missing-prints-20261204
+          parent=$(git rev-parse HEAD)
+          base=c17fe6ef673b87c85c5d147dcb221ffab49059cb
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          test "$(git rev-parse origin/main)" = "$base"
+          patch=$(find "$GITHUB_WORKSPACE/verified" -name mc-reviewed-verified.patch -type f)
+          git worktree add --detach "$RUNNER_TEMP/mc-save" "$base"
+          cd "$RUNNER_TEMP/mc-save"
+          git apply --index "$patch"
+          git checkout "$parent" -- .github/workflows/mc-reviewed-stage.yml .github/workflows/mc-reviewed-browser.yml .github/workflows/mc-save-verified.yml reports/official-effect-continuation/mc-mark-effect-review.json reports/official-effect-continuation/mc-parsed-effect-candidates.json reports/official-effect-continuation/mc-exact-print-byte-audit.json
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const path='data/effect-extensions/compiled.json';
+          const old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024})).records;
+          const next=JSON.parse(fs.readFileSync(path)).records,map=new Map(next.map(r=>[String(r.officialCardId),r]));
+          a.equal(map.size,next.length);for(const r of old)a.deepEqual(map.get(String(r.officialCardId)),r);
+          a.equal(next.length-old.length,88);
+          const prior=new Set(old.map(r=>String(r.officialCardId)));
+          const added=next.filter(r=>!prior.has(String(r.officialCardId)));
+          a(added.every(r=>+r.officialCardId>=49467&&+r.officialCardId<=49586));
+          a(added.some(r=>r.officialCardId==='49586'));
+          a.equal(added.reduce((n,r)=>n+(r.category==='pokemon'?r.attacks.length+r.abilities.length:1),0),139);
+          console.log('PRESERVED',old.length,'ADDED',added.length);
+          JS
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/mc-ij-execution.json
+          cmp /tmp/mc-ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/mc-ij-execution.json
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          node tests/deck-code-import.test.cjs
+          git add reports/ij-effect-coverage.json sw.js
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$parent" -p "$base" -m 'Preserve 88 MC exact prints with 139 browser-verified slots')
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git push origin "$commit:refs/heads/$branch"
+          echo "SAVED_MC_88 $commit"

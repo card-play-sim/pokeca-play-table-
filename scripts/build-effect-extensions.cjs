@@ -74,7 +74,10 @@ function build(intake,read=p=>JSON.parse(fs.readFileSync(p,'utf8'))){
    const clean={...row,attacks:printedToolAttack,abilities:[],facts:{prizeCount:1,rulePokemon:false,teraBenchProtection:false},rulesText:[],set:'OFFICIAL_PAGE_REFERENCE',cardNumber:''};
    const record=compile({records:[clean]}).records[0];if(!record.mainPlan){blocked.push({officialCardId:ident,name,category:row.category,status:'BLOCKED',reason:'UNSUPPORTED_EFFECT_PATTERN',text:row.text,source:row.source});continue;}
    if(printedToolAttack.length&&(record.mainPlan.mechanic!=='TOOL_GRANTED_ATTACK'||record.attacks.some(a=>!a.plan)))throw Error('UNSUPPORTED_TOOL_ATTACK_EFFECT');
-   if((record.mainPlan.sharedWording===true||ijMechanics.has(record.mainPlan.mechanic)||['COIN_DRAW_CARDS','HEAL_ACTIVE_DAMAGE','RETURN_HAND_PRIZE_DRAW','RETURN_HAND_COIN_DRAW','DISCARD_ONE_DRAW_OPP_BENCH'].includes(record.mainPlan.mechanic))&&!hijIds.has(ident))throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');
+   const exact=reviewed.get(ident);
+   const expectedCategory=({item:'goods',supporter:'support'})[row.category]||row.category;
+   const verifiedMissingHij=exact?.verified===true&&exact.legality==='printed-hij'&&['H','I','J'].includes(exact.regulationMark)&&exact.markEvidence?.reviewedMark===exact.regulationMark&&/^[a-f0-9]{64}$/.test(exact.markEvidence?.imageSha256||'')&&exact.source?.kind==='official-import-verified-print'&&exact.source.sha256===row.source.sha256&&exact.source.url===url&&exact.source.identityName===row.name&&exact.source.identityImageUrl===row.imageSourceUrl&&exact.name===row.name&&exact.imageSourceUrl===row.imageSourceUrl&&exact.category===expectedCategory&&exact.officialPageUrl===url;
+   if((record.mainPlan.sharedWording===true||ijMechanics.has(record.mainPlan.mechanic)||['COIN_DRAW_CARDS','HEAL_ACTIVE_DAMAGE','RETURN_HAND_PRIZE_DRAW','RETURN_HAND_COIN_DRAW','DISCARD_ONE_DRAW_OPP_BENCH'].includes(record.mainPlan.mechanic))&&!hijIds.has(ident)&&!verifiedMissingHij)throw Error('OUTSIDE_HIJ_MECHANIC_SCOPE');
    records.push(record);
   }catch(e){blocked.push({officialCardId:ident,status:'BLOCKED',reason:e.message});}
  }
