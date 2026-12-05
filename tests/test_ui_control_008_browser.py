@@ -128,6 +128,11 @@ async def main():
   assert await page.locator('#opponent-active .attached-energy-card').count()==1
   assert await page.evaluate('PokecaMobile.port.getSnapshot().players[1].active.energyCards.length===1')
   assert await page.evaluate('PokecaMobile.port.getSnapshot().history.some(e=>(e.details?.command||e.type)==="COIN_FLIP"&&e.details?.heads===false)')
+  await page.locator('#history-open').tap()
+  assert await page.locator('.log-events').get_by_text('コイン：ウラ',exact=True).count()==1
+  assert await page.locator('.log-events').get_by_text('トラッシュ効果を判定（結果は盤面を確認）',exact=True).count()==1
+  assert await page.locator('.log-events').get_by_text('トラッシュ',exact=True).count()==0
+  await page.locator('#sheet-close').tap()
   # Shared discard selector updates opposing energy strips too (heads is seeded).
   s=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ロケット団のニューラ'],'hand':{'0':['クラッシュハンマー']},'energy':{'1':{'active':['基本悪エネルギー']}}})
   await page.evaluate('()=>{const g=PokecaMobile.port.getSnapshot();g.referenceRngState=0;PokecaMobile.port.loadGame(g);}')
