@@ -1,86 +1,86 @@
-name: Issue122 qualified final two complete browser gate and release staging
+name: Issue122 Iron Treads isolated exact official tool predicate and legal scope diagnosis
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
+  contents: read
   actions: read
 concurrency:
-  group: remaining17-final-two-release-stage
+  group: remaining17-iron-exact-dependency-predicate
   cancel-in-progress: false
 jobs:
-  stage:
+  isolated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: parallel/05-release-final-two-20261205
-          fetch-depth: 0
+          ref: 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          artifact-ids: 15925021867
-          run-id: 47501775188
+          artifact-ids: 15923659936
+          run-id: 47500065355
           github-token: ${{ github.token }}
-          path: /tmp/two
-      - name: Verify exact qualified patch, current main, all four browser slots and imported match
+          path: /tmp/four
+      - name: Confirm unreachable legal condition and test exact isolated predicate without adopting G tool
         run: |
           set -euo pipefail
-          base=9ed2569d5fb9209498f78db6b6cb1a0a158862d0
-          test "$(git rev-parse HEAD)" = "$base"
-          git fetch origin main parallel/05-release-final-two-20261205
-          test "$(git rev-parse origin/main)" = "$base"
-          test "$(git rev-parse origin/parallel/05-release-final-two-20261205)" = "$base"
           mkdir -p artifacts
-          mapfile -t p < <(find /tmp/two -type f -name exact-two-release-gate.patch)
+          mapfile -t p < <(find /tmp/four -type f -name runtime-candidate.patch)
           test "${#p[@]}" -eq 1
           git apply --check "${p[0]}"
           git apply "${p[0]}"
-          node scripts/build-effect-extensions.cjs --check
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          node tests/deck-classification.test.cjs
-          node tests/fixtures/final-four-energy-legal-20261205.cjs
-          node tests/ai-training.test.cjs
-          node tests/ai-deck-backup.test.cjs
-          node tests/ai-deck-specialist.test.cjs
-          node tests/deck-import-cache-recovery.test.cjs
-          node tests/deck-code-import.test.cjs
-          node tests/imported-deck-match.test.cjs
-          pip install playwright==1.56.0
-          bash scripts/install-ci-chromium.sh
-          python -m http.server 8765 --bind 127.0.0.1 >/tmp/two-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server" || true' EXIT
-          for i in $(seq 1 20);do if curl -fsS http://127.0.0.1:8765/ >/dev/null;then break;fi;sleep 1;done
-          export POKECA_TEST_URL=http://127.0.0.1:8765/
-          export POKECA_INTAKE_RELEASE_BASE="$base"
-          export POKECA_INTAKE_LOCAL_CANDIDATE=1
-          export POKECA_INTAKE_PREFIX=work/final-two
-          python tests/test_control_013_browser.py
+          node <<'JS'
+          const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p)),sha=s=>crypto.createHash('sha256').update(s).digest('hex'),norm=s=>s.normalize('NFKC').replace(/\s+/g,'');
+          const path='data/effect-extensions/evidence/44374.json',proof=read(path),html=proof.html;
+          assert.equal(sha(html),proof.htmlSha256);assert.equal(proof.htmlSha256,'b17c0d92662eaccf1e91d600fa9c9f18c9b777076b87e6330869e9c9aaefe0b5');
+          assert.equal(proof.url,'https://www.pokemon-card.com/card-search/details.php/card/44374');assert(html.includes('<meta property="og:url" content="'+proof.url+'"'));
+          const name=html.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].trim(),body=html.match(/<h2[^>]*>ポケモンのどうぐ<\/h2>\s*<p>(.*?)<\/p>/s)[1],image=html.match(/<img class="fit" src="([^"]+)"/)[1];
+          assert.equal(norm(name),'ブーストエナジー未来');assert(body.includes('「未来」のポケモン')&&body.includes('「+20」'));
+          const classification=read('data/deck-building/catalog.json').records;
+          assert(!classification.some(r=>String(r.officialCardId)==='44374'||norm(r.name)===norm(name)),'LEGAL_DEPENDENCY_AVAILABLE_REASSESS');
+          const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,legal=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(E,['45268','46777']);
+          assert.equal(legal.length,2);assert(legal.every(r=>r.result==='PARTIAL'&&r.toolCondition==='NOT_TESTED_REQUIRED_TOOL_ABSENT'));
+          // Unit-test only: expose the authenticated tool identity to the type
+          // predicate. Do not supply a fake executable tool plan or adopt it.
+          const ext=require('./engine/pokeca_effect_extensions.cjs'),original=ext.catalog,source={path,sha256:proof.htmlSha256,textSha256:sha(body)};
+          const tool={officialCardId:'44374',name,deckName:name,category:'tool',set:'SV4M',cardNumber:'062/066',officialPageUrl:proof.url,imageSourceUrl:'https://www.pokemon-card.com'+image,source,deckPrintAdopted:false,facts:{},attacks:[],abilities:[],text:body,mainPlan:null};
+          ext.catalog=base=>{const cat=original(base);const existing=cat.records.find(r=>r.officialCardId==='44374');if(existing){assert.equal(norm(existing.name),norm(name));return cat;}return {...cat,records:[...cat.records,tool]};};
+          const runtime=require('./engine/pokeca_reference_effect_runtime.cjs');
+          ext.catalog=original;
+          const exact=runtime.referenceRecord('44374'),results=[];
+          assert(exact&&norm(exact.name)===norm(name));
+          const physical=(r,id)=>({id,name:r.deckName,validationReference:{officialCardId:r.officialCardId,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false},tools:[],energyCards:[]});
+          for(const id of ['45268','46777']){
+           const r=runtime.referenceRecord(id);assert(r&&r.abilities.some(a=>a.plan?.requiresTool==='ブーストエナジー未来'));
+           const holder=physical(r,'holder-'+id),dependency=physical(exact,'tool-'+id);
+           const other=E.getReferenceEffectCatalog({includeExtensions:true}).records.find(x=>x.category==='tool'&&norm(x.name)!==norm(name));
+           assert(other);
+           const own={id:'you',active:holder,bench:[],hand:[]},opp={id:'ai',active:null,bench:[]},g={players:[own,opp],turnPlayer:'you',turnNumber:2,history:[]};
+           const check=(scenario,expected)=>{assert.deepEqual([...runtime.effectiveTypes(g,holder)].sort(),[...expected].sort(),id+':'+scenario);results.push({id,scenario,types:expected,isolatedPredicateOnly:true});};
+           check('unattached',r.facts.types);
+           holder.tools=[physical(other,'other-tool-'+id)];check('wrong-tool',r.facts.types);
+           holder.tools=[dependency];check('exact-G-tool', ['闘','鋼']);
+           own.active=null;own.bench=[holder];check('bench-exact-G-tool',['闘','鋼']);
+           own.bench=[];own.hand=[holder];check('outside-field',r.facts.types);
+           own.hand=[];own.active=holder;holder.tools=[];check('removed-tool',r.facts.types);
+          }
+          assert.equal(results.length,12);
+          const report={legal,isolatedPredicate:results,dependencyOfficialId:'44374',dependencySourceSha256:proof.htmlSha256,toolAdopted:false,legalPositiveTriggerVerified:false,formalReleaseAuthorized:false};
+          fs.writeFileSync('artifacts/iron-dependency-predicate.json',JSON.stringify(report,null,2));
+          console.log('IRON_ISOLATED_PREDICATE_ONLY',JSON.stringify(report));
+          JS
           git diff --check
-          git add -u
-          git add tests/fixtures/final-four-energy-legal-20261205.cjs tests/fixtures/final-four-energy-browser-capture-20261205.cjs tests/fixtures/final-two-energy-release-adapter-20261205.cjs
-          git diff --cached --check
-          git diff --cached --stat
-          git fetch origin main parallel/05-release-final-two-20261205
-          test "$(git rev-parse origin/main)" = "$base"
-          test "$(git rev-parse origin/parallel/05-release-final-two-20261205)" = "$base"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Connect exact Turtonator and Miraidon with all-slot release verification'
-          git push origin HEAD:refs/heads/parallel/05-release-final-two-20261205
-          git rev-parse HEAD > artifacts/final-two-release-head.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-two-complete-browser-release-stage
+          name: iron-exact-dependency-predicate
           path: artifacts/
           if-no-files-found: warn
