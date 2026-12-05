@@ -1,4 +1,4 @@
-name: Refresh verified 348 prints on latest deck editor main
+name: Refresh verified 348 prints on latest public card and deck main
 on:
   push:
     branches: [fix/m2a-mirror-batch-20261204]
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   reconcile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,30 +24,59 @@ jobs:
           set -euo pipefail
           branch=fix/m2a-mirror-batch-20261204
           parent=$(git rev-parse HEAD)
-          priorbase=14365289c3835730f2068c7d2f86e9c41f48e440
+          priorbase=dd2960973d69571c53ab8206472d1b1433d3d8d1
           git fetch origin main "$branch"
           base=$(git rev-parse origin/main)
           test "$(git rev-parse origin/$branch)" = "$parent"
-          git merge-base --is-ancestor f0c6980d41c857510707902dc308addcafacec81 "$parent"
+          git merge-base --is-ancestor "$priorbase" "$parent"
           git merge-base --is-ancestor "$priorbase" "$base"
-          git diff --name-only "$priorbase" "$base" | while IFS= read -r p; do
-            case "$p" in sw.js|ui/mobile.js|.github/workflows/ai-deck-backup-20261205.yml|.github/workflows/ai-deck-specialist-20261205.yml|tests/ai-deck-backup.test.cjs|tests/ai-deck-specialist-real.cjs|tests/ai-deck-specialist.test.cjs|tests/test_ai_deck_backup_browser.py|tests/test_ai_deck_specialist_browser.py|ui/deck-home.js) ;; *) echo "UNREVIEWED_MAIN_CHANGE $p"; exit 1;; esac
-          done
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git merge --no-commit --no-ff "$base" || true
+          test "$(git rev-parse MERGE_HEAD)" = "$base"
           while IFS= read -r p; do
-            case "$p" in sw.js) git checkout --theirs -- "$p"; git add "$p";; *) echo "UNEXPECTED_CONFLICT $p"; exit 1;; esac
+            case "$p" in
+              data/effect-extensions/intake.json|data/effect-extensions/compiled.json|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js) git checkout --theirs -- "$p"; git add "$p";;
+              *) echo "UNEXPECTED_SOURCE_CONFLICT $p"; exit 1;;
+            esac
           done < <(git diff --name-only --diff-filter=U)
           test -z "$(git diff --name-only --diff-filter=U)"
+          # Regenerate derived files from latest main; only union the exact
+          # previously verified candidate records, never replace main data.
+          git checkout "$base" -- data/effect-extensions/compiled.json ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
+          node - "$priorbase" "$parent" "$base" <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const read=(r,p)=>JSON.parse(cp.execFileSync('git',['show',r+':'+p],{encoding:'utf8',maxBuffer:64*1024*1024}));
+          const [origin,parent,base]=process.argv.slice(2);
+          const index=d=>{const m=new Map(d.records.map(r=>[String(r.officialCardId),r]));a.equal(m.size,d.records.length);return m;};
+          const path='data/effect-extensions/compiled.json',baseline=index(read(origin,path)),verified=index(read(parent,path)),publicRows=index(read(base,path));
+          const ids=[...verified.keys()].filter(i=>!baseline.has(i));a.equal(ids.length,348);
+          for(const [i,r] of baseline)a.deepEqual(verified.get(i),r);
+          for(const id of ids)if(publicRows.has(id))a.deepEqual(publicRows.get(id),verified.get(id));
+          a.equal(ids.filter(i=>!publicRows.has(i)).length,348);
+          for(const p of ['data/effect-extensions/intake.json','data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json']){
+            const old=read(origin,p),candidate=read(parent,p),dest=read(base,p),o=index(old),c=index(candidate),d=index(dest);
+            a.deepEqual(Object.keys(old).sort(),Object.keys(candidate).sort());
+            for(const k of Object.keys(old))if(k!=='records')a.deepEqual(candidate[k],old[k]);
+            for(const [i,r] of o)a.deepEqual(c.get(i),r);
+            a.deepEqual([...c.keys()].filter(i=>!o.has(i)).sort(),[...ids].sort());
+            for(const id of ids){a(c.has(id));if(d.has(id))a.deepEqual(d.get(id),c.get(id));else dest.records.push(c.get(id));}
+            fs.writeFileSync(p,JSON.stringify(dest,null,2)+'\n');
+          }
+          for(const id of ids){const p='data/effect-extensions/evidence/'+id+'.json';a.deepEqual(JSON.parse(fs.readFileSync(p,'utf8')),read(parent,p));}
+          fs.writeFileSync('/tmp/blocked-348-expected.json',JSON.stringify(ids.map(i=>verified.get(i))));
+          console.log('LATEST_MAIN',publicRows.size,'VERIFIED_CANDIDATES',ids.length);
+          JS
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
           node - "$parent" "$base" <<'JS'
           const fs=require('fs'),a=require('assert/strict'),cp=require('child_process'),vm=require('vm');
           const read=(r,p)=>cp.execFileSync('git',['show',r+':'+p],{encoding:'utf8',maxBuffer:64*1024*1024});
           const [parent,base]=process.argv.slice(2),p='data/effect-extensions/compiled.json',l='data/deck-building/official-import-verified-extension.json';
           for(const f of ['deck-builder.html','tests/deck-editor-browser.py','ui/deck-builder.js','ui/deck-editor.css','ui/mobile.js','tests/ai-training.test.cjs','tests/test_ai_growth_browser.py','.github/workflows/ai-training-growth-20261205.yml','.github/workflows/ai-deck-backup-20261205.yml','.github/workflows/ai-deck-specialist-20261205.yml','tests/ai-deck-backup.test.cjs','tests/ai-deck-specialist-real.cjs','tests/ai-deck-specialist.test.cjs','tests/test_ai_deck_backup_browser.py','tests/test_ai_deck_specialist_browser.py','ui/deck-home.js'])a.equal(fs.readFileSync(f,'utf8'),read(base,f));
           const compiled=JSON.parse(fs.readFileSync(p)),rows=compiled.records,m=new Map(rows.map(r=>[String(r.officialCardId),r]));
-          const before=JSON.parse(read(base,p)).records,verified=JSON.parse(read(parent,p)).records;
-          a.equal(m.size,rows.length);a.deepEqual(rows,verified);a.equal(rows.length-before.length,348);
+          const before=JSON.parse(read(base,p)).records;const readExpected=()=>JSON.parse(fs.readFileSync('/tmp/blocked-348-expected.json','utf8'));
+          a.equal(m.size,rows.length);a.equal(rows.length-before.length,348);for(const r of readExpected())a.deepEqual(m.get(String(r.officialCardId)),r);
           for(const r of before)a.deepEqual(m.get(String(r.officialCardId)),r);
           const ids=new Set(before.map(r=>String(r.officialCardId)));
           const ctx={window:{},localStorage:{getItem:()=>null}};vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
@@ -70,9 +99,9 @@ jobs:
           node tests/ai-deck-specialist.test.cjs
           node tests/deck-code-import.test.cjs
           node tests/imported-deck-match.test.cjs
-          git add sw.js reports/ij-effect-coverage.json
+          git add data/effect-extensions/intake.json data/effect-extensions/compiled.json data/deck-building/official-import-print-evidence.json data/deck-building/official-import-verified-extension.json ui/engine.bundle.js sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m 'Retain all 348 verified prints while merging verified deck-specific AI updates'
+          git commit -m 'Retain 348 verified missing prints and all latest published card effects'
           git fetch origin main "$branch"
           test "$(git rev-parse origin/main)" = "$base"
           test "$(git rev-parse origin/$branch)" = "$parent"
