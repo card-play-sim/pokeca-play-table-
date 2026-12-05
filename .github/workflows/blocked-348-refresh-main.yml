@@ -24,14 +24,14 @@ jobs:
           set -euo pipefail
           branch=fix/m2a-mirror-batch-20261204
           parent=$(git rev-parse HEAD)
-          priorbase=a1a04638f2bd033f7ac9ed1bade32301a36ef822
+          priorbase=4ce1e96c6ae5b21c350b7d33a9b19f5e0f5cb068
           git fetch origin main "$branch"
           base=$(git rev-parse origin/main)
           test "$(git rev-parse origin/$branch)" = "$parent"
-          git merge-base --is-ancestor 7d97383e00611b21acf4dbabfd8a7f3766c2d2e9 "$parent"
+          git merge-base --is-ancestor f0c6980d41c857510707902dc308addcafacec81 "$parent"
           git merge-base --is-ancestor "$priorbase" "$base"
           git diff --name-only "$priorbase" "$base" | while IFS= read -r p; do
-            case "$p" in deck-builder.html|sw.js|tests/deck-editor-browser.py|ui/deck-builder.js|ui/deck-editor.css) ;; *) echo "UNREVIEWED_MAIN_CHANGE $p"; exit 1;; esac
+            case "$p" in sw.js|.github/workflows/ai-training-growth-20261205.yml|tests/ai-training.test.cjs|tests/test_ai_growth_browser.py|ui/mobile.js) ;; *) echo "UNREVIEWED_MAIN_CHANGE $p"; exit 1;; esac
           done
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -44,7 +44,7 @@ jobs:
           const fs=require('fs'),a=require('assert/strict'),cp=require('child_process'),vm=require('vm');
           const read=(r,p)=>cp.execFileSync('git',['show',r+':'+p],{encoding:'utf8',maxBuffer:64*1024*1024});
           const [parent,base]=process.argv.slice(2),p='data/effect-extensions/compiled.json',l='data/deck-building/official-import-verified-extension.json';
-          for(const f of ['deck-builder.html','tests/deck-editor-browser.py','ui/deck-builder.js','ui/deck-editor.css'])a.equal(fs.readFileSync(f,'utf8'),read(base,f));
+          for(const f of ['deck-builder.html','tests/deck-editor-browser.py','ui/deck-builder.js','ui/deck-editor.css','ui/mobile.js','tests/ai-training.test.cjs','tests/test_ai_growth_browser.py','.github/workflows/ai-training-growth-20261205.yml'])a.equal(fs.readFileSync(f,'utf8'),read(base,f));
           const compiled=JSON.parse(fs.readFileSync(p)),rows=compiled.records,m=new Map(rows.map(r=>[String(r.officialCardId),r]));
           const before=JSON.parse(read(base,p)).records,verified=JSON.parse(read(parent,p)).records;
           a.equal(m.size,rows.length);a.deepEqual(rows,verified);a.equal(rows.length-before.length,348);
@@ -65,11 +65,12 @@ jobs:
           node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/blocked-348-ij.json
           node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check
+          node tests/ai-training.test.cjs
           node tests/deck-code-import.test.cjs
           node tests/imported-deck-match.test.cjs
           git add sw.js reports/ij-effect-coverage.json
           git diff --cached --check
-          git commit -m 'Retain all 348 verified prints while merging latest deck editor UI'
+          git commit -m 'Retain all 348 verified prints while merging verified AI growth update'
           git fetch origin main "$branch"
           test "$(git rev-parse origin/main)" = "$base"
           test "$(git rev-parse origin/$branch)" = "$parent"
