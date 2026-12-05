@@ -1,90 +1,58 @@
-name: Issue122 preserve deck storage fix and repaired classification on six-print PR354
+name: Issue122 exact remaining four official evidence and legal dependency intake
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
+  contents: read
   actions: read
 concurrency:
-  group: remaining17-six-report-current-main
+  group: remaining17-final-four-intake
   cancel-in-progress: false
 jobs:
-  stage:
+  inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: parallel/05-release-xatu-50882-20261205
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15919308134
-          run-id: 47488596165
-          github-token: ${{ github.token }}
-          path: /tmp/ij-repair
-      - name: Integrate current main without overwriting deck storage recovery
+          ref: 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
+          persist-credentials: false
+      - name: Verify independent audit artifact and exact remaining four official source records
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          previous=d75827e891626e0bc7a5a40944f98000d518e247
-          base=3947b0a6a5136ac7fb613fe7474f22c689f1ee91
-          test "$(git rev-parse HEAD)" = "$previous"
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$base"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ! git merge --no-commit --no-ff "$base"; then
-            test "$(git diff --name-only --diff-filter=U)" = sw.js
-            git checkout --theirs -- sw.js
-            git add sw.js
-          fi
-          test -z "$(git diff --name-only --diff-filter=U)"
-          report=$(find /tmp/ij-repair -name ij-effect-coverage.json -type f)
-          test -n "$report"
-          node tests/deck-classification.test.cjs
-          node tests/ij-coverage.test.cjs
-          node tests/ij-effects.test.cjs /tmp/ij-execution.json
-          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
-          node scripts/report-ij-effect-coverage.cjs /tmp/ij-coverage.json /tmp/ij-execution.json
-          cmp /tmp/ij-coverage.json "$report"
-          cp /tmp/ij-coverage.json reports/ij-effect-coverage.json
-          node scripts/build-pwa-release.cjs
-          node scripts/build-pwa-release.cjs --check
-          node scripts/sync-reference-effects.cjs --check
-          node tests/deck-code-import.test.cjs
-          node tests/imported-deck-match.test.cjs
-          node tests/ai-training.test.cjs
-          node tests/ai-deck-backup.test.cjs
-          node tests/ai-deck-specialist.test.cjs
-          node tests/deck-import-cache-recovery.test.cjs
-          node - "$base" "$previous" <<'JS'
-          const fs=require('fs'),cp=require('child_process'),assert=require('node:assert/strict');
-          const [base,previous]=process.argv.slice(2),read=(rev,f)=>cp.execFileSync('git',['show',rev+':'+f],{maxBuffer:64*1024*1024});
-          const protectedFiles=['deck-builder.html','deck-code-import.html','index.html','scripts/build-pwa-release.cjs','tests/deck-editor-browser.py','tests/deck-import-cache-recovery.test.cjs','tests/test_deck_storage_quota_browser.py','ui/deck-builder.js','ui/deck-home.js','ui/deck-import-page.js','ui/deck-storage.js','ui/saved-decks.js','.github/workflows/deck-storage-quota-20261205.yml'];
-          for(const f of protectedFiles)assert(fs.readFileSync(f).equals(read(base,f)),f);
-          for(const f of ['data/effect-extensions/compiled.json','data/effect-extensions/intake.json','engine/reference-effect-plans.cjs','engine/pokeca_reference_effect_runtime.cjs','ui/engine.bundle.js','scripts/build-intake-verification-fixtures.cjs','scripts/lib/shared-effect-engine-worker.cjs','tests/final_six_dom.py','tests/test_control_013_browser.py','tests/fixtures/control-009-extension-manifest.cjs','tests/fixtures/final-six-browser-capture-20261205.cjs','tests/fixtures/final-six-engine-legal-20261205.cjs'])assert(fs.readFileSync(f).equals(read(previous,f)),f);
-          const oldBase='dd2960973d69571c53ab8206472d1b1433d3d8d1';
-          const diff=cp.execFileSync('git',['diff',oldBase,previous,'--','ui/mobile.js']);
-          fs.writeFileSync('/tmp/exact-card-ui.patch',diff);
-          JS
-          # Verify the merged mobile source is exactly the six-card UI delta applied to the latest storage-safe mobile file.
-          mkdir -p /tmp/mobile-check/ui
-          git show "$base:ui/mobile.js" > /tmp/mobile-check/ui/mobile.js
-          (cd /tmp/mobile-check; git apply --check /tmp/exact-card-ui.patch; git apply /tmp/exact-card-ui.patch)
-          cmp ui/mobile.js /tmp/mobile-check/ui/mobile.js
-          git add reports/ij-effect-coverage.json sw.js
-          git diff --cached --check
-          git commit -m 'Preserve deck storage recovery and regenerate six-print classification report'
-          git push origin HEAD:refs/heads/parallel/05-release-xatu-50882-20261205
-          git rev-parse HEAD > artifacts/pr354-head.txt
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15922597770/zip > /tmp/receipt.zip
+          echo 'a7d1596f6ba7e5bf5020115971ab8804cc9b2093bb87621246b095cb676af8aa  /tmp/receipt.zip' | sha256sum -c -
+          python - <<'PY'
+          import json,hashlib,zipfile
+          from pathlib import Path
+          with zipfile.ZipFile('/tmp/receipt.zip') as z:
+              audit=json.loads(z.read('historical-public-receipt-audit.json'))
+          ids={'45268','46777','49650','50246'}
+          assert audit['currentCommit']=='9ed2569d5fb9209498f78db6b6cb1a0a158862d0'
+          assert audit['verifiedByThisAudit']==2771 and audit['targetCount']==2775
+          assert set(audit['missingIds'])==ids and not audit['automaticStopAuthorized']
+          def rows(path):
+              return {str(x['officialCardId']):x for x in json.loads(Path(path).read_text())['records']}
+          intake=rows('data/effect-extensions/intake.json')
+          compiled=rows('data/effect-extensions/compiled.json')
+          remaining=[]
+          for k in sorted(ids):
+              e=json.loads(Path('data/effect-extensions/evidence/'+k+'.json').read_text())
+              assert hashlib.sha256(e['html'].encode()).hexdigest()==e['htmlSha256']
+              r=intake.get(k)
+              assert r is not None,k
+              remaining.append({'id':k,'compiled':k in compiled,'name':r['name'],'attacks':r['attacks'],'abilities':r['abilities'],'source':r['source']})
+          print(json.dumps(remaining,ensure_ascii=False))
+          Path('artifacts/remaining-four.json').write_text(json.dumps({'auditMissingIds':sorted(ids),'remaining':remaining},ensure_ascii=False,indent=2))
+          PY
+          git grep -n -E 'こうらのトゲ|フォトンコード|デュアルコア|PASSIVE_HIT_NAMED_BENCH|PASSIVE_DECK_DISCARD_REACTION' -- engine scripts/lib tests/fixtures > artifacts/related-engine-code.txt || test "$?" = 1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: six-current-main-classification-repair
+          name: exact-remaining-four-intake
           path: artifacts/
-          if-no-files-found: warn
+          if-no-files-found: error
