@@ -27,7 +27,7 @@ jobs:
           gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15922597770/zip > /tmp/receipt.zip
           echo 'a7d1596f6ba7e5bf5020115971ab8804cc9b2093bb87621246b095cb676af8aa  /tmp/receipt.zip' | sha256sum -c -
           python - <<'PY'
-          import json,hashlib,zipfile
+          import json,hashlib,zipfile,re
           from pathlib import Path
           with zipfile.ZipFile('/tmp/receipt.zip') as z:
               audit=json.loads(z.read('historical-public-receipt-audit.json'))
@@ -44,12 +44,19 @@ jobs:
               e=json.loads(Path('data/effect-extensions/evidence/'+k+'.json').read_text())
               assert hashlib.sha256(e['html'].encode()).hexdigest()==e['htmlSha256']
               r=intake.get(k)
-              assert r is not None,k
-              remaining.append({'id':k,'compiled':k in compiled,'name':r['name'],'attacks':r['attacks'],'abilities':r['abilities'],'source':r['source']})
+              expected={'45268':'デュアルコア','46777':'デュアルコア','49650':'こうらのトゲ','50246':'フォトンコード'}[k]
+              assert e['url'].endswith('/'+k) and '<h4>'+expected+'</h4>' in e['html']
+              start=e['html'].index('<h4>'+expected+'</h4>')
+              excerpt=e['html'][start:start+1800]
+              remaining.append({'id':k,'compiled':k in compiled,'intakePresent':r is not None,'intakeRecord':r,'officialAbility':expected,'officialHtmlExcerpt':excerpt,'sourceSha256':e['htmlSha256']})
           print(json.dumps(remaining,ensure_ascii=False))
           Path('artifacts/remaining-four.json').write_text(json.dumps({'auditMissingIds':sorted(ids),'remaining':remaining},ensure_ascii=False,indent=2))
           PY
-          git grep -n -E 'こうらのトゲ|フォトンコード|デュアルコア|PASSIVE_HIT_NAMED_BENCH|PASSIVE_DECK_DISCARD_REACTION' -- engine scripts/lib tests/fixtures > artifacts/related-engine-code.txt || test "$?" = 1
+          git grep -n -E 'こうらのトゲ|フォトンコード|デュアルコア|PASSIVE_HIT_NAMED_BENCH|PASSIVE_DECK_DISCARD_REACTION|PASSIVE_TEAM_KO_ENERGY_RETURN' -- engine scripts/lib tests/fixtures > artifacts/related-engine-code.txt || test "$?" = 1
+          git ls-files scripts | grep -Ei 'intake|official|compile|parse|extension' > artifacts/intake-script-index.txt
+          cat artifacts/intake-script-index.txt
+          git grep -n 'PASSIVE_TEAM_KO_ENERGY_RETURN' -- engine scripts/lib | cut -c1-400 | head -30 || true
+          git grep -n -E 'ブーストエナジー[[:space:]　]*未来' -- data | cut -c1-240 | head -25 > artifacts/boost-energy-dependency.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
