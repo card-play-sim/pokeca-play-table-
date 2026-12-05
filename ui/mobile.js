@@ -977,7 +977,8 @@ window.PokecaMobileBuild='258';
     if(attackOptions.length){const attackMenu=button('ワザを使う',()=>{openSheet(entry.card.name,'<div class="menu-list" id="attack-actions"></div>');for(const option of attackOptions){const b=button(option.label+attackCostLabel(entry.card,option.action.attackIndex??0),()=>resolveOption(option),{disabled:!option.enabled});b.dataset.actionKind='attack';b.dataset.attackIndex=String(option.action.attackIndex??0);$('attack-actions').append(b);}});attackMenu.dataset.actionKind='attack-menu';container.append(attackMenu);}
     const retreatOptions=options.filter(o=>o.kind==='retreat');
     if(retreatOptions.length){const enabled=retreatOptions.filter(o=>o.enabled);container.append(button('にげる',async()=>{
-      const ids=await selectCards({title:'にげる先のベンチを選ぶ',min:1,max:1,candidates:enabled.map(o=>({id:o.action.benchInstanceId,name:o.label}))});if(!ids)return;
+      const bench=view().players.find(p=>p.id==='you').bench;
+      const ids=await selectCards({title:'にげる先のベンチを選ぶ',min:1,max:1,candidates:bench.filter(card=>enabled.some(o=>o.action.benchInstanceId===idOf(card))),visible:bench,boardTargets:true,attachmentGrid:true});if(!ids)return;
       const chosen=enabled.find(o=>o.action.benchInstanceId===ids[0]);resolveOption(chosen);
     },{disabled:!enabled.length}));}
     // Short taps show actions. Long presses show the card art.
@@ -1007,9 +1008,13 @@ window.PokecaMobileBuild='258';
       const fieldOnly=!visual&&eligibility.length>0&&eligibility.every(c=>fieldTarget(idOf(c)));
       const owners=new Set(eligibility.map(c=>fieldTarget(idOf(c))?.owner.id));
       const fieldCards=fieldOnly&&counterMove?view().players.filter(p=>owners.has(p.id)).flatMap(p=>[p.active,...p.bench].filter(Boolean)):null;
+      const attachmentGrid=fieldOnly&&request.key==='attachTo';
+      const selectedForAttachment=attachmentGrid&&Array.isArray(action.selections?.cards)&&Array.isArray(action.selections?.toHand)?action.selections.cards.filter(id=>!action.selections.toHand.includes(id)):[];
+      const attachmentSource=(option.requests||[]).find(r=>r.key==='cards');
+      const attachmentPreview=selectedForAttachment.length===1?[...(attachmentSource?.inspection?.cards||[]),...(attachmentSource?.candidates||[])].find(c=>idOf(c)===selectedForAttachment[0]||c.instanceId===selectedForAttachment[0]):null;
       const stepTitle=counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':title;
       const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,
-        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,
+        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,
         privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
@@ -1074,7 +1079,7 @@ window.PokecaMobileBuild='258';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     let settled=false;
     const done=value=>{
@@ -1090,7 +1095,7 @@ window.PokecaMobileBuild='258';
     const footer=`<div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
     const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
     const compact=privateDeck||boardTargets||!!counterPreview;
-    openSheet(title,compact?`<div id="deck-selection-panel" class="${boardTargets?'board-target-panel':counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${counterPreview?'移動するダメカンの個数を選ぶ':boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small></div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
+    openSheet(title,compact?`<div id="deck-selection-panel" class="${boardTargets?'board-target-panel'+(attachmentGrid?' attachment-grid-panel':''):counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${counterPreview?'移動するダメカンの個数を選ぶ':boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small>${attachmentPreview?'<div class="selection-attachment-preview"><span class="selection-attachment-art">'+selectionArt(attachmentPreview)+'</span><strong>つけるカード：'+esc(attachmentPreview.name)+'</strong></div>':''}</div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
@@ -1133,7 +1138,7 @@ window.PokecaMobileBuild='258';
         tile.dataset.cardName=label;
         const name=document.createElement('span');name.className='deck-selection-name';name.textContent=label;
         const check=document.createElement('span');check.className='deck-selection-check';check.setAttribute('aria-hidden','true');
-        if(boardTargets){const f=fieldTarget(id);if(f){tile.dataset.fieldOwner=f.owner.id;tile.dataset.fieldPosition=f.index<0?'active':'bench';const position=document.createElement('span');position.className='board-target-position';position.textContent=(f.owner.id==='you'?'自分':'相手')+' '+f.position;item.prepend(position);const damage=document.createElement('span');damage.className='board-target-damage';damage.textContent='ダメカン '+Number(f.mon.damage||0)/10+'個';const hp=document.createElement('span');hp.className='board-target-hp';hp.textContent='HP '+Math.max(0,Number(f.mon.hp||0)-Number(f.mon.damage||0))+'/'+(f.mon.hp??'—');item.append(damage,hp);name.textContent=f.mon.name;}}
+        if(boardTargets){const f=fieldTarget(id);if(f){tile.dataset.fieldOwner=f.owner.id;tile.dataset.fieldPosition=f.index<0?'active':'bench';const position=document.createElement('span');position.className='board-target-position';position.textContent=(f.owner.id==='you'?'自分':'相手')+' '+f.position;item.prepend(position);const damage=document.createElement('span');damage.className='board-target-damage';damage.textContent='ダメカン '+Number(f.mon.damage||0)/10+'個';const hp=document.createElement('span');hp.className='board-target-hp';hp.textContent='HP '+Math.max(0,Number(f.mon.hp||0)-Number(f.mon.damage||0))+'/'+(f.mon.hp??'—');item.append(damage,hp);if(attachmentGrid){const attachments=document.createElement('span');attachments.className='selection-attachments';attachments.innerHTML=attachedEnergyHTML(f.mon)||'<small>装着なし</small>';item.append(attachments);}name.textContent=f.mon.name;}}
         item.append(name,check);tile.append(item);$('selection-cards').append(tile);
       }else $('selection-cards').append(item);
     }
@@ -1243,7 +1248,26 @@ window.PokecaMobileBuild='258';
     el.className='flying-counter';el.textContent='+'+count+'個';el.style.left=a.x+a.width/2+'px';el.style.top=a.y+a.height/2+'px';$('animation-layer').append(el);
     try{const animation=el.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(calc(-50% + '+(b.x+b.width/2-a.x-a.width/2)+'px),calc(-50% + '+(b.y+b.height/2-a.y-a.height/2)+'px))',opacity:1}],{duration:420,easing:'ease-in-out'});animation.finished.catch(()=>{}).finally(()=>el.remove());}catch(_){el.remove();metrics.animationErrors++;}
   }
-  function animateEvents(before,after){for(const event of after.history.slice(before.history.length)){
+  // Present only the authoritative coin outcomes, never generate a second toss for an effect.
+  function showCoinResults(results,label='コイントス',suffix=''){
+    if(!results.length)return;
+    const node=document.createElement('div');node.className='coin-result-overlay';
+    node.setAttribute('role','status');node.setAttribute('aria-live','polite');
+    node.dataset.coinResults=results.map(v=>v?'heads':'tails').join(',');
+    const heading=document.createElement('strong');heading.textContent=label;node.append(heading);
+    const coins=document.createElement('div');coins.className='coin-result-faces';
+    for(const heads of results){const face=document.createElement('span');face.className='coin-result-face';face.dataset.face=heads?'heads':'tails';face.textContent=heads?'オモテ':'ウラ';coins.append(face);}
+    node.append(coins);
+    if(suffix){const detail=document.createElement('span');detail.textContent=suffix;node.append(detail);}
+    if(animationsEnabled&&!matchMedia('(prefers-reduced-motion: reduce)').matches)node.classList.add('coin-result-motion');
+    document.querySelector('.coin-result-overlay')?.remove();
+    document.body.append(node);setTimeout(()=>node.remove(),1800);
+  }
+  function animateEvents(before,after){
+    const events=after.history.slice(before.history.length);
+    const outcomes=events.filter(event=>['COIN_FLIP','CHECKUP_COIN_FLIP'].includes(event.details?.command||event.type)&&typeof event.details?.heads==='boolean').map(event=>event.details.heads);
+    if(outcomes.length)showCoinResults(outcomes);
+    for(const event of events){
     const d=event.details || {},command=d.command || event.type,owner=event.player || after.turnPlayer;
     if(['DRAW','ADD_TO_HAND','draw'].includes(command))fly(anchor(owner,'deck'),owner==='you'?$('self-hand'):$('opponent-hand'));
     if(command==='return_to_deck')fly($(owner==='you'?'self-hand':'opponent-hand'),anchor(owner,'deck'));
@@ -1262,6 +1286,9 @@ window.PokecaMobileBuild='258';
   }}
   function eventText(event){const d=event.details || {},c=d.command || event.type;
     if((c==='COIN_FLIP'||c==='CHECKUP_COIN_FLIP')&&typeof d.heads==='boolean')return 'コイン：'+(d.heads?'オモテ':'ウラ');
+    // Reference command markers describe the plan, not a second toss or a successful discard.
+    if(d.reference===true&&c==='COIN_FLIP'&&typeof d.heads!=='boolean')return 'コイン効果の処理';
+    if(d.reference===true&&c==='DISCARD'&&!d.cardIds&&!d.targetInstanceId&&d.count===undefined)return 'トラッシュ効果を判定（結果は盤面を確認）';
     if(Array.isArray(d.initialCoinResults))return '最初のコイン：'+d.initialCoinResults.map(heads=>heads?'オモテ':'ウラ').join('、');
     if(c==='ATTACK_FAILED')return 'ワザは失敗した';
     if(c==='demo_judge_hand_reset')return (d.targetPlayerId==='ai'?'相手':'自分')+'の手札を山札に戻してシャッフル → '+d.drawn+'枚引いた（戻した枚数 '+d.returned+'枚）';
@@ -1742,7 +1769,14 @@ window.PokecaMobileBuild='258';
     let compactPaint=null;
     if(!validationUI){
       let mode='active';
-      openSheet('対戦準備',`<div id="opening-compact"><p class="opening-mulligans">引き直し：自分${preview.mulligans.you} / AI ${preview.mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><p id="opening-status" class="sr-only" aria-live="polite"></p><div class="opening-compact-footer"><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>対戦開始</button></div></div>`);
+      openSheet('対戦準備',`<div id="opening-compact"><section class="opening-order-row" aria-labelledby="opening-order-title"><strong id="opening-order-title">先攻・後攻を決める</strong><div class="opening-order-options" role="group" aria-label="開始順"><button type="button" data-opening-order="you" aria-pressed="false"><strong>先攻</strong><small>自分から</small></button><button type="button" data-opening-order="ai" aria-pressed="false"><strong>後攻</strong><small>相手から</small></button><button type="button" data-opening-order="random" aria-pressed="true"><strong>ランダム</strong><small>コイントス</small></button></div><input type="hidden" id="opening-first-player" value="random"></section><p class="opening-mulligans">引き直し：自分${preview.mulligans.you} / AI ${preview.mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><p id="opening-status" class="sr-only" aria-live="polite"></p><div class="opening-compact-footer"><p id="opening-order-summary" aria-live="polite">開始順：ランダム（コイントス）</p><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>対戦開始</button></div></div>`);
+      const orderButtons=[...document.querySelectorAll('#opening-compact [data-opening-order]')];
+      for(const choice of orderButtons)choice.onclick=()=>{
+        const value=choice.dataset.openingOrder;
+        $('opening-first-player').value=value;
+        for(const option of orderButtons)option.setAttribute('aria-pressed',String(option===choice));
+        $('opening-order-summary').textContent='開始順：'+({you:'先攻',ai:'後攻',random:'ランダム（コイントス）'}[value]);
+      };
       const list=$('opening-choices');
       const tiles=hand.map(card=>{
         const basic=card.kind==='pokemon'&&card.basic===true;
@@ -1806,13 +1840,19 @@ window.PokecaMobileBuild='258';
       if(!activeId||aiPracticeRunning)return;
       const start=$('opening-start');start.disabled=true;
       try{
-        const candidate=create({startingActive:{you:activeId},startingBench:{you:[...benchIds]}});if(!candidate.ok)throw Error(candidate.stage);
-        if(!await protectBeforeNewMatch())return;
+        const firstChoice=$('opening-first-player')?.value||'you';
+        if(!['you','ai','random'].includes(firstChoice))throw Error('INVALID_FIRST_PLAYER_CHOICE');
+        if(!await protectBeforeNewMatch()||!start.isConnected||!sheet.open)return;
+        const coinHeads=firstChoice==='random'?(crypto.getRandomValues(new Uint32Array(1))[0]&1)===0:null;
+        const firstPlayer=firstChoice==='random'?(coinHeads?'you':'ai'):firstChoice;
+        const candidate=create({firstPlayer,startingActive:{you:activeId},startingBench:{you:[...benchIds]}});if(!candidate.ok)throw Error(candidate.stage);
         fixedImageBoard=null;$('app').classList.remove('fixed-image-board');$('fixed-image-controls')?.remove();$('demo-open').disabled=false;
         selected=null;clearGesture();window.PokecaReferenceValidationStop=null;
         const loaded=loadLiveGame(candidate.game);if(!loaded.ok)throw Error(loaded.errors.join(' / '));
         try{aiTraining.setMatch(port.getSessionId(),aiProfile);}catch(e){toast('育成AI設定を保存できないため標準AIを使用します');}
-        aiAutoMode=true;closeSheet();render();resumeReferenceAI();
+        aiAutoMode=true;closeSheet();render();
+        if(coinHeads!==null)showCoinResults([coinHeads],'先攻・後攻のコイントス',firstPlayer==='you'?'自分が先攻':'自分が後攻');
+        resumeReferenceAI();
       }catch(error){toast('対戦準備エラー：'+error.message);}finally{if(start.isConnected)start.disabled=!activeId;}
     };
   }
