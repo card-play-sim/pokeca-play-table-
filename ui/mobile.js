@@ -531,7 +531,16 @@ window.PokecaMobileBuild='258';
     else {toast('今は配置できません');$('interaction-hint').textContent='今は配置できません';}
   }
   function targets(){return selected?port.getHandActions('you',selected):[];}
-  function highlight(){document.querySelectorAll('.legal-target,.drop-hover').forEach(el=>el.classList.remove('legal-target','drop-hover'));
+  function updateHandAttachmentHint(){
+    const heading=document.querySelector('.hand-heading');if(!heading)return;
+    let hint=$('hand-attachment-hint');
+    const card=selected&&getCard(selected)?.card,attaching=card&&['energy','tool'].includes(card.kind)&&targets().some(t=>['attach_energy','attach_tool'].includes(t.action?.type));
+    if(!attaching){hint?.remove();return;}
+    if(!hint){hint=document.createElement('span');hint.id='hand-attachment-hint';hint.setAttribute('aria-live','polite');heading.insertBefore(hint,$('hand-expand'));}
+    const label='付ける：'+card.name;
+    if(hint.textContent!==label){hint.textContent=label;hint.title=label;}
+  }
+  function highlight(){document.querySelectorAll('.legal-target,.drop-hover').forEach(el=>el.classList.remove('legal-target','drop-hover'));updateHandAttachmentHint();
     document.querySelectorAll('[data-card-id]').forEach(el=>el.classList.toggle('selected',!!el.dataset.hand&&el.dataset.cardId===selected));
     for(const target of targets()) {
       if(target.key==='stadium')$('stadium').classList.add('legal-target');
@@ -681,6 +690,35 @@ window.PokecaMobileBuild='258';
     try{return await resolveAction(option);}
     finally{if(preview)clearPlayedCard('you',preview);}
   }
+  // UI-only projection of the already selected physical card IDs.
+  // Never infer an attachment from a card name or reveal unselected deck cards.
+  function attachmentSelection(request,requests,selections={}){
+    const key=request.key,route=/^routeTarget(\d+)_(\d+)$/.exec(key),indexed=/^(attachTo|moveTo)(\d+)$/.exec(key);
+    if(key!=='attachTo'&&!route&&!indexed)return null;
+    const array=k=>Array.isArray(selections[k])?selections[k]:[];
+    let sourceKey='energy',ids=array(sourceKey);
+    if(route){sourceKey='routeEnergy'+route[1];ids=array(sourceKey).slice(Number(route[2]),Number(route[2])+1);}
+    else if(indexed){
+      const family=indexed[1],multi=requests.some(r=>r.key===family+'1');
+      if(multi||Number(indexed[2])>0)ids=ids.slice(Number(indexed[2]),Number(indexed[2])+1);
+    }else if(!ids.length&&array('cards').length){
+      sourceKey='cards';ids=array('cards').filter(id=>!array('toHand').includes(id));
+    }
+    const legal=requests.find(r=>r.key===sourceKey)?.candidates||[];
+    const permitted=ids.filter(id=>legal.some(c=>idOf(c)===id||c.instanceId===id));
+    if(!permitted.length)return null;
+    const state=port.getSnapshot(),own=state.players.find(p=>p.id==='you');
+    const publicCards=state.players.flatMap(p=>[p.active,...p.bench].filter(Boolean).flatMap(c=>[...(c.energyCards||[]),...(c.tools||[])]).concat(p.discard||[]));
+    const visible=[...(own.hand||[]),...(own.deck||[]),...publicCards];
+    const cards=permitted.map(id=>visible.find(c=>idOf(c)===id)||legal.find(c=>idOf(c)===id||c.instanceId===id));
+    if(cards.some(c=>!c||!(c.kind==='energy'||c.kind==='tool'||c.energyType||['ENERGY','SPECIAL_ENERGY','TOOL','POKEMON_TOOL'].includes(c.cardType))))return null;
+    return {cards,moving:key.startsWith('moveTo')||legal.some(c=>permitted.includes(idOf(c))&&c.containerId)};
+  }
+  function attachmentPreviewMarkup(attachment){
+    if(!attachment?.cards.length)return '';
+    const cards=attachment.cards;
+    return '<section id="attachment-preview" aria-label="付けるカード"><strong>'+ (attachment.moving?'移動するカード':'付けるカード')+' · '+cards.length+'枚</strong><div class="attachment-preview-list">'+cards.map(c=>'<div class="attachment-preview-card" data-attachment-id="'+esc(idOf(c))+'"><span class="attachment-preview-art">'+selectionArt(c)+'</span><b>'+esc(c.name)+'</b></div>').join('')+'</div><div id="attachment-destination" aria-live="polite">付け先：未選択</div></section>';
+  }
   async function resolveAction(option){let action=clone(option.action);
     if(option.energyRequest){const ids=await selectCards({title:'にげるためのエネルギーを選ぶ',...option.energyRequest});if(!ids)return;action.energyIds=ids;}
     if(option.targets){const id=await selectCards({title:'特性の対象を選ぶ',min:1,max:1,candidates:option.targets.map(id=>{const state=view();const owner=state.players.find(p=>idOf(p.active)===id||p.bench.some(b=>idOf(b)===id));const index=owner?.bench.findIndex(b=>idOf(b)===id)??-1;const mon=owner?.active&&idOf(owner.active)===id?owner.active:owner?.bench[index];return {id,name:(owner?.id==='you'?'自分':'相手')+' '+(index>=0?'ベンチ'+(index+1):'バトル場')+' · '+(mon?.name||getCard(id)?.card.name||id)+(mon?.hp!=null?' · 残りHP '+Math.max(0,Number(mon.hp)-Number(mon.damage||0)):'')};})});if(!id)return;action.targetIds=id;}
@@ -694,14 +732,15 @@ window.PokecaMobileBuild='258';
       if(request.kind==='COUNT'){const choice=await selectCards({title:'のせ替えるダメカンの数',min:1,max:1,candidates:Array.from({length:Math.max(0,request.max-request.min+1)},(_,i)=>({id:String(i+request.min),name:(i+request.min)+'個'})),counterPreview:counterMove?{source:action.selections?.source?.[0],target:action.selections?.target?.[0]}:null});if(!choice)return;action.selections||={};action.selections[request.key]=Number(choice[0]);continue;}
       const visual=request.inspection?.privateTo==='you'?request.inspection.cards:null;
       const eligibility=request.candidates.map(c=>({...c,id:c.instanceId||idOf(c)}));
-      const title=visual?'自分だけが見られる山札':request.key==='attachTo'?'エネルギーをつける先を選ぶ':
+      const attachment=attachmentSelection(request,option.requests||[],action.selections);
+      const title=visual?'自分だけが見られる山札':request.key==='toHand'&&(option.requests||[]).some(r=>r.key==='attachTo')?'手札に加えるエネルギーを選ぶ':attachment?(attachment.moving?'エネルギーの移動先を選ぶ':'カードをつける先を選ぶ'):request.key==='attachTo'?'エネルギーをつける先を選ぶ':
         request.key==='energy'&&eligibility.some(c=>c.containerId)?'移動元のエネルギーを選ぶ':request.key==='stadiumPartner'?'組み合わせるもう片方を選ぶ':'効果の対象を選ぶ';
       const fieldOnly=!visual&&eligibility.length>0&&eligibility.every(c=>fieldTarget(idOf(c)));
       const owners=new Set(eligibility.map(c=>fieldTarget(idOf(c))?.owner.id));
       const fieldCards=fieldOnly&&counterMove?view().players.filter(p=>owners.has(p.id)).flatMap(p=>[p.active,...p.bench].filter(Boolean)):null;
       const stepTitle=counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':title;
       const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,
-        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,
+        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachment,
         privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
@@ -766,7 +805,7 @@ window.PokecaMobileBuild='258';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachment=null}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     let settled=false;
     const done=value=>{
@@ -781,14 +820,18 @@ window.PokecaMobileBuild='258';
     const grid='<div class="selection-grid" id="selection-cards"></div>';
     const footer=`<div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
     const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
-    const compact=privateDeck||boardTargets||!!counterPreview;
-    openSheet(title,compact?`<div id="deck-selection-panel" class="${boardTargets?'board-target-panel':counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${counterPreview?'移動するダメカンの個数を選ぶ':boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small></div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
+    const compact=privateDeck||boardTargets||!!counterPreview||!!attachment;
+    openSheet(title,compact?`<div id="deck-selection-panel" class="${boardTargets?'board-target-panel':counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${counterPreview?'移動するダメカンの個数を選ぶ':boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small></div>${attachmentPreviewMarkup(attachment)}${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
       if(compact)$('deck-selection-count').textContent=counterPreview?'選択中 '+([...selectedIds][0]||'0')+'個':'選択中 '+selectedIds.size+' / '+max;
       if(counterPreview)$('counter-move-preview').innerHTML=counterMovePreview(counterPreview,[...selectedIds][0]);
       $('selection-confirm').disabled=selectedIds.size<min;
+      if(attachment){
+        const names=[...selectedIds].map(id=>{const f=fieldTarget(id);return f?(f.owner.id==='you'?'自分':'相手')+' '+f.position+'・'+f.mon.name:choices.get(id)?.name;}).filter(Boolean);
+        const dest=$('attachment-destination');if(dest)dest.textContent='付け先：'+(names.join('／')||'未選択');
+      }
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
         item.setAttribute('aria-pressed',String(chosen));

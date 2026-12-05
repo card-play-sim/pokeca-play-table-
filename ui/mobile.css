@@ -569,3 +569,16 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay[data-phase="result"]{border-color:#a1e3b7;padding:7px 10px}
 #opponent-action-replay:not(.has-replay-card){text-align:center;border-color:#9fbfdb}
 @media(max-height:480px) and (orientation:landscape){#opponent-action-replay{top:calc(env(safe-area-inset-top,0px) + 40px);max-width:360px}#opponent-action-replay .opponent-replay-art{width:76px}#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:48px}}
+
+/* Keep the attachment identity above the scrolling target grid. */
+#attachment-preview{flex:0 0 auto;min-width:0;padding:5px 8px;border:1px solid #81a995;border-radius:8px;background:#eaf4ed;color:#183f33;font-size:12px}
+#attachment-preview>strong{display:block;font-size:12px;margin-bottom:3px}
+.attachment-preview-list{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;max-width:100%;padding-bottom:2px}
+.attachment-preview-card{display:flex;align-items:center;gap:5px;flex:0 0 auto;max-width:100%;min-width:0}
+.attachment-preview-art{display:block;position:relative;width:32px;height:45px;flex:0 0 32px}
+.attachment-preview-art img{width:100%;height:100%;object-fit:contain}
+.attachment-preview-art img[hidden]{display:none!important}
+.attachment-preview-card b{font-size:12px;line-height:1.3;max-width:145px;overflow-wrap:anywhere}
+#attachment-destination{font-size:11px;font-weight:700;margin-top:3px;overflow-wrap:anywhere}
+.hand-heading #hand-attachment-hint{flex:1;min-width:0;font-size:11px;font-weight:700;color:#176c4d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 4px;text-align:center;background:#e5efe9;border-radius:4px}
+@media(max-height:520px){.attachment-preview-art{width:23px;height:32px;flex-basis:23px}#attachment-preview{padding:3px 6px}}
