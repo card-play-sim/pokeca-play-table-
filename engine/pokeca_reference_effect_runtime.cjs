@@ -3250,7 +3250,7 @@ function trainerCoinStart(g,actor,action){
 function handActionLocked(p,key,turn){return p.referenceHandActionLocks?.[key]===turn;}
 const aceSpecOfficialPrints=new Set(["45208","45212","45217","45279","45280","45281","45320","45373","45640","45641","45642","45783","45784","45792","45929","45930","45938","46033","46035","46040","46197","46220","46281","46285","46293","46435","46437","46438","46803","46807","46809","46810","46813","46820","46845","46848","47195","47202","47220","47870","47881","47888","47890","48274","48300","49349","49358","49362","49363","49366","49372","49374","49377","49380","49387","49396","49400","49403","49407","49456","49457"]);
 function aceSpecPrint(card){
- const r=record(card);return !!r&&aceSpecOfficialPrints.has(String(r.officialCardId));
+ const r=record(card);return !!r&&(r.aceSpec===true||aceSpecOfficialPrints.has(String(r.officialCardId)));
 }
 function aceSpecHandLocked(g,actor,card){
  return aceSpecPrint(card)&&field(opponent(g,actor)).some(holder=>

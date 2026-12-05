@@ -1111,6 +1111,15 @@ async def main():
      assert all(resolved[card['id']]['damage']==card['damage']+(10*plan['amount'] if card['id'] in wanted else 0) for card in candidates)
     if f.get('sharedAttackEvents') is not None:
      assert f['sharedAttackEvents'] and all(event in events for event in f['sharedAttackEvents'])
+    if f.get('trainerEffectEvents') is not None:
+     assert f['trainerEffectEvents'] and all(event in events for event in f['trainerEffectEvents'])
+     if m=='RECYCLE_BASIC_ENERGY':
+      selected=set(option['action']['selections']['cards'])
+      assert selected and selected<={card['id'] for card in after['players'][0]['deck']}
+      assert not selected.intersection(card['id'] for card in after['players'][0]['discard'])
+     elif m=='HEAL_AND_CLEAR_STATUS':
+      target=after['players'][0]['active']
+      assert not target['statusCondition'] and target['damage']==max(0,before['players'][0]['active']['damage']-f['e']['plan']['amount'])
     if m=='ATTACK_DISABLE_SELECTED_MOVE':
      previous=before['players'][1]['active']
      enemy=after['players'][1]

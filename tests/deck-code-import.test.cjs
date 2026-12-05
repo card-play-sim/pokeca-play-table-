@@ -11,7 +11,22 @@ assert.match(fs.readFileSync('sw.js','utf8'), /\.\/data\/deck-building\/official
 const catalog = api.catalogFrom(registry, formal, JSON.parse(fs.readFileSync('data/deck-building/catalog.json','utf8')), JSON.parse(fs.readFileSync('data/deck-building/m7-official-image-extension.json','utf8')), printExtension);
 if (printExtension.status === 'VERIFIED_OFFICIAL_PRINT_AND_IMAGE_HASH') {
  const requiredPrints = JSON.parse(fs.readFileSync('data/deck-building/official-import-print-evidence.json','utf8')).records;
- assert.deepEqual(printExtension.records.map(r=>r.officialCardId).sort(),requiredPrints.map(r=>r.officialCardId).sort(),'All exact imported prints must have audited JPEG hashes');
+ const legacyIntake = [...JSON.parse(fs.readFileSync('data/effect-extensions/intake.json','utf8')).records,
+  ...formal.records];
+ const legacyProofs=printExtension.records.filter(row=>row.source?.kind==='official-import-legacy-standard-verified-print');
+ assert.deepEqual(printExtension.records.map(r=>r.officialCardId).sort(),
+  [...requiredPrints,...legacyProofs].map(r=>r.officialCardId).sort(),'All exact imported prints must have audited JPEG hashes');
+ for(const proof of legacyProofs){
+  const print=legacyIntake.find(row=>row.officialCardId===proof.officialCardId);
+  const card=catalog.get(proof.officialCardId);
+  assert.match(proof.markEvidence.imageSha256,/^[a-f0-9]{64}$/);
+  assert.equal(proof.exceptionEvidence.priorEffectSha256||proof.source.sha256,print.source.sha256);
+  assert.equal(card.name,print.name);
+  assert.equal(card.url,print.imageSourceUrl);
+  assert.equal(card.legacyStandard,true);
+  assert.equal(card.aceSpec,proof.aceSpec);
+  assert.equal(api.matchCatalog({source:'official-recipe-html',cards:[{officialCardId:print.officialCardId,count:1,category:proof.category}]},catalog).cards[0].identityStatus,'CONFIRMED');
+ }
  const legacyBall=printExtension.records.find(r=>r.officialCardId==='47282');
  assert.equal(legacyBall?.exceptionEvidence?.ruleName,'ハイパーボール');
  assert.equal(catalog.get('47282')?.name,'ハイパーボール');
