@@ -190,3 +190,9 @@ textarea { width: 100%; }
 .deck-cover-field{flex:1;min-width:0}
 .deck-cover-field label{margin:0 0 .15rem;font-size:.75rem;font-weight:650}
 #deck-cover{width:100%;min-width:0;font-size:.82rem}
+
+/* Suppress native Android/WebKit tap flash on card artwork and the zoom layer only.
+   Keep an intentional visible keyboard focus indicator; do not alter card selection. */
+.deck-builder :is(.deck-overview button, .edit-card-preview, .search-card-tap, #card-preview){-webkit-tap-highlight-color:transparent}
+.deck-builder :is(.deck-overview button, .edit-card-preview, .search-card-tap, #preview-dismiss):focus:not(:focus-visible){outline:none}
+.deck-builder :is(.deck-overview button, .edit-card-preview, .search-card-tap, #preview-dismiss):focus-visible{outline:2px solid #277362;outline-offset:2px}

@@ -165,6 +165,10 @@ def run(base):
         expect(page.locator("#cards img")).to_have_attribute("src", "https://www.pokemon-card.com/assets/images/card_images/large/M1S/047832_P_KESHII.jpg")
         image = page.locator('#cards img')
         expect(image).to_be_visible()
+        def assert_no_native_tap_flash(locator):
+            assert locator.evaluate("el=>getComputedStyle(el).webkitTapHighlightColor") == 'rgba(0, 0, 0, 0)'
+        assert_no_native_tap_flash(page.locator('#cards .search-card-tap'))
+        assert_no_native_tap_flash(image)
         page.wait_for_function("document.querySelector('#cards img').naturalWidth>0",timeout=60000)
         # The bottom-sheet picker scrolls independently of the page. Ensure
         # the thumbnail is inside the viewport before sending mouse events.
@@ -194,6 +198,9 @@ def run(base):
         expect(page.locator('#total')).to_have_text('0 / 60枚')
         expect(page.locator('#card-preview form')).to_have_count(0)
         expect(page.locator('#preview-dismiss')).to_have_text('')
+        assert_no_native_tap_flash(page.locator('#card-preview'))
+        assert_no_native_tap_flash(page.locator('#preview-dismiss'))
+        assert_no_native_tap_flash(page.locator('#preview-image'))
         page.locator('#preview-image').click()
         expect(page.locator('#card-preview')).not_to_be_visible()
         image.tap()
@@ -238,6 +245,8 @@ def run(base):
         page.get_by_role("button", name="ケーシィ ×4の編集へ").click()
         expect(page.locator("#editing-card-47832")).to_be_focused()
         edit_art = page.locator('#editing-card-47832 .edit-card-preview img')
+        assert_no_native_tap_flash(page.locator('#deck-overview button').first)
+        assert_no_native_tap_flash(edit_art)
         edit_art.tap()
         expect(page.locator('#card-preview')).to_be_visible()
         expect(page.locator('#preview-image')).to_have_attribute('src',edit_art.get_attribute('src'))
