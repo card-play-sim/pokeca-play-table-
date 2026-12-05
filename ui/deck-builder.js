@@ -2,6 +2,7 @@
 'use strict';
 const savedDecks = window.PokecaSavedDecks;
 const KEY = savedDecks.key;
+const storage = window.PokecaDeckStorage;
 const params = new URLSearchParams(location.search);
 const draftKey = 'pokeca.deck-draft.v1:' + (params.get('deck') || params.get('import') || 'new');
 const api = window.PokecaDeckCodeImport;
@@ -48,11 +49,7 @@ let storageReady = true;
 const selectedPrints = new Map();
 let refreshSearchCounts = () => {};
 
-try {
-  store = savedDecks.read();
-} catch {
-  storageReady = false;
-}
+
 
 function deckStatus() {
   const diagnosis = savedDecks.diagnoseDeck(current,cards,plans);
@@ -198,10 +195,11 @@ function drawCover() {
   }
 }
 
-function saveCoverOnly(id) {
+async function saveCoverOnly(id) {
+ return storage.mutate(staged=>{
   // Never save the draft's name or composition implicitly. Read the latest
   // persisted deck and update only its cover, if that print is already in it.
-  const latest=savedDecks.read();
+  const latest=savedDecks.read(staged);
   const index=latest.decks.findIndex(deck=>deck.id===current.id);
   if(index<0 || (id && !(latest.decks[index].cards?.[id]>0)))return false;
   const deck={...latest.decks[index]};
@@ -211,13 +209,14 @@ function saveCoverOnly(id) {
   decks[index]=deck;
   const updated={...latest,decks};
   const raw=JSON.stringify(updated);
-  localStorage.setItem(KEY,raw);
-  if(localStorage.getItem(KEY)!==raw)throw Error('メインカードの保存内容を確認できません');
+  staged.setItem(KEY,raw);
+  if(staged.getItem(KEY)!==raw)throw Error('メインカードの保存内容を確認できません');
   store=updated;
   return true;
+ });
 }
 
-function selectCover(id) {
+async function selectCover(id) {
   if(id&&!coverCandidates().some(candidate=>candidate.id===id))return;
   if(id)current.coverCardId=id;
   else delete current.coverCardId;
@@ -225,7 +224,7 @@ function selectCover(id) {
   keepDraft();
   const status=$('cover-save-status');
   try{
-    status.textContent=saveCoverOnly(id)?'デッキ一覧に反映しました':'上の「保存」でデッキ一覧に反映します';
+    status.textContent=(await saveCoverOnly(id))?'デッキ一覧に反映しました':'上の「保存」でデッキ一覧に反映します';
   }catch{
     status.textContent='一覧に反映できませんでした。上の「保存」で再試行してください';
   }
@@ -524,11 +523,13 @@ function drawCards() {
   refreshSearchCounts = () => { rebuildCounts(); counters.forEach(update => update()); };
 }
 
-function persist(decks, storeSnapshot) {
+async function persist(change) {
   try {
     if (!storageReady) throw Error('保存形式が不正です');
-    const next = {...storeSnapshot,decks};
-    localStorage.setItem(KEY,JSON.stringify(next));
+    await storage.mutate(staged=>{
+      const latest=savedDecks.read(staged);
+      staged.setItem(KEY,JSON.stringify({...latest,decks:change(latest.decks)}));
+    });
     try { sessionStorage.removeItem(draftKey); } catch {}
     location.href = './';
   } catch {
@@ -569,7 +570,7 @@ function loadImport() {
   }
   const code = params.get('import');
   if (!code) return;
-  const imported = api.readImports(localStorage).find(deck => deck.deckCode === code);
+  const imported = api.readImports(storage.read).find(deck => deck.deckCode === code);
   if (!imported) throw Error('取り込んだレシピが見つかりません。');
   const id = 'official-' + code;
   const existing = store.decks.find(deck => deck.id === id);
@@ -595,11 +596,13 @@ for(const [key,label] of categories) if(key!=='blocked') $('category').add(new O
 $('save').onclick = () => {
   current.name = current.name.trim() || '名称未設定';
   try {
-    const latest = savedDecks.read();
-    const decks = latest.decks.filter(deck=>deck.id!==current.id);
-    const index = latest.decks.findIndex(deck=>deck.id===current.id);
-    decks.splice(index<0?decks.length:index,0,copy(current));
-    persist(decks,latest);
+    const draft=copy(current);
+    void persist(previous=>{
+      const decks=previous.filter(deck=>deck.id!==draft.id);
+      const index=previous.findIndex(deck=>deck.id===draft.id);
+      decks.splice(index<0?decks.length:index,0,draft);
+      return decks;
+    });
   } catch { say('保存データを更新できませんでした。'); }
 };
 $('duplicate').onclick = () => {
@@ -612,7 +615,7 @@ $('duplicate').onclick = () => {
 };
 $('remove').onclick = () => {
   if (!confirm('保存デッキを削除しますか？')) return;
-  try { const latest=savedDecks.read(); persist(latest.decks.filter(deck=>deck.id!==current.id),latest); }
+  try { const id=current.id; void persist(decks=>decks.filter(deck=>deck.id!==id)); }
   catch { say('保存データを更新できませんでした。'); }
 };
 $('copy-battle-diagnostics').onclick = async () => {
@@ -673,7 +676,8 @@ $('close-picker').onclick = event => {
 window.addEventListener('hashchange',route);
 route();
 $('catalog-info').textContent = 'カード台帳を読み込んでいます…';
-savedDecks.loadCatalog().then(catalog => {
+Promise.all([savedDecks.loadCatalog(),storage.ready()]).then(([catalog]) => {
+  store=savedDecks.read();
   cards = catalog.cards;
   plans = catalog.plans;
   loadImport();
