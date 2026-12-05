@@ -19,8 +19,12 @@ async def main():
   async def zoom(selector,expected_name=None,background_close=False):
    before=await snap();el=page.locator(selector);await el.scroll_into_view_if_needed();box=await el.evaluate('e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(!r.width||!r.height||!e.contains(hit))throw Error("ZOOM_TARGET_NOT_HITTABLE:"+hit?.outerHTML);return r.toJSON();}');cdp=await c.new_cdp_session(page)
    await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]});await page.wait_for_timeout(600)
+   opened_during_hold=await page.locator('#card-zoom').evaluate('e=>e.open')
    await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
-   await page.wait_for_function('document.getElementById("card-zoom").open');assert await snap()==before
+   assert opened_during_hold, 'ZOOM_NOT_OPEN_DURING_HOLD:'+selector
+   await page.wait_for_timeout(100)
+   assert await page.locator('#card-zoom').evaluate('e=>e.open'), 'ZOOM_CLOSED_ON_RELEASE:'+selector
+   assert await snap()==before
    images=page.locator('#card-zoom-art img');assert await images.count()>0
    assert await images.first.evaluate('e=>getComputedStyle(e).objectFit')=='contain'
    if expected_name:
@@ -67,7 +71,7 @@ async def main():
   assert 'バトル場' in await page.locator('#selection-cards .selection-target-context').first.inner_text()
   await page.locator('#selection-cards button').first.tap();await page.locator('#selection-confirm').tap()
   move_target=page.locator(f'[data-selection-id="{bench}"]')
-  assert await move_target.locator('img:not([hidden])').evaluate('async img=>{await img.decode();return img.alt==="マシマシラ"&&img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
+  assert await move_target.locator('.deck-selection-art img:not([hidden])').evaluate('async img=>{await img.decode();return img.alt==="マシマシラ"&&img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
   assert 'ベンチ' in await move_target.locator('.board-target-position').inner_text()
   assert 'ダメカン' in await move_target.locator('.board-target-damage').inner_text()
   assert 'HP' in await move_target.locator('.board-target-hp').inner_text()
@@ -104,9 +108,18 @@ async def main():
   used=page.locator('#self-played-card img:not([hidden])')
   assert await used.get_attribute('alt')=='ポケモンいれかえ'
   target=page.locator('#selection-cards button').first
-  art=target.locator('img:not([hidden])')
+  art=target.locator('.deck-selection-art img:not([hidden])')
   assert await art.get_attribute('alt')=='マシマシラ'
   assert await art.evaluate('async img=>{await img.decode();return img.currentSrc.startsWith("https://www.pokemon-card.com/")&&getComputedStyle(img).objectFit==="contain"}')
+  attached_tool=target.locator('.target-attachment-thumb[data-attachment-name="ヒーローマント"]')
+  assert await attached_tool.count()==1
+  attached_art=attached_tool.locator('img:not([hidden])')
+  assert await attached_art.get_attribute('alt')=='ヒーローマント'
+  assert await attached_art.evaluate('async img=>{await img.decode();return img.currentSrc.startsWith("https://www.pokemon-card.com/")&&getComputedStyle(img).objectFit==="contain"}')
+  # Each long press must enlarge only its intended card, without changing selection.
+  await zoom('#selection-cards button .deck-selection-art','マシマシラ')
+  await zoom('#selection-cards button .target-attachment-thumb[data-attachment-name="ヒーローマント"]','ヒーローマント')
+  assert await target.get_attribute('aria-pressed')=='false'
   await target.tap();await page.locator('#selection-confirm').tap()
   await page.locator('#self-active .attached-tool-card').wait_for()
   assert await page.locator('#self-bench .attached-tool-card').count()==0

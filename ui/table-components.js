@@ -7,17 +7,20 @@
  function installZoom(doc){
   const dialog=doc.getElementById('card-zoom'),content=doc.getElementById('card-zoom-art');let timer=null,origin=null,until=0,held=false;
   function cancel(){clearTimeout(timer);timer=null;origin=null;}
-  function open(el){const images=[...(el.matches('img')?[el]:el.matches('.card')?el.querySelectorAll(':scope > img'):el.querySelectorAll('img'))].filter(i=>!i.hidden);content.replaceChildren();for(const image of images){const copy=image.cloneNode(true);copy.removeAttribute('id');copy.removeAttribute('title');copy.draggable=false;copy.setAttribute('draggable','false');content.append(copy);}if(!images.length){const fallback=el.querySelector('.card-fallback');content.append(fallback?fallback.cloneNode(true):doc.createTextNode(el.getAttribute('aria-label')||'カード画像なし'));}doc.getElementById('card-zoom-title').textContent=el.dataset.cardName||el.getAttribute('aria-label')||images[0]?.alt||'カード拡大';until=Date.now()+800;held=true;if(!dialog.open)dialog.showModal();}
+  function open(el){const images=[...(el.matches('img')?[el]:el.matches('.card')?el.querySelectorAll(':scope > img'):el.querySelectorAll('img'))].filter(i=>!i.hidden&&(el.matches('.target-attachment-thumb')||!i.closest('.target-attachment-thumb')));content.replaceChildren();for(const image of images){const copy=image.cloneNode(true);copy.removeAttribute('id');copy.removeAttribute('title');copy.draggable=false;copy.setAttribute('draggable','false');content.append(copy);}if(!images.length){const fallback=el.querySelector('.card-fallback');content.append(fallback?fallback.cloneNode(true):doc.createTextNode(el.getAttribute('aria-label')||'カード画像なし'));}doc.getElementById('card-zoom-title').textContent=el.dataset.cardName||el.getAttribute('aria-label')||images[0]?.alt||'カード拡大';until=Date.now()+800;held=true;if(!dialog.open)dialog.showModal();}
   doc.getElementById('card-zoom-close').onclick=()=>dialog.close();
   dialog.addEventListener('click',e=>{if(e.target===dialog||e.target===content)dialog.close();});
   // Native Android image menus must never appear over the zoomed card.
   dialog.addEventListener('contextmenu',e=>e.preventDefault(),true);
   dialog.addEventListener('dragstart',e=>e.preventDefault(),true);
   doc.addEventListener('contextmenu',e=>{const el=e.target.closest('.card,.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card,#card-zoom');if(el){e.preventDefault();if(!dialog.open&&el.id!=='card-zoom')open(el);}},true);
-  doc.addEventListener('pointerdown',e=>{if(e.button!==0)return;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>open(el),480);},true);
+  doc.addEventListener('pointerdown',e=>{if(e.button!==0)return;cancel();until=0;held=false;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{if(el.isConnected&&!dialog.open)open(el);},480);},true);
   doc.addEventListener('pointermove',e=>{if(origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>8)cancel();},true);
   doc.addEventListener('pointerup',()=>{cancel();if(held){until=Date.now()+700;held=false;}},true);doc.addEventListener('pointercancel',cancel,true);
-  doc.addEventListener('click',e=>{if(Date.now()<until&&!e.target.closest('#card-zoom')){e.preventDefault();e.stopImmediatePropagation();}},true);
+  // A long press opens a modal before the releasing touch produces its click.
+  // Consume that click even if it lands on the new modal/backdrop. A fresh
+  // pointerdown above clears the guard, so the next intentional tap works.
+  doc.addEventListener('click',e=>{if(Date.now()<until){e.preventDefault();e.stopImmediatePropagation();}},true);
   return {open};
  }
  return {marks,energyGroups,installZoom};
