@@ -1,161 +1,52 @@
-name: Issue122 remaining three legal trigger diagnostics
+name: Issue122 existing Xatu PR354 merge repair
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: read
-  actions: read
+  contents: write
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  verify:
+  repair:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c17fe6ef673b87c85c5d147dcb221ffab49059cb
+          ref: parallel/05-release-xatu-50882-20261205
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: remaining-final-six-candidate
-          run-id: 47446786546
-          github-token: ${{ github.token }}
-          path: /tmp/final-six
-      - name: Restore exact candidate and all official evidence
+      - name: Merge latest main without replacing qualified Xatu or UI
         run: |
           set -euo pipefail
-          patch=$(find /tmp/final-six -name final-six-candidate.patch)
-          test -n "$patch"
-          git apply --check "$patch"
-          git apply "$patch"
-          mkdir -p artifacts
-          python - <<'PY'
-          import json,subprocess,pathlib
-          ids=set('47417 47462 47750 47846 50145 50882'.split())
-          rows=json.loads(pathlib.Path('data/effect-extensions/intake.json').read_bytes())['records']
-          selected=[x for x in rows if str(x['officialCardId']) in ids]
-          assert len(selected)==6
-          for row in selected:
-              p=pathlib.Path(row['source']['path'])
-              raw=subprocess.check_output(['git','show','f9793a32c557aa0fcbb584c2bffa0ab42e178e61:'+str(p)])
-              if p.exists(): assert p.read_bytes()==raw
-              else: p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
-          PY
+          test "$(git rev-parse HEAD)" = 2240d77ecc65509b30cefc04c3124329e3dee4ec
+          git fetch origin main
+          base=$(git rev-parse origin/main)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --no-commit --no-ff "$base"; then
+            conflicts=$(git diff --name-only --diff-filter=U)
+            test "$conflicts" = sw.js
+            git checkout --theirs -- sw.js
+            git add sw.js
+          fi
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
           node scripts/sync-reference-effects.cjs --check
-      - name: Exercise setup exception, named active entry and opponent deck discard
-        run: |
-          set -euo pipefail
-          node - <<'JS'
-          const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
-          const ctx={window:{},console,performance,Math,setTimeout};
-          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,S=vm.runInNewContext(fs.readFileSync('tests/fixtures/control-005-scenarios.js','utf8'),{console});
-          const catalog=E.getReferenceEffectCatalog({includeExtensions:true}).records;
-          const fixed=require('./data/fixed-test-decks.json'),build=require('./tests/fixtures/control-009-extension-manifest.cjs');
-          const r=id=>catalog.find(c=>c.officialCardId===id),rec=c=>E.getReferenceEffectRecord(c),clone=x=>JSON.parse(JSON.stringify(x));
-          const legal=(side,a,p)=>{assert(E.getLegalActions(p.getSnapshot(),side).actions.some(x=>JSON.stringify(x)===JSON.stringify(a)),'MISSING_LEGAL_ACTION');assert(p.canDispatch(side,a));assert(p.dispatch(side,a).ok);};
-          const port=g=>{let current=g;const p=E.createUIPort({getGame:()=>current,setGame:x=>current=x});assert(p.loadGame(g).ok);return p;};
-          const identities=g=>Array.from(S.identities(g));
-          const conservation=(p,g)=>{const end=p.getSnapshot();assert.deepEqual(identities(end),identities(g));assert(p.restoreSession(p.getResumeSnapshot()).ok);assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(end));};
-          const results=[];
-          function test(id,name,fn){const row={id,name};try{fn();row.status='PASS';}catch(e){row.status='FAIL';row.reason=e.message;row.stack=String(e.stack).slice(0,1600);}results.push(row);console.log(JSON.stringify(row));}
-          const entry=(r,count)=>({name:r.deckName,category:r.category,count,referenceOfficialCardId:r.officialCardId});
-          const basic=catalog.find(r=>r.category==='pokemon'&&r.facts.basic&&!r.abilities.length&&r.attacks.every(a=>a.plan));
-          const energy=catalog.find(r=>r.category==='energy'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
-          const cinder=r('47750');
-          for(const mode of ['allowedActive','forbiddenBench','ordinaryEvolutionRejected','outsideSetupRejected']){
-            test('47750',mode,()=>{
-              const parent=catalog.find(r=>r.name===cinder.facts.evolvesFrom&&r.facts.stage===1&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-              const root=catalog.find(r=>r.name===parent.facts.evolvesFrom&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-              assert(parent&&root&&basic&&energy);
-              const a=[entry(mode==='ordinaryEvolutionRejected'?parent:cinder,1),entry(basic,1),entry(energy,5),entry(root,4),entry(energy,49)];
-              const b=[entry(basic,4),entry(energy,56)];
-              const manifest={decks:[{id:'cinder-test',cards:a},{id:'opponent',cards:b}]};
-              const start=()=>E.createReferenceValidationMatch(manifest,{rng:()=>0.999,startingActive:{you:mode==='forbiddenBench'||mode==='outsideSetupRejected'?'reference-0-1':'reference-0-0'},startingBench:{you:mode==='forbiddenBench'?['reference-0-0']:[]}});
-              if(['forbiddenBench','ordinaryEvolutionRejected'].includes(mode)){assert.throws(start);return;}
-              const match=start();assert(match.ok);const g=match.game,p=port(g);
-              if(mode==='allowedActive'){
-                assert.equal(rec(g.players[0].active).officialCardId,'47750');assert.equal(g.players[0].active.basic,false);
-                assert(!g.players[0].active.evolutionCards?.length);
-                conservation(p,g);
-              }else{
-                const c=g.players[0].hand.find(c=>rec(c)?.officialCardId==='47750');assert(c);
-                const action={type:'bench_basic',cardId:c.id};
-                assert(!p.canDispatch('you',action));assert(!p.dispatch('you',action).ok);assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(g));
-              }
-            });
-          }
-          const latios=r('47846'),mega=catalog.find(r=>r.name==='メガラティアスex'&&r.facts.basic&&r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan));
-          const swap=catalog.find(r=>r.category==='item'&&r.mainPlan?.mechanic==='SWITCH');
-          for(const mode of ['namedEntry','wrongEntry','expiredWindow']){
-            test('47846',mode,()=>{
-              assert(mega&&swap);
-              const manifest=build(fixed,[latios,mega,swap],{catalog});
-              const effect=latios.abilities[0],atk=latios.attacks[0];
-              const f=S.create(E,manifest,{cardName:latios.deckName,category:'pokemon',officialCardId:latios.officialCardId,kind:'attack',index:0,plan:atk.plan,cost:atk.cost,locations:[{deck:0}],fixtureRequirements:[{side:0,zone:'bench',printId:mega.officialCardId},{side:0,zone:'hand',printId:swap.officialCardId}]});
-              assert(!f.blocked,JSON.stringify(f));const g=f.game,own=g.players[0];
-              const holder=own.active,recipient=own.bench.find(c=>rec(c)?.officialCardId===mega.officialCardId);
-              const item=own.hand.find(c=>rec(c)?.officialCardId===swap.officialCardId);
-              assert(holder&&recipient&&item&&holder.energyCards.length);
-              const p=port(g);
-              const target=mode==='wrongEntry'?own.bench.find(c=>c.id!==recipient.id):recipient;
-              assert(target);const a=p.getHandOptions('you',item.id).find(o=>o.ok&&o.action.type==='play_item');
-              assert(a);const action={...a.action,selections:{bench:[target.id]}};
-              assert(p.canDispatch('you',action));assert(p.dispatch('you',action).ok);
-              if(mode==='expiredWindow'){
-                const end=E.getLegalActions(p.getSnapshot(),'you').actions.find(a=>a.type==='end_turn');assert(end);legal('you',end,p);
-                const back=E.getLegalActions(p.getSnapshot(),'ai').actions.find(a=>a.type==='end_turn');assert(back);legal('ai',back,p);
-              }
-              const before=p.getSnapshot();
-              const opt=p.getPokemonActions('you',holder.id).find(o=>o.kind==='ability'&&o.action.abilityId===effect.effectId);
-              if(mode!=='namedEntry'){assert(!opt||!(opt.ok??opt.enabled));return;}
-              assert(opt&&(opt.ok??opt.enabled));
-              const move=opt.action;
-              assert(p.dispatch('you',move).ok);
-              const after=p.getSnapshot();
-              assert(after.history.slice(before.history.length).some(h=>h.details?.effectId===effect.effectId&&h.details?.command==='MOVE_ENERGY'),'NO_NAMED_ENTRY_MOVE_EVENT');
-              assert(after.players[0].active.energyCards.length>before.players[0].active.energyCards.length);
-              conservation(p,g);
-            });
-          }
-          const thorn=r('50145');
-          const mill=catalog.filter(c=>c.category==='pokemon'&&c.facts.basic&&!c.abilities.length&&c.attacks.every(a=>a.plan)).flatMap(c=>c.attacks.map((a,i)=>({c,a,i}))).find(({a})=>a.plan.mechanic==='ATTACK_DISCARD_OPPONENT_DECK_TOP'&&a.plan.amount>0&&!a.plan.supporterName&&!a.plan.supporterPrism&&a.cost.length>0);
-          for(const mode of ['opponentEffect','notDiscarded']){
-            test('50145',mode,()=>{
-              assert(mill,'NO_LEGAL_MILL_ATTACK');
-              const {c,a,i}=mill,manifest=build(fixed,[c,thorn],{catalog});
-              const f=S.create(E,manifest,{cardName:c.deckName,category:'pokemon',officialCardId:c.officialCardId,kind:'attack',index:i,plan:a.plan,cost:a.cost,locations:[{deck:0}],fixtureRequirements:[{side:1,zone:'deck',printId:thorn.officialCardId}]});
-              assert(!f.blocked,JSON.stringify(f));const g=f.game,other=g.players[1];
-              const j=other.deck.findIndex(c=>rec(c)?.officialCardId===thorn.officialCardId);
-              assert(j>=0);const physical=other.deck.splice(j,1)[0];
-              if(mode==='opponentEffect')other.deck.unshift(physical);else other.deck.push(physical);
-              const p=port(g),before=p.getSnapshot();
-              const opt=p.getPokemonActions('you',before.players[0].active.id).find(o=>o.kind==='attack'&&(o.ok??o.enabled)&&o.action.attackIndex===i);
-              assert(opt);legal('you',opt.action,p);
-              const after=p.getSnapshot(),reaction=after.history.slice(before.history.length).filter(h=>h.details?.effectId===thorn.abilities[0].effectId&&h.details.command==='DISCARD');
-              assert.equal(reaction.length,mode==='opponentEffect'?1:0);
-              if(mode==='opponentEffect'){
-                assert(other.deck.length>=a.plan.amount&&before.players[0].deck.length>=8);
-                assert.equal(reaction[0].details.cardIds.length,8);
-                assert(reaction[0].details.cardIds.every(id=>after.players[0].discard.some(c=>c.id===id)));
-                assert(after.players[1].discard.some(c=>c.id===physical.id));
-              }
-              conservation(p,g);
-            });
-          }
-          fs.writeFileSync('artifacts/final-three-legal-diagnostics.json',JSON.stringify(results,null,2)+'\n');
-          assert(results.every(x=>x.status==='PASS'));
+          node - "$base" <<'JS'
+          const assert=require('node:assert/strict'),cp=require('child_process'),fs=require('fs');
+          const path='data/effect-extensions/compiled.json',before=JSON.parse(cp.execFileSync('git',['show',process.argv[2]+':'+path],{maxBuffer:64*1024*1024})),after=require('./'+path);
+          const m=new Map(before.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
+          assert.deepEqual(after.records.filter(r=>!m.has(r.officialCardId)).map(r=>r.officialCardId),['50882']);
+          assert.equal(after.records.length,before.records.length+1);
+          assert(after.records.filter(r=>m.has(r.officialCardId)).every(r=>m.get(r.officialCardId)===JSON.stringify(r)));
+          for(const f of ['deck-builder.html','ui/deck-builder.js','ui/deck-editor.css','tests/deck-editor-browser.py'])assert(fs.readFileSync(f).equals(cp.execFileSync('git',['show',process.argv[2]+':'+f],{maxBuffer:64*1024*1024})),f);
           JS
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: remaining-final-three-legal-diagnostics
-          path: artifacts/
-          retention-days: 90
-          if-no-files-found: error
+          git add sw.js
+          git diff --cached --check
+          git commit -m 'Merge latest deck UI into existing qualified Xatu release PR'
+          git push origin HEAD:refs/heads/parallel/05-release-xatu-50882-20261205
