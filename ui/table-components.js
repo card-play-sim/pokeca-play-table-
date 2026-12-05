@@ -14,10 +14,13 @@
   dialog.addEventListener('contextmenu',e=>e.preventDefault(),true);
   dialog.addEventListener('dragstart',e=>e.preventDefault(),true);
   doc.addEventListener('contextmenu',e=>{const el=e.target.closest('.card,.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card,#card-zoom');if(el){e.preventDefault();if(!dialog.open&&el.id!=='card-zoom')open(el);}},true);
-  doc.addEventListener('pointerdown',e=>{if(e.button!==0)return;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>open(el),480);},true);
+  doc.addEventListener('pointerdown',e=>{if(e.button!==0)return;cancel();until=0;held=false;const el=e.target.closest('.discard-card,.detail-art,.opening-card-art,.selection-card-art,.fixed-image-card');if(!el||!el.querySelector('img,.card-fallback'))return;origin={x:e.clientX,y:e.clientY};timer=setTimeout(()=>{if(el.isConnected&&!dialog.open)open(el);},480);},true);
   doc.addEventListener('pointermove',e=>{if(origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>8)cancel();},true);
   doc.addEventListener('pointerup',()=>{cancel();if(held){until=Date.now()+700;held=false;}},true);doc.addEventListener('pointercancel',cancel,true);
-  doc.addEventListener('click',e=>{if(Date.now()<until&&!e.target.closest('#card-zoom')){e.preventDefault();e.stopImmediatePropagation();}},true);
+  // A long press opens a modal before the releasing touch produces its click.
+  // Consume that click even if it lands on the new modal/backdrop. A fresh
+  // pointerdown above clears the guard, so the next intentional tap works.
+  doc.addEventListener('click',e=>{if(Date.now()<until){e.preventDefault();e.stopImmediatePropagation();}},true);
   return {open};
  }
  return {marks,energyGroups,installZoom};

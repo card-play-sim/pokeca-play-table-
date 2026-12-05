@@ -19,8 +19,12 @@ async def main():
   async def zoom(selector,expected_name=None,background_close=False):
    before=await snap();el=page.locator(selector);await el.scroll_into_view_if_needed();box=await el.evaluate('e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(!r.width||!r.height||!e.contains(hit))throw Error("ZOOM_TARGET_NOT_HITTABLE:"+hit?.outerHTML);return r.toJSON();}');cdp=await c.new_cdp_session(page)
    await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]});await page.wait_for_timeout(600)
+   opened_during_hold=await page.locator('#card-zoom').evaluate('e=>e.open')
    await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
-   await page.wait_for_function('document.getElementById("card-zoom").open');assert await snap()==before
+   assert opened_during_hold, 'ZOOM_NOT_OPEN_DURING_HOLD:'+selector
+   await page.wait_for_timeout(100)
+   assert await page.locator('#card-zoom').evaluate('e=>e.open'), 'ZOOM_CLOSED_ON_RELEASE:'+selector
+   assert await snap()==before
    images=page.locator('#card-zoom-art img');assert await images.count()>0
    assert await images.first.evaluate('e=>getComputedStyle(e).objectFit')=='contain'
    if expected_name:
