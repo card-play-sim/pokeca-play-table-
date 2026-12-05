@@ -1,4 +1,4 @@
-name: Issue122 six qualified prints latest main integration anchor repair
+name: Issue122 six qualified prints AI backup preservation staging
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-six-integration-staging
+  group: remaining17-six-ai-backup-staging
   cancel-in-progress: false
 jobs:
   stage:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 14365289c3835730f2068c7d2f86e9c41f48e440
+          ref: dd2960973d69571c53ab8206472d1b1433d3d8d1
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -243,6 +243,8 @@ jobs:
           node scripts/build-pwa-release.cjs --check
           git diff HEAD --check
           node tests/ai-training.test.cjs
+          node tests/ai-deck-backup.test.cjs
+          node tests/ai-deck-specialist.test.cjs
           node - "$base" <<'JS'
           const assert=require('node:assert/strict'),cp=require('child_process'),fs=require('fs');
           const base=process.argv[2],path='data/effect-extensions/compiled.json';
@@ -253,11 +255,16 @@ jobs:
           assert.equal(now.records.length,old.records.length+6);
           assert(now.records.filter(r=>prior.has(r.officialCardId)).every(r=>prior.get(r.officialCardId)===JSON.stringify(r)));
           const records=now.records.filter(r=>added.includes(r.officialCardId));
+          const previousPR='bd28891970c79ae26955abdc1988e1ab195bfd76';
+          const xatu=JSON.parse(cp.execFileSync('git',['show',previousPR+':'+path],{maxBuffer:64*1024*1024})).records.find(r=>r.officialCardId==='50882');
+          assert.deepEqual(records.find(r=>r.officialCardId==='50882'),xatu,'EXISTING_XATU_PR_RECORD_CHANGED');
           assert(records.every(r=>[...r.attacks,...r.abilities].every(a=>a.plan)));
-          for(const f of ['deck-builder.html','ui/deck-builder.js','ui/deck-editor.css','tests/deck-editor-browser.py','tests/ai-training.test.cjs','tests/test_ai_growth_browser.py','.github/workflows/ai-training-growth-20261205.yml'])assert(fs.readFileSync(f).equals(cp.execFileSync('git',['show',base+':'+f],{maxBuffer:64*1024*1024})),f);
+          for(const f of ['deck-builder.html','ui/deck-builder.js','ui/deck-editor.css','tests/deck-editor-browser.py','tests/ai-training.test.cjs','tests/test_ai_growth_browser.py','.github/workflows/ai-training-growth-20261205.yml','ui/deck-home.js','tests/ai-deck-backup.test.cjs','tests/ai-deck-specialist.test.cjs','tests/ai-deck-specialist-real.cjs','tests/test_ai_deck_backup_browser.py','tests/test_ai_deck_specialist_browser.py','.github/workflows/ai-deck-backup-20261205.yml','.github/workflows/ai-deck-specialist-20261205.yml'])assert(fs.readFileSync(f).equals(cp.execFileSync('git',['show',base+':'+f],{maxBuffer:64*1024*1024})),f);
           const result={state:'STAGING_ONLY',base,preserved:old.records.length,added,sourceRecords:records.map(r=>({id:r.officialCardId,abilities:r.abilities.length,attacks:r.attacks.length})),releaseAuthorized:false};
           fs.writeFileSync('artifacts/six-integration-staging.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
           JS
+          # Check that the only changes to the latest mobile code are the previously qualified card UI changes.
+          git diff HEAD -- ui/mobile.js > artifacts/mobile-preservation.diff
           git diff HEAD --binary > artifacts/six-latest-main-candidate.patch
           git diff HEAD --stat > artifacts/six-latest-main-stat.txt
       - uses: actions/upload-artifact@v4
