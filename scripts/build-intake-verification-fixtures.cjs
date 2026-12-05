@@ -108,6 +108,15 @@ for (const r of selected) {
         patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
         continue;
       }
+      if (kind === 'ability' && e.plan.mechanic === 'MEOWTH_ENTRY') {
+        let trace;
+        const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
+        if(result.status!=='SUCCEEDED'||trace?.length!==4)throw Error('MISSING_ENTRY_CHOICE_LEGAL_TRACE');
+        const residual={id:String(r.officialCardId),effectId:e.effectId,mechanic:e.plan.mechanic,trace,proof:result.details};
+        fixtures.push({r,kind,e,sourceId:trace[0].action.cardId,game:trace[0].before,option:trace[0].option,residual});
+        patterns.set(e.plan.mechanic,(patterns.get(e.plan.mechanic)||0)+1);
+        continue;
+      }
       if (kind === 'ability' && e.plan.mechanic === 'PASSIVE_ACTIVE_POKEMON_HAND_LOCK') {
         let trace;
         const result=W.verifyCase(W.prepare(r,e,kind),e,steps=>{trace=steps;});
