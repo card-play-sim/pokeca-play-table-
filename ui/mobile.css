@@ -569,3 +569,16 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay[data-phase="result"]{border-color:#a1e3b7;padding:7px 10px}
 #opponent-action-replay:not(.has-replay-card){text-align:center;border-color:#9fbfdb}
 @media(max-height:480px) and (orientation:landscape){#opponent-action-replay{top:calc(env(safe-area-inset-top,0px) + 40px);max-width:360px}#opponent-action-replay .opponent-replay-art{width:76px}#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:48px}}
+
+/* Retreat and energy attachment: five columns, with uncropped attached card art. */
+#deck-selection-panel.attachment-grid-panel #selection-cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.attachment-grid-panel #selection-cards .deck-selection-tile>button{padding:2px;gap:2px}
+.selection-attachment-preview{display:flex;align-items:center;gap:8px;font-size:12px}
+.selection-attachment-art{display:block;width:34px;height:48px;flex:none}
+.selection-attachment-art img{width:100%;height:100%;object-fit:contain}
+.selection-attachments{display:block;width:100%;min-height:24px}
+.selection-attachments .attached-energy-strip{position:static;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;pointer-events:none}
+.selection-attachments .attached-energy-card{display:block;position:relative;width:18px;height:25px;flex:none}
+.selection-attachments .attached-energy-card img{width:100%;height:100%;object-fit:contain}
+.selection-attachments .attached-energy-card b{position:absolute;right:0;bottom:0;background:#123d37;color:white;border-radius:5px;font-size:9px;padding:0 2px}
+.selection-attachments small{font-size:9px}
