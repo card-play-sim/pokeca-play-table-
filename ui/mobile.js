@@ -802,7 +802,21 @@ window.PokecaMobileBuild='258';
   }
   function currentAttachmentMarkup(mon){
     const a=attachmentStatus(mon);
-    return '<span class="board-target-attachments" aria-label="現在の装着カード"><span class="board-target-energy"><b>エネ '+a.energyCount+'枚</b><span>'+esc(a.energy)+'</span></span><span class="board-target-tools"><b>どうぐ '+a.toolCount+'枚</b><span>'+esc(a.tools)+'</span></span></span>';
+    const thumbnails=(cards,energy)=>{
+      const groups=new Map();
+      for(const card of cards||[]){
+        const basic=energy&&card.isSpecial!==true&&card.energyType&&card.energyType!=='特殊';
+        const key=basic?'basic:'+card.energyType:'print:'+(card.officialCardId||card.catalogCardId||card.name||idOf(card));
+        if(!groups.has(key))groups.set(key,{card,count:0});
+        groups.get(key).count++;
+      }
+      return [...groups.values()].map(({card,count})=>{
+        const label=(card.name||card.energyType||'カード')+' ×'+count;
+        return '<span class="target-attachment-thumb" aria-label="'+esc(label)+'" title="'+esc(label)+'" data-attachment-name="'+esc(card.name||card.energyType||'')+'" data-attachment-count="'+count+'"><span class="target-attachment-art">'+cardArt(card,{showProvisionalTitle:false})+'</span><span class="target-attachment-count" aria-hidden="true">×'+count+'</span></span>';
+      }).join('');
+    };
+    const row=(cls,label,cards,energy)=>'<span class="'+cls+'" aria-label="'+esc(label)+'"><span class="target-attachment-label">'+esc(label)+'</span><span class="target-attachment-strip">'+(cards?.length?thumbnails(cards,energy):'<span class="target-attachment-empty">なし</span>')+'</span></span>';
+    return '<span class="board-target-attachments" aria-label="現在の装着カード">'+row('board-target-energy','エネ '+a.energyCount+'枚',mon.energyCards,true)+row('board-target-tools','どうぐ '+a.toolCount+'枚',mon.tools,false)+'</span>';
   }
   function selectionContext(candidate){
     const id=candidate.containerId||candidate.id||candidate.instanceId;
@@ -881,7 +895,11 @@ window.PokecaMobileBuild='258';
         if(boardTargets){const f=fieldTarget(id);if(f){tile.dataset.fieldOwner=f.owner.id;tile.dataset.fieldPosition=f.index<0?'active':'bench';const position=document.createElement('span');position.className='board-target-position';position.textContent=(f.owner.id==='you'?'自分':'相手')+' '+f.position;item.prepend(position);const damage=document.createElement('span');damage.className='board-target-damage';damage.textContent='ダメカン '+Number(f.mon.damage||0)/10+'個';const hp=document.createElement('span');hp.className='board-target-hp';hp.textContent='HP '+Math.max(0,Number(f.mon.hp||0)-Number(f.mon.damage||0))+'/'+(f.mon.hp??'—');item.append(damage,hp);name.textContent=f.mon.name;item.append(name);item.insertAdjacentHTML('beforeend',currentAttachmentMarkup(f.mon));}}
         if(name.parentElement!==item)item.append(name);
         if(!boardTargets&&context&&(choice||card).containerId){
-          const note=document.createElement('span');note.className='selection-target-context';note.textContent=context;item.append(note);
+          const holder=fieldTarget((choice||card).containerId);
+          const note=document.createElement('span');note.className='selection-target-context';
+          note.textContent=holder?(holder.owner.id==='you'?'自分':'相手')+' '+holder.position+'・'+holder.mon.name:context;
+          item.append(note);
+          if(holder)item.insertAdjacentHTML('beforeend',currentAttachmentMarkup(holder.mon));
         }
         item.append(check);tile.append(item);$('selection-cards').append(tile);
       }else $('selection-cards').append(item);

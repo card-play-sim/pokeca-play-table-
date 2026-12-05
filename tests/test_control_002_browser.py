@@ -114,13 +114,19 @@ async def main():
   await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].bench.some(c=>c.name==="シェイミ"&&c.damage===20)')
   await page.locator(f'#self-hand [data-card-id="{cards["エネルギーつけかえ"]}"]').tap();await page.locator('#hand-actions button:enabled').first.tap()
   energy_source=page.locator(f'#selection-cards [data-selection-id="{cards["基本悪エネルギー"]}"]')
-  assert 'ヒーローマント' in await energy_source.locator('.selection-target-context').inner_text()
+  source_tool=energy_source.locator('.board-target-tools [data-attachment-name="ヒーローマント"]')
+  assert await source_tool.count()==1
+  assert await source_tool.locator('img:not([hidden])').count()==1
   await energy_source.tap();await page.locator('#selection-confirm').tap()
   await page.locator('#attachment-preview').wait_for()
   assert await page.locator('#attachment-preview .attachment-preview-card').get_attribute('data-attachment-id')==cards['基本悪エネルギー']
   target=page.locator(f'#selection-cards [data-selection-id="{bench}"]')
   assert 'エネ 1枚' in await target.locator('.board-target-energy').inner_text()
-  assert '基本悪エネルギー ×1' in await target.locator('.board-target-energy').inner_text()
+  attached=target.locator('.board-target-energy [data-attachment-name="基本悪エネルギー"]')
+  assert await attached.count()==1
+  assert await attached.get_attribute('data-attachment-count')=='1'
+  assert await attached.locator('img:not([hidden])').count()==1
+  assert await attached.locator('img:not([hidden])').evaluate("img=>getComputedStyle(img).objectFit")== 'contain'
   assert 'どうぐ 0枚' in await target.locator('.board-target-tools').inner_text()
   await target.tap();await page.locator('#selection-confirm').tap()
   await page.wait_for_function('PokecaMobile.port.getSnapshot().players[0].bench[0].energyCards.length===2')
