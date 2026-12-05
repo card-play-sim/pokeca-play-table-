@@ -48,6 +48,8 @@ const fileDigests = [
   "tests/fixtures/attack-final-worker-integration-20261202.cjs",
   "tests/fixtures/ability-final-worker-integration-20261203.cjs",
   "tests/fixtures/final-six-engine-legal-20261205.cjs",
+  "tests/fixtures/final-four-energy-legal-20261205.cjs",
+  "tests/fixtures/final-two-energy-release-adapter-20261205.cjs",
   "tests/fixtures/ability-ace-lock-legal-20261203.cjs",
   "tests/fixtures/ability-life-bind-legal-20261203.cjs",
   "tests/fixtures/ability-light-wings-legal-20261203.cjs",
@@ -13374,7 +13376,7 @@ module.exports = {
           slot: B.slot(evidence),
           mechanic: effect.plan.mechanic,
           commands: effect.plan.commands,
-          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-ace-lock-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-life-bind-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-light-wings-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/final-six-engine-legal-20261205.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
+          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-ace-lock-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-life-bind-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-light-wings-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/final-six-engine-legal-20261205.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/final-two-energy-release-adapter-20261205.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
         };
         if (result.status === "SUCCEEDED") {
           const body = { identity, result }; // This is a disposable cache; the parent fsyncs the authoritative task receipt.
