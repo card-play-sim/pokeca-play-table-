@@ -266,6 +266,7 @@
   $('deck-home-search').oninput = render;
   window.addEventListener('hashchange', () => route(true));
   window.addEventListener('pageshow', () => route(false));
+  window.addEventListener('pokeca-deck-ai-imported', () => {if(!home.hidden)render();});
   catalog.then(result => {
     cards = result.cards;
     let restored=0, migrationError=null;
