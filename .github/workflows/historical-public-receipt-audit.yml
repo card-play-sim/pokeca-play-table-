@@ -31,6 +31,8 @@ jobs:
           from pathlib import Path
           spec=importlib.util.spec_from_file_location("audit","scripts/audit-exact-target-completion.py")
           a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
+          union_spec=importlib.util.spec_from_file_location("union","scripts/verify-public-intake-union.py")
+          union=importlib.util.module_from_spec(union_spec);union_spec.loader.exec_module(union)
           repo=os.environ["GITHUB_REPOSITORY"]
           def api(path):
               return json.loads(subprocess.check_output(["gh","api","repos/"+repo+path]))
@@ -121,6 +123,7 @@ jobs:
                       expected=[slot(x) for x in rec["expectedSlots"]];actual=[slot(x) for x in rec["results"]]
                       assert len(expected)==len(set(expected)) and len(actual)==len(set(actual)) and set(expected)==set(actual) and not seen.intersection(actual)
                       assert all(x["domExecuted"] is True and x["aiParity"] is True and x["offlineRestoreExact"] is True for x in rec["results"])
+                      for result in rec["results"]: union.verify_conditional_scope(result)
                       seen.update(actual)
                   assert seen==want
                   receipt={"state":"PUBLIC_DELTA_VERIFIED","publicUrl":a.URL,"verifiedPrintIds":sorted({x[0] for x in seen}),"verifiedSlots":len(seen),"automaticStopAuthorized":False,"allCardsComplete":False}

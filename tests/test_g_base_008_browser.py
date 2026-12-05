@@ -130,7 +130,13 @@ async def main():
      for candidate in chosen:
       cid=candidate['id'];selected.append(cid);await page.locator(f'#selection-cards [data-selection-id="{cid}"]').tap()
     elif req['key']=='toHand':await buttons.first.tap()
-    elif req['key']=='attachTo':await buttons.first.tap()
+    elif req['key']=='attachTo':
+     panel=page.locator('.attachment-grid-panel')
+     assert await panel.is_visible()
+     assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
+     assert await panel.locator('.selection-attachments').count()==await buttons.count()
+     if name=='アカマツ':assert await panel.locator('.selection-attachment-preview').is_visible()
+     await buttons.first.tap()
     else:raise AssertionError(req)
     await page.locator('#selection-confirm').tap()
    await page.wait_for_function('!document.querySelector("#sheet").open')

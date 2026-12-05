@@ -1,0 +1,110 @@
+name: Reconcile verified M2a 229 exact prints on current main
+on:
+  push:
+    branches: [fix/m2a-mirror-batch-20261204]
+    paths: ['.github/workflows/m2a-verified-reconcile.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preserve exact print delta on current main without replacing generated data
+        run: |
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/m2a-reconcile" origin/main
+          cd "$RUNNER_TEMP/m2a-reconcile"
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          base='8b105acf202e2cc1667f20862f71ed3c8c2cc50c'
+          candidate='448cd4e10bd2e3677875ad5b77976df51582c2d8'
+          def old(ref,path):return json.loads(subprocess.check_output(['git','show',ref+':'+path]))
+          def index(rows):
+              result={str(x['officialCardId']):x for x in rows}
+              assert len(result)==len(rows)
+              return result
+          def save(path,obj):Path(path).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
+          compiled='data/effect-extensions/compiled.json'
+          original=index(old(base,compiled)['records'])
+          verified=index(old(candidate,compiled)['records'])
+          assert all(verified[i]==v for i,v in original.items())
+          ids=set(verified)-set(original)
+          assert len(ids)==229 and {'49727','49728'}<=ids
+          current=index(json.loads(Path(compiled).read_text())['records'])
+          assert all(current[i]==verified[i] for i in ids&set(current))
+          for path in ['data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json']:
+              doc=json.loads(Path(path).read_text()); dest=index(doc['records'])
+              source=index(old(candidate,path)['records'])
+              for i in sorted(ids,key=int):
+                  assert i in source
+                  if i in dest: assert dest[i]==source[i],('EXACT_EXISTING_ID_CONFLICT',path,i)
+                  else: doc['records'].append(source[i])
+              save(path,doc)
+          for i in sorted(ids,key=int):
+              path=Path('data/effect-extensions/evidence/'+i+'.json')
+              raw=subprocess.check_output(['git','show',candidate+':'+str(path)])
+              if path.exists():assert json.loads(path.read_bytes())==json.loads(raw),('EXACT_EVIDENCE_CONFLICT',i)
+              else:path.write_bytes(raw)
+          Path('m2a-verified-ids.json').write_text(json.dumps(sorted(ids,key=int)))
+          Path('m2a-prior-records.json').write_text(json.dumps(list(current.values())))
+          print('RECONCILED_DELTA',len(ids),'already exact',len(ids&set(current)))
+          PY
+          # Retain the source changes that accompanied the verified candidate.
+          for p in scripts/audit_official_import_print_images.py scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py tools/classify-deck-search.py scripts/stage-m2a-mirror-prints.py tests/test_official_standard_mirrors.py; do
+            git diff --binary 8b105acf202e2cc1667f20862f71ed3c8c2cc50c 448cd4e10bd2e3677875ad5b77976df51582c2d8 -- "$p" > /tmp/m2a-source.patch
+            test -s /tmp/m2a-source.patch || continue
+            if git apply --reverse --check /tmp/m2a-source.patch; then echo "ALREADY_PRESENT $p"; else git apply --3way --index /tmp/m2a-source.patch; fi
+          done
+          git show 448cd4e10bd2e3677875ad5b77976df51582c2d8:reports/official-effect-continuation/discovery.json > reports/official-effect-continuation/m2a-mirror-discovery-verified.json
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node - <<'JS'
+          const fs=require('fs'),a=require('node:assert/strict'),cp=require('node:child_process'),vm=require('node:vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const ids=read('m2a-verified-ids.json'),current=read('data/effect-extensions/compiled.json');
+          const map=new Map(current.records.map(r=>[String(r.officialCardId),r]));
+          const candidate=JSON.parse(cp.execFileSync('git',['show','448cd4e10bd2e3677875ad5b77976df51582c2d8:data/effect-extensions/compiled.json'],{maxBuffer:64*1024*1024})).records;
+          for(const row of read('m2a-prior-records.json'))a.deepEqual(map.get(String(row.officialCardId)),row);
+          const expected=candidate.filter(r=>ids.includes(String(r.officialCardId)));
+          a.equal(expected.length,229);
+          for(const row of expected)a.deepEqual(map.get(String(row.officialCardId)),row);
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),current);
+          const proof=new Map(read('data/deck-building/official-import-verified-extension.json').records.map(r=>[String(r.officialCardId),r]));
+          for(const id of ids){const p=proof.get(id);a(p);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};a(!connectionError(id,card,plans.get(id)),id);}
+          console.log('M2A_EXACT_CONNECTION_PASS',ids.length);
+          JS
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/m2a-ij-execution.json
+          cmp /tmp/m2a-ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/m2a-ij-execution.json
+          node scripts/build-pwa-release.cjs
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          node scripts/build-pwa-release.cjs --check
+          git add data reports/ij-effect-coverage.json reports/official-effect-continuation/m2a-mirror-discovery-verified.json ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git diff --cached --binary > "$GITHUB_WORKSPACE/m2a-reconciled.patch"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/m2a-reconciled-base.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m2a-reconciled-229
+          path: |
+            m2a-reconciled.patch
+            m2a-reconciled-base.txt
+            ${{ runner.temp }}/m2a-reconcile/m2a-verified-ids.json

@@ -2,6 +2,8 @@
 async def finish_opening(page, bench=True):
  await page.locator('#opening-start').wait_for()
  if await page.locator('#opening-compact').count():
+  order=page.locator('[data-opening-order="you"]')
+  if await order.count():await order.tap()
   active=page.locator('[data-opening-basic=true]:enabled').first
   ident=await active.get_attribute('data-opening-card');await active.tap()
   if bench:

@@ -89,6 +89,19 @@ async def main():
   await page.locator('#opening-choices').wait_for(timeout=30000)
   compact=page.locator('#opening-compact')
   assert await compact.is_visible()
+  first_order=compact.locator('#opening-first-player')
+  order_buttons=compact.locator('[data-opening-order]')
+  assert await order_buttons.evaluate_all('els=>els.map(e=>e.dataset.openingOrder)')==['you','ai','random']
+  assert await first_order.input_value()=='random'
+  for value,label in [('ai','後攻'),('random','ランダム（コイントス）'),('you','先攻')]:
+   choice=compact.locator('[data-opening-order="'+value+'"]')
+   assert await choice.is_visible()
+   assert await choice.evaluate('el=>el.getBoundingClientRect().height>=44')
+   await choice.tap()
+   assert await first_order.input_value()==value
+   assert await choice.get_attribute('aria-pressed')=='true'
+   assert await compact.locator('[data-opening-order][aria-pressed=true]').count()==1
+   assert await compact.locator('#opening-order-summary').inner_text()=='開始順：'+label
   tiles=compact.locator('[data-opening-card]')
   assert await tiles.count()==7
   assert await page.locator('#opening-start').is_disabled()

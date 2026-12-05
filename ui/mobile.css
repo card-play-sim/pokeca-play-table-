@@ -569,3 +569,36 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay[data-phase="result"]{border-color:#a1e3b7;padding:7px 10px}
 #opponent-action-replay:not(.has-replay-card){text-align:center;border-color:#9fbfdb}
 @media(max-height:480px) and (orientation:landscape){#opponent-action-replay{top:calc(env(safe-area-inset-top,0px) + 40px);max-width:360px}#opponent-action-replay .opponent-replay-art{width:76px}#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:48px}}
+
+/* Retreat and energy attachment: five columns, with uncropped attached card art. */
+#deck-selection-panel.attachment-grid-panel #selection-cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.attachment-grid-panel #selection-cards .deck-selection-tile>button{padding:2px;gap:2px}
+.selection-attachment-preview{display:flex;align-items:center;gap:8px;font-size:12px}
+.selection-attachment-art{display:block;width:34px;height:48px;flex:none}
+.selection-attachment-art img{width:100%;height:100%;object-fit:contain}
+.selection-attachments{display:block;width:100%;min-height:24px}
+.selection-attachments .attached-energy-strip{position:static;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;pointer-events:none}
+.selection-attachments .attached-energy-card{display:block;position:relative;width:18px;height:25px;flex:none}
+.selection-attachments .attached-energy-card img{width:100%;height:100%;object-fit:contain}
+.selection-attachments .attached-energy-card b{position:absolute;right:0;bottom:0;background:#123d37;color:white;border-radius:5px;font-size:9px;padding:0 2px}
+.selection-attachments small{font-size:9px}
+
+/* Coin faces are presentation of canonical outcomes; never cover or intercept touch targets. */
+.opening-order-row{display:grid;gap:5px;min-width:0;padding:7px;border:1px solid #b6c8bf;border-radius:8px;background:#f7f9f7;color:#183f33}
+#opening-order-title{font-size:14px;line-height:1.25}
+.opening-order-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#opening-compact .opening-order-options button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:48px;padding:4px 2px;border:2px solid #b6c8bf;border-radius:7px;background:#fff;color:#183f33;line-height:1.2}
+.opening-order-options button strong{font-size:14px}
+.opening-order-options button small{font-size:11px}
+#opening-compact .opening-order-options button[aria-pressed=true]{border-color:#137551;background:#e2f1e9;box-shadow:inset 0 0 0 1px #137551}
+.opening-order-options button[aria-pressed=true]::after{content:"✓";position:absolute;top:1px;right:3px;font-size:12px;font-weight:700;color:#137551}
+#opening-order-summary{grid-column:1/-1;text-align:center;font-size:12px;line-height:1.25;margin:0;font-weight:700;color:var(--ink)}
+@media(max-height:620px){#opening-compact .opening-order-row{padding:4px;gap:3px}#opening-compact .opening-compact-art{max-height:clamp(38px,11dvh,75px)}}
+@media(max-height:620px){#opening-compact .opening-compact-art{max-height:clamp(44px,13dvh,90px)}}
+.coin-result-overlay{position:fixed;z-index:60;left:50%;top:45%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:7px;width:max-content;max-width:88vw;max-height:70vh;overflow:hidden;padding:12px 15px;border:2px solid #d9c17a;border-radius:12px;background:#172e43f5;color:white;box-shadow:0 6px 24px #0007;pointer-events:none;text-align:center}
+.coin-result-faces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.coin-result-face{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:3px solid #e6d6a0;background:#ad8130;color:#fff;font-size:12px;font-weight:800;box-sizing:border-box}
+.coin-result-face[data-face=tails]{background:#596b7c;border-color:#c2d0df}
+.coin-result-motion .coin-result-face{animation:coin-result-turn .65s ease-out both}
+@keyframes coin-result-turn{0%{transform:rotateY(0) scale(.65)}75%{transform:rotateY(630deg) scale(1.1)}100%{transform:rotateY(720deg) scale(1)}}
+@media(prefers-reduced-motion:reduce){.coin-result-motion .coin-result-face{animation:none}}

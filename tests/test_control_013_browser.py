@@ -159,6 +159,19 @@ async def main():
    error_start=len(errors)
    case_start=len(cases)
    try:
+    if f.get('finalSix'):
+     from final_six_dom import replay_final_six
+     expected_bundle_sha=None
+     if release_base:
+      matches=[row['remoteSha256'] for row in delivery['results'] if row['path'].split('?')[0].removeprefix('./')=='ui/engine.bundle.js' and row['match']]
+      assert len(set(matches))==1
+      expected_bundle_sha=matches[0]
+     await replay_final_six(b,device,url,f,errors,select_effect_targets,expected_bundle_sha)
+     assert len(errors)==error_start,errors[error_start:]
+     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+     if release_base:save_receipt()
+     if local_partial:save_partial()
+     continue
     trigger=f.get('trigger')
     kind='attack' if trigger else f['kind']
     option=f.get('option') if m=='PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION' else f['option']
@@ -1113,6 +1126,15 @@ async def main():
      assert all(resolved[card['id']]['damage']==card['damage']+(10*plan['amount'] if card['id'] in wanted else 0) for card in candidates)
     if f.get('sharedAttackEvents') is not None:
      assert f['sharedAttackEvents'] and all(event in events for event in f['sharedAttackEvents'])
+    if f.get('trainerEffectEvents') is not None:
+     assert f['trainerEffectEvents'] and all(event in events for event in f['trainerEffectEvents'])
+     if m=='RECYCLE_BASIC_ENERGY':
+      selected=set(option['action']['selections']['cards'])
+      assert selected and selected<={card['id'] for card in after['players'][0]['deck']}
+      assert not selected.intersection(card['id'] for card in after['players'][0]['discard'])
+     elif m=='HEAL_AND_CLEAR_STATUS':
+      target=after['players'][0]['active']
+      assert not target['statusCondition'] and target['damage']==max(0,before['players'][0]['active']['damage']-f['e']['plan']['amount'])
     if m=='ATTACK_DISABLE_SELECTED_MOVE':
      previous=before['players'][1]['active']
      enemy=after['players'][1]
@@ -1216,7 +1238,7 @@ async def main():
       assert attack_print==r['officialCardId'] and before['turnNumber']==1
       assert any(ev['type']=='attack' and ev['turnNumber']==1 and ev.get('details',{}).get('effectId')==trigger['effectId'] for ev in events)
       assert f['printedDamageEvents'] and all(ev in events for ev in f['printedDamageEvents'])
-     elif m=='BENCH_DAMAGE_PROTECTION' and f['e']['plan'].get('opponentAttackEffects'):
+     elif m=='BENCH_NON_RULE_PROTECTION' or m=='BENCH_DAMAGE_PROTECTION' and f['e']['plan'].get('opponentAttackEffects'):
       holders=await page.evaluate("""a=>a.cards.filter(c=>Pokeca.getReferenceEffectRecord(c)?.officialCardId===a.printId&&Pokeca.getReferenceEffectRecord(c).abilities.some(e=>e.effectId===a.effectId)).map(c=>c.id)""",{'cards':before['players'][1]['bench'],'printId':r['officialCardId'],'effectId':f['e']['effectId']})
       assert len(holders)==1
       holder=next(c for c in before['players'][1]['bench'] if c['id']==holders[0])
@@ -1534,6 +1556,15 @@ async def main():
       assert all(c['entryWindow']==-1 for c in resolved['bench'] if c['id'] in picked)
       assert await page.evaluate("(p)=>p.cards.every(c=>{const r=Pokeca.getReferenceEffectRecord(c);return r?.facts.basic&&(p.hp===null||r.facts.hp<=p.hp)})",{'cards':[c for c in other['hand'] if c['id'] in picked],'hp':plan.get('maxHp')})
      else: assert [c['id'] for c in resolved['deck']]==[c['id'] for c in other['deck'][draw_count:]]+picked
+    if f.get('ironMove'):
+     move=f['ironMove'];own=before['players'][0];resolved=after['players'][0]
+     energy=move['energyId'];target=move['targetId']
+     assert any(c['id']==energy for c in own['active']['energyCards'])
+     assert not any(c['id']==energy for c in resolved['active']['energyCards'])
+     assert any(c['id']==energy for mon in resolved['bench'] if mon['id']==target for c in mon['energyCards'])
+     if f.get('conditionalScope'):
+      assert f['conditionalScope']['legalPositiveTriggerVerified'] is False
+      assert await page.evaluate("name=>!Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.some(r=>r.name.normalize('NFKC').replace(/\s+/g,'')===name)",f['conditionalScope']['dependency'])
     if m=='ATTACK_BASIC_ENERGY_MOVE':
      own=before['players'][0];resolved=after['players'][0]
      energy=option['action']['selections']['energy'][0];target=option['action']['selections']['attachTo'][0]
@@ -2305,6 +2336,7 @@ async def main():
     await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"');await c.set_offline(True);await page.reload();await ready();assert await snap()==after;await c.set_offline(False)
     if local_partial:assert len(errors)==error_start,errors[error_start:]
     cases.append({'print':r['officialCardId'],'effectKind':f['kind'],'effectIndex':f['e'].get('effectIndex',0),'category':r['category'],'pattern':m,'commands':f['e']['plan']['commands'],'domExecuted':True,'aiParity':True,'offlineRestoreExact':True})
+    if f.get('conditionalScope'):cases[-1]['conditionalScope']=f['conditionalScope']
     if release_base:
      assert not errors,errors
      save_receipt()
