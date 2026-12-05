@@ -5149,10 +5149,11 @@ function prepare(r, e, kind) {
     // The real entry action opens the window. A subsequent harmless action
     // must close it; verify this independently without mutating the fixture.
   }
-  if (m === "MEOWTH_ENTRY")
-    assert(
-      p.dispatch("you", { type: "bench_basic", cardId: frame.sourceId }).ok,
-    );
+  if (m === "MEOWTH_ENTRY"){
+    const entryBefore=p.getSnapshot(),entryAction={type:'bench_basic',cardId:frame.sourceId};
+    assert(p.dispatch('you',entryAction).ok);
+    return {port:p,sourceId:frame.sourceId,kind,entryBefore,entryAction};
+  }
   if (["SKYLINE", "FAIRY_ZONE"].includes(m))
     return {
       port: p,
@@ -5299,7 +5300,8 @@ function verifyCase(t, e, captureBrowserProof) {
     assert.deepEqual(Array.from(choice.options),[...candidates,null,'decline']);
     const legal=E.getLegalActions(start,'you').actions;
     assert(legal.length&&legal.every(a=>a.type==='resolve_reference_choice'&&t.port.canDispatch('you',a)));
-    const scenarios=[];
+    const scenarios=[],trace=[{before:t.entryBefore,after:start,actor:'you',action:t.entryAction,option:{action:t.entryAction},ok:true}];
+    assert(t.entryBefore&&t.entryBefore.players[0].hand.some(c=>c.id===t.sourceId));
     for(const value of [candidates[0],null,'decline'].filter(v=>v!==undefined)){
       const p=port(structuredClone(start)),action={type:'resolve_reference_choice',entrySelection:value};
       assert(p.restoreSession(p.getResumeSnapshot()).ok);
@@ -5322,8 +5324,9 @@ function verifyCase(t, e, captureBrowserProof) {
       assert(p.restoreSession(p.getResumeSnapshot()).ok);
       assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
       scenarios.push({mode:value==='decline'?'decline':value===null?'empty-search':'search'});
-      if(captureBrowserProof&&value===candidates[0])captureBrowserProof([{before:start,after,actor:'you',action,option:{kind:'reference_choice',action,enabled:true},ok:true}]);
+      trace.push({before:start,after,actor:'you',action,option:{kind:'reference_choice',action,enabled:true},ok:true});
     }
+    if(captureBrowserProof)captureBrowserProof(trace);
     return {status:'SUCCEEDED',details:{scenarios},checks:['IMMEDIATE_ENTRY_CHOICE','INVALID_ACTION_ROLLBACK','AI_UI_LEGAL_PARITY','PHYSICAL_CARD_CONSERVATION','EXACT_SAVE_RESTORE']};
   }
   if(t.koReturnProof){
