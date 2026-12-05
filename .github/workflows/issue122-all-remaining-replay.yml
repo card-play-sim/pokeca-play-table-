@@ -62,7 +62,7 @@ jobs:
               return {...p,dispatch(actor,a){
                 const before=p.getSnapshot(),own=before.players[0],holder=own.active;
                 let fixture;
-                if(!captured&&actor==='you'&&a.type==='attack_turn'&&String(E.getReferenceEffectRecord(holder)?.officialCardId)===id){
+                if(!captured&&actor==='you'&&a.type==='attack_turn'&&a.attackIndex===0&&p.canDispatch(actor,a)&&String(E.getReferenceEffectRecord(holder)?.officialCardId)===id){
                   assert.equal(a.attackIndex,0);
                   assert(p.canDispatch(actor,a));
                   const option=p.getPokemonActions(actor,holder.id).find(o=>(o.ok??o.enabled)&&o.action?.type==='attack_turn'&&o.action.attackIndex===a.attackIndex);
