@@ -1,0 +1,669 @@
+{
+  "url": "http://127.0.0.1:8765/#battle",
+  "browserShard": 1,
+  "totalFixtures": 194,
+  "newPrints": 49,
+  "cases": [
+    {
+      "print": "48087",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48089",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48092",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_MULTI_STATUS",
+      "commands": [
+        "DAMAGE",
+        "COIN_FLIP",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48094",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48096",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48099",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48102",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "DISCARD_ALL_SELF_ENERGY_ATTACK",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48105",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DRAW",
+      "commands": [
+        "DAMAGE",
+        "DRAW"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48108",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SCALED_ATTACK_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48110",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SCALED_ATTACK_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48112",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48114",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "ATTACK_DISABLE_DEFENDER",
+      "commands": [
+        "DAMAGE",
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48116",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48119",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "COIN_PARALYZE_ATTACK",
+      "commands": [
+        "DAMAGE",
+        "COIN_FLIP",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48121",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "MASS_EFFECT_SEQUENCE",
+      "commands": [
+        "STATUS_CONDITION",
+        "HEAL"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48123",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48125",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "SCALED_ATTACK_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48127",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "SCALED_ATTACK_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48130",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48132",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48134",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SCALED_ATTACK_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48136",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "PASSIVE_FULL_HP_SURVIVAL",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48139",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "CONTEXT_ATTACK_BONUS",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48142",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_OPPONENT_CHOOSES_DISCARD",
+      "commands": [
+        "DAMAGE",
+        "DISCARD"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48145",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48148",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48150",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "SEARCH_REVEAL_TO_HAND_ATTACK",
+      "commands": [
+        "SEARCH_DECK",
+        "REVEAL",
+        "ADD_TO_HAND",
+        "SHUFFLE_DECK"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48152",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "ATTACK_DIRECT_KNOCKOUT",
+      "commands": [
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48155",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DRAW",
+      "commands": [
+        "DAMAGE",
+        "DRAW"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48158",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "BENCH_COUNT_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48163",
+      "effectKind": "supporter",
+      "effectIndex": 0,
+      "category": "supporter",
+      "pattern": "MASS_ATTACHED_ENERGY_MOVE",
+      "commands": [
+        "MOVE_ENERGY"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48168",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48170",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "HEAL_SELF_ATTACK",
+      "commands": [
+        "DAMAGE",
+        "HEAL"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48173",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48175",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "NO_NEXT_ATTACK",
+      "commands": [
+        "DAMAGE",
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48177",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48179",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48182",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48184",
+      "effectKind": "ability",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ABILITY_SWITCH_OWN",
+      "commands": [
+        "SWITCH",
+        "FORCE_SWITCH"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48186",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48188",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "COIN_BONUS_DAMAGE",
+      "commands": [
+        "COIN_FLIP",
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48190",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "MASS_COIN_OUTCOME",
+      "commands": [
+        "COIN_FLIP",
+        "DAMAGE",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48192",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "ATTACK_SPLASH_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48195",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48198",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "ATTACK_DAMAGE_REDUCTION",
+      "commands": [
+        "DAMAGE",
+        "ADD_STATE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48200",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "CONFUSION",
+      "commands": [
+        "DAMAGE",
+        "STATUS_CONDITION"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48203",
+      "effectKind": "attack",
+      "effectIndex": 0,
+      "category": "pokemon",
+      "pattern": "MASS_CONTEXT_BONUS",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48205",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    },
+    {
+      "print": "48207",
+      "effectKind": "attack",
+      "effectIndex": 1,
+      "category": "pokemon",
+      "pattern": "VANILLA_DAMAGE",
+      "commands": [
+        "DAMAGE"
+      ],
+      "domExecuted": true,
+      "aiParity": true,
+      "offlineRestoreExact": true
+    }
+  ],
+  "javascriptErrors": [],
+  "physicalAndroidVerified": false
+}
