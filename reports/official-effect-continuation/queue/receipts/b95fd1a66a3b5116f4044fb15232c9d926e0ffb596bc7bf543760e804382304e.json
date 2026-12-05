@@ -1,8 +1,8 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_5DFBF2677CCB9375:dad3c953e53841e0e631641141c1b4f9cf249cb267710c58416ce08a697c2b25",
   "taskFingerprint": "dad3c953e53841e0e631641141c1b4f9cf249cb267710c58416ce08a697c2b25",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "f0e290bb-e7a9-42ad-8c84-2adf8e35a406",
+  "executionFingerprint": "81f2dcc9537b05bd4e758d21593d3721992cd5b4d5d1e8112e10b1c01bcd3875",
+  "attemptId": "d9c1be10-f35d-459c-b489-c5ed5a29774b",
   "status": "SUCCEEDED",
   "result": {
     "status": "SUCCEEDED",
@@ -14,14 +14,7 @@
         "commands": [
           "PREVENT_DAMAGE"
         ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "SUCCEEDED"
       },
       {
         "slot": "50173:ability:はなのカーテン:0",
@@ -29,14 +22,7 @@
         "commands": [
           "PREVENT_DAMAGE"
         ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "SUCCEEDED"
       },
       {
         "slot": "47301:ability:はなのカーテン:0",
@@ -44,14 +30,7 @@
         "commands": [
           "PREVENT_DAMAGE"
         ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "SUCCEEDED"
       },
       {
         "slot": "47367:ability:はなのカーテン:0",
@@ -59,14 +38,7 @@
         "commands": [
           "PREVENT_DAMAGE"
         ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "SUCCEEDED"
       },
       {
         "slot": "47860:ability:はなのカーテン:0",
@@ -74,14 +46,7 @@
         "commands": [
           "PREVENT_DAMAGE"
         ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "SUCCEEDED"
       },
       {
         "slot": "48534:ability:はなのカーテン:0",
@@ -89,16 +54,9 @@
         "commands": [
           "PREVENT_DAMAGE"
         ],
-        "status": "SUCCEEDED",
-        "checks": [
-          "LEGAL_ACTION_OR_PASSIVE_GUARD",
-          "INVALID_ACTION_ROLLBACK",
-          "AI_UI_LEGAL_PARITY",
-          "PHYSICAL_CARD_CONSERVATION",
-          "EXACT_SAVE_RESTORE"
-        ]
+        "status": "SUCCEEDED"
       }
     ]
   },
-  "checksum": "bc38850bed9e24695659f38436078c685ab00683dc836ed498984fc475c455e5"
+  "checksum": "4987fe9fd1359dbd42b1ffb3d2758c66ec7acad40c522cdaabcfebd1e47ec326"
 }
