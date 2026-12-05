@@ -1,0 +1,36 @@
+name: Full deck and AI backup candidate
+on:
+  push:
+    branches: [ai/deck-backup-20261205]
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify complete deck transfer and previous AI
+        run: |
+          node --check ui/mobile.js
+          node --check ui/deck-home.js
+          node tests/ai-deck-backup.test.cjs
+          node tests/ai-deck-specialist.test.cjs
+          node tests/ai-training.test.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Verify mobile backup round trip using actual card catalog
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/backup-server.log 2>&1 &
+          python tests/test_ai_deck_backup_browser.py
+          python tests/test_ai_deck_specialist_browser.py
+          python tests/test_ai_growth_browser.py
