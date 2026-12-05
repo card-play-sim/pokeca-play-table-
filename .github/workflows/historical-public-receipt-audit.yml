@@ -20,6 +20,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          ref: dd2960973d69571c53ab8206472d1b1433d3d8d1
       - name: Independently collect actual successful main public receipts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,7 +50,7 @@ jobs:
           required_runs=[triggering_run] if type(triggering_run) is int else []
           if event.get("ref")=="refs/heads/automation/reuse-public-receipts-main-20261128":
               assert recent,"NO_SUCCESSFUL_MAIN_PUBLIC_RUN"
-              required_runs=[recent[0]["id"]]
+              required_runs=list(dict.fromkeys([47460002270,recent[0]["id"]]))
           anchors=[46683373001,46023941671,45906203905,45909106784,45517532872]
           run_ids=list(dict.fromkeys(required_runs+anchors+[x["id"] for x in recent]))
           for run_id in run_ids:
@@ -163,3 +164,5 @@ jobs:
 # Audit release 6a8c0df1 with preserved upload disambiguation.
 
 # Audit release 96999628 with preserved upload disambiguation.
+
+# Recheck the previously published 49682 receipt, without new public gameplay or main changes.
