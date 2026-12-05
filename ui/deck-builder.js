@@ -398,7 +398,7 @@ function showPrintChooser(variants, select) {
     imageButton.className = 'search-card-tap';
     addImage(imageButton,variant);
     const meta = document.createElement('small');
-    meta.textContent = [variant.regulationMark || '基本エネルギー',variant.pack,variant.number,'#'+variant.id].filter(Boolean).join(' ');
+    meta.textContent = [variant.regulationMark || (variant.legacyStandard ? '旧版使用可' : '基本エネルギー'),variant.pack,variant.number,'#'+variant.id].filter(Boolean).join(' ');
     const effect = document.createElement('small');
     effect.textContent = plans.has(variant.id) ? '対戦対応' : '対戦未対応';
     const choose = control('この版を選ぶ',variant.name+' #'+variant.id+'を選ぶ',()=>{

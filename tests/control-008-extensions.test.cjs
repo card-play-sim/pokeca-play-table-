@@ -37,9 +37,34 @@ for(const r of data.records.filter(r=>manifest.decks.some(d=>d.cards.some(c=>c.r
 run('missing sources, edited originals, duplicate prints and unsupported effects fail closed',()=>{
  const bad=JSON.parse(JSON.stringify(intake));bad.records[0].text+='未確認';assert(build(bad).blocked.some(x=>x.reason==='OFFICIAL_TEXT_MISMATCH'));const forged=JSON.parse(JSON.stringify(intake));forged.records[0].officialCardId='999999';assert(build(forged).blocked.length>data.blocked.length);
  const paragraph=JSON.parse(JSON.stringify(intake.records[0])),proof=JSON.parse(fs.readFileSync(paragraph.source.path));proof.html=proof.html.replace('サポートは、自分の番に1枚しか使えない。','さらに自分の手札をすべてトラッシュする。');proof.htmlSha256=require('node:crypto').createHash('sha256').update(proof.html).digest('hex');paragraph.source.sha256=proof.htmlSha256;assert(build({records:[paragraph]},()=>proof).blocked.some(x=>x.reason==='UNSUPPORTED_EFFECT_PARAGRAPHS'));
- const duplicate={...intake,records:[...intake.records,intake.records[0]]};assert(build(duplicate).blocked.some(x=>x.reason==='DUPLICATE_OR_INVALID_PRINT'));assert(data.blocked.some(x=>x.reason==='UNSUPPORTED_EFFECT_PATTERN'));assert.equal(data.records.some(x=>x.officialCardId==='44506'),false);
- const invalid=JSON.parse(JSON.stringify(manifest));invalid.decks[0].cards.at(-1).referenceOfficialCardId='44506';assert.throws(()=>E.createReferenceValidationMatch(invalid),/REFERENCE_PRINT_BINDING/);
+ const duplicate={...intake,records:[...intake.records,intake.records[0]]};assert(build(duplicate).blocked.some(x=>x.reason==='DUPLICATE_OR_INVALID_PRINT'));assert(data.blocked.some(x=>x.reason==='UNSUPPORTED_EFFECT_PATTERN'));assert(!data.blocked.some(x=>x.officialCardId==='44506'));
+ const invalid=JSON.parse(JSON.stringify(manifest));const wrong=invalid.decks[0].cards.find(x=>x.name==='きずぐすり');assert(wrong);wrong.referenceOfficialCardId='44506';assert.throws(()=>E.createReferenceValidationMatch(invalid),/REFERENCE_PRINT_BINDING/);
  const huge=JSON.parse(JSON.stringify(manifest));huge.decks[0].cards[0].count=6000000;assert.throws(()=>E.createReferenceValidationMatch(huge),/REFERENCE_DECK_COUNT/);
+});
+run('official older print exception binds exact print, current effect and authenticated evidence',()=>{
+ const id='44506', currentId='47880', legacy=intake.records.find(x=>x.officialCardId===id), current=intake.records.find(x=>x.officialCardId===currentId);
+ assert(legacy&&current);
+ const oldRecord=data.records.find(x=>x.officialCardId===id), newRecord=data.records.find(x=>x.officialCardId===currentId);
+ assert(oldRecord&&newRecord);assert.equal(oldRecord.name,'ふしぎなアメ');assert.equal(oldRecord.set,'SVG');assert.equal(oldRecord.cardNumber,'035/049');
+ assert.equal(oldRecord.source.kind,'saved-official-standard-legacy-print');assert.equal(oldRecord.imageSourceUrl,legacy.imageSourceUrl);
+ assert.equal(oldRecord.text,newRecord.text);assert.deepEqual(oldRecord.mainPlan,newRecord.mainPlan);
+ assert.equal(oldRecord.mainPlan.mechanic,'TRAINER_STAGE_CHANGE');assert.equal(oldRecord.mainPlan.mode,'skip');assert.deepEqual(oldRecord.mainPlan.commands,['EVOLVE']);
+ const proofPath='data/deck-building/official-import-verified-extension.json';
+ const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+ const input={records:[current,legacy]}, valid=build(input);
+ assert.deepEqual(valid.records.find(x=>x.officialCardId===id),oldRecord);
+ assert(!valid.blocked.some(x=>x.officialCardId===id));
+ for(const [reason,mutate] of [
+  ['LEGACY_STANDARD_EXCEPTION_UNVERIFIED',p=>{p.verified=false;}],
+  ['LEGACY_STANDARD_EXCEPTION_UNVERIFIED',p=>{p.exceptionEvidence.rulePageSha256='0'.repeat(64);}],
+  ['LEGACY_LATEST_EFFECT_UNVERIFIED',p=>{p.exceptionEvidence.latestEffectSha256='0'.repeat(64);}],
+  ['LEGACY_PRINT_IDENTITY_MISMATCH',p=>{p.imageSourceUrl='https://www.pokemon-card.com/assets/images/card_images/large/MA/wrong.jpg';}],
+ ]){
+  const result=build(input,p=>{const value=read(p);if(p===proofPath){const row=value.records.find(x=>x.officialCardId===id);assert(row);mutate(row);}return value;});
+  assert(!result.records.some(x=>x.officialCardId===id));assert(result.blocked.some(x=>x.officialCardId===id&&x.reason===reason));
+ }
+ const absent=build(input,p=>{const value=read(p);if(p===proofPath)value.records=value.records.filter(x=>x.officialCardId!==id);return value;});
+ assert(!absent.records.some(x=>x.officialCardId===id));assert(absent.blocked.some(x=>x.officialCardId===id&&x.reason==='LEGACY_STANDARD_EXCEPTION_UNVERIFIED'));
 });
 run('combined stadium halves retain distinct official collector identities',()=>{
  const {parseCombinedStadiumSides}=require('../scripts/build-effect-extensions.cjs');
