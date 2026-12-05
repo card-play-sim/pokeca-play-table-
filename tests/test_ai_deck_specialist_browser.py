@@ -11,6 +11,7 @@ with sync_playwright() as p:
             break
         except Exception:
             time.sleep(1)
+    page.locator("#deck-home-ai-toggle").click()
     page.locator("#ai-deck-training-open").wait_for(state="attached",timeout=30000)
     expect(page.locator("#ai-deck-training-open")).to_be_visible()
     page.locator("#ai-deck-training-open").click()
