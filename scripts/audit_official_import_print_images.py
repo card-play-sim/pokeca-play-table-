@@ -21,6 +21,14 @@ CATEGORIES = {"goods": "グッズ", "support": "サポート"}
 STANDARD_RULES = "https://www.pokemon-card.com/rules/regulation/"
 
 
+def m2a_mirror_mask(raw):
+    with Image.open(BytesIO(raw)) as source:
+        if source.format != "JPEG" or source.size != (868, 1212):
+            raise ValueError("Unexpected M2a mirror layout")
+        glyph = source.convert("L").crop((54, 1140, 69, 1164))
+        return tuple(pixel < 112 for pixel in glyph.getdata())
+
+
 def download(url):
     request = urllib.request.Request(url, headers={"User-Agent": "PokecaDeckPrintAudit/1.0"})
     with urllib.request.urlopen(request, timeout=45) as response:
@@ -42,7 +50,7 @@ def official_legacy_exception(name):
             "ruleName": name, "method": "official-standard-older-print-list"}
 
 
-def audit(row):
+def audit(row, fetch=download):
     card_id = str(row["officialCardId"])
     name = row["name"]
     category = row["category"]
@@ -55,7 +63,7 @@ def audit(row):
         raise RuntimeError("UNVERIFIED_OFFICIAL_IMAGE_URL:" + card_id)
     if mark not in ("G", "H", "I", "J") or category not in (*CATEGORIES, "pokemon"):
         raise RuntimeError("UNKNOWN_MARK_OR_CATEGORY:" + card_id)
-    html_bytes = download(page_url)
+    html_bytes = fetch(page_url)
     html = unescape(html_bytes.decode("utf-8"))
     plain = re.sub(r"<[^>]+>", " ", html)
     plain = re.sub(r"\s+", " ", plain)
@@ -76,7 +84,7 @@ def audit(row):
         raise RuntimeError("OFFICIAL_PAGE_PRINT_NUMBER_MISMATCH:" + card_id)
     if image_url not in html and image_url.split("www.pokemon-card.com", 1)[1] not in html:
         raise RuntimeError("OFFICIAL_PAGE_IMAGE_MISMATCH:" + card_id)
-    raw = download(image_url)
+    raw = fetch(image_url)
     if not raw.startswith(b"\xff\xd8"):
         raise RuntimeError("OFFICIAL_IMAGE_NOT_JPEG:" + card_id)
     with Image.open(BytesIO(raw)) as image:
@@ -87,6 +95,23 @@ def audit(row):
     # this exact JPEG digest; do not infer a mark from its package code.
     page_sha = sha256(html_bytes).hexdigest()
     image_sha = sha256(raw).hexdigest()
+    mark_evidence = {"imageSha256": image_sha, "method": "full-official-JPEG-manual-mark-review",
+                     "reviewedMark": mark, "width": width, "height": height}
+    template = row.get("markTemplate")
+    if template:
+        reviewed = {"H": ("49784", "c4946bf9646a27abb1db969dfc91e2aca70532dde6e345df952dc8ae79300e1e"),
+                    "I": ("49718", "5a8eb2770022dfc5b9708db79e9e8861ca66877d765128980f62e9e90c5d61ab")}
+        if (row["set"] != "M2a" or category != "pokemon" or not OFFICIAL_IMAGE.fullmatch(template["url"])
+                or (template["officialCardId"], template["sha256"]) != reviewed.get(mark)
+                or "/large/M2a/" + template["officialCardId"].zfill(6) + "_" not in template["url"]):
+            raise RuntimeError("INVALID_M2A_MARK_TEMPLATE:" + card_id)
+        template_raw = fetch(template["url"])
+        if sha256(template_raw).hexdigest() != template["sha256"] or sum(
+            a != b for a, b in zip(m2a_mirror_mask(raw), m2a_mirror_mask(template_raw), strict=True)
+        ) > 1:
+            raise RuntimeError("M2A_MARK_TEMPLATE_MISMATCH:" + card_id)
+        mark_evidence.update(method="M2a-mirror-JPEG-reviewed-mark-template",
+                             templateOfficialCardId=template["officialCardId"])
     exception = (mark == "G" and (category, name) in {
         ("support", "ボスの指令"), ("goods", "ハイパーボール")
     })
@@ -99,13 +124,7 @@ def audit(row):
         "legality": ("printed-hij" if mark in ("H", "I", "J") else
                      "official-legacy-reprint-exception" if exception else "archival-out-of-scope"),
         **({"exceptionEvidence": exception_proof} if exception_proof else {}),
-        "markEvidence": {
-            "imageSha256": image_sha,
-            "method": "full-official-JPEG-manual-mark-review",
-            "reviewedMark": mark,
-            "width": width,
-            "height": height
-        },
+        "markEvidence": mark_evidence,
         "source": {
             "kind": "official-import-verified-print",
             "url": page_url,

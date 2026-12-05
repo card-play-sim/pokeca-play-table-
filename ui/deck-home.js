@@ -30,8 +30,10 @@
     if (!response.ok) throw Error('対戦データを読み込めません。');
     return response.json();
   }
-  const catalog = saved.loadCatalog();
+  const storage=window.PokecaDeckStorage;
+  const catalog = Promise.all([saved.loadCatalog(),storage.ready()]).then(([result])=>result);
   function render() {
+    if(!storage.isReady())return;
     grid.replaceChildren();
     const query = $('deck-home-search').value.trim().toLocaleLowerCase();
     let decks;
@@ -148,6 +150,7 @@
 
   function refreshOpponent() {
     syncOpponentRows();
+    window.PokecaMobile.refreshDeckAI?.(null);
     pending = null;
     startButton.disabled = true;
     if (!opponentSelect.value) {
@@ -158,6 +161,7 @@
       const manifest = selectedManifest();
       pending = manifest;
       const [mine,opponent] = manifest.decks;
+      window.PokecaMobile.refreshDeckAI?.(opponent);
       matchStatus.textContent = mine.name+'（60枚） 対 '+opponent.name+'（60枚）';
       startButton.disabled = false;
     } catch (error) {
@@ -263,11 +267,14 @@
   };
   $('deck-home-search').oninput = render;
   window.addEventListener('hashchange', () => route(true));
-  window.addEventListener('pageshow', () => route(false));
-  catalog.then(result => {
+  const refreshSaved=()=>{void storage.refresh().then(()=>route(false)).catch(error=>{status.textContent=error.message;});};
+  window.addEventListener('pageshow',refreshSaved);
+  window.addEventListener('focus',refreshSaved);
+  window.addEventListener('pokeca-deck-ai-imported', () => {if(!home.hidden)render();});
+  catalog.then(async result => {
     cards = result.cards;
     let restored=0, migrationError=null;
-    try {restored=window.PokecaDeckCodeImport.migrateImports(localStorage,cards);}
+    try {restored=await storage.mutate(staged=>window.PokecaDeckCodeImport.migrateImports(staged,cards));}
     catch(error){migrationError=error;}
     if(!home.hidden) {
       render();

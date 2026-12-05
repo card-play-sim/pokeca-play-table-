@@ -47,6 +47,9 @@ const fileDigests = [
   "tests/fixtures/control-005-scenarios.js",
   "tests/fixtures/attack-final-worker-integration-20261202.cjs",
   "tests/fixtures/ability-final-worker-integration-20261203.cjs",
+  "tests/fixtures/final-six-engine-legal-20261205.cjs",
+  "tests/fixtures/final-four-energy-legal-20261205.cjs",
+  "tests/fixtures/final-two-energy-release-adapter-20261205.cjs",
   "tests/fixtures/ability-ace-lock-legal-20261203.cjs",
   "tests/fixtures/ability-life-bind-legal-20261203.cjs",
   "tests/fixtures/ability-light-wings-legal-20261203.cjs",
@@ -2865,7 +2868,7 @@ function prepare(r, e, kind) {
     }
     return {...proofs[0],teamProtectionProofs:proofs};
   }
-  if(m==='BENCH_DAMAGE_PROTECTION'&&e.plan.opponentAttackEffects){
+  if(m==='BENCH_NON_RULE_PROTECTION'||m==='BENCH_DAMAGE_PROTECTION'&&e.plan.opponentAttackEffects){
     const proofs=[];
     for(const attacker of [records.get('47821'),records.get('46388')]){
       if(!attacker)return {blocked:'NO_BENCH_ATTACK_PROTECTION_ATTACKER'};
@@ -5160,8 +5163,6 @@ function prepare(r, e, kind) {
         .getHandOptions("you", frame.sourceId)
         .find((o) => o.action.type === "bench_basic"),
     };
-  if (m === "BENCH_NON_RULE_PROTECTION")
-    return { port: p, sourceId: frame.sourceId, kind, passive: true };
   return { port: p, sourceId: frame.sourceId, kind, ...(e.proofTeamBoost?{boostBasePhysical}:{}), ...(frame.retreatBasicSnapshot?{retreatBasicSnapshot:frame.retreatBasicSnapshot}:{}) };
 }
 // Independent expected damage for the attack slot, not the ability slot.
@@ -5958,7 +5959,7 @@ function verifyCase(t, e, captureBrowserProof) {
     }
     return {status:'SUCCEEDED'};
   }
-  if(e.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&e.plan.opponentAttackEffects){
+  if(e.plan.mechanic==='BENCH_NON_RULE_PROTECTION'||e.plan.mechanic==='BENCH_DAMAGE_PROTECTION'&&e.plan.opponentAttackEffects){
     for(const proof of t.benchProtectionProofs){
       const start=proof.port.getSnapshot(),side=start.players[1];
       const holder=side.bench.find(c=>E.getReferenceEffectRecord(c).abilities.some(a=>a.effectId===e.effectId));
@@ -5966,10 +5967,12 @@ function verifyCase(t, e, captureBrowserProof) {
       if(!holder||!(option?.ok??option?.enabled))return {status:'BLOCKED',reason:'NO_BENCH_PROTECTION_LEGAL_ATTACK'};
       assert(proof.port.dispatch('you',option.action).ok);
       const result=proof.port.getSnapshot(),affected=result.players[1].bench.find(c=>c.id===holder.id);
-      assert.equal(affected.damage,holder.damage);
+      const counterAttack=mechanic==='MASS_PLACE_COUNTERS';
+      const unprotectedCounters=counterAttack&&e.plan.mechanic==='BENCH_NON_RULE_PROTECTION';
+      assert.equal(affected.damage,holder.damage+(unprotectedCounters?proof.trigger.plan.amount*10:0));
       const event=result.history.slice(start.history.length).find(h=>h.details?.targetInstanceId===holder.id&&h.details?.command===(mechanic==='MASS_PLACE_COUNTERS'?'PLACE_DAMAGE_COUNTERS':'DAMAGE'));
       assert(event);
-      if(mechanic==='MASS_PLACE_COUNTERS')assert(event.details.prevented);
+      if(counterAttack)assert.equal(Boolean(event.details.prevented),!unprotectedCounters);
       else assert.equal(event.details.amount,0);
       const unprotected=structuredClone(start),other=unprotected.players[1],pos=side.bench.indexOf(holder);
       [other.active,other.bench[pos]]=[other.bench[pos],other.active];
@@ -13373,7 +13376,7 @@ module.exports = {
           slot: B.slot(evidence),
           mechanic: effect.plan.mechanic,
           commands: effect.plan.commands,
-          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-ace-lock-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-life-bind-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-light-wings-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
+          ...(require("../../tests/fixtures/attack-final-worker-integration-20261202.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-final-worker-integration-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-ace-lock-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-life-bind-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/ability-light-wings-legal-20261203.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/final-six-engine-legal-20261205.cjs").verifyRecord(E,r,kind,effect) ?? require("../../tests/fixtures/final-two-energy-release-adapter-20261205.cjs").verifyRecord(E,r,kind,effect) ?? verifyCase(prepare(r, effect, kind), effect)),
         };
         if (result.status === "SUCCEEDED") {
           const body = { identity, result }; // This is a disposable cache; the parent fsyncs the authoritative task receipt.

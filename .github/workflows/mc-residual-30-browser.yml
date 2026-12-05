@@ -1,0 +1,81 @@
+name: MC residual 30 full browser gate
+on:
+  push:
+    branches: [fix/mc-missing-prints-20261204]
+    paths: ['.github/workflows/mc-residual-30-browser.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mc-residual-30-browser
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: mc-residual-30-candidate-stage
+          run-id: 47461967421
+          github-token: ${{ github.token }}
+          path: stage-artifact
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore successful exact candidate without official re-fetch
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          base=f5ad6893b9838e567f08561f7d0fa0099a9d95e3
+          git worktree add --detach "$RUNNER_TEMP/mc-residual-30-browser" "$base"
+          patch=$(find "$GITHUB_WORKSPACE/stage-artifact" -name mc-residual-30.patch -type f)
+          test -f "$patch"
+          cd "$RUNNER_TEMP/mc-residual-30-browser"
+          git apply --index "$patch"
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --cached --check
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const path='data/effect-extensions/compiled.json';
+          const old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024})).records;
+          const next=JSON.parse(fs.readFileSync(path)).records;
+          const m=new Map(next.map(r=>[String(r.officialCardId),r]));
+          a.equal(m.size,next.length);for(const r of old)a.deepEqual(m.get(String(r.officialCardId)),r);
+          const prior=new Set(old.map(r=>String(r.officialCardId)));
+          const added=next.filter(r=>!prior.has(String(r.officialCardId))).map(r=>String(r.officialCardId));
+          a.equal(added.length,30);a(added.every(id=>+id>=49467&&+id<=49586));a(added.includes('49467'));
+          console.log('PRESERVED',old.length,'ADDED',added.length);
+          JS
+      - name: Four real Chromium shards, legal imported AI match and offline restore
+        run: |
+          cd "$RUNNER_TEMP/mc-residual-30-browser"
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/mc-residual-30-http.log 2>&1 &
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_PREFIX=reports/mc-residual-30
+          export POKECA_INTAKE_RELEASE_BASE=f5ad6893b9838e567f08561f7d0fa0099a9d95e3
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          bash scripts/run-intake-candidate-browser-shards.sh mc-residual-30
+      - name: Preserve verified candidate patch and exact browser evidence
+        run: |
+          cd "$RUNNER_TEMP/mc-residual-30-browser"
+          git diff --cached --binary > "$GITHUB_WORKSPACE/mc-residual-30-verified.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mc-residual-30-browser-evidence
+          path: |
+            ${{ runner.temp }}/mc-residual-30-browser/artifacts/
+            ${{ runner.temp }}/mc-residual-30-browser/reports/mc-residual-30/
+            /tmp/mc-residual-30-http.log
+            mc-residual-30-verified.patch
