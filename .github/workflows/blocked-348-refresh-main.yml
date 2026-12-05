@@ -37,6 +37,27 @@ jobs:
           while IFS= read -r p; do
             case "$p" in
               data/effect-extensions/intake.json|data/effect-extensions/compiled.json|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js) git checkout --theirs -- "$p"; git add "$p";;
+              scripts/build-intake-verification-fixtures.cjs)
+                node - "$priorbase" "$parent" "$base" <<'JS'
+          const fs=require('fs'),a=require('node:assert/strict'),cp=require('node:child_process');
+          const [origin,parent,base]=process.argv.slice(2),p='scripts/build-intake-verification-fixtures.cjs';
+          const read=r=>cp.execFileSync('git',['show',r+':'+p],{encoding:'utf8'});
+          const hash=r=>cp.execFileSync('git',['rev-parse',r+':'+p],{encoding:'utf8'}).trim();
+          a.equal(hash(parent),'e296250204f4b6b9a74d8c6724c62b852b0cd4dd');
+          a.equal(hash(base),'23bdc8dd5fdfbc78f6bd0cab65f3a21a31a5506b');
+          const anchor='      const t = W.prepare(r, e, kind);\n',parts=read(origin).split(anchor);
+          a.equal(parts.length,2);
+          const insertion=s=>{a(s.startsWith(parts[0]));a(s.endsWith(anchor+parts[1]));return s.slice(parts[0].length,s.length-(anchor+parts[1]).length);};
+          const candidate=insertion(read(parent)),published=insertion(read(base));
+          for(const label of ['SKYLINE','FAIRY_ZONE'])a(candidate.includes(label));
+          for(const label of ['final-two-energy-release-adapter','final-six-browser-capture','iron-current-legal-browser-capture'])a(published.includes(label));
+          const merged=parts[0]+published+candidate+anchor+parts[1];
+          a.equal(merged.replace(candidate,''),read(base));
+          a.equal(merged.replace(published,''),read(parent));
+          fs.writeFileSync(p,merged);
+          console.log('PRESERVED_BOTH_FIXTURE_ADAPTER_SETS');
+          JS
+                node --check "$p"; git add "$p";;
               *) echo "UNEXPECTED_SOURCE_CONFLICT $p"; exit 1;;
             esac
           done < <(git diff --name-only --diff-filter=U)
