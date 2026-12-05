@@ -1,0 +1,76 @@
+name: Save recovered 751 legacy prints to existing PR 339
+on:
+  push:
+    branches: [fix/legacy-standard-batch-20261203]
+    paths: ['.github/workflows/legacy-apply-recovered-751.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: legacy-apply-recovered-751
+  cancel-in-progress: false
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: legacy-751-reconciled
+          run-id: 47466848990
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-legacy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply exact verified patch on its recorded base and preserve PR history
+        run: |
+          set -euo pipefail
+          branch=fix/legacy-standard-batch-20261203
+          previous=$(git rev-parse HEAD)
+          git fetch origin main "$branch"
+          test "$(git rev-parse "origin/$branch")" = "$previous"
+          base=$(cat "$RUNNER_TEMP/verified-legacy/legacy-751-base.txt")
+          test "$base" = 4ce1e96c6ae5b21c350b7d33a9b19f5e0f5cb068
+          test "$(git rev-parse origin/main)" = "$base"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git worktree add --detach "$RUNNER_TEMP/legacy-save" "$base"
+          cd "$RUNNER_TEMP/legacy-save"
+          git apply --check --index "$RUNNER_TEMP/verified-legacy/legacy-751-reconciled.patch"
+          git apply --index "$RUNNER_TEMP/verified-legacy/legacy-751-reconciled.patch"
+          # Retain the recovery workflow and this save workflow, not stale copies of main files.
+          git checkout "$previous" -- .github/workflows/legacy-reconcile-751.yml .github/workflows/legacy-apply-recovered-751.yml
+          # Preserve the branch's original audit-only files if not already present.
+          for p in scripts/audit-legacy-standard-candidates.cjs tests/legacy-standard-candidates.test.cjs; do
+            if ! test -e "$p"; then git checkout "$previous" -- "$p"; fi
+          done
+          node - "$base" <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const read=(ref,p)=>JSON.parse(cp.execFileSync('git',['show',ref+':'+p],{maxBuffer:64*1024*1024})).records;
+          const p='data/effect-extensions/compiled.json',l='data/deck-building/official-import-verified-extension.json';
+          const base=process.argv[2],prior=read(base,p),rows=JSON.parse(fs.readFileSync(p)).records,m=new Map(rows.map(r=>[String(r.officialCardId),r]));
+          a.equal(m.size,rows.length);a.equal(rows.length-prior.length,742);
+          for(const r of prior)a.deepEqual(m.get(String(r.officialCardId)),r);
+          const old='8b105acf202e2cc1667f20862f71ed3c8c2cc50c',candidate='33e9142cadb5cad30bd811391e051c5362b92534';
+          const before=new Set(read(old,l).map(r=>String(r.officialCardId))),verified=read(candidate,l).filter(r=>!before.has(String(r.officialCardId)));
+          const ledger=new Map(JSON.parse(fs.readFileSync(l)).records.map(r=>[String(r.officialCardId),r]));
+          a.equal(verified.length,751);
+          for(const r of verified){a.deepEqual(ledger.get(String(r.officialCardId)),r);a(m.has(String(r.officialCardId)));}
+          console.log('RECOVERED_EXACT_751_AND_PRESERVED',prior.length);
+          JS
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --cached --check
+          tree=$(git write-tree)
+          # Both parents are retained: latest main and the original PR branch history.
+          saved=$(printf '%s\n' 'Restore verified legacy 751 on current main without losing existing prints' | git commit-tree "$tree" -p "$previous" -p "$base")
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse "origin/$branch")" = "$previous"
+          git push origin "$saved:refs/heads/$branch"
+          echo "SAVED_PR_339_751 $saved"
