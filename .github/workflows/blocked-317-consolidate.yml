@@ -1,4 +1,4 @@
-name: Consolidate verified M2a 229 and MC 88 without losing published cards
+name: Consolidate verified M2a 229 and MC 119 without losing published cards
 on:
   push:
     branches: [fix/m2a-mirror-batch-20261204]
@@ -17,6 +17,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: mc-residual-30-browser-evidence
+          run-id: 47462279905
+          github-token: ${{ github.token }}
+          path: verified-30
+      - uses: actions/download-artifact@v4
+        with:
+          name: mc-49521-browser-evidence
+          run-id: 47462219463
+          github-token: ${{ github.token }}
+          path: verified-1
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -36,13 +48,26 @@ jobs:
           git merge-base --is-ancestor "$m2a" "$parent"
           git merge-base --is-ancestor "$mc" origin/fix/mc-missing-prints-20261204
           base=$(git rev-parse origin/main)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for n in 30 1; do
+            folder="$RUNNER_TEMP/mc-verified-$n"
+            git worktree add --detach "$folder" "$mc"
+            if test "$n" = 30; then file=mc-residual-30-verified.patch; else file=mc-49521-browser-verified.patch; fi
+            patch=$(find "$GITHUB_WORKSPACE/verified-$n" -name "$file" -type f)
+            test -f "$patch"
+            git -C "$folder" apply --index "$patch"
+            git -C "$folder" diff --cached --check
+            git -C "$folder" commit -m "Local candidate reconstruction of $n browser-verified MC prints"
+            if test "$n" = 30; then mc30=$(git -C "$folder" rev-parse HEAD); else mc1=$(git -C "$folder" rev-parse HEAD); fi
+          done
           git worktree add --detach "$RUNNER_TEMP/blocked-317" "$base"
           cd "$RUNNER_TEMP/blocked-317"
-          export COMMON="$common" M2A="$m2a" MC="$mc" BASE="$base"
+          export COMMON="$common" M2A="$m2a" MC="$mc" MC30="$mc30" MC1="$mc1" BASE="$base"
           python - <<'PY'
           import json,os,subprocess
           from pathlib import Path
-          common,m2a,mc,base=(os.environ[k] for k in ('COMMON','M2A','MC','BASE'))
+          common,m2a,mc,mc30,mc1,base=(os.environ[k] for k in ('COMMON','M2A','MC','MC30','MC1','BASE'))
           def git(*args):return subprocess.check_output(['git',*args])
           def read(ref,path):return json.loads(git('show',ref+':'+path))
           def index(rows):
@@ -53,21 +78,23 @@ jobs:
           prior=index(read(common,compiled)['records'])
           public=index(read(base,compiled)['records'])
           candidates={}
-          for ref,count in [(m2a,229),(mc,88)]:
+          for ref,baseline,count in [(m2a,common,229),(mc,common,88),(mc30,mc,30),(mc1,mc,1)]:
               rows=index(read(ref,compiled)['records'])
-              assert all(rows[i]==v for i,v in prior.items())
-              delta=set(rows)-set(prior)
+              baseline_rows=index(read(baseline,compiled)['records'])
+              assert all(rows[i]==v for i,v in baseline_rows.items())
+              delta=set(rows)-set(baseline_rows)
               assert len(delta)==count
               assert not delta.intersection(candidates)
               for i in delta:
                   if i in public:assert public[i]==rows[i],('ALREADY_PRESENT_CONFLICT',i)
                   candidates[i]=(ref,rows[i])
-          assert len(candidates)==317
+          assert len(candidates)==348
+          assert {i for i in candidates if 49467<=int(i)<=49586}=={str(i) for i in range(49467,49587)}-{'49573'}
           assert {'49727','49728','49586'}<=set(candidates)
           for path in ['data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json']:
               doc=json.loads(Path(path).read_text())
               destination=index(doc['records'])
-              sources={r:index(read(r,path)['records']) for r in (m2a,mc)}
+              sources={r:index(read(r,path)['records']) for r in (m2a,mc,mc30,mc1)}
               for ident,(ref,_) in sorted(candidates.items(),key=lambda x:int(x[0])):
                   source=sources[ref][ident]
                   if ident in destination:assert destination[ident]==source,('EXACT_LEDGER_CONFLICT',path,ident)
@@ -83,18 +110,20 @@ jobs:
           print('EXACT_DELTA',len(candidates),'ALREADY_PRESENT',len(set(candidates)&set(public)))
           PY
           # Preserve source changes from each successful candidate; regenerate shared outputs below.
-          for ref in "$m2a" "$mc"; do
-            git diff --name-only "$common" "$ref" | while IFS= read -r path; do
+          for pair in "$common:$m2a" "$common:$mc" "$mc:$mc30" "$mc:$mc1"; do
+            sourcebase="${pair%%:*}"; ref="${pair#*:}"
+            git diff --name-only "$sourcebase" "$ref" | while IFS= read -r path; do
               case "$path" in
                 data/effect-extensions/evidence/*|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|data/effect-extensions/intake.json|data/effect-extensions/compiled.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js) continue ;;
-                .github/workflows/m2a-*|.github/workflows/mc-*|reports/official-effect-continuation/m2a-mirror-discovery-verified.json|reports/official-effect-continuation/mc-*.json|scripts/audit_official_import_print_images.py|scripts/lib/shared-effect-engine-worker.cjs|scripts/stage-m2a-mirror-prints.py|tests/test_control_013_browser.py|tests/test_official_standard_mirrors.py|tools/classify-deck-search.py|scripts/build-effect-extensions.cjs|scripts/build-intake-verification-fixtures.cjs)
-                  git diff --binary "$common" "$ref" -- "$path" > /tmp/blocked-source.patch
+                .github/workflows/m2a-*|.github/workflows/mc-*|reports/official-effect-continuation/m2a-mirror-discovery-verified.json|reports/official-effect-continuation/mc-*.json|scripts/audit_official_import_print_images.py|scripts/lib/shared-effect-engine-worker.cjs|scripts/stage-m2a-mirror-prints.py|tests/test_control_013_browser.py|tests/test_official_standard_mirrors.py|tools/classify-deck-search.py|scripts/build-effect-extensions.cjs|scripts/build-intake-verification-fixtures.cjs|engine/reference-effect-plans.cjs)
+                  git diff --binary "$sourcebase" "$ref" -- "$path" > /tmp/blocked-source.patch
                   if git apply --reverse --check /tmp/blocked-source.patch; then echo "ALREADY_PRESENT $path"; else git apply --3way --index /tmp/blocked-source.patch; fi ;;
                 *) echo "UNREVIEWED_SOURCE_PATH $path"; exit 1 ;;
               esac
             done
           done
           git checkout "$parent" -- .github/workflows/blocked-317-consolidate.yml
+          git checkout origin/fix/mc-missing-prints-20261204 -- reports/official-effect-continuation/mc-residual-30-visual-review.json .github/workflows/mc-residual-30-stage.yml .github/workflows/mc-residual-30-browser.yml .github/workflows/mc-residual-fairy-zone.yml .github/workflows/mc-49521-browser.yml
           node scripts/build-effect-extensions.cjs
           node scripts/sync-reference-effects.cjs
           node - <<'JS'
@@ -108,7 +137,7 @@ jobs:
           for(const row of prior)a.deepEqual(map.get(String(row.officialCardId)),row);
           for(const row of expected)a.deepEqual(map.get(String(row.officialCardId)),row);
           const ids=expected.map(r=>String(r.officialCardId));
-          a.equal(ids.length,317);
+          a.equal(ids.length,348);
           a.equal(map.size-before.size,ids.filter(i=>!before.has(i)).length);
           const ctx={window:{},localStorage:{getItem:()=>null}};
           vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
@@ -135,10 +164,10 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           tree=$(git write-tree)
-          commit=$(git commit-tree "$tree" -p "$parent" -p "$base" -p "$mc" -m 'Consolidate 317 verified missing prints into existing PR 338 while preserving latest published UI')
+          commit=$(git commit-tree "$tree" -p "$parent" -p "$base" -p "$mc" -m 'Consolidate 348 verified missing prints into existing PR 338 while preserving latest published UI')
           git fetch origin main "$branch" fix/mc-missing-prints-20261204
           test "$(git rev-parse origin/main)" = "$base"
           test "$(git rev-parse origin/$branch)" = "$parent"
           git merge-base --is-ancestor "$mc" origin/fix/mc-missing-prints-20261204
           git push origin "$commit:refs/heads/$branch"
-          echo "SAVED_EXISTING_PR_338_317 $commit"
+          echo "SAVED_EXISTING_PR_338_348 $commit"
