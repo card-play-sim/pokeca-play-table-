@@ -1,0 +1,134 @@
+name: Reconcile verified SV11 157 prints into existing PR 349
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-157-reconcile.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sv11-157-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: sv11-residual-38-browser-evidence
+          run-id: 47385278367
+          github-token: ${{ github.token }}
+          path: verified
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve 119 plus 38 verified exact records and latest main
+        run: |
+          set -euo pipefail
+          branch=fix/sv11-mirror-missing-prints-20261204
+          parent=$(git rev-parse HEAD)
+          common=33a1287345c177a3419a840166615510970aefd6
+          first=01fedecef4cb228c23be2ef8ce528628cea894a2
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git merge-base --is-ancestor "$first" "$parent"
+          base=$(git rev-parse origin/main)
+          git worktree add --detach "$RUNNER_TEMP/sv11-verified" "$first"
+          patch=$(find "$GITHUB_WORKSPACE/verified" -name sv11-residual-verified.patch -type f)
+          (
+            cd "$RUNNER_TEMP/sv11-verified"
+            git apply --index "$patch"
+            node scripts/build-effect-extensions.cjs --check
+            node scripts/sync-reference-effects.cjs --check
+          )
+          git worktree add --detach "$RUNNER_TEMP/sv11-157" "$base"
+          cd "$RUNNER_TEMP/sv11-157"
+          export COMMON="$common" FIRST="$first" BASE="$base"
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'sv11-verified'
+          def git(*a):return subprocess.check_output(['git',*a])
+          def read(ref,p):return json.loads(git('show',ref+':'+p))
+          def index(rows):
+              d={str(r['officialCardId']):r for r in rows}
+              assert len(d)==len(rows)
+              return d
+          p='data/effect-extensions/compiled.json'
+          original=index(read(os.environ['COMMON'],p)['records'])
+          first=index(read(os.environ['FIRST'],p)['records'])
+          verified=index(json.loads((root/p).read_text())['records'])
+          current=index(json.loads(Path(p).read_text())['records'])
+          assert all(first[i]==v for i,v in original.items())
+          assert all(verified[i]==v for i,v in first.items())
+          ids=set(verified)-set(original)
+          assert len(set(first)-set(original))==119 and len(set(verified)-set(first))==38 and len(ids)==157
+          assert all(48087<=int(i)<=48246 for i in ids)
+          for i in ids&set(current):assert current[i]==verified[i],('EXACT_EXISTING_CONFLICT',i)
+          for p in ['data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json']:
+              doc=json.loads(Path(p).read_text()); dest=index(doc['records'])
+              source=index(json.loads((root/p).read_text())['records'])
+              for i in sorted(ids,key=int):
+                  if i in dest:assert dest[i]==source[i],('LEDGER_CONFLICT',p,i)
+                  else:doc['records'].append(source[i])
+              Path(p).write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
+          for i in ids:
+              p=Path('data/effect-extensions/evidence/'+i+'.json')
+              raw=(root/p).read_bytes()
+              if p.exists():assert json.loads(p.read_bytes())==json.loads(raw)
+              else:p.write_bytes(raw)
+          Path('/tmp/sv11-prior.json').write_text(json.dumps(list(current.values())))
+          Path('/tmp/sv11-expected.json').write_text(json.dumps([verified[i] for i in sorted(ids)]))
+          print('SV11_VERIFIED_DELTA',len(ids))
+          PY
+          git diff --name-only "$common" "$first" | while IFS= read -r path; do
+            case "$path" in
+              data/effect-extensions/evidence/*|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|data/effect-extensions/intake.json|data/effect-extensions/compiled.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js) continue ;;
+              .github/workflows/sv11-*|reports/official-effect-continuation/sv11-*.json|reports/sv11-stage/*.json|scripts/build-effect-extensions.cjs)
+                git diff --binary "$common" "$first" -- "$path" >/tmp/sv11-source.patch
+                if git apply --reverse --check /tmp/sv11-source.patch; then echo "ALREADY_PRESENT $path"; else git apply --3way --index /tmp/sv11-source.patch; fi ;;
+              *) echo "UNREVIEWED_PATH $path"; exit 1 ;;
+            esac
+          done
+          git checkout "$parent" -- .github/workflows/sv11-157-reconcile.yml
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p)),compiled=read('data/effect-extensions/compiled.json');
+          const prior=read('/tmp/sv11-prior.json'),expected=read('/tmp/sv11-expected.json');
+          const map=new Map(compiled.records.map(r=>[String(r.officialCardId),r])),old=new Set(prior.map(r=>String(r.officialCardId)));
+          a.equal(map.size,compiled.records.length);
+          for(const row of [...prior,...expected])a.deepEqual(map.get(String(row.officialCardId)),row);
+          a.equal(expected.length,157);a.equal(map.size-old.size,expected.filter(r=>!old.has(String(r.officialCardId))).length);
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
+          const proof=new Map(read('data/deck-building/official-import-verified-extension.json').records.map(r=>[String(r.officialCardId),r]));
+          for(const row of expected){const id=String(row.officialCardId),p=proof.get(id);a(p);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};a(!connectionError(id,card,plans.get(id)),id);a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);}
+          console.log('PRESERVED',prior.length,'SV11_VERIFIED',expected.length,'NEW',map.size-old.size);
+          JS
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/sv11-ij.json
+          cmp /tmp/sv11-ij.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/sv11-ij.json
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          git add data reports/ij-effect-coverage.json ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$parent" -p "$base" -m 'Consolidate 157 verified SV11 exact print candidates into existing PR 349')
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git push origin "$commit:refs/heads/$branch"
+          echo "SAVED_PR_349_157 $commit"
