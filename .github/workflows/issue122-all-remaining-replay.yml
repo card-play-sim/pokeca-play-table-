@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 53054b2ebc52fa327000b895c26ec819b715f97a
+          ref: fec37da5b4a6dd2520559c23ca026ef332336a0d
           fetch-depth: 0
           persist-credentials: true
       - uses: actions/setup-node@v4
@@ -35,10 +35,11 @@ jobs:
         run: |
           set -euo pipefail
           base=53054b2ebc52fa327000b895c26ec819b715f97a
+          staged=fec37da5b4a6dd2520559c23ca026ef332336a0d
           branch=parallel/05-release-iron-treads-20261205
           git fetch origin main "$branch"
           test "$(git rev-parse origin/main)" = "$base"
-          test "$(git rev-parse "origin/$branch")" = "$base"
+          test "$(git rev-parse "origin/$branch")" = "$staged"
           p=$(find /tmp/iron -name iron-scope-aware-preparation.patch)
           test -f "$p"
           git apply --check "$p"
@@ -88,17 +89,6 @@ jobs:
                       raise AssertionError("IRON_UNPROVEN_SCOPE_ACCEPTED")
           '''+anchor)
           p.write_text(s)
-          p=Path('.github/workflows/historical-public-receipt-audit.yml')
-          s=p.read_text()
-          anchor='          repo=os.environ["GITHUB_REPOSITORY"]'
-          assert s.count(anchor)==1
-          s=s.replace(anchor,'''          union_spec=importlib.util.spec_from_file_location("union","scripts/verify-public-intake-union.py")
-                    union=importlib.util.module_from_spec(union_spec);union_spec.loader.exec_module(union)
-          '''+anchor)
-          anchor='                      seen.update(actual)'
-          assert s.count(anchor)==1
-          s=s.replace(anchor,'                      for result in rec["results"]: union.verify_conditional_scope(result)\n'+anchor)
-          p.write_text(s)
           PY
           python scripts/verify-public-intake-union.py --self-test
           python scripts/audit-exact-target-completion.py --self-test
@@ -115,7 +105,7 @@ jobs:
           git diff --cached --stat
           git fetch origin main "$branch"
           test "$(git rev-parse origin/main)" = "$base"
-          test "$(git rev-parse "origin/$branch")" = "$base"
+          test "$(git rev-parse "origin/$branch")" = "$staged"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Connect two H Iron Treads prints with explicit legal and isolated conditional evidence'
