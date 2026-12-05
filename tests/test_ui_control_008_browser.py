@@ -123,7 +123,14 @@ async def main():
   # A deterministic tails result must leave the opponent energy attached, and display tails.
   s=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ロケット団のニューラ'],'hand':{'0':['クラッシュハンマー']},'energy':{'1':{'active':['基本悪エネルギー']}}})
   await page.evaluate('()=>{const g=PokecaMobile.port.getSnapshot();g.referenceRngState=1000;PokecaMobile.port.loadGame(g);}')
-  await page.locator('#self-hand .card').tap();await page.locator('#hand-actions button:enabled').first.tap();await page.locator('#selection-cards button').first.tap();await page.locator('#selection-confirm').tap()
+  await page.locator('#self-hand .card').tap();await page.locator('#hand-actions button:enabled').first.tap()
+  assert 'トラッシュする相手のエネルギー' in await page.locator('#sheet-title').inner_text()
+  holder=page.locator('.attachment-owner-header')
+  assert await holder.count()==1
+  assert '相手 バトル場' in await holder.inner_text() and 'ロケット団のニューラ' in await holder.inner_text()
+  assert await holder.locator('img:not([hidden])').get_attribute('alt')=='ロケット団のニューラ'
+  assert await page.locator('#selection-cards [data-selection-id]').count()==1
+  await page.locator('#selection-cards button').first.tap();await page.locator('#selection-confirm').tap()
   await page.locator('.coin-result-overlay[data-coin-results="tails"]').wait_for()
   assert await page.locator('#opponent-active .attached-energy-card').count()==1
   assert await page.evaluate('PokecaMobile.port.getSnapshot().players[1].active.energyCards.length===1')
@@ -133,12 +140,21 @@ async def main():
   assert await page.locator('.log-events').get_by_text('トラッシュ効果を判定（結果は盤面を確認）',exact=True).count()==1
   assert await page.locator('.log-events').get_by_text('トラッシュ',exact=True).count()==0
   await page.locator('#sheet-close').tap()
-  # Shared discard selector updates opposing energy strips too (heads is seeded).
-  s=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ロケット団のニューラ'],'hand':{'0':['クラッシュハンマー']},'energy':{'1':{'active':['基本悪エネルギー']}}})
+  # Identical energy names on two opposing holders must be distinguished by physical ID.
+  s=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ロケット団のニューラ'],'bench':{'1':['マシマシラ']},'hand':{'0':['クラッシュハンマー']},'energy':{'1':{'active':['基本悪エネルギー'],'0':['基本悪エネルギー']}}})
   await page.evaluate('()=>{const g=PokecaMobile.port.getSnapshot();g.referenceRngState=0;PokecaMobile.port.loadGame(g);}')
   assert await page.locator('#opponent-active .attached-energy-card[aria-label^="悪 "]').count()==1
-  await page.locator('#self-hand .card').tap();await page.locator('#hand-actions button:enabled').first.tap();await page.locator('#selection-cards button').first.tap();await page.locator('#selection-confirm').tap()
-  await page.wait_for_function('PokecaMobile.port.getSnapshot().players[1].active.energyCards.length===0');assert await page.locator('#opponent-active .attached-energy-card').count()==0
+  await page.locator('#self-hand .card').tap();await page.locator('#hand-actions button:enabled').first.tap()
+  assert await page.locator('.attachment-owner-header').count()==2
+  assert '相手 バトル場' in await page.locator('.attachment-owner-header').first.inner_text()
+  assert '相手 ベンチ 1' in await page.locator('.attachment-owner-header').last.inner_text()
+  bench_mon=s['players'][1]['bench'][0];energy_id=bench_mon['energyCards'][0]['id']
+  tile=page.locator('#selection-cards [data-selection-id="'+energy_id+'"]')
+  assert await tile.locator('..').get_attribute('data-holder-id')==bench_mon['id']
+  assert 'マシマシラ' in await tile.inner_text()
+  await tile.tap();await page.locator('#selection-confirm').tap()
+  await page.wait_for_function('PokecaMobile.port.getSnapshot().players[1].bench[0].energyCards.length===0')
+  assert await page.evaluate('PokecaMobile.port.getSnapshot().players[1].active.energyCards.length===1')
   await page.locator('.coin-result-overlay[data-coin-results="heads"]').wait_for()
   assert await page.evaluate('PokecaMobile.port.getSnapshot().history.some(e=>(e.details?.command||e.type)==="COIN_FLIP"&&e.details?.heads===true)')
   await page.locator('[data-zone="discard"][data-zone-owner="you"]').tap();await zoom('[data-gallery-card-id]');await page.locator('#sheet-close').tap()
