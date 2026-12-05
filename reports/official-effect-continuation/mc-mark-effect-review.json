@@ -1,0 +1,2426 @@
+{
+  "status": "CANDIDATE_REVIEW_NOT_PUBLIC",
+  "count": 119,
+  "markMatches": 89,
+  "parsed": 119,
+  "allEffectSlotsPlanned": 118,
+  "rows": [
+    {
+      "id": "49545",
+      "name": "ディアルガ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49545",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_OPTIONAL_ENERGY_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49467",
+      "name": "チコリータ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 67,
+        "I": 81,
+        "J": 10
+      },
+      "effectCandidate": {
+        "id": "49467",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_WEAKEN_DEFENDER",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49468",
+      "name": "ベイリーフ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 68,
+        "I": 80,
+        "J": 11
+      },
+      "effectCandidate": {
+        "id": "49468",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49469",
+      "name": "メガメガニウムex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 65,
+        "I": 85,
+        "J": 6
+      },
+      "effectCandidate": {
+        "id": "49469",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49470",
+      "name": "ロゼリア",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49470",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "PASSIVE_ACTIVE_HIT_RETALIATION"
+        ]
+      }
+    },
+    {
+      "id": "49471",
+      "name": "ロズレイド",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 2,
+        "I": 106,
+        "J": 57
+      },
+      "effectCandidate": {
+        "id": "49471",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "RETREAT_LOCK_ATTACK",
+          "PASSIVE_ACTIVE_HIT_RETALIATION"
+        ]
+      }
+    },
+    {
+      "id": "49472",
+      "name": "アイアントex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49472",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "MASS_EFFECT_SEQUENCE"
+        ]
+      }
+    },
+    {
+      "id": "49473",
+      "name": "ビリジオン",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49473",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_EFFECT_SEQUENCE",
+          "NO_NEXT_ATTACK"
+        ]
+      }
+    },
+    {
+      "id": "49474",
+      "name": "カプ・ブルル",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49474",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49475",
+      "name": "ミニーブ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49475",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49476",
+      "name": "オリーニョ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49476",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_HEAL_OWN_TARGET",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49477",
+      "name": "オリーヴァex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49477",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_REPEAT_TARGET_DAMAGE",
+          "ATTACK_SELF_STATUS_CLEAR"
+        ]
+      }
+    },
+    {
+      "id": "49478",
+      "name": "テツノイサハex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49478",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "NO_NEXT_ATTACK",
+          "MASS_ATTACHED_ENERGY_MOVE"
+        ]
+      }
+    },
+    {
+      "id": "49479",
+      "name": "オーガポン みどりのめん",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49479",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SEARCH_REVEAL_TO_HAND_ATTACK",
+          "BENCH_COUNT_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49480",
+      "name": "ヒトカゲ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49480",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49481",
+      "name": "リザード",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 61,
+        "I": 87,
+        "J": 4
+      },
+      "effectCandidate": {
+        "id": "49481",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49482",
+      "name": "メガリザードンYex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 65,
+        "I": 85,
+        "J": 6
+      },
+      "effectCandidate": {
+        "id": "49482",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_SPREAD_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49483",
+      "name": "ポニータ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49483",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49484",
+      "name": "ブースターex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49484",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "NO_NEXT_ATTACK"
+        ]
+      }
+    },
+    {
+      "id": "49485",
+      "name": "コータス",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49485",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49486",
+      "name": "ビクティニ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49486",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "FULL_BENCH_REQUIRED_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49487",
+      "name": "ポカブ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49487",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49488",
+      "name": "チャオブー",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49488",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_APPLY_STATUS"
+        ]
+      }
+    },
+    {
+      "id": "49489",
+      "name": "メガエンブオーex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 65,
+        "I": 85,
+        "J": 6
+      },
+      "effectCandidate": {
+        "id": "49489",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49490",
+      "name": "バオップ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49490",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49491",
+      "name": "バオッキー",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49491",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "FIXED_COIN_HITS"
+        ]
+      }
+    },
+    {
+      "id": "49492",
+      "name": "レシラムex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49492",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_PRIZE_BONUS_DISCARD"
+        ]
+      }
+    },
+    {
+      "id": "49493",
+      "name": "シシコ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49493",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49494",
+      "name": "カエンジシ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49494",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "NO_NEXT_ATTACK"
+        ]
+      }
+    },
+    {
+      "id": "49495",
+      "name": "ボルケニオンex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49495",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DAMAGE_MOVE_ENERGY",
+          "MASS_EFFECT_SEQUENCE"
+        ]
+      }
+    },
+    {
+      "id": "49496",
+      "name": "カルボウ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49496",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49497",
+      "name": "グレンアルマex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49497",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY"
+        ]
+      }
+    },
+    {
+      "id": "49498",
+      "name": "グレイシアex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49498",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_SPLASH_DAMAGE",
+          "ATTACK_DIRECT_KNOCKOUT"
+        ]
+      }
+    },
+    {
+      "id": "49499",
+      "name": "ワニノコ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 64,
+        "I": 84,
+        "J": 7
+      },
+      "effectCandidate": {
+        "id": "49499",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49500",
+      "name": "アリゲイツ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 68,
+        "I": 80,
+        "J": 11
+      },
+      "effectCandidate": {
+        "id": "49500",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_COIN_DISCARD_DEFENDER_ENERGY"
+        ]
+      }
+    },
+    {
+      "id": "49501",
+      "name": "メガオーダイルex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 65,
+        "I": 85,
+        "J": 6
+      },
+      "effectCandidate": {
+        "id": "49501",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "CONDITIONAL_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49502",
+      "name": "レジアイスex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 64,
+        "I": 84,
+        "J": 7
+      },
+      "effectCandidate": {
+        "id": "49502",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "ATTACK_DISCARD_ENERGY_EFFECT"
+        ]
+      }
+    },
+    {
+      "id": "49503",
+      "name": "キュレムex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49503",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_SPREAD_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49504",
+      "name": "ブラックキュレムex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 60
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49504",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_APPLY_STATUS",
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49505",
+      "name": "ケルディオex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49505",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "IGNORE_DEFENDER_EFFECTS"
+        ]
+      }
+    },
+    {
+      "id": "49506",
+      "name": "クワッス",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49506",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49507",
+      "name": "ウェルカモ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49507",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49508",
+      "name": "ウェーニバル",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49508",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ABILITY_DISCARD_DRAW"
+        ]
+      }
+    },
+    {
+      "id": "49509",
+      "name": "ピカチュウ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 67,
+        "I": 81,
+        "J": 10
+      },
+      "effectCandidate": {
+        "id": "49509",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49510",
+      "name": "ライチュウ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 64,
+        "I": 84,
+        "J": 7
+      },
+      "effectCandidate": {
+        "id": "49510",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE",
+          "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY"
+        ]
+      }
+    },
+    {
+      "id": "49511",
+      "name": "ピカチュウex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 60
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49511",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49512",
+      "name": "エレキブルex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49512",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_SPREAD_DAMAGE",
+          "CONTEXT_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49513",
+      "name": "エモンガ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49513",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49514",
+      "name": "トゲデマル",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49514",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_PROTECT"
+        ]
+      }
+    },
+    {
+      "id": "49515",
+      "name": "モルペコ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49515",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_ENERGY_ROUTE",
+          "ABILITY_TOP_CARD_OPERATION"
+        ]
+      }
+    },
+    {
+      "id": "49516",
+      "name": "ナンジャモのズピカ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49516",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49517",
+      "name": "ナンジャモのハラバリーex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49517",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "NO_NEXT_ATTACK",
+          "MASS_ENERGY_ROUTE"
+        ]
+      }
+    },
+    {
+      "id": "49518",
+      "name": "ナンジャモのカイデン",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49518",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49519",
+      "name": "ナンジャモのタイカイデン",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49519",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ABILITY_TYPED_COST_DRAW_LIMIT"
+        ]
+      }
+    },
+    {
+      "id": "49520",
+      "name": "ミライドンex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49520",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "CONDITIONAL_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49521",
+      "name": "リーリエのピッピex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49521",
+        "slots": 2,
+        "planned": 1,
+        "mechanics": [
+          "MOON_RONDO",
+          null
+        ]
+      }
+    },
+    {
+      "id": "49522",
+      "name": "マリルリex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 65,
+        "I": 83,
+        "J": 8
+      },
+      "effectCandidate": {
+        "id": "49522",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "MASS_ATTACHED_ENERGY_MOVE"
+        ]
+      }
+    },
+    {
+      "id": "49523",
+      "name": "エーフィex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49523",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_BLIND_HAND_CHOICE",
+          "OPPONENT_STAGE_CHANGE"
+        ]
+      }
+    },
+    {
+      "id": "49524",
+      "name": "ラティアスex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 60
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49524",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "NO_NEXT_ATTACK",
+          "SKYLINE"
+        ]
+      }
+    },
+    {
+      "id": "49525",
+      "name": "ラティオス",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49525",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ANY_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49526",
+      "name": "ボチ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49526",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49527",
+      "name": "ハカドッグex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 6,
+        "I": 110,
+        "J": 57
+      },
+      "effectCandidate": {
+        "id": "49527",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_UNTIL_TAILS_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49528",
+      "name": "アサナン",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49528",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49529",
+      "name": "チャーレム",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49529",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49530",
+      "name": "レジロックex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49530",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "CONTEXT_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49531",
+      "name": "マッギョex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49531",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "RETREAT_LOCK_ATTACK",
+          "CONTEXT_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49532",
+      "name": "ガケガニ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49532",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_POST_SELECTION",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49533",
+      "name": "コライドンex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49533",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "ATTACK_NAMED_NEXT_TURN_LOCK"
+        ]
+      }
+    },
+    {
+      "id": "49534",
+      "name": "オーガポン いしずえのめん",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49534",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "ATTACK_DISCARD_OPPONENT_DECK_TOP"
+        ]
+      }
+    },
+    {
+      "id": "49535",
+      "name": "テツノイワオex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49535",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_NEXT_HIT_RETALIATION",
+          "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY"
+        ]
+      }
+    },
+    {
+      "id": "49536",
+      "name": "ロケット団のニドキングex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49536",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_APPLY_STATUS",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49537",
+      "name": "ロケット団のクロバットex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49537",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_OPTIONAL_RETURN_POKEMON",
+          "ABILITY_EVOLVE_MULTI_COUNTERS"
+        ]
+      }
+    },
+    {
+      "id": "49538",
+      "name": "ブラッキーex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49538",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "CONFUSION",
+          "ATTACK_DISCARD_ENERGY_TAKE_PRIZE"
+        ]
+      }
+    },
+    {
+      "id": "49539",
+      "name": "ダークライex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 60
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49539",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49540",
+      "name": "バルチャイ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 64,
+        "I": 84,
+        "J": 7
+      },
+      "effectCandidate": {
+        "id": "49540",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49541",
+      "name": "バルジーナex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49541",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ANY_DAMAGE",
+          "ATTACK_BLIND_HAND_CHOICE"
+        ]
+      }
+    },
+    {
+      "id": "49542",
+      "name": "ペパーのマフィティフex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49542",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_UNDAMAGED_BONUS",
+          "ATTACK_NAMED_NEXT_TURN_LOCK"
+        ]
+      }
+    },
+    {
+      "id": "49543",
+      "name": "ハッサムex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49543",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DAMAGE_REDUCTION",
+          "MASS_ENERGY_COUNT_DISCARD"
+        ]
+      }
+    },
+    {
+      "id": "49544",
+      "name": "レジスチルex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 64,
+        "I": 84,
+        "J": 7
+      },
+      "effectCandidate": {
+        "id": "49544",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "ATTACK_DAMAGE_REDUCTION"
+        ]
+      }
+    },
+    {
+      "id": "49546",
+      "name": "ゲノセクトex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49546",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DAMAGE_REDUCTION",
+          "ABILITY_SEARCH_TYPED_EVOLUTION"
+        ]
+      }
+    },
+    {
+      "id": "49547",
+      "name": "トゲデマルex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 66,
+        "I": 82,
+        "J": 9
+      },
+      "effectCandidate": {
+        "id": "49547",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_PARALYZE_ATTACK",
+          "MASS_BOARD_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49548",
+      "name": "ゾウドウ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49548",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49549",
+      "name": "ダイオウドウ",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 4,
+        "I": 108,
+        "J": 57
+      },
+      "effectCandidate": {
+        "id": "49549",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49550",
+      "name": "テツノカシラ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49550",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_CONTEXT_BONUS",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49551",
+      "name": "コライドンex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49551",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SELF_COUNTER_DAMAGE",
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49552",
+      "name": "イーブイ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 60
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49552",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49553",
+      "name": "カビゴン",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49553",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49554",
+      "name": "スバメ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49554",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49555",
+      "name": "オオスバメ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49555",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49556",
+      "name": "ザングース",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49556",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_COUNT_COIN_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49557",
+      "name": "ザングースex",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 65,
+        "I": 83,
+        "J": 8
+      },
+      "effectCandidate": {
+        "id": "49557",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49558",
+      "name": "ミミロル",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49558",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_WEAKEN_DEFENDER",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49559",
+      "name": "ミミロップ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49559",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_SPREAD_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49560",
+      "name": "ニャルマー",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49560",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49561",
+      "name": "ブニャット",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49561",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_PROTECT"
+        ]
+      }
+    },
+    {
+      "id": "49562",
+      "name": "ペラップ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49562",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49563",
+      "name": "バッフロンex",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49563",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "CONDITIONAL_ATTACK_BONUS",
+          "PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION"
+        ]
+      }
+    },
+    {
+      "id": "49564",
+      "name": "ジジーロン",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 67,
+        "I": 81,
+        "J": 10
+      },
+      "effectCandidate": {
+        "id": "49564",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_NAMED_NEXT_TURN_LOCK"
+        ]
+      }
+    },
+    {
+      "id": "49565",
+      "name": "イキリンコ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49565",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49566",
+      "name": "モトトカゲ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 0,
+        "I": 104,
+        "J": 59
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49566",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49567",
+      "name": "エネルギー転送",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49567",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_ZONE_TRANSFER"
+        ]
+      }
+    },
+    {
+      "id": "49568",
+      "name": "きずぐすり",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49568",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "HEAL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49569",
+      "name": "クラッシュハンマー",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49569",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "HAMMER"
+        ]
+      }
+    },
+    {
+      "id": "49570",
+      "name": "なかよしポフィン",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 5,
+        "I": 109,
+        "J": 58
+      },
+      "effectCandidate": {
+        "id": "49570",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "POFFIN"
+        ]
+      }
+    },
+    {
+      "id": "49571",
+      "name": "ハイパーボール",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49571",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ULTRA_BALL"
+        ]
+      }
+    },
+    {
+      "id": "49572",
+      "name": "ふしぎなアメ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49572",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TRAINER_STAGE_CHANGE"
+        ]
+      }
+    },
+    {
+      "id": "49574",
+      "name": "ポケモンいれかえ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49574",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SWITCH"
+        ]
+      }
+    },
+    {
+      "id": "49575",
+      "name": "ポケモンキャッチャー",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49575",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_FORCE_SWITCH"
+        ]
+      }
+    },
+    {
+      "id": "49576",
+      "name": "モンスターボール",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49576",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_SEARCH_POKEMON"
+        ]
+      }
+    },
+    {
+      "id": "49577",
+      "name": "カウンターゲイン",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 1,
+        "I": 105,
+        "J": 58
+      },
+      "mark": "H",
+      "effectCandidate": {
+        "id": "49577",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TOOL_PRIZE_COST_DISCOUNT"
+        ]
+      }
+    },
+    {
+      "id": "49578",
+      "name": "ふうせん",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49578",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TOOL_RETREAT_DISCOUNT_TWO"
+        ]
+      }
+    },
+    {
+      "id": "49579",
+      "name": "ブレイブバングル",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 103,
+        "I": 1,
+        "J": 90
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49579",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "TOOL_EX_ATTACK_BOOST"
+        ]
+      }
+    },
+    {
+      "id": "49580",
+      "name": "アイリスの闘志",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49580",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SUPPORTER_DISCARD_ONE_DRAW_TO_SIX"
+        ]
+      }
+    },
+    {
+      "id": "49581",
+      "name": "暗号マニアの解読",
+      "markStatus": "UNREVIEWED",
+      "parsed": true,
+      "distances": {
+        "H": 5,
+        "I": 109,
+        "J": 58
+      },
+      "effectCandidate": {
+        "id": "49581",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "DECK_ORDER_SELECT"
+        ]
+      }
+    },
+    {
+      "id": "49582",
+      "name": "ウエートレス",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49582",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "MASS_ENERGY_ROUTE"
+        ]
+      }
+    },
+    {
+      "id": "49583",
+      "name": "ガイ",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49583",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "DRAW_CARDS"
+        ]
+      }
+    },
+    {
+      "id": "49584",
+      "name": "ジャッジマン",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 59,
+        "I": 91,
+        "J": 0
+      },
+      "mark": "J",
+      "effectCandidate": {
+        "id": "49584",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "JUDGE"
+        ]
+      }
+    },
+    {
+      "id": "49585",
+      "name": "ボスの指令",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49585",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "BOSS"
+        ]
+      }
+    },
+    {
+      "id": "49586",
+      "name": "リーリエの決心",
+      "markStatus": "TEMPLATE_MATCH_CANDIDATE",
+      "parsed": true,
+      "distances": {
+        "H": 104,
+        "I": 0,
+        "J": 91
+      },
+      "mark": "I",
+      "effectCandidate": {
+        "id": "49586",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "LILLIE"
+        ]
+      }
+    }
+  ]
+}

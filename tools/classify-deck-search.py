@@ -23,10 +23,14 @@ def sha(raw):return hashlib.sha256(raw).hexdigest()
 def save(path,value):
  path.parent.mkdir(parents=True,exist_ok=True);raw=(json.dumps(value,ensure_ascii=False,separators=(',',':'))+'\n').encode();tmp=path.with_suffix('.tmp');tmp.write_bytes(raw);tmp.replace(path);assert path.read_bytes()==raw
 lock=threading.Lock();next_request=[0.0]
-def snapshot(key, folder_override=None):
- params,condition=({},'レギュレーション：スタンダード') if key=='standard' else QUERIES[key];reg='all' if key=='basic' else 'XY';folder=folder_override or OUT/'search'/key
+def snapshot(key, folder_override=None, *, filters=None, required_conditions=None, regulation=None):
+ if filters is None:
+  filters,condition=({},'レギュレーション：スタンダード') if key=='standard' else QUERIES[key]
+  required_conditions=(condition,)
+ reg=regulation or ('all' if key=='basic' else 'XY')
+ folder=folder_override or OUT/'search'/key
  def page(n):
-  url=BASE+'/card-search/resultAPI.php?'+urlencode({'keyword':'','regulation_sidebar_form':reg,**params,'page':n})
+  url=BASE+'/card-search/resultAPI.php?'+urlencode({'keyword':'','regulation_sidebar_form':reg,**filters,'page':n})
   path=folder/(str(n)+'.json')
   if path.exists():raw=path.read_bytes()
   else:
@@ -45,7 +49,7 @@ def snapshot(key, folder_override=None):
    folder.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
   d=json.loads(raw)
   assert d.get('result')==1 and int(d['thisPage'])==n and d['regulation']==reg,'SEARCH_PAGE'
-  assert condition in d['searchCondition'],'OFFICIAL_FILTER_NOT_APPLIED:'+key
+  assert all(condition in d['searchCondition'] for condition in required_conditions),'OFFICIAL_FILTER_NOT_APPLIED:'+key
   return d,{'url':url,'sha256':sha(raw),'path':str(path.relative_to(ROOT)),'searchCondition':d['searchCondition']}
  first,proof=page(1);results=[(first,proof)];pages=int(first['maxPage']);count=int(first['hitCnt'])
  with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:results+=list(pool.map(page,range(2,pages+1)))
@@ -66,10 +70,25 @@ def snapshot(key, folder_override=None):
    subprocess.run(['git','push','origin','HEAD:refs/heads/'+branch],cwd=ROOT,check=True)
  return items
 
+def merge_snapshots(*snapshots):
+ items={}
+ for snapshot_rows in snapshots:
+  for ident,(candidate,proof) in snapshot_rows.items():
+   if ident in items:
+    prior=items[ident][0]
+    assert all(prior[field]==candidate[field] for field in ('cardNameAltText','cardThumbFile')),'OFFICIAL_SEARCH_IDENTITY_CONFLICT:'+ident
+   else:
+    items[ident]=(candidate,proof)
+ return items
+
 def discover(output):
  # Keep discovery evidence outside the protected classification and image
  # registry. Standard search membership does not prove the printed mark.
- items=snapshot('standard',ROOT/'work/official-standard-search')
+ folder=ROOT/'work/official-standard-search'
+ standard=snapshot('standard',folder)
+ mirror=snapshot('standard-mirror',folder/'mirror',filters={'sc_rare_mirror':1},
+                 required_conditions=('レギュレーション：スタンダード','ミラー仕様コード：はい'))
+ items=merge_snapshots(standard,mirror)
  registry={row['officialCardId']:row for row in json.loads((ROOT/'data/official-image-registry.json').read_bytes())['cards']}
  classified={row['officialCardId'] for row in json.loads((OUT/'catalog.json').read_bytes())['records']}
  records=[]
@@ -88,8 +107,10 @@ def discover(output):
    reason='PRINTED_REGULATION_EVIDENCE_REQUIRED'
   records.append({'officialCardId':ident,'name':name,'imageSourceUrl':image,
                   'status':'BLOCKED','reason':reason,'source':proof})
- save(output,{'schemaVersion':1,'officialStandardPrints':len(items),'unclassified':records})
- print(json.dumps({'officialStandardPrints':len(items),'unclassified':len(records)}),flush=True)
+ coverage={'officialStandardPrints':len(items),'standardSearchPrints':len(standard),
+           'mirrorSearchPrints':len(mirror),'mirrorOnlyPrints':len(mirror.keys()-standard.keys())}
+ save(output,{'schemaVersion':1,**coverage,'unclassified':records})
+ print(json.dumps({**coverage,'unclassified':len(records)}),flush=True)
 
 def main():
  raw=(ROOT/'data/official-image-registry.json').read_bytes();registry={r['officialCardId']:r for r in json.loads(raw)['cards']};assert len(registry)==23525
