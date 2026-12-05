@@ -1,4 +1,4 @@
-name: Issue122 exact remaining four official evidence and legal dependency intake
+name: Issue122 final four exact intake reconstruction and compiler diagnosis
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,7 +7,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-final-four-intake
+  group: remaining17-final-four-compile-diagnosis
   cancel-in-progress: false
 jobs:
   inspect:
@@ -18,48 +18,43 @@ jobs:
         with:
           ref: 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
           persist-credentials: false
-      - name: Verify independent audit artifact and exact remaining four official source records
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconstruct exact intake records without changing published source
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15922597770/zip > /tmp/receipt.zip
-          echo 'a7d1596f6ba7e5bf5020115971ab8804cc9b2093bb87621246b095cb676af8aa  /tmp/receipt.zip' | sha256sum -c -
-          python - <<'PY'
-          import json,hashlib,zipfile,re
-          from pathlib import Path
-          with zipfile.ZipFile('/tmp/receipt.zip') as z:
-              audit=json.loads(z.read('historical-public-receipt-audit.json'))
-          ids={'45268','46777','49650','50246'}
-          assert audit['currentCommit']=='9ed2569d5fb9209498f78db6b6cb1a0a158862d0'
-          assert audit['verifiedByThisAudit']==2771 and audit['targetCount']==2775
-          assert set(audit['missingIds'])==ids and not audit['automaticStopAuthorized']
-          def rows(path):
-              return {str(x['officialCardId']):x for x in json.loads(Path(path).read_text())['records']}
-          intake=rows('data/effect-extensions/intake.json')
-          compiled=rows('data/effect-extensions/compiled.json')
-          remaining=[]
-          for k in sorted(ids):
-              e=json.loads(Path('data/effect-extensions/evidence/'+k+'.json').read_text())
-              assert hashlib.sha256(e['html'].encode()).hexdigest()==e['htmlSha256']
-              r=intake.get(k)
-              expected={'45268':'デュアルコア','46777':'デュアルコア','49650':'こうらのトゲ','50246':'フォトンコード'}[k]
-              assert e['url'].endswith('/'+k) and '<h4>'+expected+'</h4>' in e['html']
-              start=e['html'].index('<h4>'+expected+'</h4>')
-              excerpt=e['html'][start:start+1800]
-              remaining.append({'id':k,'compiled':k in compiled,'intakePresent':r is not None,'intakeRecord':r,'officialAbility':expected,'officialHtmlExcerpt':excerpt,'sourceSha256':e['htmlSha256']})
-          print(json.dumps(remaining,ensure_ascii=False))
-          Path('artifacts/remaining-four.json').write_text(json.dumps({'auditMissingIds':sorted(ids),'remaining':remaining},ensure_ascii=False,indent=2))
-          PY
-          git grep -n -E 'こうらのトゲ|フォトンコード|デュアルコア|PASSIVE_HIT_NAMED_BENCH|PASSIVE_DECK_DISCARD_REACTION|PASSIVE_TEAM_KO_ENERGY_RETURN' -- engine scripts/lib tests/fixtures > artifacts/related-engine-code.txt || test "$?" = 1
-          git ls-files scripts | grep -Ei 'intake|official|compile|parse|extension' > artifacts/intake-script-index.txt
-          cat artifacts/intake-script-index.txt
-          git grep -n 'PASSIVE_TEAM_KO_ENERGY_RETURN' -- engine scripts/lib | cut -c1-400 | head -30 || true
-          git grep -n -E 'ブーストエナジー[[:space:]　]*未来' -- data | cut -c1-240 | head -25 > artifacts/boost-energy-dependency.txt || true
+          node <<'JS'
+          const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict');
+          const parse=require('./scripts/parse-official-pokemon-energy.cjs');
+          const {compile}=require('./engine/reference-effect-plans.cjs');
+          const {build}=require('./scripts/build-effect-extensions.cjs');
+          const ids=['45268','46777','49650','50246'];
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),sha=s=>crypto.createHash('sha256').update(s).digest('hex');
+          const prior=read('data/effect-extensions/intake.json'),catalog=read('data/deck-building/catalog.json').records;
+          const rows=ids.map(id=>{
+            const path='data/effect-extensions/evidence/'+id+'.json',e=read(path),h=e.html;
+            assert.equal(sha(h),e.htmlSha256);assert.equal(e.url,'https://www.pokemon-card.com/card-search/details.php/card/'+id);
+            assert(!prior.records.some(r=>r.officialCardId===id));
+            const name=h.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]*>/g,'').trim();
+            const imgs=[...new Set([...h.matchAll(/\/assets\/images\/card_images\/large\/[^"'\s<>]+/g)].map(m=>m[0]))];
+            const image=imgs.find(p=>p.includes(id.padStart(6,'0'))) || (imgs.length===1?imgs[0]:null);
+            assert(name&&image,'MISSING_PRINT_IDENTITY:'+id);
+            const parsed=parse.parse(h);
+            return {officialCardId:id,name,deckName:name,set:'OFFICIAL_PAGE_REFERENCE',cardNumber:'',officialPageUrl:e.url,imageSourceUrl:'https://www.pokemon-card.com'+image,category:parsed.category,deckPrintAdopted:false,attacks:parsed.attacks,abilities:parsed.abilities,rulesText:parsed.rulesText,text:parsed.text,facts:parsed.facts,source:{kind:'saved-official-extension',path,sha256:e.htmlSha256,htmlSha256:e.htmlSha256,textSha256:sha(parsed.text)}};
+          });
+          const result=compile({records:rows}),checked=build({...prior,records:rows,blocked:[]});
+          const diagnostic=rows.map(r=>{const c=result.records.find(x=>x.officialCardId===r.officialCardId);return {id:r.officialCardId,name:r.name,legality:catalog.filter(x=>String(x.officialCardId)===r.officialCardId).map(x=>({regulationMark:x.regulationMark,legality:x.legality})),attacks:c?.attacks.map(x=>({name:x.name,plan:x.plan})),abilities:c?.abilities.map(x=>({name:x.name,plan:x.plan})),blocked:checked.blocked.filter(x=>x.officialCardId===r.officialCardId)}});
+          console.log(JSON.stringify(diagnostic));
+          console.log('BOOST_TOOL_LEGALITY',JSON.stringify(catalog.filter(r=>/ブーストエナジー\s*未来/.test(r.name)).map(x=>({id:x.officialCardId,mark:x.regulationMark,legality:x.legality}))));
+          fs.writeFileSync('artifacts/four-intake-candidate.json',JSON.stringify({...prior,records:rows,blocked:[]},null,2)+'\n');
+          fs.writeFileSync('artifacts/four-compile-diagnosis.json',JSON.stringify(diagnostic,null,2)+'\n');
+          JS
+          git diff --exit-code
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: exact-remaining-four-intake
+          name: final-four-exact-intake-candidate
           path: artifacts/
           if-no-files-found: error
