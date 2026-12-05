@@ -84,6 +84,9 @@ async def main():
     assert await preview.locator('.attachment-preview-card').count()==1
     assert await preview.locator('.attachment-preview-card').get_attribute('data-attachment-id')==other['id']
     assert other['name'] in await preview.inner_text()
+    assert await preview.locator('.attachment-hand-card').get_attribute('data-hand-id')==first['id']
+    assert await preview.locator('.attachment-hand-card img:not([hidden])').count()==1
+    assert await preview.locator('.attachment-preview-card img:not([hidden])').count()==1
     active=state['players'][0]['active']['id']
     target_tile=page.locator(f'#selection-cards [data-selection-id="{active}"]')
     assert 'エネ 0枚' in await target_tile.locator('.board-target-energy').inner_text()
