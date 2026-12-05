@@ -1,0 +1,120 @@
+name: Recover exact 751 legacy print checkpoint on current main
+on:
+  push:
+    branches: [fix/legacy-standard-batch-20261203]
+    paths: ['.github/workflows/legacy-reconcile-751.yml']
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover preserved exact-print ledger and compiler without altering published records
+        run: |
+          set -euo pipefail
+          old=8b105acf202e2cc1667f20862f71ed3c8c2cc50c
+          candidate=33e9142cadb5cad30bd811391e051c5362b92534
+          receipt=d8a469b9e55c69ab380314336ee5c31251b4e564
+          git fetch origin main
+          base=$(git rev-parse origin/main)
+          git worktree add --detach "$RUNNER_TEMP/legacy-751" "$base"
+          cd "$RUNNER_TEMP/legacy-751"
+          export OLD="$old" CANDIDATE="$candidate" BASE="$base" RECEIPT="$receipt"
+          python - <<'PY'
+          import json,os,subprocess
+          from pathlib import Path
+          old,candidate,base,receipt=(os.environ[k] for k in ('OLD','CANDIDATE','BASE','RECEIPT'))
+          def git(*args):return subprocess.check_output(['git',*args])
+          def read(ref,path):return json.loads(git('show',ref+':'+path))
+          def index(rows):
+              m={str(r['officialCardId']):r for r in rows}
+              assert len(m)==len(rows)
+              return m
+          ledger='data/deck-building/official-import-verified-extension.json'
+          compiled='data/effect-extensions/compiled.json'
+          previous=index(read(old,ledger)['records']); verified=index(read(candidate,ledger)['records'])
+          ids=set(verified)-set(previous)
+          assert len(ids)==751 and all(verified[i]['legality']=='official-legacy-reprint-exception' for i in ids)
+          before=index(read(old,compiled)['records']); expected=index(read(candidate,compiled)['records'])
+          assert set(before)<=set(expected) and all(expected[i]==v for i,v in before.items())
+          added=set(expected)-set(before)
+          assert len(added)==742 and added<=ids
+          evidence=read(receipt,'reports/official-effect-continuation/legacy-standard-candidate-receipts.json')
+          assert evidence['candidateTree']==candidate and evidence['baseline']==old and evidence['totalSlots']==742
+          slots=[c for s in evidence['shards'] for c in s['slots']]
+          assert len(slots)==742 and {str(c['print']) for c in slots}==added
+          assert all(c['domExecuted'] and c['aiParity'] and c['offlineRestoreExact'] for c in slots)
+          current=index(read(base,compiled)['records'])
+          for ident in ids&set(current):
+              assert current[ident]==expected[ident],('PUBLIC_EFFECT_CONFLICT',ident)
+          for path in [ledger,'data/deck-building/official-import-print-evidence.json','data/effect-extensions/intake.json']:
+              doc=json.loads(Path(path).read_text()); dest=index(doc['records']); source=index(read(candidate,path)['records'])
+              for ident in sorted(ids&set(source),key=int):
+                  if ident in dest:assert dest[ident]==source[ident],('PUBLIC_LEDGER_CONFLICT',path,ident)
+                  else:doc['records'].append(source[ident])
+              if path==ledger:assert ids<=set(source)
+              if path.endswith('/intake.json'):assert added<=set(source)
+              Path(path).write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
+          intake=index(read(candidate,'data/effect-extensions/intake.json')['records'])
+          for ident in added:
+              p=Path(intake[ident]['source']['path'])
+              raw=git('show',candidate+':'+str(p))
+              if p.exists():assert json.loads(p.read_bytes())==json.loads(raw),('EVIDENCE_CONFLICT',ident)
+              else:p.write_bytes(raw)
+          Path('/tmp/legacy-prior.json').write_text(json.dumps(list(current.values())))
+          Path('/tmp/legacy-expected.json').write_text(json.dumps([expected[i] for i in added]))
+          Path('/tmp/legacy-ids.json').write_text(json.dumps(sorted(ids)))
+          print('LEGACY_RECOVERED',len(ids),'BROWSER_VERIFIED',len(added))
+          PY
+          git diff --name-only "$old" "$candidate" > /tmp/legacy-paths.txt
+          while IFS= read -r path; do
+            case "$path" in
+              data/effect-extensions/evidence/*|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|data/effect-extensions/intake.json|data/effect-extensions/compiled.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js) continue ;;
+              scripts/*legacy*|tests/*legacy*|scripts/build-effect-extensions.cjs|scripts/audit_official_import_print_images.py|scripts/parse-official-pokemon-energy.cjs|scripts/sync-reference-effects.cjs|scripts/build-intake-verification-fixtures.cjs|scripts/lib/shared-effect-engine-worker.cjs|tests/test_control_013_browser.py|tests/deck-blocker-browser.py|tests/deck-code-import.test.cjs|ui/deck-code-import.js|reports/official-effect-continuation/legacy-*.json|data/deck-building/official-regulation.html)
+                git diff --binary "$old" "$candidate" -- "$path" >/tmp/legacy-source.patch
+                if git apply --reverse --check /tmp/legacy-source.patch; then echo "ALREADY_PRESENT $path"; else git apply --3way --index /tmp/legacy-source.patch; fi ;;
+              *) echo "UNREVIEWED_SOURCE_PATH $path"; exit 1 ;;
+            esac
+          done < /tmp/legacy-paths.txt
+          git show "$receipt:reports/official-effect-continuation/legacy-standard-candidate-receipts.json" > reports/official-effect-continuation/legacy-standard-candidate-receipts.json
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const compiled=read('data/effect-extensions/compiled.json'),prior=read('/tmp/legacy-prior.json'),expected=read('/tmp/legacy-expected.json'),ids=read('/tmp/legacy-ids.json');
+          const map=new Map(compiled.records.map(r=>[String(r.officialCardId),r]));
+          for(const row of [...prior,...expected])a.deepEqual(map.get(String(row.officialCardId)),row);
+          a.equal(map.size,compiled.records.length);a.equal(map.size-prior.length,742);
+          const ctx={window:{},localStorage:{getItem:()=>null}};vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),compiled),proof=new Map(read('data/deck-building/official-import-verified-extension.json').records.map(r=>[String(r.officialCardId),r]));
+          for(const id of ids){const p=proof.get(id),card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};a(!connectionError(id,card,plans.get(id)),id);a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);}
+          console.log('LEGACY_PRESERVED',prior.length,'EXACT_NEW',742,'VERIFIED_PRINTS',ids.length);
+          JS
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/legacy-ij.json
+          cmp /tmp/legacy-ij.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/legacy-ij.json
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          git add data reports/ij-effect-coverage.json reports/official-effect-continuation/legacy-standard-candidate-receipts.json ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git diff --cached --binary > "$GITHUB_WORKSPACE/legacy-751-reconciled.patch"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/legacy-751-base.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-751-reconciled
+          path: |
+            legacy-751-reconciled.patch
+            legacy-751-base.txt
