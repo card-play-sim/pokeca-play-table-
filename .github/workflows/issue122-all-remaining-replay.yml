@@ -1,91 +1,46 @@
-name: Issue122 promote qualified all-slot verification adapters to existing PR354
+name: Issue122 repair generated classification report on qualified six-print head
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
-  actions: read
+  contents: read
 concurrency:
-  group: remaining17-promote-qualified-verification
+  group: remaining17-classification-report-repair
   cancel-in-progress: false
 jobs:
-  stage:
+  repair:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: parallel/05-release-xatu-50882-20261205
+          ref: d75827e891626e0bc7a5a40944f98000d518e247
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15918734257
-          run-id: 47487344239
-          github-token: ${{ github.token }}
-          path: /tmp/six-browser
-      - uses: actions/download-artifact@v4
-        with:
-          artifact-ids: 15919032511
-          run-id: 47487815154
-          github-token: ${{ github.token }}
-          path: /tmp/six-worker
-      - name: Require exact successful candidate evidence and preserve all application files
+      - name: Reproduce exact failed classification gate and regenerate only its stale report
         run: |
           set -euo pipefail
-          previous=c383232e02db17270e5695527c9d0af238be8398
-          base=dd2960973d69571c53ab8206472d1b1433d3d8d1
-          test "$(git rev-parse HEAD)" = "$previous"
-          git fetch origin main
-          test "$(git rev-parse origin/main)" = "$base"
-          browser=$(find /tmp/six-browser -name remaining-six-gate-browser.json -type f)
-          worker=$(find /tmp/six-worker -name six-worker-gate.json -type f)
-          bp=$(find /tmp/six-browser -name six-public-gate-adapter.patch -type f)
-          wp=$(find /tmp/six-worker -name six-worker-gate.patch -type f)
-          test -n "$browser" && test -n "$worker" && test -n "$bp" && test -n "$wp"
           mkdir -p artifacts
-          node - "$browser" "$worker" <<'JS'
-          const fs=require('node:fs'),assert=require('node:assert/strict');
-          const b=JSON.parse(fs.readFileSync(process.argv[2])),w=JSON.parse(fs.readFileSync(process.argv[3]));
-          const expected=['47417','47462','47750','47846','50145','50882'].flatMap(id=>[id+':ability:0',id+':attack:0']).sort();
-          assert.equal(w.state,'CANDIDATE_ONLY');
-          assert.deepEqual(w.results.map(x=>x.id+':'+x.kind+':'+x.index).sort(),expected);
-          assert(w.results.every(x=>x.status==='SUCCEEDED'));
-          assert.deepEqual(b.cases.map(x=>x.print+':'+x.effectKind+':'+x.effectIndex).sort(),expected);
-          assert(b.cases.every(x=>x.domExecuted===true&&x.aiParity===true&&x.offlineRestoreExact===true));
-          assert.equal(b.javascriptErrors.length,0);
-          assert(b.expandedAIMatch.finished&&b.expandedAIMatch.executedNewPrints.length>0);
-          assert.equal(b.physicalAndroidVerified,false);
-          JS
-          git apply --check "$bp"
-          git apply "$bp"
-          git apply --check "$wp"
-          git apply "$wp"
-          git add scripts/build-intake-verification-fixtures.cjs scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py tests/final_six_dom.py tests/fixtures/final-six-browser-capture-20261205.cjs tests/fixtures/final-six-engine-legal-20261205.cjs
-          git diff --cached --name-only | sort > artifacts/changed-paths.txt
-          printf '%s\n' scripts/build-intake-verification-fixtures.cjs scripts/lib/shared-effect-engine-worker.cjs tests/test_control_013_browser.py tests/final_six_dom.py tests/fixtures/final-six-browser-capture-20261205.cjs tests/fixtures/final-six-engine-legal-20261205.cjs | sort >/tmp/expected-paths
-          diff -u /tmp/expected-paths artifacts/changed-paths.txt
-          git diff --cached --check
-          node --check scripts/build-intake-verification-fixtures.cjs
-          node --check scripts/lib/shared-effect-engine-worker.cjs
-          node --check tests/fixtures/final-six-browser-capture-20261205.cjs
-          node --check tests/fixtures/final-six-engine-legal-20261205.cjs
-          python -m py_compile tests/test_control_013_browser.py tests/final_six_dom.py
-          node scripts/sync-reference-effects.cjs --check
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/ij-execution.json
+          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs /tmp/ij-coverage.json /tmp/ij-execution.json
+          cp /tmp/ij-coverage.json reports/ij-effect-coverage.json
+          cmp /tmp/ij-coverage.json reports/ij-effect-coverage.json
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
           node scripts/build-pwa-release.cjs --check
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Connect qualified twelve exact effect slots to existing worker and public browser gates'
-          git push origin HEAD:refs/heads/parallel/05-release-xatu-50882-20261205
-          git rev-parse HEAD > artifacts/pr354-head.txt
-          cp "$browser" artifacts/qualified-browser.json
-          cp "$worker" artifacts/qualified-worker.json
+          test "$(git diff --name-only)" = reports/ij-effect-coverage.json
+          git diff --check
+          git diff --binary > artifacts/six-classification-report.patch
+          cp reports/ij-effect-coverage.json artifacts/ij-effect-coverage.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: six-existing-pr354-qualified-verification
+          name: six-classification-report-repair
           path: artifacts/
           if-no-files-found: warn
