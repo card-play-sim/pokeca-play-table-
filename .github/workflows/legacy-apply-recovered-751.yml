@@ -1,0 +1,112 @@
+name: Save recovered 751 legacy prints to existing PR 339
+on:
+  push:
+    branches: [fix/legacy-standard-batch-20261203]
+    paths: ['.github/workflows/legacy-apply-recovered-751.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: legacy-apply-recovered-751
+  cancel-in-progress: false
+jobs:
+  save:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply exact verified patch on its recorded base and preserve PR history
+        run: |
+          set -euo pipefail
+          branch=fix/legacy-standard-batch-20261203
+          previous=$(git rev-parse HEAD)
+          git fetch origin main "$branch"
+          test "$(git rev-parse "origin/$branch")" = "$previous"
+          base=293657b052660af8268d584ff0e5945ca24c6495
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse HEAD^)" = f9d76711b191c45d25fc9365fe47be65b9650914
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          work="$RUNNER_TEMP/legacy-save"
+          git worktree add --detach "$work" HEAD^
+          cd "$work"
+          git merge --no-commit "$base" || test -n "$(git ls-files -u)"
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          def read(stage,p): return json.loads(subprocess.check_output(['git','show',f':{stage}:{p}']))
+          def index(doc):
+              rows=doc['records']
+              keyed={str(r['officialCardId']):r for r in rows}
+              assert len(keyed)==len(rows)
+              return keyed
+          for p in ['data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json','data/effect-extensions/compiled.json']:
+              original,legacy,current=[index(read(s,p)) for s in (1,2,3)]
+              result=dict(current)
+              for k in sorted(original.keys()|legacy.keys(), key=int):
+                  before,addition,published=original.get(k),legacy.get(k),current.get(k)
+                  if before==addition or addition==published: continue
+                  if before!=published or addition is None: raise ValueError((p,k))
+                  result[k]=addition
+              doc=read(3,p)
+              doc['records']=list(result.values())
+              Path(p).write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
+          PY
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          git add data/deck-building/official-import-verified-extension.json data/effect-extensions/intake.json data/effect-extensions/compiled.json ui/engine.bundle.js sw.js
+          git checkout "$previous" -- .github/workflows/legacy-apply-recovered-751.yml
+          test -z "$(git ls-files -u)"
+          node --test tests/card-auto-connect.test.cjs tests/control-008-extensions.test.cjs tests/control-009-expansion.test.cjs
+          node - "$base" <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const read=(ref,p)=>JSON.parse(cp.execFileSync('git',['show',ref+':'+p],{maxBuffer:64*1024*1024})).records;
+          const p='data/effect-extensions/compiled.json',l='data/deck-building/official-import-verified-extension.json';
+          const base=process.argv[2],prior=read(base,p),rows=JSON.parse(fs.readFileSync(p)).records,m=new Map(rows.map(r=>[String(r.officialCardId),r]));
+          a.equal(m.size,rows.length);a.equal(rows.length-prior.length,742);
+          for(const r of prior)a.deepEqual(m.get(String(r.officialCardId)),r);
+          const old='8b105acf202e2cc1667f20862f71ed3c8c2cc50c',candidate='33e9142cadb5cad30bd811391e051c5362b92534';
+          const before=new Set(read(old,l).map(r=>String(r.officialCardId))),verified=read(candidate,l).filter(r=>!before.has(String(r.officialCardId)));
+          const ledger=new Map(JSON.parse(fs.readFileSync(l)).records.map(r=>[String(r.officialCardId),r]));
+          a.equal(verified.length,751);
+          const vm=require('vm'),ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks;
+          const compiled=JSON.parse(fs.readFileSync(p)),plans=plansFrom(JSON.parse(fs.readFileSync('data/reference-effects/plans.json')),compiled);
+          const oldCompiled=new Set(read(old,p).map(r=>String(r.officialCardId)));
+          const exact=read(candidate,p).filter(r=>!oldCompiled.has(String(r.officialCardId)));
+          a.equal(exact.length,742);
+          const exactIds=new Set(exact.map(r=>String(r.officialCardId)));
+          a.equal(exactIds.size,742);
+          for(const r of exact)a.deepEqual(m.get(String(r.officialCardId)),r);
+          let reused=0;
+          for(const r of verified){
+            const id=String(r.officialCardId);
+            a.deepEqual(ledger.get(id),r);
+            const card={name:r.name,url:r.imageSourceUrl,category:r.category,pack:r.pack,number:r.number,regulationMark:r.regulationMark};
+            a(!connectionError(id,card,plans.get(id)),id);
+            a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);
+            if(!exactIds.has(id)){a(plans.has(id),id);reused++;}
+          }
+          a.equal(reused,9);
+          console.log('EXACT_NEW_742_REUSED_9_ALL_751_PLAYABLE');
+          console.log('RECOVERED_EXACT_751_AND_PRESERVED',prior.length);
+          JS
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --cached --check
+          tree=$(git write-tree)
+          # Both parents are retained: latest main and the original PR branch history.
+          saved=$(printf '%s\n' 'Restore verified legacy 751 on current main without losing existing prints' | git commit-tree "$tree" -p "$previous" -p "$base")
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse "origin/$branch")" = "$previous"
+          git push origin "$saved:refs/heads/$branch"
+          echo "SAVED_PR_339_751 $saved"
