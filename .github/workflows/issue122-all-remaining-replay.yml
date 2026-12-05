@@ -1,52 +1,70 @@
-name: Issue122 existing Xatu PR354 merge repair
+name: Issue122 five remaining candidate engine qualification
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
-  contents: write
+  contents: read
+  actions: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  repair:
+  qualify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: parallel/05-release-xatu-50882-20261205
+          ref: c17fe6ef673b87c85c5d147dcb221ffab49059cb
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Merge latest main without replacing qualified Xatu or UI
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15899942926
+          run-id: 47446786546
+          github-token: ${{ github.token }}
+          path: /tmp/final-six
+      - name: Restore exact previously compiled candidate in isolation
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 2240d77ecc65509b30cefc04c3124329e3dee4ec
-          git fetch origin main
-          base=$(git rev-parse origin/main)
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if ! git merge --no-commit --no-ff "$base"; then
-            conflicts=$(git diff --name-only --diff-filter=U)
-            test "$conflicts" = sw.js
-            git checkout --theirs -- sw.js
-            git add sw.js
-          fi
-          node scripts/build-pwa-release.cjs
-          node scripts/build-pwa-release.cjs --check
+          patch=$(find /tmp/final-six -name final-six-candidate.patch -type f)
+          test -n "$patch"
+          git apply --check "$patch"
+          git apply "$patch"
+          node --check engine/reference-effect-plans.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
           node scripts/sync-reference-effects.cjs --check
-          node - "$base" <<'JS'
-          const assert=require('node:assert/strict'),cp=require('child_process'),fs=require('fs');
-          const path='data/effect-extensions/compiled.json',before=JSON.parse(cp.execFileSync('git',['show',process.argv[2]+':'+path],{maxBuffer:64*1024*1024})),after=require('./'+path);
-          const m=new Map(before.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
-          assert.deepEqual(after.records.filter(r=>!m.has(r.officialCardId)).map(r=>r.officialCardId),['50882']);
-          assert.equal(after.records.length,before.records.length+1);
-          assert(after.records.filter(r=>m.has(r.officialCardId)).every(r=>m.get(r.officialCardId)===JSON.stringify(r)));
-          for(const f of ['deck-builder.html','ui/deck-builder.js','ui/deck-editor.css','tests/deck-editor-browser.py'])assert(fs.readFileSync(f).equals(cp.execFileSync('git',['show',process.argv[2]+':'+f],{maxBuffer:64*1024*1024})),f);
+          node scripts/build-pwa-release.cjs --check
+      - name: Qualify five remaining prints without promoting any
+        run: |
+          mkdir -p artifacts
+          node <<'JS'
+          const fs=require('fs'),cp=require('child_process'),assert=require('node:assert/strict'),W=require('./scripts/lib/shared-effect-engine-worker.cjs');
+          const ids=['47417','47462','47750','47846','50145'];
+          const path='data/effect-extensions/compiled.json';
+          const now=require('./'+path),old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024}));
+          const before=new Map(old.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
+          assert(now.records.filter(r=>before.has(r.officialCardId)).every(r=>before.get(r.officialCardId)===JSON.stringify(r)));
+          const results=[];
+          for(const id of ids){
+            const r=now.records.find(x=>x.officialCardId===id);
+            if(!r){results.push({id,status:'MISSING'});continue;}
+            for(const [kind,slots] of [['ability',r.abilities],['attack',r.attacks]])for(const [i,e] of slots.entries()){
+              let result;
+              try{const effect={...e,effectIndex:i};result=W.verifyCase(W.prepare(r,effect,kind),effect);}
+              catch(err){result={status:'ERROR',error:String(err.stack||err)};}
+              const row={id,kind,index:i,result};results.push(row);console.log(JSON.stringify(row));
+            }
+          }
+          fs.writeFileSync('artifacts/five-engine-qualification.json',JSON.stringify({state:'CANDIDATE_ONLY',base:cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),results},null,2)+'\n');
+          assert(ids.every(id=>results.some(r=>r.id===id)&&results.filter(r=>r.id===id).every(r=>r.result?.status==='SUCCEEDED')));
           JS
-          git add sw.js
-          git diff --cached --check
-          git commit -m 'Merge latest deck UI into existing qualified Xatu release PR'
-          git push origin HEAD:refs/heads/parallel/05-release-xatu-50882-20261205
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remaining-five-engine-qualification
+          path: artifacts/
+          if-no-files-found: warn
