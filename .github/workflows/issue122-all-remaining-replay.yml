@@ -1,4 +1,4 @@
-name: Issue122 final four exact intake reconstruction and compiler diagnosis
+name: Issue122 final four compiler candidate and reaction integration inventory
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -7,12 +7,12 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: remaining17-final-four-compile-diagnosis
+  group: remaining17-final-four-compiler-candidate
   cancel-in-progress: false
 jobs:
   inspect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,40 +21,49 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Reconstruct exact intake records without changing published source
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15922318529
+          run-id: 47497119644
+          github-token: ${{ github.token }}
+          path: /tmp/four
+      - name: Compile exact official ability wording in isolated candidate
         run: |
           set -euo pipefail
           mkdir -p artifacts
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('engine/reference-effect-plans.cjs')
+          s=p.read_text()
+          anchor="  if(kind==='ABILITY'&&generic==='自分の[水]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつするたび、1回使える。"
+          assert s.count(anchor)==1
+          lines="""  if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けたとき、ワザを使ったポケモンについているエネルギーを1個選び、トラッシュする。')return {mechanic:'PASSIVE_ACTIVE_HIT_DISCARD_ENERGY',commands:['DISCARD'],limit:1,sharedWording:true};
+            if(kind==='ABILITY'&&generic==='このポケモンが、バトル場で相手のポケモンからワザのダメージを受けてきぜつしたとき、このポケモンについている「基本[雷]エネルギー」を2枚まで選び、ベンチポケモン1匹につけ替える。')return {mechanic:'PASSIVE_ACTIVE_KO_ENERGY_ROUTE',commands:['MOVE_ENERGY'],type:'雷',limit:2,sameTarget:true,sharedWording:true};
+          """
+          p.write_text(s.replace(anchor,lines+anchor))
+          PY
           node <<'JS'
-          const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict');
-          const parse=require('./scripts/parse-official-pokemon-energy.cjs');
-          const {compile}=require('./engine/reference-effect-plans.cjs');
-          const {build}=require('./scripts/build-effect-extensions.cjs');
-          const ids=['45268','46777','49650','50246'];
-          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),sha=s=>crypto.createHash('sha256').update(s).digest('hex');
-          const prior=read('data/effect-extensions/intake.json'),catalog=read('data/deck-building/catalog.json').records;
-          const rows=ids.map(id=>{
-            const path='data/effect-extensions/evidence/'+id+'.json',e=read(path),h=e.html;
-            assert.equal(sha(h),e.htmlSha256);assert.equal(e.url,'https://www.pokemon-card.com/card-search/details.php/card/'+id);
-            assert(!prior.records.some(r=>r.officialCardId===id));
-            const name=h.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1].replace(/<[^>]*>/g,'').trim();
-            const imgs=[...new Set([...h.matchAll(/\/assets\/images\/card_images\/large\/[^"'\s<>]+/g)].map(m=>m[0]))];
-            const image=imgs.find(p=>p.includes(id.padStart(6,'0'))) || (imgs.length===1?imgs[0]:null);
-            assert(name&&image,'MISSING_PRINT_IDENTITY:'+id);
-            const parsed=parse.parse(h);
-            return {officialCardId:id,name,deckName:name,set:'OFFICIAL_PAGE_REFERENCE',cardNumber:'',officialPageUrl:e.url,imageSourceUrl:'https://www.pokemon-card.com'+image,category:parsed.category,deckPrintAdopted:false,attacks:parsed.attacks,abilities:parsed.abilities,rulesText:parsed.rulesText,text:parsed.text,facts:parsed.facts,source:{kind:'saved-official-extension',path,sha256:e.htmlSha256,htmlSha256:e.htmlSha256,textSha256:sha(parsed.text)}};
-          });
-          const result=compile({records:rows}),checked=build({...prior,records:rows,blocked:[]});
-          const diagnostic=rows.map(r=>{const c=result.records.find(x=>x.officialCardId===r.officialCardId);return {id:r.officialCardId,name:r.name,legality:catalog.filter(x=>String(x.officialCardId)===r.officialCardId).map(x=>({regulationMark:x.regulationMark,legality:x.legality})),attacks:c?.attacks.map(x=>({name:x.name,plan:x.plan})),abilities:c?.abilities.map(x=>({name:x.name,plan:x.plan})),blocked:checked.blocked.filter(x=>x.officialCardId===r.officialCardId)}});
-          console.log(JSON.stringify(diagnostic));
-          console.log('BOOST_TOOL_LEGALITY',JSON.stringify(catalog.filter(r=>/ブーストエナジー\s*未来/.test(r.name)).map(x=>({id:x.officialCardId,mark:x.regulationMark,legality:x.legality}))));
-          fs.writeFileSync('artifacts/four-intake-candidate.json',JSON.stringify({...prior,records:rows,blocked:[]},null,2)+'\n');
-          fs.writeFileSync('artifacts/four-compile-diagnosis.json',JSON.stringify(diagnostic,null,2)+'\n');
+          const fs=require('fs'),cp=require('child_process'),assert=require('node:assert/strict');
+          const read=p=>JSON.parse(fs.readFileSync(p)),{build}=require('./scripts/build-effect-extensions.cjs');
+          const source=cp.execFileSync('find',['/tmp/four','-name','four-intake-candidate.json','-type','f'],{encoding:'utf8'}).trim();
+          const incoming=read(source),base=read('data/effect-extensions/intake.json'),previous=read('data/effect-extensions/compiled.json');
+          const ids=['45268','46777','49650','50246'];assert.deepEqual(incoming.records.map(x=>x.officialCardId).sort(),ids);
+          const candidate={...base,records:[...base.records,...incoming.records],blocked:(base.blocked||[]).filter(x=>!ids.includes(x.officialCardId))};
+          const compiled=build(candidate),byId=new Map(compiled.records.map(r=>[r.officialCardId,r]));
+          for(const r of previous.records)assert.deepEqual(byId.get(r.officialCardId),r,'PREVIOUS_RELEASE_CHANGED:'+r.officialCardId);
+          assert.equal(compiled.records.length,previous.records.length+4);
+          for(const id of ids){const r=byId.get(id);assert(r,id);assert.equal(r.abilities.length,1);assert.equal(r.attacks.length,1);assert(r.abilities[0].plan&&r.attacks[0].plan,id);}
+          fs.writeFileSync('artifacts/four-intake.json',JSON.stringify(candidate,null,2)+'\n');
+          fs.writeFileSync('artifacts/four-compiled.json',JSON.stringify(compiled,null,2)+'\n');
+          fs.copyFileSync('engine/reference-effect-plans.cjs','artifacts/reference-effect-plans.cjs');
+          console.log('COMPILER_CANDIDATE_ONLY',JSON.stringify({preserved:previous.records.length,newIds:ids,mechanics:ids.map(id=>byId.get(id).abilities[0].plan.mechanic),runtimeQualified:false}));
           JS
-          git diff --exit-code
+          git grep -n -E 'TOOL_HEAVY_BATON|PASSIVE_TEAM_KO_ENERGY_RETURN|PASSIVE_FIELD_DUAL_TYPE' -- engine scripts/lib ui/mobile.js tests/fixtures tests/test_control_013_browser.py | cut -c1-600 > artifacts/integration-inventory.txt
+          cat artifacts/integration-inventory.txt
+          git diff --name-only
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: final-four-exact-intake-candidate
+          name: final-four-compiler-only-candidate
           path: artifacts/
           if-no-files-found: error
