@@ -60,6 +60,8 @@ jobs:
           node tests/control-005-effect-matrix.test.cjs
           node tests/control-006-abilities.test.cjs
           node tests/shared-operation-origins.test.cjs
+          node tests/issue369-zero-energy-attacks.test.cjs
+          node tests/control-011-engine-batch.test.cjs
       - name: Exact-print entry prompt Chromium and offline restore
         run: |
           pip install playwright==1.56.0
