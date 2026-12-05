@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const key = 'pokeca.deck-builder.v1';
-  function read(storage = localStorage) {
+  function read(storage = window.PokecaDeckStorage?.read || localStorage) {
     const saved = JSON.parse(storage.getItem(key) || '{"decks":[]}');
     if (!Array.isArray(saved?.decks)) throw Error('保存形式が不正です');
     return saved;
