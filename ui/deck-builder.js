@@ -173,6 +173,22 @@ function control(text, label, action) {
   return button;
 }
 
+function drawCover() {
+  const select=$('deck-cover');
+  const image=$('deck-cover-image');
+  $('deck-cover-panel').hidden=select.options.length<=1;
+  const card=savedDecks.cover(current,cards);
+  if(card?.url){
+    image.src=card.url;
+    image.alt=card.name;
+    image.hidden=false;
+  }else{
+    image.removeAttribute('src');
+    image.alt='';
+    image.hidden=true;
+  }
+}
+
 function drawDeck() {
   drawHeader();
   $('deck-name').value = current.name;
@@ -197,7 +213,11 @@ function drawDeck() {
     }
   }));
   cover.value = current.coverCardId || '';
-  if (!cover.value) cover.value = '';
+  if (!cover.value) {
+    cover.value = '';
+    delete current.coverCardId;
+  }
+  drawCover();
   $('remove').disabled = !store.decks.some(deck=>deck.id===current.id);
   const overview = $('deck-overview'), list = $('deck-list');
   overview.replaceChildren();
@@ -496,7 +516,11 @@ function loadImport() {
   current = deck;
 }
 
-$('deck-cover').onchange = event => { current.coverCardId = event.target.value; keepDraft(); };
+$('deck-cover').onchange = event => {
+  current.coverCardId = event.target.value;
+  drawCover();
+  keepDraft();
+};
 $('deck-name').oninput = event => { current.name = event.target.value; drawHeader(); keepDraft(); };
 $('query').oninput = $('category').onchange = $('regulation').onchange = $('card-sort').onchange = () => { drawCards(); $('search-screen').scrollTop=0; };
 $('category').add(new Option('すべて',''));
