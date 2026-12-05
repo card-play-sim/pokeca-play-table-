@@ -1,4 +1,4 @@
-name: Issue122 Iron Treads isolated exact official tool predicate and legal scope diagnosis
+name: Issue122 Iron Treads current-main legal scope candidate
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
@@ -16,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
+          ref: 53054b2ebc52fa327000b895c26ec819b715f97a
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -27,14 +28,38 @@ jobs:
           run-id: 47500065355
           github-token: ${{ github.token }}
           path: /tmp/four
-      - name: Confirm unreachable legal condition and test exact isolated predicate without adopting G tool
+      - name: Rebase only the two exact H prints and verify reachable legal actions and isolated dependency
         run: |
           set -euo pipefail
           mkdir -p artifacts
           mapfile -t p < <(find /tmp/four -type f -name runtime-candidate.patch)
           test "${#p[@]}" -eq 1
-          git apply --check "${p[0]}"
-          git apply "${p[0]}"
+          test "$(git rev-parse HEAD)" = 53054b2ebc52fa327000b895c26ec819b715f97a
+          git worktree add --detach /tmp/iron-old 9ed2569d5fb9209498f78db6b6cb1a0a158862d0
+          git -C /tmp/iron-old apply --check --include=data/effect-extensions/intake.json "${p[0]}"
+          git -C /tmp/iron-old apply --include=data/effect-extensions/intake.json "${p[0]}"
+          node <<'REBASE'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          const path='data/effect-extensions/intake.json',read=p=>JSON.parse(fs.readFileSync(p));
+          const current=read(path),source=read('/tmp/iron-old/'+path),ids=new Set(['45268','46777']);
+          const rows=source.records.filter(r=>ids.has(String(r.officialCardId)));
+          assert.equal(rows.length,2);
+          assert.equal(new Set(rows.map(r=>String(r.officialCardId))).size,2);
+          assert(!current.records.some(r=>ids.has(String(r.officialCardId))),'ALREADY_ADOPTED_REASSESS');
+          const previous=JSON.stringify(current.records);
+          current.records.push(...rows);
+          assert.equal(JSON.stringify(current.records.slice(0,-2)),previous);
+          if(Array.isArray(current.blocked))current.blocked=current.blocked.filter(r=>!ids.has(String(r.officialCardId)));
+          fs.writeFileSync(path,JSON.stringify(current,null,2)+'\n');
+          REBASE
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node tests/deck-classification.test.cjs
+          node tests/imported-deck-match.test.cjs
           node <<'JS'
           const fs=require('fs'),crypto=require('crypto'),assert=require('node:assert/strict'),vm=require('vm');
           const read=p=>JSON.parse(fs.readFileSync(p)),sha=s=>crypto.createHash('sha256').update(s).digest('hex'),norm=s=>s.normalize('NFKC').replace(/\s+/g,'');
@@ -47,7 +72,15 @@ jobs:
           assert(classification.every(r=>typeof r.source?.identityName==='string'&&r.source.identityName.length>0),'MISSING_CLASSIFICATION_IDENTITY');
           assert(!classification.some(r=>String(r.officialCardId)==='44374'||norm(r.source.identityName)===norm(name)),'LEGAL_DEPENDENCY_AVAILABLE_REASSESS');
           const ctx={window:{},console,Math,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
-          const E=ctx.window.Pokeca,legal=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(E,['45268','46777']);
+          const E=ctx.window.Pokeca,counts={actions:0,parity:0,rollbacks:0,restores:0};
+          const guarded=require('./tests/fixtures/attack-final-worker-integration-20261202.cjs').guardedEngine(E,counts);
+          const legal=require('./tests/fixtures/ability-dual-type-legal-prints-20261202.cjs')(guarded,['45268','46777']);
+          assert(counts.actions>0&&counts.parity===2&&counts.rollbacks===4&&counts.restores>=4);
+          const compiled=read('data/effect-extensions/compiled.json').records;
+          const prior=JSON.parse(require('child_process').execFileSync('git',['show','HEAD:data/effect-extensions/compiled.json'],{encoding:'utf8',maxBuffer:64*1024*1024})).records;
+          const map=new Map(compiled.map(r=>[String(r.officialCardId),r]));
+          assert.equal(compiled.length,prior.length+2);assert(prior.every(r=>JSON.stringify(map.get(String(r.officialCardId)))===JSON.stringify(r)));
+          assert(!map.has('44374'),'G_TOOL_ADOPTED');
           assert.equal(legal.length,2);assert(legal.every(r=>r.result==='PARTIAL'&&r.toolCondition==='NOT_TESTED_REQUIRED_TOOL_ABSENT'));
           // Unit-test only: expose the authenticated tool identity to the type
           // predicate. Do not supply a fake executable tool plan or adopt it.
@@ -80,14 +113,16 @@ jobs:
            own.hand=[];own.active=holder;holder.tools=[];check('removed-tool',r.facts.types);
           }
           assert.equal(results.length,12);
-          const report={legal,isolatedPredicate:results,dependencyOfficialId:'44374',dependencySourceSha256:proof.htmlSha256,toolAdopted:false,legalPositiveTriggerVerified:false,formalReleaseAuthorized:false};
+          const report={baseCommit:'53054b2ebc52fa327000b895c26ec819b715f97a',counts,priorRecords:prior.length,candidateRecords:compiled.length,legal,isolatedPredicate:results,dependencyOfficialId:'44374',dependencySourceSha256:proof.htmlSha256,toolAdopted:false,legalPositiveTriggerVerified:false,formalReleaseAuthorized:false};
           fs.writeFileSync('artifacts/iron-dependency-predicate.json',JSON.stringify(report,null,2));
           console.log('IRON_ISOLATED_PREDICATE_ONLY',JSON.stringify(report));
           JS
           git diff --check
+          git diff --binary > artifacts/iron-current-main-candidate.patch
+          git diff --stat
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iron-exact-dependency-predicate
+          name: iron-current-main-legal-scope-candidate
           path: artifacts/
           if-no-files-found: warn
