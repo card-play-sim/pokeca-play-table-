@@ -2848,7 +2848,7 @@ function abilityCheck(g,actor,card,a,action){
  if(m==='ABILITY_HEAL_SELF')assert((card.damage||0)>0,'ABILITY_HEAL_UNAVAILABLE');
  if(m==='DASH')assert(p.active===card&&!p.turnLimits?.abilityNames?.DASH,'DASH_ACTIVE_AND_SHARED_LIMIT');
  if(m==='REVERSAL_DRAW')assert(wasKnockedOut(g,actor)&&!p.turnLimits?.abilityNames?.REVERSAL_DRAW,'PREVIOUS_OPPONENT_KNOCKOUT_REQUIRED');
- if(m==='MEOWTH_ENTRY')assert(card.entryWindow===g.referenceActionSequence&&!p.turnLimits?.abilityNames?.MEOWTH_ENTRY,'BENCH_ENTRY_WINDOW_REQUIRED');
+ if(m==='MEOWTH_ENTRY')assert(card.entryWindow===g.referenceActionSequence&&p.deck.length>0&&!p.turnLimits?.abilityNames?.MEOWTH_ENTRY,'BENCH_ENTRY_WINDOW_REQUIRED');
  if(m==='ADRENA_BRAIN'){assert(!counterMovesPrevented(g),'COUNTER_MOVES_PREVENTED');if(a.plan.ownRocket)assert(field(p).length>1&&field(p).some(c=>record(c).name.startsWith('ロケット団の')&&(c.damage||0)>=10),'NO_ROCKET_COUNTER_MOVE');else assert(energyUnits(card).some(u=>u.includes('悪')),'DARK_ENERGY_REQUIRED');}
  if(m==='EXCITE_DIVE'){
   assert(p.bench.length<benchLimit(g,p),'BENCH_FULL');
@@ -2862,6 +2862,7 @@ function abilityCheck(g,actor,card,a,action){
 function handles(action){return ['end_turn','evolve','use_stadium','attack_turn','effect_attack','attack','use_ability','play_item','play_supporter','play_stadium','attach_tool','attach_energy','retreat','resolve_reference_choice','discard_fossil'].includes(action.type);}
 function referenceChoiceAction(choice,value){
  const action={type:'resolve_reference_choice'};
+ if(choice.kind==='BENCH_ENTRY_SUPPORTER_SEARCH')return {...action,entrySelection:value};
  if(choice.kind==='ATTACK_DEFERRED_COPY_CHOICE')return {...action,copyChoice:value,...(choice.stage==='resolve'?copy(choice.autoAction):{})};
  if(choice.kind==='ATTACK_TRAINER_COIN_CHOICE')return {...action,trainerCardId:choice.base.cardId,...(choice.autoAction.selections?{selections:copy(choice.autoAction.selections)}:{}),...(choice.autoAction.targetIds?{targetIds:copy(choice.autoAction.targetIds)}:{})};
  if(choice.kind==='ROTOM_EXCESS_TOOL')return {...action,toolId:value};
@@ -3341,6 +3342,14 @@ function bench(g,p,card,fromHand,zone=fromHand?'hand':'deck'){
  assert(!mightySoulRestricted(card),'MIGHTY_SOUL_ENTRY_RESTRICTED');
  const index=p[zone].findIndex(c=>id(c)===id(card));assert(index>=0&&p.bench.length<benchLimit(g,p),'BENCH_SOURCE');
  p[zone].splice(index,1);Object.assign(card,{cardId:id(card),damage:0,energies:[],energyCards:[],enteredTurn:g.turnNumber});p.bench.push(card);onBench(g,p,card,fromHand);
+}
+// Queue the optional search at its actual hand-to-Bench action boundary.
+function benchEntrySupporterChoice(g,p,card){
+ if(!card||!p.bench.includes(card)||card.entryWindow!==g.referenceActionSequence||g.turnPlayer!==p.id||g.phase!=='main'||g.status!=='active'||g.attackUsed||!p.deck.length)return null;
+ const a=record(card)?.abilities.find(x=>x.plan?.mechanic==='MEOWTH_ENTRY'&&abilityOrigin(x).entry);
+ if(!a||!connected(a.plan)||!abilityEnabled(g,card,a)||used(p,card,a)||p.turnLimits?.abilityNames?.MEOWTH_ENTRY)return null;
+ const request=requests(g,p.id,card,a).find(x=>x.key==='cards');
+ return {kind:'BENCH_ENTRY_SUPPORTER_SEARCH',playerId:p.id,sourceId:id(card),effectId:a.effectId,label:a.name,turn:g.turnNumber,options:[...request.candidates.map(id),null,'decline'],...(request.inspection?{inspection:request.inspection.cards}:{})};
 }
 function onBench(g,p,card,fromHand){
  if(p.turnLimits?.referenceSwapAbilityNames)delete p.turnLimits.referenceSwapAbilityNames[id(card)];
@@ -5850,6 +5859,22 @@ function execute(g,actor,action){
    const actual=trainerCoinResolvedAction(choice,action);delete g.pendingReferenceChoice;
    trainerCoinBypass.add(g);try{return execute(g,actor,actual);}finally{trainerCoinBypass.delete(g);}
   }
+  if(choice.kind==='BENCH_ENTRY_SUPPORTER_SEARCH'){
+   const source=p.bench.find(c=>id(c)===choice.sourceId);
+   const expected=benchEntrySupporterChoice(g,p,source);
+   assert(expected&&JSON.stringify(expected)===JSON.stringify(choice),'BENCH_ENTRY_CHOICE_CHANGED');
+   const effect=record(source).abilities.find(a=>a.effectId===choice.effectId);
+   delete g.pendingReferenceChoice;
+   if(action.entrySelection!=='decline'){
+    const actual={type:'use_ability',sourceInstanceId:id(source),abilityId:effect.effectId,selections:{cards:action.entrySelection===null?[]:[action.entrySelection]}};
+    abilityCheck(g,actor,source,effect,actual);
+    applyPlan(g,actor,source,effect,actual);mark(p,source,effect);
+    g.history.push({turnNumber:g.turnNumber,player:actor,type:'ability_used',details:{effectId:effect.effectId}});
+    resolveAbilityKnockouts(g,actor,effect.plan);
+   }
+   source.entryWindow=-1;
+   return {referenceEffect:true,adoptedPrint:false};
+  }
   if(choice.kind==='COIN_POST_SELECTION'){finishPostCoinSelection(g,actor,choice,action.coinSelection);return {referenceEffect:true,adoptedPrint:false};}
   if(choice.kind==='TOOL_RETRY_BADGE'){resolveRetryChoice(g,actor,choice,action.retryDecision);return {referenceEffect:true,adoptedPrint:false};}
    if(choice.kind==='TOOL_END_TURN_ENERGY'){resolveEndTurnEnergy(g,actor,choice,action.energyId);return {referenceEffect:true,adoptedPrint:false};}
@@ -6187,6 +6212,12 @@ function afterAction(g,before,actor,action){
  }
  refresh(g);
  if(['bench_basic','evolve','play_active_basic'].includes(action.type))referenceCoreStep(g,actor,'resolveKnockouts');
+ if(action.type==='bench_basic'&&!g.pendingReferenceChoice&&!g.pendingPrizeSelection&&before.phase==='main'&&before.status==='active'&&before.turnPlayer===actor&&before.turnNumber===g.turnNumber){
+  const p=player(g,actor),source=p.bench.find(c=>id(c)===action.cardId);
+  if(player(before,actor).hand.some(c=>id(c)===action.cardId)){
+   const choice=benchEntrySupporterChoice(g,p,source);if(choice)g.pendingReferenceChoice=choice;
+  }
+ }
  for(const side of g.players)pruneFaceUpPrizes(side);
 }
 function endTurnEnergyContext(g,actor){
@@ -6522,6 +6553,10 @@ function validateGame(g){
   }
  }
  const choice=g.pendingReferenceChoice;
+ if(choice?.kind==='BENCH_ENTRY_SUPPORTER_SEARCH'){
+  const p=player(g,choice.playerId),source=p.bench.find(c=>id(c)===choice.sourceId);
+  assert(JSON.stringify(benchEntrySupporterChoice(g,p,source))===JSON.stringify(choice),'INVALID_BENCH_ENTRY_CHOICE');
+ }
  if(choice?.kind==='ATTACK_DEFERRED_COPY_CHOICE')lateCopyValidateChoice(g,choice);
  if(choice?.kind==='ROTOM_EXCESS_TOOL'){
   const target=find(g,choice.targetInstanceId);
@@ -6748,6 +6783,7 @@ function projectView(view,viewer){
    view.pendingReferenceChoice={...choice,revealedIds:reveal?.details.cardIds||[]};
   }
  }
+ if(choice?.kind==='BENCH_ENTRY_SUPPORTER_SEARCH'&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  if(choice?.kind==='TRAINER_PRIZE_HAND_SWAP')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,...(choice.playerId===viewer?{options:choice.options,prize:choice.prize,hand:choice.hand}:{prize:choice.prize})};
  if(choice?.kind==='TRAINER_PRIZE_AGREEMENT')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,stage:choice.stage,...(choice.playerId===viewer?{options:choice.options}:{})};
  if(choice?.kind==='TRAINER_HP_QUIZ')view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId,name:choice.name,...(choice.playerId===viewer?{options:choice.options}:{})};
