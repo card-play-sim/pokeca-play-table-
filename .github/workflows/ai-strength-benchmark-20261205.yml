@@ -9,6 +9,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Integrate current main without discarding card updates
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          if ! git merge --no-commit --no-ff origin/main; then
+            test "$(git diff --name-only --diff-filter=U)" = sw.js
+            git checkout --theirs sw.js
+            git add sw.js
+          fi
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            node scripts/build-pwa-release.cjs
+            git add sw.js
+            git commit -m 'Integrate latest main and regenerate PWA manifest'
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -17,6 +34,8 @@ jobs:
           node tests/ai-strength-benchmark.test.cjs
           node tests/ai-training.test.cjs
           node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
           node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check
       - run: |
@@ -25,5 +44,5 @@ jobs:
           git add sw.js
           if ! git diff --cached --quiet; then
             git commit -m 'Regenerate benchmark PWA release'
-            git push
           fi
+          git push origin HEAD:refs/heads/ai/strength-benchmark-20261205
