@@ -30,7 +30,8 @@
     if (!response.ok) throw Error('対戦データを読み込めません。');
     return response.json();
   }
-  const catalog = saved.loadCatalog();
+  const storage=window.PokecaDeckStorage;
+  const catalog = Promise.all([saved.loadCatalog(),storage.ready()]).then(([result])=>result);
   function render() {
     grid.replaceChildren();
     const query = $('deck-home-search').value.trim().toLocaleLowerCase();
@@ -265,12 +266,12 @@
   };
   $('deck-home-search').oninput = render;
   window.addEventListener('hashchange', () => route(true));
-  window.addEventListener('pageshow', () => route(false));
+  window.addEventListener('pageshow', () => {void storage.refresh().then(()=>route(false)).catch(error=>{status.textContent=error.message;});});
   window.addEventListener('pokeca-deck-ai-imported', () => {if(!home.hidden)render();});
-  catalog.then(result => {
+  catalog.then(async result => {
     cards = result.cards;
     let restored=0, migrationError=null;
-    try {restored=window.PokecaDeckCodeImport.migrateImports(localStorage,cards);}
+    try {restored=await storage.mutate(staged=>window.PokecaDeckCodeImport.migrateImports(staged,cards));}
     catch(error){migrationError=error;}
     if(!home.hidden) {
       render();
