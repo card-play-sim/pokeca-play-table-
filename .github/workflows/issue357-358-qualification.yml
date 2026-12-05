@@ -15,9 +15,28 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Integrate current main without overwriting source changes
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git rev-parse origin/main > /tmp/entry-base
+          if ! git merge --no-commit --no-ff origin/main; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            test -n "$conflicts"
+            while IFS= read -r path; do
+              case "$path" in
+                sw.js|ui/engine.bundle.js|data/reference-effects/plans.json) git checkout --theirs -- "$path"; git add "$path";;
+                *) echo "SOURCE_CONFLICT:$path"; exit 1;;
+              esac
+            done <<< "$conflicts"
+          fi
       - name: Rebuild canonical PWA using existing pipeline
         run: |
           node --check engine/pokeca_reference_effect_runtime.cjs
@@ -53,10 +72,11 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add ui/engine.bundle.js data/reference-effects/plans.json sw.js
           git diff --cached --check
-          if ! git diff --cached --quiet; then
-            git commit -m 'Sync generated PWA after entry and immunity qualification'
-            git push origin HEAD:fix/entry-ability-timing-20261205
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null || ! git diff --cached --quiet; then
+            git commit -m 'Integrate current main and regenerate qualified entry-ability PWA'
           fi
+          git merge-base --is-ancestor "$(cat /tmp/entry-base)" HEAD
+          git push origin HEAD:fix/entry-ability-timing-20261205
       - uses: actions/upload-artifact@v4
         if: always()
         with:
