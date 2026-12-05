@@ -251111,6 +251111,235 @@
       }
     },
     {
+      "officialCardId": "47417",
+      "name": "ハンテール",
+      "deckName": "ハンテール",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47417",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV10/047417_P_HANTERU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スプラッシュ",
+          "cost": [
+            "水",
+            "無色",
+            "無色"
+          ],
+          "damage": "80",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ダイバーキャッチ",
+          "text": "自分の[水]ポケモンが、相手のポケモンからワザのダメージを受けてきぜつするたび、1回使える。きぜつしたポケモンについている「基本[水]エネルギー」はトラッシュせず、すべて手札にもどす。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 110,
+        "evolvesFrom": "パールル",
+        "retreatCost": 1,
+        "types": [
+          "水"
+        ],
+        "weakness": {
+          "types": [
+            "雷"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47417.json",
+        "sha256": "eabdb2e572aa5d4cb733b436858f7db489015c0e618320abf436201225d82d43",
+        "htmlSha256": "eabdb2e572aa5d4cb733b436858f7db489015c0e618320abf436201225d82d43",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47750",
+      "name": "エースバーン",
+      "deckName": "エースバーン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47750",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1L/047750_P_ESUBAN.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "フレアターボ",
+          "cost": [
+            "無色"
+          ],
+          "damage": "50",
+          "text": "自分の山札から基本エネルギーを3枚まで選び、ベンチポケモンに好きなようにつける。そして山札を切る。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "しゅんぱつりょく",
+          "text": "対戦準備でポケモンをバトル場に出すとき、このカードが手札にあるなら、ウラにしてバトル場に出してよい。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 160,
+        "evolvesFrom": "ラビフット",
+        "retreatCost": 0,
+        "types": [
+          "炎"
+        ],
+        "weakness": {
+          "types": [
+            "水"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47750.json",
+        "sha256": "f908eb96eca8b39ae353028d93c33570cf289bef87e688bbb8412f6d1b66496a",
+        "htmlSha256": "f908eb96eca8b39ae353028d93c33570cf289bef87e688bbb8412f6d1b66496a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "47846",
+      "name": "ラティオス",
+      "deckName": "ラティオス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/47846",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M1S/047846_P_RATEIOSU.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "ドラゴンクロー",
+          "cost": [
+            "水",
+            "超",
+            "無色"
+          ],
+          "damage": "130",
+          "text": ""
+        }
+      ],
+      "abilities": [
+        {
+          "name": "ラスターアシスト",
+          "text": "自分の番に、自分の「メガラティアスex」がベンチからバトル場に出たとき、1回使える。自分のベンチポケモンについているエネルギーを好きなだけ選び、バトルポケモンにつけ替える。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": null,
+        "retreatCost": 1,
+        "types": [
+          "竜"
+        ],
+        "weakness": null,
+        "resistance": null,
+        "stage": 0,
+        "basic": true,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/47846.json",
+        "sha256": "c8f6f7c4dbdde0d9cfc351614c3cddb4d1822265c94a29afeb97e1c6d1439173",
+        "htmlSha256": "c8f6f7c4dbdde0d9cfc351614c3cddb4d1822265c94a29afeb97e1c6d1439173",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "officialCardId": "50145",
+      "name": "ナットレイ",
+      "deckName": "ナットレイ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50145",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M4/050145_P_NATTOREI.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "スペシャルウィップ",
+          "cost": [
+            "鋼",
+            "鋼"
+          ],
+          "damage": "70+",
+          "text": "このポケモンに特殊エネルギーがついているなら、70ダメージ追加。"
+        }
+      ],
+      "abilities": [
+        {
+          "name": "どっきりおとし",
+          "text": "相手の番に、このカードが相手のワザ・特性・グッズ・サポートの効果で山札からトラッシュされたとき、相手の山札を上から8枚トラッシュする。"
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "テッシード",
+        "retreatCost": 3,
+        "types": [
+          "鋼"
+        ],
+        "weakness": {
+          "types": [
+            "炎"
+          ],
+          "value": "×2"
+        },
+        "resistance": {
+          "types": [
+            "草"
+          ],
+          "value": "-30"
+        },
+        "stage": 1,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50145.json",
+        "sha256": "fc221fb69ac38354ec93862196b67be26420cfdddcd78469d0c41df2359c8b2a",
+        "htmlSha256": "fc221fb69ac38354ec93862196b67be26420cfdddcd78469d0c41df2359c8b2a",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
       "officialCardId": "50882",
       "name": "ネイティオ",
       "deckName": "ネイティオ",
