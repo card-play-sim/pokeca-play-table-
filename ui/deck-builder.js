@@ -198,12 +198,37 @@ function drawCover() {
   }
 }
 
+function saveCoverOnly(id) {
+  // Never save the draft's name or composition implicitly. Read the latest
+  // persisted deck and update only its cover, if that print is already in it.
+  const latest=savedDecks.read();
+  const index=latest.decks.findIndex(deck=>deck.id===current.id);
+  if(index<0 || (id && !(latest.decks[index].cards?.[id]>0)))return false;
+  const deck={...latest.decks[index]};
+  if(id)deck.coverCardId=id;
+  else delete deck.coverCardId;
+  const decks=latest.decks.slice();
+  decks[index]=deck;
+  const updated={...latest,decks};
+  const raw=JSON.stringify(updated);
+  localStorage.setItem(KEY,raw);
+  if(localStorage.getItem(KEY)!==raw)throw Error('メインカードの保存内容を確認できません');
+  store=updated;
+  return true;
+}
+
 function selectCover(id) {
   if(id&&!coverCandidates().some(candidate=>candidate.id===id))return;
   if(id)current.coverCardId=id;
   else delete current.coverCardId;
   drawCover();
   keepDraft();
+  const status=$('cover-save-status');
+  try{
+    status.textContent=saveCoverOnly(id)?'デッキ一覧に反映しました':'上の「保存」でデッキ一覧に反映します';
+  }catch{
+    status.textContent='一覧に反映できませんでした。上の「保存」で再試行してください';
+  }
   $('cover-chooser').close();
 }
 
@@ -238,7 +263,7 @@ function showCoverChooser() {
     grid.append(button);
   }
   dialog.showModal();
-  grid.scrollTop=0;
+  dialog.scrollTop=0;
 }
 
 function drawDeck() {
