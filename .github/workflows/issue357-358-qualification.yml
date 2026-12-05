@@ -1,0 +1,56 @@
+name: Entry ability and damage immunity qualification
+on:
+  push:
+    branches: [fix/entry-ability-timing-20261205]
+    paths: ['.github/workflows/issue357-358-qualification.yml','engine/pokeca_reference_effect_runtime.cjs','ui/mobile.js','scripts/lib/shared-effect-engine-worker.cjs','tests/issue357-358-entry-and-immunity.test.cjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: issue357-358-qualification
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild canonical PWA using existing pipeline
+        run: |
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node --check ui/mobile.js
+          node --check scripts/lib/shared-effect-engine-worker.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- data/effect-extensions/compiled.json
+      - name: Exact print battle qualification for both effects
+        run: |
+          mkdir -p artifacts
+          set -o pipefail
+          node tests/issue357-358-entry-and-immunity.test.cjs 2>&1 | tee artifacts/issue357-358-battle.log
+      - name: Shared runtime regression
+        run: |
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
+          node tests/control-005-effect-matrix.test.cjs
+      - name: Preserve generated candidate only after qualification
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js data/reference-effects/plans.json sw.js
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git commit -m 'Sync generated PWA after entry and immunity qualification'
+            git push origin HEAD:fix/entry-ability-timing-20261205
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue357-358-battle-evidence
+          path: artifacts/
+          if-no-files-found: warn
