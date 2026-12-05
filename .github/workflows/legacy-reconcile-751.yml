@@ -90,6 +90,10 @@ jobs:
           while IFS= read -r path; do
             case "$path" in
               data/effect-extensions/evidence/*|data/deck-building/official-import-print-evidence.json|data/deck-building/official-import-verified-extension.json|data/effect-extensions/intake.json|data/effect-extensions/compiled.json|reports/ij-effect-coverage.json|ui/engine.bundle.js|sw.js) continue ;;
+              reports/official-effect-continuation/full-standard-public-audit.json)
+                # Historical public audit belongs to its recorded baseline, not this candidate.
+                git show "$candidate:$path" | python -c 'import json,sys,os; d=json.load(sys.stdin); assert d["current"]==os.environ["OLD"]'
+                echo "PRESERVED_CURRENT_PUBLIC_AUDIT $path" ;;
               engine/pokeca_reference_effect_runtime.cjs|scripts/*legacy*|tests/*legacy*|scripts/build-effect-extensions.cjs|scripts/audit_official_import_print_images.py|scripts/parse-official-pokemon-energy.cjs|scripts/sync-reference-effects.cjs|scripts/build-intake-verification-fixtures.cjs|scripts/lib/shared-effect-engine-worker.cjs|tests/test_control_013_browser.py|tests/deck-blocker-browser.py|tests/deck-code-import.test.cjs|ui/deck-code-import.js|reports/official-effect-continuation/legacy-*.json|data/deck-building/official-regulation.html)
                 git diff --binary "$old" "$candidate" -- "$path" >/tmp/legacy-source.patch
                 if git apply --reverse --check /tmp/legacy-source.patch; then echo "ALREADY_PRESENT $path"; else git apply --3way --index /tmp/legacy-source.patch; fi ;;
