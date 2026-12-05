@@ -31,6 +31,19 @@ module.exports=function(fixed,records,{catalog=null}={}){
     deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
     continue;
    }
+   if(records.length===1&&records[0].officialCardId==='49682'){
+    const target=records[0];
+    assert(target.abilities.some(a=>a.plan?.mechanic==='PASSIVE_ATTACK_KO_RETURN_POKEMON'));
+    const pick=(id,name)=>{const row=catalog.find(r=>r.officialCardId===id&&r.name===name);assert(row,'MATCH_GENGAR_PRINT_MISSING:'+id);return row;};
+    const rows=[[pick('48262','ゴース'),4],[pick('48263','ゴースト'),4],[target,4],
+      [pick('49465','基本悪エネルギー'),20],[pick('49600','ハイパーボール'),4],
+      [pick('48273','ふしぎなアメ'),4],[pick('45403','なかよしポフィン'),4],
+      [pick('50178','ヒカリ'),4],[pick('48253','リーリエの決心'),4],
+      [pick('47496','夜のタンカ'),4],[pick('49602','ポケモンいれかえ'),4]];
+    assert.equal(rows.reduce((n,[,count])=>n+count,0),60);
+    deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
+    continue;
+ }
    const total=name=>deck.cards.filter(c=>c.name===name).reduce((n,c)=>n+c.count,0);
    const add=(row,want)=>{
     protectedNames.add(row.name);
