@@ -320932,6 +320932,81 @@
         "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "mainPlan": null
+    },
+    {
+      "officialCardId": "49682",
+      "name": "ゲンガー",
+      "deckName": "ゲンガー",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/49682",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M3/049682_P_GENGA.jpg",
+      "category": "pokemon",
+      "deckPrintAdopted": false,
+      "attacks": [
+        {
+          "name": "マインドジャック",
+          "cost": [
+            "悪"
+          ],
+          "damage": "10+",
+          "text": "相手のベンチポケモンの数×30ダメージ追加。",
+          "effectId": "reference-49682-attack-0",
+          "plan": {
+            "mechanic": "BENCH_COUNT_DAMAGE",
+            "commands": [
+              "DAMAGE"
+            ],
+            "side": "opponent",
+            "unit": 30,
+            "base": 10
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "むげんのかげ",
+          "text": "このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、トラッシュせず、手札にもどす。（ポケモン以外のカードは、すべてトラッシュする。）",
+          "effectId": "reference-49682-ability-0",
+          "plan": {
+            "mechanic": "PASSIVE_ATTACK_KO_RETURN_POKEMON",
+            "commands": [
+              "ADD_TO_HAND"
+            ],
+            "sharedWording": true
+          }
+        }
+      ],
+      "rulesText": [],
+      "text": "",
+      "facts": {
+        "hp": 130,
+        "evolvesFrom": "ゴースト",
+        "retreatCost": 1,
+        "types": [
+          "悪"
+        ],
+        "weakness": {
+          "types": [
+            "闘"
+          ],
+          "value": "×2"
+        },
+        "resistance": null,
+        "stage": 2,
+        "basic": false,
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/49682.json",
+        "sha256": "5e5e1783fda9aba921ae3b0c6ea9883805fee023b423d186e336688accd038a8",
+        "htmlSha256": "5e5e1783fda9aba921ae3b0c6ea9883805fee023b423d186e336688accd038a8",
+        "textSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "mainPlan": null
     }
   ],
   "blocked": [
