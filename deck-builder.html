@@ -26,6 +26,10 @@
     <div class="builder-toolbar">
       <a class="builder-add" href="#search">＋ カードを追加</a><button id="save" disabled>保存</button>
     </div>
+    <div id="deck-cover-panel" hidden>
+      <img id="deck-cover-image" alt="" hidden>
+      <div class="deck-cover-field"><label for="deck-cover">代表カード（デッキ一覧の画像）</label><select id="deck-cover"></select></div>
+    </div>
     <div class="deck-composition-heading">
       <h2 class="overview-title">デッキ全体</h2><span id="deck-remaining">あと60枚</span>
     </div>
@@ -34,7 +38,6 @@
     <div id="deck-list"></div>
     <details id="deck-menu">
       <summary>その他の操作</summary>
-      <label for="deck-cover">表紙カード</label><select id="deck-cover"></select>
       <div class="toolbar">
         <button id="duplicate">複製</button><button id="export">JSON出力</button><button id="remove">デッキ削除</button>
         <a href="deck-code-import.html?savefix=20261122a">公式コード取り込み</a>
@@ -57,7 +60,7 @@
   </section>
 </main>
 <dialog id="print-chooser" aria-labelledby="chooser-title"><form method="dialog"><button aria-label="収録版選択を閉じる">× 閉じる</button></form><h2 id="chooser-title"></h2><div id="chooser-cards" class="builder-card-grid"></div></dialog>
-<dialog id="card-preview" aria-labelledby="preview-title"><form method="dialog"><button aria-label="閉じる">× 閉じる</button></form><h2 id="preview-title"></h2><img id="preview-image" alt=""></dialog>
+<dialog id="card-preview" aria-labelledby="preview-title"><h2 id="preview-title"></h2><button id="preview-dismiss" type="button" aria-label="カード拡大を閉じる"><img id="preview-image" alt=""></button></dialog>
 <script src="ui/deck-code-import.js" defer></script>
 <script src="ui/saved-decks.js" defer></script>
 <script src="ui/deck-builder.js" defer></script>
