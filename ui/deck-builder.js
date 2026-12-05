@@ -136,15 +136,21 @@ function addImage(parent, card) {
   parent.append(img);
 }
 const previewDialog=$('card-preview');
-let backdropPressed = false;
+const previewDismiss=$('preview-dismiss');
+let dismissPressed = null;
+const dismissArea=target=>target===previewDialog?'backdrop':previewDismiss.contains(target)?'image':null;
 previewDialog.addEventListener('contextmenu',event=>event.preventDefault());
 previewDialog.addEventListener('dragstart',event=>event.preventDefault());
 previewDialog.addEventListener('pointerdown',event=>{
-  backdropPressed = event.target === previewDialog;
+  dismissPressed = dismissArea(event.target);
 });
+previewDialog.addEventListener('pointercancel',()=>{dismissPressed=null;});
 previewDialog.addEventListener('click',event=>{
-  if(backdropPressed && event.target===previewDialog)previewDialog.close();
-  backdropPressed = false;
+  const area=dismissArea(event.target);
+  // Require a new press after opening, so a long-press release cannot dismiss.
+  const shouldClose=area && (dismissPressed===area || (area==='image' && event.detail===0));
+  dismissPressed=null;
+  if(shouldClose)previewDialog.close();
 });
 previewDialog.addEventListener('close',()=>{$('preview-image').removeAttribute('src');});
 function showPreview(card){
@@ -154,7 +160,7 @@ function showPreview(card){
   $('preview-image').alt=card.name;
   $('preview-title').textContent=card.name;
   if(!dialog.open){
-    backdropPressed = false;
+    dismissPressed = null;
     dialog.showModal();
   }
 }
@@ -167,15 +173,105 @@ function control(text, label, action) {
   return button;
 }
 
+function coverCandidates() {
+  return rows(current).filter(([,count])=>count>0).map(([id])=>({id,card:cards.get(id)||cards.archive?.get(id)})).filter(({card})=>card?.url)
+    .sort((a,b)=>Number(b.card.category==='pokemon')-Number(a.card.category==='pokemon'));
+}
+
+function drawCover() {
+  const candidates=coverCandidates();
+  if(current.coverCardId&&!candidates.some(({id})=>id===current.coverCardId))delete current.coverCardId;
+  const button=$('deck-cover');
+  const image=$('deck-cover-image');
+  $('deck-cover-panel').hidden=candidates.length===0;
+  const card=savedDecks.cover(current,cards);
+  button.dataset.selectedId=current.coverCardId||'';
+  $('deck-cover-name').textContent=(card?.name||'未選択')+(current.coverCardId?'':'（自動）');
+  if(card?.url){
+    image.src=card.url;
+    image.alt=card.name;
+    image.hidden=false;
+  }else{
+    image.removeAttribute('src');
+    image.alt='';
+    image.hidden=true;
+  }
+}
+
+function saveCoverOnly(id) {
+  // Never save the draft's name or composition implicitly. Read the latest
+  // persisted deck and update only its cover, if that print is already in it.
+  const latest=savedDecks.read();
+  const index=latest.decks.findIndex(deck=>deck.id===current.id);
+  if(index<0 || (id && !(latest.decks[index].cards?.[id]>0)))return false;
+  const deck={...latest.decks[index]};
+  if(id)deck.coverCardId=id;
+  else delete deck.coverCardId;
+  const decks=latest.decks.slice();
+  decks[index]=deck;
+  const updated={...latest,decks};
+  const raw=JSON.stringify(updated);
+  localStorage.setItem(KEY,raw);
+  if(localStorage.getItem(KEY)!==raw)throw Error('メインカードの保存内容を確認できません');
+  store=updated;
+  return true;
+}
+
+function selectCover(id) {
+  if(id&&!coverCandidates().some(candidate=>candidate.id===id))return;
+  if(id)current.coverCardId=id;
+  else delete current.coverCardId;
+  drawCover();
+  keepDraft();
+  const status=$('cover-save-status');
+  try{
+    status.textContent=saveCoverOnly(id)?'デッキ一覧に反映しました':'上の「保存」でデッキ一覧に反映します';
+  }catch{
+    status.textContent='一覧に反映できませんでした。上の「保存」で再試行してください';
+  }
+  $('cover-chooser').close();
+}
+
+function showCoverChooser() {
+  const dialog=$('cover-chooser');
+  if(dialog.open)return;
+  const grid=$('cover-cards');
+  grid.replaceChildren();
+  $('cover-auto').setAttribute('aria-pressed',String(!current.coverCardId));
+  for(const {id,card} of coverCandidates()){
+    const selected=current.coverCardId===id;
+    const button=control('',card.name+' #'+id+'をメインカードにする',()=>selectCover(id));
+    button.type='button';
+    button.className='cover-card';
+    button.dataset.officialCardId=id;
+    button.setAttribute('aria-pressed',String(selected));
+    const image=document.createElement('img');
+    image.src=card.url;
+    image.alt=card.name;
+    image.loading='lazy';
+    image.draggable=false;
+    image.addEventListener('contextmenu',event=>event.preventDefault());
+    const label=document.createElement('span');
+    label.className='cover-card-name';
+    label.textContent=card.name;
+    const mark=document.createElement('span');
+    mark.className='cover-card-mark';
+    mark.textContent='✓';
+    mark.setAttribute('aria-hidden','true');
+    mark.hidden=!selected;
+    button.append(image,label,mark);
+    grid.append(button);
+  }
+  dialog.showModal();
+  dialog.scrollTop=0;
+}
+
 function drawDeck() {
   drawHeader();
   $('deck-name').value = current.name;
-  const cover = $('deck-cover');
-  cover.replaceChildren(new Option('自動',''));
   const entries = [];
   for (const [id,count] of rows(current)) {
     const card = cards.get(id) || cards.archive?.get(id);
-    if (card) cover.add(new Option(card.name+' #'+id,id));
     entries.push({key:id,count,card,name:card?.name || 'カードID '+id,
       category:card?categoryOf(card,current.categories?.[id]):'blocked',
       change:delta=>change(id,delta)});
@@ -190,8 +286,7 @@ function drawDeck() {
       keepDraft();
     }
   }));
-  cover.value = current.coverCardId || '';
-  if (!cover.value) cover.value = '';
+  drawCover();
   $('remove').disabled = !store.decks.some(deck=>deck.id===current.id);
   const overview = $('deck-overview'), list = $('deck-list');
   overview.replaceChildren();
@@ -235,7 +330,12 @@ function drawDeck() {
       badge.textContent = '×'+count;
       thumb.append(badge);
       overview.append(thumb);
-      addImage(tile,card);
+      if(card?.url){
+        const artButton=control('',name+'を拡大',()=>showPreview(card));
+        artButton.className='edit-card-preview';
+        addImage(artButton,card);
+        tile.append(artButton);
+      }else addImage(tile,card);
       const label = document.createElement('strong');
       label.textContent = name;
       const quantity = document.createElement('div');
@@ -485,7 +585,9 @@ function loadImport() {
   current = deck;
 }
 
-$('deck-cover').onchange = event => { current.coverCardId = event.target.value; keepDraft(); };
+$('deck-cover').onclick = showCoverChooser;
+$('cover-auto').onclick = ()=>selectCover('');
+$('deck-cover-image').onclick = showCoverChooser;
 $('deck-name').oninput = event => { current.name = event.target.value; drawHeader(); keepDraft(); };
 $('query').oninput = $('category').onchange = $('regulation').onchange = $('card-sort').onchange = () => { drawCards(); $('search-screen').scrollTop=0; };
 $('category').add(new Option('すべて',''));
