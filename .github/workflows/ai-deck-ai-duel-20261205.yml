@@ -55,4 +55,7 @@ jobs:
           python tests/test_ai_deck_specialist_browser.py
           python tests/test_ai_growth_browser.py
       - name: Save verified candidate
-        run: git push origin HEAD:refs/heads/ai/deck-ai-duel-20261205
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor origin/main HEAD
+          git push origin HEAD:refs/heads/ai/deck-ai-duel-20261205
