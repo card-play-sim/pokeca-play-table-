@@ -1,127 +1,168 @@
-name: Issue122 final six hit reaction legal scenarios
+name: Issue122 Xatu focused legal evolution deck Chromium verification
 on:
   push:
     branches: [parallel/05-remaining17-intake-20261203]
     paths: ['.github/workflows/issue122-all-remaining-replay.yml']
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: remaining17-intake-20261203
   cancel-in-progress: false
 jobs:
-  verify:
+  remaining11:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c17fe6ef673b87c85c5d147dcb221ffab49059cb
+          ref: cc4e7ca5add245d060bb02e80f8ae13aac1e84e6
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: remaining-final-six-candidate
-          run-id: 47446786546
-          github-token: ${{ github.token }}
-          path: /tmp/final-six
-      - name: Restore exact candidate and all official evidence
+      - name: Restore exact Xatu official evidence
         run: |
           set -euo pipefail
-          patch=$(find /tmp/final-six -name final-six-candidate.patch)
-          test -n "$patch"
-          git apply --check "$patch"
-          git apply "$patch"
           mkdir -p artifacts
           python - <<'PY'
           import json,subprocess,pathlib
-          ids=set('47417 47462 47750 47846 50145 50882'.split())
-          rows=json.loads(pathlib.Path('data/effect-extensions/intake.json').read_bytes())['records']
-          selected=[x for x in rows if str(x['officialCardId']) in ids]
-          assert len(selected)==6
-          for row in selected:
-              p=pathlib.Path(row['source']['path'])
-              raw=subprocess.check_output(['git','show','f9793a32c557aa0fcbb584c2bffa0ab42e178e61:'+str(p)])
-              if p.exists(): assert p.read_bytes()==raw
-              else: p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw)
+          ids=set('50882'.split())
+          old='f9793a32c557aa0fcbb584c2bffa0ab42e178e61'
+          def show(ref,path): return subprocess.check_output(['git','show',ref+':'+path])
+          p=pathlib.Path('data/effect-extensions/intake.json')
+          current=json.loads(p.read_bytes())
+          compiled=json.loads(pathlib.Path('data/effect-extensions/compiled.json').read_bytes())
+          scope=json.loads(pathlib.Path('reports/official-effect-continuation/fixed-2775-scope.json').read_bytes())
+          assert ids <= set(map(str,scope['officialCardIds']))-set(str(x['officialCardId']) for x in compiled['records'])
+          oldrows={str(x['officialCardId']):x for x in json.loads(show(old,str(p)))['records']}
+          existing={str(x['officialCardId']):x for x in current['records']}
+          for i in sorted(ids):
+              row=oldrows[i]
+              proof=pathlib.Path(row['source']['path'])
+              raw=show(old,str(proof))
+              if proof.exists(): assert proof.read_bytes()==raw
+              else: proof.write_bytes(raw)
+              if i in existing: assert existing[i]==row
+              else: current['records'].append(row)
+          current['blocked']=[x for x in current['blocked'] if str(x.get('officialCardId')) not in ids]
+          p.write_text(json.dumps(current,ensure_ascii=False,indent=2)+'\n')
+          pathlib.Path('artifacts/remaining11.json').write_text(json.dumps({'ids':sorted(ids),'base':'cc4e7ca5add245d060bb02e80f8ae13aac1e84e6','source':old,'state':'CANDIDATE_ONLY'},indent=2)+'\n')
           PY
-          node scripts/sync-reference-effects.cjs --check
-      - name: Exercise actual knockout recovery and attack hit bench search
+      - name: Reuse qualified Xatu effect implementation only
         run: |
           set -euo pipefail
-          node - <<'JS'
-          const fs=require('fs'),assert=require('node:assert/strict'),W=require('./scripts/lib/shared-effect-engine-worker.cjs');
-          const records=require('./data/effect-extensions/compiled.json').records,results=[];
-          for(const id of ['47417','47462']){
-            const r=records.find(x=>x.officialCardId===id),e=r.abilities[0],water=id==='47417';
-            for(const mode of water?['use','skip','nonlethal','protected','noEnergy']:['two','one','skip','protected']){
-              const row={id,mode,effectId:e.effectId};
-              try{
-                const t=W.prepare(r,{...e,effectIndex:0,plan:{mechanic:'PASSIVE_ACTIVE_HIT_RETALIATION',mode:water?'energy':undefined,type:'水',counterCount:1}},'ability');
-                assert(!t.blocked,JSON.stringify(t));
-                const p=t.port,g=p.getSnapshot(),side=g.players[1],mon=side.active;
-                assert.equal(W.getReferenceEffectRecord(mon).officialCardId,id);
-                mon.damage=water&&mode!=='nonlethal'?mon.hp-10:0;
-                if(mode==='protected')mon.referenceProtection={opponentTurn:g.turnNumber};
-                if(water&&mode==='noEnergy'){side.deck.push(...mon.energyCards);mon.energyCards=[];mon.energies=[];}
-                if(water&&mode!=='noEnergy')assert(mon.energyCards.some(c=>!c.isSpecial&&c.energyType==='水'),'NO_BASIC_WATER_FIXTURE');
-                if(!water&&mode!=='protected'){
-                  const eligible=c=>c.kind==='pokemon'&&W.getReferenceEffectRecord(c)?.facts.basic&&W.getReferenceEffectRecord(c)?.name.includes('ドガース');
-                  while(side.deck.filter(eligible).length<2){
-                    const i=side.hand.findIndex(eligible);assert(i>=0,'NO_TWO_PHYSICAL_KOFFING_FIXTURE');side.deck.push(side.hand.splice(i,1)[0]);
-                  }
-                  assert(side.bench.length<=3,'NO_TWO_BENCH_SPACES');
-                }
-                assert(p.loadGame(g).ok,'LOAD_REJECTED');
-                const before=p.getSnapshot(),holder=before.players[1].active;
-                const option=W.effectOption(t,e);
-                assert(option&&(option.ok??option.enabled));
-                assert(p.dispatch('you',option.action).ok,'ATTACK_REJECTED');
-                const expected=!['protected','nonlethal','noEnergy'].includes(mode);
-                let c=p.getSnapshot().pendingReferenceChoice;
-                assert.equal(c?.kind===e.plan.mechanic,expected,'REACTION_PRESENCE');
-                const legal=a=>{const prior=p.getSnapshot();assert(W.getLegalActions(prior,'ai').actions.some(x=>Object.keys(a).every(k=>x[k]===a[k])),'AI_ACTION_MISSING');assert(p.dispatch('ai',a).ok,'CHOICE_REJECTED');};
-                if(expected){
-                  assert.equal(c.playerId,'ai');
-                  assert(p.restoreSession(p.getResumeSnapshot()).ok,'PENDING_RESTORE');
-                  if(water)legal({type:'resolve_reference_choice',recoveryDecision:mode});
-                  else{
-                    const n=mode==='two'?2:mode==='one'?1:0;
-                    for(let i=0;i<n;i++){
-                      c=p.getSnapshot().pendingReferenceChoice;assert.equal(c.kind,e.plan.mechanic);
-                      const pick=c.options.find(x=>x!==null);assert(pick);legal({type:'resolve_reference_choice',deckCardId:pick});
-                    }
-                    if(n<2)legal({type:'resolve_reference_choice',deckCardId:null});
-                  }
-                }
-                const after=p.getSnapshot(),events=after.history.slice(before.history.length).filter(h=>h.details?.effectId===e.effectId);
-                if(water){
-                  const recovered=events.filter(h=>h.details.command==='RETURN_TO_HAND').flatMap(h=>h.details.cardIds);
-                  const attached=holder.energyCards.filter(x=>!x.isSpecial&&x.energyType==='水').map(x=>x.id);
-                  assert.deepEqual(Array.from(recovered).sort(),mode==='use'?Array.from(attached).sort():[]);
-                  if(mode==='use')assert(recovered.every(x=>after.players[1].hand.some(y=>y.id===x)));
-                }else{
-                  const moved=events.filter(h=>h.details.command==='BENCH_FROM_ZONE').flatMap(h=>h.details.cardIds);
-                  assert.equal(moved.length,mode==='two'?2:mode==='one'?1:0);
-                  assert(moved.every(x=>after.players[1].bench.some(y=>y.id===x)));
-                  if(expected)assert(events.some(h=>h.details.command==='SEARCH_DECK'));
-                }
-                assert(p.restoreSession(p.getResumeSnapshot()).ok,'FINAL_RESTORE');
-                assert.equal(JSON.stringify(p.getSnapshot()),JSON.stringify(after));
-                row.status='PASS';
-              }catch(err){row.status='FAIL';row.reason=err.message;row.stack=String(err.stack).slice(0,1200);}
-              results.push(row);console.log(JSON.stringify(row));
+          python - <<'PY'
+          from pathlib import Path
+          def edit(path,a,b):
+              p=Path(path);s=p.read_text();assert s.count(a)==1,(path,a[:100],s.count(a));p.write_text(s.replace(a,b))
+          p='engine/reference-effect-plans.cjs'
+          a=" if(kind==='ABILITY'&&generic==='このポケモンが、相手のポケモンからワザのダメージを受けてきぜつしたとき、自分の山札から好きなカードを1枚選び、手札に加える。そして山札を切る。')"
+          edit(p,a,"""  if(kind==='ABILITY'&&generic==='自分の番に、このカードを手札から出して進化させたとき、1回使える。相手の手札を見て、その中からエネルギーを1枚選び、相手のポケモンにつける。')return {mechanic:'ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH',commands:['REVEAL','ATTACH_ENERGY'],origin:'evolve',sharedWording:true};
+          """+a)
+          p='engine/pokeca_reference_effect_runtime.cjs'
+          a=" if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'){"
+          # distinguish requests from all other uses
+          edit(p,a+"\n  const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));",""" if(m==='ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH'){
+            const pool=o.hand.filter(c=>c.kind==='energy'),n=Math.min(1,pool.length);
+            cardRequest('opponentEnergy',pool,n,n);
+            if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
+            cardRequest('opponentHolder',opp,n,n);
+           }
+          """+a+"\n  const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));")
+          a="  case 'INSPECTED_OPPONENT_HAND_TRANSFER':{"
+          edit(p,a,"""  case 'ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH':{
+             event(g,actor,'REVEAL',{mechanic:m,cardIds:o.hand.map(id),fromZone:'hand',privateTo:actor});
+             const chosen=ids('opponentEnergy');
+             if(!chosen.length){assert(!o.hand.some(c=>c.kind==='energy'),'OPPONENT_ENERGY_SELECTION_REQUIRED');break;}
+             const i=o.hand.findIndex(c=>id(c)===chosen[0]&&c.kind==='energy'),target=field(o).find(c=>id(c)===ids('opponentHolder')[0]);
+             assert(i>=0&&target,'OPPONENT_ENERGY_ATTACH_CHANGED');
+             if(!opponentPokemonEffectBlocked(g,actor,target)){
+              target.energyCards.push(o.hand.splice(i,1)[0]);
+              event(g,actor,'ATTACH_ENERGY',{mechanic:m,effectId:effect.effectId,energyId:chosen[0],targetInstanceId:id(target),fromZone:'hand',sourceOfficialCardId:record(card).officialCardId});
+             }
+             break;
             }
+          """+a)
+          PY
+          node --check engine/reference-effect-plans.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json reports/ij-effect-executions.json
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node - <<'JS'
+          const assert=require('node:assert/strict'),cp=require('child_process'),W=require('./scripts/lib/shared-effect-engine-worker.cjs');
+          const path='data/effect-extensions/compiled.json',old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024})),now=require('./'+path);
+          const before=new Map(old.records.map(r=>[r.officialCardId,JSON.stringify(r)]));
+          assert.deepEqual(now.records.filter(r=>!before.has(r.officialCardId)).map(r=>r.officialCardId),['50882']);
+          assert(now.records.filter(r=>before.has(r.officialCardId)).every(r=>before.get(r.officialCardId)===JSON.stringify(r)));
+          const r=now.records.find(r=>r.officialCardId==='50882');
+          for(const [kind,slots] of [['ability',r.abilities],['attack',r.attacks]])for(const [i,e] of slots.entries()){
+            const effect={...e,effectIndex:i},result=W.verifyCase(W.prepare(r,effect,kind),effect);
+            console.log(JSON.stringify({kind,result}));assert.equal(result.status,'SUCCEEDED');
           }
-          fs.writeFileSync('artifacts/final-hit-scenarios.json',JSON.stringify(results,null,2)+'\n');
-          assert(results.every(r=>r.status==='PASS'));
           JS
+      - name: Prepare legal focused Xatu evolution match deck
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/fixtures/control-009-extension-manifest.cjs')
+          s=p.read_text()
+          a="   const total=name=>deck.cards.filter(c=>c.name===name).reduce((n,c)=>n+c.count,0);"
+          assert s.count(a)==1
+          s=s.replace(a,"""   if(records.length===1&&records[0].officialCardId==='50882'){
+              const target=records[0];
+              const parent=legal.find(r=>r.name===target.facts.evolvesFrom&&r.facts.basic);
+              assert(parent,'MATCH_XATU_PARENT_MISSING');
+              const types=[...new Set(target.attacks.flatMap(a=>a.cost).filter(t=>t!=='無色'))];
+              assert(types.length===1,'MATCH_XATU_ATTACK_TYPES');
+              const energy=catalog.find(r=>r.category==='energy'&&r.name==='基本'+types[0]+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+              assert(energy,'MATCH_XATU_ENERGY_MISSING');
+              const pick=(id,name)=>{const r=catalog.find(r=>r.officialCardId===id&&r.name===name);assert(r,'MATCH_XATU_PRINT_MISSING:'+id);return r;};
+              const rows=[[parent,4],[target,4],[energy,28],
+                [pick('49600','ハイパーボール'),4],[pick('45403','なかよしポフィン'),4],
+                [pick('50178','ヒカリ'),4],[pick('48253','リーリエの決心'),4],
+                [pick('47496','夜のタンカ'),4],[pick('49602','ポケモンいれかえ'),4]];
+              assert.equal(rows.reduce((n,[,count])=>n+count,0),60);
+              deck.cards=rows.map(([row,count])=>({name:row.name,category:row.category,count,referenceOfficialCardId:row.officialCardId}));
+              continue;
+           }
+          """+a)
+          p.write_text(s)
+          PY
+          node --check tests/fixtures/control-009-extension-manifest.cjs
+      - name: Verify exact candidate slots and completed imported match in Chromium
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/intake-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_RELEASE_BASE="$(git rev-parse HEAD)"
+          export POKECA_INTAKE_PREFIX=work/card-auto-connect/browser
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          export POKECA_INTAKE_REPLAY_IDS=50882
+          export POKECA_INTAKE_ARTIFACT=remaining-xatu
+          python tests/test_control_013_browser.py
+      - name: Preserve candidate and evidence without promotion
+        if: always()
+        run: |
+          mkdir -p artifacts
+          git add -N data/effect-extensions/ || true
+          git diff --binary > artifacts/xatu-release-candidate.patch
+          git status --short > artifacts/status.txt
+          git diff --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: remaining-final-hit-scenarios
-          path: artifacts/
-          retention-days: 90
+          name: remaining-xatu-focused-browser
+          path: |
+            artifacts/
+            work/card-auto-connect/
           if-no-files-found: error
+          retention-days: 90
