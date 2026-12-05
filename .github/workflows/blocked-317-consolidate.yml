@@ -34,7 +34,7 @@ jobs:
           git fetch origin main "$branch" fix/mc-missing-prints-20261204
           test "$(git rev-parse origin/$branch)" = "$parent"
           git merge-base --is-ancestor "$m2a" "$parent"
-          test "$(git rev-parse origin/fix/mc-missing-prints-20261204)" = "$mc"
+          git merge-base --is-ancestor "$mc" origin/fix/mc-missing-prints-20261204
           base=$(git rev-parse origin/main)
           git worktree add --detach "$RUNNER_TEMP/blocked-317" "$base"
           cd "$RUNNER_TEMP/blocked-317"
@@ -139,6 +139,6 @@ jobs:
           git fetch origin main "$branch" fix/mc-missing-prints-20261204
           test "$(git rev-parse origin/main)" = "$base"
           test "$(git rev-parse origin/$branch)" = "$parent"
-          test "$(git rev-parse origin/fix/mc-missing-prints-20261204)" = "$mc"
+          git merge-base --is-ancestor "$mc" origin/fix/mc-missing-prints-20261204
           git push origin "$commit:refs/heads/$branch"
           echo "SAVED_EXISTING_PR_338_317 $commit"
