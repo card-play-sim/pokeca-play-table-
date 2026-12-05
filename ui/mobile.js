@@ -850,7 +850,7 @@ window.PokecaMobileBuild='258';
       }
       return [...groups.values()].map(({card,count})=>{
         const label=(card.name||card.energyType||'カード')+' ×'+count;
-        return '<span class="target-attachment-thumb" aria-label="'+esc(label)+'" title="'+esc(label)+'" data-attachment-name="'+esc(card.name||card.energyType||'')+'" data-attachment-count="'+count+'"><span class="target-attachment-art">'+cardArt(card,{showProvisionalTitle:false})+'</span><span class="target-attachment-count" aria-hidden="true">×'+count+'</span></span>';
+        return '<span class="target-attachment-thumb selection-card-art" aria-label="'+esc(label)+'" title="'+esc(label)+'" data-attachment-name="'+esc(card.name||card.energyType||'')+'" data-attachment-count="'+count+'"><span class="target-attachment-art">'+cardArt(card,{showProvisionalTitle:false})+'</span><span class="target-attachment-count" aria-hidden="true">×'+count+'</span></span>';
       }).join('');
     };
     const row=(cls,label,cards,energy)=>'<span class="'+cls+'" aria-label="'+esc(label)+'"><span class="target-attachment-label">'+esc(label)+'</span><span class="target-attachment-strip">'+(cards?.length?thumbnails(cards,energy):'<span class="target-attachment-empty">なし</span>')+'</span></span>';
