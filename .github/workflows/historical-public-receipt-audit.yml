@@ -1,7 +1,7 @@
 name: Historical public exact-print receipt audit
 on:
   push:
-    branches: [automation/reuse-public-receipts-main-20261128]
+    branches: [automation/reuse-public-receipts-main-20261128, fix/block-audit-history-pagination-20261207]
     paths: ['.github/workflows/historical-public-receipt-audit.yml']
   workflow_run:
     workflows: ["Published PWA mobile Chromium interaction checks"]
@@ -60,7 +60,7 @@ jobs:
           event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
           triggering_run=event.get("workflow_run",{}).get("id")
           required_runs=[triggering_run] if type(triggering_run) is int else []
-          if event.get("ref")=="refs/heads/automation/reuse-public-receipts-main-20261128":
+          if event.get("ref") in ("refs/heads/automation/reuse-public-receipts-main-20261128","refs/heads/fix/block-audit-history-pagination-20261207"):
               assert recent,"NO_SUCCESSFUL_MAIN_PUBLIC_RUN"
               required_runs=[recent[0]["id"]]
           anchors=[46683373001,46023941671,45906203905,45909106784,45517532872]
