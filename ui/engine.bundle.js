@@ -7475,8 +7475,6 @@ function validateGame(g){
 }
 function projectView(view,viewer){
  if(!view.referenceEffectValidation)return view;
- // The future random stream is private engine state, never a player observation.
- delete view.referenceRngState;
  const choice=view.pendingReferenceChoice;
  if(choice?.kind==='COIN_POST_SELECTION'){
   if(choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};

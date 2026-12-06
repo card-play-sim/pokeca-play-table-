@@ -4,6 +4,9 @@ on:
     paths:
       - 'ui/mobile.css'
       - 'ui/mobile.js'
+      - 'ui/deck-home.js'
+      - 'ui/deck-home.css'
+      - 'tests/test_saved_opponent_selection_browser.py'
       - 'index.html'
       - 'tests/test_mobile_hit_targets_browser.py'
       - 'tests/test_auto_stadium_halves_browser.py'
@@ -16,6 +19,9 @@ on:
     paths:
       - 'ui/mobile.css'
       - 'ui/mobile.js'
+      - 'ui/deck-home.js'
+      - 'ui/deck-home.css'
+      - 'tests/test_saved_opponent_selection_browser.py'
       - 'tests/test_mobile_hit_targets_browser.py'
       - 'tests/test_auto_stadium_halves_browser.py'
       - 'tests/auto-stadium-halves.test.cjs'
