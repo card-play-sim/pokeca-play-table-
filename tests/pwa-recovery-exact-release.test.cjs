@@ -8,7 +8,7 @@ assert(build&&release,'current release must be machine-readable');
 const old='pokeca-first-playable-v'+build+'-0000000000000000';
 assert.notEqual(old,release);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function test(){
+async function test(home){
  let active=old,controlled=old,updating=0,replaced=null,fetchChecked=false;
  const progress={textContent:''},button={disabled:false,onclick:null};
  class Channel{
@@ -35,7 +35,7 @@ async function test(){
   register:async()=>registration,
   controller:workerMock(()=>controlled)
  }},MessageChannel:Channel,
- location:{replace:url=>{replaced=url;}},Date,Number,Error,Promise,encodeURIComponent,
+ location:{search:home?'?home=1':'',replace:url=>{replaced=url;}},URLSearchParams,Date,Number,Error,Promise,encodeURIComponent,
  setTimeout,clearTimeout,
  fetch:async (url,options)=>{assert.match(url,/^\.\/sw\.js\?recovery-check=/);assert.equal(options.cache,'no-store');fetchChecked=true;return {ok:true,text:async()=>worker};}
  };
@@ -53,9 +53,10 @@ async function test(){
  controlled=release;
  await sleep(650);
  assert(replaced&&replaced.includes(encodeURIComponent(release)),'only exact active and controlling release may return to the app');
+ assert.equal(replaced,'./?updated='+encodeURIComponent(build)+'&release='+encodeURIComponent(release)+(home?'':'#battle'),'verified release must return to the requested destination');
  assert.equal(context.window.PokecaRecoveryResult?.releaseVerified,true);
  assert.equal(context.window.PokecaRecoveryResult?.savedDataTouched,false);
  assert.equal(progress.textContent.includes('保存データ'),true);
  console.log('PASS recovery rejects same-build stale SW and stale controller until both exact verified releases match; saved data untouched');
 }
-test().catch(error=>{console.error(error);process.exitCode=1;});
+Promise.all([test(false),test(true)]).catch(error=>{console.error(error);process.exitCode=1;});
