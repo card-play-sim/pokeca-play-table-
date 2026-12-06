@@ -1,11 +1,11 @@
 name: AI strength benchmark candidate
 on:
   push:
-    branches: [ai/strength-benchmark-20261205]
+    branches: [ai/strength-benchmark-20261205, ai/strategic-planning-20261207]
 permissions:
   contents: read
 concurrency:
-  group: ai-strength-benchmark
+  group: ai-strength-benchmark-${{ github.ref_name }}
   cancel-in-progress: true
 jobs:
   preflight:
@@ -59,6 +59,7 @@ jobs:
       - run: node tests/ai-strength-benchmark-real.cjs
         env:
           AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+          AI_BENCHMARK_POLICY: ${{ github.ref_name == 'ai/strategic-planning-20261207' && 'strategic' || 'standard' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,6 +88,7 @@ jobs:
       - run: node tests/ai-strength-benchmark-real.cjs
         env:
           AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+          AI_BENCHMARK_POLICY: ${{ github.ref_name == 'ai/strategic-planning-20261207' && 'strategic' || 'standard' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -110,6 +112,7 @@ jobs:
           const fs = require('node:fs');
           const reports = Array.from({length:20}, (_,i) =>
             JSON.parse(fs.readFileSync('artifacts/ai-strength-block-'+i+'.json')));
+          assert.equal(new Set(reports.map(report=>report.candidate)).size,1);
           const seeds = reports.flatMap(report=>report.seeds);
           assert.equal(seeds.length,250);
           assert.equal(new Set(seeds).size,250);

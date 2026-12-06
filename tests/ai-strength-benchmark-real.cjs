@@ -71,7 +71,7 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
    const hidden=new Set([...game.players.flatMap(p=>[...p.deck,...p.prizeCards,...(p.id===actor?[]:p.hand)])].map(c=>c.id||c.cardId));
    const containsHidden=value=>typeof value==='string'?hidden.has(value):Boolean(value&&typeof value==='object'&&Object.values(value).some(containsHidden));
    if(policyA.legalActions.some(containsHidden))failures.push({seed,firstPlayer,stage:'undeclared-choice-identity'});
-   for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate,engine.chooseStandardCandidate]){
+   for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate,engine.chooseStandardCandidate,engine.chooseStrategicCandidate]){
     if(JSON.stringify(policy(policyA))!==JSON.stringify(policy(policyB)))failures.push({seed,firstPlayer,stage:'decision-invariance'});
    }
   }
@@ -90,12 +90,15 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
  console.log('AI hidden information audit',JSON.stringify(privacy));
  assert.equal(privacy.checked,8);assert.equal(privacy.legalChecked,8);assert.deepEqual(privacy.failures,[]);
  if(process.env.AI_BENCHMARK_AUDIT_ONLY==='1')return;
- const result=await run({engine,decks,seeds,pairOffset:offset,candidate:engine.chooseStandardCandidate,
+ const mode=process.env.AI_BENCHMARK_POLICY||'standard';
+ assert(['standard','strategic'].includes(mode),'Unknown benchmark candidate');
+ const candidate=mode==='strategic'?engine.chooseStrategicCandidate:engine.chooseStandardCandidate;
+ const result=await run({engine,decks,seeds,pairOffset:offset,candidate,
   progress:r=>{
    if(r.attempted%(games===100?4:20)===0)console.log(JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}));
   }});
  fs.mkdirSync('artifacts',{recursive:true});
- fs.writeFileSync('artifacts/ai-strength-'+(shard===null?games:'block-'+shard)+'.json',JSON.stringify({scope:'synthetic legal comparison decks',decks,seeds,result,privacy},null,2));
+ fs.writeFileSync('artifacts/ai-strength-'+(shard===null?games:'block-'+shard)+'.json',JSON.stringify({scope:'synthetic legal comparison decks',candidate:mode,decks,seeds,result,privacy},null,2));
  assert.equal(result.attempted,games);assert.equal(result.wins+result.losses+result.unfinished,games);
  assert.equal(result.unfinished,0,JSON.stringify(result.errors));
  console.log('PASS '+games+' real matches',JSON.stringify(result));
