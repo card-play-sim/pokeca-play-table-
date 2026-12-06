@@ -22,8 +22,8 @@ async def main():
   for width,height in [(320,568),(360,640),(393,851),(412,915)]:
    await page.set_viewport_size({'width':width,'height':height})
    await hand.evaluate('e=>e.scrollTop=0')
-   geometry=await hand.evaluate('''e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),cs=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,firstSeven:cs.slice(0,7).every(c=>c.top===cs[0].top&&c.bottom<=r.bottom+1),nextRow:cs[7].top>cs[0].top,board:document.querySelector(".table").getBoundingClientRect().toJSON()}}''')
-   assert geometry['columns']==7 and geometry['scrollWidth']<=geometry['clientWidth']+1 and geometry['scrollHeight']>geometry['clientHeight'] and geometry['firstSeven'] and geometry['nextRow'],geometry
+   geometry=await hand.evaluate('''e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),cs=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,firstFive:cs.slice(0,5).every(c=>c.top===cs[0].top&&c.bottom<=r.bottom+1),nextRow:cs[5].top>cs[0].top,board:document.querySelector(".table").getBoundingClientRect().toJSON()}}''')
+   assert geometry['columns']==5 and geometry['scrollWidth']<=geometry['clientWidth']+1 and geometry['scrollHeight']>geometry['clientHeight'] and geometry['firstFive'] and geometry['nextRow'],geometry
    await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
    assert await hand.evaluate('e=>e.scrollTop')>0
    assert await page.locator('.table').evaluate('e=>e.getBoundingClientRect().toJSON()')==geometry['board']
@@ -60,7 +60,7 @@ async def main():
   await page.locator('#hand-expand').tap()
   assert await hand.evaluate('e=>getComputedStyle(e).overflowY')=='auto'
   await page.locator('#hand-expand').tap()
-  await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden)return;const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy"),phase=n.dataset.phase;if(!copy||!a)return;const s=getComputedStyle(n),record={phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,card:a.alt,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents};if(JSON.stringify(record)!==JSON.stringify(window.replayEvidence.at(-1)))window.replayEvidence.push(record);}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
+  await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden){if(window.replayEvidence.length&&!window.replayEndAt)window.replayEndAt=performance.now();return;}const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy"),phase=n.dataset.phase;if(!copy||!a)return;const s=getComputedStyle(n),record={phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,card:a.alt,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents};if(JSON.stringify(record)!==JSON.stringify(window.replayEvidence.at(-1)&&Object.fromEntries(Object.entries(window.replayEvidence.at(-1)).filter(([k])=>k!=='at'))))window.replayEvidence.push({...record,at:performance.now()});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
   await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
   # The reference fixture may disable automatic AI. Enable it through the ordinary UI.
   await page.locator('#menu-open').tap()
@@ -75,14 +75,23 @@ async def main():
   await page.locator('#confirm-ok').tap()
   await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="name")',timeout=60000)
   await page.locator('#opponent-action-replay').wait_for(state='visible')
+  reveal=await page.locator('#opponent-action-replay .opponent-replay-copy strong').evaluate('''e=>{const s=getComputedStyle(e),rule=[...document.styleSheets].flatMap(sheet=>[...sheet.cssRules]).find(r=>r.type===CSSRule.KEYFRAMES_RULE&&r.name==="replay-line-in");return {name:s.animationName,duration:s.animationDuration,start:rule?.cssRules[0]?.style.clipPath,end:rule?.cssRules[1]?.style.clipPath}}''')
+  assert reveal['name']=='replay-line-in' and reveal['duration']=='0.36s' and '100%' in reveal['start'] and reveal['end'] in ('inset(0px)','inset(0px 0px 0px 0px)'),reveal
   await page.screenshot(path=str(ROOT/'artifacts/vertical-hand-replay.png'))
   await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="result")',timeout=60000)
+  await page.wait_for_function('window.replayEndAt>0',timeout=60000)
   evidence=await page.evaluate('window.replayEvidence')
+  name_at=next(e['at'] for e in evidence if e['phase']=='name')
+  action_at=next(e['at'] for e in evidence if e['phase']=='action')
+  result_at=next(e['at'] for e in evidence if e['phase']=='result')
+  end_at=await page.evaluate('window.replayEndAt')
+  assert action_at-name_at>=750 and result_at-action_at>=650 and end_at-result_at>=1450,(name_at,action_at,result_at,end_at)
+  assert end_at-name_at>=2850,(name_at,end_at)
   assert any(e['phase']=='name' and not e['action'] for e in evidence),evidence
   assert any(e['phase']=='action' and e['action'] for e in evidence),evidence
   assert any(e['phase']=='result' and e['result'] for e in evidence),evidence
-  assert all(e['background']=='rgba(255, 255, 255, 0.72)' and e['cardFit']=='contain' and e['pointer']=='none' for e in evidence),evidence
+  assert all(e['background']=='rgba(255, 255, 255, 0.9)' and e['cardFit']=='contain' and e['pointer']=='none' for e in evidence),evidence
   assert not errors,errors
-  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'sevenColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'physicalAndroidVerified':False},ensure_ascii=False))
+  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'physicalAndroidVerified':False},ensure_ascii=False))
   await context.close();await browser.close()
 if __name__=='__main__':asyncio.run(main())
