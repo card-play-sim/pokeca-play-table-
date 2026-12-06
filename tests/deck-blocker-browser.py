@@ -75,7 +75,13 @@ def run(base):
         panel=page.locator("#battle-diagnostics")
         expect(panel).to_be_visible()
         expect(page.locator("#battle-diagnostics-title")).to_contain_text("16種類")
+        # Blockers are now expanded by default; verify visibility and that
+        # manual collapse/reopen still works before testing the copy action.
+        expect(page.locator("#copy-battle-diagnostics")).to_be_visible()
         panel.locator("summary").click()
+        expect(page.locator("#copy-battle-diagnostics")).to_be_hidden()
+        panel.locator("summary").click()
+        expect(page.locator("#copy-battle-diagnostics")).to_be_visible()
         expect(page.locator("#battle-diagnostics-items li")).to_have_count(16)
         for card in ids:
             expect(page.locator("#battle-diagnostics-items")).to_contain_text("ID "+card['id'])

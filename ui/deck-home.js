@@ -2,6 +2,10 @@
   'use strict';
   const saved = window.PokecaSavedDecks;
   const validationUI = new URLSearchParams(location.search).get('validation') === '1';
+  // Temporarily pause the public AI training launchers without deleting their
+  // implementation or any locally stored training/shared AI data. The explicit
+  // test-only URL keeps the existing browser regression paths available.
+  const showAITraining = new URLSearchParams(location.search).get('aiTraining') === '1';
   const $ = id => document.getElementById(id);
   const home = $('deck-home');
   const grid = $('deck-home-grid');
@@ -29,7 +33,7 @@
   search.placeholder='デッキ名やカード名を入力';
   const aiLaunchers=['ai-training-open','ai-deck-training-open','ai-deck-transfer-open'].map($).filter(Boolean);
   if(aiLaunchers.length){
-    const details=document.createElement('details');details.id='deck-home-ai-tools';
+    const details=document.createElement('details');details.id='deck-home-ai-tools';details.hidden=!showAITraining;
     const summary=document.createElement('summary');summary.id='deck-home-ai-toggle';
     const label=document.createElement('strong');label.textContent='AI育成';
     const hint=document.createElement('span');hint.textContent='練習・デッキ専用AI・共有';
@@ -37,6 +41,7 @@
     const options=document.createElement('div');options.className='deck-home-ai-options';options.append(...aiLaunchers);
     summary.append(label,hint,chevron);details.append(summary,options);home.insertBefore(details,grid);
   }
+  const duel=$('ai-duel-open');if(duel)duel.hidden=!showAITraining;
   const listHeading=document.createElement('div');listHeading.className='deck-home-list-heading';
   const listTitle=document.createElement('h2');listTitle.id='deck-home-list-title';listTitle.textContent='保存済みデッキ';
   const listCount=document.createElement('span');listCount.id='deck-home-list-count';listCount.setAttribute('aria-live','polite');
@@ -107,13 +112,22 @@
     const savedDecks = saved.read().decks;
     const mine = savedDecks.find(deck => deck.id === chosen.ownId);
     if (!mine) throw Error('自分の保存デッキが見つかりません。');
-    const mineCards = saved.matchEntries(mine,chosen.cards,chosen.plans);
+    function checkedEntries(deck,side) {
+      const diagnosis=saved.diagnoseDeck(deck,chosen.cards,chosen.plans);
+      if (diagnosis.issues.length) {
+        const details=diagnosis.issues.map(item=>item.name+' ×'+item.count+' [ID '+item.id+'] — '+saved.diagnosisReason(item.reason));
+        throw Error(side+'：'+deck.name+' — BLOCKED '+diagnosis.issues.length+'種類：'+details.join('／'));
+      }
+      try { return saved.matchEntries(deck,chosen.cards,chosen.plans); }
+      catch(error) { throw Error(side+'：'+deck.name+' — '+error.message); }
+    }
+    const mineCards = checkedEntries(mine,'自分');
     let opponent;
     if (opponentSelect.value.startsWith('saved:')) {
       const otherId = opponentSelect.value.slice('saved:'.length);
       const other = savedDecks.find(deck => deck.id === otherId);
       if (!other) throw Error('相手の保存デッキが見つかりません。');
-      opponent = {id:other.id,name:other.name,cards:saved.matchEntries(other,chosen.cards,chosen.plans)};
+      opponent = {id:other.id,name:other.name,cards:checkedEntries(other,'相手')};
     } else if (validationUI && opponentSelect.value.startsWith('fixed:')) {
       const index = Number(opponentSelect.value.slice('fixed:'.length));
       if (!Number.isInteger(index) || index<0 || index>1 || !chosen.fixed.decks[index])

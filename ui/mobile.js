@@ -830,7 +830,7 @@ window.PokecaMobileBuild='258';
       $(prefix+'-right').innerHTML=zoneHTML(p,'deck','山札','▤')+zoneHTML(p,'discard','トラッシュ','↘');
     }
     updatePlayedCardLane();
-    const scroll=$('self-hand').scrollLeft;$('self-hand').innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');$('self-hand').scrollLeft=scroll;$('hand-count').textContent=you.handCount+'枚';
+    const hand=$('self-hand'),scroll=hand.scrollTop;hand.innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');hand.scrollTop=scroll;$('hand-count').textContent=you.handCount+'枚';
     const used=Object.keys(you.turnLimits?.abilityUses || {}).length;
     $('limits').innerHTML=`<span class="limit${you.normalEnergyAttached?' spent':''}">手張り ${you.normalEnergyAttached?'済':'未'}</span><span class="limit${you.turnLimits?.supporterUsed?' spent':''}">サポ ${you.turnLimits?.supporterUsed?'済':'未'}</span><span class="limit${used?' spent':''}">特性 ${used}</span><span class="limit${s.retreatUsed?' spent':''}">にげる ${s.retreatUsed?'済':'未'}</span>`;
     $('history-count').textContent=s.history.length;
@@ -864,10 +864,11 @@ window.PokecaMobileBuild='258';
     if(s.practiceScenario?.focusInstanceId)document.querySelectorAll('[data-card-id]').forEach(el=>el.classList.toggle('scenario-focus',el.dataset.cardId===s.practiceScenario.focusInstanceId));
   }
   function getCard(id){for(const p of view().players){const c=[...p.hand,p.active,...p.bench,...p.discard].find(c=>idOf(c)===id);if(c)return {card:c,player:p};}return null;}
-  // The enlarged hand is an optional overlay; ordinary horizontal scrolling remains intact.
+  // Both hand sizes scroll vertically; the ordinary hand keeps the fixed board geometry.
   const handExpand=$('hand-expand');
   if(handExpand)handExpand.onclick=()=>{
     const expanded=$('app').classList.toggle('hand-expanded');
+    $('self-hand').scrollTop=0;
     handExpand.setAttribute('aria-expanded',String(expanded));
     handExpand.setAttribute('aria-label',expanded?'手札を元の大きさに戻す':'手札を大きく表示');
     handExpand.textContent=expanded?'手札を戻す ⤡':'手札を拡大 ⤢';
@@ -931,6 +932,9 @@ window.PokecaMobileBuild='258';
   function pointerMove(e){if(!drag||drag.pointerId!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.active && Math.hypot(dx,dy)>8){clearTimeout(longTimer);
+      // Touch swipes in the hand are scrolling, never accidental card plays.
+      // Tap-to-select and tap-to-place remain available, as does mouse dragging.
+      if(drag.hand&&e.pointerType!=='mouse'){drag.scroll=true;return;}
       if((!drag.hand&&!drag.retreatSource)||(!drag.retreatSource&&Math.abs(dx)>Math.abs(dy))){drag.scroll=true;return;}
       if((drag.retreatSource&&Math.hypot(dx,dy)>12)||(!drag.retreatSource&&dy<-8)){drag.active=true;if(!drag.retreatSource)selected=drag.id;highlight();suppressClick=Date.now()+1000;
         try{drag.el.setPointerCapture(e.pointerId);}catch(_){}
@@ -941,7 +945,7 @@ window.PokecaMobileBuild='258';
   }
   function pointerEnd(e){clearTimeout(longTimer);if(!drag)return;
     const active=drag.active;const tapTarget=!active&&!drag.scroll&&e.pointerType==='touch'&&Date.now()>=suppressClick?(e.target.closest('[data-state-card]') || drag.el):null;if(active){const el=document.elementFromPoint(e.clientX,e.clientY);if(drag.retreatSource){const target=el?.closest('#self-bench [data-card-id]');const targetId=target?.dataset.cardId;const choices=port.getPokemonActions('you',drag.id).filter(o=>o.kind==='retreat');const option=choices.find(o=>o.action.benchInstanceId===targetId);if(option?.enabled){void resolveOption(option);}else if(option){toast('にげられません：'+(option.disabledReasons||['条件を満たしていません']).join(' / '));}else toast('にげる先の自分のベンチポケモンにスライドしてください');}else if(!dropOn(el)){port.dispatch('you',{type:'invalid_drop',cardId:selected,targetInstanceId:el?.closest('[data-card-id]')?.dataset.cardId || null});toast('ここには置けません。状態は変更されていません');}}
-    clearGesture();if(tapTarget){tapTarget.click();suppressClick=Date.now()+500;}if(active)suppressClick=Date.now()+500;
+    const scrolled=drag.scroll;clearGesture();if(tapTarget){tapTarget.click();suppressClick=Date.now()+500;}if(active||scrolled)suppressClick=Date.now()+500;
   }
   function clearGesture(){clearTimeout(longTimer);suppressClick=Math.min(suppressClick,Date.now()+120);if(drag?.ghost)drag.ghost.remove();drag=null;document.querySelectorAll('.drop-hover').forEach(el=>el.classList.remove('drop-hover'));}
   function effectRow(state){return `<div class="effect-row"><strong>${esc(state.label)}</strong><dl class="effect-metadata"><dt>効果内容</dt><dd>${esc(state.description)}</dd><dt>発生元カード／効果</dt><dd>${esc(state.sourceCard)} / ${esc(state.sourceEffect)}</dd><dt>対象</dt><dd>${esc(state.target)}</dd><dt>開始タイミング</dt><dd>${esc(state.start)}</dd><dt>期限</dt><dd>${esc(state.duration)}</dd><dt>解除条件</dt><dd>${esc(state.removal)}</dd></dl></div>`;}
@@ -1621,11 +1625,19 @@ window.PokecaMobileBuild='258';
     }
     const copy=node.querySelector('.opponent-replay-copy');
     if(!copy)return false;
-    const eyebrow=document.createElement('small');eyebrow.textContent=phase==='result'?'相手の行動・結果':'相手が使用';
-    const name=document.createElement('strong');name.textContent=lines[0].replace(/^相手：/,'');
-    const action=document.createElement('span');action.className='opponent-replay-action';action.textContent=replay.label;
-    copy.replaceChildren(eyebrow,name,action);
-    if(phase==='result'&&lines[2]){const result=document.createElement('span');result.className='opponent-replay-result';result.textContent=lines[2];copy.append(result);}
+    // Append each line once so the previous words and art remain stable.
+    if(phase==='name'){
+      const eyebrow=document.createElement('small');eyebrow.textContent='相手の行動';
+      const name=document.createElement('strong');name.textContent=lines[0].replace(/^相手：/,'');
+      copy.append(eyebrow,name);
+    }
+    if(phase==='action'){
+      const action=document.createElement('span');action.className='opponent-replay-action';action.textContent=replay.label;
+      copy.append(action);
+    }
+    if(phase==='result'&&lines[2]){
+      const result=document.createElement('span');result.className='opponent-replay-result';result.textContent=lines[2];copy.append(result);
+    }
     return true;
   }
   function clearOpponentReplay(replay){
@@ -1815,46 +1827,38 @@ window.PokecaMobileBuild='258';
       }catch(e){toast('効果検証を開始できません：'+e.message);}
     }));});
   }
-  function unresolvedStadiumHalves(manifest,referenceIds){
-    if(!manifest.decks.some(deck=>deck.cards.some(row=>row.category==='stadium'&&!row.referenceCombinedHalf)))return [];
-    const catalog=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.filter(row=>row.facts?.combinedStadium).map(row=>[row.officialCardId,row]));
-    return manifest.decks.flatMap((deck,index)=>deck.cards.flatMap((entry,position)=>{
-      const record=catalog.get(String(entry.referenceOfficialCardId||referenceIds[entry.name]||''));
-      return record&&!entry.referenceCombinedHalf?[{deck,index,entry,position,record}]:[];
-    }));
-  }
-  function chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile){
-    openSheet('複合スタジアムの左右を確認','<div id="stadium-halves" class="menu-list"></div>');
-    const form=$('stadium-halves');
-    const choices=unresolved.map(({deck,entry,record})=>{
-      const field=document.createElement('label');
-      const title=document.createElement('span');
-      const {left,right}=record.facts.combinedStadium;
-      title.textContent=deck.name+' · '+entry.name+'（'+entry.count+'枚） 左 '+left.collectorNumber+' / 右 '+right.collectorNumber;
-      const input=document.createElement('select');
-      input.append(new Option('左の枚数を選ぶ',''));
-      for(let leftCount=0;leftCount<=entry.count;leftCount++)input.append(new Option('左 '+leftCount+'枚・右 '+(entry.count-leftCount)+'枚',String(leftCount)));
-      field.append(title,input);form.append(field);
-      return input;
-    });
-    const next=button('配置選択へ',()=>{
-      const chosen=structuredClone(manifest);
-      const assigned=new Map(unresolved.map(({index,position},i)=>[index+':'+position,Number(choices[i].value)]));
-      for(const [index,deck] of chosen.decks.entries()){
-        deck.cards=deck.cards.flatMap((entry,position)=>{
-          const left=assigned.get(index+':'+position);
-          if(left===undefined)return [entry];
-          return [['left',left],['right',entry.count-left]].filter(([,count])=>count>0).map(([referenceCombinedHalf,count])=>({...entry,referenceCombinedHalf,count}));
-        });
+  // AUTO_STADIUM_HALVES_BEGIN
+  function resolveStadiumHalves(manifest,referenceIds={}){
+    if(!manifest.decks.some(deck=>deck.cards.some(row=>row.category==='stadium'&&!row.referenceCombinedHalf)))return manifest;
+    const pairedIds=new Set(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.filter(row=>row.facts?.combinedStadium).map(row=>String(row.officialCardId)));
+    // The official recipe has one ID and one total for a two-sided stadium.
+    // Keep explicit halves (e.g. trained/shared AI) unchanged; when the
+    // recipe has no half metadata, balance the total, with an odd copy left.
+    // Resolve before shuffling and never mutate a saved deck or its counts.
+    const identity=entry=>String(entry.referenceOfficialCardId||referenceIds[entry.name]||'');
+    const decks=manifest.decks.map(deck=>{
+      const balance=new Map();
+      for(const entry of deck.cards){
+        const id=identity(entry);
+        if(!pairedIds.has(id))continue;
+        const state=balance.get(id)||{left:0,right:0};
+        if(entry.referenceCombinedHalf==='left'||entry.referenceCombinedHalf==='right')state[entry.referenceCombinedHalf]+=entry.count;
+        balance.set(id,state);
       }
-      try{chooseReferenceOpening(chosen,firstDeck,referenceIds,aiProfile);}catch(error){toast('対戦準備エラー：'+error.message);}
-    },{disabled:true});
-    for(const input of choices)input.onchange=()=>{next.disabled=choices.some(choice=>choice.value==='');};
-    form.append(next);
+      return {...deck,cards:deck.cards.flatMap(entry=>{
+        const id=identity(entry);
+        if(!pairedIds.has(id)||entry.referenceCombinedHalf)return [entry];
+        if(!Number.isSafeInteger(entry.count)||entry.count<1||entry.count>60)throw Error('複合スタジアムの枚数が不正です');
+        const state=balance.get(id),left=Math.max(0,Math.min(entry.count,Math.ceil((state.right-state.left+entry.count)/2)));
+        state.left+=left;state.right+=entry.count-left;
+        return [['left',left],['right',entry.count-left]].filter(([,count])=>count>0).map(([referenceCombinedHalf,count])=>({...entry,count,referenceCombinedHalf}));
+      })};
+    });
+    return {...manifest,decks};
   }
+  // AUTO_STADIUM_HALVES_END
   function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard()){
-    const unresolved=unresolvedStadiumHalves(manifest,referenceIds);
-    if(unresolved.length){chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile);return;}
+    manifest=resolveStadiumHalves(manifest,referenceIds);
 
     // Recreate from the same private seed so preview and commit share physical IDs,
     // opening seven, mulligans, prizes and the AI's automatic placement.
@@ -2431,10 +2435,8 @@ window.PokecaMobileBuild='258';
     list.append(button('公式証跡つき参照デッキJSONを開く',()=>{
       openSheet('公式証跡つき参照デッキ', '<p>取込済みの公式参照版IDを指定した2デッキ各60枚のJSONを選んでください。正式採用版の認定とは別の検証対戦です。未対応の印刷版や効果は開始できません。</p><input id="reference-deck-import" type="file" accept="application/json,.json"><p id="reference-import-status" role="status"></p><div id="reference-import-choices" class="menu-list"></div>');
       $('reference-deck-import').onchange=async e=>{
-        try{const file=e.target.files?.[0];if(!file)return;if(file.size>1024*1024)throw Error('JSONが大きすぎます');const input=JSON.parse(await file.text()),manifest={decks:input.decks};
-          if(!unresolvedStadiumHalves(manifest,input.referenceIds||{}).length){
-            const check=Pokeca.createReferenceValidationMatch(manifest,{referenceIds:input.referenceIds||{},startingBench:{you:[]}});if(!check.ok)throw Error(check.stage);
-          }
+        try{const file=e.target.files?.[0];if(!file)return;if(file.size>1024*1024)throw Error('JSONが大きすぎます');const input=JSON.parse(await file.text()),manifest=resolveStadiumHalves({decks:input.decks},input.referenceIds||{});
+          const check=Pokeca.createReferenceValidationMatch(manifest,{referenceIds:input.referenceIds||{},startingBench:{you:[]}});if(!check.ok)throw Error(check.stage);
           $('reference-import-status').textContent='取込可能な公式参照版を確認しました。使用するデッキを選んでください。';$('reference-import-choices').replaceChildren();
           manifest.decks.forEach((deck,i)=>$('reference-import-choices').append(button(deck.name||'デッキ'+(i+1),async()=>{if(!await confirmAction('現在の対戦を保存して、参照デッキの手動準備を始めますか？'))return;chooseReferenceOpening(manifest,i,input.referenceIds||{});})));
         }catch(error){$('reference-import-status').textContent='開始できません：'+error.message;$('reference-import-choices').replaceChildren();}

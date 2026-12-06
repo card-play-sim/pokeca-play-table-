@@ -254,3 +254,37 @@ const legacyDamaged=new Map([['pokeca.official-deck-imports.v1',JSON.stringify([
 const corruptMigration={getItem:k=>legacyDamaged.get(k)??null,setItem:()=>assert.fail('Never overwrite damaged deck data')};
 assert.throws(()=>api.migrateImports(corruptMigration,catalog),e=>e.code==='DECK_LIST_INVALID');
 console.log('PASS one-time migration of historically saved 60-card official decks into home without data loss');
+
+;(() => {
+ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+ const c={window:{PokecaDeckCodeImport:api}};
+ vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),c);
+ const s=c.window.PokecaSavedDecks;
+ const basic={id:'100',name:'たね',category:'pokemon',url:'https://example.test/100.jpg',regulationMark:'I'};
+ const energy={id:'101',name:'基本エネルギー',category:'energy',basicEnergy:true,url:'https://example.test/101.jpg',regulationMark:'I'};
+ const record=(card,facts)=>({officialCardId:card.id,name:card.name,deckName:card.name,category:card.category,imageSourceUrl:card.url,regulationMark:card.regulationMark,facts});
+ const cards=new Map([['100',basic],['101',energy]]),plans=new Map([['100',record(basic,{basic:true})],['101',record(energy,{})]]);
+ const deck={name:'saved',cards:{'101':59},blocked:[{officialCardId:'100',name:'たね',category:'pokemon',count:1,reason:'OFFICIAL_PRINT_NOT_FOUND'}]};
+ const original=JSON.stringify(deck);
+ assert.equal(s.diagnoseDeck(deck,cards,plans).deckReady,true);
+ assert.equal(s.matchEntries(deck,cards,plans).reduce((n,r)=>n+r.count,0),60);
+ assert.equal(s.matchEntries(deck,cards,plans).find(r=>r.referenceOfficialCardId==='100').count,1);
+ assert.equal(JSON.stringify(deck),original);
+ const normalized=s.refreshBlockedPrints(deck,cards);
+ assert.equal(s.refreshBlockedPrints(normalized,cards),normalized);
+ assert.equal(s.total(normalized),60);
+ const missing=new Map([['101',energy]]);
+ assert.equal(s.diagnoseDeck(deck,missing,plans).deckReady,false);
+ assert.throws(()=>s.matchEntries(deck,missing,plans),/BLOCKED.*100/);
+ const noPlan=new Map([['101',plans.get('101')]]);
+ assert.equal(s.diagnoseDeck(deck,cards,noPlan).issues[0].reason,'NO_EFFECT_PLAN');
+ assert.throws(()=>s.matchEntries(deck,cards,noPlan),/BLOCKED/);
+ const badPlan=new Map(plans);badPlan.set('100',{...plans.get('100'),imageSourceUrl:'https://example.test/wrong.jpg'});
+ assert.equal(s.diagnoseDeck(deck,cards,badPlan).issues[0].reason,'PRINT_IDENTITY_CONFLICT');
+ assert.throws(()=>s.matchEntries(deck,cards,badPlan),/BLOCKED/);
+ const sameName=new Map([['101',energy],['102',{...basic,id:'102'}]]);
+ assert.throws(()=>s.matchEntries(deck,sameName,plans),/BLOCKED/);
+ const duplicate={...deck,cards:{'100':4,'101':55}};
+ assert.throws(()=>s.matchEntries(duplicate,cards,plans),/同名4枚制限/);
+ console.log('PASS stale stored BLOCKED refresh, exact ID, no mutation, no effect bypass, composition gate');
+})();
