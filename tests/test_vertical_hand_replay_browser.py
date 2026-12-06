@@ -75,6 +75,8 @@ async def main():
   await page.locator('#confirm-ok').tap()
   await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="name")',timeout=60000)
   await page.locator('#opponent-action-replay').wait_for(state='visible')
+  reveal=await page.locator('#opponent-action-replay .opponent-replay-copy strong').evaluate('''e=>{const s=getComputedStyle(e),rule=[...document.styleSheets].flatMap(sheet=>[...sheet.cssRules]).find(r=>r.type===CSSRule.KEYFRAMES_RULE&&r.name==="replay-line-in");return {name:s.animationName,duration:s.animationDuration,start:rule?.cssRules[0]?.style.clipPath,end:rule?.cssRules[1]?.style.clipPath}}''')
+  assert reveal['name']=='replay-line-in' and reveal['duration']=='0.36s' and '100%' in reveal['start'] and reveal['end'] in ('inset(0px)','inset(0px 0px 0px 0px)'),reveal
   await page.screenshot(path=str(ROOT/'artifacts/vertical-hand-replay.png'))
   await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="result")',timeout=60000)
   await page.wait_for_function('window.replayEndAt>0',timeout=60000)
