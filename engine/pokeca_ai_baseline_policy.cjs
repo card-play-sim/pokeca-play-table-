@@ -125,7 +125,7 @@ function rankPreparation(g,p,o,action,legalActions){
   return p.bench.length<3?44:5;
  }
  const draw=preparationScore(g,p,action,legalActions);
- if(draw)return draw;
+ if(draw)return draw+(action.type==='use_ability'?95:action.type==='play_item'?75:0);
  let plan;
  try{
   const r=referenceRuntime().record(planSource);
@@ -161,7 +161,7 @@ function chooseStandardCandidate(input){
  if(ranked[0]?.score>=10000)return ranked[0].action;
  let best=ranked[0];
  const runtime=referenceRuntime();
- const roots=ranked.filter(x=>['attach_energy','evolve','retreat','play_item'].includes(x.action.type)).slice(0,6);
+ const roots=ranked.filter(x=>['attach_energy','evolve','retreat','play_item','play_supporter','use_ability'].includes(x.action.type)).slice(0,6);
  let nodes=0;
  const credit=(root,state,steps)=>{
   const {moves,next}=runtime.previewAIOptions(state,actor,{attacks:8,preparations:steps===1?3:0});

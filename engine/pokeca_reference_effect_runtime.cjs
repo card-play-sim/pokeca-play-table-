@@ -73,7 +73,10 @@ function event(g,a,command,details={}){
   }
  }
 function emit(g,a,plan,extra={}){for(const command of plan.commands)event(g,a,command,{reference:true,...extra});}
-function command(g,a,cmd,context={}){functions().Effects.apply(g,cmd,{playerId:a,sourceType:'POKEMON',actionType:'ATTACK',...context});}
+const privateAIPreviewCommands=new Set(['DRAW','REVEAL','SEARCH_DECK','SHUFFLE_DECK','COIN_FLIP']);
+function command(g,a,cmd,context={}){
+ if(publicAIPreviewGames.has(g))assert(!privateAIPreviewCommands.has(cmd.command),'PRIVATE_EFFECT_DURING_AI_PREVIEW');
+ functions().Effects.apply(g,cmd,{playerId:a,sourceType:'POKEMON',actionType:'ATTACK',...context});}
 function pairedStadiumCards(left,right){
  const first=record(left),second=record(right);
  return !!first?.mainPlan?.paired&&first===second&&id(left)!==id(right)&&left.validationReference.combinedHalf!==right.validationReference.combinedHalf;
@@ -7051,10 +7054,16 @@ function publicAIPreparation(g,actor,action){
   const card=p.hand.find(c=>id(c)===action.cardId);
   return Boolean(record(card)?.category==='pokemon'&&!abilities(other).some(m=>m.includes('EVOLUTION')));
  }
- if(action.type==='play_item'){
+ if(action.type==='use_ability'){
+  const source=field(p).find(c=>id(c)===action.sourceInstanceId);
+  const plan=record(source)?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
+  return plan?.mechanic==='ABILITY_SWITCH_OWN'&&!plan.opponentChoosesAfter&&
+   !abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
+ }
+ if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
-  return ['HEAL_DAMAGE','ENERGY_SWITCH'].includes(plan?.mechanic)||
-   plan?.mechanic==='SWITCH'&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
+  return ['HEAL_DAMAGE','ENERGY_SWITCH','BOOST_EX_DAMAGE_THIS_TURN'].includes(plan?.mechanic)||
+   ['SWITCH','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  return false;
 }
@@ -7073,7 +7082,7 @@ function previewAITransition(observation,actor,action){
  }catch(_){return null;}
  finally{publicAIPreviewGames.delete(next);}
  if(next.turnPlayer!==actor||next.status!=='active'||next.pendingReferenceChoice||next.pendingPrizeSelection||
-    next.history.slice(eventsBefore).some(e=>['DRAW','REVEAL','SEARCH_DECK','SHUFFLE_DECK','COIN_FLIP'].includes(e.details?.command)))return null;
+    next.history.slice(eventsBefore).some(e=>privateAIPreviewCommands.has(e.details?.command)))return null;
  const p=player(next,actor);
  p.handCount=p.hand.length;
  return next;
@@ -7101,7 +7110,10 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8}={}){
  }
  if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
   if(next.length>=preparations)break;
-  if(option.kind==='retreat'&&publicAIPreparation(g,actor,option.action)&&!preflight(g,actor,option.action).errors.length)next.push(option.action);
+  if(['retreat','ability'].includes(option.kind)&&publicAIPreparation(g,actor,option.action)){
+   const a=option.kind==='ability'?completeAction(g,actor,option):option.action;
+   if(!preflight(g,actor,a).errors.length)next.push(a);
+  }
  }
  return {next,moves};
 }

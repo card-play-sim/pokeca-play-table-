@@ -87,10 +87,75 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
   const select=g=>engine.getLegalActions(g,actor).actions.find(a=>a.cardId===(poffin.id||poffin.cardId)&&a.type==='play_item');
   const a=select(game),b=select(variant);
   if(!a?.selections?.cards?.length)continue;
+  const projected=g=>engine.getAIPolicyOptions(g,actor).legalActions.find(x=>x.type==='play_item'&&x.cardId===a.cardId);
+  assert(projected(game),'declaration remains available');
+  assert.equal(projected(game).selections,undefined,'unseen physical search results stay private');
+  assert.equal(JSON.stringify(projected(game)),JSON.stringify(projected(variant)));
   assert.deepEqual(JSON.stringify(a),JSON.stringify(b),'Poffin selection must not depend on hidden deck order: '+actor);
   assert.equal(JSON.stringify(game),before);assert.equal(JSON.stringify(variant),after);
   checked.add(actor);
  }
  assert.equal(checked.size,2,'Poffin search coverage for both seats');
  console.log('PASS Poffin search order invariance on actual legal actions for both seats');
+}
+
+{
+ // Move only registered prints in an actual match fixture. A mixed-energy
+ // Stage 1 attack is reachable via two public root actions in the same turn.
+ const engine=ctx.window.Pokeca;
+ const testRecords=new Map(JSON.parse(fs.readFileSync('data/reference-effects/plans.json','utf8')).records.map(r=>[r.officialCardId,r]));
+ const print=(id,count)=>{
+  const r=testRecords.get(id);
+  return {name:r.deckName,category:r.category,count,referenceOfficialCardId:id};
+ };
+ const deck=(id,cards)=>({id,name:id,cards});
+ const trial=deck('stage-one',[print('45770',4),print('49263',4),print('49460',26),print('49463',26)]);
+ const control=deck('basic',[print('45202',4),print('46559',4),print('49463',52)]);
+ const prohibit=ctx.Math.random;
+ let n=123;
+ const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+ const built=engine.createReferenceValidationMatch({decks:[trial,control]},{rng,firstPlayer:'you',firstDeck:0});
+ assert(built.ok,JSON.stringify(built.errors));
+ let game=built.game;
+ const own=game.players.find(p=>p.id==='you'),opp=game.players.find(p=>p.id==='ai');
+ assert.equal(own.active.validationReference.officialCardId,'45770');
+ const fromOwnZones=officialId=>{
+  for(const zone of [own.hand,own.deck]){
+   const index=zone.findIndex(card=>card.validationReference.officialCardId===officialId);
+   if(index>=0)return zone.splice(index,1)[0];
+  }
+  throw Error('fixture missing '+officialId);
+ };
+ own.active.energyCards=[fromOwnZones('49460')];
+ own.active.energies=['炎'];
+ const energy=fromOwnZones('49463'),evolution=fromOwnZones('49263');
+ own.hand.push(energy,evolution);
+ game.turnNumber=3;
+ game.pendingReferenceChoice=null;
+ assert.equal(game.turnPlayer,'you');
+ opp.active.damage=opp.active.hp-70;
+ const decide=()=>{
+  const input=engine.getAIPolicyOptions(game,'you');
+  const original=JSON.stringify(game),options=JSON.stringify(input);
+  const action=engine.chooseStandardCandidate(input);
+  assert.equal(JSON.stringify(game),original);
+  assert.equal(JSON.stringify(input),options);
+  assert(input.legalActions.includes(action),'candidate uses a real legal action');
+  return action;
+ };
+ ctx.Math.random=rng;
+ const port=engine.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
+ ctx.Math.random=prohibit;
+ const action=decide();
+ assert(['evolve','attach_energy'].includes(action.type),JSON.stringify(action));
+ ctx.Math.random=rng;
+ assert(port.dispatch('you',action).ok,'first public setup dispatches');
+ ctx.Math.random=prohibit;
+ const follow=decide();
+ assert.equal(follow.type,action.type==='evolve'?'attach_energy':'evolve');
+ ctx.Math.random=rng;
+ assert(port.dispatch('you',follow).ok,'second public setup dispatches');
+ ctx.Math.random=prohibit;
+ assert.equal(decide().type,'attack_turn');
+ console.log('PASS standard candidate public same-turn evolution and energy route');
 }
