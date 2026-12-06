@@ -7116,10 +7116,13 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  if(!preparations)return {next,moves};
  // Search the immediate route to an attack before considering bench setup.
+ const energyTypes=new Set();
  for(const card of p.hand){
   if(next.length>=preparations)break;
   const r=record(card);
   if(basicEnergy(card)&&!p.normalEnergyAttached){
+   if(includeEffects&&energyTypes.has(card.energyType))continue;
+   energyTypes.add(card.energyType);
    const a={type:'attach_energy',cardIndex:p.hand.indexOf(card),target:'active'};
    if(publicAIPreparation(g,actor,a)&&!preflight(g,actor,a).errors.length)next.push(a);
   }else if(r?.category==='pokemon'&&!r.facts.basic){
@@ -7130,7 +7133,8 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  if(includeEffects&&next.length<preparations)for(const card of p.hand){
   for(const option of handOptions(g,actor,id(card))){
    if(next.length>=preparations)break;
-   if(option.requests?.some(request=>request.hiddenUntilActivation)||!publicAIPreparation(g,actor,option.action))continue;
+   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(request=>request.hiddenUntilActivation)||
+      !publicAIPreparation(g,actor,option.action))continue;
    const a=completeAction(g,actor,option);
    if(!preflight(g,actor,a).errors.length)next.push(a);
   }

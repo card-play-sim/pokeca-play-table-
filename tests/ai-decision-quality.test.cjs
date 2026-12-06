@@ -72,6 +72,8 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  assert.equal(strategyFor({turnNumber:2},own,rival).deck,'evolution');
  assert.equal(strategyFor({turnNumber:2},{...own,strategyDeckProfile:fastDeck},rival).deck,'pressure');
  assert(attackPotential(evolved,['超','炎'],evolutionDeck.energy)>attackPotential(evolved,['超','超'],evolutionDeck.energy));
+ assert.equal(attackPotential(evolved,[],evolutionDeck.energy,[['炎','超'],['超']]),90);
+ assert(attackPotential(evolved,[],evolutionDeck.energy,[['炎','超']])<90,'one flexible energy unit cannot pay twice');
  const calls=[];
  const runtime={
   previewAIOptions(state,actor){calls.push([actor,state.turnNumber]);return {moves:[attack(0)]};},

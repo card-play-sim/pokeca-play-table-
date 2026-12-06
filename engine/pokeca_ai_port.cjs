@@ -32,6 +32,10 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  }
  if(game.referenceEffectValidation&&game.pendingReferenceChoice){for(const value of game.pendingReferenceChoice.playerId===playerId?game.pendingReferenceChoice.options:[])add(require('./pokeca_reference_effect_runtime').referenceChoiceAction(game.pendingReferenceChoice,value));return {actions,complete:false,truncated,coverage:'pending reference choice',playerId};}
  const publicBench=new Set(game.players.flatMap(side=>side.bench.map(idOf)));
+ const ownField=[p.active,...p.bench].filter(Boolean);
+ const ownTargets=new Set(ownField.map(idOf));
+ const ownEnergy=new Set(ownField.flatMap(card=>(card.energyCards||[]).map(idOf)));
+
  for(const card of p.hand){
   for(const option of Adapter.handOptions(game,playerId,idOf(card))){
    const action=option.action;
@@ -44,6 +48,24 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
       request.candidates.every(c=>publicBench.has(idOf(c)))){
     for(const card of request.candidates){
      add({...action,selections:{...action.selections,bench:[idOf(card)]}});
+    }
+   }
+
+   const destination=option.requests?.find(r=>r.key==='attachTo');
+   const source=option.requests?.find(r=>r.key==='energy');
+   if(game.referenceEffectValidation&&action.type==='play_item'&&option.requests?.length===2&&
+      source?.min===1&&source.max===1&&destination?.min===1&&destination.max===1&&
+      !source.hiddenUntilActivation&&!destination.hiddenUntilActivation&&
+      source.candidates.every(c=>ownEnergy.has(idOf(c)))&&destination.candidates.every(c=>ownTargets.has(idOf(c)))){
+    let expanded=0;
+    for(const energy of source.candidates){
+     for(const target of destination.candidates){
+      if(truncated||expanded>=8)break;
+      if(energy.containerId===idOf(target))continue;
+      add({...action,selections:{...action.selections,energy:[idOf(energy)],attachTo:[idOf(target)]}},option.requests);
+      expanded++;
+     }
+     if(truncated||expanded>=8)break;
     }
    }
   }

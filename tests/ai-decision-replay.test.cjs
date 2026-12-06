@@ -274,6 +274,27 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
  assert.equal(reservePort.getSnapshot().players[0].prizes,5);
  console.log('PASS useful attachment preserves the already legal knockout');
 
+ const transferBoard=JSON.parse(JSON.stringify(setup)),[transferOwner]=transferBoard.players;
+ const secondReserve=fromZone(transferOwner,'マシマシラ');
+ transferOwner.bench.push({...secondReserve,cardId:secondReserve.id,enteredTurn:0,damage:0,energyCards:[],energies:[],tools:[]});
+ const switchCard=fromZone(transferOwner,'エネルギーつけかえ');
+ transferOwner.hand.push(switchCard);
+ ctx.Math.random=()=>0.5;
+ const transferPort=load(transferBoard);
+ ctx.Math.random=forbid;
+ const routes=engine.getAIPolicyOptions(transferPort.getSnapshot(),'you').legalActions.filter(a=>
+  a.cardId===switchCard.id&&a.selections?.attachTo?.length);
+ for(const target of transferOwner.bench)assert(routes.some(a=>a.selections.attachTo[0]===target.id));
+ assert(routes.every(a=>a.selections.attachTo[0]!==transferOwner.active.id));
+ const move=routes.find(a=>a.selections.attachTo[0]===secondReserve.id);
+ ctx.Math.random=()=>0.5;
+ const moved=transferPort.dispatch('you',move);
+ ctx.Math.random=forbid;
+ assert(moved.ok&&moved.transitionAudit?.conservation?.ok);
+ assert(transferPort.getSnapshot().players[0].bench.find(card=>card.id===secondReserve.id).energyCards.some(c=>c.id===move.selections.energy[0]));
+ console.log('PASS compare and dispatch both visible destinations for a legal energy transfer');
+
+
 }
 
 {
@@ -360,6 +381,9 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
   const observation=engine.getAIPolicyOptions(game,actor).observation;
   assert.equal(observation.players.find(p=>p.id===actor).strategyDeckProfile.size,60);
   assert.equal(observation.players.find(p=>p.id!==actor).strategyDeckProfile,undefined);
+  const safe={type:'end_turn'};
+  assert.equal(engine.chooseStrategicCandidate({observation:game,legalActions:[{type:'attack_turn',attackIndex:0},safe]}),
+    safe,'an unprojected board is rejected before ranking');
   delete game.pendingReferenceChoice;
   game.turnNumber=3;
   const inspect=extract(own,'45214'),item=extract(other,'50843');

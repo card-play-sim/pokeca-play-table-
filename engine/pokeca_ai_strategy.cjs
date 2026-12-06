@@ -35,24 +35,31 @@ function strategyFor(g, own, opponent) {
   return { phase, deck, profile, behind: own.prizes > opponent.prizes };
 }
 
-function attackPotential(card, added = [], energySupply = {}) {
+function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
   if (!card) return 0;
-  const types = [...(card.energyCards || []).filter(e => !e.isSpecial && e.energyType).map(e => e.energyType), ...added];
+  const ordinary = (card.energyCards || []).filter(e => !e.isSpecial && e.energyType).map(e => [e.energyType]);
+  const units = [...(resolvedUnits || ordinary), ...added.map(type => [type])];
   let best = 0;
   for (const move of card.attacks || []) {
     if (!Array.isArray(move.cost)) continue;
-    const reserve = types.slice();
-    let missing = 0;
+    const typed = move.cost.filter(type => !colorless(type));
+    const assigned = Array(units.length).fill(-1);
+    // A flexible unit can pay only one cost. Reassign it if a later typed
+    // requirement has no other source.
+    const place = (index, visited) => units.some((unit, slot) => {
+      if (visited.has(slot) || !unit.includes(typed[index])) return false;
+      visited.add(slot);
+      if (assigned[slot] >= 0 && !place(assigned[slot], visited)) return false;
+      assigned[slot] = index;
+      return true;
+    });
+    let matched = 0;
     let scarcity = 0;
-    for (const type of move.cost.filter(t => !colorless(t))) {
-      const at = reserve.indexOf(type);
-      if (at >= 0) reserve.splice(at, 1);
-      else {
-        missing++;
-        scarcity += energySupply[type] ? 2 / Math.sqrt(energySupply[type]) : 1.5;
-      }
+    for (const [index, type] of typed.entries()) {
+      if (place(index, new Set())) matched++;
+      else scarcity += energySupply[type] ? 2 / Math.sqrt(energySupply[type]) : 1.5;
     }
-    missing += Math.max(0, move.cost.filter(colorless).length - reserve.length);
+    const missing = typed.length - matched + Math.max(0, move.cost.length - typed.length - (units.length - matched));
     const damage = Number(move.damage) || (move.plan ? 20 : 0);
     best = Math.max(best, Math.min(damage, 300) / (1 + missing * 0.7 + scarcity * 0.1));
   }
@@ -70,8 +77,15 @@ function attackReward(hit, target, remainingPrizes) {
 
 function futureTurn(g, actor, turns) {
   return { ...g, turnPlayer: actor, referenceTurnOwner: actor, turnNumber: g.turnNumber + turns, attackUsed: false,
-    players: g.players.map(side => side.id === actor ?
-      { ...side, turnLimits: { supporterUsed: false, abilityUses: {} }, normalEnergyAttached: false } : side) };
+    players: g.players.map(side => {
+      // Counts are public. Placeholders allow count-based conditions without
+      // treating any specific unknown card as available to either player.
+      const hand = !side.hand.length && Number.isInteger(side.handCount) ?
+        Array.from({ length: Math.max(0, Math.min(60, side.handCount)) }, () => ({ kind: 'unknown' })) : side.hand;
+      const state = { ...side, hand };
+      return side.id === actor ? { ...state, turnLimits: { supporterUsed: false, abilityUses: {} },
+        normalEnergyAttached: false } : state;
+    }) };
 }
 
 function afterDamage(g, actor, hit, promotes) {
@@ -142,21 +156,23 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   const { phase, deck, profile, behind } = strategy;
   const opening = phase === 'setup', finishing = phase === 'finish';
   const supply = profile.energy;
-  const reservePower = Math.max(0, ...own.bench.map(card => attackPotential(card, [], supply)));
+  const power = card => card ? attackPotential(card, [], supply, runtime.energyUnits(card)) : 0;
+  const reservePower = Math.max(0, ...own.bench.map(power));
   if (action.type === 'bench_basic') {
     const card = own.hand.find(c => id(c) === action.cardId);
     if (!card) return 0;
     const evolves = profile.evolutionLines[card.species || card.name] || 0;
     return (!own.bench.length ? 95 : own.bench.length <= 2 ? 22 : -24) +
-      (opening ? 12 : 0) + Math.min(24, attackPotential(card, [], supply) * 0.16) +
+      (opening ? 12 : 0) + Math.min(24, power(card) * 0.16) +
       (deck === 'evolution' && opening ? Math.min(28, evolves * 6) : 0) - (finishing && own.bench.length ? 30 : 0);
   }
   if (action.type === 'attach_energy') {
     const energy = own.hand[action.cardIndex];
     const active = action.target === 'active';
     const target = active ? own.active : own.bench[action.target];
-    if (!energy?.energyType || energy.isSpecial || !target) return 0;
-    const gain = attackPotential(target, [energy.energyType], supply) - attackPotential(target, [], supply);
+    if (energy?.kind !== 'energy' || !target) return 0;
+    const prepared = { ...target, energyCards: [...(target.energyCards || []), energy] };
+    const gain = power(prepared) - power(target);
     return Math.min(85, gain * (active ? 2.2 : 1.65)) + (active && finishing ? 12 : 0) +
       (!active && reservePower < 40 ? 22 : 0);
   }
@@ -164,17 +180,27 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const evolved = own.hand.find(c => id(c) === action.cardId);
     const target = field(own).find(c => id(c) === action.targetInstanceId);
     if (!target || !evolved) return 0;
-    const gain = attackPotential({ ...evolved, energyCards: target.energyCards }, [], supply) - attackPotential(target, [], supply);
+    const gain = power({ ...evolved, energyCards: target.energyCards }) - power(target);
     return 31 + Math.max(-26, Math.min(45, gain)) + Math.min(33, Math.max(0, evolved.hp - target.hp) * 0.3) +
       (deck === 'evolution' && opening ? 18 : 0);
   }
   if (action.type === 'retreat') {
     const replacement = own.bench.find(c => id(c) === action.benchInstanceId);
-    return replacement ? 18 + (attackPotential(replacement) - attackPotential(own.active)) * 0.28 -
+    return replacement ? 18 + (power(replacement) - power(own.active)) * 0.28 -
       (action.energyIds?.length || 0) * 24 : 0;
   }
   if (!['play_item', 'play_supporter', 'use_ability', 'use_stadium'].includes(action.type) || action.referenceTrainerCoinStart) return 0;
   const plan = effectPlan(own, action, runtime);
+  if (plan?.mechanic === 'ENERGY_SWITCH') {
+    const energyId = action.selections?.energy?.[0], destinationId = action.selections?.attachTo?.[0];
+    const target = field(own).find(card => id(card) === destinationId);
+    const source = field(own).find(card => card.energyCards?.some(energy => id(energy) === energyId));
+    if (!source || !target || source === target) return 0;
+    const energy = source.energyCards.find(card => id(card) === energyId);
+    const gain = power({ ...target, energyCards: [...(target.energyCards || []), energy] }) - power(target);
+    const loss = power(source) - power({ ...source, energyCards: source.energyCards.filter(card => id(card) !== energyId) });
+    return Math.max(0, Math.min(90, 13 + gain * 1.6 - loss * 0.85));
+  }
   const commands = plan?.commands || [];
   const hand = own.hand.length;
   const draw = commands.includes('DRAW') && own.deckCount > 2 ? Math.max(0, (opening ? 6 : 4) - hand) * 9 : 0;
@@ -192,13 +218,17 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
 function chooseStrategicCandidate(input) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
+  const actor = g?.turnPlayer;
+  if (g?.referenceEffectValidation && (Object.hasOwn(g, 'referenceRngState') || g.players.some(side =>
+      side.deck?.length || side.prizeCards?.length || (side.id !== (g.pendingPrizeSelection?.playerId ||
+        g.pendingReferenceChoice?.playerId || actor) && side.hand?.length)))) {
+    // A mistakenly unprojected observation must not reach either evaluator.
+    return legalActions.find(action => action.type === 'end_turn') || legalActions[0];
+  }
   const normal = baseline.chooseBaseline(input);
-  if (!g?.referenceEffectValidation || g.pendingPrizeSelection || g.pendingReferenceChoice ||
-      Object.hasOwn(g, 'referenceRngState')) return normal;
-  const actor = g.turnPlayer, own = g.players.find(side => side.id === actor);
-  const opponent = g.players.find(side => side.id !== actor);
-  if (!own?.active || !opponent?.active || g.players.some(side =>
-    side.deck?.length || side.prizeCards?.length || (side.id !== actor && side.hand?.length))) return normal;
+  if (!g?.referenceEffectValidation || g.pendingPrizeSelection || g.pendingReferenceChoice) return normal;
+  const own = g.players.find(side => side.id === actor), opponent = g.players.find(side => side.id !== actor);
+  if (!own?.active || !opponent?.active) return normal;
   const runtime = require('./pokeca_reference_effect_runtime');
   try {
     const immediate = baseline.chooseStandardCandidate(input);
@@ -221,9 +251,12 @@ function chooseStrategicCandidate(input) {
       let score = preparation;
       if (state && estimate.probes > 0) {
         estimate.probes--;
-        const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 2, includeEffects: true });
+        const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true });
         const positions = [{ state, moves, steps: 1 }];
-        for (const followup of next) {
+        const current = state.players.find(side => side.id === actor), rival = state.players.find(side => side.id !== actor);
+        const ordered = next.map(action => ({ action, score: preparationRank(state, current, rival, action, strategy, runtime) }))
+          .sort((a, b) => b.score - a.score).slice(0, 2);
+        for (const { action: followup } of ordered) {
           if (estimate.probes < 4) break;
           estimate.probes--;
           const after = runtime.previewAITransition(state, actor, followup);
