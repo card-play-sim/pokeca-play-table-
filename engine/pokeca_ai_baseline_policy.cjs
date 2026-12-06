@@ -194,7 +194,11 @@ function chooseStandardCandidate(input){
   for(const move of moves){
    const value=scoreAttack(state,move);
    if(value<=0)continue;
-   const score=value-steps*18-(root.action.energyIds?.length||0)*20;
+   // An already-preferred energy attachment is free setup when the same
+   // knockout remains available afterward. An attack would end the turn.
+   const preservesKnockout=steps===1&&root.action===baseline&&root.action.type==='attach_energy'&&
+    directKnockout&&value>=directKnockout.score;
+   const score=preservesKnockout?value+1:value-steps*18-(root.action.energyIds?.length||0)*20;
    if(score>best.score)best={...root,score};
   }
   return next;

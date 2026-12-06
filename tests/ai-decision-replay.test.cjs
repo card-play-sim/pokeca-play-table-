@@ -242,4 +242,35 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
  ctx.Math.random=forbid;
  assert.equal(tactical.getSnapshot().winner,'you');
  console.log('PASS deterministic public target search finds a winning benched knockout');
+
+ // An already legal knockout may be taken after a useful attachment.
+ // Use a registered reserve and enough prizes that the attack cannot end the match.
+ ctx.Math.random=()=>0.5;
+ const preparedAgain=fixtures.prepare(engine,fixed,records,stadium,load);
+ assert(!preparedAgain.blocked);
+ const setup=preparedAgain.port.getSnapshot(),[charging,targetSide]=setup.players;
+ const fromZone=(p,name)=>{
+  const from=[p.hand,p.deck].find(zone=>zone.some(c=>c.name===name));
+  assert(from,'missing registered print '+name);
+  return from.splice(from.findIndex(c=>c.name===name),1)[0];
+ };
+ const backup=fromZone(charging,'ロケット団のニューラ');
+ charging.bench.push({...backup,cardId:backup.id,enteredTurn:0,damage:0,energyCards:[],energies:[],tools:[]});
+ charging.hand.push(fromZone(charging,'基本悪エネルギー'));
+ const opposingBackup=fromZone(targetSide,'ドラメシヤ');
+ targetSide.bench.push({...opposingBackup,cardId:opposingBackup.id,enteredTurn:0,damage:0,energyCards:[],energies:[],tools:[]});
+ ctx.Math.random=()=>0.5;
+ const reservePort=load(setup);
+ ctx.Math.random=forbid;
+ const reserveInput=engine.getAIPolicyOptions(reservePort.getSnapshot(),'you');
+ assert.equal(engine.chooseBaseline(reserveInput).type,'attach_energy');
+ const preparation=engine.chooseStandardCandidate(reserveInput);
+ assert.equal(preparation.type,'attach_energy');
+ ctx.Math.random=()=>0.5;
+ assert(reservePort.dispatch('you',preparation).ok);
+ assert(reservePort.dispatch('you',attack).ok);
+ ctx.Math.random=forbid;
+ assert.equal(reservePort.getSnapshot().players[0].prizes,5);
+ console.log('PASS useful attachment preserves the already legal knockout');
+
 }
