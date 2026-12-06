@@ -125,6 +125,12 @@ function publicExchange(g, actor, hit, runtime, budget) {
       }
     }
     const lost = predicted.exact && predicted.damage >= hp(own.active);
+    // A verified public reply that ends the match is worse than any ordinary prize exchange.
+    // No hidden hand or deck information is used. The released policy remains the control.
+    if (budget.avoidLethal && predicted.exact && (predicted.win || (lost && !own.bench.length))) {
+      worst = Math.min(worst, initial - 10000);
+      continue;
+    }
     const reserves = lost ? [...own.bench].sort((a, b) => attackPotential(b) - attackPotential(a)).slice(0, 2) : [null];
     let recovery = 0;
     for (const reserve of reserves) {
@@ -255,7 +261,7 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
   return best?.action;
 }
 
-function chooseStrategicCandidate(input) {
+function chooseStrategicCandidate(input, { avoidLethal = false } = {}) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
@@ -279,7 +285,7 @@ function chooseStrategicCandidate(input) {
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g, own, opponent);
-    const estimate = { probes: 18 };
+    const estimate = { probes: 18, avoidLethal };
     const ranked = legalActions.map((action, index) => ({
       action, index, preparation: preparationRank(g, own, opponent, action, strategy, runtime)
     }));
@@ -323,4 +329,6 @@ function chooseStrategicCandidate(input) {
   }
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement, chooseStrategicCandidate };
+function chooseAdvancedCandidate(input) { return chooseStrategicCandidate(input, { avoidLethal: true }); }
+
+module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement, chooseStrategicCandidate, chooseAdvancedCandidate };

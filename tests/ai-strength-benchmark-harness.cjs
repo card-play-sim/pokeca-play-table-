@@ -1,6 +1,6 @@
 'use strict';
-async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=engine.choosePreparationCandidate,progress=()=>{},cancelled=()=>false,yieldNow=()=>Promise.resolve()}){
-    if(decks.length!==4||!seeds.length||!Number.isSafeInteger(pairOffset)||pairOffset<0||typeof candidate!=='function')throw Error('4デッキ・比較用シード・改善AIが必要です');
+async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=engine.choosePreparationCandidate,control=engine.chooseBaseline,progress=()=>{},cancelled=()=>false,yieldNow=()=>Promise.resolve()}){
+    if(decks.length!==4||!seeds.length||!Number.isSafeInteger(pairOffset)||pairOffset<0||typeof candidate!=='function'||typeof control!=='function')throw Error('4デッキ・比較用シード・改善AIが必要です');
     const pairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
     const result={wins:0,losses:0,unfinished:0,attempted:0,first:{wins:0,losses:0,unfinished:0},second:{wins:0,losses:0,unfinished:0},changes:{},pairs:{},decks:{},errors:[],lossSamples:[],seedWins:[]};
     const check=()=>{if(cancelled())throw Error('AI_BENCHMARK_CANCELLED');};
@@ -31,7 +31,7 @@ async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=e
               const legalActions=input.legalActions.filter(x=>x.type!=='draw');
               if(!legalActions.length)throw Error('合法手なし');
               const q={...input,legalActions},started=performance.now();
-              const base=engine.chooseBaseline(q);
+              const base=control(q);
               if(actor!==trial){
                 baselineTimes.push(performance.now()-started);
                 return base;

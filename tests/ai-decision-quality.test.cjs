@@ -87,6 +87,12 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  assert(calls.some(([actor,turn])=>actor==='ai'&&turn===9));
  assert(calls.some(([actor,turn])=>actor==='you'&&turn===10));
  assert.equal(JSON.stringify(observation),pristine);
+ const lethalRuntime={...runtime,previewAIAttack(state,actor){return actor==='ai'?{damage:100,exact:true,win:true}:{damage:80,exact:true};}};
+ const lethal=publicExchange(observation,'you',{damage:40,exact:true},lethalRuntime,{probes:18,avoidLethal:true});
+ assert(lethal < -9000,'a verified losing reply must not be treated as an ordinary prize loss');
+ const safeRuntime={...runtime,previewAIAttack(){return {damage:10,exact:true};}};
+ assert(publicExchange(observation,'you',{damage:40,exact:true},safeRuntime,{probes:18,avoidLethal:true})>lethal);
+ assert.equal(JSON.stringify(observation),pristine,'terminal forecast does not mutate game');
  const promotionBoard={...observation,turnPlayer:'ai',pendingReferenceChoice:{kind:'PROMOTE',playerId:'you'},
   players:[{...own,active:null,bench:[mon('small',60,10),mon('powered',100,90)]},rival]};
  const promote=id=>({type:'resolve_reference_choice',benchInstanceId:id});
