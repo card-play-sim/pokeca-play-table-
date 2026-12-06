@@ -38,7 +38,7 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
    let n=seed>>>0;
    const built=engine.createReferenceValidationMatch({decks:[decks[0],decks[1]]},{rng:()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;},firstPlayer,firstDeck:0});
    if(!built.ok){failures.push({seed,firstPlayer,stage:'build'});continue;}
-   const game=built.game,actor=game.turnPlayer,variant=clone(game);
+   const game=built.game,actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer,variant=clone(game);
    const own=variant.players.find(p=>p.id===actor),opp=variant.players.find(p=>p.id!==actor);
    own.deck.reverse();opp.deck.reverse();
    // Initial boards have no revealed prizes; vary hidden prize identities as well.
@@ -58,8 +58,13 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
    if(la.truncated||lb.truncated||!la.actions.length||!lb.actions.length){failures.push({seed,firstPlayer,stage:'legal-coverage'});continue;}
    legalChecked++;
    if(JSON.stringify(la.actions)!==JSON.stringify(lb.actions))failures.push({seed,firstPlayer,stage:'legal-action-invariance'});
+   const policyA=engine.getAIPolicyOptions(game,actor),policyB=engine.getAIPolicyOptions(variant,actor);
+   if(JSON.stringify(policyA)!==JSON.stringify(policyB))failures.push({seed,firstPlayer,stage:'policy-input-invariance'});
+   const hidden=new Set([...game.players.flatMap(p=>[...p.deck,...p.prizeCards,...(p.id===actor?[]:p.hand)])].map(c=>c.id||c.cardId));
+   const containsHidden=value=>typeof value==='string'?hidden.has(value):Boolean(value&&typeof value==='object'&&Object.values(value).some(containsHidden));
+   if(policyA.legalActions.some(containsHidden))failures.push({seed,firstPlayer,stage:'undeclared-choice-identity'});
    for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate]){
-    if(JSON.stringify(policy({observation:a,legalActions:la.actions}))!==JSON.stringify(policy({observation:b,legalActions:lb.actions})))failures.push({seed,firstPlayer,stage:'decision-invariance'});
+    if(JSON.stringify(policy(policyA))!==JSON.stringify(policy(policyB)))failures.push({seed,firstPlayer,stage:'decision-invariance'});
    }
   }
   return {checked,legalChecked,failures};

@@ -303,21 +303,56 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  if(game.mode==='practice')add({type:'draw',count:1});
  return {actions,complete:false,truncated,coverage:'implemented actions only; no claim of complete official rules',playerId};
 }
+// Keep execution-only selection IDs inside the gateway. A search or
+// blind choice is ranked as its declaration, then resolved by the Rules Port.
+function policyCandidates(game, playerId, observation, actions) {
+ const concealed=new Set();
+ const permitted=new Set();
+ const addPermitted=value=>{
+  if(typeof value==='string')permitted.add(value);
+  else if(value&&typeof value==='object')Object.values(value).forEach(addPermitted);
+ };
+ const choice=observation.pendingReferenceChoice;
+ if(choice?.playerId===playerId)addPermitted(choice);
+ for(const p of observation.players)addPermitted(p.faceUpPrizes);
+ for(const p of game.players){
+  const hidden=[...p.deck,...p.prizeCards,...(p.id===playerId?[]:p.hand)];
+  for(const card of hidden){const key=idOf(card);if(key&&!permitted.has(key))concealed.add(key);}
+ }
+ const leaks=value=>{
+  if(typeof value==='string')return concealed.has(value)||concealed.has(value.split(':',1)[0]);
+  return Boolean(value&&typeof value==='object'&&Object.entries(value).some(([key,item])=>concealed.has(key)||leaks(item)));
+ };
+ const result=new Map();
+ for(const action of actions){
+  const shown=clone(action);
+  for(const key of Object.keys(shown))if(leaks(shown[key]))delete shown[key];
+  const key=JSON.stringify(shown);
+  if(!result.has(key))result.set(key,{shown,action});
+ }
+ return result;
+}
+function getAIPolicyOptions(game,playerId,options){
+ const legal=getLegalActions(game,playerId,options),observation=Adapter.view(game,playerId);
+ return {observation,legalActions:[...policyCandidates(game,playerId,observation,legal.actions).values()].map(x=>x.shown),
+  coverage:legal.coverage,truncated:legal.truncated};
+}
 async function chooseAndDispatch(port,playerId,policy,options){
  const start=performance.now();
  const before=port.getSnapshot(),legal=getLegalActions(before,playerId,options);
  const searchMs=performance.now()-start;
- const chosen=await policy({observation:port.getView(playerId),legalActions:clone(legal.actions),coverage:legal.coverage});
+ const observation=port.getView(playerId),choices=policyCandidates(before,playerId,observation,legal.actions);
+ const chosen=await policy({observation,legalActions:[...choices.values()].map(x=>x.shown),coverage:legal.coverage});
  if(JSON.stringify(port.getSnapshot())!==JSON.stringify(before))return {ok:false,stage:'stale',errors:['AI選択中に状態が更新されました']};
  // Serialize the chosen action once, not once for every candidate.
  // Preserve exact JSON equality and the existing invalid-selection gateway.
  const chosenKey=JSON.stringify(chosen);
- const legalChoice=legal.actions.some(a=>JSON.stringify(a)===chosenKey);
+ const legalChoice=choices.get(chosenKey)?.action;
  const decisionMs=performance.now()-start-searchMs;
- const dispatched=legalChoice?port.dispatch(playerId,chosen,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
+ const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,chooseAndDispatch};
+module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch};
 
 },"pokeca_ai_turn":function(require,module,exports){
 'use strict';
@@ -2793,6 +2828,7 @@ function requests(g,actor,card,effect){
  if(effect.plan?.paired)cardRequest('stadiumPartner',stadiumPartners(p,card),1,1);
  const deckRequest=(key,list,min,max,scope)=>{
   cardRequest(key,list,min,max);
+  if(!scope)out.at(-1).unorderedDeckSearch=true;
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
  if(m==='MASS_COIN_OUTCOME'&&effect.plan.healTarget){
@@ -7128,7 +7164,10 @@ function completeAction(g,actor,option){
   else {
    action.selections||={};
    const eligible=[];
-   for(const candidate of r.candidates){
+   // A whole-deck search reveals eligible identities, not their shuffled positions.
+   // Keep explicitly bounded top/bottom windows and the manual selection UI unchanged.
+   const candidates=r.unorderedDeckSearch?[...r.candidates].sort((a,b)=>{const x=String(id(a)),y=String(id(b));return x<y?-1:x>y?1:0;}):r.candidates;
+   for(const candidate of candidates){
     if(eligible.length>=r.max)break;
     const next=[...eligible,id(candidate)];
     if(Selection.allows(r.candidates,next,r.constraints))eligible.push(id(candidate));
@@ -7475,6 +7514,8 @@ function validateGame(g){
 }
 function projectView(view,viewer){
  if(!view.referenceEffectValidation)return view;
+ // The future random stream is private engine state, never a player observation.
+ delete view.referenceRngState;
  const choice=view.pendingReferenceChoice;
  if(choice?.kind==='COIN_POST_SELECTION'){
   if(choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
@@ -9368,4 +9409,4 @@ function createUIPort({getGame, setGame, onChange = () => {}, onSessionChange = 
 }
 module.exports = {createUIPort};
 
-}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();
+}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();

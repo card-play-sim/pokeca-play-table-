@@ -2211,6 +2211,7 @@ function requests(g,actor,card,effect){
  if(effect.plan?.paired)cardRequest('stadiumPartner',stadiumPartners(p,card),1,1);
  const deckRequest=(key,list,min,max,scope)=>{
   cardRequest(key,list,min,max);
+  if(!scope)out.at(-1).unorderedDeckSearch=true;
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
  if(m==='MASS_COIN_OUTCOME'&&effect.plan.healTarget){
@@ -6546,7 +6547,10 @@ function completeAction(g,actor,option){
   else {
    action.selections||={};
    const eligible=[];
-   for(const candidate of r.candidates){
+   // A whole-deck search reveals eligible identities, not their shuffled positions.
+   // Keep explicitly bounded top/bottom windows and the manual selection UI unchanged.
+   const candidates=r.unorderedDeckSearch?[...r.candidates].sort((a,b)=>{const x=String(id(a)),y=String(id(b));return x<y?-1:x>y?1:0;}):r.candidates;
+   for(const candidate of candidates){
     if(eligible.length>=r.max)break;
     const next=[...eligible,id(candidate)];
     if(Selection.allows(r.candidates,next,r.constraints))eligible.push(id(candidate));
@@ -6893,6 +6897,8 @@ function validateGame(g){
 }
 function projectView(view,viewer){
  if(!view.referenceEffectValidation)return view;
+ // The future random stream is private engine state, never a player observation.
+ delete view.referenceRngState;
  const choice=view.pendingReferenceChoice;
  if(choice?.kind==='COIN_POST_SELECTION'){
   if(choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
