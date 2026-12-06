@@ -234,6 +234,7 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
  const targets=options.legalActions.filter(a=>a.cardId===boss.id&&a.selections?.bench).map(a=>a.selections.bench[0]);
  assert(targets.includes(defending.bench[0].id)&&targets.includes(weak.id),'both public choices are legal');
  const selected=engine.chooseStandardCandidate(options);
+ assert.equal(engine.chooseStrategicCandidate(options),selected,'the strategic candidate keeps the proven tactical win');
  assert.equal(selected.cardId,boss.id);
  assert.deepEqual(Array.from(selected.selections.bench),[weak.id]);
  ctx.Math.random=()=>0.5;
@@ -337,4 +338,47 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
  console.log('AI hidden evolution availability audit',JSON.stringify(results));
  assert.equal(results.length,2);
  assert(results.every(r=>r.equal),'hidden evolution availability differs across observationally identical states');
+}
+
+{
+ const engine=ctx.window.Pokeca;
+ const prints=new Map([
+  ['45202',{name:'ノコッチ',category:'pokemon'}],
+  ['45214',{name:'ビワ',category:'supporter'}],
+  ['50843',{name:'ハイパーボール',category:'item'}],
+  ['49463',{name:'基本超エネルギー',category:'energy'}]
+ ]);
+ const print=(id,count)=>({...prints.get(id),referenceOfficialCardId:id,count});
+ const base=[print('45202',4),print('45214',4),print('50843',4),print('49463',48)];
+ const extract=(p,id)=>p.hand.find(c=>c.validationReference.officialCardId===id)??p.deck.splice(p.deck.findIndex(c=>c.validationReference.officialCardId===id),1)[0];
+ for(const actor of ['you','ai']){
+  let seed=31;
+  const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const match=engine.createReferenceValidationMatch({decks:[{id:'inspect1',cards:base},{id:'inspect2',cards:base}]},{rng,firstPlayer:actor});
+  assert(match.ok);
+  const game=match.game,own=game.players.find(p=>p.id===actor),other=game.players.find(p=>p.id!==actor);
+  const observation=engine.getAIPolicyOptions(game,actor).observation;
+  assert.equal(observation.players.find(p=>p.id===actor).strategyDeckProfile.size,60);
+  assert.equal(observation.players.find(p=>p.id!==actor).strategyDeckProfile,undefined);
+  delete game.pendingReferenceChoice;
+  game.turnNumber=3;
+  const inspect=extract(own,'45214'),item=extract(other,'50843');
+  assert.equal(inspect.validationReference.officialCardId,'45214');
+  assert.equal(item.validationReference.officialCardId,'50843');
+  if(!own.hand.includes(inspect))own.hand.push(inspect);
+  if(!other.hand.includes(item))other.hand.push(item);
+  const variant=JSON.parse(JSON.stringify(game)),hidden=variant.players.find(p=>p.id!==actor);
+  for(const [index,card] of hidden.hand.entries())if(card.cardType==='ITEM'){
+   const energy=hidden.deck.findIndex(c=>c.kind==='energy');
+   assert(energy>=0);
+   [hidden.hand[index],hidden.deck[energy]]=[hidden.deck[energy],card];
+  }
+  const declaration=g=>engine.getAIPolicyOptions(g,actor).legalActions.find(a=>a.type==='play_supporter'&&a.cardId===inspect.id);
+  const full=g=>engine.getLegalActions(g,actor).actions.find(a=>a.type==='play_supporter'&&a.cardId===inspect.id);
+  assert(full(game).selections.opponentCards.length>0);
+  assert.deepEqual(Array.from(full(variant).selections.opponentCards),[]);
+  assert(declaration(game)&&declaration(variant),'the effect remains usable in both hidden states');
+  assert.equal(JSON.stringify(declaration(game)),JSON.stringify(declaration(variant)),'unrevealed hand eligibility is private for '+actor);
+ }
+ console.log('PASS opponent hand inspection declaration hides unknown eligibility for both seats');
 }

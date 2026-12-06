@@ -1,5 +1,6 @@
 'use strict';
 const R=require('./pokeca_reference_effect_runtime');
+const {deckProfile}=require('./pokeca_ai_strategy');
 const copy=x=>JSON.parse(JSON.stringify(x));
 function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={}}={}){
  if(manifest?.decks?.length!==2||![0,1].includes(firstDeck))throw Error('REFERENCE_DECK_SCHEMA');
@@ -29,7 +30,9 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
  if(decks.some(d=>d.length!==60))throw Error('REFERENCE_DECK_COUNT');
  const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench});
  if(!result.ok)return result;
- const g=result.game;g.referenceEffectValidation={schemaVersion:1,sourceDeckIds:order.map(i=>manifest.decks[i].id),adoptedPrints:0,referenceIds:copy({...R.catalog.defaultValidationReferences,...referenceIds}),coverageComplete:false};
+ const g=result.game;
+ for(const [i,side] of g.players.entries())side.strategyDeckProfile=deckProfile(decks[i]);
+ g.referenceEffectValidation={schemaVersion:1,sourceDeckIds:order.map(i=>manifest.decks[i].id),adoptedPrints:0,referenceIds:copy({...R.catalog.defaultValidationReferences,...referenceIds}),coverageComplete:false};
  // Seed the persisted effect RNG once after opening setup, independently of AI decisions.
  const effectSeedSample=rng();
  if(!Number.isFinite(effectSeedSample)||effectSeedSample<0||effectSeedSample>=1)throw Error('INVALID_REFERENCE_EFFECT_SEED');

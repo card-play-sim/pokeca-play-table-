@@ -2217,6 +2217,7 @@ function requests(g,actor,card,effect){
  if(effect.plan?.paired)cardRequest('stadiumPartner',stadiumPartners(p,card),1,1);
  const deckRequest=(key,list,min,max,scope)=>{
   cardRequest(key,list,min,max);
+  out.at(-1).hiddenUntilActivation=true;
   if(!scope)out.at(-1).unorderedDeckSearch=true;
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
@@ -2425,8 +2426,10 @@ function requests(g,actor,card,effect){
  if(m==='ABILITY_INSPECTED_OPPONENT_ENERGY_ATTACH'){
   const pool=o.hand.filter(c=>c.kind==='energy'),n=Math.min(1,pool.length);
   cardRequest('opponentEnergy',pool,n,n);
+  out.at(-1).hiddenUntilActivation=true;
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
   cardRequest('opponentHolder',opp,n,n);
+  out.at(-1).hiddenUntilActivation=true;
  }
  if(m==='INSPECTED_OPPONENT_HAND_TRANSFER'){
   const plan=effect.plan,pool=o.hand.filter(c=>inspectedHandCandidate(c,plan));
@@ -2434,6 +2437,7 @@ function requests(g,actor,card,effect){
    Math.min(plan.limit??pool.length,pool.length,Math.max(0,benchLimit(g,o)-o.bench.length)):
    plan.all?pool.length:Math.min(plan.limit,pool.length);
   cardRequest('opponentCards',pool,plan.optional?0:count,count);
+  out.at(-1).hiddenUntilActivation=true;
   if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
  }
  if(m==='MASS_EFFECT_SEQUENCE'){
@@ -6905,6 +6909,7 @@ function projectView(view,viewer){
  if(!view.referenceEffectValidation)return view;
  // The future random stream is private engine state, never a player observation.
  delete view.referenceRngState;
+ for(const side of view.players)if(side.id!==viewer)delete side.strategyDeckProfile;
  const choice=view.pendingReferenceChoice;
  if(choice?.kind==='COIN_POST_SELECTION'){
   if(choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
@@ -7101,7 +7106,7 @@ function previewAITransition(observation,actor,action){
  p.handCount=p.hand.length;
  return next;
 }
-function previewAIOptions(g,actor,{preparations=6,attacks=8}={}){
+function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false}={}){
  const p=player(g,actor),next=[],moves=[];
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
   if(moves.length>=attacks)break;
@@ -7121,6 +7126,15 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8}={}){
    const a={type:'evolve',cardId:id(card),targetInstanceId:id(p.active)};
    if(publicAIPreparation(g,actor,a)&&!preflight(g,actor,a).errors.length)next.push(a);
   }
+ }
+ if(includeEffects&&next.length<preparations)for(const card of p.hand){
+  for(const option of handOptions(g,actor,id(card))){
+   if(next.length>=preparations)break;
+   if(option.requests?.some(request=>request.hiddenUntilActivation)||!publicAIPreparation(g,actor,option.action))continue;
+   const a=completeAction(g,actor,option);
+   if(!preflight(g,actor,a).errors.length)next.push(a);
+  }
+  if(next.length>=preparations)break;
  }
  if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
   if(next.length>=preparations)break;
