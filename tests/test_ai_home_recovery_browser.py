@@ -33,7 +33,7 @@ async def check_home(page,count):
 
 async def check_installed_battle_upgrade(p,device,base,errors):
  # Reproduce the actual previous same-build release, not a fabricated stale UI.
- upgrade.OLD='6f414498b3b12bef6977b4e5176b76ceab96d2c4'
+ upgrade.OLD='828b8cbfbe57083efec390c076f56fe89ebfae18'
  upgrade.phase['value']='old'
  fixture=(ROOT/'tests/fixtures/g-base-008-browser.js').read_text()
  with tempfile.TemporaryDirectory(prefix='pokeca-battle-ui-upgrade-') as profile:
@@ -50,20 +50,20 @@ async def check_installed_battle_upgrade(p,device,base,errors):
    before=await page.evaluate('PokecaMobile.port.getSnapshot()')
    session=await page.evaluate('PokecaMobile.port.getSessionId()')
    assert await page.locator('#self-hand .card').count()==10
-   assert await page.locator('#self-hand').evaluate('e=>getComputedStyle(e).display')!='grid'
+   assert await page.locator('#self-hand').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length')==7
    await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-old-ui.png'))
    upgrade.phase['value']='new'
    # Exercise the normal in-app update, without clearing storage, changing the
    # URL, calling reload from the test, or replacing the service worker.
    await page.locator('#menu-open').tap()
    await page.get_by_text('最新版を確認・更新',exact=True).tap()
-   await page.wait_for_function('target=>window.PokecaUpdateStatus?.cacheName===target&&PokecaUpdateStatus.state==="ready"&&getComputedStyle(document.getElementById("self-hand")).display==="grid"',arg=TARGET,timeout=120000)
+   await page.wait_for_function('target=>window.PokecaUpdateStatus?.cacheName===target&&PokecaUpdateStatus.state==="ready"&&getComputedStyle(document.getElementById("self-hand")).gridTemplateColumns.split(" ").length===5',arg=TARGET,timeout=120000)
    await ready(page)
    assert await page.evaluate('PokecaMobile.port.getSessionId()')==session
    assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
    hand=page.locator('#self-hand')
-   geometry=await hand.evaluate('''e=>{const s=getComputedStyle(e),cards=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,overflow:s.overflowY,secondRow:cards[7].top>cards[0].top,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}}''')
-   assert geometry['columns']==7 and geometry['overflow']=='auto' and geometry['secondRow'] and geometry['scrollHeight']>geometry['clientHeight'],geometry
+   geometry=await hand.evaluate('''e=>{const s=getComputedStyle(e),cards=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,overflow:s.overflowY,secondRow:cards[5].top>cards[0].top,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}}''')
+   assert geometry['columns']==5 and geometry['overflow']=='auto' and geometry['secondRow'] and geometry['scrollHeight']>geometry['clientHeight'],geometry
    await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
    assert await hand.evaluate('e=>e.scrollTop')>0
    await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-new-ui.png'))
@@ -87,7 +87,7 @@ async def check_installed_battle_upgrade(p,device,base,errors):
    assert any(e['phase']=='name' and not e['action'] for e in evidence),evidence
    assert any(e['phase']=='action' and e['action'] for e in evidence),evidence
    assert any(e['phase']=='result' and e['result'] for e in evidence),evidence
-   assert all(e['background']=='rgba(255, 255, 255, 0.72)' and e['cardFit']=='contain' and e['pointer']=='none' for e in evidence),evidence
+   assert all(e['background']=='rgba(255, 255, 255, 0.9)' and e['cardFit']=='contain' and e['pointer']=='none' for e in evidence),evidence
    print(json.dumps({'oldCache':old_cache,'newCache':TARGET,'normalInAppUpdate':True,'savedBattleExact':True,'handGeometry':geometry,'replay':evidence,'publicSource':PUBLIC,'physicalAndroidVerified':False},ensure_ascii=False),flush=True)
   except Exception:
    await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-upgrade-failure.png'))
