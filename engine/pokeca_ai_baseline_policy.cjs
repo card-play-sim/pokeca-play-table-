@@ -169,12 +169,10 @@ function chooseStandardCandidate(input){
   rankPreparation(g,p,o,action,legalActions)})).sort((a,b)=>b.score-a.score||a.index-b.index);
  if(ranked[0]?.score>=10000)return ranked[0].action;
  const baseline=fallback();
- const baselineRank=ranked.find(row=>row.action===baseline);
- // Prioritize a proven tactical gain. Keep the current policy for close
- // choices where a public same-turn projection cannot estimate the tradeoff.
- let best={action:baseline,score:baseline.type==='attack_turn'?baselineRank?.score??0:Math.max(baselineRank?.score??0,275)};
- const directKnockout=ranked.find(row=>row.action.type==='attack_turn'&&row.score>=450);
- if(directKnockout&&directKnockout.score>best.score)best=directKnockout;
+ // A knockout alone cannot justify replacing the established strategy:
+ // ordering that attack before preparation can lose future turns. Commit to
+ // a different move only when the visible same-turn continuation wins.
+ let best=null;
  const runtime=referenceRuntime();
  const rootKeys=new Set(),roots=[];
  for(const root of ranked){
@@ -193,13 +191,9 @@ function chooseStandardCandidate(input){
   const {moves,next}=runtime.previewAIOptions(state,actor,{attacks:8,preparations:steps===1?3:0});
   for(const move of moves){
    const value=scoreAttack(state,move);
-   if(value<=0)continue;
-   // An already-preferred energy attachment is free setup when the same
-   // knockout remains available afterward. An attack would end the turn.
-   const preservesKnockout=steps===1&&root.action===baseline&&root.action.type==='attach_energy'&&
-    directKnockout&&value>=directKnockout.score;
-   const score=preservesKnockout?value+1:value-steps*18-(root.action.energyIds?.length||0)*20;
-   if(score>best.score)best={...root,score};
+   if(value<10000)continue;
+   const score=value-steps*18-(root.action.energyIds?.length||0)*20;
+   if(!best||score>best.score)best={...root,score};
   }
   return next;
  };
@@ -214,14 +208,14 @@ function chooseStandardCandidate(input){
    for(const action of credit(root,state,1))frontier.push({root,state,action});
   }
   for(const {root,state,action} of frontier){
-   if(nodes>=12||best.score>9900)break;
+   if(nodes>=12||best)break;
    const next=runtime.previewAITransition(state,actor,action);
    if(!next)continue;
    nodes++;
    credit(root,next,2);
   }
- }catch(_){return best.action;}
- return best.action;
+ }catch(_){return best?.action??baseline;}
+ return best?.action??baseline;
 }
 
 module.exports={chooseBaseline,choosePreparationCandidate,chooseStandardCandidate};
