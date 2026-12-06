@@ -716,3 +716,9 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 @keyframes replay-exit{from{opacity:1}to{opacity:0}}
 @media(max-height:480px) and (orientation:landscape){#opponent-action-replay .opponent-replay-art,#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:52px}}
 @media(prefers-reduced-motion:reduce){#opponent-action-replay,#opponent-action-replay .opponent-replay-copy>*{animation:none!important}}
+
+/* Keep the live pace control in the existing header row, without covering the board. */
+.top-actions #opponent-speed-quick{flex:0 0 64px;width:64px;min-width:0;min-height:36px;align-self:center;font:inherit;font-size:12px;font-weight:700;color:#276956;background:#f4faf5;border:1px solid #a5bcb1;border-radius:8px;padding:4px 3px;cursor:pointer}
+.top-actions #opponent-speed-quick:focus-visible{outline:2px solid #e3b64d;outline-offset:1px}
+@media(max-width:420px){.top-actions #opponent-speed-quick{flex-basis:58px;width:58px;font-size:11px}}
+@media(max-height:480px) and (orientation:landscape){.top-actions #opponent-speed-quick{min-height:30px}}
