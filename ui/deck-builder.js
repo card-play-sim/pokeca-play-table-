@@ -39,7 +39,7 @@ function drawHeader() {
   const count = total(current);
   $('total').textContent = count + ' / 60枚';
   $('picker-total').textContent = count + ' / 60枚';
-  $('deck-remaining').textContent = count<60 ? 'あと'+(60-count)+'枚' : count===60 ? '60枚そろいました' : (count-60)+'枚超過';
+  $('deck-remaining').textContent = count<60 ? 'あと'+(60-count)+'枚' : count===60 ? (loaded && !savedDecks.diagnoseDeck(current,cards,plans).deckReady ? '60枚・対戦条件を確認' : '60枚そろいました') : (count-60)+'枚超過';
 }
 const trainer = new Set(['trainer','goods','item','tool','support','supporter','stadium']);
 let cards = new Map();
@@ -68,6 +68,7 @@ function drawDiagnostics() {
   const issues = diagnosis.issues;
   panel.hidden = issues.length === 0 && !diagnosis.openingError && !diagnosis.compositionError;
   if(panel.hidden) { panel.open = false; return; }
+  panel.open = true;
   $('battle-diagnostics-title').textContent = issues.length ?
     '対戦できないカード '+issues.length+'種類（名前・公式ID）' : '対戦開始前の確認';
   const list = $('battle-diagnostics-items');
@@ -553,24 +554,8 @@ async function persist(change) {
 // Re-evaluate exact official IDs after a catalog update without changing a
 // print to a different illustration or bypassing any engine-effect BLOCKED.
 function refreshBlockedPrints() {
-  if (!Array.isArray(current.blocked) || !current.blocked.length) return;
-  const unresolved = [];
-  let changed = false;
-  for (const row of current.blocked) {
-    const exact = api.matchCatalog({source:'official-recipe-html',cards:[row]},cards).cards[0];
-    if (exact.identityStatus === 'CONFIRMED') {
-      const id = String(exact.officialCardId);
-      current.cards[id] = (current.cards[id] || 0) + row.count;
-      current.categories = current.categories || {};
-      current.categories[id] = categoryOf(null,row.category);
-      changed = true;
-    } else {
-      unresolved.push(exact);
-      if (exact.imageUrl !== row.imageUrl || exact.reason !== row.reason) changed = true;
-    }
-  }
-  current.blocked = unresolved;
-  if (changed) keepDraft();
+  const refreshed=savedDecks.refreshBlockedPrints(current,cards);
+  if (refreshed!==current) { current=refreshed; keepDraft(); }
 }
 
 function loadImport() {
