@@ -91,7 +91,45 @@ async def main():
   assert any(e['phase']=='action' and e['action'] for e in evidence),evidence
   assert any(e['phase']=='result' and e['result'] for e in evidence),evidence
   assert all(e['background']=='rgba(255, 255, 255, 0.9)' and e['cardFit']=='contain' and e['pointer']=='none' for e in evidence),evidence
+  # Wait for the original fast turn, then exercise speed choices through the real menu.
+  await page.wait_for_function('!PokecaMobile.isOpponentBusy() && PokecaMobile.port.getSnapshot().turnPlayer==="you"',timeout=90000)
+  async def choose_speed(current,desired):
+   await page.locator('#menu-open').tap()
+   await page.get_by_role('button',name='相手の行動速度：'+current,exact=True).tap()
+   selected=page.locator('#opponent-speed-choices button[aria-pressed="true"]')
+   assert await selected.count()==1 and (await selected.text_content()).startswith(current+'（')
+   assert await page.locator('#opponent-speed-choices button').count()==3
+   await page.locator('#opponent-speed-choices button[data-replay-speed="'+desired+'"]').tap()
+   assert not await page.locator('#sheet').evaluate('e=>e.open')
+  async def observe_end_only():
+   await page.evaluate(FIXTURE,{'opponentEndOnly':True})
+   await page.evaluate('''()=>{window.speedStages=[];window.speedEndAt=0;window.speedObserver?.disconnect();let last=null;window.speedObserver=new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden){if(last&&window.speedStages.length&&!window.speedEndAt)window.speedEndAt=performance.now();last=null;return;}const phase=n.dataset.phase;if(phase===last)return;last=phase;window.speedStages.push({phase,at:performance.now(),speed:n.dataset.speed,title:n.querySelector("strong")?.textContent,action:n.querySelector(".opponent-replay-action")?.textContent||null,result:n.querySelector(".opponent-replay-result")?.textContent||null,fade:getComputedStyle(n).animationDelay});});window.speedObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
+   await page.locator('#menu-open').tap()
+   await page.get_by_role('button',name='相手AIの番を実行（練習版）',exact=True).tap()
+   await page.wait_for_function('!PokecaMobile.isOpponentBusy() && PokecaMobile.port.getSnapshot().turnPlayer==="you"',timeout=60000)
+   return await page.evaluate('({stages:window.speedStages,end:window.speedEndAt,snapshot:PokecaMobile.port.getSnapshot()})')
+  await choose_speed('速い','slow')
+  await page.reload(wait_until='domcontentloaded')
+  await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
+  await page.locator('#menu-open').tap()
+  await page.get_by_role('button',name='相手の行動速度：遅い',exact=True).wait_for()
+  await page.locator('#sheet-close').tap()
+  await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
+  slow=await observe_end_only()
+  stages=slow['stages']
+  assert [s['phase'] for s in stages]==['name','action','result'],stages
+  assert all(s['speed']=='slow' and s['title']=='相手の番が終了' and s['action'] is None for s in stages),stages
+  assert '自分の番へ' in stages[2]['result'] and stages[2]['fade']=='2.3s',stages
+  assert stages[1]['at']-stages[0]['at']>=1150 and stages[2]['at']-stages[1]['at']>=1150 and slow['end']-stages[2]['at']>=2550,slow
+  assert slow['end']-stages[0]['at']>=4850,slow
+  await choose_speed('遅い','fastest')
+  fastest=await observe_end_only()
+  assert fastest['stages']==[] and fastest['end']==0,fastest
+  assert fastest['snapshot']['players']==slow['snapshot']['players'], 'Replay speed changed board state'
+  assert fastest['snapshot']['turnPlayer']==slow['snapshot']['turnPlayer']=='you'
+  assert [(e['player'],e['type']) for e in fastest['snapshot']['history']]==[(e['player'],e['type']) for e in slow['snapshot']['history']]
+  await choose_speed('最速','fast')
   assert not errors,errors
-  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'physicalAndroidVerified':False},ensure_ascii=False))
+  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'noRepeatedEndTurn':True,'physicalAndroidVerified':False},ensure_ascii=False))
   await context.close();await browser.close()
 if __name__=='__main__':asyncio.run(main())
