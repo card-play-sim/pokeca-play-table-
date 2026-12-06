@@ -6,6 +6,8 @@ on:
       - 'ui/mobile.js'
       - 'index.html'
       - 'tests/test_mobile_hit_targets_browser.py'
+      - 'tests/test_auto_stadium_halves_browser.py'
+      - 'tests/auto-stadium-halves.test.cjs'
       - 'tests/test_ai_training_deck_choices_browser.py'
       - 'tests/test_ai_deck_specialist_browser.py'
       - '.github/workflows/mobile-hit-targets.yml'
@@ -15,6 +17,8 @@ on:
       - 'ui/mobile.css'
       - 'ui/mobile.js'
       - 'tests/test_mobile_hit_targets_browser.py'
+      - 'tests/test_auto_stadium_halves_browser.py'
+      - 'tests/auto-stadium-halves.test.cjs'
       - 'tests/test_ai_training_deck_choices_browser.py'
       - 'tests/test_ai_deck_specialist_browser.py'
       - '.github/workflows/mobile-hit-targets.yml'
@@ -41,6 +45,10 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/pokeca-ai-picker-server.log 2>&1 &
           python tests/test_ai_training_deck_choices_browser.py
           python tests/test_ai_deck_specialist_browser.py
+      - name: Verify automatic paired stadium allocation and direct match opening
+        run: |
+          node tests/auto-stadium-halves.test.cjs
+          python tests/test_auto_stadium_halves_browser.py
       - name: Preserve target geometry and screenshot even on failure
         if: always()
         uses: actions/upload-artifact@v4
