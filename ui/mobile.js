@@ -1056,9 +1056,11 @@ window.PokecaMobileBuild='258';
       const attachments=!visual&&eligibility.length>0?eligibility.map(c=>attachmentTarget(c)):[];
       const opponentAttachments=attachments.length>0&&attachments.every(f=>f?.owner.id==='ai');
       const hammer=opponentAttachments&&playedCardSource('you',action)?.name==='クラッシュハンマー';
-      const stepTitle=counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':title;
+      const akamatsuHand=request.key==='toHand'&&playedCardSource('you',action)?.name==='アカマツ';
+      const selectionHint=akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):null;
+      const stepTitle=akamatsuHand?'手札に加えるエネルギーを選ぶ':counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':title;
       const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,
-        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,attachmentHint:hammer?'コインがオモテなら、選んだエネルギーをトラッシュします。':null,
+        candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,selectionHint,attachmentHint:hammer?'コインがオモテなら、選んだエネルギーをトラッシュします。':null,
         privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
       if(!choices)return;
       if(request.kind==='POKEMON')action.targetIds=choices;else{action.selections ||= {};action.selections[request.key]=choices;}
@@ -1140,7 +1142,7 @@ window.PokecaMobileBuild='258';
     }
     return '';
   }
-  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null}) {return new Promise(resolve=>{
+  function selectCards({title,min,max,candidates,visible=candidates,constraints=[],privateDeck=false,boardTargets=false,counterPreview=null,attachmentGrid=false,attachmentPreview=null,attachmentHint=null,selectionHint=null}) {return new Promise(resolve=>{
     const selectedIds=new Set(), choices=new Map(candidates.map(card=>[idOf(card),card]));
     const state=view(), attachmentById=new Map(visible.map(c=>[idOf(c),attachmentTarget(choices.get(idOf(c))||c,state)]));
     const grouped=visible.length>0&&visible.every(c=>attachmentById.get(idOf(c)));
@@ -1167,7 +1169,7 @@ window.PokecaMobileBuild='258';
     const footer=`<div class="selection-footer"><span id="selection-count">0/${max}</span><button id="selection-confirm" class="primary" ${min?'disabled':''}>決定</button></div>`;
     const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
     const compact=privateDeck||boardTargets||!!counterPreview;
-    openSheet(title,compact?`<div id="deck-selection-panel" class="${grouped?'attachment-owner-panel':boardTargets?'board-target-panel'+(attachmentGrid?' attachment-grid-panel':''):counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${counterPreview?'移動するダメカンの個数を選ぶ':grouped?(attachmentHint||'装着先のポケモンを確認して、カードを選ぶ・長押しで拡大'):boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small>${attachmentPreview?'<div class="selection-attachment-preview"><span class="selection-attachment-art">'+selectionArt(attachmentPreview)+'</span><strong>つけるカード：'+esc(attachmentPreview.name)+'</strong></div>':''}</div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
+    openSheet(title,compact?`<div id="deck-selection-panel" class="${grouped?'attachment-owner-panel':boardTargets?'board-target-panel'+(attachmentGrid?' attachment-grid-panel':''):counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${selectionHint?esc(selectionHint):counterPreview?'移動するダメカンの個数を選ぶ':grouped?(attachmentHint||'装着先のポケモンを確認して、カードを選ぶ・長押しで拡大'):boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small>${attachmentPreview?'<div class="selection-attachment-preview"><span class="selection-attachment-art">'+selectionArt(attachmentPreview)+'</span><strong>つけるカード：'+esc(attachmentPreview.name)+'</strong></div>':''}</div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
