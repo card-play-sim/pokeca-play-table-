@@ -141,3 +141,6 @@ html.deck-home-active, html.deck-home-active body { height: auto; max-height: no
 #deck-home-status{font-size:14px;line-height:1.5;color:#47655d}
 #deck-home :focus-visible{outline:3px solid #b78427;outline-offset:2px}
 @media(max-width:350px){#deck-home{padding-inline:10px}#deck-home .deck-home-grid{gap:5px}.deck-home-card{padding:3px}.deck-home-card h2{font-size:12px}#deck-home .deck-home-actions .home-button,#deck-home .deck-home-actions button{font-size:12px}.deck-home-ai-options{padding-inline:7px}}
+
+/* Public home: paused AI training tools do not reserve any vertical space. */
+#deck-home #deck-home-ai-tools[hidden], #deck-home #ai-duel-open[hidden] { display: none !important; }
