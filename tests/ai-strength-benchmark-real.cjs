@@ -8,21 +8,26 @@ const trainers=['50843','50847','50853','50855','50851','50605','45209'].map(pic
 // Deterministic, distinct test-only decks. Use actual registered prints; do
 // not silently duplicate the first Psychic deck when its species pool is small.
 const specs=[
- ['超',['45202','45746','46248','46559']],
- ['悪',['45202','46559','47465','49694']],
- ['炎',['45202','46559','49694']],
- ['超',['45746','46248','46559','49694']]
+ {types:['超'],basic:['45202','45746','46248','46559'],evolutions:['46791']},
+ {types:['悪'],basic:['45202','46559','47465','49694'],evolutions:[]},
+ {types:['炎'],basic:['45202','46559','49694'],evolutions:[]},
+ {types:['炎','超'],basic:['45770','46248','46559','49694'],evolutions:['49263','49264']}
 ];
-const decks=specs.map(([type,ids],i)=>{
- const selected=ids.map(pick);
- assert.equal(new Set(selected.map(r=>r.deckName)).size,selected.length);
+const decks=specs.map(({types,basic,evolutions},i)=>{
+ const selected=basic.map(pick),stages=evolutions.map(pick);
+ assert.equal(new Set([...selected,...stages].map(r=>r.deckName)).size,selected.length+stages.length);
  for(const r of selected){
-  assert(r.category==='pokemon'&&r.facts?.basic===true&&r.facts.types?.some(t=>[type,'無色'].includes(t))&&r.attacks?.length&&r.attacks.every(a=>a.plan)&&r.abilities?.every(a=>a.plan)&&r.attacks.some(a=>Number(a.damage)>0&&a.cost?.every(t=>[type,'無色','C'].includes(t))),'invalid benchmark print '+r.officialCardId);
+  assert(r.category==='pokemon'&&r.facts?.basic===true&&r.attacks?.length&&r.attacks.every(a=>a.plan)&&r.abilities?.every(a=>a.plan)&&r.attacks.some(a=>Number(a.damage)>0&&a.cost?.every(t=>[...types,'無色','C'].includes(t))),'invalid benchmark print '+r.officialCardId);
  }
- const energy=pick({'超':'49463','悪':'49465','炎':'49460'}[type]);
- const cards=[...selected.map(r=>entry(r,4)),...trainers.map(r=>entry(r,4)),entry(energy,60-selected.length*4-trainers.length*4)];
+ for(const r of stages)assert([...selected,...stages].some(p=>p.deckName===r.facts.evolvesFrom)&&
+  r.attacks.every(a=>a.plan)&&r.abilities.every(a=>a.plan),'invalid benchmark evolution '+r.officialCardId);
+ const cards=[...selected.map(r=>entry(r,4)),...stages.map(r=>entry(r,3)),
+  ...trainers.map(r=>entry(r,stages.length?3:4))];
+ const remaining=60-cards.reduce((s,c)=>s+c.count,0);
+ const energyIds={'超':'49463','悪':'49465','炎':'49460'};
+ types.forEach((type,index)=>cards.push(entry(pick(energyIds[type]),Math.floor(remaining/types.length)+(index<remaining%types.length?1:0))));
  assert.equal(cards.reduce((s,c)=>s+c.count,0),60);
- return {id:'strength-fixture-'+i,name:'比較検証 '+type+' '+(i+1),cards};
+ return {id:'strength-fixture-'+i,name:'比較検証 '+types.join('/')+' '+(i+1),cards};
 });
 assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
 const ctx={window:{},performance,console,setTimeout};
