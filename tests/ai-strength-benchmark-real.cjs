@@ -79,11 +79,12 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
  }
 
 (async()=>{
- const games=Number(process.env.AI_BENCHMARK_GAMES||100);
- assert([100,1000].includes(games),'Use a 100- or 1,000-game benchmark');
+ const requested=Number(process.env.AI_BENCHMARK_GAMES||100);
+ assert([100,1000].includes(requested),'Use a 100- or 1,000-game benchmark');
  const shard=process.env.AI_BENCHMARK_SHARD===undefined?null:Number(process.env.AI_BENCHMARK_SHARD);
- assert(shard===null||(games===100&&Number.isInteger(shard)&&shard>=0&&shard<10),'Invalid benchmark shard');
- const offset=shard===null?0:25*shard;
+ assert(shard===null||(requested===100&&Number.isInteger(shard)&&shard>=0&&shard<20),'Invalid benchmark shard');
+ const games=shard===null?requested:shard<5?20:60;
+ const offset=shard===null?0:shard<5?5*shard:25+15*(shard-5);
  const seeds=Array.from({length:games/4},(_,i)=>Math.imul(offset+i+1,2654435761)>>>0);
  const privacy=auditHiddenInformation(seeds);
  console.log('AI hidden information audit',JSON.stringify(privacy));
@@ -94,7 +95,7 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
    if(r.attempted%(games===100?4:20)===0)console.log(JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}));
   }});
  fs.mkdirSync('artifacts',{recursive:true});
- fs.writeFileSync('artifacts/ai-strength-'+games+(shard===null?'':'-shard-'+shard)+'.json',JSON.stringify({scope:'synthetic legal comparison decks',decks,seeds,result,privacy},null,2));
+ fs.writeFileSync('artifacts/ai-strength-'+(shard===null?games:'block-'+shard)+'.json',JSON.stringify({scope:'synthetic legal comparison decks',decks,seeds,result,privacy},null,2));
  assert.equal(result.attempted,games);assert.equal(result.wins+result.losses+result.unfinished,games);
  assert.equal(result.unfinished,0,JSON.stringify(result.errors));
  console.log('PASS '+games+' real matches',JSON.stringify(result));

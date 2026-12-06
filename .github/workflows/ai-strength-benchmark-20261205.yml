@@ -8,7 +8,7 @@ concurrency:
   group: ai-strength-benchmark
   cancel-in-progress: true
 jobs:
-  smoke:
+  preflight:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -24,23 +24,14 @@ jobs:
           node tests/ai-decision-replay.test.cjs
           node tests/reference-runtime-source-parity.test.cjs
           node scripts/build-pwa-release.cjs --check
-      - run: node tests/ai-strength-benchmark-real.cjs
-        env:
-          AI_BENCHMARK_SHARD: '0'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: ai-strength-1000-0
-          path: artifacts/ai-strength-100-shard-0.json
-          if-no-files-found: warn
-  evaluation:
-    needs: smoke
+  smoke:
+    needs: preflight
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,8 +43,30 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ai-strength-1000-${{ matrix.shard }}
-          path: artifacts/ai-strength-100-shard-*.json
+          name: ai-strength-block-${{ matrix.shard }}
+          path: artifacts/ai-strength-block-*.json
+          if-no-files-found: warn
+  evaluation:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/ai-strength-benchmark-real.cjs
+        env:
+          AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-strength-block-${{ matrix.shard }}
+          path: artifacts/ai-strength-block-*.json
           if-no-files-found: warn
   comparison:
     if: always() && needs.smoke.result == 'success'
@@ -62,7 +75,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: ai-strength-1000-*
+          pattern: ai-strength-block-*
           path: artifacts
           merge-multiple: true
       - name: Summarize 1,000 games and evaluate improvement by paired seed
@@ -70,8 +83,8 @@ jobs:
           node <<'JS'
           const assert = require('node:assert/strict');
           const fs = require('node:fs');
-          const reports = Array.from({length:10}, (_,i) =>
-            JSON.parse(fs.readFileSync('artifacts/ai-strength-100-shard-'+i+'.json')));
+          const reports = Array.from({length:20}, (_,i) =>
+            JSON.parse(fs.readFileSync('artifacts/ai-strength-block-'+i+'.json')));
           const seeds = reports.flatMap(report=>report.seeds);
           assert.equal(seeds.length,250);
           assert.equal(new Set(seeds).size,250);
