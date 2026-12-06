@@ -21,12 +21,12 @@ function attachmentScore(a,p){
  }return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
-function preview(g,p,o,a){
+function preview(g,p,o,a,{evaluateKnockout=false}={}){
  const unknown={damage:null,ko:false,win:false};
  if(!p.active||!o?.active)return unknown;
- let damage,exact;
+ let damage,exact,evaluated;
  if(g.referenceEffectValidation){
-  try{({damage,exact}=referenceRuntime().previewAIAttack(g,p.id,a));
+  try{evaluated=referenceRuntime().previewAIAttack(g,p.id,a,{evaluateKnockout});({damage,exact}=evaluated);
   }catch(_){return unknown;}
  }else{
   const attack=p.active.attacks?.[a.attackIndex],target=o.active;
@@ -42,7 +42,7 @@ function preview(g,p,o,a){
  }
  const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
- return {damage,ko,win};
+ return {damage,ko,win:evaluateKnockout&&g.referenceEffectValidation?Boolean(evaluated?.win):win,prizes:evaluated?.prizes};
 }
 // Candidate only: choose resource preparation before ending the turn with an attack.
  // Inspect only public counts and the actor's visible cards, never hidden deck identities.
@@ -109,4 +109,113 @@ function chooseBaseline({legalActions,observation:g,preAttackPreparation=false})
  return best?.a||legalActions[0];
 }
 function choosePreparationCandidate(input){return chooseBaseline({...input,preAttackPreparation:true});}
-module.exports={chooseBaseline,choosePreparationCandidate};
+
+// Release candidate. The current standard policy remains the benchmark control.
+function rankPreparation(g,p,o,action,legalActions){
+ const planSource=action.type==='use_ability'?[p.active,...p.bench].find(c=>id(c)===action.sourceInstanceId):
+  p.hand.find(c=>id(c)===action.cardId);
+ if(action.type==='evolve'){
+  const target=[p.active,...p.bench].find(c=>id(c)===action.targetInstanceId);
+  return target?85+Math.min(25,Math.max(0,(planSource?.hp||0)-target.hp)/3)+(target===p.active?15:0):0;
+ }
+ if(action.type==='attach_energy'){
+  const score=attachmentScore(action,p);
+  // Build immediately usable attacks and reserve attackers before low-value chip damage.
+  return score>=80?score+82:score;
+ }
+ if(action.type==='retreat')return 22-(action.energyIds?.length||0)*8;
+ if(action.type==='bench_basic'){
+  if(!p.bench.length)return 240;
+  const reserve=planSource&&readiness(planSource)<=1;
+  return p.bench.length<3&&reserve&&!p.bench.some(c=>readiness(c)<=1)?148:40;
+ }
+ const draw=preparationScore(g,p,action,legalActions);
+ if(draw)return draw+(action.type==='use_ability'?95:action.type==='play_item'?75:0);
+ let plan;
+ try{
+  const r=referenceRuntime().record(planSource);
+  plan=action.type==='use_ability'?r?.abilities.find(a=>a.effectId===action.abilityId)?.plan:r?.mainPlan;
+ }catch(_){return 0;}
+ if(!plan)return 0;
+ if(plan.mechanic==='BOSS'){
+  const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
+  return target?215-Math.min(130,hp(target)):0;
+ }
+ // Credit already-visible attachment destinations. A hidden deck result is
+ // not evaluated, even when the effect would eventually search that deck.
+ if(plan.commands?.includes('ATTACH_ENERGY')&&['discard','hand'].includes(plan.zone)&&action.selections?.energy?.length)return 88;
+ if(action.type==='play_item'&&plan.mechanic==='HEAL_DAMAGE'&&g.players.some(side=>side===p&&
+    [p.active,...p.bench].some(c=>action.selections?.cards?.includes(id(c))&&c.damage>=30)))return 55;
+ if(plan.commands?.includes('DRAW')&&p.hand.length<4&&p.deckCount>=4)return action.type==='play_supporter'?32:48;
+ return 0;
+}
+function attackValue(result,p,o){
+ if(result.win)return 10000;
+ if(result.ko)return 450+Math.min(p.prizes||6,result.prizes??o.active.prizeCount??1)*80;
+ if(result.damage===null)return 38;
+ return result.damage>0?115+Math.min(result.damage,hp(o.active))*(result.exact?1:0.55):0;
+}
+function chooseStandardCandidate(input){
+ const {observation:g,legalActions}=input;
+ const fallback=()=>chooseBaseline(input);
+ if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice)return fallback();
+ const actor=g.turnPlayer,p=g.players.find(side=>side.id===actor),o=g.players.find(side=>side.id!==actor);
+ if(!p?.active||!o?.active||g.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return fallback();
+ const scoreAttack=(state,move)=>{
+  const own=state.players.find(side=>side.id===actor),other=state.players.find(side=>side.id!==actor);
+  return attackValue(preview(state,own,other,move,{evaluateKnockout:true}),own,other);
+ };
+ const ranked=legalActions.map((action,index)=>({action,index,score:action.type==='attack_turn'?scoreAttack(g,action):
+  rankPreparation(g,p,o,action,legalActions)})).sort((a,b)=>b.score-a.score||a.index-b.index);
+ if(ranked[0]?.score>=10000)return ranked[0].action;
+ const baseline=fallback();
+ // A knockout alone cannot justify replacing the established strategy:
+ // ordering that attack before preparation can lose future turns. Commit to
+ // a different move only when the visible same-turn continuation wins.
+ let best=null;
+ const runtime=referenceRuntime();
+ const rootKeys=new Set(),roots=[];
+ for(const root of ranked){
+  const action=root.action;
+  if(!['attach_energy','evolve','retreat','play_item','play_supporter','use_ability'].includes(action.type))continue;
+  const energy=action.type==='attach_energy'?p.hand[action.cardIndex]:null;
+  const key=energy&&!(energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')?
+   JSON.stringify([action.type,action.target,energy.energyType]):JSON.stringify(action);
+  if(rootKeys.has(key))continue;
+  rootKeys.add(key);
+  roots.push(root);
+  if(roots.length===6)break;
+ }
+ let nodes=0;
+ const credit=(root,state,steps)=>{
+  const {moves,next}=runtime.previewAIOptions(state,actor,{attacks:8,preparations:steps===1?3:0});
+  for(const move of moves){
+   const value=scoreAttack(state,move);
+   if(value<10000)continue;
+   const score=value-steps*18-(root.action.energyIds?.length||0)*20;
+   if(!best||score>best.score)best={...root,score};
+  }
+  return next;
+ };
+ // Deterministic work budget: six root candidates, eight legal attack
+ // assessments per position and at most twelve simulated positions in total.
+ try{
+  const frontier=[];
+  for(const root of roots){
+   const state=runtime.previewAITransition(g,actor,root.action);
+   if(!state)continue;
+   nodes++;
+   for(const action of credit(root,state,1))frontier.push({root,state,action});
+  }
+  for(const {root,state,action} of frontier){
+   if(nodes>=12||best)break;
+   const next=runtime.previewAITransition(state,actor,action);
+   if(!next)continue;
+   nodes++;
+   credit(root,next,2);
+  }
+ }catch(_){return best?.action??baseline;}
+ return best?.action??baseline;
+}
+
+module.exports={chooseBaseline,choosePreparationCandidate,chooseStandardCandidate};
