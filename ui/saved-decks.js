@@ -54,9 +54,39 @@
         (card.number&&record.cardNumber&&card.number!==record.cardNumber)) return 'PRINT_IDENTITY_CONFLICT';
     return '';
   }
+  // Recheck stored unresolved official IDs against the current catalog without
+  // mutating the saved deck, substituting prints, or bypassing effect checks.
+  function refreshBlockedPrints(deck,cards) {
+    if (!blocked(deck).length) return deck;
+    const importer=window.PokecaDeckCodeImport;
+    if (!importer?.matchCatalog) return deck;
+    const next={...deck,cards:{...deck.cards},categories:{...deck.categories},blocked:[]};
+    let changed=false;
+    for (const row of blocked(deck)) {
+      const id=String(row.officialCardId||'');
+      if (!/^[1-9][0-9]*$/.test(id)||!Number.isSafeInteger(row.count)||row.count<1) {
+        next.blocked.push(row); continue;
+      }
+      const exact=importer.matchCatalog({source:'official-recipe-html',cards:[{...row,officialCardId:id}]},cards).cards[0];
+      const card=cards.get(id);
+      if (exact?.identityStatus!=='CONFIRMED'||!card||String(card.id)!==id||String(exact.officialCardId)!==id) {
+        next.blocked.push(row); continue;
+      }
+      const prior=next.cards[id]??0;
+      if (!Number.isSafeInteger(prior)||prior<0||!Number.isSafeInteger(prior+row.count)) {
+        next.blocked.push(row); continue;
+      }
+      next.cards[id]=prior+row.count;
+      const category=card.category;
+      next.categories[id]=({item:'goods',supporter:'support'})[category]||category||row.category||'unclassified';
+      changed=true;
+    }
+    return changed?next:deck;
+  }
   // Diagnose the exact same card-print gate that matchEntries() uses. This
   // never substitutes a same-name print or weakens its official proof rules.
   function diagnoseDeck(deck,cards,plans) {
+    deck=refreshBlockedPrints(deck,cards);
     const issues = [];
     const legal = new Set();
     for (const [id,count] of rows(deck)) {
@@ -96,6 +126,7 @@
   // Text-only export is opt-in. No device deck data is sent to GitHub or any
   // remote service automatically.
   function diagnosticText(deck,cards,plans) {
+    deck=refreshBlockedPrints(deck,cards);
     const result=diagnoseDeck(deck,cards,plans);
     const header=['ポケカ・デッキ対戦診断','デッキ: '+(deck.name||'名称未設定'),
       '合計: '+result.total+'/60枚',
@@ -153,10 +184,14 @@
     return '';
   }
   function matchEntries(deck,cards,plans) {
+    deck=refreshBlockedPrints(deck,cards);
     if (total(deck) !== 60 || rows(deck).some(([,count]) => !Number.isInteger(count) || count < 1)) {
       throw Error('デッキを60枚にしてください。');
     }
-    if (blocked(deck).length) throw Error('BLOCKED · 未照合のカードがあります。');
+    if (blocked(deck).length) {
+      const details=blocked(deck).map(row=>(row.name||'カードID '+row.officialCardId)+' ×'+row.count+' [ID '+row.officialCardId+'] — '+diagnosisReason(row.reason||'OFFICIAL_PRINT_UNVERIFIED'));
+      throw Error('BLOCKED · 未照合のカード：'+details.join('／'));
+    }
     const error = compositionError(deck,cards,plans);
     if(error)throw Error(error);
     let basics = false;
@@ -176,5 +211,5 @@
     if (!basics) throw Error('たねポケモンを1枚以上入れてください。');
     return entries;
   }
-  window.PokecaSavedDecks = {key,read,rows,blocked,total,basicEnergy,cover,plansFrom,loadCatalog,connectionError,diagnoseDeck,diagnosisReason,diagnosticText,auditIJCoverage,compositionError,matchEntries};
+  window.PokecaSavedDecks = {key,read,rows,blocked,total,basicEnergy,cover,plansFrom,loadCatalog,connectionError,refreshBlockedPrints,diagnoseDeck,diagnosisReason,diagnosticText,auditIJCoverage,compositionError,matchEntries};
 })();
