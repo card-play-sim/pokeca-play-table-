@@ -1,0 +1,113 @@
+name: SV11 cached mark and effect candidate gate
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-cached-candidate-gate.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sv11-cached-candidate-gate
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: sv11-exact-original-review
+          run-id: 47336924538
+          github-token: ${{ github.token }}
+          path: cached-review
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install Pillow==11.3.0
+      - name: Compare cached exact JPEG marks and compile every official effect on latest main
+        shell: bash
+        run: |
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/sv11-main" origin/main
+          python - <<'PY'
+          import hashlib,io,json,os,subprocess,sys
+          from pathlib import Path
+          from PIL import Image
+          from collections import Counter
+          sys.path.insert(0,'scripts')
+          from audit_official_import_print_images import download
+          root=Path('reports/official-effect-continuation')
+          original=json.loads((root/'sv11-mirror-official-audit-20261204.json').read_text())
+          reviewed=json.loads((root/'sv11-mirror-review-20261204.json').read_text())
+          lookup={r['id']:r for r in original['rows']}
+          cached=Path('cached-review')
+          def sha(raw): return hashlib.sha256(raw).hexdigest()
+          def mask(raw):
+              with Image.open(io.BytesIO(raw)) as im:
+                  if im.format!='JPEG' or im.size!=(868,1212): raise ValueError('unexpected layout')
+                  return tuple(p<112 for p in im.convert('L').crop((54,1140,69,1164)).getdata())
+          def distance(a,b): return sum(x!=y for x,y in zip(a,b,strict=True))
+          def get(ident,suffix,expected):
+              paths=list(cached.rglob(ident+'.'+suffix))
+              if len(paths)!=1: raise ValueError('cached original unavailable')
+              raw=paths[0].read_bytes()
+              if sha(raw)!=expected: raise ValueError('cached digest mismatch')
+              return raw
+          reference=lookup['48161']
+          refmask=mask(get('48161','jpg',reference['imageSha256']))
+          # Independent H/I anchors from existing manually reviewed M2a evidence.
+          anchors={'H':('49784','MASHIMASHIRA','c4946bf9646a27abb1db969dfc91e2aca70532dde6e345df952dc8ae79300e1e'),
+                   'I':('49718','HIBIKINOKAIROSU','5a8eb2770022dfc5b9708db79e9e8861ca66877d765128980f62e9e90c5d61ab')}
+          anchor_result={}
+          for mark,(ident,name,digest) in anchors.items():
+              try:
+                  raw=download('https://www.pokemon-card.com/assets/images/card_images/large/M2a/'+ident.zfill(6)+'_P_'+name+'.jpg')
+                  if sha(raw)!=digest: raise ValueError('anchor digest mismatch')
+                  anchor_result[mark]={'distance':distance(refmask,mask(raw)),'id':ident,'sha256':digest}
+              except Exception as exc: anchor_result[mark]={'error':str(exc)}
+          calibrated=(anchor_result['I'].get('distance',999)<=1 and anchor_result['H'].get('distance',0)>1 and 0<sum(refmask)<len(refmask))
+          main=Path(os.environ['RUNNER_TEMP'])/'sv11-main'
+          program="""const fs=require('fs');const {compile}=require('./engine/reference-effect-plans.cjs');const rows=JSON.parse(fs.readFileSync(0,'utf8'));console.log(JSON.stringify(rows.map(row=>{try{const r=compile({records:[row]}).records[0];if(!r)throw Error('no record');const slots=row.category==='pokemon'?[...(r.attacks||[]),...(r.abilities||[])]:[{plan:r.mainPlan}];return {id:row.officialCardId,slots:slots.length,planned:slots.filter(s=>!!s.plan).length,mechanics:slots.map(s=>s.plan?.mechanic||null)};}catch(e){return {id:row.officialCardId,error:String(e)}}})));"""
+          result=json.loads(subprocess.check_output(['node','-e',program],input=json.dumps([r['effectRecord'] for r in original['rows']]).encode(),cwd=main))
+          plans={r['id']:r for r in result}
+          rows=[]
+          for row in reviewed['rows']:
+              ident=row['id']; p=lookup[ident]
+              record={'id':ident,'name':row['name'],'mirrorSearchVerified':False,'imageDigestVerified':False,'effectCandidate':plans[ident],'markStatus':'UNREVIEWED'}
+              try:
+                  raw=get(ident,'jpg',row['imageSha256'])
+                  record['imageDigestVerified']=True
+                  record['markDistanceTo48161']=distance(mask(raw),refmask)
+                  if calibrated and record['markDistanceTo48161']<=1: record['markStatus']='I_TEMPLATE_MATCH_CANDIDATE'
+                  if ident=='48161': record['markStatus']='I_PREVIOUS_MANUAL_REVIEW'
+              except Exception as exc: record['imageReason']=str(exc)
+              if row.get('mirrorSearchEvidence'):
+                  try:
+                      proof=get(ident,'mirror-search.json',row['mirrorSearchEvidence']['sha256'])
+                      data=json.loads(proof)
+                      if not any('ミラー' in c and 'はい' in c for c in data['searchCondition']): raise ValueError('mirror filter missing')
+                      matches=[c for c in data['cardList'] if str(c['cardID'])==ident and c['cardNameAltText']==row['name'] and c['cardThumbFile']==row['imageSourceUrl'].replace('https://www.pokemon-card.com','')]
+                      if len(matches)!=1: raise ValueError('exact mirror identity mismatch')
+                      record['mirrorSearchVerified']=True
+                  except Exception as exc: record['mirrorReason']=str(exc)
+              rows.append(record)
+          report={'schemaVersion':1,'status':'CANDIDATE_DIAGNOSTIC_NOT_ADOPTION','mainCommit':subprocess.check_output(['git','rev-parse','origin/main'],text=True).strip(),'anchorCalibration':anchor_result,'calibrated':calibrated,'candidateCount':len(rows),'marks':dict(Counter(r['markStatus'] for r in rows)),'allEffectSlotsPlanned':sum(r['effectCandidate'].get('slots',0)>0 and r['effectCandidate'].get('slots')==r['effectCandidate'].get('planned') for r in rows),'rows':rows}
+          (root/'sv11-cached-candidate-gate-20261204.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          print({k:v for k,v in report.items() if k!='rows'})
+          PY
+      - name: Save diagnostic report only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/official-effect-continuation/sv11-cached-candidate-gate-20261204.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'audit: preserve cached SV11 mark and effect candidate gate'
+            git push origin HEAD:fix/sv11-mirror-missing-prints-20261204
+          fi

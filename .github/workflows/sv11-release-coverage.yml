@@ -1,0 +1,39 @@
+name: SV11 release coverage reconciliation
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-release-coverage.yml']
+permissions:
+  contents: write
+concurrency:
+  group: sv11-release-coverage
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regenerate exact I J coverage and verify existing classification checks
+        run: |
+          set -euo pipefail
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/ij-execution.json
+          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/ij-execution.json
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          node scripts/build-pwa-release.cjs --check
+          node scripts/report-ij-effect-coverage.cjs /tmp/ij-coverage.json /tmp/ij-execution.json
+          cmp /tmp/ij-coverage.json reports/ij-effect-coverage.json
+          git diff --check
+          git add reports/ij-effect-coverage.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh generated I/J coverage after 119 verified exact print additions'
+          git push origin HEAD:fix/sv11-mirror-missing-prints-20261204

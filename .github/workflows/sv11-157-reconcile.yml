@@ -1,0 +1,83 @@
+name: Reconcile verified SV11 157 prints into existing PR 349
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-157-reconcile.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sv11-157-reconcile
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Merge latest main and regenerate only derived assets
+        run: |
+          set -euo pipefail
+          branch=fix/sv11-mirror-missing-prints-20261204
+          parent=$(git rev-parse HEAD)
+          git fetch origin main "$branch"
+          base=$(git rev-parse origin/main)
+          git merge-base --is-ancestor cabd7d66b8aad9c4384d25726c3094cf4c86b306 "$base"
+          test "$(git rev-parse HEAD^)" = ef3c5b4efe15dc1adbacebf7d4f1045b3d5bff00
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git show "$base:data/effect-extensions/compiled.json" > /tmp/sv11-main.json
+          git show "$parent:data/effect-extensions/compiled.json" > /tmp/sv11-verified.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-commit --no-ff "$base" || true
+          git rev-parse --verify MERGE_HEAD
+          while IFS= read -r file; do
+            case "$file" in
+              sw.js|ui/engine.bundle.js) git checkout --theirs -- "$file"; git add "$file";;
+              *) echo "UNEXPECTED_CONFLICT $file"; exit 1;;
+            esac
+          done < <(git diff --name-only --diff-filter=U)
+          test -z "$(git diff --name-only --diff-filter=U)"
+          git checkout "$base" -- sw.js ui/engine.bundle.js
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const index=rows=>{const m=new Map(rows.map(r=>[String(r.officialCardId),r]));a.equal(m.size,rows.length);return m};
+          const prior=index(read('/tmp/sv11-main.json').records),verified=index(read('/tmp/sv11-verified.json').records),current=index(read('data/effect-extensions/compiled.json').records);
+          a.equal(prior.size,6113);a.equal(verified.size,6270);a.equal(current.size,6270);
+          for(const [i,r] of prior)a.deepEqual(current.get(i),r);
+          for(const [i,r] of verified)a.deepEqual(current.get(i),r);
+          const ids=[...verified.keys()].filter(i=>!prior.has(i));a.equal(ids.length,157);a(ids.every(i=>Number(i)>=48087&&Number(i)<=48246));
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),read('data/effect-extensions/compiled.json'));
+          const proof=index(read('data/deck-building/official-import-verified-extension.json').records);
+          for(const id of ids){const p=proof.get(id);a(p);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};a(!connectionError(id,card,plans.get(id)),id);a.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},plans.get(id)),'PRINT_IDENTITY_CONFLICT',id);}
+          console.log('PRESERVED',prior.size,'SV11_VERIFIED',ids.length);
+          JS
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/sv11-ij.json
+          cmp /tmp/sv11-ij.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/sv11-ij.json
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          git add data/reference-effects/plans.json reports/ij-effect-coverage.json ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git diff --cached --exit-code "$base" -- ui/mobile.js ui/mobile.css ui/deck-home.js ui/deck-home.css engine/reference-effect-plans.cjs
+          git fetch origin main "$branch"
+          test "$(git rev-parse origin/main)" = "$base"
+          test "$(git rev-parse origin/$branch)" = "$parent"
+          git commit -m 'Merge current main with 157 verified SV11 prints and regenerate derived assets'
+          git push origin HEAD:refs/heads/"$branch"
+          echo "SAVED_PR_349_157 $(git rev-parse HEAD)"
