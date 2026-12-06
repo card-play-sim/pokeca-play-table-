@@ -1,0 +1,40 @@
+name: Generate and test AI RNG privacy candidate
+on:
+  push:
+    branches: [ai/privacy-rng-boundary-20261206]
+    paths:
+      - 'engine/pokeca_reference_effect_runtime.cjs'
+      - 'tests/ai-decision-replay.test.cjs'
+      - '.github/workflows/ai-rng-privacy-20261206.yml'
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate canonical bundle and PWA manifest
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - name: Verify privacy and existing AI decisions
+        run: |
+          node tests/ai-decision-replay.test.cjs
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-training.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+      - name: Save verified generated files on candidate branch only
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js data/reference-effects/plans.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Generate verified AI privacy release assets'
+            git push origin HEAD:refs/heads/ai/privacy-rng-boundary-20261206
+          fi

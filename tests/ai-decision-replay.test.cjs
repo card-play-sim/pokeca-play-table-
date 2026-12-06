@@ -12,3 +12,23 @@ for(const r of receipts.replays){
 }
 assert.equal(receipts.replays.length,13);
 console.log('PASS 13 fixed-deck decision replays without RNG or board mutation');
+
+{
+ const engine=ctx.window.Pokeca;
+ const state={referenceEffectValidation:true,referenceRngState:123456,history:[],players:[
+  {id:'you',hand:[],deck:[],prizeCards:[],prizes:0,discard:[]},
+  {id:'ai',hand:[],deck:[],prizeCards:[],prizes:0,discard:[]}
+ ]};
+ const before=JSON.stringify(state);
+ const make=g=>engine.createUIPort({getGame:()=>g,setGame:()=>{throw Error('unexpected mutation');}});
+ const a=make(state),b=make({...state,referenceRngState:987654});
+ for(const actor of ['you','ai']){
+  const x=a.getView(actor),y=b.getView(actor);
+  assert.equal(Object.hasOwn(x,'referenceRngState'),false);
+  assert.equal(JSON.stringify(x),JSON.stringify(y));
+ }
+ assert.equal(a.getSnapshot().referenceRngState,123456);
+ assert.equal(b.getSnapshot().referenceRngState,987654);
+ assert.equal(JSON.stringify(state),before);
+}
+console.log('PASS private RNG redaction, both viewers, snapshot preserved');
