@@ -644,14 +644,21 @@ window.PokecaMobileBuild='258';
   });
   let opponentReplaySpeed='fast';
   try{const savedSpeed=localStorage.getItem(OPPONENT_REPLAY_SPEED_KEY);if(Object.hasOwn(OPPONENT_REPLAY_SPEEDS,savedSpeed))opponentReplaySpeed=savedSpeed;}catch{}
+  function setOpponentReplaySpeed(key){
+    if(!Object.hasOwn(OPPONENT_REPLAY_SPEEDS,key))return;
+    opponentReplaySpeed=key;
+    $('opponent-speed-quick').value=key;
+    try{localStorage.setItem(OPPONENT_REPLAY_SPEED_KEY,key);}catch{toast('速度を変更しましたが端末に保存できません');return;}
+    toast('相手の行動速度：'+OPPONENT_REPLAY_SPEEDS[key].label+(opponentReplay?'（次の行動から）':''));
+  }
+  $('opponent-speed-quick').value=opponentReplaySpeed;
+  $('opponent-speed-quick').addEventListener('change',event=>setOpponentReplaySpeed(event.target.value));
   function opponentReplaySpeedMenu(){
     openSheet('相手の行動速度','<p>相手の行動表示の時間を調整します。AIの判断・カード効果は変わりません。</p><div id="opponent-speed-choices" class="menu-list"></div><p>アニメーションがオフの場合は演出待ちなしになります。</p>');
     const list=$('opponent-speed-choices');
     for(const [key,preset] of Object.entries(OPPONENT_REPLAY_SPEEDS)){
       const option=button(preset.label+'（'+preset.description+'）',()=>{
-        opponentReplaySpeed=key;
-        try{localStorage.setItem(OPPONENT_REPLAY_SPEED_KEY,key);}catch{closeSheet();toast('速度を変更しましたが端末に保存できません');return;}
-        closeSheet();toast('相手の行動速度：'+preset.label);
+        closeSheet();setOpponentReplaySpeed(key);
       },{className:key===opponentReplaySpeed?'primary':''});
       option.setAttribute('aria-pressed',String(key===opponentReplaySpeed));option.dataset.replaySpeed=key;list.append(option);
     }
@@ -1696,7 +1703,7 @@ window.PokecaMobileBuild='258';
   }
   // Lock board/menu input during the brief visual gap between accepted state and paint.
   for(const type of ['pointerdown','pointerup','click','keydown','contextmenu'])document.addEventListener(type,event=>{
-    if(opponentReplay&&event.target instanceof Element&&event.target.closest('#app,#sheet,#confirm-dialog')&&!event.target.closest('#battle-home')){event.preventDefault();event.stopImmediatePropagation();}
+    if(opponentReplay&&event.target instanceof Element&&event.target.closest('#app,#sheet,#confirm-dialog')&&!event.target.closest('#battle-home,#opponent-speed-quick')){event.preventDefault();event.stopImmediatePropagation();}
   },true);
 
   let aiPrizeAutoAttempted=false;
