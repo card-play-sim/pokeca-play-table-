@@ -118,11 +118,16 @@ function rankPreparation(g,p,o,action,legalActions){
   const target=[p.active,...p.bench].find(c=>id(c)===action.targetInstanceId);
   return target?85+Math.min(25,Math.max(0,(planSource?.hp||0)-target.hp)/3)+(target===p.active?15:0):0;
  }
- if(action.type==='attach_energy')return attachmentScore(action,p);
+ if(action.type==='attach_energy'){
+  const score=attachmentScore(action,p);
+  // Build immediately usable attacks and reserve attackers before low-value chip damage.
+  return score>=80?score+82:score;
+ }
  if(action.type==='retreat')return 22-(action.energyIds?.length||0)*8;
  if(action.type==='bench_basic'){
-  if(!p.bench.length)return 122;
-  return p.bench.length<3?44:5;
+  if(!p.bench.length)return 240;
+  const reserve=planSource&&readiness(planSource)<=1;
+  return p.bench.length<3&&reserve&&!p.bench.some(c=>readiness(c)<=1)?148:40;
  }
  const draw=preparationScore(g,p,action,legalActions);
  if(draw)return draw+(action.type==='use_ability'?95:action.type==='play_item'?75:0);
@@ -161,14 +166,25 @@ function chooseStandardCandidate(input){
  if(ranked[0]?.score>=10000)return ranked[0].action;
  let best=ranked[0];
  const runtime=referenceRuntime();
- const roots=ranked.filter(x=>['attach_energy','evolve','retreat','play_item','play_supporter','use_ability'].includes(x.action.type)).slice(0,6);
+ const rootKeys=new Set(),roots=[];
+ for(const root of ranked){
+  const action=root.action;
+  if(!['attach_energy','evolve','retreat','play_item','play_supporter','use_ability'].includes(action.type))continue;
+  const energy=action.type==='attach_energy'?p.hand[action.cardIndex]:null;
+  const key=energy&&!(energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')?
+   JSON.stringify([action.type,action.target,energy.energyType]):JSON.stringify(action);
+  if(rootKeys.has(key))continue;
+  rootKeys.add(key);
+  roots.push(root);
+  if(roots.length===6)break;
+ }
  let nodes=0;
  const credit=(root,state,steps)=>{
   const {moves,next}=runtime.previewAIOptions(state,actor,{attacks:8,preparations:steps===1?3:0});
   for(const move of moves){
    const value=scoreAttack(state,move);
    if(value<=0)continue;
-   const score=value-steps*18-(root.action.energyIds?.length||0)*8;
+   const score=value-steps*18-(root.action.energyIds?.length||0)*20;
    if(score>best.score)best={...root,score};
   }
   return next;
