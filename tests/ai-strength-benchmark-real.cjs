@@ -41,13 +41,16 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
    const game=built.game,actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer,variant=clone(game);
    const own=variant.players.find(p=>p.id===actor),opp=variant.players.find(p=>p.id!==actor);
    own.deck.reverse();opp.deck.reverse();
+   variant.referenceRngState=((variant.referenceRngState||0)^0x5a5a5a5a)>>>0;
    // Initial boards have no revealed prizes; vary hidden prize identities as well.
-   for(const p of [own,opp])if(Array.isArray(p.prizeCards)&&!Object.keys(p.referenceFaceUpPrizes||{}).length)p.prizeCards.reverse();
-   if(opp.hand.length&&opp.deck.length)[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];
-   if(Array.isArray(opp.prizeSlots)&&!opp.referenceFaceUpPrizes){
-    const slots=opp.prizeSlots.map((id,i)=>id?i:-1).filter(i=>i>=0);
-    const ids=slots.map(i=>opp.prizeSlots[i]).reverse();slots.forEach((i,j)=>opp.prizeSlots[i]=ids[j]);
+   for(const p of [own,opp])if(!Object.keys(p.referenceFaceUpPrizes||{}).length){
+    p.prizeCards.reverse();
+    if(Array.isArray(p.prizeSlots)){
+     const slots=p.prizeSlots.map((id,i)=>id?i:-1).filter(i=>i>=0);
+     const ids=slots.map(i=>p.prizeSlots[i]).reverse();slots.forEach((i,j)=>p.prizeSlots[i]=ids[j]);
+    }
    }
+   if(opp.hand.length&&opp.deck.length)[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];
    const view=g=>engine.createUIPort({getGame:()=>g,setGame:()=>{}}).getView(actor);
    const a=view(game),b=view(variant);
    const observed=a.players.find(p=>p.id===actor),other=a.players.find(p=>p.id!==actor);
@@ -63,7 +66,7 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
    const hidden=new Set([...game.players.flatMap(p=>[...p.deck,...p.prizeCards,...(p.id===actor?[]:p.hand)])].map(c=>c.id||c.cardId));
    const containsHidden=value=>typeof value==='string'?hidden.has(value):Boolean(value&&typeof value==='object'&&Object.values(value).some(containsHidden));
    if(policyA.legalActions.some(containsHidden))failures.push({seed,firstPlayer,stage:'undeclared-choice-identity'});
-   for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate]){
+   for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate,engine.chooseStandardCandidate]){
     if(JSON.stringify(policy(policyA))!==JSON.stringify(policy(policyB)))failures.push({seed,firstPlayer,stage:'decision-invariance'});
    }
   }
@@ -71,13 +74,23 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
  }
 
 (async()=>{
- const seeds=Array.from({length:25},(_,i)=>Math.imul(i+1,2654435761)>>>0);
+ const games=Number(process.env.AI_BENCHMARK_GAMES||100);
+ assert([100,1000].includes(games),'Use a 100- or 1,000-game benchmark');
+ const shard=process.env.AI_BENCHMARK_SHARD===undefined?null:Number(process.env.AI_BENCHMARK_SHARD);
+ assert(shard===null||(games===100&&Number.isInteger(shard)&&shard>=0&&shard<10),'Invalid benchmark shard');
+ const offset=shard===null?0:25*shard;
+ const seeds=Array.from({length:games/4},(_,i)=>Math.imul(offset+i+1,2654435761)>>>0);
  const privacy=auditHiddenInformation(seeds);
  console.log('AI hidden information audit',JSON.stringify(privacy));
- const result=await run({engine,decks,seeds,progress:r=>{if(r.attempted%4===0)console.log(JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}));}});
- fs.mkdirSync('artifacts',{recursive:true});fs.writeFileSync('artifacts/ai-strength-100.json',JSON.stringify({scope:'synthetic legal comparison decks; not player decks or adoption',decks,seeds,result,privacy},null,2));
- assert.equal(result.attempted,100);assert.equal(result.wins+result.losses+result.unfinished,100);
- assert.equal(result.unfinished,0,JSON.stringify(result.errors));
  assert.equal(privacy.checked,8);assert.equal(privacy.legalChecked,8);assert.deepEqual(privacy.failures,[]);
- console.log('PASS 100 real matches',JSON.stringify(result));
+ if(process.env.AI_BENCHMARK_AUDIT_ONLY==='1')return;
+ const result=await run({engine,decks,seeds,candidate:engine.chooseStandardCandidate,
+  progress:r=>{
+   if(r.attempted%(games===100?4:20)===0)console.log(JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}));
+  }});
+ fs.mkdirSync('artifacts',{recursive:true});
+ fs.writeFileSync('artifacts/ai-strength-'+games+(shard===null?'':'-shard-'+shard)+'.json',JSON.stringify({scope:'synthetic legal comparison decks',decks,seeds,result,privacy},null,2));
+ assert.equal(result.attempted,games);assert.equal(result.wins+result.losses+result.unfinished,games);
+ assert.equal(result.unfinished,0,JSON.stringify(result.errors));
+ console.log('PASS '+games+' real matches',JSON.stringify(result));
 })().catch(e=>{console.error(e);process.exitCode=1;});

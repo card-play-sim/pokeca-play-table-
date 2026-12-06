@@ -3,34 +3,16 @@ on:
   push:
     branches: [ai/strength-benchmark-20261205]
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: ai-strength-benchmark
+  cancel-in-progress: true
 jobs:
-  benchmark:
+  smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Integrate current main without discarding card updates
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch origin main
-          if ! git merge --no-commit --no-ff origin/main; then
-            conflicts="$(git diff --name-only --diff-filter=U)"
-            test -n "$conflicts"
-            while IFS= read -r path; do
-              case "$path" in sw.js|ui/mobile.js) ;; *) echo "Unexpected conflict: $path"; exit 1;; esac
-            done <<< "$conflicts"
-          fi
-          # Benchmark code is now standalone. Preserve latest production UI, not stale trial UI.
-          git checkout origin/main -- ui/mobile.js sw.js
-          node scripts/build-pwa-release.cjs
-          git add ui/mobile.js sw.js
-          if git rev-parse -q --verify MERGE_HEAD >/dev/null || ! git diff --cached --quiet; then
-            git commit -m 'Integrate latest main; preserve production UI'
-          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -41,21 +23,87 @@ jobs:
           node tests/ai-decision-quality.test.cjs
           node tests/ai-decision-replay.test.cjs
           node tests/reference-runtime-source-parity.test.cjs
-          node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check
-      - name: Actual 100-game benchmark
-        run: node tests/ai-strength-benchmark-real.cjs
+      - run: node tests/ai-strength-benchmark-real.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ai-strength-100
           path: artifacts/ai-strength-100.json
           if-no-files-found: warn
-      - run: |
-          git config user.name github-actions[bot]
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add sw.js
-          if ! git diff --cached --quiet; then
-            git commit -m 'Regenerate benchmark PWA release'
-          fi
-          git push origin HEAD:refs/heads/ai/strength-benchmark-20261205
+  evaluation:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/ai-strength-benchmark-real.cjs
+        env:
+          AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-strength-1000-${{ matrix.shard }}
+          path: artifacts/ai-strength-100-shard-*.json
+          if-no-files-found: warn
+  comparison:
+    if: always() && needs.smoke.result == 'success'
+    needs: [smoke, evaluation]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ai-strength-1000-*
+          path: artifacts
+          merge-multiple: true
+      - name: Summarize 1,000 games and evaluate improvement by paired seed
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const reports = Array.from({length:10}, (_,i) =>
+            JSON.parse(fs.readFileSync('artifacts/ai-strength-100-shard-'+i+'.json')));
+          const seeds = reports.flatMap(report=>report.seeds);
+          assert.equal(seeds.length,250);
+          assert.equal(new Set(seeds).size,250);
+          const sum = key => reports.reduce((total,{result})=>total+result[key],0);
+          const breakdown = key => {
+            const totals = {};
+            for(const {result} of reports)for(const [label,counts] of Object.entries(key==='seat'?{first:result.first,second:result.second}:result[key])){
+              const tally = totals[label] ||= {wins:0,losses:0,unfinished:0};
+              for(const outcome of Object.keys(tally))tally[outcome] += counts[outcome];
+            }
+            return totals;
+          };
+          const wins = sum('wins');
+          const paired = reports.flatMap(({result})=>result.seedWins.map(wins=>wins/4));
+          assert.equal(paired.length,250);
+          const average = wins/1000;
+          const variance = paired.reduce((total,rate)=>total+(rate-average)**2,0)/(paired.length-1);
+          const lower95 = average-1.96*Math.sqrt(variance/paired.length);
+          const result = {attempted:sum('attempted'),wins,losses:sum('losses'),unfinished:sum('unfinished'),
+            winRate:average,pairedWinRateLower95:lower95,seat:breakdown('seat'),decks:breakdown('decks'),pairs:breakdown('pairs'),
+            maxDecisionMs:Math.max(...reports.map(({result})=>result.timing.maxMs)),
+            maxShardP95DecisionMs:Math.max(...reports.map(({result})=>result.timing.p95Ms)),
+            errors:reports.flatMap(({result})=>result.errors)};
+          fs.writeFileSync('artifacts/ai-strength-1000-summary.json',JSON.stringify(result,null,2));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Standard AI candidate / 1,000 games\n\n'+['```json',JSON.stringify(result,null,2),'```'].join('\n')+'\n');
+          assert.equal(result.attempted,1000);
+          assert.equal(result.wins+result.losses,1000);
+          assert.equal(result.unfinished,0);
+          assert.equal(result.errors.length,0);
+          assert(lower95>.5,'Strength improvement has not been established');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-strength-1000-summary
+          path: artifacts/ai-strength-1000-summary.json
+          if-no-files-found: warn
