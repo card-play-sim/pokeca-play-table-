@@ -46,7 +46,8 @@
        active.files?.['./ui/saved-decks.js?build='+target.build]){
      window.PokecaRecoveryResult={build:target.build,cacheName:active.cacheName,savedDataTouched:false,releaseVerified:true};
      progress.textContent='最新版 v'+target.build+'を確認しました。保存データを保持してアプリへ戻ります。';
-     location.replace('./?updated='+encodeURIComponent(target.build)+'&release='+encodeURIComponent(target.cacheName)+'#battle');return;
+     const home=new URLSearchParams(location.search).get('home')==='1';
+     location.replace('./?updated='+encodeURIComponent(target.build)+'&release='+encodeURIComponent(target.cacheName)+(home?'':'#battle'));return;
     }
     if(updateFailure&&!reg.installing&&!reg.waiting&&active?.cacheName!==target.cacheName)throw updateFailure;
     await delay(500);
