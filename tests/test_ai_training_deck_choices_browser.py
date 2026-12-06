@@ -1,9 +1,10 @@
 from playwright.sync_api import sync_playwright, expect
-import time
+import time, os
 with sync_playwright() as p:
     browser=p.chromium.launch()
     page=browser.new_page(viewport={"width":360,"height":800},is_mobile=True,has_touch=True)
-    page.goto("http://127.0.0.1:8765/")
+    page.goto(os.environ.get("POKECA_TEST_URL","http://127.0.0.1:8765/"))
+    page.locator("#deck-home-ai-toggle").wait_for(state="visible",timeout=60000)
     page.locator("#deck-home-ai-toggle").click()
     page.locator("#ai-deck-training-open").wait_for(state="visible",timeout=30000)
     page.evaluate("""async()=>{
@@ -15,10 +16,12 @@ with sync_playwright() as p:
     page.locator("#ai-deck-training-open").click()
     expect(page.locator("#ai-deck-training-status")).to_contain_text("保存 2件",timeout=60000)
     expect(page.locator("#ai-deck-training-status")).to_contain_text("育成可能 0件")
-    for field in page.locator("#ai-deck-training-fields select").all():
-        expect(field.locator("option")).to_have_count(3)
-        assert field.locator("option").nth(1).evaluate("e=>e.disabled")
-        assert field.locator("option").nth(2).evaluate("e=>e.disabled")
+    for field in page.locator("#ai-deck-training-fields button").all():
+        field.click()
+        expect(page.locator("#ai-specialist-picker-list button")).to_have_count(2)
+        assert page.locator("#ai-specialist-picker-list button").evaluate_all("es=>es.every(e=>e.disabled)")
+        page.locator("#ai-specialist-picker-back").click()
+    page.locator("#ai-deck-training-unavailable-summary").click()
     expect(page.locator("#ai-deck-training-reasons")).to_contain_text("保存59枚")
     expect(page.locator("#ai-deck-training-reasons")).to_contain_text("999999")
     expect(page.locator("#ai-deck-training-start")).to_be_disabled()
@@ -77,4 +80,29 @@ with sync_playwright() as p:
     expect(page.locator('.ai-training-slot[data-slot="1"]')).to_contain_text("保存1")
     expect(page.locator("#ai-training-start")).to_be_enabled()
     page.locator("#ai-training-stop").click()
+    page.locator("#ai-deck-training-open").click()
+    expect(page.locator("#ai-deck-training-status")).to_contain_text("保存 6件 ／ 育成可能 5件",timeout=60000)
+    expect(page.locator("#ai-deck-training-start")).to_be_enabled()
+    page.locator('#ai-deck-training-fields [data-slot="0"]').click()
+    expect(page.locator("#ai-specialist-picker-list button")).to_have_count(6)
+    expect(page.locator('#ai-specialist-picker-list [data-deck-id="general-invalid"]')).to_be_disabled()
+    for width in (320,360,412):
+        page.set_viewport_size({"width":width,"height":800})
+        assert page.locator("#ai-specialist-picker-list").evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length===4")
+        assert page.locator("#ai-deck-training-dialog").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+        assert page.locator("#ai-specialist-picker-list button").evaluate_all("es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.getBoundingClientRect().height>=44)")
+        assert page.locator("#ai-specialist-picker-list img").evaluate_all("es=>es.length===6&&es.every(e=>getComputedStyle(e).objectFit==='contain'&&e.getBoundingClientRect().width>0)")
+    assert page.locator('#ai-specialist-picker-list [data-deck-id="general-0"] img').evaluate("""async img=>{
+      const saved=window.PokecaSavedDecks,{cards}=await saved.loadCatalog();
+      const deck=saved.read().decks.find(d=>d.id==='general-0');
+      return img.getAttribute('src')===saved.cover(deck,cards)?.url;
+    }""")
+    page.locator('#ai-specialist-picker-list [data-deck-id="general-3"]').click()
+    expect(page.locator('#ai-deck-training-fields [data-slot="0"]')).to_contain_text("保存3")
+    page.locator('#ai-deck-training-fields [data-slot="1"]').click()
+    page.locator('#ai-specialist-picker-list [data-deck-id="general-2"]').click()
+    expect(page.locator('#ai-deck-training-fields [data-slot="1"]')).to_contain_text("保存2")
+    expect(page.locator('#ai-deck-training-fields [data-slot="2"]')).to_contain_text("保存1")
+    expect(page.locator("#ai-deck-training-start")).to_be_enabled()
+    page.locator("#ai-deck-training-stop").click()
     browser.close()
