@@ -2423,10 +2423,8 @@ window.PokecaMobileBuild='258';
     list.append(button('公式証跡つき参照デッキJSONを開く',()=>{
       openSheet('公式証跡つき参照デッキ', '<p>取込済みの公式参照版IDを指定した2デッキ各60枚のJSONを選んでください。正式採用版の認定とは別の検証対戦です。未対応の印刷版や効果は開始できません。</p><input id="reference-deck-import" type="file" accept="application/json,.json"><p id="reference-import-status" role="status"></p><div id="reference-import-choices" class="menu-list"></div>');
       $('reference-deck-import').onchange=async e=>{
-        try{const file=e.target.files?.[0];if(!file)return;if(file.size>1024*1024)throw Error('JSONが大きすぎます');const input=JSON.parse(await file.text()),manifest={decks:input.decks};
-          if(!unresolvedStadiumHalves(manifest,input.referenceIds||{}).length){
-            const check=Pokeca.createReferenceValidationMatch(manifest,{referenceIds:input.referenceIds||{},startingBench:{you:[]}});if(!check.ok)throw Error(check.stage);
-          }
+        try{const file=e.target.files?.[0];if(!file)return;if(file.size>1024*1024)throw Error('JSONが大きすぎます');const input=JSON.parse(await file.text()),manifest=resolveStadiumHalves({decks:input.decks},input.referenceIds||{});
+          const check=Pokeca.createReferenceValidationMatch(manifest,{referenceIds:input.referenceIds||{},startingBench:{you:[]}});if(!check.ok)throw Error(check.stage);
           $('reference-import-status').textContent='取込可能な公式参照版を確認しました。使用するデッキを選んでください。';$('reference-import-choices').replaceChildren();
           manifest.decks.forEach((deck,i)=>$('reference-import-choices').append(button(deck.name||'デッキ'+(i+1),async()=>{if(!await confirmAction('現在の対戦を保存して、参照デッキの手動準備を始めますか？'))return;chooseReferenceOpening(manifest,i,input.referenceIds||{});})));
         }catch(error){$('reference-import-status').textContent='開始できません：'+error.message;$('reference-import-choices').replaceChildren();}

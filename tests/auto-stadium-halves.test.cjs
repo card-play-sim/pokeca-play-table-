@@ -20,4 +20,5 @@ assert.deepEqual(alias.decks[0].cards.map(e=>[e.referenceCombinedHalf,e.count]),
 const normal=manifest(row(4,undefined,'3'));assert.deepEqual(resolve(normal),normal);
 assert.throws(()=>resolve(manifest(row(0))),/枚数/);
 assert(!fs.readFileSync('ui/mobile.js','utf8').includes('複合スタジアムの左右を確認'));
+assert(!/unresolvedStadiumHalves|chooseStadiumHalves/.test(fs.readFileSync('ui/mobile.js','utf8')),'removed helper must have no call sites');
 console.log('PASS automatic stadium halves, exact explicit halves, both decks, count conservation, no mutation, no prompt');
