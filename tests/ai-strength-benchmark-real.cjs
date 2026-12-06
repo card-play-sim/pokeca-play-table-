@@ -5,15 +5,20 @@ const byId=new Map(records.map(r=>[r.officialCardId,r]));
 const pick=id=>{const r=byId.get(id);assert(r,'missing print '+id);return r;};
 const entry=(r,count)=>({name:r.deckName,category:r.category,count,referenceOfficialCardId:r.officialCardId});
 const trainers=['50843','50847','50853','50855','50851','50605','45209'].map(pick);
-const used=new Set();
-const decks=['超','悪','炎','超'].map((type,i)=>{
- const basic=records.filter(r=>r.category==='pokemon'&&r.facts?.basic===true&&r.facts.types?.some(t=>[type,'無色'].includes(t))&&r.attacks?.length&&r.attacks.every(a=>a.plan)&&r.abilities?.every(a=>a.plan)&&r.attacks.some(a=>Number(a.damage)>0&&a.cost?.every(t=>[type,'無色','C'].includes(t))));
- const selected=[];
- for(const r of [...basic.filter(r=>!used.has(r.deckName)),...basic]){if(selected.some(x=>x.deckName===r.deckName))continue;selected.push(r);if(selected.length===4)break;}
- // Some catalog snapshots have only three eligible Fire species. Preserve legal
- // four-copy limits and a full 60-card deck instead of inventing a fourth print.
- assert(selected.length>=3,'at least three eligible basic species '+type);
- selected.forEach(r=>used.add(r.deckName));
+// Deterministic, distinct test-only decks. Use actual registered prints; do
+// not silently duplicate the first Psychic deck when its species pool is small.
+const specs=[
+ ['超',['45202','45746','46248','46559']],
+ ['悪',['45202','46559','47465','49694']],
+ ['炎',['45202','46559','49694']],
+ ['超',['45746','46248','46559','49694']]
+];
+const decks=specs.map(([type,ids],i)=>{
+ const selected=ids.map(pick);
+ assert.equal(new Set(selected.map(r=>r.deckName)).size,selected.length);
+ for(const r of selected){
+  assert(r.category==='pokemon'&&r.facts?.basic===true&&r.facts.types?.some(t=>[type,'無色'].includes(t))&&r.attacks?.length&&r.attacks.every(a=>a.plan)&&r.abilities?.every(a=>a.plan)&&r.attacks.some(a=>Number(a.damage)>0&&a.cost?.every(t=>[type,'無色','C'].includes(t))),'invalid benchmark print '+r.officialCardId);
+ }
  const energy=pick({'超':'49463','悪':'49465','炎':'49460'}[type]);
  const cards=[...selected.map(r=>entry(r,4)),...trainers.map(r=>entry(r,4)),entry(energy,60-selected.length*4-trainers.length*4)];
  assert.equal(cards.reduce((s,c)=>s+c.count,0),60);
