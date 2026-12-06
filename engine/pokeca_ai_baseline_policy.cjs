@@ -137,6 +137,10 @@ function rankPreparation(g,p,o,action,legalActions){
   plan=action.type==='use_ability'?r?.abilities.find(a=>a.effectId===action.abilityId)?.plan:r?.mainPlan;
  }catch(_){return 0;}
  if(!plan)return 0;
+ if(plan.mechanic==='BOSS'){
+  const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
+  return target?215-Math.min(130,hp(target)):0;
+ }
  // Credit already-visible attachment destinations. A hidden deck result is
  // not evaluated, even when the effect would eventually search that deck.
  if(plan.commands?.includes('ATTACH_ENERGY')&&['discard','hand'].includes(plan.zone)&&action.selections?.energy?.length)return 88;
@@ -164,7 +168,13 @@ function chooseStandardCandidate(input){
  const ranked=legalActions.map((action,index)=>({action,index,score:action.type==='attack_turn'?scoreAttack(g,action):
   rankPreparation(g,p,o,action,legalActions)})).sort((a,b)=>b.score-a.score||a.index-b.index);
  if(ranked[0]?.score>=10000)return ranked[0].action;
- let best=ranked[0];
+ const baseline=fallback();
+ const baselineRank=ranked.find(row=>row.action===baseline);
+ // Prioritize a proven tactical gain. Keep the current policy for close
+ // choices where a public same-turn projection cannot estimate the tradeoff.
+ let best={action:baseline,score:baseline.type==='attack_turn'?baselineRank?.score??0:Math.max(baselineRank?.score??0,275)};
+ const directKnockout=ranked.find(row=>row.action.type==='attack_turn'&&row.score>=450);
+ if(directKnockout&&directKnockout.score>best.score)best=directKnockout;
  const runtime=referenceRuntime();
  const rootKeys=new Set(),roots=[];
  for(const root of ranked){
@@ -206,8 +216,8 @@ function chooseStandardCandidate(input){
    nodes++;
    credit(root,next,2);
   }
- }catch(_){return best?.score>0?best.action:fallback();}
- return best?.score>0?best.action:fallback();
+ }catch(_){return best.action;}
+ return best.action;
 }
 
 module.exports={chooseBaseline,choosePreparationCandidate,chooseStandardCandidate};

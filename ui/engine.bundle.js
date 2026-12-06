@@ -271,6 +271,10 @@ function rankPreparation(g,p,o,action,legalActions){
   plan=action.type==='use_ability'?r?.abilities.find(a=>a.effectId===action.abilityId)?.plan:r?.mainPlan;
  }catch(_){return 0;}
  if(!plan)return 0;
+ if(plan.mechanic==='BOSS'){
+  const target=o.bench.find(c=>id(c)===action.selections?.bench?.[0]);
+  return target?215-Math.min(130,hp(target)):0;
+ }
  // Credit already-visible attachment destinations. A hidden deck result is
  // not evaluated, even when the effect would eventually search that deck.
  if(plan.commands?.includes('ATTACH_ENERGY')&&['discard','hand'].includes(plan.zone)&&action.selections?.energy?.length)return 88;
@@ -298,7 +302,13 @@ function chooseStandardCandidate(input){
  const ranked=legalActions.map((action,index)=>({action,index,score:action.type==='attack_turn'?scoreAttack(g,action):
   rankPreparation(g,p,o,action,legalActions)})).sort((a,b)=>b.score-a.score||a.index-b.index);
  if(ranked[0]?.score>=10000)return ranked[0].action;
- let best=ranked[0];
+ const baseline=fallback();
+ const baselineRank=ranked.find(row=>row.action===baseline);
+ // Prioritize a proven tactical gain. Keep the current policy for close
+ // choices where a public same-turn projection cannot estimate the tradeoff.
+ let best={action:baseline,score:baseline.type==='attack_turn'?baselineRank?.score??0:Math.max(baselineRank?.score??0,275)};
+ const directKnockout=ranked.find(row=>row.action.type==='attack_turn'&&row.score>=450);
+ if(directKnockout&&directKnockout.score>best.score)best=directKnockout;
  const runtime=referenceRuntime();
  const rootKeys=new Set(),roots=[];
  for(const root of ranked){
@@ -340,8 +350,8 @@ function chooseStandardCandidate(input){
    nodes++;
    credit(root,next,2);
   }
- }catch(_){return best?.score>0?best.action:fallback();}
- return best?.score>0?best.action:fallback();
+ }catch(_){return best.action;}
+ return best.action;
 }
 
 module.exports={chooseBaseline,choosePreparationCandidate,chooseStandardCandidate};
@@ -369,7 +379,24 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
   return {actions,complete:false,truncated,coverage:'pending prize selection',playerId};
  }
  if(game.referenceEffectValidation&&game.pendingReferenceChoice){for(const value of game.pendingReferenceChoice.playerId===playerId?game.pendingReferenceChoice.options:[])add(require('./pokeca_reference_effect_runtime').referenceChoiceAction(game.pendingReferenceChoice,value));return {actions,complete:false,truncated,coverage:'pending reference choice',playerId};}
- for(const card of p.hand){for(const option of Adapter.handActions(game,playerId,idOf(card)))add(option.action);if(card.cardType==='SUPPORTER')add({type:'play_supporter',cardId:idOf(card)});}
+ const publicBench=new Set(game.players.flatMap(side=>side.bench.map(idOf)));
+ for(const card of p.hand){
+  for(const option of Adapter.handOptions(game,playerId,idOf(card))){
+   const action=option.action;
+   if(option.ok)add(action);
+   const [request]=option.requests||[];
+   // Enumerate only directly visible targets. Leave the existing first action
+   // and all private search/composite selections with the regular gateway.
+   if(game.referenceEffectValidation&&['play_supporter','play_item'].includes(action.type)&&
+      option.requests?.length===1&&request.key==='bench'&&request.min===1&&request.max===1&&
+      request.candidates.every(c=>publicBench.has(idOf(c)))){
+    for(const card of request.candidates){
+     add({...action,selections:{...action.selections,bench:[idOf(card)]}});
+    }
+   }
+  }
+  if(card.cardType==='SUPPORTER')add({type:'play_supporter',cardId:idOf(card)});
+ }
  for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of Adapter.pokemonActions(game,playerId,idOf(pokemon))){
   if(!option.enabled)continue;
   if(game.referenceEffectValidation){
@@ -7795,7 +7822,7 @@ function publicAIPreparation(g,actor,action){
  if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
   return ['HEAL_DAMAGE','ENERGY_SWITCH','BOOST_EX_DAMAGE_THIS_TURN'].includes(plan?.mechanic)||
-   ['SWITCH','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
+   ['SWITCH','BOSS','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  return false;
 }

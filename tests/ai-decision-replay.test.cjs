@@ -212,4 +212,34 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
  assert.equal(port.getSnapshot().players[0].prizes,1);
  assert.equal(port.getSnapshot().status,'active');
  console.log('PASS real prize reduction prevents a false guaranteed-win prediction');
+
+ const challenge=JSON.parse(JSON.stringify(board)),[attacking,defending]=challenge.players;
+ defending.active.damage=0;
+ const challengerIndex=defending.deck.findIndex(c=>c.kind==='pokemon'&&c.basic);
+ assert(challengerIndex>=0);
+ const challenger=defending.deck.splice(challengerIndex,1)[0];
+ defending.bench.unshift({...challenger,cardId:challenger.id,enteredTurn:0,damage:0,energyCards:[],energies:[],tools:[]});
+ const weak=defending.bench[1];
+ weak.damage=weak.hp-10;
+ if(!attacking.hand.some(c=>c.name==='ボスの指令')){
+  const bossIndex=attacking.deck.findIndex(c=>c.name==='ボスの指令');
+  assert(bossIndex>=0);
+  attacking.hand.push(attacking.deck.splice(bossIndex,1)[0]);
+ }
+ const boss=attacking.hand.find(c=>c.name==='ボスの指令');
+ ctx.Math.random=()=>0.5;
+ const tactical=load(challenge);
+ ctx.Math.random=forbid;
+ const options=engine.getAIPolicyOptions(tactical.getSnapshot(),'you');
+ const targets=options.legalActions.filter(a=>a.cardId===boss.id&&a.selections?.bench).map(a=>a.selections.bench[0]);
+ assert(targets.includes(defending.bench[0].id)&&targets.includes(weak.id),'both public choices are legal');
+ const selected=engine.chooseStandardCandidate(options);
+ assert.equal(selected.cardId,boss.id);
+ assert.deepEqual(Array.from(selected.selections.bench),[weak.id]);
+ ctx.Math.random=()=>0.5;
+ assert(tactical.dispatch('you',selected).ok);
+ assert(tactical.dispatch('you',attack).ok);
+ ctx.Math.random=forbid;
+ assert.equal(tactical.getSnapshot().winner,'you');
+ console.log('PASS deterministic public target search finds a winning benched knockout');
 }
