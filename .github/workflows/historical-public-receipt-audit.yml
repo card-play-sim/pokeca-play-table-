@@ -43,9 +43,20 @@ jobs:
           target=a.validate_scope(json.loads(Path(a.SCOPE).read_text()),json.loads(a.git("show",a.ORIGIN+":"+a.ORIGIN_PATH)))
           assert a.git("rev-parse",a.ORIGIN+":"+a.ORIGIN_PATH).decode().strip()==a.ORIGIN_BLOB
           proven={};results=[]
-          # Keep the three independently proven anchors, and discover recent
-          # successful main runs rather than depending on a hand-edited list.
-          recent=api("/actions/workflows/published-mobile-browser.yml/runs?branch=main&status=success&per_page=100")["workflow_runs"]
+          # Recheck all available successful main runs, not a sliding 100-run window.
+          # Freeze the upper time bound so new runs cannot shift pages mid-collection.
+          from datetime import datetime, timezone
+          from urllib.parse import quote
+          cutoff=quote("<="+datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),safe="")
+          recent=[]; page=1
+          while True:
+              batch=api("/actions/workflows/published-mobile-browser.yml/runs?branch=main&status=success&per_page=100&created="+cutoff+"&page="+str(page))
+              rows=batch["workflow_runs"]
+              recent.extend(rows)
+              if len(rows)<100: break
+              page+=1
+          assert len({x["id"] for x in recent})==len(recent),"DUPLICATE_PAGINATED_PUBLIC_RUN"
+          assert len(recent)==batch["total_count"],"INCOMPLETE_PAGINATED_PUBLIC_HISTORY"
           event=json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
           triggering_run=event.get("workflow_run",{}).get("id")
           required_runs=[triggering_run] if type(triggering_run) is int else []
@@ -134,7 +145,7 @@ jobs:
               except (AssertionError,KeyError,ValueError,OSError,subprocess.CalledProcessError,zipfile.BadZipFile) as e:
                   results.append({"run":run_id,"state":"BLOCKED_RECEIPT_RECHECK","reason":str(e)[:500]})
           report=a.audit(target,read("HEAD"),proven)
-          report["receiptCollection"]="ANCHORS_AND_UP_TO_100_RECENT_SUCCESSFUL_RUNS"
+          report["receiptCollection"]="ANCHORS_AND_PAGINATED_SUCCESSFUL_MAIN_RUNS"
           report["currentCommit"]=a.git("rev-parse","HEAD").decode().strip()
           report["runs"]=results
           # Stop requires all 2775 exact rows, plus a successful public run of
