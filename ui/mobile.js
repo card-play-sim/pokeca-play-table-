@@ -428,39 +428,57 @@ window.PokecaMobileBuild='258';
   // AI_DECK_CHOICES_END
   async function openDeckTraining(){
     if(trainingBusy||aiPracticeRunning||location.hash==='#battle'||$('ai-deck-training-dialog'))return;
-    const dialog=document.createElement('dialog');dialog.id='ai-deck-training-dialog';dialog.style.cssText='width:min(90vw,420px);max-height:85vh;overflow:auto;padding:16px';
-    dialog.innerHTML='<h2>デッキ専用育成AI</h2><p>対象デッキだけを育てます。同じ乱数・先攻後攻で現在のAIと比較し、練習相手と未使用検証相手の両方で改善した場合のみ保存します。同じ構成のデッキとのミラー対戦も可能です。</p><div id="ai-deck-training-fields" style="display:grid;gap:10px"></div><div id="ai-deck-training-halves"></div><details id="ai-deck-training-unavailable" hidden><summary id="ai-deck-training-unavailable-summary"></summary><div id="ai-deck-training-reasons"></div></details><p id="ai-deck-training-growth"></p><p id="ai-deck-training-status" role="status">デッキ確認中</p><button id="ai-deck-training-start" disabled>育成する</button> <button id="ai-deck-training-stop">閉じる</button>';
+    const dialog=document.createElement('dialog');dialog.id='ai-deck-training-dialog';dialog.className='ai-training-sheet';
+    dialog.innerHTML='<h2>デッキ専用育成AI</h2><details class="ai-specialist-help"><summary>育成方法</summary><p>同じ乱数・先攻後攻で現在のAIと比較し、練習相手と未使用検証相手の両方で改善した場合だけ保存します。対象と相手の同構成対戦も可能です。</p></details><section id="ai-specialist-setup"><h3>育成デッキ・対戦相手</h3><div id="ai-deck-training-fields"></div><div id="ai-deck-training-halves"></div><details id="ai-deck-training-unavailable" hidden><summary id="ai-deck-training-unavailable-summary"></summary><div id="ai-deck-training-reasons"></div></details><p id="ai-deck-training-growth"></p></section><section id="ai-specialist-picker" hidden aria-label="保存済みデッキ選択"><div class="ai-training-picker-head"><h3 id="ai-specialist-picker-title"></h3><button type="button" id="ai-specialist-picker-back">戻る</button></div><div id="ai-specialist-picker-list"></div></section><p id="ai-deck-training-status" role="status">デッキ確認中</p><div class="ai-training-footer"><button id="ai-deck-training-stop">閉じる</button><button class="primary" id="ai-deck-training-start" disabled>育成する</button></div>';
     document.body.append(dialog);dialog.showModal();
     const status=$('ai-deck-training-status'),start=$('ai-deck-training-start'),stop=$('ai-deck-training-stop'),growth=$('ai-deck-training-growth');
     const close=()=>{if(trainingBusy){trainingStop=true;stop.disabled=true;status.textContent='停止処理中';}else dialog.close();};
     stop.onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     try{
       const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
-      const rows=collectTrainingDecks(saved,cards,plans,deckTraining,aiTraining.deckSignature);
+      const savedRows=saved.read().decks;
+      const rows=collectTrainingDecks(saved,cards,plans,deckTraining,aiTraining.deckSignature).map((r,i)=>({...r,id:savedRows[i].id,total:saved.total(savedRows[i]),art:saved.cover(savedRows[i],cards)?.url||'ui/card-back.svg'}));
       const ready=rows.map((r,i)=>({...r,index:i})).filter(r=>r.deck);
       const unique=[...new Map(ready.map(r=>[r.signature,r])).values()];
       const unavailable=rows.filter(r=>!r.deck);
-      const detail=$('ai-deck-training-unavailable');detail.hidden=!unavailable.length;detail.open=Boolean(unavailable.length);
+      const detail=$('ai-deck-training-unavailable');detail.hidden=!unavailable.length;detail.open=false;
       $('ai-deck-training-unavailable-summary').textContent='育成できないデッキ '+unavailable.length+'件（理由を表示）';
       for(const r of unavailable){const p=document.createElement('p');p.textContent=r.name+'：'+r.reason;$('ai-deck-training-reasons').append(p);}
       if(!rows.length){status.textContent='保存済みデッキがありません・対戦可能なデッキがありません';return;}
-      const fields=['育てるデッキ','練習相手','未使用検証相手'].map((name,i)=>{
-        const label=document.createElement('label');label.style.cssText='display:grid;gap:4px';label.textContent=name;
-        const field=document.createElement('select');field.setAttribute('aria-label',name);field.style.cssText='width:100%;min-height:44px;font-size:16px';
-        field.append(new Option('デッキを選択',''));rows.forEach((d,j)=>{const option=new Option(d.name+(d.deck?'':'（育成不可）'),String(j));option.disabled=!d.deck;field.append(option);});
-        field.value=unique[i]?String(unique[i].index):unique.length===2&&i===2?String(unique[0].index):'';label.append(field);$('ai-deck-training-fields').append(label);return field;
-      });
-      const chosen=()=>fields.map(f=>f.value===''?null:rows[Number(f.value)]?.deck||null);
+      const names=['育てるデッキ','練習相手','未使用検証相手'];
+      const selected=names.map((_,i)=>unique[i]?.index??(unique.length===2&&i===2?unique[0].index:null));
+      const setup=$('ai-specialist-setup'),picker=$('ai-specialist-picker'),list=$('ai-specialist-picker-list');
+      let active=null;
+      const fields=names.map((name,i)=>{const field=document.createElement('button');field.type='button';field.className='ai-training-slot';field.dataset.slot=String(i);field.setAttribute('aria-label',name+'を選ぶ');field.onclick=()=>openPicker(i);$('ai-deck-training-fields').append(field);return field;});
+      const chosen=()=>selected.map(i=>i===null?null:rows[i]?.deck||null);
+      function art(row){const img=document.createElement('img');img.src=row?.art||'ui/card-back.svg';img.alt='';img.loading='lazy';return img;}
+      function renderFields(){fields.forEach((field,i)=>{const r=selected[i]===null?null:rows[selected[i]],label=document.createElement('span'),name=document.createElement('strong'),value=document.createElement('span'),count=document.createElement('small'),arrow=document.createElement('span');name.textContent=names[i];value.textContent=r?.name||'デッキを選ぶ';count.textContent=r?r.total+'/60枚':'';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');label.append(name,value,count);field.replaceChildren(art(r),label,arrow);});}
+      function closePicker(){const i=active;active=null;picker.hidden=true;setup.hidden=false;renderFields();renderHalves();refresh();fields[i]?.focus();}
+      $('ai-specialist-picker-back').onclick=closePicker;
+      function openPicker(i){
+        if(trainingBusy)return;active=i;setup.hidden=true;picker.hidden=false;start.disabled=true;list.replaceChildren();$('ai-specialist-picker-title').textContent=names[i]+'を選択';
+        for(const [j,r] of rows.entries()){
+          const choice=document.createElement('button');choice.type='button';choice.className='ai-training-choice';choice.dataset.deckId=r.id;choice.disabled=!r.deck;choice.setAttribute('aria-pressed',String(selected[i]===j));
+          const detail=document.createElement('span'),name=document.createElement('strong'),count=document.createElement('small'),note=document.createElement('small');
+          const other=i===1?2:i===2?1:-1;
+          const swap=other>=0&&selected[other]!==null&&rows[selected[other]].signature===r.signature;
+          name.textContent=r.name;count.textContent=r.total+'/60枚';note.textContent=!r.deck?'育成不可':selected[i]===j?'✓ 選択中':swap?names[other]+'と入替':'選択可能';
+          if(!r.deck){choice.title=r.reason;const reason=document.createElement('small');reason.textContent=r.reason;detail.append(name,count,note,reason);}else detail.append(name,count,note);
+          choice.append(art(r),detail);
+          choice.onclick=()=>{if(!r.deck||trainingBusy)return;if(swap)selected[other]=selected[i];selected[i]=j;closePicker();};list.append(choice);
+        }
+        $('ai-specialist-picker-back').focus();
+      }
       const halfValues=new Map(),halfPanel=$('ai-deck-training-halves');
       const halfKey=(i,d,h)=>JSON.stringify([i,d.id,h.id,h.count]);
       function choicesFor(d,i){return trainingHalfRows(d,plans).map(h=>({id:h.id,count:h.count,left:halfValues.get(halfKey(i,d,h))}));}
       function renderHalves(){halfPanel.replaceChildren();chosen().forEach((d,i)=>{if(!d)return;for(const h of trainingHalfRows(d,plans)){const key=halfKey(i,d,h),prior=i===0?deckTraining(d).adopted()?.halves?.find(x=>x.id===h.id&&x.count===h.count):null;if(!halfValues.has(key)&&prior)halfValues.set(key,prior.left);const label=document.createElement('label');label.style.cssText='display:grid;gap:4px;margin-top:8px';label.textContent=['育成対象','練習相手','検証相手'][i]+'：'+d.name+' / '+h.name+'（'+h.count+'枚）';const select=document.createElement('select');select.style.cssText='min-height:44px;width:100%';select.append(new Option('左右の枚数を指定',''));for(let left=0;left<=h.count;left++)select.append(new Option('左 '+h.leftNumber+' '+left+'枚・右 '+h.rightNumber+' '+(h.count-left)+'枚',String(left)));select.value=halfValues.has(key)?String(halfValues.get(key)):'';select.onchange=()=>{if(select.value==='')halfValues.delete(key);else halfValues.set(key,Number(select.value));refresh();};label.append(select);halfPanel.append(label);}});}
       const halvesReady=list=>list.every((d,i)=>d&&choicesFor(d,i).every(h=>Number.isInteger(h.left)));
       const render=()=>{const target=chosen()[0];if(!target){growth.textContent='育てるデッキを選択してください';return;}const core=deckTraining(target),g=core.growthView();growth.textContent=target.name+'：Lv.'+g.level+' / 候補比較 '+g.games+'戦 / '+(g.games?(100*g.wins/g.games).toFixed(1)+'%':'未測定')+' / 採用 '+g.adoptions+'回'+(core.adopted()?' / 対戦利用可能':' / 未育成')+'。候補勝率は現行AIの勝率ではありません。';};
-      const refresh=()=>{render();const list=chosen(),distinct=list.every(Boolean)&&aiTraining.deckSignature(list[1])!==aiTraining.deckSignature(list[2]),ok=distinct&&halvesReady(list);start.disabled=!ok;status.textContent='保存 '+rows.length+'件 ／ 育成可能 '+ready.length+'件。'+(ok?'準備完了':!ready.length?'対戦可能なデッキがありません':unique.length<2?'育成には構成が異なる相手2デッキが必要です':distinct?'複合スタジアムの左右を指定してください':'練習相手と未使用検証相手を異なる構成にしてください');};
-      fields.forEach(f=>f.onchange=()=>{renderHalves();refresh();});renderHalves();refresh();
+      const refresh=()=>{render();const list=chosen(),distinct=list.every(Boolean)&&aiTraining.deckSignature(list[1])!==aiTraining.deckSignature(list[2]),ok=distinct&&halvesReady(list);start.disabled=trainingBusy||active!==null||!ok;status.textContent='保存 '+rows.length+'件 ／ 育成可能 '+ready.length+'件。'+(ok?'準備完了':!ready.length?'対戦可能なデッキがありません':unique.length<2?'育成には構成が異なる相手2デッキが必要です':distinct?'複合スタジアムの左右を指定してください':'練習相手と未使用検証相手を異なる構成にしてください');};
+      renderFields();renderHalves();refresh();
       start.onclick=async()=>{
-        if(trainingBusy||aiPracticeRunning||location.hash==='#battle')return;
+        if(trainingBusy||aiPracticeRunning||location.hash==='#battle'||active!==null)return;
         const list=chosen();if(!list.every(Boolean)||!halvesReady(list)||aiTraining.deckSignature(list[1])===aiTraining.deckSignature(list[2]))return;
         const halves=list.map(choicesFor),resolved=list.map((d,i)=>applyTrainingHalves(d,plans,halves[i]));
         const core=deckTraining(list[0]),current=core.adopted()?.profile||core.standard(),seeds=Array.from(crypto.getRandomValues(new Uint32Array(4)));
