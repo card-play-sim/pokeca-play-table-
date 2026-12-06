@@ -636,7 +636,7 @@ window.PokecaMobileBuild='258';
   const metrics={moves:0,shuffles:0,animationErrors:0};
   let animationsEnabled=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   let opponentReplay=null;
-  const OPPONENT_ACTION_PHASE_MS=500;
+  const OPPONENT_ACTION_PHASE_MS=Object.freeze({name:800,action:700,result:1500});
   const sheet=$('sheet');
   const tableUI=window.PokecaTableUI,cardZoom=tableUI.installZoom(document);
   function japaneseError(value){
@@ -1607,8 +1607,8 @@ window.PokecaMobileBuild='258';
     }
     return node;
   }
-  // Give visible cards a little longer than anonymous bookkeeping actions.
-  const replayDelay=(replay,phase)=>new Promise(resolve=>setTimeout(resolve,replay.card?(phase==='result'?700:650):OPPONENT_ACTION_PHASE_MS));
+  // Give each visible action a full three seconds, including the final 300 ms fade.
+  const replayDelay=(replay,phase)=>new Promise(resolve=>setTimeout(resolve,OPPONENT_ACTION_PHASE_MS[phase]));
   function showOpponentReplayStage(replay,phase,lines){
     if(opponentReplay!==replay||port.getSessionId()!==replay.session)return false;
     const node=opponentReplayNode();node.hidden=false;node.dataset.phase=phase;
