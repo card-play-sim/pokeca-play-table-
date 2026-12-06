@@ -687,26 +687,28 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #ai-deck-training-dialog #ai-deck-training-halves select{min-height:44px;max-width:100%}
 #ai-deck-training-dialog #ai-deck-training-reasons{overflow-wrap:anywhere}
 
-/* Battle hand: seven columns, vertical scrolling confined to the existing panel. */
-#self-hand{display:grid;grid-template-columns:repeat(7,minmax(0,51px));grid-auto-rows:max-content;align-content:start;align-items:start;justify-content:start;gap:4px 3px;padding:2px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-#self-hand .card{width:100%;min-width:0;height:auto;max-height:72px;aspect-ratio:63/88;touch-action:pan-y}
-@media(max-height:650px){#self-hand{grid-template-columns:repeat(7,minmax(0,43px))}#self-hand .card{max-height:60px}}
-@media(orientation:landscape) and (max-height:520px){#self-hand{grid-template-columns:repeat(7,minmax(0,22px))}#self-hand .card{max-height:30px}}
+/* Battle hand: five larger columns; vertical scrolling stays inside the hand panel. */
+#self-hand{display:grid;grid-template-columns:repeat(5,minmax(0,68px));grid-auto-rows:max-content;align-content:start;align-items:start;justify-content:start;gap:4px 3px;padding:2px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#self-hand .card{width:100%;min-width:0;height:auto;max-height:95px;aspect-ratio:63/88;touch-action:pan-y}
+@media(max-width:600px) and (min-height:651px){.app:not(.hand-expanded){grid-template-rows:46px 44px minmax(0,1fr) 46px 124px 20px}.app:not(.hand-expanded) #self-hand{height:102px;max-height:102px}}
+@media(max-width:600px) and (max-height:650px) and (orientation:portrait){.app:not(.hand-expanded){grid-template-rows:42px 38px minmax(0,1fr) 44px 106px 18px}.app:not(.hand-expanded) #self-hand{height:83px;max-height:83px}}
+@media(max-height:650px){#self-hand{grid-template-columns:repeat(5,minmax(0,55px))}#self-hand .card{max-height:77px}}
+@media(orientation:landscape) and (max-height:520px){#self-hand{grid-template-columns:repeat(5,minmax(0,22px))}#self-hand .card{max-height:30px}}
 /* Large hand keeps readable art and also scrolls vertically (up to three per row). */
 .app.hand-expanded #self-hand{grid-template-columns:repeat(auto-fill,minmax(min(100%,105px),1fr));overflow-x:hidden;overflow-y:auto;touch-action:pan-y;align-content:start;gap:7px;padding:5px}
 .app.hand-expanded #self-hand .card{width:100%!important;min-width:0!important;max-width:130px;height:auto!important;max-height:183px!important;aspect-ratio:63/88!important;touch-action:pan-y}
 /* Compact translucent replay: only the background is translucent, not card or text. */
-#opponent-action-replay{width:min(84vw,340px);background:rgba(255,255,255,.72);color:#172d32;border:1px solid #a9bcb4;border-radius:8px;box-shadow:none;padding:6px 9px;gap:9px;align-items:center}
-#opponent-action-replay .opponent-replay-art{width:clamp(72px,21vw,94px)}
+#opponent-action-replay{width:min(84vw,340px);background:rgba(255,255,255,.90);color:#172d32;border:1px solid #a9bcb4;border-radius:8px;box-shadow:none;padding:6px 9px;gap:9px;align-items:center}
+#opponent-action-replay .opponent-replay-art{width:clamp(62px,19vw,80px)}
 #opponent-action-replay .opponent-replay-copy{gap:3px;min-width:0}
-#opponent-action-replay small{color:#345d51;font-size:12px;letter-spacing:0}
-#opponent-action-replay strong{font-size:18px;line-height:1.25}
-#opponent-action-replay .opponent-replay-action{color:#172d32;font-size:15px}
-#opponent-action-replay .opponent-replay-result{color:#24483e;font-size:12px;max-height:none}
-#opponent-action-replay[data-phase="result"]{border-color:#a9bcb4;padding:6px 9px;animation:replay-exit .15s ease-in .55s both}
-#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:clamp(72px,21vw,94px)}
+#opponent-action-replay small{color:#26473d;font-size:13px;letter-spacing:0}
+#opponent-action-replay strong{font-size:20px;line-height:1.25}
+#opponent-action-replay .opponent-replay-action{color:#172d32;font-size:16px}
+#opponent-action-replay .opponent-replay-result{color:#1d392f;font-size:14px;font-weight:600;max-height:none}
+#opponent-action-replay[data-phase="result"]{border-color:#a9bcb4;padding:6px 9px;animation:replay-exit .3s ease-in 1.2s both}
+#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:clamp(62px,19vw,80px)}
 #opponent-action-replay:not(.has-replay-card){border-color:#a9bcb4}
-#opponent-action-replay:not(.has-replay-card)[data-phase="result"]{animation-delay:.35s}
+#opponent-action-replay:not(.has-replay-card)[data-phase="result"]{animation-delay:1.2s}
 #opponent-action-replay .opponent-replay-copy>*{animation:replay-line-in .18s ease-out both}
 #opponent-action-replay .opponent-replay-copy>strong{animation-delay:.15s}
 @keyframes replay-line-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
