@@ -1815,46 +1815,38 @@ window.PokecaMobileBuild='258';
       }catch(e){toast('効果検証を開始できません：'+e.message);}
     }));});
   }
-  function unresolvedStadiumHalves(manifest,referenceIds){
-    if(!manifest.decks.some(deck=>deck.cards.some(row=>row.category==='stadium'&&!row.referenceCombinedHalf)))return [];
-    const catalog=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.filter(row=>row.facts?.combinedStadium).map(row=>[row.officialCardId,row]));
-    return manifest.decks.flatMap((deck,index)=>deck.cards.flatMap((entry,position)=>{
-      const record=catalog.get(String(entry.referenceOfficialCardId||referenceIds[entry.name]||''));
-      return record&&!entry.referenceCombinedHalf?[{deck,index,entry,position,record}]:[];
-    }));
-  }
-  function chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile){
-    openSheet('複合スタジアムの左右を確認','<div id="stadium-halves" class="menu-list"></div>');
-    const form=$('stadium-halves');
-    const choices=unresolved.map(({deck,entry,record})=>{
-      const field=document.createElement('label');
-      const title=document.createElement('span');
-      const {left,right}=record.facts.combinedStadium;
-      title.textContent=deck.name+' · '+entry.name+'（'+entry.count+'枚） 左 '+left.collectorNumber+' / 右 '+right.collectorNumber;
-      const input=document.createElement('select');
-      input.append(new Option('左の枚数を選ぶ',''));
-      for(let leftCount=0;leftCount<=entry.count;leftCount++)input.append(new Option('左 '+leftCount+'枚・右 '+(entry.count-leftCount)+'枚',String(leftCount)));
-      field.append(title,input);form.append(field);
-      return input;
-    });
-    const next=button('配置選択へ',()=>{
-      const chosen=structuredClone(manifest);
-      const assigned=new Map(unresolved.map(({index,position},i)=>[index+':'+position,Number(choices[i].value)]));
-      for(const [index,deck] of chosen.decks.entries()){
-        deck.cards=deck.cards.flatMap((entry,position)=>{
-          const left=assigned.get(index+':'+position);
-          if(left===undefined)return [entry];
-          return [['left',left],['right',entry.count-left]].filter(([,count])=>count>0).map(([referenceCombinedHalf,count])=>({...entry,referenceCombinedHalf,count}));
-        });
+  // AUTO_STADIUM_HALVES_BEGIN
+  function resolveStadiumHalves(manifest,referenceIds={}){
+    if(!manifest.decks.some(deck=>deck.cards.some(row=>row.category==='stadium'&&!row.referenceCombinedHalf)))return manifest;
+    const pairedIds=new Set(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.filter(row=>row.facts?.combinedStadium).map(row=>String(row.officialCardId)));
+    // The official recipe has one ID and one total for a two-sided stadium.
+    // Keep explicit halves (e.g. trained/shared AI) unchanged; when the
+    // recipe has no half metadata, balance the total, with an odd copy left.
+    // Resolve before shuffling and never mutate a saved deck or its counts.
+    const identity=entry=>String(entry.referenceOfficialCardId||referenceIds[entry.name]||'');
+    const decks=manifest.decks.map(deck=>{
+      const balance=new Map();
+      for(const entry of deck.cards){
+        const id=identity(entry);
+        if(!pairedIds.has(id))continue;
+        const state=balance.get(id)||{left:0,right:0};
+        if(entry.referenceCombinedHalf==='left'||entry.referenceCombinedHalf==='right')state[entry.referenceCombinedHalf]+=entry.count;
+        balance.set(id,state);
       }
-      try{chooseReferenceOpening(chosen,firstDeck,referenceIds,aiProfile);}catch(error){toast('対戦準備エラー：'+error.message);}
-    },{disabled:true});
-    for(const input of choices)input.onchange=()=>{next.disabled=choices.some(choice=>choice.value==='');};
-    form.append(next);
+      return {...deck,cards:deck.cards.flatMap(entry=>{
+        const id=identity(entry);
+        if(!pairedIds.has(id)||entry.referenceCombinedHalf)return [entry];
+        if(!Number.isSafeInteger(entry.count)||entry.count<1||entry.count>60)throw Error('複合スタジアムの枚数が不正です');
+        const state=balance.get(id),left=Math.max(0,Math.min(entry.count,Math.ceil((state.right-state.left+entry.count)/2)));
+        state.left+=left;state.right+=entry.count-left;
+        return [['left',left],['right',entry.count-left]].filter(([,count])=>count>0).map(([referenceCombinedHalf,count])=>({...entry,count,referenceCombinedHalf}));
+      })};
+    });
+    return {...manifest,decks};
   }
+  // AUTO_STADIUM_HALVES_END
   function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard()){
-    const unresolved=unresolvedStadiumHalves(manifest,referenceIds);
-    if(unresolved.length){chooseStadiumHalves(manifest,firstDeck,referenceIds,unresolved,aiProfile);return;}
+    manifest=resolveStadiumHalves(manifest,referenceIds);
 
     // Recreate from the same private seed so preview and commit share physical IDs,
     // opening seven, mulligans, prizes and the AI's automatic placement.
