@@ -94,5 +94,12 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  const promotionRuntime={...runtime,energyUnits:card=>card.energyCards.map(e=>[e.energyType])};
  assert.equal(choosePublicReplacement(promotionBoard,'you',choices,promotionRuntime),choices[1]);
  assert.equal(promotionBoard.players[0].active,null);
+ const exposedRuntime={
+  ...promotionRuntime,
+  previewAIOptions:(_state,actor)=>({moves:actor==='ai'?[attack(0)]:[]}),
+  previewAIAttack:()=>({damage:120,exact:true})
+ };
+ assert.equal(choosePublicReplacement(promotionBoard,'you',choices,exposedRuntime),choices[0],
+  'save the stronger reserve when neither candidate can attack and both are exposed to the same knockout');
  console.log('PASS strategic phase, submitted deck, mixed energy and two-turn prize exchange');
 }

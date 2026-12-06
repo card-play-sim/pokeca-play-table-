@@ -8321,9 +8321,20 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
       }
     }
     const power = attackPotential(candidate, [], own.strategyDeckProfile?.energy, runtime.energyUnits(candidate));
-    const exposed = turns && opponent?.active ? attackPotential(opponent.active, [], {}, runtime.energyUnits(opponent.active)) : 0;
-    const loss = exposed >= hp(candidate) ? 24 * prizes(candidate) : 0;
-    const score = ready + 0.36 * power + 0.24 * hp(candidate) - loss;
+    let reply = 0;
+    if (opponent?.active && ready < 10000) {
+      const response = futureTurn(next, opponent.id, 1);
+      const { moves } = runtime.previewAIOptions(response, opponent.id, { attacks: 3, preparations: 0 });
+      for (const move of moves) {
+        const hit = runtime.previewAIAttack(response, opponent.id, move, { evaluateKnockout: true });
+        if (hit.exact && Number.isFinite(hit.damage)) reply = Math.max(reply, hit.damage);
+      }
+    }
+    const exposed = reply >= hp(candidate);
+    // Hold back future attackers when there is no attack to use immediately.
+    // Sort by public prize exposure, preserving selection order on a tie.
+    const score = !ready ? -60 * prizes(candidate) - (exposed ? 15 : 0) :
+      ready + 0.36 * power + 0.24 * hp(candidate) - (exposed ? 60 * prizes(candidate) : 0);
     if (!best || score > best.score) best = { score, action };
   }
   return best?.action;
