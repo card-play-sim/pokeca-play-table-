@@ -1,0 +1,4373 @@
+{
+  "source": "https://www.pokemon-card.com/card-search/",
+  "publishedCommit": "cabd7d66b8aad9c4384d25726c3094cf4c86b306",
+  "pageSha256": {
+    "mirror-1.json": "46202d4b9b3ccf7d9c2a23aa544fa197576b047e087b85d7477e6bb896fc2f1d",
+    "mirror-10.json": "71a0618c90026fbcab95c3ef6cf54ce8199f573a4052b4d860effb97a6d9cc69",
+    "mirror-11.json": "76952b15198399e7d494c763c2b16950fa8d3492c3740739e63c4fbf3c687102",
+    "mirror-12.json": "91c31476d53d4670d8f632f922fc41ea4dd439b41ef24027d87f69df5049e3ed",
+    "mirror-13.json": "663299374d06818aab9504c7ca639913be3d282712972cdcf19dac22aadc0e97",
+    "mirror-14.json": "4d33cbf6dca1bf799f54757c4ba4a307a8d8b13918c6c2f1a63412343fe7879e",
+    "mirror-15.json": "587e323de5267bd33df86c7d93aac8f346ade267a3fb430b0c32a5ef27f6a563",
+    "mirror-16.json": "aa08613a5a696cf1b81e862f6c42592b5c71ad9d026e11d7b847eea5b7cf4ddf",
+    "mirror-2.json": "7de84ed37dc473e3d4312a34a0c0de88f408b66427ae5437e778d8e9c2ef234e",
+    "mirror-3.json": "09d323deb951526857bc36963255228354390e569bf1b77ebbb3bfbb13de6319",
+    "mirror-4.json": "6ba692b170f848a44bc8a9b03e6920806818b3fe4f80f5aae235c7b3861b9cec",
+    "mirror-5.json": "daeb4d0e7fe1fe7476cebca39a2349cc1d67158b4437c9792a1402d24a878156",
+    "mirror-6.json": "07e2aa6d8e41149fd5d1c5dcddb47c5e0650684be1ebfe6e751e3be2db2b3c47",
+    "mirror-7.json": "9e792a29560116b285f7fe6c8adb6b41b6330fce9c938c73058389de348d033b",
+    "mirror-8.json": "9b9be8ff4a1ded954de79869efa3c43ed790301c1a01419d12ffba806c18463b",
+    "mirror-9.json": "99c249416b960525e67005ab0f6f271f93a72fca9f82cfa2d9ac23484a45dbaf",
+    "standard-1.json": "fc6a9688697f9601c330127bc3e9a1dde902cc6957ee0b98677b3588c16164ae",
+    "standard-10.json": "49fb1b8118141476cd2db2959c2aee3e4c6f0aaf017f154a8149ac5d131118e4",
+    "standard-100.json": "2b3f9a952ac0f4bfc025ddf577800e45ae66005f3008d37e51f3c29e825a04af",
+    "standard-101.json": "1d8b050092bfe85262f2202b0aef982e4dfe19ba85d3babd8385ade88d53a077",
+    "standard-102.json": "a801b9f67890c4f8c332765d18ca97ea09986f88305eacde38246a5b7713144c",
+    "standard-103.json": "a7160dc2d2c4193cfacec92cf758db2943fa60df9e4b66f50ac75c914465c878",
+    "standard-104.json": "495b1d4af7d3bba1b023c0810151248c6976006f40e247b4317c55d1bb8387ce",
+    "standard-105.json": "ab6f78b4c4d004d2798c9d486a71907c3f829fc6ea87f3faf15e8a42a58a737a",
+    "standard-106.json": "f0a23b3408e73d0b0690fd590dabd32abacbcc3088ae198cfa6b12e5ba0a3658",
+    "standard-107.json": "a3bf71772f32f6bc88efd55d099a0e1b1e7bb3a14c765b0b838082ddc2b83099",
+    "standard-108.json": "e3704214b162f16f5b293a4b60b94d11223517670ac267bf74ab6fc0ed796c30",
+    "standard-109.json": "ae911a229e736c3bc9d52cc7df27227b112cca770263ed1a9318652ac6fd3ea5",
+    "standard-11.json": "000789ef56ecaf590739334835f2ddff4f2808f27383c5b747fcf4753e84b2f5",
+    "standard-110.json": "de5808a9977abb57441b1560c910759d2b46823dbed214c4e5bacf740d6e9510",
+    "standard-111.json": "02e1be65c6f040f3e873056f6f16298b17c4c80c803d33c30d1034bd3ac8a99d",
+    "standard-112.json": "ca9bac8fa8cd3fc070972eac462ba725d9ceaad8f4654364d7fafe016aa12963",
+    "standard-113.json": "43b59a225137fed97135f9453ed23a40db3b85e276e086b4f9784d3d5d632283",
+    "standard-114.json": "58b64ba09b115184acec9c24a634ea540b6af7d0644dbed553ae8f4e3cfea7f1",
+    "standard-115.json": "8b9f0169943f84cf48c89cf91af817b7b7f894d3e3600df8310a4eb4abf18100",
+    "standard-116.json": "9d8a9057a439f7d680b173dc26981ed5494ec156a5fe2cd454a0d0f1ab1183d7",
+    "standard-117.json": "1169d99852fa4aee9b17f97a9fd9e99804b963a6e76108b0fe7421542fe41896",
+    "standard-118.json": "521e981474adaba5f2c3a3f9a91c3cb01207dcc96b13b9448b654070f71c7636",
+    "standard-119.json": "9fff1a7a2ce80d3166ec630706ab3607930b1aa6a9ecdfec13d9ddb1ec181e6d",
+    "standard-12.json": "8a1a875188c4cb258c3ea5359b8ad4ec5d9310c2266e0bb580bd7b6c4f4f055a",
+    "standard-120.json": "ce38735bd1a0480b330e5a92b92dcda5723b1d37d8cd4e54792913171857e97d",
+    "standard-121.json": "6b30dc1231dec0c5c4303663561bb65a5821da5bde997340e9fb330d066bf60f",
+    "standard-122.json": "8eb66de3faddb6f43242a3ad0f67d02aa3d1dbfe74e597d96cc65aee396e3aca",
+    "standard-123.json": "d63776961e58d6fc36d8ef324ebd55d74da0669f3040c3bde9e1335c5afa1a80",
+    "standard-124.json": "cc3ac2cae7150f8e9005f437d51ac930a665127e870ff3d993ea1395a962a68a",
+    "standard-125.json": "3d4f3bda4f8bd27143c857aa8e78f8c925cd3d2b986ffc383b291c18a7fdaeda",
+    "standard-126.json": "1adbd72b08a41097d17033676cc43ca0ebb3b90ac5b150147d55cd7a9070b0b6",
+    "standard-127.json": "9ec78534c84cf24e85b36680e7638abeacbd5143abac479e8c309c3b7051e975",
+    "standard-128.json": "8469835ad68523be7757d4b1cd98fd3da60b9268f4ab477dbc9ef0c7ed623f0f",
+    "standard-129.json": "d80efa2fb3d0b7486cd7b3c8aac2b321494d9019c3d84562e272d9a51eb25666",
+    "standard-13.json": "0d34714017d4d174f0bea5917654e47caf9aaee6c4ed0ee3dfb21bf2a6b0a954",
+    "standard-130.json": "f4cd80e32b72a350da6b5f9cb1783bf003ce18466f6d4ea521ec192b6e37e728",
+    "standard-131.json": "4811c7b25aab6a1f6d9bb582e506a63ef026ab648a29f13070b1dafd642ebdad",
+    "standard-132.json": "ee5bb30da32dfda302744df19a254ccea9e8efaeec79ae50234746ac50814ad9",
+    "standard-133.json": "5f5392d33507555269d3fc6486f1b619d5619aa3cd50aeed7360aacef90488d1",
+    "standard-134.json": "b59964cbafb3ef7fab3f4f82677378b14a0ec7a44189d1c60db79b22530c2695",
+    "standard-135.json": "2afff03bf72f80b9d026991717098fdf5b34bbd1d59df693ee6e1dfaab431308",
+    "standard-136.json": "e69630a1192838dea314d6eb015b8540a339c0a9b8a82f12ba58b46061106e55",
+    "standard-137.json": "38894707e22ba94b3b8f2c88c741ab2a1287bf29cad310dfd831d973c0bedac5",
+    "standard-138.json": "2e904d422050a3253000adcb8b80dd2a9cd62c623db5a1786f1a9256ae52506d",
+    "standard-139.json": "f4a5b25fcea578ef077f41e02b96a8921e1c40a88c3550423b0f4d2a6a0f8d62",
+    "standard-14.json": "c5116e771291d07f5b909fafda40ca1714dbd29431b124071a5e7bac5314219a",
+    "standard-140.json": "f90e25c317e3c2816ab0000dbf2fc6d2809b7710df3f262493e8d50f0968556c",
+    "standard-141.json": "c294c3cb13ce75f9e647ebc3f6514584f83a418a6ee4c6e34e076da218a9a2e6",
+    "standard-142.json": "2df83d2fe1194d55d13e904c9eef4eeaefce54632a3aa99b3db60de528f9dfea",
+    "standard-143.json": "ef93fc0552d0497d04c70e001e8033ca6bedeb2f3c753091d9395178ce6549bb",
+    "standard-144.json": "cdaf6f3685df78586d6314b38291a6a7380d0592354a745770878a735a822c5b",
+    "standard-145.json": "956df80f6dc8ed312b86e99e8e0dfa11c688f7d249596a27edb632cfb5ef2a9c",
+    "standard-146.json": "2647e75f14111e37a1c892f7ed7f7198dd60cc61b096438c5bf7e4af24b88a64",
+    "standard-147.json": "2b9d99148e8761df68a1d015ab3ab49dff6a9b0212a41918f06597064b3deed3",
+    "standard-148.json": "2c21b246c29d12421e9430ed41340b2891dc04e6b7344c61dc4bb5564b35a168",
+    "standard-149.json": "7d6a8f642c95999c898b255db4748f42c7b1a6483365e7135a5fb88bb4d83456",
+    "standard-15.json": "a6f974b7eba4727c7e7b90282aa41353d37dac7729e399290ff08b7937d145f3",
+    "standard-150.json": "50254d266af9af63ff1c00167cce3e36d7a46755428208eb2e3698727d6f1044",
+    "standard-151.json": "b651d96bf65244d0ab1bfefa30090b0a5ce56e0bfbd36363e9cee4f5d2e694ce",
+    "standard-152.json": "ce08968f2df5d904bc57e9e9d6233ece19a801b2ae5a983de6e93a566acbfba5",
+    "standard-153.json": "8cd3688e67ad4bffd288f0fcf3d5e3d6a9a2b08b6618e51dfc40eea7e4b0b103",
+    "standard-154.json": "05afacc2801d1803b6eaa775a19bb6dbcd2e6825580cda016b81f65dea61b046",
+    "standard-16.json": "b9f0bb9cbccbcdd24d522f7452f38a87252bc7952a7c98716d1a11389e5696cd",
+    "standard-17.json": "3b7feecf4f54101a06975a154c215af31dc645667ab358165954969338277d39",
+    "standard-18.json": "1f5bbcaf79dc244058a2b017e3698a1fd92ab673f84de047d210ddfd08f36d6f",
+    "standard-19.json": "9ae83c8c26acba623ce5e4f3b992a2c22d52633c0eb0589993b198489406ec67",
+    "standard-2.json": "b6cfef402f8901bcbc66ceaf5afba30e1740edadb80797de62162268c9eabd95",
+    "standard-20.json": "d6dcac4196f1773978ea45485cafb9d46d3f886453d84a437afb6eb1971e4590",
+    "standard-21.json": "b821b8b710894fc2825d891dc2766caf6bc4fc93787268c739f7f64c8dfd62e4",
+    "standard-22.json": "4dc5a59a82de0582e05b47c86fbc221321bb67ef8f542f8b42e4b4a0dcfe5aca",
+    "standard-23.json": "f989e46fb26353a9d350f2e06b0e159a1d6606d0696c00c8f93d2713b353f0ef",
+    "standard-24.json": "368dac7a07b140c9505a6d2689c181000757118adaf7e8e604d4aa0b5edb1b41",
+    "standard-25.json": "217145c3d0e8a8e78b964d6c843994d48d264773d538af1f76000898293bd803",
+    "standard-26.json": "5e9384d5aaf3663c5ee6b34c5e9ed8ff0585c707be23f655dc260c3365ed2918",
+    "standard-27.json": "da747d9fcd5f4fb5b518f99702c953603a81e378d9c7d05f3dd3caadffe40acd",
+    "standard-28.json": "860009a89ac39a4e2abed45c5d9b2c2b0795a1583718265fdc31dc1997e3274f",
+    "standard-29.json": "b91a139f92747efb0369412233cdfa22e332d1fbef19bcc527c95fd419c2fb81",
+    "standard-3.json": "96322ae796a0e4ee5c1ee271c89eea6688a465a74c7a71df27b6bbaf19023576",
+    "standard-30.json": "5716de8ce33bc4818e279d103d3d58bd58c98484965fe47ea5dc0f8dfd4d422c",
+    "standard-31.json": "7ac95bfb662cc3cf944309354926ce2177087e982ea6a1a5acb937a5ac34c2d8",
+    "standard-32.json": "5a1e092209e4afb5199219f1f61b1590fbe6d725b143ae5675277c3f8ae5cb92",
+    "standard-33.json": "9b235c3137c7267dce39e9f17bf78490c23aa6ad6a301a83d97562557f0d5ac1",
+    "standard-34.json": "f9b8261310f8bf3254092cdbbeea772ea62b669b481b4aa77d32a4a8b3abc34d",
+    "standard-35.json": "e40787f470a5efbd6746582f35de8abb5b337f2652e12d9a4380955ed987ed7e",
+    "standard-36.json": "e11da13b1280283cd7849847b7557bc8b4ef4396bd4ab696b2a44f85cfe57694",
+    "standard-37.json": "e5659023f91e571ab4fd99bee4aea9c4065b852cbb1f5749a3e0a22bf2acde94",
+    "standard-38.json": "5d5451a6070ac438fb11ab4ea2075ba1e672433d7030528f26471490fe0a8a40",
+    "standard-39.json": "4de261c49022fa3425ad9a79f99d5a56a466e12503a522bbe8ab1e0ac6129c7f",
+    "standard-4.json": "a0a4058ece53bf2c94706c2b3c9349dd38f9b9149f6c927b52494b2ea6635080",
+    "standard-40.json": "a305c0d65b4f5274ecb5a0b0f121914845c719cbea586246543bd484cb8acf9a",
+    "standard-41.json": "34e88627e7d8fc1168c68266eb081291f88d5bee880456a22a3b8b1e44e47f61",
+    "standard-42.json": "4d2bf96376fc4f0744bd8a42bb1c54135bba8db991e0b6cef5b9b351d4af0ca3",
+    "standard-43.json": "6a76b7c171cc98733b8a4a5e6e260d653902c76ffb4b6c8d4722c6b80ae98dd2",
+    "standard-44.json": "0f775f0dfb67c5712b03438caff9a6fb9bb0d5eb0c136ab6f9f493f9fc866577",
+    "standard-45.json": "27acedeeac3ad5bb86acd0f07013c4d2d82206c8a7df74609143362e3c156058",
+    "standard-46.json": "93ca735d2373e0caa869c08746bf105677355ad43ed3ff88e837985103b8b41d",
+    "standard-47.json": "c9f3b0fe466248f883c22807ea1593071423e4ad60ba4dd3f7184d03958006c8",
+    "standard-48.json": "959e15df87c8db6440816a278053bba16c64c0e9fd20d531613f928e313d9334",
+    "standard-49.json": "2e14a407443f59f68a1c627bdc619354d8cbb1c4516c35632bf1d9fe60c2088a",
+    "standard-5.json": "0222042e9bb5cf56b763e43fdc22526fcf4ee837183ef1a771547d8da5b27ce6",
+    "standard-50.json": "1623d9f83293b631e5dbd650582498c6bc66591c54f107090abefc4229723a82",
+    "standard-51.json": "662b22c86399bbff1fc2a9d33feebdd2c130b7bdfa8425af02251b21aeec6197",
+    "standard-52.json": "ccbafeb975721138c53f9eb8bbe8d0bf9dfde313c3cf94f0cb771d152e80b2bd",
+    "standard-53.json": "608a071dc20ebabcf1c73f1b9d39654666fdbe0f0105c4619439f81004af8a9e",
+    "standard-54.json": "c27bd01ac7ce091dec57887e4e38612db908960d150dc4983ae1a3a823a39e82",
+    "standard-55.json": "9ca7acff6693df55ecf1b16a2c0f7a1784a3b85e7803ab985ed79c6b5f065ea2",
+    "standard-56.json": "704debf1289a5ca3b59fad048acd936a0a0a5bffc46b4efa00ba47e310f45137",
+    "standard-57.json": "f7acb17e97369248d149bde1db763f94801e373a80545453c9b5c2a069704390",
+    "standard-58.json": "6360805c3d28b82f79b3776eb0aa884802bfadc320b4afb630a77527d43b6b38",
+    "standard-59.json": "1241dcc0e988e2a2b8c393734273ce61b81305a10a624772f321d6eb9138f48c",
+    "standard-6.json": "a9f609ee42d8442906a0beeff9fdb43fd1a3523b2aff0d1a773932133739f441",
+    "standard-60.json": "20a52993f0458f65b4a37d14b6bf6f565abe3d33b664749a3f6781e77ceb918c",
+    "standard-61.json": "a59661b50b7920d0f1ebb28f8dc3936eca558ebdbffbbb0d6a075d12d18c0b8f",
+    "standard-62.json": "c6793642a19139bee334b9437941efdec06e92ce0d6c5a62b6d73dadd6ddc116",
+    "standard-63.json": "170acba024d6f8fd31e3a336e537cec0cb39731cfd319034d11669e0aff51b26",
+    "standard-64.json": "380a53a067661489d435d15f4acf6444d90435951174a2ffdf270facbd96d265",
+    "standard-65.json": "82b03b5496d22df257d86fa9405e8323d2e05dcdb8ab8a80d5731364ac6f6cac",
+    "standard-66.json": "8c506cf7bf3cdfd2fcc938c5280f67d21a7147e982f5ab7903ec872aaf74c80a",
+    "standard-67.json": "6836c3a5446fb9e5dc7e3e4fc37126132e8de94e3c505ec1325c7c81c8feb552",
+    "standard-68.json": "764c77539ffbd48b73974918abed6cb7ea76ec1ea4ac4d7de6a6eb62d91c7f9b",
+    "standard-69.json": "d9a275cb62594bd57272bb0e94c7eb8660e099bc6fc853dfa151279643ae3dcd",
+    "standard-7.json": "fd8ddeab22f6cad820894d50201ada9630f1f83471e150cdfb9fc8982bacf6d6",
+    "standard-70.json": "ff734775c5023e98fd0008cb3c490339c49ab88886e497efd9878e08e22b20c5",
+    "standard-71.json": "2b1016621033fad5d9d8788726804d53a66b6fe2f7478631bc1c3bbac4fb491b",
+    "standard-72.json": "b17280b69e9a45d1ce344e280ffacc70647b3fd97af7626879cf70d48a941a9a",
+    "standard-73.json": "e783910574e27a727739e0408714738ab0327ae4b7780956e9519dfc6385f703",
+    "standard-74.json": "cb8f29fa3ad0b9e57e9f68d82922dde3d6beb866b5901251e5a8fdec6a459dc6",
+    "standard-75.json": "10b55f710ef86ab183578c8b03bdda9cd296a2a9297bd4b2088736611c1d716b",
+    "standard-76.json": "db3e1c04e5f7e94da9adb9e0dd1c7a86b5cd602e12e3ea538e4e924e334212d3",
+    "standard-77.json": "7f531ce90174503ed6bcb2fce5c3e9de170d9f2b77b602a3a298d61e65090f74",
+    "standard-78.json": "054735ee02729260b89d38051de1c8b79702fc1d58ced9c23a5d680e6428e869",
+    "standard-79.json": "f7d52af1a36d64000d3904c54ed62c7a80523f70299097f9b105e14d698a27d8",
+    "standard-8.json": "c7a5cf10287fe86e39b38639acb18360076bb9e1d7add6440dc5e39debce1b41",
+    "standard-80.json": "8fec02ed3f0f321b426bcb734de870c0e8e20179f4206ee04bf3021a55a7123b",
+    "standard-81.json": "715e37da435e44c7414b4ded7f646b5ddc37f59fdb803aed2eaeb1ab5f44bc99",
+    "standard-82.json": "72c44ee5bb7f07cc6c56bb8977a5b95d7003a43c7dd229da9a29cc36e8cfaacb",
+    "standard-83.json": "5a9133c91b515a8d8ab638f583974ddb995717816ac672f94341a9603ee2d0e2",
+    "standard-84.json": "360af10171ab016b3c0e5a525fe4fcddd8820f38b338dc1b297279194d59159b",
+    "standard-85.json": "9c43a639b6011298094af49bb5f08962030457b32f40a790541a69c154b93780",
+    "standard-86.json": "4c45b8a46847ca781e6a2bf4cf224618b54a22cd7ba2278213cea812ebf4829b",
+    "standard-87.json": "f18b39165372fbe17e113dafa45c4d0b7d026e3f084fba59f16a4260fef2ea11",
+    "standard-88.json": "359b6ea072f9b8389a8e3eed87183be6228fa5ad906ecec32a9d05f480c4b5e0",
+    "standard-89.json": "ce41891449a1c7a4fe2acf3ec8cb7194fd64c1e835a4819278f5b92a0c897318",
+    "standard-9.json": "97a22a15e449b240bdb60d484e46ce2fa7d1dbb826c2e66dcb38e3ae456b97ed",
+    "standard-90.json": "f8342092c52e5c919a3b0eac1cf444b89ae27f79fd790404db01ddce36f74ce4",
+    "standard-91.json": "df2130508ee9a788120e48f8e3716632af53430c4d1f718cc32d1a2b9311d5b4",
+    "standard-92.json": "7a585c18c93e7d817c2d9cace2f60492649a5a52cfa01195d3c1117430b95d3e",
+    "standard-93.json": "021a658516924125d85f68880ba2b0d5814e4f30fb05f3339ff5e2f3515c664f",
+    "standard-94.json": "9aabc33d6edaa5ad5dadc0a7d0c7a8f30a79a44244108b18454a70628938f5a8",
+    "standard-95.json": "d51dd161a645799ad3f880c9c353b31f719447e3242da812dba70d933e436a15",
+    "standard-96.json": "b05d72679144071354fd9d95ca5d2a6f81dc8a5ad10c98a41a85e98e2fa79b4e",
+    "standard-97.json": "d044c4b5fe403fa736a8de58744eaad4527294fe926d1332dc5f6ff37a21840d",
+    "standard-98.json": "286eed940d455a6d8da8c0b88015d859608bcea32137a1f399e7146508a62b8c",
+    "standard-99.json": "9266e509fc942d4fd918792697425d920ce43d02eca145987e66c63b0a3e800c"
+  },
+  "counts": {
+    "PASS": 6181,
+    "ARCHIVE_ONLY": 113,
+    "CATALOG_MISSING": 306
+  },
+  "rows": [
+    {
+      "officialCardId": "1108",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/DP1/001108_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "1109",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DP1/001109_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "1110",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DP1/001110_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "1114",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DP1/001114_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "1116",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DP1/001116_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "2114",
+      "name": "ダークボール",
+      "imagePath": "/assets/images/card_images/large/DP2/002114_T_DAKUBORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "2140",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DP2/002140_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "2141",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DP2/002141_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "2145",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DP2/002145_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "3124",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DP3/003124_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "3125",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DP3/003125_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "4082",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/WCP/004082_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "10126",
+      "name": "ふしぎなアメ",
+      "imagePath": "/assets/images/card_images/large/DP4/010126_T_FUSHIGINAAME.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "10521",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/DP4/010521_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "10522",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DP4/010522_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "10523",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DP4/010523_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "10525",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DP4/010525_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "10526",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DP4/010526_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "15007",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DP/015007_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "15010",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DP/015010_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "15011",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DP/015011_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "15030",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/DP/015030_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "15031",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DP/015031_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "17008",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DP5/017008_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "17010",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DP5/017010_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "17022",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/DP5/017022_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "17023",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DP5/017023_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "19017",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/DPs-S/019017_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "19019",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPs-S/019019_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "19043",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPs-S/019043_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "19044",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPs-S/019044_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21019",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt-EPg/021019_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21021",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt-EPg/021021_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21039",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt-EPd/021039_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21042",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt-EPd/021042_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21059",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/DPt-EPp/021059_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21060",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DPt-EPp/021060_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21061",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt-EPp/021061_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21063",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt-EPp/021063_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21520",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DPt-GBhi/021520_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21521",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt-GBhi/021521_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21541",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DPt-GBna/021541_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21542",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DPt-GBna/021542_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21543",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt-GBna/021543_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21544",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt-GBna/021544_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21564",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DPt-GBpo/021564_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21566",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt-GBpo/021566_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21567",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt-GBpo/021567_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21595",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DPt-GBpi/021595_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21597",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt-GBpi/021597_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "21598",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt-GBpi/021598_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "22022",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DPt2-Sg/022022_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "22024",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt2-Sg/022024_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "22025",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt2-Sg/022025_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "22054",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DPt2-Se/022054_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "22056",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt2-Se/022056_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "22057",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt2-Se/022057_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "23018",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/DPt3-Sg/023018_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "23019",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DPt3-Sg/023019_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "23020",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt3-Sg/023020_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "23022",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt3-Sg/023022_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "23046",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DPt3-Sl/023046_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "23047",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt3-Sl/023047_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "23049",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt3-Sl/023049_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "24024",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DPt4-Sgf/024024_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "24026",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt4-Sgf/024026_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "24027",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt4-Sgf/024027_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "24055",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/DPt4-Slp/024055_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "24057",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/DPt4-Slp/024057_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "24058",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/DPt4-Slp/024058_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "24226",
+      "name": "エネルギー転送",
+      "imagePath": "/assets/images/card_images/large/DPt4-B/024226_T_ENERUGITENSOU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25395",
+      "name": "ふしぎなアメ",
+      "imagePath": "/assets/images/card_images/large/Em/025395_T_FUSHIGINAAME.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25405",
+      "name": "ジャッジマン",
+      "imagePath": "/assets/images/card_images/large/Em/025405_T_JAJJIMAN.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25422",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/Bd/025422_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25439",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/Bb/025439_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25456",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/Bk/025456_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25477",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/Br/025477_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25481",
+      "name": "ジャッジマン",
+      "imagePath": "/assets/images/card_images/large/Br/025481_T_JAJJIMAN.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "25559",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/L2-Sh/025559_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27022",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSt/027022_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27024",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSt/027024_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27026",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSt/027026_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27041",
+      "name": "エネルギー回収",
+      "imagePath": "/assets/images/card_images/large/HSp/027041_T_ENERUGIKAISHUU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27042",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSp/027042_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27043",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSp/027043_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27045",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSp/027045_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27060",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/HSm/027060_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27061",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSm/027061_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27062",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSm/027062_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27064",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSm/027064_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27710",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSPt/027710_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27712",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSPt/027712_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27714",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSPt/027714_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27726",
+      "name": "エネルギー回収",
+      "imagePath": "/assets/images/card_images/large/HSPp/027726_T_ENERUGIKAISHUU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27727",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSPp/027727_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27728",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSPp/027728_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27730",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSPp/027730_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27742",
+      "name": "エネルギーつけかえ",
+      "imagePath": "/assets/images/card_images/large/HSPm/027742_T_ENERUGITSUKEKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27743",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSPm/027743_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27744",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSPm/027744_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "27746",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSPm/027746_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28034",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSZt/028034_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28035",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSZt/028035_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28036",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSZt/028036_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28037",
+      "name": "チェレン",
+      "imagePath": "/assets/images/card_images/large/HSZt/028037_T_CHIEREN.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28050",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSZp/028050_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28051",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSZp/028051_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28052",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSZp/028052_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28053",
+      "name": "チェレン",
+      "imagePath": "/assets/images/card_images/large/HSZp/028053_T_CHIEREN.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28066",
+      "name": "きずぐすり",
+      "imagePath": "/assets/images/card_images/large/HSZm/028066_T_KIZUGUSURI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28067",
+      "name": "ポケモンいれかえ",
+      "imagePath": "/assets/images/card_images/large/HSZm/028067_T_POKEMONIREKAE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28068",
+      "name": "モンスターボール",
+      "imagePath": "/assets/images/card_images/large/HSZm/028068_T_MONSUTABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "28069",
+      "name": "チェレン",
+      "imagePath": "/assets/images/card_images/large/HSZm/028069_T_CHIEREN.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "ARCHIVE_ONLY",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "44812",
+      "name": "ハイパーボール",
+      "imagePath": "/assets/images/card_images/large/SV4a/044812_T_HAIPABORU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "44814",
+      "name": "ふしぎなアメ",
+      "imagePath": "/assets/images/card_images/large/SV4a/044814_T_FUSHIGINAAME.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46849",
+      "name": "スボミー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046849_P_SUBOMI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46850",
+      "name": "リーフィア",
+      "imagePath": "/assets/images/card_images/large/SV8a/046850_P_RIFUIA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46851",
+      "name": "モンメン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046851_P_MONMEN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46852",
+      "name": "エルフーン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046852_P_ERUFUN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46853",
+      "name": "サルノリ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046853_P_SARUNORI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46854",
+      "name": "バチンキー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046854_P_BACHINKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46855",
+      "name": "カジッチュ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046855_P_KAJITCHIXYU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46856",
+      "name": "カミッチュ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046856_P_KAMITCHIXYU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46857",
+      "name": "アノクサ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046857_P_ANOKUSA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46858",
+      "name": "アノホラグサ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046858_P_ANOHORAGUSA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46859",
+      "name": "シガロコ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046859_P_SHIGAROKO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46860",
+      "name": "ベラカス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046860_P_BERAKASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46862",
+      "name": "チャデス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046862_P_CHIXYADESU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46863",
+      "name": "ヤバソチャ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046863_P_YABASOCHIXYA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46868",
+      "name": "トサキント",
+      "imagePath": "/assets/images/card_images/large/SV8a/046868_P_TOSAKINTO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46869",
+      "name": "アズマオウ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046869_P_AZUMAOU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46871",
+      "name": "ワニノコ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046871_P_WANINOKO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46872",
+      "name": "アリゲイツ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046872_P_ARIGEITSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46873",
+      "name": "オーダイル",
+      "imagePath": "/assets/images/card_images/large/SV8a/046873_P_ODAIRU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46874",
+      "name": "ヒンバス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046874_P_HINBASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46875",
+      "name": "ミロカロス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046875_P_MIROKAROSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46876",
+      "name": "ユキワラシ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046876_P_YUKIWARASHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46877",
+      "name": "ユキメノコ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046877_P_YUKIMENOKO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46878",
+      "name": "グレイシア",
+      "imagePath": "/assets/images/card_images/large/SV8a/046878_P_GUREISHIA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46879",
+      "name": "ウミディグダ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046879_P_UMIDEIGUDA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46881",
+      "name": "ナミイルカ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046881_P_NAMIIRUKA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46882",
+      "name": "イルカマン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046882_P_IRUKAMAN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46886",
+      "name": "ゼラオラ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046886_P_ZERAORA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46887",
+      "name": "テツノイバラ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046887_P_TETSUNOIBARA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46888",
+      "name": "ケーシィ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046888_P_KESHII.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46889",
+      "name": "ユンゲラー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046889_P_YUNGERA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46890",
+      "name": "フーディン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046890_P_FUDEIN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46894",
+      "name": "ヨマワル",
+      "imagePath": "/assets/images/card_images/large/SV8a/046894_P_YOMAWARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46895",
+      "name": "サマヨール",
+      "imagePath": "/assets/images/card_images/large/SV8a/046895_P_SAMAYORU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46896",
+      "name": "ヨノワール",
+      "imagePath": "/assets/images/card_images/large/SV8a/046896_P_YONOWARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46897",
+      "name": "ペロッパフ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046897_P_PEROPPAFU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46898",
+      "name": "ニンフィア",
+      "imagePath": "/assets/images/card_images/large/SV8a/046898_P_NINFUIA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46901",
+      "name": "ハバタクカミ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046901_P_HABATAKUKAMI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46903",
+      "name": "マシマシラ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046903_P_MASHIMASHIRA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46904",
+      "name": "キチキギス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046904_P_KICHIKIGISU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46905",
+      "name": "テツノイワオ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046905_P_TETSUNOIWAO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46906",
+      "name": "ジーランス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046906_P_JIRANSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46910",
+      "name": "モグリュー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046910_P_MOGURIXYU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46912",
+      "name": "ガチグマ アカツキ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046912_P_GACHIGUMAAKATSUKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46913",
+      "name": "イダイナキバ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046913_P_IDAINAKIBA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46914",
+      "name": "チヲハウハネ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046914_P_CHIWOHAUHANE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46916",
+      "name": "イイネイヌ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046916_P_IINEINU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46920",
+      "name": "ゾロア",
+      "imagePath": "/assets/images/card_images/large/SV8a/046920_P_ZOROA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46921",
+      "name": "ゾロアーク",
+      "imagePath": "/assets/images/card_images/large/SV8a/046921_P_ZOROAKU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46924",
+      "name": "トドロクツキ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046924_P_TODOROKUTSUKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46925",
+      "name": "ダンバル",
+      "imagePath": "/assets/images/card_images/large/SV8a/046925_P_DANBARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46926",
+      "name": "メタング",
+      "imagePath": "/assets/images/card_images/large/SV8a/046926_P_METANGU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46931",
+      "name": "ジュラルドン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046931_P_JIXYURARUDON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46932",
+      "name": "ブリジュラス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046932_P_BURIJIXYURASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46933",
+      "name": "ブロロン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046933_P_BURORON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46935",
+      "name": "テツノワダチ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046935_P_TETSUNOWADACHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46936",
+      "name": "ドラメシヤ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046936_P_DORAMESHIYA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46937",
+      "name": "ドロンチ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046937_P_DORONCHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46938",
+      "name": "シャリタツ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046938_P_SHIXYARITATSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46939",
+      "name": "コライドン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046939_P_KORAIDON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46940",
+      "name": "ミライドン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046940_P_MIRAIDON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46941",
+      "name": "イーブイ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046941_P_IBUI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46942",
+      "name": "ホーホー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046942_P_HOHO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46943",
+      "name": "ヨルノズク",
+      "imagePath": "/assets/images/card_images/large/SV8a/046943_P_YORUNOZUKU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46944",
+      "name": "ノコッチ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046944_P_NOKOTCHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46945",
+      "name": "ノココッチ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046945_P_NOKOKOTCHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46946",
+      "name": "スピンロトム",
+      "imagePath": "/assets/images/card_images/large/SV8a/046946_P_SUPINROTOMU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46947",
+      "name": "レジギガス",
+      "imagePath": "/assets/images/card_images/large/SV8a/046947_P_REJIGIGASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46948",
+      "name": "バッフロン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046948_P_BAFFURON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46950",
+      "name": "鬼の仮面",
+      "imagePath": "/assets/images/card_images/large/SV8a/046950_T_ONINOKAMEN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46951",
+      "name": "改造ハンマー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046951_T_KAIZOUHANMA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46953",
+      "name": "ガラスのラッパ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046953_T_GARASUNORAPPA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46957",
+      "name": "テラスタルオーブ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046957_T_TERASUTARUOBU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46958",
+      "name": "なかよしポフィン",
+      "imagePath": "/assets/images/card_images/large/SV8a/046958_T_NAKAYOSHIPOFUIN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46959",
+      "name": "むしとりセット",
+      "imagePath": "/assets/images/card_images/large/SV8a/046959_T_MUSHITORISETTO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46960",
+      "name": "夜のタンカ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046960_T_YORUNOTANKA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46961",
+      "name": "緊急ボード",
+      "imagePath": "/assets/images/card_images/large/SV8a/046961_T_KINKIXYUUBODO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46962",
+      "name": "くさりもち",
+      "imagePath": "/assets/images/card_images/large/SV8a/046962_T_KUSARIMOCHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46964",
+      "name": "ハバンのみ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046964_T_HABANNOMI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46969",
+      "name": "アオキの手際",
+      "imagePath": "/assets/images/card_images/large/SV8a/046969_T_AOKINOTEGIWA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46970",
+      "name": "アカマツ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046970_T_AKAMATSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46971",
+      "name": "アクロマの執念",
+      "imagePath": "/assets/images/card_images/large/SV8a/046971_T_AKUROMANOSHIXYUUNEN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46972",
+      "name": "暗号マニアの解読",
+      "imagePath": "/assets/images/card_images/large/SV8a/046972_T_ANGOUMANIANOKAIDOKU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46973",
+      "name": "アンズの秘技",
+      "imagePath": "/assets/images/card_images/large/SV8a/046973_T_ANZUNOHIGI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46975",
+      "name": "スイレンのお世話",
+      "imagePath": "/assets/images/card_images/large/SV8a/046975_T_SUIRENNOOSEWA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46976",
+      "name": "スグリ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046976_T_SUGURI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46977",
+      "name": "ゼイユ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046977_T_ZEIYU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46978",
+      "name": "タロ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046978_T_TARO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46979",
+      "name": "探検家の先導",
+      "imagePath": "/assets/images/card_images/large/SV8a/046979_T_TANKENKANOSENDOU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46980",
+      "name": "ネリネ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046980_T_NERINE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46981",
+      "name": "パルデアの仲間たち",
+      "imagePath": "/assets/images/card_images/large/SV8a/046981_T_PARUDEANONAKAMATACHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46983",
+      "name": "ブライア",
+      "imagePath": "/assets/images/card_images/large/SV8a/046983_T_BURAIA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46984",
+      "name": "ベルのまごころ",
+      "imagePath": "/assets/images/card_images/large/SV8a/046984_T_BERUNOMAGOKORO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46985",
+      "name": "マツバの確信",
+      "imagePath": "/assets/images/card_images/large/SV8a/046985_T_MATSUBANOKAKUSHIN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46987",
+      "name": "お祭り会場",
+      "imagePath": "/assets/images/card_images/large/SV8a/046987_T_OMATSURIKAIJIXYOU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46988",
+      "name": "ジャミングタワー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046988_T_JIXYAMINGUTAWA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46989",
+      "name": "ゼロの大空洞",
+      "imagePath": "/assets/images/card_images/large/SV8a/046989_T_ZERONODAIKUUDOU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "46992",
+      "name": "ミストエネルギー",
+      "imagePath": "/assets/images/card_images/large/SV8a/046992_E_MISUTOENERUGI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "48087",
+      "name": "ツタージャ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048087_P_TSUTAJIXYA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48088",
+      "name": "ジャノビー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048088_P_JIXYANOBI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48089",
+      "name": "ヤナップ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048089_P_YANAPPU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48090",
+      "name": "ヤナッキー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048090_P_YANAKKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48091",
+      "name": "チュリネ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048091_P_CHIXYURINE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48092",
+      "name": "ドレディア",
+      "imagePath": "/assets/images/card_images/large/SV11B/048092_P_DOREDEIA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48093",
+      "name": "マラカッチ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048093_P_MARAKATCHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48094",
+      "name": "カブルモ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048094_P_KABURUMO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48095",
+      "name": "タマゲタケ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048095_P_TAMAGETAKE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48096",
+      "name": "モロバレル",
+      "imagePath": "/assets/images/card_images/large/SV11B/048096_P_MOROBARERU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48097",
+      "name": "ビクティニ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048097_P_BIKUTEINI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48098",
+      "name": "ダルマッカ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048098_P_DARUMAKKA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48099",
+      "name": "ヒヒダルマ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048099_P_HIHIDARUMA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48100",
+      "name": "ヒトモシ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048100_P_HITOMOSHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48101",
+      "name": "ランプラー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048101_P_RANPURA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48102",
+      "name": "シャンデラ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048102_P_SHIXYANDERA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48103",
+      "name": "メラルバ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048103_P_MERARUBA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48104",
+      "name": "ウルガモス",
+      "imagePath": "/assets/images/card_images/large/SV11B/048104_P_URUGAMOSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48105",
+      "name": "ヒヤップ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048105_P_HIYAPPU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48106",
+      "name": "ヒヤッキー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048106_P_HIYAKKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48107",
+      "name": "オタマロ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048107_P_OTAMARO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48108",
+      "name": "ガマガル",
+      "imagePath": "/assets/images/card_images/large/SV11B/048108_P_GAMAGARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48109",
+      "name": "ガマゲロゲ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048109_P_GAMAGEROGE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48110",
+      "name": "プロトーガ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048110_P_PUROTOGA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48111",
+      "name": "アバゴーラ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048111_P_ABAGORA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48112",
+      "name": "ママンボウ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048112_P_MAMANBOU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48113",
+      "name": "クマシュン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048113_P_KUMASHIXYUN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48114",
+      "name": "ツンベアー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048114_P_TSUNBEA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48115",
+      "name": "フリージオ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048115_P_FURIJIO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48116",
+      "name": "エモンガ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048116_P_EMONGA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48117",
+      "name": "シビシラス",
+      "imagePath": "/assets/images/card_images/large/SV11B/048117_P_SHIBISHIRASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48118",
+      "name": "シビビール",
+      "imagePath": "/assets/images/card_images/large/SV11B/048118_P_SHIBIBIRU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48119",
+      "name": "シビルドン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048119_P_SHIBIRUDON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48120",
+      "name": "ボルトロス",
+      "imagePath": "/assets/images/card_images/large/SV11B/048120_P_BORUTOROSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48121",
+      "name": "ムンナ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048121_P_MUNNA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48122",
+      "name": "ムシャーナ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048122_P_MUSHIXYANA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48123",
+      "name": "ユニラン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048123_P_YUNIRAN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48124",
+      "name": "ダブラン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048124_P_DABURAN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48125",
+      "name": "ランクルス",
+      "imagePath": "/assets/images/card_images/large/SV11B/048125_P_RANKURUSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48126",
+      "name": "リグレー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048126_P_RIGURE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48127",
+      "name": "オーベム",
+      "imagePath": "/assets/images/card_images/large/SV11B/048127_P_OBEMU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48128",
+      "name": "ゴビット",
+      "imagePath": "/assets/images/card_images/large/SV11B/048128_P_GOBITTO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48129",
+      "name": "ゴルーグ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048129_P_GORUGU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48130",
+      "name": "モグリュー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048130_P_MOGURIXYU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48131",
+      "name": "ドッコラー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048131_P_DOKKORA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48132",
+      "name": "ドテッコツ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048132_P_DOTEKKOTSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48133",
+      "name": "ローブシン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048133_P_ROBUSHIN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48134",
+      "name": "ナゲキ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048134_P_NAGEKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48135",
+      "name": "イシズマイ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048135_P_ISHIZUMAI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48136",
+      "name": "イワパレス",
+      "imagePath": "/assets/images/card_images/large/SV11B/048136_P_IWAPARESU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48137",
+      "name": "ランドロス",
+      "imagePath": "/assets/images/card_images/large/SV11B/048137_P_RANDOROSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48138",
+      "name": "フシデ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048138_P_FUSHIDE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48139",
+      "name": "ホイーガ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048139_P_HOIGA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48140",
+      "name": "ペンドラー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048140_P_PENDORA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48141",
+      "name": "メグロコ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048141_P_MEGUROKO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48142",
+      "name": "ワルビル",
+      "imagePath": "/assets/images/card_images/large/SV11B/048142_P_WARUBIRU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48143",
+      "name": "ワルビアル",
+      "imagePath": "/assets/images/card_images/large/SV11B/048143_P_WARUBIARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48144",
+      "name": "バルチャイ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048144_P_BARUCHIXYAI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48145",
+      "name": "バルジーナ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048145_P_BARUJINA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48146",
+      "name": "シュバルゴ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048146_P_SHIXYUBARUGO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48147",
+      "name": "コマタナ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048147_P_KOMATANA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48148",
+      "name": "キリキザン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048148_P_KIRIKIZAN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48149",
+      "name": "コバルオン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048149_P_KOBARUON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48150",
+      "name": "キバゴ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048150_P_KIBAGO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48151",
+      "name": "オノンド",
+      "imagePath": "/assets/images/card_images/large/SV11B/048151_P_ONONDO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48152",
+      "name": "オノノクス",
+      "imagePath": "/assets/images/card_images/large/SV11B/048152_P_ONONOKUSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48153",
+      "name": "マメパト",
+      "imagePath": "/assets/images/card_images/large/SV11B/048153_P_MAMEPATO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48154",
+      "name": "ハトーボー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048154_P_HATOBO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48155",
+      "name": "ケンホロウ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048155_P_KENHOROU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48156",
+      "name": "タブンネ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048156_P_TABUNNE.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48157",
+      "name": "チラーミィ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048157_P_CHIRAMII.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48158",
+      "name": "チラチーノ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048158_P_CHIRACHINO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48159",
+      "name": "エネルギーコイン",
+      "imagePath": "/assets/images/card_images/large/SV11B/048159_T_ENERUGIKOIN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48160",
+      "name": "古びたふたの化石",
+      "imagePath": "/assets/images/card_images/large/SV11B/048160_T_FURUBITAFUTANOKASEKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "48161",
+      "name": "ポケギア3.0",
+      "imagePath": "/assets/images/card_images/large/SV11B/048161_T_POKEGIA30.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48162",
+      "name": "ふうせん",
+      "imagePath": "/assets/images/card_images/large/SV11B/048162_T_FUUSEN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48163",
+      "name": "Nの筋書き",
+      "imagePath": "/assets/images/card_images/large/SV11B/048163_T_NNOSUJIGAKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48165",
+      "name": "マコモ",
+      "imagePath": "/assets/images/card_images/large/SV11B/048165_T_MAKOMO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48166",
+      "name": "プリズムエネルギー",
+      "imagePath": "/assets/images/card_images/large/SV11B/048166_E_PURIZUMUENERUGI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48167",
+      "name": "クルミル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048167_P_KURUMIRU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48168",
+      "name": "クルマユ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048168_P_KURUMAYU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48169",
+      "name": "ハハコモリ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048169_P_HAHAKOMORI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48170",
+      "name": "モンメン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048170_P_MONMEN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48171",
+      "name": "シキジカ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048171_P_SHIKIJIKA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48172",
+      "name": "メブキジカ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048172_P_MEBUKIJIKA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48173",
+      "name": "チョボマキ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048173_P_CHIXYOBOMAKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48174",
+      "name": "アギルダー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048174_P_AGIRUDA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48175",
+      "name": "ビリジオン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048175_P_BIRIJION.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48176",
+      "name": "ポカブ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048176_P_POKABU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48177",
+      "name": "チャオブー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048177_P_CHIXYAOBU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48178",
+      "name": "エンブオー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048178_P_ENBUO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48179",
+      "name": "バオップ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048179_P_BAOPPU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48180",
+      "name": "バオッキー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048180_P_BAOKKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48181",
+      "name": "クイタラン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048181_P_KUITARAN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48182",
+      "name": "ミジュマル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048182_P_MIJIXYUMARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48183",
+      "name": "フタチマル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048183_P_FUTACHIMARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48184",
+      "name": "ダイケンキ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048184_P_DAIKENKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48185",
+      "name": "バスラオ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048185_P_BASURAO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48186",
+      "name": "コアルヒー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048186_P_KOARUHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48187",
+      "name": "スワンナ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048187_P_SUWANNA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48188",
+      "name": "バニプッチ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048188_P_BANIPUTCHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48189",
+      "name": "バニリッチ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048189_P_BANIRITCHI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48190",
+      "name": "バイバニラ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048190_P_BAIBANIRA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48191",
+      "name": "シママ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048191_P_SHIMAMA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48192",
+      "name": "ゼブライカ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048192_P_ZEBURAIKA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48193",
+      "name": "バチュル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048193_P_BACHIXYURU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48194",
+      "name": "デンチュラ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048194_P_DENCHIXYURA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48195",
+      "name": "マッギョ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048195_P_MAGGIXYO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48196",
+      "name": "コロモリ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048196_P_KOROMORI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48197",
+      "name": "ココロモリ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048197_P_KOKOROMORI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48198",
+      "name": "シンボラー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048198_P_SHINBORA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48199",
+      "name": "デスマス",
+      "imagePath": "/assets/images/card_images/large/SV11W/048199_P_DESUMASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48200",
+      "name": "デスカーン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048200_P_DESUKAN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48201",
+      "name": "ゴチム",
+      "imagePath": "/assets/images/card_images/large/SV11W/048201_P_GOCHIMU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48202",
+      "name": "ゴチミル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048202_P_GOCHIMIRU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48203",
+      "name": "ゴチルゼル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048203_P_GOCHIRUZERU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48204",
+      "name": "プルリル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048204_P_PURURIRU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48205",
+      "name": "ダンゴロ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048205_P_DANGORO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48206",
+      "name": "ガントル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048206_P_GANTORU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48207",
+      "name": "ギガイアス",
+      "imagePath": "/assets/images/card_images/large/SV11W/048207_P_GIGAIASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48208",
+      "name": "ダゲキ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048208_P_DAGEKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48209",
+      "name": "アーケン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048209_P_AKEN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48210",
+      "name": "アーケオス",
+      "imagePath": "/assets/images/card_images/large/SV11W/048210_P_AKEOSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48211",
+      "name": "コジョフー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048211_P_KOJIXYOFU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48212",
+      "name": "コジョンド",
+      "imagePath": "/assets/images/card_images/large/SV11W/048212_P_KOJIXYONDO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48213",
+      "name": "テラキオン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048213_P_TERAKION.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48214",
+      "name": "チョロネコ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048214_P_CHIXYORONEKO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48215",
+      "name": "レパルダス",
+      "imagePath": "/assets/images/card_images/large/SV11W/048215_P_REPARUDASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48216",
+      "name": "ズルッグ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048216_P_ZURUGGU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48217",
+      "name": "ズルズキン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048217_P_ZURUZUKIN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48218",
+      "name": "ヤブクロン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048218_P_YABUKURON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48219",
+      "name": "ダストダス",
+      "imagePath": "/assets/images/card_images/large/SV11W/048219_P_DASUTODASU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48220",
+      "name": "ゾロア",
+      "imagePath": "/assets/images/card_images/large/SV11W/048220_P_ZOROA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48221",
+      "name": "ゾロアーク",
+      "imagePath": "/assets/images/card_images/large/SV11W/048221_P_ZOROAKU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48222",
+      "name": "モノズ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048222_P_MONOZU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48223",
+      "name": "ジヘッド",
+      "imagePath": "/assets/images/card_images/large/SV11W/048223_P_JIHEDDO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48224",
+      "name": "テッシード",
+      "imagePath": "/assets/images/card_images/large/SV11W/048224_P_TESSHIDO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48225",
+      "name": "ナットレイ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048225_P_NATTOREI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48226",
+      "name": "ギアル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048226_P_GIARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48227",
+      "name": "ギギアル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048227_P_GIGIARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48228",
+      "name": "ギギギアル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048228_P_GIGIGIARU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48229",
+      "name": "アイアント",
+      "imagePath": "/assets/images/card_images/large/SV11W/048229_P_AIANTO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48230",
+      "name": "クリムガン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048230_P_KURIMUGAN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48231",
+      "name": "ミネズミ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048231_P_MINEZUMI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48232",
+      "name": "ミルホッグ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048232_P_MIRUHOGGU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48233",
+      "name": "ヨーテリー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048233_P_YOTERI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48234",
+      "name": "ハーデリア",
+      "imagePath": "/assets/images/card_images/large/SV11W/048234_P_HADERIA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48235",
+      "name": "ムーランド",
+      "imagePath": "/assets/images/card_images/large/SV11W/048235_P_MURANDO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48236",
+      "name": "ワシボン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048236_P_WASHIBON.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48237",
+      "name": "ウォーグル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048237_P_UOGURU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48238",
+      "name": "トルネロス",
+      "imagePath": "/assets/images/card_images/large/SV11W/048238_P_TORUNEROSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48239",
+      "name": "エネルギー回収",
+      "imagePath": "/assets/images/card_images/large/SV11W/048239_T_ENERUGIKAISHIXYUU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48240",
+      "name": "ツールスクラッパー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048240_T_TSURUSUKURAPPA.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48241",
+      "name": "古びたはねの化石",
+      "imagePath": "/assets/images/card_images/large/SV11W/048241_T_FURUBITAHANENOKASEKI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "48242",
+      "name": "ブレイブバングル",
+      "imagePath": "/assets/images/card_images/large/SV11W/048242_T_BUREIBUBANGURU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48243",
+      "name": "クラウン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048243_T_KURAUN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48244",
+      "name": "チェレン",
+      "imagePath": "/assets/images/card_images/large/SV11W/048244_T_CHIEREN.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48245",
+      "name": "トウコ",
+      "imagePath": "/assets/images/card_images/large/SV11W/048245_T_TOUKO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "48246",
+      "name": "イグニッションエネルギー",
+      "imagePath": "/assets/images/card_images/large/SV11W/048246_E_IGUNISSHIXYONENERUGI.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "PR_349"
+    },
+    {
+      "officialCardId": "49811",
+      "name": "モモワロウ",
+      "imagePath": "/assets/images/card_images/large/M2a/049811_P_MOMOWAROU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "49929",
+      "name": "モモワロウ",
+      "imagePath": "/assets/images/card_images/large/M2a/049929_P_MOMOWAROU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50812",
+      "name": "ワニノコ",
+      "imagePath": "/assets/images/card_images/large/MG/050812_P_WANINOKO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50814",
+      "name": "アリゲイツ",
+      "imagePath": "/assets/images/card_images/large/MG/050814_P_ARIGEITSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50825",
+      "name": "ゴース",
+      "imagePath": "/assets/images/card_images/large/MG/050825_P_GOSU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50827",
+      "name": "ゴースト",
+      "imagePath": "/assets/images/card_images/large/MG/050827_P_GOSUTO.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50835",
+      "name": "ミニリュウ",
+      "imagePath": "/assets/images/card_images/large/MG/050835_P_MINIRIXYUU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50837",
+      "name": "ハクリュー",
+      "imagePath": "/assets/images/card_images/large/MG/050837_P_HAKURIXYU.jpg",
+      "officialLists": [
+        "mirror"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50934",
+      "name": "アローラ ナッシー",
+      "imagePath": "/assets/images/card_images/large/M6a/050934_P_ARORANASSHI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50935",
+      "name": "ファイヤー",
+      "imagePath": "/assets/images/card_images/large/M6a/050935_P_FUAIYA.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50936",
+      "name": "ラプラス",
+      "imagePath": "/assets/images/card_images/large/M6a/050936_P_RAPURASU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50937",
+      "name": "フリーザー",
+      "imagePath": "/assets/images/card_images/large/M6a/050937_P_FURIZA.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50938",
+      "name": "サンダー",
+      "imagePath": "/assets/images/card_images/large/M6a/050938_P_SANDA.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50939",
+      "name": "ストリンダー",
+      "imagePath": "/assets/images/card_images/large/M6a/050939_P_SUTORINDA.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50940",
+      "name": "モルペコ",
+      "imagePath": "/assets/images/card_images/large/M6a/050940_P_MORUPEKO.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50941",
+      "name": "フワンテ",
+      "imagePath": "/assets/images/card_images/large/M6a/050941_P_FUWANTE.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50942",
+      "name": "シャンデラ",
+      "imagePath": "/assets/images/card_images/large/M6a/050942_P_SHIXYANDERA.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50943",
+      "name": "ルガルガン",
+      "imagePath": "/assets/images/card_images/large/M6a/050943_P_RUGARUGAN.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50944",
+      "name": "ニドリーナ",
+      "imagePath": "/assets/images/card_images/large/M6a/050944_P_NIDORINA.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50945",
+      "name": "アローラ ニャース",
+      "imagePath": "/assets/images/card_images/large/M6a/050945_P_ARORANIXYASU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50946",
+      "name": "ズルッグ",
+      "imagePath": "/assets/images/card_images/large/M6a/050946_P_ZURUGGU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50947",
+      "name": "ガラル ニャース",
+      "imagePath": "/assets/images/card_images/large/M6a/050947_P_GARARU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50948",
+      "name": "サーフゴー",
+      "imagePath": "/assets/images/card_images/large/M6a/050948_P_SAFUGO.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50949",
+      "name": "ジャラランガ",
+      "imagePath": "/assets/images/card_images/large/M6a/050949_P_JIXYARARANGA.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50950",
+      "name": "ニャース",
+      "imagePath": "/assets/images/card_images/large/M6a/050950_P_NIXYASU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50951",
+      "name": "メタモン",
+      "imagePath": "/assets/images/card_images/large/M6a/050951_P_METAMON.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50952",
+      "name": "ヒスイ ゾロア",
+      "imagePath": "/assets/images/card_images/large/M6a/050952_P_HISUI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50953",
+      "name": "イッカネズミ",
+      "imagePath": "/assets/images/card_images/large/M6a/050953_P_IKKANEZUMI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50954",
+      "name": "ホゲータex",
+      "imagePath": "/assets/images/card_images/large/M6a/050954_P_HOGETAIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50955",
+      "name": "ゲッコウガex",
+      "imagePath": "/assets/images/card_images/large/M6a/050955_P_GEKKOUGAIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50956",
+      "name": "ピカチュウex",
+      "imagePath": "/assets/images/card_images/large/M6a/050956_P_PIKACHIXYUUIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50957",
+      "name": "ピカチュウex",
+      "imagePath": "/assets/images/card_images/large/M6a/050957_P_PIKACHIXYUUIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50958",
+      "name": "ミュウツーex",
+      "imagePath": "/assets/images/card_images/large/M6a/050958_P_MIXYUUTSUIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50959",
+      "name": "ミュウex",
+      "imagePath": "/assets/images/card_images/large/M6a/050959_P_MIXYUUIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50960",
+      "name": "ニンフィアex",
+      "imagePath": "/assets/images/card_images/large/M6a/050960_P_NINFUIAIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50962",
+      "name": "ジラーチex",
+      "imagePath": "/assets/images/card_images/large/M6a/050962_P_JIRACHIIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50963",
+      "name": "ボーマンダex",
+      "imagePath": "/assets/images/card_images/large/M6a/050963_P_BOMANDAIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50964",
+      "name": "ミュウツーex",
+      "imagePath": "/assets/images/card_images/large/M6a/050964_P_MIXYUUTSUIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50965",
+      "name": "ミュウex",
+      "imagePath": "/assets/images/card_images/large/M6a/050965_P_MIXYUUIEKKUSU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "NEEDS_EXACT_PRINT_AND_EFFECT_EVIDENCE"
+    },
+    {
+      "officialCardId": "50966",
+      "name": "ジャンボアイス",
+      "imagePath": "/assets/images/card_images/large/M-P/050966_T_JIXYANBOAISU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    },
+    {
+      "officialCardId": "50967",
+      "name": "ハイパーボール",
+      "imagePath": "/assets/images/card_images/large/M-P/050967_T_HAIPABORU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    },
+    {
+      "officialCardId": "50968",
+      "name": "ふしぎなアメ",
+      "imagePath": "/assets/images/card_images/large/M-P/050968_T_FUSHIGINAAME.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    },
+    {
+      "officialCardId": "50969",
+      "name": "ポケギア3.0",
+      "imagePath": "/assets/images/card_images/large/M-P/050969_T_POKEGIASANTENZERO.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    },
+    {
+      "officialCardId": "50970",
+      "name": "ふうせん",
+      "imagePath": "/assets/images/card_images/large/M-P/050970_T_FUUSEN.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    },
+    {
+      "officialCardId": "50971",
+      "name": "ウエートレス",
+      "imagePath": "/assets/images/card_images/large/M-P/050971_T_UETORESU.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    },
+    {
+      "officialCardId": "50972",
+      "name": "タケシのスカウト",
+      "imagePath": "/assets/images/card_images/large/M-P/050972_T_TAKESHINOSUKAUTO.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    },
+    {
+      "officialCardId": "50973",
+      "name": "ボスの指令",
+      "imagePath": "/assets/images/card_images/large/M-P/050973_T_BOSUNOSHIREI.jpg",
+      "officialLists": [
+        "standard"
+      ],
+      "gate": "CATALOG_MISSING",
+      "candidate": "MP_PROMO_BATCH"
+    }
+  ]
+}
