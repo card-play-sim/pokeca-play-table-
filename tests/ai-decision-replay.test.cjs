@@ -21,7 +21,14 @@ console.log('PASS 13 fixed-deck decision replays without RNG or board mutation')
  ]};
  const before=JSON.stringify(state);
  const make=g=>engine.createUIPort({getGame:()=>g,setGame:()=>{throw Error('unexpected mutation');}});
- const a=make(state),b=make({...state,referenceRngState:987654});
+ // Only port construction generates a research-log session ID. Keep the
+ // random prohibition active for all observation and ranking operations.
+ const forbidRandom=ctx.Math.random;
+ let a,b;
+ try{
+  ctx.Math.random=()=>0.5;
+  a=make(state);b=make({...state,referenceRngState:987654});
+ }finally{ctx.Math.random=forbidRandom;}
  for(const actor of ['you','ai']){
   const x=a.getView(actor),y=b.getView(actor);
   assert.equal(Object.hasOwn(x,'referenceRngState'),false);
