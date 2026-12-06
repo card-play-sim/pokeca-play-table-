@@ -215,6 +215,35 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   return Math.max(0, draw + search + energy + pressure + healing + disruption - cost);
 }
 
+function choosePublicReplacement(g, actor, legalActions, runtime) {
+  const own = g.players.find(side => side.id === actor);
+  const opponent = g.players.find(side => side.id !== actor);
+  const turns = g.turnPlayer !== actor ? 1 : g.attackUsed ? 2 : 0;
+  const forecast = futureTurn({ ...g, pendingReferenceChoice: undefined, referenceAttackTurnPending: undefined }, actor, turns);
+  const options = legalActions.filter(a => a.type === 'resolve_reference_choice' && a.benchInstanceId).slice(0, 8);
+  let best = null;
+  for (const action of options) {
+    const candidate = own.bench.find(card => id(card) === action.benchInstanceId);
+    if (!candidate) continue;
+    const next = { ...forecast, players: forecast.players.map(side => side.id === actor ?
+      { ...side, active: candidate, bench: side.bench.filter(card => card !== candidate).concat(own.active || []) } : side) };
+    let ready = 0;
+    if (opponent?.active) {
+      const { moves } = runtime.previewAIOptions(next, actor, { attacks: 3, preparations: 0 });
+      for (const move of moves) {
+        const hit = runtime.previewAIAttack(next, actor, move, { evaluateKnockout: true });
+        ready = Math.max(ready, attackReward(hit, opponent.active, own.prizes));
+      }
+    }
+    const power = attackPotential(candidate, [], own.strategyDeckProfile?.energy, runtime.energyUnits(candidate));
+    const exposed = turns && opponent?.active ? attackPotential(opponent.active, [], {}, runtime.energyUnits(opponent.active)) : 0;
+    const loss = exposed >= hp(candidate) ? 24 * prizes(candidate) : 0;
+    const score = ready + 0.36 * power + 0.24 * hp(candidate) - loss;
+    if (!best || score > best.score) best = { score, action };
+  }
+  return best?.action;
+}
+
 function chooseStrategicCandidate(input) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
@@ -226,11 +255,16 @@ function chooseStrategicCandidate(input) {
     return legalActions.find(action => action.type === 'end_turn') || legalActions[0];
   }
   const normal = baseline.chooseBaseline(input);
-  if (!g?.referenceEffectValidation || g.pendingPrizeSelection || g.pendingReferenceChoice) return normal;
-  const own = g.players.find(side => side.id === actor), opponent = g.players.find(side => side.id !== actor);
-  if (!own?.active || !opponent?.active) return normal;
+  if (!g?.referenceEffectValidation || g.pendingPrizeSelection) return normal;
   const runtime = require('./pokeca_reference_effect_runtime');
   try {
+    if (g.pendingReferenceChoice) {
+      const choice = g.pendingReferenceChoice;
+      if (!['PROMOTE', 'SWITCH'].includes(choice.kind)) return normal;
+      return choosePublicReplacement(g, choice.playerId, legalActions, runtime) || normal;
+    }
+    const own = g.players.find(side => side.id === actor), opponent = g.players.find(side => side.id !== actor);
+    if (!own?.active || !opponent?.active) return normal;
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g, own, opponent);
@@ -278,4 +312,4 @@ function chooseStrategicCandidate(input) {
   }
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, chooseStrategicCandidate };
+module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement, chooseStrategicCandidate };

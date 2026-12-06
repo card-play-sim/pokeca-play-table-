@@ -51,7 +51,7 @@ o=prepBoard();prepCheck(o,[hit,{...item,referenceTrainerCoinStart:true}],hit);
 console.log('PASS 14 opt-in AI preparation fixtures');
 
 {
- const {attackPotential,deckProfile,publicExchange,strategyFor}=require('../engine/pokeca_ai_strategy.cjs');
+ const {attackPotential,deckProfile,publicExchange,choosePublicReplacement,strategyFor}=require('../engine/pokeca_ai_strategy.cjs');
  const energy=type=>({kind:'energy',energyType:type});
  const mon=(id,hp,damage,cost=[])=>({id,kind:'pokemon',basic:true,hp,damage:0,prizeCount:1,
   energyCards:[],attacks:[{damage,cost}]});
@@ -87,5 +87,12 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  assert(calls.some(([actor,turn])=>actor==='ai'&&turn===9));
  assert(calls.some(([actor,turn])=>actor==='you'&&turn===10));
  assert.equal(JSON.stringify(observation),pristine);
+ const promotionBoard={...observation,turnPlayer:'ai',pendingReferenceChoice:{kind:'PROMOTE',playerId:'you'},
+  players:[{...own,active:null,bench:[mon('small',60,10),mon('powered',100,90)]},rival]};
+ const promote=id=>({type:'resolve_reference_choice',benchInstanceId:id});
+ const choices=[promote('small'),promote('powered')];
+ const promotionRuntime={...runtime,energyUnits:card=>card.energyCards.map(e=>[e.energyType])};
+ assert.equal(choosePublicReplacement(promotionBoard,'you',choices,promotionRuntime),choices[1]);
+ assert.equal(promotionBoard.players[0].active,null);
  console.log('PASS strategic phase, submitted deck, mixed energy and two-turn prize exchange');
 }
