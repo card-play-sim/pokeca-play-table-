@@ -45,7 +45,12 @@ async def main():
   await page.wait_for_timeout(600)
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
   await page.locator('#card-zoom[open]').wait_for()
-  assert await page.locator('#card-zoom-art img:not([hidden])').get_attribute('alt')==await last.get_attribute('data-card-name')
+  assert await page.locator('#card-zoom-title').text_content()==await last.get_attribute('data-card-name')
+  # Energy art uses its type as alt text, rather than the full printed card name.
+  # Compare the actual visible source image as well as the full zoom title.
+  source_art=await last.locator('img:not([hidden])').evaluate_all("images=>images.map(i=>({src:i.getAttribute('src'),alt:i.getAttribute('alt')}))")
+  zoom_art=await page.locator('#card-zoom-art img:not([hidden])').evaluate_all("images=>images.map(i=>({src:i.getAttribute('src'),alt:i.getAttribute('alt')}))")
+  assert source_art and zoom_art==source_art,(source_art,zoom_art)
   await page.locator('#card-zoom-close').tap();await page.wait_for_timeout(750)
   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
   await last.tap()
