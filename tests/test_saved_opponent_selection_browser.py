@@ -48,13 +48,15 @@ async def main():
   # Home keeps the saved deck grid as its main content; all AI launchers remain accessible.
   original_home_viewport=page.viewport_size
   assert await page.locator('#deck-home-list-count').inner_text()=='3件'
-  assert await page.locator('#deck-home-ai-tools').evaluate('el=>!el.open')
-  assert await page.locator('#ai-deck-training-open').is_hidden()
-  await page.locator('#deck-home-ai-toggle').tap()
-  for ident in ('ai-training-open','ai-deck-training-open','ai-deck-transfer-open'):
-   assert await page.locator('#'+ident).is_visible()
-   assert await page.locator('#'+ident).evaluate('e=>e.getBoundingClientRect().height>=44')
-  await page.locator('#deck-home-ai-toggle').tap()
+  # Public home intentionally pauses the training launchers. Dedicated AI
+  # suites still exercise their full behavior using ?aiTraining=1.
+  assert await page.locator('#deck-home-ai-tools').is_hidden()
+  for ident in ('ai-training-open','ai-deck-training-open','ai-deck-transfer-open','ai-duel-open'):
+   assert await page.locator('#'+ident).count()==1
+   assert await page.locator('#'+ident).is_hidden()
+  assert await page.locator('#deck-home-search').is_visible()
+  assert await page.locator('#deck-home-list-title').is_visible()
+  assert await page.locator('#deck-home-list-title').evaluate('e=>{const search=document.getElementById("deck-home-search").getBoundingClientRect();return e.getBoundingClientRect().top-search.bottom<65;}')
   search=page.locator('#deck-home-search')
   await search.fill('自分の60枚')
   assert await page.locator('.deck-home-card').count()==1

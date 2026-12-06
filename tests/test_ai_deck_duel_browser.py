@@ -7,7 +7,7 @@ with sync_playwright() as p:
     page.on("pageerror",lambda error:errors.append(str(error)))
     for i in range(10):
         try:
-            page.goto("http://127.0.0.1:8765/")
+            page.goto("http://127.0.0.1:8765/?aiTraining=1")
             break
         except Exception:
             time.sleep(1)
