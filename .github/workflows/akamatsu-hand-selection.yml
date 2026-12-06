@@ -20,6 +20,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Integrate latest main preserving source changes
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          if ! git merge --no-commit --no-ff origin/main; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            test -n "$conflicts"
+            while IFS= read -r file; do
+              case "$file" in
+                sw.js) git checkout --theirs -- "$file"; git add "$file";;
+                *) echo "SOURCE_CONFLICT:$file"; exit 1;;
+              esac
+            done <<< "$conflicts"
+          fi
       - name: Build verified PWA
         run: |
           node --check ui/mobile.js
@@ -40,7 +56,8 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add sw.js
           git diff --cached --check
-          if ! git diff --cached --quiet; then
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null || ! git diff --cached --quiet; then
             git commit -m 'Regenerate verified Akamatsu UI release manifest'
-            git push origin HEAD:fix/akamatsu-hand-selection-20261206
           fi
+          git merge-base --is-ancestor origin/main HEAD
+          git push origin HEAD:fix/akamatsu-hand-selection-20261206
