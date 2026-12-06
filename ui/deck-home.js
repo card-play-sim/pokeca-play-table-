@@ -2,6 +2,10 @@
   'use strict';
   const saved = window.PokecaSavedDecks;
   const validationUI = new URLSearchParams(location.search).get('validation') === '1';
+  // Temporarily pause the public AI training launchers without deleting their
+  // implementation or any locally stored training/shared AI data. The explicit
+  // test-only URL keeps the existing browser regression paths available.
+  const showAITraining = new URLSearchParams(location.search).get('aiTraining') === '1';
   const $ = id => document.getElementById(id);
   const home = $('deck-home');
   const grid = $('deck-home-grid');
@@ -24,14 +28,34 @@
   }
   const startButton = $('deck-home-start');
   let chosen = null;
+  // Group the existing AI launchers without changing their event handlers.
+  const search=$('deck-home-search');
+  search.placeholder='デッキ名やカード名を入力';
+  const aiLaunchers=['ai-training-open','ai-deck-training-open','ai-deck-transfer-open'].map($).filter(Boolean);
+  if(aiLaunchers.length){
+    const details=document.createElement('details');details.id='deck-home-ai-tools';details.hidden=!showAITraining;
+    const summary=document.createElement('summary');summary.id='deck-home-ai-toggle';
+    const label=document.createElement('strong');label.textContent='AI育成';
+    const hint=document.createElement('span');hint.textContent='練習・デッキ専用AI・共有';
+    const chevron=document.createElement('span');chevron.className='deck-home-ai-chevron';chevron.setAttribute('aria-hidden','true');
+    const options=document.createElement('div');options.className='deck-home-ai-options';options.append(...aiLaunchers);
+    summary.append(label,hint,chevron);details.append(summary,options);home.insertBefore(details,grid);
+  }
+  const duel=$('ai-duel-open');if(duel)duel.hidden=!showAITraining;
+  const listHeading=document.createElement('div');listHeading.className='deck-home-list-heading';
+  const listTitle=document.createElement('h2');listTitle.id='deck-home-list-title';listTitle.textContent='保存済みデッキ';
+  const listCount=document.createElement('span');listCount.id='deck-home-list-count';listCount.setAttribute('aria-live','polite');
+  listHeading.append(listTitle,listCount);home.insertBefore(listHeading,grid);grid.setAttribute('aria-labelledby',listTitle.id);
 
   async function json(path) {
     const response = await fetch(path);
     if (!response.ok) throw Error('対戦データを読み込めません。');
     return response.json();
   }
-  const catalog = saved.loadCatalog();
+  const storage=window.PokecaDeckStorage;
+  const catalog = Promise.all([saved.loadCatalog(),storage.ready()]).then(([result])=>result);
   function render() {
+    if(!storage.isReady())return;
     grid.replaceChildren();
     const query = $('deck-home-search').value.trim().toLocaleLowerCase();
     let decks;
@@ -58,12 +82,16 @@
       const title = document.createElement('h2');
       title.textContent = deck.name;
       const count = document.createElement('p');
-      count.textContent = saved.total(deck) + ' / 60枚';
+      const total=saved.total(deck);
+      count.className='deck-home-card-count';
+      count.textContent = total + ' / 60枚';
+      tile.dataset.complete=String(total===60);
       const edit = document.createElement('a');
       edit.className = 'home-button';
       edit.href = 'deck-builder.html?deck=' + encodeURIComponent(deck.id);
       edit.textContent = '編集する';
       const play = document.createElement('button');
+      play.className = 'deck-home-play';
       play.textContent = '対戦する';
       play.onclick = () => prepare(deck.id,play);
       const actions = document.createElement('div');
@@ -72,6 +100,7 @@
       tile.append(coverButton,title,count,actions);
       grid.append(tile);
     }
+    listCount.textContent=query?grid.childElementCount+' / '+decks.length+'件':decks.length+'件';
     status.textContent = grid.childElementCount ? '' :
       (query ? '該当するデッキがありません。' : '＋からデッキを作成できます。');
   }
@@ -148,6 +177,7 @@
 
   function refreshOpponent() {
     syncOpponentRows();
+    window.PokecaMobile.refreshDeckAI?.(null);
     pending = null;
     startButton.disabled = true;
     if (!opponentSelect.value) {
@@ -158,6 +188,7 @@
       const manifest = selectedManifest();
       pending = manifest;
       const [mine,opponent] = manifest.decks;
+      window.PokecaMobile.refreshDeckAI?.(opponent);
       matchStatus.textContent = mine.name+'（60枚） 対 '+opponent.name+'（60枚）';
       startButton.disabled = false;
     } catch (error) {
@@ -263,11 +294,14 @@
   };
   $('deck-home-search').oninput = render;
   window.addEventListener('hashchange', () => route(true));
-  window.addEventListener('pageshow', () => route(false));
-  catalog.then(result => {
+  const refreshSaved=()=>{void storage.refresh().then(()=>route(false)).catch(error=>{status.textContent=error.message;});};
+  window.addEventListener('pageshow',refreshSaved);
+  window.addEventListener('focus',refreshSaved);
+  window.addEventListener('pokeca-deck-ai-imported', () => {if(!home.hidden)render();});
+  catalog.then(async result => {
     cards = result.cards;
     let restored=0, migrationError=null;
-    try {restored=window.PokecaDeckCodeImport.migrateImports(localStorage,cards);}
+    try {restored=await storage.mutate(staged=>window.PokecaDeckCodeImport.migrateImports(staged,cards));}
     catch(error){migrationError=error;}
     if(!home.hidden) {
       render();

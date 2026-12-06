@@ -1,0 +1,63 @@
+name: Akamatsu hand selection qualification
+on:
+  push:
+    branches: [fix/akamatsu-hand-selection-20261206]
+    paths: ['ui/mobile.js','tests/test_akamatsu_hand_selection_browser.py','.github/workflows/akamatsu-hand-selection.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: akamatsu-hand-selection
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integrate latest main preserving source changes
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          if ! git merge --no-commit --no-ff origin/main; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            test -n "$conflicts"
+            while IFS= read -r file; do
+              case "$file" in
+                sw.js) git checkout --theirs -- "$file"; git add "$file";;
+                *) echo "SOURCE_CONFLICT:$file"; exit 1;;
+              esac
+            done <<< "$conflicts"
+          fi
+      - name: Build verified PWA
+        run: |
+          node --check ui/mobile.js
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+      - name: Actual selection and energy destination on mobile Chromium
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/akamatsu-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          python tests/test_akamatsu_hand_selection_browser.py
+      - name: Preserve qualified release manifest
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sw.js
+          git diff --cached --check
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null || ! git diff --cached --quiet; then
+            git commit -m 'Regenerate verified Akamatsu UI release manifest'
+          fi
+          git merge-base --is-ancestor origin/main HEAD
+          git push origin HEAD:fix/akamatsu-hand-selection-20261206

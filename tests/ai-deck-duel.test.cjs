@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const src=fs.readFileSync('ui/mobile.js','utf8').split('// AI_DUEL_BEGIN')[1].split('// AI_DUEL_END')[0];
+const run=new Function(src+';return runDeckAIDuel;')();
+const p=(i)=>({key:String(i),source:'test',deck:{id:String(i),name:'AI '+i,cards:[{referenceOfficialCardId:String(i+1),count:60}]},profile:{version:1,evolution:i,bench:0,energy:0}});
+const players=[p(0),p(1)],original=JSON.stringify(players),calls=[],decisions=[];
+const engine={createReferenceValidationMatch({decks},options){calls.push([decks.map(d=>d.id),options.rng(),options.firstPlayer]);return {ok:true,game:{status:'active',turnPlayer:options.firstPlayer}};},createUIPort({getGame,setGame}){return {loadGame:()=>({ok:true}),getSnapshot:getGame,setGame};},async chooseAndDispatch(port,actor,choose){choose({legalActions:[{type:'draw'},{type:'attack_turn'}]});port.setGame({status:'finished',winner:actor});return {ok:true};}};
+const choose=(input,profile)=>{assert.equal(input.legalActions.length,1);decisions.push(profile.evolution);return input.legalActions[0];};
+(async()=>{
+ const opts={engine,choose,players,games:4,seedFor:i=>123+i};
+ const r=await run(opts);
+ assert.deepEqual(r.wins,[2,2]);assert.equal(r.unfinished,0);assert.equal(r.results.length,4);
+ assert.deepEqual(decisions,[0,1,0,1]);assert.equal(calls[0][1],calls[1][1]);assert.equal(calls[2][1],calls[3][1]);assert.notEqual(calls[0][1],calls[2][1]);assert.equal(JSON.stringify(players),original);
+ assert.deepEqual(r.players[0].cards,[{id:'1',count:60}]);
+ const bad=await run({...opts,games:2,engine:{...engine,chooseAndDispatch:async()=>({ok:false,errors:['fixture']})}});
+ assert.deepEqual(bad.wins,[0,0]);assert.equal(bad.unfinished,2);assert(bad.results.every(x=>x.error.includes('fixture')));
+ await assert.rejects(run({...opts,cancelled:()=>true}),/AI_DUEL_CANCELLED/);
+ await assert.rejects(run({...opts,players:[players[0],players[0]]}),/異なるAI/);
+ await assert.rejects(run({...opts,games:3}),/異なるAI/);
+ console.log('PASS balanced first player, separate policies, full deck report, no mutation, cancellation and unfinished accounting');
+})().catch(e=>{console.error(e);process.exitCode=1;});

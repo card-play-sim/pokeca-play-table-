@@ -1,0 +1,52 @@
+name: Deck storage quota recovery qualification
+on:
+  push:
+    branches: [fix/deck-storage-quota-20261205]
+    paths: ['.github/workflows/deck-storage-quota-20261205.yml','ui/deck-storage.js','tests/test_deck_storage_quota_browser.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: deck-storage-quota-20261205
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate source and regenerate release
+        run: |
+          for file in ui/deck-storage.js ui/deck-import-page.js ui/deck-builder.js ui/deck-home.js ui/mobile.js ui/saved-decks.js; do node --check "$file"; done
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- data/ ui/engine.bundle.js
+      - name: Existing deck import and AI backup regressions
+        run: |
+          node tests/deck-import-cache-recovery.test.cjs
+          node tests/deck-code-import.test.cjs
+          node tests/deck-blocker-diagnostics.test.cjs
+          node tests/imported-deck-match.test.cjs
+          node tests/ai-deck-backup.test.cjs
+          node tests/ai-training.test.cjs
+      - name: Chromium real quota and recovery
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/deck-storage-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          python tests/test_deck_storage_quota_browser.py
+      - name: Save verified generated release only on candidate branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sw.js
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git commit -m 'Regenerate deck quota recovery PWA after qualification'
+            git push origin HEAD:fix/deck-storage-quota-20261205
+          fi

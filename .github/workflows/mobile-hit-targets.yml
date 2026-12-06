@@ -4,15 +4,31 @@ on:
     paths:
       - 'ui/mobile.css'
       - 'ui/mobile.js'
+      - 'ui/deck-home.js'
+      - 'ui/deck-home.css'
+      - 'tests/test_saved_opponent_selection_browser.py'
       - 'index.html'
       - 'tests/test_mobile_hit_targets_browser.py'
+      - 'tests/test_vertical_hand_replay_browser.py'
+      - 'tests/test_auto_stadium_halves_browser.py'
+      - 'tests/auto-stadium-halves.test.cjs'
+      - 'tests/test_ai_training_deck_choices_browser.py'
+      - 'tests/test_ai_deck_specialist_browser.py'
       - '.github/workflows/mobile-hit-targets.yml'
   push:
     branches: [main]
     paths:
       - 'ui/mobile.css'
       - 'ui/mobile.js'
+      - 'ui/deck-home.js'
+      - 'ui/deck-home.css'
+      - 'tests/test_saved_opponent_selection_browser.py'
       - 'tests/test_mobile_hit_targets_browser.py'
+      - 'tests/test_vertical_hand_replay_browser.py'
+      - 'tests/test_auto_stadium_halves_browser.py'
+      - 'tests/auto-stadium-halves.test.cjs'
+      - 'tests/test_ai_training_deck_choices_browser.py'
+      - 'tests/test_ai_deck_specialist_browser.py'
       - '.github/workflows/mobile-hit-targets.yml'
   workflow_dispatch:
 permissions:
@@ -20,7 +36,7 @@ permissions:
 jobs:
   mobile-hit-targets:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,10 +48,24 @@ jobs:
         run: |
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/pokeca-mobile-server.log 2>&1 &
           python tests/test_mobile_hit_targets_browser.py
+      - name: Verify both AI saved deck pickers with real registered cards
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/pokeca-ai-picker-server.log 2>&1 &
+          python tests/test_ai_training_deck_choices_browser.py
+          python tests/test_ai_deck_specialist_browser.py
+      - name: Verify automatic paired stadium allocation and direct match opening
+        run: |
+          node tests/auto-stadium-halves.test.cjs
+          python tests/test_auto_stadium_halves_browser.py
+      - name: Verify seven-column hand scrolling and public AI replay
+        run: python tests/test_vertical_hand_replay_browser.py
       - name: Preserve target geometry and screenshot even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mobile-hit-target-evidence
-          path: artifacts/mobile-hit-targets.*
+          path: |
+            artifacts/mobile-hit-targets.*
+            artifacts/vertical-hand-*.png
+            artifacts/vertical-hand-replay.json
           if-no-files-found: warn

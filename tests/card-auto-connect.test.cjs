@@ -22,8 +22,12 @@ assert.equal(worker.verifyPrintedDamage(printedSlot).status, 'SUCCEEDED');
 assert.equal(worker.verifyPrintedDamage({...printedSlot, printedDamage:'30'}).status, 'BLOCKED');
 assert(!allExecuted([{...printedSlot, printedDamage:undefined}],new Map([[B.slot(printedSlot),'SUCCEEDED']])));
 const {compile} = require('../engine/reference-effect-plans.cjs');
-const [coinProof] = require('../data/effect-extensions/intake.json').records
+const pokemonIntake = require('../data/effect-extensions/intake.json').records.filter(row => row.category === 'pokemon');
+assert(pokemonIntake.length > 0);
+assert(pokemonIntake.every(row => Array.isArray(row.attacks)), 'pokemon intake must carry printed attacks');
+const [coinProof] = pokemonIntake
   .filter(row => row.attacks.some(effect => /コインを1回投げオモテなら、\d+ダメージ追加。/.test(effect.text)));
+assert(coinProof, 'official coin-bonus attack proof required');
 const coinAttack = coinProof.attacks.find(effect => /コインを1回投げオモテなら、\d+ダメージ追加。/.test(effect.text));
 const makePlan = attack => compile({records:[{...coinProof,attacks:[attack]}]}).records[0].attacks[0].plan;
 const coinPlan = makePlan(coinAttack);

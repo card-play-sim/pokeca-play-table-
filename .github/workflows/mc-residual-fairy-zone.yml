@@ -1,0 +1,95 @@
+name: MC residual Clefairy exact Fairy Zone audit
+on:
+  push:
+    branches: [fix/mc-missing-prints-20261204]
+    paths: ['.github/workflows/mc-residual-fairy-zone.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47264915322
+          github-token: ${{ github.token }}
+          name: mc-exact-print-byte-audit
+          path: saved-audit
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 47385390767
+          github-token: ${{ github.token }}
+          name: mc-reviewed-originals
+          path: saved-images
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact official evidence and compile existing Fairy Zone mechanic
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/mc-fairy" f5ad6893b9838e567f08561f7d0fa0099a9d95e3
+          cd "$RUNNER_TEMP/mc-fairy"
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          ident='49521'
+          root=Path('reports/official-effect-continuation')
+          audit=next(r for r in json.loads((root/'mc-exact-print-byte-audit.json').read_text())['results'] if r['officialCardId']==ident)
+          review=next(r for r in json.loads((root/'mc-mark-effect-review.json').read_text())['rows'] if r['id']==ident)
+          row=next(r for r in json.loads((root/'mc-parsed-effect-candidates.json').read_text()) if r['officialCardId']==ident)
+          assert review['markStatus']=='TEMPLATE_MATCH_CANDIDATE' and review['mark']=='I'
+          ws=Path(os.environ['GITHUB_WORKSPACE'])
+          proof=json.loads(next((ws/'saved-audit').rglob('html-'+ident+'.json')).read_text())
+          image=next((ws/'saved-images').rglob(ident+'.jpg')).read_bytes()
+          assert hashlib.sha256(image).hexdigest()==audit['imageSha256']
+          assert hashlib.sha256(proof['html'].encode()).hexdigest()==proof['htmlSha256']==audit['htmlSha256']==row['source']['sha256']
+          assert row['name']==audit['name'] and row['imageSourceUrl']==audit['imageSourceUrl'] and row['officialPageUrl']==audit['officialPageUrl']
+          seed={'officialCardId':ident,'name':row['name'],'category':'pokemon','set':'MC','cardNumber':audit['cardNumber'],'regulationMark':'I','officialPageUrl':row['officialPageUrl'],'imageSourceUrl':row['imageSourceUrl'],'basicEnergy':False,'aceSpec':False,'pokemonStage':'たね'}
+          exact={**seed,'verified':True,'pack':'MC','number':audit['cardNumber'],'legality':'printed-hij','markEvidence':{'imageSha256':audit['imageSha256'],'method':'MC-exact-JPEG-reviewed-mark-template','reviewedMark':'I','width':868,'height':1212,'templateOfficialCardId':'49718'},'source':{'kind':'official-import-verified-print','url':row['officialPageUrl'],'sha256':audit['htmlSha256'],'identityName':row['name'],'identityImageUrl':row['imageSourceUrl']}}
+          for path,record in [('data/deck-building/official-import-print-evidence.json',seed),('data/deck-building/official-import-verified-extension.json',exact),('data/effect-extensions/intake.json',row)]:
+              p=Path(path);doc=json.loads(p.read_text());assert not any(str(r['officialCardId'])==ident for r in doc['records']);doc['records'].append(record);p.write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
+          Path(row['source']['path']).write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n')
+          p=Path('engine/reference-effect-plans.cjs');text=p.read_text()
+          anchor=' const known=byText.get(text);if(known)return {...known,commands:[...known.commands]};'
+          assert text.count(anchor)==1
+          original='このポケモンがいるかぎり、相手の場の竜ポケモン全員の弱点は、すべて超タイプになる。［弱点は「×2」で計算する。］'
+          alias=row['abilities'][0]['text']
+          assert alias.replace('[竜]','竜').replace('[超]','超')==original
+          addition="\n if(kind==='ABILITY'&&text==="+json.dumps(alias,ensure_ascii=False)+"){const exact=byText.get("+json.dumps(original,ensure_ascii=False)+");return {...exact,commands:[...exact.commands]};}"
+          p.write_text(text.replace(anchor,anchor+addition))
+          PY
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node - <<'JS'
+          const fs=require('fs'),a=require('node:assert/strict'),vm=require('node:vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const data=read('data/effect-extensions/compiled.json'),row=data.records.find(r=>r.officialCardId==='49521');
+          a(row);a.equal(row.abilities[0].plan.mechanic,'FAIRY_ZONE');a.equal(row.attacks[0].plan.mechanic,'MOON_RONDO');
+          const {compile}=require('./engine/reference-effect-plans.cjs');
+          for(const changed of ['[炎]','[水]']){const test=structuredClone(row);test.abilities[0].text=test.abilities[0].text.replace('[竜]',changed);a.notEqual(compile({records:[test]}).records[0].abilities[0].plan?.mechanic,'FAIRY_ZONE');}
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,plans=plansFrom(read('data/reference-effects/plans.json'),data);
+          const p=read('data/deck-building/official-import-verified-extension.json').records.find(r=>r.officialCardId==='49521');
+          const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};
+          a(!connectionError('49521',card,plans.get('49521')));
+          a.equal(connectionError('49521',{...card,url:'https://example.invalid/wrong.jpg'},plans.get('49521')),'PRINT_IDENTITY_CONFLICT');
+          console.log('MC_49521_EXACT_COMPILER_AND_CONNECTION_PASS');
+          JS
+          node tests/reference-effects.test.cjs
+          node tests/deck-code-import.test.cjs
+          git add data engine/reference-effect-plans.cjs ui/engine.bundle.js sw.js
+          git diff --cached --binary > "$GITHUB_WORKSPACE/mc-49521-candidate.patch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mc-49521-candidate
+          path: mc-49521-candidate.patch

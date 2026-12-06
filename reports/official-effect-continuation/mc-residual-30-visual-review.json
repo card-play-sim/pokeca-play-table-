@@ -1,0 +1,443 @@
+{
+  "status": "MODEL_VISUAL_REVIEW_CANDIDATE_NOT_PUBLIC",
+  "sourceRun": 47385390767,
+  "artifactId": 15866587287,
+  "method": "Original JPEG hash match and visual reading of printed regulation glyph; no threshold change; independent release audit still required",
+  "rows": [
+    {
+      "id": "49467",
+      "name": "チコリータ",
+      "mark": "J",
+      "imageSha256": "e280fc5364435ed0958fe50d49b505faaddc740a753fdeb54c7bb0eccb7199f7",
+      "effectCandidate": {
+        "id": "49467",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_WEAKEN_DEFENDER",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49468",
+      "name": "ベイリーフ",
+      "mark": "J",
+      "imageSha256": "cf159a95f533e6a39dc35c3da0fe20f6ea086b2e6808ab59ada7821281f17f20",
+      "effectCandidate": {
+        "id": "49468",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49469",
+      "name": "メガメガニウムex",
+      "mark": "J",
+      "imageSha256": "efbc832f64dc61025a100d35f07029ed917cbe41f6377146c2224ef692d80b44",
+      "effectCandidate": {
+        "id": "49469",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49471",
+      "name": "ロズレイド",
+      "mark": "H",
+      "imageSha256": "67c7e46fed33d483bb85f8468044b61df62b45594f726070403186b1329fabc6",
+      "effectCandidate": {
+        "id": "49471",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "RETREAT_LOCK_ATTACK",
+          "PASSIVE_ACTIVE_HIT_RETALIATION"
+        ]
+      }
+    },
+    {
+      "id": "49480",
+      "name": "ヒトカゲ",
+      "mark": "J",
+      "imageSha256": "379b19236a41256d4c7599317018682ec508cff3e176f68a65e4c17ed11a81bd",
+      "effectCandidate": {
+        "id": "49480",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49481",
+      "name": "リザード",
+      "mark": "J",
+      "imageSha256": "34d4c57bd8ac688fbf493fab8486f7116a836be83f7a02c60613954cf89be76a",
+      "effectCandidate": {
+        "id": "49481",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49482",
+      "name": "メガリザードンYex",
+      "mark": "J",
+      "imageSha256": "efa7aefcf728710a90203c379e2cf6fbe76e462321c8ac7f74be3ddffc9993e0",
+      "effectCandidate": {
+        "id": "49482",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_SPREAD_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49487",
+      "name": "ポカブ",
+      "mark": "J",
+      "imageSha256": "9325a227fb415bd40bff6e9c99fe2dff5dc0888e09f0f7400ebfbb64326eb29f",
+      "effectCandidate": {
+        "id": "49487",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49488",
+      "name": "チャオブー",
+      "mark": "J",
+      "imageSha256": "7c14feac705d3d0857bced181ed0a521accd278afec4d843712c101a00efab60",
+      "effectCandidate": {
+        "id": "49488",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_APPLY_STATUS"
+        ]
+      }
+    },
+    {
+      "id": "49489",
+      "name": "メガエンブオーex",
+      "mark": "J",
+      "imageSha256": "b9d8f2ded989455fb47e846c483cfa0cc629c49a04faea3bead489e89229fbeb",
+      "effectCandidate": {
+        "id": "49489",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49499",
+      "name": "ワニノコ",
+      "mark": "J",
+      "imageSha256": "bd34f15552976b565dfbf6e3729644232f931d59ce34d6bb4343d24f117823d0",
+      "effectCandidate": {
+        "id": "49499",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49500",
+      "name": "アリゲイツ",
+      "mark": "J",
+      "imageSha256": "3fadaeb74002f3acc2cba0e1d0d5ea1e7249d8541df762075afbbaf597947bf2",
+      "effectCandidate": {
+        "id": "49500",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "ATTACK_COIN_DISCARD_DEFENDER_ENERGY"
+        ]
+      }
+    },
+    {
+      "id": "49501",
+      "name": "メガオーダイルex",
+      "mark": "J",
+      "imageSha256": "d991f853903da5ba3132d20d336677eb214c1e34042519839e276c1898132292",
+      "effectCandidate": {
+        "id": "49501",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "CONDITIONAL_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49502",
+      "name": "レジアイスex",
+      "mark": "J",
+      "imageSha256": "161b392b4d3fba581022bf454a856615b2f04569fb40f0d6b613457ac4e282a6",
+      "effectCandidate": {
+        "id": "49502",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "ATTACK_DISCARD_ENERGY_EFFECT"
+        ]
+      }
+    },
+    {
+      "id": "49509",
+      "name": "ピカチュウ",
+      "mark": "J",
+      "imageSha256": "f63461ed340f45fd8c5db71e523b541fc981c1caa6595dccfa8a3fc32a02dbc0",
+      "effectCandidate": {
+        "id": "49509",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49510",
+      "name": "ライチュウ",
+      "mark": "J",
+      "imageSha256": "80aa8e2aadaaab346ec82b17c60e58d5b18e16db438f72ceb293ae4bc033c590",
+      "effectCandidate": {
+        "id": "49510",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_BONUS_DAMAGE",
+          "ATTACK_DISCARD_MULTIPLE_SELF_ENERGY"
+        ]
+      }
+    },
+    {
+      "id": "49520",
+      "name": "ミライドンex",
+      "mark": "J",
+      "imageSha256": "4f1596c6099d15b4663bf49c3b8086ab44ae68eabcb616417b2e1440204df969",
+      "effectCandidate": {
+        "id": "49520",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "CONDITIONAL_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49522",
+      "name": "マリルリex",
+      "mark": "J",
+      "imageSha256": "d502528a6af82c667e5ec410099189ebdec0199211128f8ac25ff688f8872c7e",
+      "effectCandidate": {
+        "id": "49522",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "SCALED_ATTACK_DAMAGE",
+          "MASS_ATTACHED_ENERGY_MOVE"
+        ]
+      }
+    },
+    {
+      "id": "49527",
+      "name": "ハカドッグex",
+      "mark": "H",
+      "imageSha256": "5cb244e07e12ac60b3ac35bc24d1c64e8524873507c13b1c77a997584a5ddfc4",
+      "effectCandidate": {
+        "id": "49527",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "COIN_UNTIL_TAILS_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49531",
+      "name": "マッギョex",
+      "mark": "J",
+      "imageSha256": "47fbedfab0bfae87f90b445f417eee5bb90be54ef2fa65008f97b98c9616fc03",
+      "effectCandidate": {
+        "id": "49531",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "RETREAT_LOCK_ATTACK",
+          "CONTEXT_ATTACK_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49533",
+      "name": "コライドンex",
+      "mark": "J",
+      "imageSha256": "ed7cf5cfd5446f5844741be8af4437392ac734489ea13cd32e245ef96f0c6118",
+      "effectCandidate": {
+        "id": "49533",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "MASS_BOARD_BONUS",
+          "ATTACK_NAMED_NEXT_TURN_LOCK"
+        ]
+      }
+    },
+    {
+      "id": "49540",
+      "name": "バルチャイ",
+      "mark": "J",
+      "imageSha256": "79393284cba140905e8802d338487376f52b3ae69060debb1846f5518b81901c",
+      "effectCandidate": {
+        "id": "49540",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49541",
+      "name": "バルジーナex",
+      "mark": "J",
+      "imageSha256": "87ef21e8e3f9a07bae409312f0ad8b1bd586d1323ff98e1a3419637a1cd823ec",
+      "effectCandidate": {
+        "id": "49541",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ANY_DAMAGE",
+          "ATTACK_BLIND_HAND_CHOICE"
+        ]
+      }
+    },
+    {
+      "id": "49544",
+      "name": "レジスチルex",
+      "mark": "J",
+      "imageSha256": "9f5a61c564c75bec8625bb737b088caa92125bb4df5c6fd134738f9150ee9a41",
+      "effectCandidate": {
+        "id": "49544",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_ACCELERATE_BASIC_ENERGY",
+          "ATTACK_DAMAGE_REDUCTION"
+        ]
+      }
+    },
+    {
+      "id": "49547",
+      "name": "トゲデマルex",
+      "mark": "J",
+      "imageSha256": "f8ba3d66e0b560ab7d6bbaf2c7af7206326666fee00f7070167de0e5248482c3",
+      "effectCandidate": {
+        "id": "49547",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "COIN_PARALYZE_ATTACK",
+          "MASS_BOARD_BONUS"
+        ]
+      }
+    },
+    {
+      "id": "49549",
+      "name": "ダイオウドウ",
+      "mark": "H",
+      "imageSha256": "02d708d9b3598d5115d03a7c0c742d06e97d0421a8d45f0fbe5c9b8d451c56f7",
+      "effectCandidate": {
+        "id": "49549",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "VANILLA_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49557",
+      "name": "ザングースex",
+      "mark": "J",
+      "imageSha256": "a85f2cff6d6ab4712762c7020e07c36263fac98f0cf09bc874bad37cc6059aa8",
+      "effectCandidate": {
+        "id": "49557",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "ATTACK_DRAW",
+          "RECOIL_DAMAGE"
+        ]
+      }
+    },
+    {
+      "id": "49564",
+      "name": "ジジーロン",
+      "mark": "J",
+      "imageSha256": "7cadb5191ed5d679e41cbef8f706dd8f1496138970d6512bc82193dee349a98c",
+      "effectCandidate": {
+        "id": "49564",
+        "slots": 2,
+        "planned": 2,
+        "mechanics": [
+          "VANILLA_DAMAGE",
+          "ATTACK_NAMED_NEXT_TURN_LOCK"
+        ]
+      }
+    },
+    {
+      "id": "49570",
+      "name": "なかよしポフィン",
+      "mark": "H",
+      "imageSha256": "cbd78fda9e9fe79c2626408c675e7e9d000356d8811288f9dd605b618f791038",
+      "effectCandidate": {
+        "id": "49570",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "POFFIN"
+        ]
+      }
+    },
+    {
+      "id": "49581",
+      "name": "暗号マニアの解読",
+      "mark": "H",
+      "imageSha256": "e9fedcc65e254a7e15df591450db3402b5edd7ae00ab28588742a95159cec41b",
+      "effectCandidate": {
+        "id": "49581",
+        "slots": 1,
+        "planned": 1,
+        "mechanics": [
+          "DECK_ORDER_SELECT"
+        ]
+      }
+    }
+  ]
+}
