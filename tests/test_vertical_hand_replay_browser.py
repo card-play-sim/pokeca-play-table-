@@ -62,7 +62,17 @@ async def main():
   await page.locator('#hand-expand').tap()
   await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden)return;const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy"),phase=n.dataset.phase;if(!copy||!a)return;const s=getComputedStyle(n),record={phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,card:a.alt,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents};if(JSON.stringify(record)!==JSON.stringify(window.replayEvidence.at(-1)))window.replayEvidence.push(record);}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
   await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
+  # The reference fixture may disable automatic AI. Enable it through the ordinary UI.
+  await page.locator('#menu-open').tap()
+  auto_off=page.get_by_role('button',name='AI自動応答：オフ（タップでオン）',exact=True)
+  if await auto_off.is_visible():
+   await auto_off.tap()
+  else:
+   await page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True).wait_for()
+   await page.locator('#sheet-close').tap()
   await page.locator('#end-turn').tap()
+  await page.locator('#confirm-dialog[open]').wait_for()
+  await page.locator('#confirm-ok').tap()
   await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="name")',timeout=60000)
   await page.locator('#opponent-action-replay').wait_for(state='visible')
   await page.screenshot(path=str(ROOT/'artifacts/vertical-hand-replay.png'))
