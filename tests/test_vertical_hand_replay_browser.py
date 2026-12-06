@@ -1,0 +1,73 @@
+"""Exercise actual registered hand cards and accepted AI actions in Pixel 5 Chromium."""
+import asyncio,json,os
+from pathlib import Path
+from playwright.async_api import async_playwright
+from test_fixed_deck_browser_images import session_ca_args
+ROOT=Path(__file__).resolve().parents[1]
+FIXTURE=(ROOT/'tests/fixtures/g-base-008-browser.js').read_text()
+async def main():
+ (ROOT/'artifacts').mkdir(exist_ok=True)
+ errors=[]
+ async with async_playwright() as p:
+  browser=await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=session_ca_args())
+  device=dict(p.devices['Pixel 5']);device.pop('default_browser_type',None)
+  context=await browser.new_context(**device,service_workers='block')
+  page=await context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+  await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'?validation=1#battle',wait_until='domcontentloaded')
+  await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
+  await page.evaluate(FIXTURE,{'active':['メガガルーラex','ドラメシヤ'],'hand':{'0':['基本悪エネルギー','エネルギーつけかえ','ポケモンいれかえ','アカマツ','ファイアローex','ヒーローマント','シェイミ','基本超エネルギー','基本悪エネルギー','基本超エネルギー'],'1':['ドラメシヤ','基本炎エネルギー','マシマシラ']}})
+  hand=page.locator('#self-hand');cards=hand.locator('.card')
+  assert await cards.count()==10
+  before=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  for width,height in [(320,568),(360,640),(393,851),(412,915)]:
+   await page.set_viewport_size({'width':width,'height':height})
+   await hand.evaluate('e=>e.scrollTop=0')
+   geometry=await hand.evaluate('''e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),cs=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,firstSeven:cs.slice(0,7).every(c=>c.top===cs[0].top&&c.bottom<=r.bottom+1),nextRow:cs[7].top>cs[0].top,board:document.querySelector(".table").getBoundingClientRect().toJSON()}}''')
+   assert geometry['columns']==7 and geometry['scrollWidth']<=geometry['clientWidth']+1 and geometry['scrollHeight']>geometry['clientHeight'] and geometry['firstSeven'] and geometry['nextRow'],geometry
+   await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
+   assert await hand.evaluate('e=>e.scrollTop')>0
+   assert await page.locator('.table').evaluate('e=>e.getBoundingClientRect().toJSON()')==geometry['board']
+  await hand.evaluate('e=>e.scrollTop=0')
+  box=await cards.first.bounding_box();cdp=await context.new_cdp_session(page)
+  x=box['x']+box['width']/2;y=box['y']+box['height']*.8
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+  for d in (12,24,36,48,60):
+   await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y-d}]})
+   await page.wait_for_timeout(30)
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+  await page.wait_for_function('document.getElementById("self-hand").scrollTop>0')
+  assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
+  assert not await page.locator('#sheet').evaluate('e=>e.open')
+  await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
+  await page.screenshot(path=str(ROOT/'artifacts/vertical-hand-second-row.png'))
+  last=cards.last;box=await last.bounding_box()
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]})
+  await page.wait_for_timeout(600)
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+  await page.locator('#card-zoom[open]').wait_for()
+  assert await page.locator('#card-zoom-art img:not([hidden])').get_attribute('alt')==await last.get_attribute('data-card-name')
+  await page.locator('#card-zoom-close').tap();await page.wait_for_timeout(750)
+  assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
+  await last.tap()
+  assert await last.evaluate('e=>e.classList.contains("selected")')
+  await page.locator('#self-active .card').tap()
+  assert await page.evaluate('PokecaMobile.port.getSnapshot().players[0].active.energyCards.length')==1
+  await page.locator('#hand-expand').tap()
+  assert await hand.evaluate('e=>getComputedStyle(e).overflowY')=='auto'
+  await page.locator('#hand-expand').tap()
+  await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden)return;const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy"),phase=n.dataset.phase;if(!copy||!a)return;const s=getComputedStyle(n),record={phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,card:a.alt,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents};if(JSON.stringify(record)!==JSON.stringify(window.replayEvidence.at(-1)))window.replayEvidence.push(record);}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
+  await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
+  await page.locator('#end-turn').tap()
+  await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="name")',timeout=60000)
+  await page.locator('#opponent-action-replay').wait_for(state='visible')
+  await page.screenshot(path=str(ROOT/'artifacts/vertical-hand-replay.png'))
+  await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="result")',timeout=60000)
+  evidence=await page.evaluate('window.replayEvidence')
+  assert any(e['phase']=='name' and not e['action'] for e in evidence),evidence
+  assert any(e['phase']=='action' and e['action'] for e in evidence),evidence
+  assert any(e['phase']=='result' and e['result'] for e in evidence),evidence
+  assert all(e['background']=='rgba(255, 255, 255, 0.72)' and e['cardFit']=='contain' and e['pointer']=='none' for e in evidence),evidence
+  assert not errors,errors
+  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'sevenColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'physicalAndroidVerified':False},ensure_ascii=False))
+  await context.close();await browser.close()
+if __name__=='__main__':asyncio.run(main())
