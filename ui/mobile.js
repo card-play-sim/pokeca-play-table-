@@ -830,7 +830,7 @@ window.PokecaMobileBuild='258';
       $(prefix+'-right').innerHTML=zoneHTML(p,'deck','山札','▤')+zoneHTML(p,'discard','トラッシュ','↘');
     }
     updatePlayedCardLane();
-    const scroll=$('self-hand').scrollLeft;$('self-hand').innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');$('self-hand').scrollLeft=scroll;$('hand-count').textContent=you.handCount+'枚';
+    const hand=$('self-hand'),scroll=hand.scrollTop;hand.innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');hand.scrollTop=scroll;$('hand-count').textContent=you.handCount+'枚';
     const used=Object.keys(you.turnLimits?.abilityUses || {}).length;
     $('limits').innerHTML=`<span class="limit${you.normalEnergyAttached?' spent':''}">手張り ${you.normalEnergyAttached?'済':'未'}</span><span class="limit${you.turnLimits?.supporterUsed?' spent':''}">サポ ${you.turnLimits?.supporterUsed?'済':'未'}</span><span class="limit${used?' spent':''}">特性 ${used}</span><span class="limit${s.retreatUsed?' spent':''}">にげる ${s.retreatUsed?'済':'未'}</span>`;
     $('history-count').textContent=s.history.length;
@@ -864,10 +864,11 @@ window.PokecaMobileBuild='258';
     if(s.practiceScenario?.focusInstanceId)document.querySelectorAll('[data-card-id]').forEach(el=>el.classList.toggle('scenario-focus',el.dataset.cardId===s.practiceScenario.focusInstanceId));
   }
   function getCard(id){for(const p of view().players){const c=[...p.hand,p.active,...p.bench,...p.discard].find(c=>idOf(c)===id);if(c)return {card:c,player:p};}return null;}
-  // The enlarged hand is an optional overlay; ordinary horizontal scrolling remains intact.
+  // Both hand sizes scroll vertically; the ordinary hand keeps the fixed board geometry.
   const handExpand=$('hand-expand');
   if(handExpand)handExpand.onclick=()=>{
     const expanded=$('app').classList.toggle('hand-expanded');
+    $('self-hand').scrollTop=0;
     handExpand.setAttribute('aria-expanded',String(expanded));
     handExpand.setAttribute('aria-label',expanded?'手札を元の大きさに戻す':'手札を大きく表示');
     handExpand.textContent=expanded?'手札を戻す ⤡':'手札を拡大 ⤢';
@@ -931,6 +932,9 @@ window.PokecaMobileBuild='258';
   function pointerMove(e){if(!drag||drag.pointerId!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.active && Math.hypot(dx,dy)>8){clearTimeout(longTimer);
+      // Touch swipes in the hand are scrolling, never accidental card plays.
+      // Tap-to-select and tap-to-place remain available, as does mouse dragging.
+      if(drag.hand&&e.pointerType!=='mouse'){drag.scroll=true;return;}
       if((!drag.hand&&!drag.retreatSource)||(!drag.retreatSource&&Math.abs(dx)>Math.abs(dy))){drag.scroll=true;return;}
       if((drag.retreatSource&&Math.hypot(dx,dy)>12)||(!drag.retreatSource&&dy<-8)){drag.active=true;if(!drag.retreatSource)selected=drag.id;highlight();suppressClick=Date.now()+1000;
         try{drag.el.setPointerCapture(e.pointerId);}catch(_){}
@@ -941,7 +945,7 @@ window.PokecaMobileBuild='258';
   }
   function pointerEnd(e){clearTimeout(longTimer);if(!drag)return;
     const active=drag.active;const tapTarget=!active&&!drag.scroll&&e.pointerType==='touch'&&Date.now()>=suppressClick?(e.target.closest('[data-state-card]') || drag.el):null;if(active){const el=document.elementFromPoint(e.clientX,e.clientY);if(drag.retreatSource){const target=el?.closest('#self-bench [data-card-id]');const targetId=target?.dataset.cardId;const choices=port.getPokemonActions('you',drag.id).filter(o=>o.kind==='retreat');const option=choices.find(o=>o.action.benchInstanceId===targetId);if(option?.enabled){void resolveOption(option);}else if(option){toast('にげられません：'+(option.disabledReasons||['条件を満たしていません']).join(' / '));}else toast('にげる先の自分のベンチポケモンにスライドしてください');}else if(!dropOn(el)){port.dispatch('you',{type:'invalid_drop',cardId:selected,targetInstanceId:el?.closest('[data-card-id]')?.dataset.cardId || null});toast('ここには置けません。状態は変更されていません');}}
-    clearGesture();if(tapTarget){tapTarget.click();suppressClick=Date.now()+500;}if(active)suppressClick=Date.now()+500;
+    const scrolled=drag.scroll;clearGesture();if(tapTarget){tapTarget.click();suppressClick=Date.now()+500;}if(active||scrolled)suppressClick=Date.now()+500;
   }
   function clearGesture(){clearTimeout(longTimer);suppressClick=Math.min(suppressClick,Date.now()+120);if(drag?.ghost)drag.ghost.remove();drag=null;document.querySelectorAll('.drop-hover').forEach(el=>el.classList.remove('drop-hover'));}
   function effectRow(state){return `<div class="effect-row"><strong>${esc(state.label)}</strong><dl class="effect-metadata"><dt>効果内容</dt><dd>${esc(state.description)}</dd><dt>発生元カード／効果</dt><dd>${esc(state.sourceCard)} / ${esc(state.sourceEffect)}</dd><dt>対象</dt><dd>${esc(state.target)}</dd><dt>開始タイミング</dt><dd>${esc(state.start)}</dd><dt>期限</dt><dd>${esc(state.duration)}</dd><dt>解除条件</dt><dd>${esc(state.removal)}</dd></dl></div>`;}
@@ -1621,11 +1625,19 @@ window.PokecaMobileBuild='258';
     }
     const copy=node.querySelector('.opponent-replay-copy');
     if(!copy)return false;
-    const eyebrow=document.createElement('small');eyebrow.textContent=phase==='result'?'相手の行動・結果':'相手が使用';
-    const name=document.createElement('strong');name.textContent=lines[0].replace(/^相手：/,'');
-    const action=document.createElement('span');action.className='opponent-replay-action';action.textContent=replay.label;
-    copy.replaceChildren(eyebrow,name,action);
-    if(phase==='result'&&lines[2]){const result=document.createElement('span');result.className='opponent-replay-result';result.textContent=lines[2];copy.append(result);}
+    // Append each line once so the previous words and art remain stable.
+    if(phase==='name'){
+      const eyebrow=document.createElement('small');eyebrow.textContent='相手の行動';
+      const name=document.createElement('strong');name.textContent=lines[0].replace(/^相手：/,'');
+      copy.append(eyebrow,name);
+    }
+    if(phase==='action'){
+      const action=document.createElement('span');action.className='opponent-replay-action';action.textContent=replay.label;
+      copy.append(action);
+    }
+    if(phase==='result'&&lines[2]){
+      const result=document.createElement('span');result.className='opponent-replay-result';result.textContent=lines[2];copy.append(result);
+    }
     return true;
   }
   function clearOpponentReplay(replay){
