@@ -1,0 +1,49 @@
+name: AI home same-build recovery and visibility
+on:
+  pull_request:
+    paths:
+      - 'ui/pwa-recovery.js'
+      - 'update.html'
+      - 'tests/test_ai_home_recovery_browser.py'
+      - '.github/workflows/ai-home-recovery.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ui/pwa-recovery.js'
+      - 'update.html'
+      - 'ui/deck-home.js'
+      - 'ui/deck-home.css'
+      - 'tests/test_ai_home_recovery_browser.py'
+      - '.github/workflows/ai-home-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: bash scripts/install-ci-chromium.sh
+      - name: Wait for verified public assets
+        if: github.event_name != 'pull_request'
+        env:
+          RELEASE_VERIFY_ATTEMPTS: '12'
+          RELEASE_VERIFY_INTERVAL_MS: '30000'
+        run: node scripts/verify-published-pwa.cjs
+      - name: Upgrade old v258 and verify ordinary home on cold start
+        env:
+          POKECA_UPGRADE_PUBLIC_SOURCE: ${{ github.event_name != 'pull_request' && 'https://card-play-sim.github.io/pokeca-play-table-/' || '' }}
+        run: python tests/test_ai_home_recovery_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-home-recovery-evidence
+          path: artifacts/ai-home-*.png
+          if-no-files-found: warn
