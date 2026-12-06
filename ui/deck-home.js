@@ -24,6 +24,23 @@
   }
   const startButton = $('deck-home-start');
   let chosen = null;
+  // Group the existing AI launchers without changing their event handlers.
+  const search=$('deck-home-search');
+  search.placeholder='デッキ名やカード名を入力';
+  const aiLaunchers=['ai-training-open','ai-deck-training-open','ai-deck-transfer-open'].map($).filter(Boolean);
+  if(aiLaunchers.length){
+    const details=document.createElement('details');details.id='deck-home-ai-tools';
+    const summary=document.createElement('summary');summary.id='deck-home-ai-toggle';
+    const label=document.createElement('strong');label.textContent='AI育成';
+    const hint=document.createElement('span');hint.textContent='練習・デッキ専用AI・共有';
+    const chevron=document.createElement('span');chevron.className='deck-home-ai-chevron';chevron.setAttribute('aria-hidden','true');
+    const options=document.createElement('div');options.className='deck-home-ai-options';options.append(...aiLaunchers);
+    summary.append(label,hint,chevron);details.append(summary,options);home.insertBefore(details,grid);
+  }
+  const listHeading=document.createElement('div');listHeading.className='deck-home-list-heading';
+  const listTitle=document.createElement('h2');listTitle.id='deck-home-list-title';listTitle.textContent='保存済みデッキ';
+  const listCount=document.createElement('span');listCount.id='deck-home-list-count';listCount.setAttribute('aria-live','polite');
+  listHeading.append(listTitle,listCount);home.insertBefore(listHeading,grid);grid.setAttribute('aria-labelledby',listTitle.id);
 
   async function json(path) {
     const response = await fetch(path);
@@ -60,12 +77,16 @@
       const title = document.createElement('h2');
       title.textContent = deck.name;
       const count = document.createElement('p');
-      count.textContent = saved.total(deck) + ' / 60枚';
+      const total=saved.total(deck);
+      count.className='deck-home-card-count';
+      count.textContent = total + ' / 60枚';
+      tile.dataset.complete=String(total===60);
       const edit = document.createElement('a');
       edit.className = 'home-button';
       edit.href = 'deck-builder.html?deck=' + encodeURIComponent(deck.id);
       edit.textContent = '編集する';
       const play = document.createElement('button');
+      play.className = 'deck-home-play';
       play.textContent = '対戦する';
       play.onclick = () => prepare(deck.id,play);
       const actions = document.createElement('div');
@@ -74,6 +95,7 @@
       tile.append(coverButton,title,count,actions);
       grid.append(tile);
     }
+    listCount.textContent=query?grid.childElementCount+' / '+decks.length+'件':decks.length+'件';
     status.textContent = grid.childElementCount ? '' :
       (query ? '該当するデッキがありません。' : '＋からデッキを作成できます。');
   }

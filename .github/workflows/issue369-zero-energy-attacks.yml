@@ -1,0 +1,69 @@
+name: Zero energy attack qualification
+on:
+  push:
+    branches: [fix/zero-energy-attacks-20261205]
+    paths: ['engine/reference-effect-plans.cjs','ui/mobile.js','tests/issue369-zero-energy-attacks.test.cjs','.github/workflows/issue369-zero-energy-attacks.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: issue369-zero-energy-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Integrate current main without overriding source conflicts
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          if ! git merge --no-commit --no-ff origin/main; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            test -n "$conflicts"
+            while IFS= read -r path; do
+              case "$path" in
+                sw.js|ui/engine.bundle.js|data/reference-effects/plans.json|data/effect-extensions/compiled.json) git checkout --theirs -- "$path"; git add "$path";;
+                *) echo "SOURCE_CONFLICT:$path"; exit 1;;
+              esac
+            done <<< "$conflicts"
+          fi
+      - name: Regenerate verified effect data and atomic PWA
+        run: |
+          node --check engine/reference-effect-plans.cjs
+          node --check ui/mobile.js
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - name: Exact-print zero-energy execution and cross-card cost inventory
+        run: node tests/issue369-zero-energy-attacks.test.cjs
+      - name: Existing legal action and opening turn regression
+        run: |
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
+          node tests/control-005-effect-matrix.test.cjs
+          node tests/deck-import-cache-recovery.test.cjs
+      - name: Commit only qualified generated candidate
+        run: |
+          git add ui/engine.bundle.js data/reference-effects/plans.json data/effect-extensions/compiled.json sw.js
+          git diff --cached --check
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null || ! git diff --cached --quiet; then
+            git commit -m 'Regenerate and qualify zero energy attack release'
+          fi
+          git push origin HEAD:fix/zero-energy-attacks-20261205
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue369-zero-energy-evidence
+          path: artifacts/
+          if-no-files-found: warn

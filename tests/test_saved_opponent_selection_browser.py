@@ -45,6 +45,33 @@ async def main():
   fixture=await page.evaluate(SETUP)
   await page.reload(wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaSavedDecks&&document.querySelectorAll("#deck-home-grid .deck-home-card").length===3',timeout=90000)
+  # Home keeps the saved deck grid as its main content; all AI launchers remain accessible.
+  original_home_viewport=page.viewport_size
+  assert await page.locator('#deck-home-list-count').inner_text()=='3件'
+  assert await page.locator('#deck-home-ai-tools').evaluate('el=>!el.open')
+  assert await page.locator('#ai-deck-training-open').is_hidden()
+  await page.locator('#deck-home-ai-toggle').tap()
+  for ident in ('ai-training-open','ai-deck-training-open','ai-deck-transfer-open'):
+   assert await page.locator('#'+ident).is_visible()
+   assert await page.locator('#'+ident).evaluate('e=>e.getBoundingClientRect().height>=44')
+  await page.locator('#deck-home-ai-toggle').tap()
+  search=page.locator('#deck-home-search')
+  await search.fill('自分の60枚')
+  assert await page.locator('.deck-home-card').count()==1
+  assert await page.locator('#deck-home-list-count').inner_text()=='1 / 3件'
+  await search.fill('')
+  assert await page.locator('.deck-home-card').count()==3
+  for width in (320,360,412):
+   await page.set_viewport_size({'width':width,'height':800})
+   assert await page.locator('#deck-home').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+   assert await page.locator('.deck-home-grid').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===4')
+   assert await page.locator('.deck-home-actions button,.deck-home-actions a,.deck-home-nav a').evaluate_all('es=>es.every(e=>e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)')
+   assert await page.locator('.deck-home-card img').evaluate_all('es=>es.every(e=>getComputedStyle(e).objectFit==="contain")')
+   assert await page.locator('.deck-home-card').evaluate_all('es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.scrollWidth<=e.clientWidth+1)')
+   assert await page.locator('.deck-cover,.deck-home-actions button,.deck-home-actions a').evaluate_all('es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.getBoundingClientRect().height>=44)')
+  await page.set_viewport_size(original_home_viewport)
+  (ROOT/'artifacts').mkdir(exist_ok=True)
+  await page.screenshot(path=str(ROOT/'artifacts/deck-home-readability.png'))
   await page.get_by_role('button',name='対戦する',exact=True).first.tap()
   modal=page.locator('#deck-home-confirm')
   await modal.wait_for(state='visible')
@@ -89,6 +116,19 @@ async def main():
   await page.locator('#opening-choices').wait_for(timeout=30000)
   compact=page.locator('#opening-compact')
   assert await compact.is_visible()
+  first_order=compact.locator('#opening-first-player')
+  order_buttons=compact.locator('[data-opening-order]')
+  assert await order_buttons.evaluate_all('els=>els.map(e=>e.dataset.openingOrder)')==['you','ai','random']
+  assert await first_order.input_value()=='random'
+  for value,label in [('ai','後攻'),('random','ランダム（コイントス）'),('you','先攻')]:
+   choice=compact.locator('[data-opening-order="'+value+'"]')
+   assert await choice.is_visible()
+   assert await choice.evaluate('el=>el.getBoundingClientRect().height>=44')
+   await choice.tap()
+   assert await first_order.input_value()==value
+   assert await choice.get_attribute('aria-pressed')=='true'
+   assert await compact.locator('[data-opening-order][aria-pressed=true]').count()==1
+   assert await compact.locator('#opening-order-summary').inner_text()=='開始順：'+label
   tiles=compact.locator('[data-opening-card]')
   assert await tiles.count()==7
   assert await page.locator('#opening-start').is_disabled()

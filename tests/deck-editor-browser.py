@@ -356,7 +356,7 @@ def run(base):
         expect(page.get_by_role("heading", name="デッキ", exact=True)).to_be_visible()
         expect(page.locator("#app")).to_be_hidden()
         assert page.locator("#deck-home").evaluate("node=>getComputedStyle(node).backgroundColor") == "rgb(255, 255, 255)"
-        assert page.locator("#deck-home-grid").evaluate("node=>getComputedStyle(node).gridTemplateColumns.split(' ').length") == 2
+        assert page.locator("#deck-home-grid").evaluate("node=>getComputedStyle(node).gridTemplateColumns.split(' ').length") == 4
 
         page.goto(base + "/?validation=1")
         invalid = page.locator(".deck-home-card").filter(has=page.get_by_role("heading", name="モバイル検証", exact=True))
