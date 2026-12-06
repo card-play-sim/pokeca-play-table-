@@ -709,6 +709,7 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay[data-phase="result"] .opponent-replay-art{width:clamp(76px,19vw,80px)}
 #opponent-action-replay:not(.has-replay-card){border-color:#a9bcb4}
 #opponent-action-replay:not(.has-replay-card)[data-phase="result"]{animation-delay:1.2s}
+#opponent-action-replay[data-speed="slow"][data-phase="result"]{animation-delay:2.3s}
 #opponent-action-replay .opponent-replay-copy>*{animation:replay-line-in .36s cubic-bezier(.2,.65,.3,1) both}
 #opponent-action-replay .opponent-replay-copy>strong{animation-delay:.10s}
 @keyframes replay-line-in{from{clip-path:inset(0 100% 0 0);transform:translateX(-4px);opacity:.7}to{clip-path:inset(0 0 0 0);transform:translateX(0);opacity:1}}
