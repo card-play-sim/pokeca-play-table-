@@ -112,13 +112,22 @@
     const savedDecks = saved.read().decks;
     const mine = savedDecks.find(deck => deck.id === chosen.ownId);
     if (!mine) throw Error('自分の保存デッキが見つかりません。');
-    const mineCards = saved.matchEntries(mine,chosen.cards,chosen.plans);
+    function checkedEntries(deck,side) {
+      const diagnosis=saved.diagnoseDeck(deck,chosen.cards,chosen.plans);
+      if (diagnosis.issues.length) {
+        const details=diagnosis.issues.map(item=>item.name+' ×'+item.count+' [ID '+item.id+'] — '+saved.diagnosisReason(item.reason));
+        throw Error(side+'：'+deck.name+' — BLOCKED '+diagnosis.issues.length+'種類：'+details.join('／'));
+      }
+      try { return saved.matchEntries(deck,chosen.cards,chosen.plans); }
+      catch(error) { throw Error(side+'：'+deck.name+' — '+error.message); }
+    }
+    const mineCards = checkedEntries(mine,'自分');
     let opponent;
     if (opponentSelect.value.startsWith('saved:')) {
       const otherId = opponentSelect.value.slice('saved:'.length);
       const other = savedDecks.find(deck => deck.id === otherId);
       if (!other) throw Error('相手の保存デッキが見つかりません。');
-      opponent = {id:other.id,name:other.name,cards:saved.matchEntries(other,chosen.cards,chosen.plans)};
+      opponent = {id:other.id,name:other.name,cards:checkedEntries(other,'相手')};
     } else if (validationUI && opponentSelect.value.startsWith('fixed:')) {
       const index = Number(opponentSelect.value.slice('fixed:'.length));
       if (!Number.isInteger(index) || index<0 || index>1 || !chosen.fixed.decks[index])
