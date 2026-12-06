@@ -274,3 +274,61 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
  console.log('PASS useful attachment preserves the already legal knockout');
 
 }
+
+{
+ // Policy must not infer whether a specific card is in its shuffled deck or
+ // face-down prizes merely from the availability of a declaration.
+ // Registered ability and target prints; both variants preserve the full
+ // 60-card multiset, all visible cards, public counts and the RNG state.
+ const engine=ctx.window.Pokeca;
+ const base=JSON.parse(fs.readFileSync('data/reference-effects/plans.json','utf8'));
+ const extension=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json','utf8'));
+ const byId=new Map([...base.records,...extension.records].map(r=>[r.officialCardId,r]));
+ const entry=(id,count)=>{const r=byId.get(id);assert(r,'missing official print '+id);return {name:r.deckName,category:r.category,count,referenceOfficialCardId:id};};
+ const cards=[entry('45274',4),entry('45276',1),entry('49463',55)];
+ const deck=i=>({id:'privacy-availability-'+i,name:'privacy-availability-'+i,cards});
+ const cardId=c=>c.id||c.cardId;
+ const printId=c=>String(c.validationReference?.officialCardId);
+ const results=[];
+ for(const actor of ['you','ai']){
+  let n=123;
+  const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+  const built=engine.createReferenceValidationMatch({decks:[deck(0),deck(1)]},{rng,firstPlayer:actor,firstDeck:0});
+  assert(built.ok,JSON.stringify(built.errors));
+  const game=built.game,p=game.players.find(p=>p.id===actor);
+  game.pendingReferenceChoice=null;
+  game.turnNumber=actor==='you'?3:4;
+  assert.equal(game.turnPlayer,actor);
+  assert.equal(printId(p.active),'45274');
+  p.active.damage=p.active.hp-30;
+  // Establish the target in the deck without changing the deck list.
+  const swapIntoDeck=(zone,index)=>{
+   const j=p.deck.findIndex(c=>printId(c)==='49463');
+   assert(j>=0);
+   const old=zone[index],replacement=p.deck[j];
+   [zone[index],p.deck[j]]=[replacement,old];
+   if(zone===p.prizeCards&&Array.isArray(p.prizeSlots))p.prizeSlots=p.prizeSlots.map(id=>id===cardId(old)?cardId(replacement):id);
+  };
+  for(const zone of [p.hand,p.prizeCards]){
+   const index=zone.findIndex(c=>printId(c)==='45276');
+   if(index>=0)swapIntoDeck(zone,index);
+  }
+  assert.equal(p.deck.filter(c=>printId(c)==='45276').length,1);
+  const variant=JSON.parse(JSON.stringify(game)),q=variant.players.find(p=>p.id===actor);
+  const d=q.deck.findIndex(c=>printId(c)==='45276'),s=q.prizeCards.findIndex(c=>printId(c)==='49463');
+  assert(d>=0&&s>=0);
+  const prize=q.prizeCards[s],target=q.deck[d];
+  [q.prizeCards[s],q.deck[d]]=[target,prize];
+  if(Array.isArray(q.prizeSlots))q.prizeSlots=q.prizeSlots.map(id=>id===cardId(prize)?cardId(target):id);
+  const before=JSON.stringify(game),after=JSON.stringify(variant);
+  const a=engine.getAIPolicyOptions(game,actor),b=engine.getAIPolicyOptions(variant,actor);
+  assert.equal(JSON.stringify(a.observation),JSON.stringify(b.observation),'fixture visible state differs');
+  const ability=options=>options.legalActions.filter(move=>move.type==='use_ability'&&move.sourceInstanceId===cardId(p.active)&&move.abilityId==='reference-45274-ability-0');
+  const available=ability(a),concealed=ability(b);
+  assert.equal(JSON.stringify(game),before);assert.equal(JSON.stringify(variant),after);
+  results.push({actor,withTarget:available.length,withoutTarget:concealed.length,equal:JSON.stringify(available)===JSON.stringify(concealed)});
+ }
+ console.log('AI hidden evolution availability audit',JSON.stringify(results));
+ assert.equal(results.length,2);
+ assert(results.every(r=>r.equal),'hidden evolution availability differs across observationally identical states');
+}
