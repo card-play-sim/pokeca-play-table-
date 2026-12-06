@@ -16,6 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Generate exact candidate bundle and manifest
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
       - run: |
           node --check ui/mobile.js
           node tests/ai-strength-benchmark.test.cjs
@@ -24,6 +30,13 @@ jobs:
           node tests/ai-decision-replay.test.cjs
           node tests/reference-runtime-source-parity.test.cjs
           node scripts/build-pwa-release.cjs --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-verified-generated-candidate
+          path: |
+            ui/engine.bundle.js
+            sw.js
+            data/reference-effects/plans.json
   smoke:
     needs: preflight
     runs-on: ubuntu-latest
@@ -37,6 +50,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Generate same candidate bytes
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
       - run: node tests/ai-strength-benchmark-real.cjs
         env:
           AI_BENCHMARK_SHARD: ${{ matrix.shard }}
@@ -59,6 +78,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Generate same candidate bytes
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
       - run: node tests/ai-strength-benchmark-real.cjs
         env:
           AI_BENCHMARK_SHARD: ${{ matrix.shard }}

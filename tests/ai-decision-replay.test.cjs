@@ -325,6 +325,12 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
   assert.equal(JSON.stringify(a.observation),JSON.stringify(b.observation),'fixture visible state differs');
   const ability=options=>options.legalActions.filter(move=>move.type==='use_ability'&&move.sourceInstanceId===cardId(p.active)&&move.abilityId==='reference-45274-ability-0');
   const available=ability(a),concealed=ability(b);
+  const raw=g=>ability(engine.getLegalActions(g,actor));
+  assert.equal(raw(game).length,1,'manual/rule gateway retains the real valid effect');
+  assert.equal(raw(variant).length,0,'canonical legality still rejects absent required target');
+  assert.equal(available.length,0,'private mandatory search is withheld from AI until split resolution');
+  assert.equal(concealed.length,0,'AI receives the same declaration set without target');
+  assert.equal(JSON.stringify(a),JSON.stringify(b),'full AI input must be invariant');
   assert.equal(JSON.stringify(game),before);assert.equal(JSON.stringify(variant),after);
   results.push({actor,withTarget:available.length,withoutTarget:concealed.length,equal:JSON.stringify(available)===JSON.stringify(concealed)});
  }
