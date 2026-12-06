@@ -18,14 +18,18 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch origin main
           if ! git merge --no-commit --no-ff origin/main; then
-            test "$(git diff --name-only --diff-filter=U)" = sw.js
-            git checkout --theirs sw.js
-            git add sw.js
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            test -n "$conflicts"
+            while IFS= read -r path; do
+              case "$path" in sw.js|ui/mobile.js) ;; *) echo "Unexpected conflict: $path"; exit 1;; esac
+            done <<< "$conflicts"
           fi
-          if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
-            node scripts/build-pwa-release.cjs
-            git add sw.js
-            git commit -m 'Integrate latest main and regenerate PWA manifest'
+          # Benchmark code is now standalone. Preserve latest production UI, not stale trial UI.
+          git checkout origin/main -- ui/mobile.js sw.js
+          node scripts/build-pwa-release.cjs
+          git add ui/mobile.js sw.js
+          if git rev-parse -q --verify MERGE_HEAD >/dev/null || ! git diff --cached --quiet; then
+            git commit -m 'Integrate latest main; preserve production UI'
           fi
       - uses: actions/setup-node@v4
         with:

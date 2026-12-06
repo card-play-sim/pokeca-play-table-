@@ -23,8 +23,7 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
 const ctx={window:{},performance,console,setTimeout};
 vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
 const engine=ctx.window.Pokeca;
-const code=fs.readFileSync('ui/mobile.js','utf8').split('// AI_BENCHMARK_BEGIN')[1].split('// AI_BENCHMARK_END')[0];
-const run=vm.runInNewContext(code+';runStrengthBenchmark');
+const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
  // Check the actual AI boundary, not just a hand-crafted policy observation.
  // Only hidden zones are changed; the public field, counts and actor hand stay fixed.
  const clone=x=>JSON.parse(JSON.stringify(x));
@@ -37,6 +36,8 @@ const run=vm.runInNewContext(code+';runStrengthBenchmark');
    const game=built.game,actor=game.turnPlayer,variant=clone(game);
    const own=variant.players.find(p=>p.id===actor),opp=variant.players.find(p=>p.id!==actor);
    own.deck.reverse();opp.deck.reverse();
+   // Initial boards have no revealed prizes; vary hidden prize identities as well.
+   for(const p of [own,opp])if(Array.isArray(p.prizeCards)&&!Object.keys(p.referenceFaceUpPrizes||{}).length)p.prizeCards.reverse();
    if(opp.hand.length&&opp.deck.length)[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];
    if(Array.isArray(opp.prizeSlots)&&!opp.referenceFaceUpPrizes){
     const slots=opp.prizeSlots.map((id,i)=>id?i:-1).filter(i=>i>=0);
