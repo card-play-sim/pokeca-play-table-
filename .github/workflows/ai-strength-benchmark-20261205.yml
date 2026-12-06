@@ -103,7 +103,13 @@ jobs:
           const average = wins/1000;
           const variance = paired.reduce((total,rate)=>total+(rate-average)**2,0)/(paired.length-1);
           const lower95 = average-1.96*Math.sqrt(variance/paired.length);
-          const result = {attempted:sum('attempted'),wins,losses:sum('losses'),unfinished:sum('unfinished'),
+          const policyTiming = Object.fromEntries(['baseline','candidate'].map(policy=>{
+            const rows = reports.map(({result})=>result.policyTiming[policy]);
+            const decisions = rows.reduce((total,row)=>total+row.decisions,0);
+            return [policy,{decisions,meanMs:rows.reduce((total,row)=>total+row.meanMs*row.decisions,0)/decisions,
+              maxMs:Math.max(...rows.map(row=>row.maxMs)),maxBlockP95Ms:Math.max(...rows.map(row=>row.p95Ms))}];
+          }));
+          const result = {policyTiming,attempted:sum('attempted'),wins,losses:sum('losses'),unfinished:sum('unfinished'),
             winRate:average,pairedWinRateLower95:lower95,seat:breakdown('seat'),decks:breakdown('decks'),pairs:breakdown('pairs'),
             maxDecisionMs:Math.max(...reports.map(({result})=>result.timing.maxMs)),
             maxShardP95DecisionMs:Math.max(...reports.map(({result})=>result.timing.p95Ms)),

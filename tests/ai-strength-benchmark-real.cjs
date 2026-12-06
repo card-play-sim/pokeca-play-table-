@@ -90,7 +90,7 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
  console.log('AI hidden information audit',JSON.stringify(privacy));
  assert.equal(privacy.checked,8);assert.equal(privacy.legalChecked,8);assert.deepEqual(privacy.failures,[]);
  if(process.env.AI_BENCHMARK_AUDIT_ONLY==='1')return;
- const result=await run({engine,decks,seeds,candidate:engine.chooseStandardCandidate,
+ const result=await run({engine,decks,seeds,pairOffset:offset,candidate:engine.chooseStandardCandidate,
   progress:r=>{
    if(r.attempted%(games===100?4:20)===0)console.log(JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}));
   }});

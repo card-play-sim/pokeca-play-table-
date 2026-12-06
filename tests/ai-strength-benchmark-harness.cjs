@@ -1,15 +1,15 @@
 'use strict';
-async function runStrengthBenchmark({engine,decks,seeds,candidate=engine.choosePreparationCandidate,progress=()=>{},cancelled=()=>false,yieldNow=()=>Promise.resolve()}){
-    if(decks.length!==4||!seeds.length||typeof candidate!=='function')throw Error('4デッキ・比較用シード・改善AIが必要です');
+async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=engine.choosePreparationCandidate,progress=()=>{},cancelled=()=>false,yieldNow=()=>Promise.resolve()}){
+    if(decks.length!==4||!seeds.length||!Number.isSafeInteger(pairOffset)||pairOffset<0||typeof candidate!=='function')throw Error('4デッキ・比較用シード・改善AIが必要です');
     const pairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
     const result={wins:0,losses:0,unfinished:0,attempted:0,first:{wins:0,losses:0,unfinished:0},second:{wins:0,losses:0,unfinished:0},changes:{},pairs:{},decks:{},errors:[],lossSamples:[],seedWins:[]};
     const check=()=>{if(cancelled())throw Error('AI_BENCHMARK_CANCELLED');};
     const rnd=seed=>{let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};};
     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-    const decisionTimes=[];
+    const decisionTimes=[],baselineTimes=[],candidateTimes=[];
     for(let n=0;n<seeds.length;n++){
       const winsBefore=result.wins;
-      const [a,b]=pairs[n%pairs.length],key=a+'-'+b,pair=[decks[a],decks[b]];
+      const [a,b]=pairs[(pairOffset+n)%pairs.length],key=a+'-'+b,pair=[decks[a],decks[b]];
       const tally=result.pairs[key]||=( {wins:0,losses:0,unfinished:0} );
       for(const firstPlayer of ['you','ai'])for(const trial of ['you','ai']){
         check();let outcome='unfinished',changes={},decisions=[];
@@ -30,9 +30,15 @@ async function runStrengthBenchmark({engine,decks,seeds,candidate=engine.chooseP
             const dispatched=await engine.chooseAndDispatch(port,actor,input=>{
               const legalActions=input.legalActions.filter(x=>x.type!=='draw');
               if(!legalActions.length)throw Error('合法手なし');
-              const q={...input,legalActions},base=engine.chooseBaseline(q);
-              if(actor!==trial)return base;
+              const q={...input,legalActions},started=performance.now();
+              const base=engine.chooseBaseline(q);
+              if(actor!==trial){
+                baselineTimes.push(performance.now()-started);
+                return base;
+              }
+              const candidateStarted=performance.now();
               const choice=candidate(q);
+              candidateTimes.push(performance.now()-candidateStarted);
               if(!same(choice,base)){const k=choice?.type||'unknown';changes[k]=(changes[k]||0)+1;if(decisions.length<12)decisions.push({step,baseline:base?.type,candidate:k});}
               return choice;
             });
@@ -53,9 +59,13 @@ async function runStrengthBenchmark({engine,decks,seeds,candidate=engine.chooseP
       }
       result.seedWins.push(result.wins-winsBefore);
     }
-    decisionTimes.sort((a,b)=>a-b);
-    const percentile=p=>decisionTimes[Math.ceil(decisionTimes.length*p)-1]??null;
-    result.timing={decisions:decisionTimes.length,meanMs:decisionTimes.length?decisionTimes.reduce((a,b)=>a+b,0)/decisionTimes.length:null,p95Ms:percentile(.95),maxMs:percentile(1)};
+    const timing=times=>{
+      times.sort((a,b)=>a-b);
+      const percentile=p=>times[Math.ceil(times.length*p)-1]??null;
+      return {decisions:times.length,meanMs:times.length?times.reduce((a,b)=>a+b,0)/times.length:null,p95Ms:percentile(.95),maxMs:percentile(1)};
+    };
+    result.timing=timing(decisionTimes);
+    result.policyTiming={baseline:timing(baselineTimes),candidate:timing(candidateTimes)};
     return result;
   }
 module.exports={runStrengthBenchmark};
