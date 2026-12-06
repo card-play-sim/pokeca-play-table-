@@ -155,12 +155,12 @@ function attachmentScore(a,p){
  }return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
-function preview(g,p,o,a){
+function preview(g,p,o,a,{evaluateKnockout=false}={}){
  const unknown={damage:null,ko:false,win:false};
  if(!p.active||!o?.active)return unknown;
- let damage,exact;
+ let damage,exact,evaluated;
  if(g.referenceEffectValidation){
-  try{({damage,exact}=referenceRuntime().previewAIAttack(g,p.id,a));
+  try{evaluated=referenceRuntime().previewAIAttack(g,p.id,a,{evaluateKnockout});({damage,exact}=evaluated);
   }catch(_){return unknown;}
  }else{
   const attack=p.active.attacks?.[a.attackIndex],target=o.active;
@@ -176,7 +176,7 @@ function preview(g,p,o,a){
  }
  const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
- return {damage,ko,win};
+ return {damage,ko,win:evaluateKnockout&&g.referenceEffectValidation?Boolean(evaluated?.win):win,prizes:evaluated?.prizes};
 }
 // Candidate only: choose resource preparation before ending the turn with an attack.
  // Inspect only public counts and the actor's visible cards, never hidden deck identities.
@@ -281,7 +281,7 @@ function rankPreparation(g,p,o,action,legalActions){
 }
 function attackValue(result,p,o){
  if(result.win)return 10000;
- if(result.ko)return 450+Math.min(p.prizes||6,o.active.prizeCount||1)*80;
+ if(result.ko)return 450+Math.min(p.prizes||6,result.prizes??o.active.prizeCount??1)*80;
  if(result.damage===null)return 38;
  return result.damage>0?115+Math.min(result.damage,hp(o.active))*(result.exact?1:0.55):0;
 }
@@ -293,7 +293,7 @@ function chooseStandardCandidate(input){
  if(!p?.active||!o?.active||g.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return fallback();
  const scoreAttack=(state,move)=>{
   const own=state.players.find(side=>side.id===actor),other=state.players.find(side=>side.id!==actor);
-  return attackValue(preview(state,own,other,move),own,other);
+  return attackValue(preview(state,own,other,move,{evaluateKnockout:true}),own,other);
  };
  const ranked=legalActions.map((action,index)=>({action,index,score:action.type==='attack_turn'?scoreAttack(g,action):
   rankPreparation(g,p,o,action,legalActions)})).sort((a,b)=>b.score-a.score||a.index-b.index);
@@ -7700,7 +7700,7 @@ function coverage(){return {prints:catalog.records.length,defaults:Object.entrie
 
 // Read-only AI estimate: reuse the real damage rules on a redacted copy.
 // Never execute effects, reveal a card, consume RNG or alter the live board.
-function previewAIAttack(observation,actor,action){
+function previewAIAttack(observation,actor,action,{evaluateKnockout=false}={}){
  const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
@@ -7729,7 +7729,21 @@ function previewAIAttack(observation,actor,action){
    for(const t of target.tools||[]){const q=record(t)?.mainPlan;if(toolEnabled(g)&&q?.mechanic==='TOOL_TYPED_DAMAGE_REDUCTION_DISCARD'&&effectiveTypes(g,source).includes(q.attackerType))value=Math.max(0,value-q.amount);}
   }
   if(m==='ATTACK_APPLY_STATUS'&&plan.selfDamage||m==='HAND_LIMIT_DRAW_ATTACK'||m==='ATTACK_DRAW')exact=false;
-  return {damage:value,exact};
+  const estimate={damage:value,exact};
+  if(!evaluateKnockout||!exact||(target.damage||0)+value<target.hp)return estimate;
+  publicAIPreviewGames.add(g);
+  try{
+   // Use the live damage and prize-reduction rules on the redacted copy.
+   // Reactions requiring another choice or unknown outcome cannot prove victory.
+   estimate.damage=damage(g,actor,target,amount,options);
+   if(target.damage<target.hp||g.referenceReactions?.length)return {...estimate,exact:false};
+   applyAttackPrizeReductions(g,actor);
+   const denial=handCountPrizeDenial(g,o,target);
+   estimate.prizes=denial?0:target.prizeCount??1;
+   estimate.win=!o.bench.length||Number.isInteger(p.prizes)&&estimate.prizes>=p.prizes;
+   return estimate;
+  }catch(_){return {...estimate,exact:false};}
+  finally{publicAIPreviewGames.delete(g);}
  }finally{attackEffectActors.delete(g);}
 }
 

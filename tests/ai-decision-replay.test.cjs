@@ -3,7 +3,9 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const receipts=JSON.parse(fs.readFileSync('reports/ai-decision-quality-20261204.json','utf8'));
 const ctx={window:{},performance,Math:Object.create(Math),console,setTimeout};
 ctx.Math.random=()=>{throw Error('AI ranking consumed RNG');};
-vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+vm.runInNewContext(bundle.replace('window.Pokeca={',
+ "window.previewAIAttack=req('pokeca_reference_effect_runtime').previewAIAttack;window.Pokeca={"),ctx);
 for(const r of receipts.replays){
  const before=JSON.stringify(r.observation),legal=JSON.stringify(r.legalActions);
  const selected=ctx.window.Pokeca.chooseBaseline({observation:r.observation,legalActions:r.legalActions});
@@ -158,4 +160,56 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
  ctx.Math.random=prohibit;
  assert.equal(decide().type,'attack_turn');
  console.log('PASS standard candidate public same-turn evolution and energy route');
+}
+
+{
+ const engine=ctx.window.Pokeca;
+ const fixtures=require('./fixtures/paired-stadium-scenario.cjs');
+ const fixed=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+ const base=JSON.parse(fs.readFileSync('data/reference-effects/plans.json','utf8'));
+ const extra=JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json','utf8'));
+ const records=new Map([...base.records,...extra.records].map(r=>[r.officialCardId,r]));
+ const stadium=records.get('50410');
+ const forbid=ctx.Math.random;
+ ctx.Math.random=()=>0.5;
+ const load=state=>{
+  let g=state;
+  const port=engine.createUIPort({getGame:()=>g,setGame:next=>{g=next;}});
+  assert(port.loadGame(g).ok);
+  return port;
+ };
+ const fixture=fixtures.prepare(engine,fixed,records,stadium,load);
+ assert(!fixture.blocked,fixture.blocked);
+ const board=fixture.port.getSnapshot(),[own,opp]=board.players;
+ assert.equal(board.turnPlayer,'you');
+ const index=opp.hand.findIndex(c=>c.id===fixture.pairedProof.otherId);
+ assert(index>=0,'a public bench backup is available');
+ const reserve=opp.hand.splice(index,1)[0];
+ opp.bench.push({...reserve,cardId:reserve.id,enteredTurn:0,damage:0,energyCards:[],energies:[],tools:[]});
+ own.deck.push(...own.prizeCards.splice(1));
+ own.prizes=1;
+ if(own.prizeSlots)own.prizeSlots=own.prizeSlots.map(slot=>slot===own.prizeCards[0].id?slot:null);
+ const port=load(board),attack={type:'attack_turn',attackIndex:0};
+ assert(engine.getLegalActions(port.getSnapshot(),'you').actions.some(a=>JSON.stringify(a)===JSON.stringify(attack)));
+ ctx.Math.random=forbid;
+ const estimate=()=>{
+  const observation=port.getView('you'),snapshot=JSON.stringify(port.getSnapshot());
+  const result=ctx.window.previewAIAttack(observation,'you',attack,{evaluateKnockout:true});
+  assert.equal(JSON.stringify(port.getSnapshot()),snapshot);
+  assert(result.exact);
+  return result;
+ };
+ assert.equal(estimate().win,true,'last prize without the stadium');
+ ctx.Math.random=()=>0.5;
+ assert(port.dispatch('you',fixture.option.action).ok);
+ ctx.Math.random=forbid;
+ const reduced=estimate();
+ assert.equal(reduced.prizes,0);
+ assert.equal(reduced.win,false,'a knockout with no prize does not guarantee victory when a bench remains');
+ ctx.Math.random=()=>0.5;
+ assert(port.dispatch('you',attack).ok);
+ ctx.Math.random=forbid;
+ assert.equal(port.getSnapshot().players[0].prizes,1);
+ assert.equal(port.getSnapshot().status,'active');
+ console.log('PASS real prize reduction prevents a false guaranteed-win prediction');
 }

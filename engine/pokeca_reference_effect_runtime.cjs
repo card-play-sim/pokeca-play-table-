@@ -6982,7 +6982,7 @@ function coverage(){return {prints:catalog.records.length,defaults:Object.entrie
 
 // Read-only AI estimate: reuse the real damage rules on a redacted copy.
 // Never execute effects, reveal a card, consume RNG or alter the live board.
-function previewAIAttack(observation,actor,action){
+function previewAIAttack(observation,actor,action,{evaluateKnockout=false}={}){
  const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
@@ -7011,7 +7011,21 @@ function previewAIAttack(observation,actor,action){
    for(const t of target.tools||[]){const q=record(t)?.mainPlan;if(toolEnabled(g)&&q?.mechanic==='TOOL_TYPED_DAMAGE_REDUCTION_DISCARD'&&effectiveTypes(g,source).includes(q.attackerType))value=Math.max(0,value-q.amount);}
   }
   if(m==='ATTACK_APPLY_STATUS'&&plan.selfDamage||m==='HAND_LIMIT_DRAW_ATTACK'||m==='ATTACK_DRAW')exact=false;
-  return {damage:value,exact};
+  const estimate={damage:value,exact};
+  if(!evaluateKnockout||!exact||(target.damage||0)+value<target.hp)return estimate;
+  publicAIPreviewGames.add(g);
+  try{
+   // Use the live damage and prize-reduction rules on the redacted copy.
+   // Reactions requiring another choice or unknown outcome cannot prove victory.
+   estimate.damage=damage(g,actor,target,amount,options);
+   if(target.damage<target.hp||g.referenceReactions?.length)return {...estimate,exact:false};
+   applyAttackPrizeReductions(g,actor);
+   const denial=handCountPrizeDenial(g,o,target);
+   estimate.prizes=denial?0:target.prizeCount??1;
+   estimate.win=!o.bench.length||Number.isInteger(p.prizes)&&estimate.prizes>=p.prizes;
+   return estimate;
+  }catch(_){return {...estimate,exact:false};}
+  finally{publicAIPreviewGames.delete(g);}
  }finally{attackEffectActors.delete(g);}
 }
 

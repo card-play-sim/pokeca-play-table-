@@ -21,12 +21,12 @@ function attachmentScore(a,p){
  }return best;
 }
 function referenceRuntime(){try{return require('./pokeca_reference_effect_runtime');}catch(_){return require('./pokeca_reference_effect_runtime.cjs');}}
-function preview(g,p,o,a){
+function preview(g,p,o,a,{evaluateKnockout=false}={}){
  const unknown={damage:null,ko:false,win:false};
  if(!p.active||!o?.active)return unknown;
- let damage,exact;
+ let damage,exact,evaluated;
  if(g.referenceEffectValidation){
-  try{({damage,exact}=referenceRuntime().previewAIAttack(g,p.id,a));
+  try{evaluated=referenceRuntime().previewAIAttack(g,p.id,a,{evaluateKnockout});({damage,exact}=evaluated);
   }catch(_){return unknown;}
  }else{
   const attack=p.active.attacks?.[a.attackIndex],target=o.active;
@@ -42,7 +42,7 @@ function preview(g,p,o,a){
  }
  const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
- return {damage,ko,win};
+ return {damage,ko,win:evaluateKnockout&&g.referenceEffectValidation?Boolean(evaluated?.win):win,prizes:evaluated?.prizes};
 }
 // Candidate only: choose resource preparation before ending the turn with an attack.
  // Inspect only public counts and the actor's visible cards, never hidden deck identities.
@@ -147,7 +147,7 @@ function rankPreparation(g,p,o,action,legalActions){
 }
 function attackValue(result,p,o){
  if(result.win)return 10000;
- if(result.ko)return 450+Math.min(p.prizes||6,o.active.prizeCount||1)*80;
+ if(result.ko)return 450+Math.min(p.prizes||6,result.prizes??o.active.prizeCount??1)*80;
  if(result.damage===null)return 38;
  return result.damage>0?115+Math.min(result.damage,hp(o.active))*(result.exact?1:0.55):0;
 }
@@ -159,7 +159,7 @@ function chooseStandardCandidate(input){
  if(!p?.active||!o?.active||g.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return fallback();
  const scoreAttack=(state,move)=>{
   const own=state.players.find(side=>side.id===actor),other=state.players.find(side=>side.id!==actor);
-  return attackValue(preview(state,own,other,move),own,other);
+  return attackValue(preview(state,own,other,move,{evaluateKnockout:true}),own,other);
  };
  const ranked=legalActions.map((action,index)=>({action,index,score:action.type==='attack_turn'?scoreAttack(g,action):
   rankPreparation(g,p,o,action,legalActions)})).sort((a,b)=>b.score-a.score||a.index-b.index);
