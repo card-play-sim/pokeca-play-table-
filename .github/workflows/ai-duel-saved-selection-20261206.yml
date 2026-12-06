@@ -1,5 +1,5 @@
 name: AI duel saved deck selection candidate
-# Revalidate against main 1c96df74 including the dedicated training selection repair.
+# Revalidate against main 17b4ecfd preserving the latest training selection UI and regression checks.
 on:
   push:
     branches: [fix/ai-duel-saved-selection-20261206]
