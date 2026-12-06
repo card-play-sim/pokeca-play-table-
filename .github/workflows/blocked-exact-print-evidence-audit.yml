@@ -1,0 +1,149 @@
+name: BLOCKED exact print evidence audit
+on:
+  push:
+    branches: [audit/official-blocked-details-20261206]
+    paths: ['.github/workflows/blocked-exact-print-evidence-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: blocked-exact-print-evidence-audit
+  cancel-in-progress: false
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install Pillow==11.3.0
+      - name: Collect and compare original official print evidence without adoption
+        shell: bash
+        run: |
+          cp reports/official-effect-continuation/official-blocked-detail-identity-20261206.json "$RUNNER_TEMP/blocked-detail-manifest.json"
+          git fetch origin main
+          git checkout --detach origin/main
+          python - <<'PY'
+          import concurrent.futures, functools, hashlib, importlib, io, json, os, re, subprocess, sys, time
+          from pathlib import Path
+          from PIL import Image
+          from urllib.parse import urljoin
+          sys.path.insert(0, 'scripts')
+          from audit_official_import_print_images import download
+          c = importlib.import_module('collect-effect-extensions')
+          c.BY_ID = {}
+          root = Path.cwd()
+          out = Path(os.environ['RUNNER_TEMP']) / 'blocked-print-audit'
+          out.mkdir()
+          def read(path):
+              return json.loads(Path(path).read_text())
+          manifest = read(Path(os.environ['RUNNER_TEMP'])/'blocked-detail-manifest.json')['records']
+          assert len(manifest) == len({x['officialCardId'] for x in manifest}) == 254
+          catalog = read('data/deck-building/catalog.json')['records']
+          ext = read('data/deck-building/official-import-verified-extension.json')['records']
+          registered = {str(x['officialCardId']):x for x in catalog+ext}
+          assert len(registered) == len(catalog)+len(ext)
+          legacy = {str(x['id']) for x in read('reports/official-effect-continuation/legacy-standard-jpeg-audit.json')['rows'] if x.get('imageError')}
+          assert sum(x['officialCardId'] in legacy for x in manifest) == 113
+          def fetch(url):
+              for attempt in range(3):
+                  try:
+                      return download(url)
+                  except Exception:
+                      if attempt == 2: raise
+                      time.sleep(2*(attempt+1))
+          def official_name(r):
+              return r.get('name') or r.get('source',{}).get('identityName')
+          def official_pack(r):
+              return r.get('pack') or r.get('set')
+          def official_number(r):
+              return r.get('number') or r.get('cardNumber')
+          @functools.lru_cache(maxsize=None)
+          def page(ident):
+              url = 'https://www.pokemon-card.com/card-search/details.php/card/'+ident
+              raw = fetch(url)
+              body = raw.decode('utf-8')
+              canonical = re.search(r'<meta property="og:url" content="([^"]+)"',body)
+              if not canonical or not re.search('/card/'+ident+'/?$',canonical[1]):
+                  raise ValueError('official page ID mismatch')
+              img = re.search(r'<img[^>]*src="([^"]*/card_images/large/[^"]+)"',body)
+              if not img: raise ValueError('missing official image')
+              image = urljoin(url,img[1])
+              if not re.fullmatch(r'https://www\.pokemon-card\.com/assets/images/card_images/large/[A-Za-z0-9_-]+/'+ident.zfill(6)+r'_[A-Za-z0-9_]+\.jpg', image):
+                  raise ValueError('exact image identity mismatch')
+              heading = c.plain(re.search(r'<h1[^>]*>(.*?)</h1>',body,re.S)[1])
+              return url,raw,body,image,heading
+          def parse(ident):
+              url,raw,body,image,heading = page(ident)
+              digest = hashlib.sha256(raw).hexdigest()
+              c.save(root/f'data/effect-extensions/evidence/{ident}.json',{'url':url,'htmlSha256':digest,'html':body})
+              result = c.collect(ident,saved=True)
+              if result['status'] != 'FETCHED': raise ValueError('effect parse: '+str(result.get('reason')))
+              record = result['record']
+              if record['name'] != heading or record['imageSourceUrl'] != image or record['source']['sha256'] != digest:
+                  raise ValueError('effect parse identity mismatch')
+              return record
+          fields = ('name','category','text','attacks','abilities','rulesText','facts')
+          def collect(x):
+              ident = x['officialCardId']
+              pack = x['imagePath'].split('/')[5]
+              row = {'id':ident,'name':x['name'],'pack':pack,'number':x['number'],'legacyLowResolution':ident in legacy,'alreadyRegistered':ident in registered,'adopted':False}
+              try:
+                  url,raw,body,image,heading = page(ident)
+                  if heading != x['name'] or image != urljoin(url,x['imagePath']):
+                      raise ValueError('manifest identity mismatch')
+                  if x['number']:
+                      left,right = x['number'].split('/')
+                      number = re.search(r'<img[^>]+alt="'+re.escape(pack)+r'"[^>]*>(?:&nbsp;|\s)*'+re.escape(left)+r'(?:&nbsp;|\s)*/(?:&nbsp;|\s)*'+re.escape(right)+r'\b',body)
+                      if not number: raise ValueError('official collector number mismatch')
+                  jpeg = fetch(image)
+                  with Image.open(io.BytesIO(jpeg)) as im:
+                      if im.format != 'JPEG': raise ValueError('not JPEG')
+                      width,height = im.size
+                      im.verify()
+                  row.update(officialPageUrl=url,imageSourceUrl=image,htmlSha256=hashlib.sha256(raw).hexdigest(),imageSha256=hashlib.sha256(jpeg).hexdigest(),width=width,height=height)
+                  if width < 300 or height < 400:
+                      row['status']='BLOCKED_IMAGE_DIMENSIONS'
+                      row['officialImageReferences']=sorted(set(urljoin(url,u) for u in re.findall(r'(?:src|href|content)="([^"]+)"',body) if '/card_images/' in u and ident.zfill(6)+'_' in u))
+                      return row
+                  (out/f'{ident}.jpg').write_bytes(jpeg)
+                  p = parse(ident)
+                  row['effectRecord'] = p
+                  same = [(i,r) for i,r in registered.items() if i!=ident and official_name(r)==heading and official_pack(r)==pack]
+                  exact = [(i,r) for i,r in same if official_number(r)==x['number']]
+                  candidates = exact or same
+                  row['comparisons']=[]
+                  for i,r in candidates:
+                      cmp={'id':i,'registeredMark':r.get('regulationMark'),'number':official_number(r)}
+                      try:
+                          old=parse(i)
+                          cmp['officialHtmlSha256']=old['source']['sha256']
+                          cmp['differentFields']=[k for k in fields if p.get(k)!=old.get(k)]
+                      except Exception as e:
+                          cmp['error']=str(e)
+                      row['comparisons'].append(cmp)
+                  row['matchingEffectIds']=[q['id'] for q in row['comparisons'] if q.get('differentFields')==[]]
+                  row['status']='PENDING_PRINT_MARK_REVIEW' if row['matchingEffectIds'] else 'PENDING_EFFECT_REVIEW'
+              except Exception as e:
+                  row.update(status='BLOCKED_EVIDENCE',reason=str(e))
+              return row
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              rows=list(pool.map(collect,manifest))
+          from collections import Counter
+          report={'scope':'AUDIT_ONLY_NO_ADOPTION','mainCommit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'count':len(rows),'statusCounts':dict(Counter(x['status'] for x in rows)),'rows':rows}
+          c.save(out/'report.json',report)
+          print({k:v for k,v in report.items() if k!='rows'})
+          assert len(rows)==254 and all(not r['adopted'] for r in rows)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blocked-exact-print-evidence
+          path: ${{ runner.temp }}/blocked-print-audit
