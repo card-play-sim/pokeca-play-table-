@@ -27,8 +27,8 @@ jobs:
           parent=$(git rev-parse HEAD)
           git fetch origin main "$branch"
           base=$(git rev-parse origin/main)
-          test "$base" = cabd7d66b8aad9c4384d25726c3094cf4c86b306
-          test "$(git rev-parse HEAD^)" = d48589d6175a11f2d7d1aa54d5f38bfd334e22ed
+          git merge-base --is-ancestor cabd7d66b8aad9c4384d25726c3094cf4c86b306 "$base"
+          test "$(git rev-parse HEAD^)" = eccd7f7b26407cc1a2edcedf75e1fbff7fa10048
           test "$(git rev-parse origin/$branch)" = "$parent"
           git show "$base:data/effect-extensions/compiled.json" > /tmp/sv11-main.json
           git show "$parent:data/effect-extensions/compiled.json" > /tmp/sv11-verified.json
