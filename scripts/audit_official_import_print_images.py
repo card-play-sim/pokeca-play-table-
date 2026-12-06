@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SEED = ROOT / "data/deck-building/official-import-print-evidence.json"
 OUTPUT = ROOT / "data/deck-building/official-import-verified-extension.json"
 OFFICIAL_PAGE = re.compile(r"^https://www\.pokemon-card\.com/card-search/details\.php/card/([1-9]\d*)$")
-OFFICIAL_IMAGE = re.compile(r"^https://www\.pokemon-card\.com/assets/images/card_images/large/[A-Za-z0-9]+/[A-Za-z0-9_]+\.jpg$")
-CATEGORIES = {"goods": "グッズ", "support": "サポート"}
+OFFICIAL_IMAGE = re.compile(r"^https://www\.pokemon-card\.com/assets/images/card_images/large/(?:[A-Za-z0-9]+|[A-Za-z]-P)/[A-Za-z0-9_]+\.jpg$")
+CATEGORIES = {"goods": "グッズ", "support": "サポート", "tool": "ポケモンのどうぐ"}
 STANDARD_RULES = "https://www.pokemon-card.com/rules/regulation/"
 
 
@@ -68,7 +68,16 @@ def audit(row, fetch=download):
     plain = re.sub(r"<[^>]+>", " ", html)
     plain = re.sub(r"\s+", " ", plain)
     number = row["cardNumber"]
-    number_left, number_right = number.split("/")
+    number_match = re.fullmatch(r"([0-9]{1,4})/([0-9]{1,4}|[A-Z]-P)", number)
+    if not number_match:
+        raise RuntimeError("INVALID_PRINT_NUMBER:" + card_id)
+    number_left, number_right = number_match.groups()
+    if number_right.isdigit():
+        denominator = r"0*" + re.escape(str(int(number_right)))
+    else:
+        if row["set"] != number_right or "/large/" + number_right + "/" not in image_url:
+            raise RuntimeError("OFFICIAL_PROMO_SET_MISMATCH:" + card_id)
+        denominator = re.escape(number_right)
     if category == "pokemon":
         heading = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S)
         heading_name = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", heading[1])).strip() if heading else ""
@@ -80,7 +89,7 @@ def audit(row, fetch=download):
             raise RuntimeError("OFFICIAL_POKEMON_IDENTITY_MISMATCH:" + card_id)
     elif name not in plain or CATEGORIES[category] not in plain:
         raise RuntimeError("OFFICIAL_PAGE_NAME_OR_CATEGORY_MISMATCH:" + card_id)
-    if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + re.escape(str(int(number_right))) + r"\b", plain):
+    if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + denominator + r"\b", plain):
         raise RuntimeError("OFFICIAL_PAGE_PRINT_NUMBER_MISMATCH:" + card_id)
     if image_url not in html and image_url.split("www.pokemon-card.com", 1)[1] not in html:
         raise RuntimeError("OFFICIAL_PAGE_IMAGE_MISMATCH:" + card_id)

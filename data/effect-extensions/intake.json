@@ -284445,6 +284445,222 @@
         "htmlSha256": "cfebbfb53715d497ea703837f14a098aba5ba04acc27d705d5a4acc61f8f5f94",
         "textSha256": "530541e38906f5f77088234899bc8eced997cb25cc1bff50bbf6aa33f0839819"
       }
+    },
+    {
+      "officialCardId": "50966",
+      "name": "ジャンボアイス",
+      "deckName": "ジャンボアイス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50966",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050966_T_JIXYANBOAISU.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "エネルギーが3個以上ついている自分のバトルポケモンのHPを「80」回復する。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50966.json",
+        "sha256": "8d98c6350b23b39338898a3702d71ebaa46e1e1df9cee77d3984883fc677ad6d",
+        "htmlSha256": "8d98c6350b23b39338898a3702d71ebaa46e1e1df9cee77d3984883fc677ad6d",
+        "textSha256": "507a6f8e0c6505bf46b92772abb78d852582b641a93c199cb972b910abb5e9f2"
+      }
+    },
+    {
+      "officialCardId": "50967",
+      "name": "ハイパーボール",
+      "deckName": "ハイパーボール",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50967",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050967_T_HAIPABORU.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "このカードは、自分の手札を2枚トラッシュしなければ使えない。\n\n自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50967.json",
+        "sha256": "156094028a68753900d0084ca635cf865eb7e1509590845bfbf857a097a692b6",
+        "htmlSha256": "156094028a68753900d0084ca635cf865eb7e1509590845bfbf857a097a692b6",
+        "textSha256": "119ee0c80dae94376869a3de9dce0305d08026afff0aeb9a55f51709e4fd84fe"
+      }
+    },
+    {
+      "officialCardId": "50968",
+      "name": "ふしぎなアメ",
+      "deckName": "ふしぎなアメ",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50968",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050968_T_FUSHIGINAAME.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の手札から2進化ポケモンを1枚選び、そのポケモンへと進化する自分の場のたねポケモンにのせ、1進化をとばして進化させる。（最初の自分の番や、出したばかりのポケモンには使えない。）",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50968.json",
+        "sha256": "2066d3335068bf4435c32f2e1c2575ed744aba6467dec638a3d66d1c61db98e4",
+        "htmlSha256": "2066d3335068bf4435c32f2e1c2575ed744aba6467dec638a3d66d1c61db98e4",
+        "textSha256": "b12f2483ab2afc1437f85c0feb05354b27dcc1b7be6b9fb2de6b24d3cdda1283"
+      }
+    },
+    {
+      "officialCardId": "50969",
+      "name": "ポケギア3.0",
+      "deckName": "ポケギア3.0",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50969",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050969_T_POKEGIASANTENZERO.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の山札を上から7枚見て、その中からサポートを1枚選び、相手に見せて、手札に加える。残りのカードは山札にもどして切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50969.json",
+        "sha256": "88026470cda09cac612098324fab8884dc3e194e650de4008acc47fb90a21bd4",
+        "htmlSha256": "88026470cda09cac612098324fab8884dc3e194e650de4008acc47fb90a21bd4",
+        "textSha256": "ec07e5f71371968faaeef7d4136bd73ea5b29668d9687e39d8eb9af13103d139"
+      }
+    },
+    {
+      "officialCardId": "50970",
+      "name": "ふうせん",
+      "deckName": "ふうせん",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50970",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050970_T_FUUSEN.jpg",
+      "category": "tool",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "このカードをつけているポケモンは、にげるためのエネルギーが2個ぶん少なくなる。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50970.json",
+        "sha256": "91cbd391a7da49966464171ac3d681373caefe5a05252999171076132ff44925",
+        "htmlSha256": "91cbd391a7da49966464171ac3d681373caefe5a05252999171076132ff44925",
+        "textSha256": "11130ade88b63ccb601158c0605d173e9e210b4003606a7602da11b3dcb82a6c"
+      }
+    },
+    {
+      "officialCardId": "50971",
+      "name": "ウエートレス",
+      "deckName": "ウエートレス",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50971",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050971_T_UETORESU.jpg",
+      "category": "supporter",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の山札を上から6枚見て、その中から基本エネルギーを1枚選び、自分のポケモンにつける。残りのカードは山札にもどして切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50971.json",
+        "sha256": "1109b7dc18fb6647d1b759e3510acb952eeaa7281bc73b12ac56d18c1b6df087",
+        "htmlSha256": "1109b7dc18fb6647d1b759e3510acb952eeaa7281bc73b12ac56d18c1b6df087",
+        "textSha256": "a5c674a7163850a1071f6be65d09bb931c93883a3b8b8f299a466c0cd6f8b8e2"
+      }
+    },
+    {
+      "officialCardId": "50972",
+      "name": "タケシのスカウト",
+      "deckName": "タケシのスカウト",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50972",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050972_T_TAKESHINOSUKAUTO.jpg",
+      "category": "supporter",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "自分の山札からたねポケモンを2枚まで、または進化ポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50972.json",
+        "sha256": "dfbe7d4558974dd6948dd288321d84a8093d1e59ba0166dd153a10912c6b458e",
+        "htmlSha256": "dfbe7d4558974dd6948dd288321d84a8093d1e59ba0166dd153a10912c6b458e",
+        "textSha256": "82b02a3084bd1802bb8686f7645fc006858d459339200fbe92fee267d03aac9d"
+      }
+    },
+    {
+      "officialCardId": "50973",
+      "name": "ボスの指令",
+      "deckName": "ボスの指令",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50973",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050973_T_BOSUNOSHIREI.jpg",
+      "category": "supporter",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50973.json",
+        "sha256": "eec1bd53dbad3ec438859534088fb1a1595a073b8551555e23da57135c7d36b0",
+        "htmlSha256": "eec1bd53dbad3ec438859534088fb1a1595a073b8551555e23da57135c7d36b0",
+        "textSha256": "db192bae6d53f8b3e697474e3525ec22c5a85c4ce34c9053bed124b2e770b732"
+      }
     }
   ],
   "blocked": []
