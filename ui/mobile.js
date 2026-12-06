@@ -417,11 +417,11 @@ window.PokecaMobileBuild='258';
       try{
         const entries=saved.matchEntries(d,cards,plans);
         const deck={id:d.id,name,cards:entries};validate(deck);
-        return {name,deck,combined:trainingHalfRows(deck,plans),signature:signature(deck),reason:''};
+        return {name,id:d.id,deck,combined:trainingHalfRows(deck,plans),signature:signature(deck),reason:''};
       }catch(e){
         const details=[String(e.message||e)];
         try{const info=saved.diagnoseDeck(d,cards,plans);for(const issue of info.issues)details.push(issue.name+' ×'+issue.count+' [ID '+issue.id+']：'+saved.diagnosisReason(issue.reason));}catch{}
-        return {name,deck:null,reason:[...new Set(details)].join(' ／ ')};
+        return {name,id:d.id,deck:null,reason:[...new Set(details)].join(' ／ ')};
       }
     });
   }
@@ -595,33 +595,51 @@ window.PokecaMobileBuild='258';
     exportButton.onclick=()=>{if(last)downloadJSON(last,'pokeca-ai-duel-'+last.createdAt+'.json');};
     try{
       const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
-      const rows=collectTrainingDecks(saved,cards,plans,deckTraining,aiTraining.deckSignature),options=[];
+      const rows=collectTrainingDecks(saved,cards,plans,deckTraining,aiTraining.deckSignature),options=[],savedById=new Map(saved.read().decks.map(d=>[d.id,d]));
       const blocked=rows.filter(r=>!r.deck);
-      $('ai-duel-unavailable').hidden=!blocked.length;
+      $('ai-duel-unavailable').hidden=!blocked.length;$('ai-duel-unavailable').open=Boolean(blocked.length);
       for(const r of blocked){const p=document.createElement('p');p.textContent=r.name+'：'+r.reason;$('ai-duel-reasons').append(p);}
       for(const r of rows){
-        if(!r.deck){options.push({label:r.name+'（対戦不可）',reason:r.reason});continue;}
+        if(!r.deck){options.push({label:r.name+'（対戦不可）',reason:r.reason,deckId:r.id});continue;}
         const deck=r.deck,core=deckTraining(deck),local=core.adopted(),shared=deckTransfer().lookup(deck);
         options.push({key:JSON.stringify([deck.id,'standard']),deck,source:'標準AI',profile:core.standard(),label:deck.name+'（標準AI）'});
         if(local)options.push({key:JSON.stringify([deck.id,'local']),deck,source:'育成済み',profile:local.profile,halves:local.halves||[],label:deck.name+'（育成AI Lv.'+core.growthView().level+'）'});
         if(shared)options.push({key:JSON.stringify([deck.id,'shared']),deck,source:'共有・申告成績未検証',profile:shared.profile,halves:shared.halves||[],label:deck.name+'（共有AI）'});
       }
       const ready=options.map((p,i)=>({p,i})).filter(r=>r.p.deck);
-      for(const field of [a,b]){field.style.cssText='width:100%;min-height:44px;font-size:16px';field.append(new Option('選択してください',''));options.forEach((p,i)=>{const o=new Option(p.label,String(i));o.disabled=!p.deck;field.append(o);});}
+      const grids=new Map();
+      for(const [field,side] of [[a,'AI A'],[b,'AI B']]){
+        field.setAttribute('aria-label',side);field.style.cssText='width:100%;min-height:44px;font-size:16px';
+        field.append(new Option('選択してください',''));
+        options.forEach((p,i)=>field.append(new Option(p.label,String(i))));
+        const list=document.createElement('div');list.className='ai-duel-deck-choices';list.setAttribute('role','group');list.setAttribute('aria-label',side+'の保存デッキ');
+        list.style.cssText='display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:240px;overflow:auto;padding:3px;margin:6px 0 12px';
+        options.forEach((p,i)=>{
+          const tile=document.createElement('button');tile.type='button';tile.className='ai-duel-deck-choice';tile.dataset.option=String(i);
+          tile.setAttribute('aria-label',side+'：'+p.label);tile.setAttribute('aria-pressed','false');
+          tile.style.cssText='display:flex;flex-direction:column;align-items:center;min-width:0;min-height:44px;padding:4px;gap:3px;border:2px solid #b9cec4;border-radius:8px;background:#fff;color:#163c35;font-size:11px;overflow-wrap:anywhere';
+          const cover=saved.cover(savedById.get(p.deck?.id||p.deckId),cards),img=document.createElement('img');
+          img.src=cover?.url||'ui/card-back.svg';img.alt='';img.loading='lazy';img.style.cssText='width:100%;aspect-ratio:5/7;object-fit:contain';
+          const name=document.createElement('span');name.textContent=p.deck?.name||p.label;const kind=document.createElement('small');kind.textContent=p.deck?(p.source==='共有・申告成績未検証'?'共有AI':p.source):'対戦不可';
+          tile.append(img,name,kind);tile.onclick=()=>{if(trainingBusy)return;field.value=String(i);field.dispatchEvent(new Event('change',{bubbles:true}));};list.append(tile);
+        });
+        field.parentElement.after(list);field.hidden=true;grids.set(field,list);
+      }
       a.value=ready[0]?String(ready[0].i):'';b.value=ready[1]?String(ready[1].i):'';
+      function syncChoices(){for(const [field,list] of grids){for(const tile of list.children){const selected=tile.dataset.option===field.value;tile.setAttribute('aria-pressed',String(selected));tile.style.borderColor=selected?'#087f5b':'#b9cec4';tile.style.background=selected?'#dff5e9':'#fff';tile.disabled=trainingBusy;}}}
       const chosen=()=>[a,b].map(f=>f.value===''?null:options[Number(f.value)]||null),halfValues=new Map(),panel=$('ai-duel-halves');
       const halfKey=(p,i,h)=>JSON.stringify([i,p.key,h.id,h.count]);
       const halvesFor=(p,i)=>trainingHalfRows(p.deck,plans).map(h=>({id:h.id,count:h.count,left:p.halves?.find(x=>x.id===h.id&&x.count===h.count)?.left??halfValues.get(halfKey(p,i,h))}));
       const readyHalves=ps=>ps.every((p,i)=>p?.deck&&halvesFor(p,i).every(h=>Number.isInteger(h.left)));
       function renderHalves(){panel.replaceChildren();chosen().forEach((p,i)=>{if(!p?.deck)return;for(const h of trainingHalfRows(p.deck,plans)){const fixed=p.halves?.find(x=>x.id===h.id&&x.count===h.count),key=halfKey(p,i,h);const label=document.createElement('label');label.textContent=(i?'AI B':'AI A')+'：'+h.name+'（'+h.count+'枚）';const field=document.createElement('select');field.style.cssText='width:100%;min-height:44px';field.append(new Option('左右の枚数を指定',''));for(let n=0;n<=h.count;n++)field.append(new Option('左 '+n+'枚・右 '+(h.count-n)+'枚',String(n)));field.value=fixed?String(fixed.left):halfValues.has(key)?String(halfValues.get(key)):'';field.disabled=Boolean(fixed);field.onchange=()=>{if(field.value==='')halfValues.delete(key);else halfValues.set(key,Number(field.value));refresh();};label.append(field);panel.append(label);}});}
-      const refresh=()=>{const ps=chosen(),distinct=ps.every(p=>p?.deck)&&a.value!==b.value;start.disabled=!distinct||!readyHalves(ps);status.textContent=ready.length<2?'対戦可能なAIが2つ必要です':!distinct?'異なるAIを選んでください':!readyHalves(ps)?'複合スタジアムの左右を指定してください':'準備完了';};
+      const refresh=()=>{syncChoices();const ps=chosen(),distinct=ps.every(p=>p?.deck)&&a.value!==b.value,invalid=ps.map((p,i)=>p?.reason?((i?'AI B':'AI A')+'：'+p.reason):'').filter(Boolean);start.disabled=!distinct||!readyHalves(ps)||trainingBusy;status.textContent=invalid.length?invalid.join(' ／ '):ready.length<2?'対戦可能なAIが2つ必要です（保存 '+rows.length+'件・使用可能 '+ready.length+'件）':!distinct?'異なるAIを選んでください':!readyHalves(ps)?'複合スタジアムの左右を指定してください':'準備完了';};
       a.onchange=b.onchange=()=>{renderHalves();refresh();};renderHalves();refresh();
       start.onclick=async()=>{
         if(trainingBusy||aiPracticeRunning||location.hash==='#battle'||start.disabled)return;
         const ps=chosen();if(!readyHalves(ps)||a.value===b.value)return;
         const players=ps.map((p,i)=>({...p,deck:applyTrainingHalves(p.deck,plans,halvesFor(p,i))})),count=Number(games.value);
         const seeds=crypto.getRandomValues(new Uint32Array(count/2));
-        trainingBusy=true;trainingStop=false;start.disabled=true;stop.textContent='途中停止';[a,b,games,...panel.querySelectorAll('select')].forEach(x=>x.disabled=true);
+        trainingBusy=true;trainingStop=false;start.disabled=true;stop.textContent='途中停止';[a,b,games,...panel.querySelectorAll('select')].forEach(x=>x.disabled=true);syncChoices();
         last=null;exportButton.disabled=true;score.textContent='';status.textContent='自動対戦開始';
         try{
           const report=await runDeckAIDuel({engine:Pokeca,choose:aiTraining.choose,players,games:count,seedFor:i=>seeds[i],cancelled:()=>trainingStop||location.hash==='#battle',yieldNow:trainingYield,progress:r=>{status.textContent=r.results.length+'/'+count+'戦完了';score.textContent=resultText(r);}});
@@ -629,7 +647,7 @@ window.PokecaMobileBuild='258';
           try{localStorage.setItem(aiDuelHistoryKey,JSON.stringify([report,...readAIDuelHistory()].slice(0,10)));renderHistory();status.textContent=report.unfinished?'対戦終了・未完走あり（勝敗に含めません）':'全対戦完走・結果保存済み';}
           catch{status.textContent='対戦終了・端末保存失敗。結果JSONを書き出せます。';}
         }catch(e){status.textContent=e.message==='AI_DUEL_CANCELLED'?'途中停止・育成設定は変更していません。途中結果は保存しません。':'対戦停止：'+e.message;}
-        finally{trainingBusy=false;stop.disabled=false;stop.textContent='閉じる';[a,b,games].forEach(x=>x.disabled=false);renderHalves();start.disabled=!chosen().every(p=>p?.deck)||a.value===b.value||!readyHalves(chosen());if(location.hash==='#battle')resumeReferenceAI();}
+        finally{trainingBusy=false;stop.disabled=false;stop.textContent='閉じる';[a,b,games].forEach(x=>x.disabled=false);renderHalves();syncChoices();start.disabled=!chosen().every(p=>p?.deck)||a.value===b.value||!readyHalves(chosen());if(location.hash==='#battle')resumeReferenceAI();}
       };
     }catch(e){status.textContent='デッキ確認失敗：'+e.message;}
   }
