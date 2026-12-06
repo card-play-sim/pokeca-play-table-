@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: ai-strength-benchmark-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   preflight:
     runs-on: ubuntu-latest
