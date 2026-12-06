@@ -10,10 +10,12 @@ const decks=['超','悪','炎','超'].map((type,i)=>{
  const basic=records.filter(r=>r.category==='pokemon'&&r.facts?.basic===true&&r.facts.types?.some(t=>[type,'無色'].includes(t))&&r.attacks?.length&&r.attacks.every(a=>a.plan)&&r.abilities?.every(a=>a.plan)&&r.attacks.some(a=>Number(a.damage)>0&&a.cost?.every(t=>[type,'無色','C'].includes(t))));
  const selected=[];
  for(const r of [...basic.filter(r=>!used.has(r.deckName)),...basic]){if(selected.some(x=>x.deckName===r.deckName))continue;selected.push(r);if(selected.length===4)break;}
- assert.equal(selected.length,4,'four basic species '+type);
+ // Some catalog snapshots have only three eligible Fire species. Preserve legal
+ // four-copy limits and a full 60-card deck instead of inventing a fourth print.
+ assert(selected.length>=3,'at least three eligible basic species '+type);
  selected.forEach(r=>used.add(r.deckName));
  const energy=pick({'超':'49463','悪':'49465','炎':'49460'}[type]);
- const cards=[...selected.map(r=>entry(r,4)),...trainers.map(r=>entry(r,4)),entry(energy,16)];
+ const cards=[...selected.map(r=>entry(r,4)),...trainers.map(r=>entry(r,4)),entry(energy,60-selected.length*4-trainers.length*4)];
  assert.equal(cards.reduce((s,c)=>s+c.count,0),60);
  return {id:'strength-fixture-'+i,name:'比較検証 '+type+' '+(i+1),cards};
 });
@@ -23,11 +25,48 @@ vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
 const engine=ctx.window.Pokeca;
 const code=fs.readFileSync('ui/mobile.js','utf8').split('// AI_BENCHMARK_BEGIN')[1].split('// AI_BENCHMARK_END')[0];
 const run=vm.runInNewContext(code+';runStrengthBenchmark');
+ // Check the actual AI boundary, not just a hand-crafted policy observation.
+ // Only hidden zones are changed; the public field, counts and actor hand stay fixed.
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ function auditHiddenInformation(seeds){
+  const failures=[];let checked=0,legalChecked=0;
+  for(const seed of seeds.slice(0,4))for(const firstPlayer of ['you','ai']){
+   let n=seed>>>0;
+   const built=engine.createReferenceValidationMatch({decks:[decks[0],decks[1]]},{rng:()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;},firstPlayer,firstDeck:0});
+   if(!built.ok){failures.push({seed,firstPlayer,stage:'build'});continue;}
+   const game=built.game,actor=game.turnPlayer,variant=clone(game);
+   const own=variant.players.find(p=>p.id===actor),opp=variant.players.find(p=>p.id!==actor);
+   own.deck.reverse();opp.deck.reverse();
+   if(opp.hand.length&&opp.deck.length)[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];
+   if(Array.isArray(opp.prizeSlots)&&!opp.referenceFaceUpPrizes){
+    const slots=opp.prizeSlots.map((id,i)=>id?i:-1).filter(i=>i>=0);
+    const ids=slots.map(i=>opp.prizeSlots[i]).reverse();slots.forEach((i,j)=>opp.prizeSlots[i]=ids[j]);
+   }
+   const view=g=>engine.createUIPort({getGame:()=>g,setGame:()=>{}}).getView(actor);
+   const a=view(game),b=view(variant);
+   const observed=a.players.find(p=>p.id===actor),other=a.players.find(p=>p.id!==actor);
+   checked++;
+   if(other.hand.length||other.deck.length||other.prizeCards.length||observed.deck.length||observed.prizeCards.length)failures.push({seed,firstPlayer,stage:'redaction'});
+   if(JSON.stringify(a)!==JSON.stringify(b))failures.push({seed,firstPlayer,stage:'observation-invariance'});
+   const la=engine.getLegalActions(game,actor),lb=engine.getLegalActions(variant,actor);
+   if(la.truncated||lb.truncated||!la.actions.length||!lb.actions.length){failures.push({seed,firstPlayer,stage:'legal-coverage'});continue;}
+   legalChecked++;
+   if(JSON.stringify(la.actions)!==JSON.stringify(lb.actions))failures.push({seed,firstPlayer,stage:'legal-action-invariance'});
+   for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate]){
+    if(JSON.stringify(policy({observation:a,legalActions:la.actions}))!==JSON.stringify(policy({observation:b,legalActions:lb.actions})))failures.push({seed,firstPlayer,stage:'decision-invariance'});
+   }
+  }
+  return {checked,legalChecked,failures};
+ }
+
 (async()=>{
  const seeds=Array.from({length:25},(_,i)=>Math.imul(i+1,2654435761)>>>0);
+ const privacy=auditHiddenInformation(seeds);
+ console.log('AI hidden information audit',JSON.stringify(privacy));
  const result=await run({engine,decks,seeds,progress:r=>{if(r.attempted%4===0)console.log(JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}));}});
- fs.mkdirSync('artifacts',{recursive:true});fs.writeFileSync('artifacts/ai-strength-100.json',JSON.stringify({scope:'synthetic legal comparison decks; not player decks or adoption',decks,seeds,result},null,2));
+ fs.mkdirSync('artifacts',{recursive:true});fs.writeFileSync('artifacts/ai-strength-100.json',JSON.stringify({scope:'synthetic legal comparison decks; not player decks or adoption',decks,seeds,result,privacy},null,2));
  assert.equal(result.attempted,100);assert.equal(result.wins+result.losses+result.unfinished,100);
  assert.equal(result.unfinished,0,JSON.stringify(result.errors));
+ assert.equal(privacy.checked,8);assert.equal(privacy.legalChecked,8);assert.deepEqual(privacy.failures,[]);
  console.log('PASS 100 real matches',JSON.stringify(result));
 })().catch(e=>{console.error(e);process.exitCode=1;});
