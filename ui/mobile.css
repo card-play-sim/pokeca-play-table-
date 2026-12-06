@@ -699,14 +699,14 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .app.hand-expanded #self-hand .card{width:100%!important;min-width:0!important;max-width:130px;height:auto!important;max-height:183px!important;aspect-ratio:63/88!important;touch-action:pan-y}
 /* Compact translucent replay: only the background is translucent, not card or text. */
 #opponent-action-replay{width:min(84vw,340px);background:rgba(255,255,255,.90);color:#172d32;border:1px solid #a9bcb4;border-radius:8px;box-shadow:none;padding:6px 9px;gap:9px;align-items:center}
-#opponent-action-replay .opponent-replay-art{width:clamp(62px,19vw,80px)}
+#opponent-action-replay .opponent-replay-art{width:clamp(76px,19vw,80px)}
 #opponent-action-replay .opponent-replay-copy{gap:3px;min-width:0}
 #opponent-action-replay small{color:#26473d;font-size:13px;letter-spacing:0}
 #opponent-action-replay strong{font-size:20px;line-height:1.25}
 #opponent-action-replay .opponent-replay-action{color:#172d32;font-size:16px}
 #opponent-action-replay .opponent-replay-result{color:#1d392f;font-size:14px;font-weight:600;max-height:none}
 #opponent-action-replay[data-phase="result"]{border-color:#a9bcb4;padding:6px 9px;animation:replay-exit .3s ease-in 1.2s both}
-#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:clamp(62px,19vw,80px)}
+#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:clamp(76px,19vw,80px)}
 #opponent-action-replay:not(.has-replay-card){border-color:#a9bcb4}
 #opponent-action-replay:not(.has-replay-card)[data-phase="result"]{animation-delay:1.2s}
 #opponent-action-replay .opponent-replay-copy>*{animation:replay-line-in .36s cubic-bezier(.2,.65,.3,1) both}
