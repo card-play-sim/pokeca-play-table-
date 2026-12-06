@@ -1,0 +1,64 @@
+name: SV11 reconcile latest UI main and coverage
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-reconcile-main.yml']
+permissions:
+  contents: write
+concurrency:
+  group: sv11-reconcile-main
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve latest UI and exact verified prints
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          base=$(git rev-parse origin/main)
+          git show HEAD:data/effect-extensions/compiled.json > /tmp/sv11-before.json
+          git merge --no-commit --no-ff "$base" || true
+          while IFS= read -r file; do
+            case "$file" in
+              sw.js) git checkout --theirs -- "$file"; git add "$file";;
+              *) echo "UNEXPECTED_CONFLICT $file"; exit 1;;
+            esac
+          done < <(git diff --name-only --diff-filter=U)
+          test -z "$(git diff --name-only --diff-filter=U)"
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          node tests/deck-classification.test.cjs
+          node tests/ij-coverage.test.cjs
+          node tests/ij-effects.test.cjs /tmp/ij-execution.json
+          cmp /tmp/ij-execution.json reports/ij-effect-executions.json
+          node scripts/report-ij-effect-coverage.cjs reports/ij-effect-coverage.json /tmp/ij-execution.json
+          node tests/deck-code-import.test.cjs
+          node tests/imported-deck-match.test.cjs
+          node - "$base" <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const p='data/effect-extensions/compiled.json',read=x=>JSON.parse(fs.readFileSync(x)).records;
+          const current=read(p),m=new Map(current.map(r=>[String(r.officialCardId),r]));
+          a.equal(current.length,m.size);
+          for(const r of read('/tmp/sv11-before.json'))a.deepEqual(m.get(String(r.officialCardId)),r);
+          const prior=JSON.parse(cp.execFileSync('git',['show',process.argv[2]+':'+p],{maxBuffer:64*1024*1024})).records;
+          for(const r of prior)a.deepEqual(m.get(String(r.officialCardId)),r);
+          a.equal(current.length-prior.length,119);
+          for(const f of ['ui/mobile.js','ui/mobile.css','tests/test_g_base_008_browser.py'])a.equal(fs.readFileSync(f,'utf8'),cp.execFileSync('git',['show',process.argv[2]+':'+f],{encoding:'utf8',maxBuffer:64*1024*1024}));
+          console.log('PRESERVED ALL 119 AND LATEST UI');
+          JS
+          git add sw.js reports/ij-effect-coverage.json
+          git diff --cached --check
+          git commit -m 'Merge latest main UI with 119 verified SV11 prints and regenerate PWA'
+          git push origin HEAD:fix/sv11-mirror-missing-prints-20261204

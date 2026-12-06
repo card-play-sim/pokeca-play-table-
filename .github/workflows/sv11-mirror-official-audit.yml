@@ -1,0 +1,126 @@
+name: SV11 exact print official audit
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-mirror-official-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sv11-mirror-official-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install Pillow==11.3.0
+      - name: Audit all 160 exact official print IDs without adopting unreviewed cards
+        shell: bash
+        run: |
+          git fetch origin main
+          python - <<'PY'
+          import concurrent.futures, hashlib, importlib, io, json, re, subprocess, sys, time
+          from pathlib import Path
+          from urllib.parse import urljoin
+          from PIL import Image
+          sys.path.insert(0, 'scripts')
+          from audit_official_import_print_images import download
+          c = importlib.import_module('collect-effect-extensions')
+          root = Path.cwd()
+          folder = root / 'reports/official-effect-continuation'
+          manifest = json.loads((folder / 'sv11-mirror-missing-print-candidates-20261204.json').read_text())
+          def main_json(path):
+              return json.loads(subprocess.check_output(['git', 'show', 'origin/main:'+path]))
+          catalog = main_json('data/deck-building/catalog.json')['records']
+          ext = main_json('data/deck-building/official-import-verified-extension.json')['records']
+          intake = main_json('data/effect-extensions/intake.json')['records']
+          registered = {str(r['officialCardId']): r for r in catalog+ext}
+          effects = {str(r['officialCardId']): r for r in intake}
+          ids = manifest['candidateIds']
+          assert len(ids) == len(set(ids)) == 160
+          c.BY_ID = {}
+          def fetch(url):
+              for attempt in range(3):
+                  try:
+                      return download(url)
+                  except Exception:
+                      if attempt == 2: raise
+                      time.sleep(2*(attempt+1))
+          def collect(ident):
+              result = {'id':ident, 'alreadyRegistered':ident in registered, 'existingEffectRecord':ident in effects}
+              try:
+                  pack = 'SV11B' if int(ident) <= 48166 else 'SV11W'
+                  page = 'https://www.pokemon-card.com/card-search/details.php/card/'+ident
+                  raw = fetch(page)
+                  body = raw.decode('utf-8')
+                  canonical = re.search(r'<meta property="og:url" content="([^"]+)"',body)
+                  if not canonical or not re.search('/card/'+ident+'/?$',canonical[1]):
+                      raise ValueError('official page ID mismatch')
+                  number = re.search(r'<img[^>]+alt="'+pack+r'"[^>]*>(?:&nbsp;|\s)*([0-9]{3})(?:&nbsp;|\s)*/(?:&nbsp;|\s)*086\b',body)
+                  if not number: raise ValueError('official pack or number mismatch')
+                  img = re.search(r'<img[^>]*src="([^"]*/card_images/large/[^"]+)"',body)
+                  if not img: raise ValueError('missing official image')
+                  url = urljoin(page,img[1])
+                  if not re.fullmatch(r'https://www\.pokemon-card\.com/assets/images/card_images/large/'+pack+'/'+ident.zfill(6)+r'_[A-Za-z0-9_]+\.jpg',url):
+                      raise ValueError('exact image identity mismatch')
+                  jpeg = fetch(url)
+                  with Image.open(io.BytesIO(jpeg)) as im:
+                      if im.format != 'JPEG' or im.width < 300 or im.height < 400:
+                          raise ValueError('invalid JPEG')
+                      im.verify()
+                  digest = hashlib.sha256(raw).hexdigest()
+                  c.save(root/f'data/effect-extensions/evidence/{ident}.json',{'url':page,'htmlSha256':digest,'html':body})
+                  result.update(officialPageUrl=page,imageSourceUrl=url,htmlSha256=digest,imageSha256=hashlib.sha256(jpeg).hexdigest(),pack=pack,number=number[1]+'/086')
+                  parsed = c.collect(ident,saved=True)
+                  if parsed['status']!='FETCHED': raise ValueError('effect parse: '+str(parsed.get('reason')))
+                  p = parsed['record']
+                  if p['imageSourceUrl'] != url or p['source']['sha256'] != digest:
+                      raise ValueError('parsed evidence identity mismatch')
+                  result.update(name=p['name'],category=p['category'],effectRecord=p)
+                  matches = []
+                  for other,r in registered.items():
+                      if other == ident or (r.get('pack') or r.get('set')) != pack or (r.get('number') or r.get('cardNumber')) != result['number']: continue
+                      old = effects.get(other)
+                      if not old: continue
+                      fields = ('name','category','text','attacks','abilities','rulesText','facts')
+                      if all(p.get(k)==old.get(k) for k in fields): matches.append(other)
+                  result.update(matchingRegisteredEffectIds=matches,status='EVIDENCE_COLLECTED_MARK_AND_MIRROR_REVIEW_REQUIRED')
+              except Exception as e:
+                  result.update(status='BLOCKED',reason=str(e))
+              return result
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              rows = list(pool.map(collect,ids))
+          report={'schemaVersion':1,'mainCommit':subprocess.check_output(['git','rev-parse','origin/main'],text=True).strip(),
+                  'status':'AUDIT_ONLY_NO_ADOPTION','candidateCount':len(rows),
+                  'collected':sum(r['status'].startswith('EVIDENCE_COLLECTED') for r in rows),
+                  'alreadyRegistered':sum(r['alreadyRegistered'] for r in rows),
+                  'missingFromCatalogAndVerifiedExtension':sum(not r['alreadyRegistered'] for r in rows),
+                  'rows':rows}
+          path=folder/'sv11-mirror-official-audit-20261204.json'
+          c.save(path,report)
+          print({k:v for k,v in report.items() if k!='rows'})
+          PY
+      - name: Save audit report to repair branch only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/official-effect-continuation/sv11-mirror-official-audit-20261204.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'audit: collect all SV11 exact print official evidence'
+            git push origin HEAD:fix/sv11-mirror-missing-prints-20261204
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sv11-exact-print-audit
+          path: reports/official-effect-continuation/sv11-mirror-official-audit-20261204.json

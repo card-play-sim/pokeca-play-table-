@@ -30,6 +30,72 @@ async def check_home(page,count):
  assert await page.locator('#deck-home-list-title').evaluate('e=>e.getBoundingClientRect().top-document.getElementById("deck-home-search").getBoundingClientRect().bottom<65')
  assert await page.locator('#deck-home-grid').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===4')
 
+
+async def check_installed_battle_upgrade(p,device,base,errors):
+ # Reproduce the actual previous same-build release, not a fabricated stale UI.
+ upgrade.OLD='6f414498b3b12bef6977b4e5176b76ceab96d2c4'
+ upgrade.phase['value']='old'
+ fixture=(ROOT/'tests/fixtures/g-base-008-browser.js').read_text()
+ with tempfile.TemporaryDirectory(prefix='pokeca-battle-ui-upgrade-') as profile:
+  context=await p.chromium.launch_persistent_context(profile,executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=session_ca_args(),**device)
+  try:
+   page=await context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+   await page.goto(base+'?validation=1#battle',wait_until='domcontentloaded')
+   await ready(page)
+   old_cache=await page.evaluate('PokecaUpdateStatus.cacheName')
+   assert old_cache.startswith('pokeca-first-playable-v258-') and old_cache!=TARGET
+   await page.evaluate(fixture,{'active':['メガガルーラex','ドラメシヤ'],'hand':{'0':['基本悪エネルギー','エネルギーつけかえ','ポケモンいれかえ','アカマツ','ファイアローex','ヒーローマント','シェイミ','基本超エネルギー','基本悪エネルギー','基本超エネルギー'],'1':['ドラメシヤ','基本炎エネルギー','マシマシラ']}})
+   await page.evaluate('PokecaMobile.prepareForUpdate()')
+   await ready(page)
+   before=await page.evaluate('PokecaMobile.port.getSnapshot()')
+   session=await page.evaluate('PokecaMobile.port.getSessionId()')
+   assert await page.locator('#self-hand .card').count()==10
+   assert await page.locator('#self-hand').evaluate('e=>getComputedStyle(e).display')!='grid'
+   await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-old-ui.png'))
+   upgrade.phase['value']='new'
+   # Exercise the normal in-app update, without clearing storage, changing the
+   # URL, calling reload from the test, or replacing the service worker.
+   await page.locator('#menu-open').tap()
+   await page.get_by_text('最新版を確認・更新',exact=True).tap()
+   await page.wait_for_function('target=>window.PokecaUpdateStatus?.cacheName===target&&PokecaUpdateStatus.state==="ready"&&getComputedStyle(document.getElementById("self-hand")).display==="grid"',arg=TARGET,timeout=120000)
+   await ready(page)
+   assert await page.evaluate('PokecaMobile.port.getSessionId()')==session
+   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
+   hand=page.locator('#self-hand')
+   geometry=await hand.evaluate('''e=>{const s=getComputedStyle(e),cards=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,overflow:s.overflowY,secondRow:cards[7].top>cards[0].top,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}}''')
+   assert geometry['columns']==7 and geometry['overflow']=='auto' and geometry['secondRow'] and geometry['scrollHeight']>geometry['clientHeight'],geometry
+   await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
+   assert await hand.evaluate('e=>e.scrollTop')>0
+   await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-new-ui.png'))
+   await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden)return;const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy");if(!copy||!a)return;const s=getComputedStyle(n);window.replayEvidence.push({phase:n.dataset.phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
+   await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
+   await page.locator('#menu-open').tap()
+   auto_off=page.get_by_role('button',name='AI自動応答：オフ（タップでオン）',exact=True)
+   if await auto_off.is_visible():
+    await auto_off.tap()
+   else:
+    await page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True).wait_for()
+    await page.locator('#sheet-close').tap()
+   await page.locator('#end-turn').tap()
+   await page.locator('#confirm-dialog[open]').wait_for()
+   await page.locator('#confirm-ok').tap()
+   await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="name")',timeout=60000)
+   await page.locator('#opponent-action-replay').wait_for(state='visible')
+   await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-new-replay.png'))
+   await page.wait_for_function('window.replayEvidence.some(x=>x.phase==="result")',timeout=60000)
+   evidence=await page.evaluate('window.replayEvidence')
+   assert any(e['phase']=='name' and not e['action'] for e in evidence),evidence
+   assert any(e['phase']=='action' and e['action'] for e in evidence),evidence
+   assert any(e['phase']=='result' and e['result'] for e in evidence),evidence
+   assert all(e['background']=='rgba(255, 255, 255, 0.72)' and e['cardFit']=='contain' and e['pointer']=='none' for e in evidence),evidence
+   print(json.dumps({'oldCache':old_cache,'newCache':TARGET,'normalInAppUpdate':True,'savedBattleExact':True,'handGeometry':geometry,'replay':evidence,'publicSource':PUBLIC,'physicalAndroidVerified':False},ensure_ascii=False),flush=True)
+  except Exception:
+   await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-upgrade-failure.png'))
+   print(await page.evaluate('''async()=>({status:window.PokecaUpdateStatus,notice:document.getElementById("app-update-status")?.textContent,save:document.getElementById("save-status")?.textContent,busy:window.PokecaMobile?.isOpponentBusy(),caches:await caches.keys(),hand:document.getElementById("self-hand")?getComputedStyle(document.getElementById("self-hand")).display:null})'''),flush=True)
+   raise
+  finally:
+   await context.close()
+
 async def main():
  (ROOT/'artifacts').mkdir(exist_ok=True)
  server=ThreadingHTTPServer(('127.0.0.1',0),upgrade.Handler)
@@ -80,6 +146,7 @@ async def main():
      assert await page.evaluate('PokecaUpdateStatus.cacheName')==TARGET
      await page.screenshot(path=str(ROOT/'artifacts/ai-home-public.png'))
      await context.close()
+   await check_installed_battle_upgrade(p,device,base,errors)
    assert not errors,errors
    print(json.dumps({'oldCache':old_cache,'newCache':TARGET,'sameBuildUpgrade':True,'homeLaunchersHidden':True,'savedDecksPreserved':True,'offlineHomeHidden':True,'actualPublicHomeChecked':bool(PUBLIC),'physicalAndroidVerified':False},ensure_ascii=False))
  finally:server.shutdown()

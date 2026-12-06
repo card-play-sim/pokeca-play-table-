@@ -1,0 +1,105 @@
+name: SV11 candidate full browser and preservation gate
+on:
+  push:
+    branches: [fix/sv11-mirror-missing-prints-20261204]
+    paths: ['.github/workflows/sv11-candidate-browser.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: sv11-candidate-browser
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: sv11-stage-candidate
+          run-id: 47358031957
+          github-token: ${{ github.token }}
+          path: stage-artifact
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore successful exact candidate without official re-fetch
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          base=cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe
+          test "$(git rev-parse origin/main)" = "$base"
+          git worktree add --detach "$RUNNER_TEMP/sv11-browser" "$base"
+          patch=$(find "$GITHUB_WORKSPACE/stage-artifact" -name sv11-candidate.patch -type f)
+          test -f "$patch"
+          cd "$RUNNER_TEMP/sv11-browser"
+          git apply --index "$patch"
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --cached --check
+          node - <<'JS'
+          const fs=require('fs'),a=require('assert/strict'),cp=require('child_process');
+          const path='data/effect-extensions/compiled.json';
+          const old=JSON.parse(cp.execFileSync('git',['show','HEAD:'+path],{maxBuffer:64*1024*1024})).records;
+          const next=JSON.parse(fs.readFileSync(path)).records;
+          const m=new Map(next.map(r=>[String(r.officialCardId),r]));
+          a.equal(m.size,next.length);for(const r of old)a.deepEqual(m.get(String(r.officialCardId)),r);
+          const prior=new Set(old.map(r=>String(r.officialCardId)));
+          const added=next.filter(r=>!prior.has(String(r.officialCardId))).map(r=>String(r.officialCardId));
+          a.equal(added.length,119);a(added.every(id=>+id>=48087&&+id<=48246));
+          console.log('PRESERVED',old.length,'ADDED',added.length);
+          JS
+      - name: Four real Chromium shards, legal imported AI match and offline restore
+        run: |
+          cd "$RUNNER_TEMP/sv11-browser"
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/sv11-http.log 2>&1 &
+          export POKECA_TEST_URL=http://127.0.0.1:8765/
+          export POKECA_INTAKE_PREFIX=reports/sv11-stage
+          export POKECA_INTAKE_RELEASE_BASE=cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe
+          export POKECA_INTAKE_LOCAL_CANDIDATE=1
+          bash scripts/run-intake-candidate-browser-shards.sh sv11-candidate
+      - name: Save passing candidate to existing repair branch preserving both parents
+        run: |
+          set -euo pipefail
+          branch=fix/sv11-mirror-missing-prints-20261204
+          git fetch origin main "$branch"
+          base=cbfb1d2a6a57b48ebe6105d66c96df9e92cc14fe
+          test "$(git rev-parse origin/main)" = "$base"
+          tip=$(git rev-parse "origin/$branch")
+          test "$tip" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/sv11-browser"
+          common=$(git merge-base "$base" "$tip")
+          while IFS= read -r path; do
+            case "$path" in
+              data/deck-building/official-import-print-evidence.json) ;;
+              reports/official-effect-continuation/sv11-*.json|.github/workflows/sv11-*.yml)
+                git checkout "$tip" -- "$path";;
+              *) echo "Unexpected branch change: $path"; exit 1;;
+            esac
+          done < <(git diff --name-only "$common" "$tip")
+          mkdir -p reports/sv11-stage
+          cp artifacts/sv11-candidate*-browser.json reports/sv11-stage/
+          git add reports/sv11-stage
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$tip" -p "$base" -m 'Stage 119 exact SV11 prints with full Chromium verification and preserved main')
+          git push origin "$commit:refs/heads/$branch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sv11-browser-candidate-evidence
+          path: |
+            ${{ runner.temp }}/sv11-browser/artifacts/
+            ${{ runner.temp }}/sv11-browser/reports/sv11-stage/
+            /tmp/sv11-http.log

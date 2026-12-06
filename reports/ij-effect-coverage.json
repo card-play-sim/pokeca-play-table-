@@ -4,8 +4,8 @@
   "completionGate": "PUBLIC_BATTLE_VERIFICATION_REQUIRED",
   "audit": {
     "I": {
-      "total": 1932,
-      "connected": 1932,
+      "total": 2089,
+      "connected": 2089,
       "missing": 0
     },
     "J": {
@@ -16,7 +16,7 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 1926,
+      "CONNECTED_UNTESTED": 2083,
       "EXECUTION_PASS": 6
     },
     "J": {
@@ -26,9 +26,9 @@
   },
   "playability": {
     "I": {
-      "total": 1932,
+      "total": 2089,
       "playable": 0,
-      "incomplete": 1932,
+      "incomplete": 2089,
       "executionVerified": 6
     },
     "J": {
@@ -22683,6 +22683,1262 @@
       "category": "pokemon",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/49952.json"
+    },
+    {
+      "id": "48087",
+      "name": "ツタージャ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48087.json"
+    },
+    {
+      "id": "48088",
+      "name": "ジャノビー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48088.json"
+    },
+    {
+      "id": "48089",
+      "name": "ヤナップ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48089.json"
+    },
+    {
+      "id": "48090",
+      "name": "ヤナッキー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48090.json"
+    },
+    {
+      "id": "48091",
+      "name": "チュリネ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48091.json"
+    },
+    {
+      "id": "48092",
+      "name": "ドレディア",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48092.json"
+    },
+    {
+      "id": "48093",
+      "name": "マラカッチ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48093.json"
+    },
+    {
+      "id": "48094",
+      "name": "カブルモ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48094.json"
+    },
+    {
+      "id": "48095",
+      "name": "タマゲタケ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48095.json"
+    },
+    {
+      "id": "48096",
+      "name": "モロバレル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48096.json"
+    },
+    {
+      "id": "48097",
+      "name": "ビクティニ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48097.json"
+    },
+    {
+      "id": "48098",
+      "name": "ダルマッカ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48098.json"
+    },
+    {
+      "id": "48099",
+      "name": "ヒヒダルマ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48099.json"
+    },
+    {
+      "id": "48100",
+      "name": "ヒトモシ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48100.json"
+    },
+    {
+      "id": "48101",
+      "name": "ランプラー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48101.json"
+    },
+    {
+      "id": "48102",
+      "name": "シャンデラ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48102.json"
+    },
+    {
+      "id": "48103",
+      "name": "メラルバ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48103.json"
+    },
+    {
+      "id": "48104",
+      "name": "ウルガモス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48104.json"
+    },
+    {
+      "id": "48105",
+      "name": "ヒヤップ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48105.json"
+    },
+    {
+      "id": "48106",
+      "name": "ヒヤッキー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48106.json"
+    },
+    {
+      "id": "48107",
+      "name": "オタマロ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48107.json"
+    },
+    {
+      "id": "48108",
+      "name": "ガマガル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48108.json"
+    },
+    {
+      "id": "48109",
+      "name": "ガマゲロゲ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48109.json"
+    },
+    {
+      "id": "48110",
+      "name": "プロトーガ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48110.json"
+    },
+    {
+      "id": "48111",
+      "name": "アバゴーラ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48111.json"
+    },
+    {
+      "id": "48112",
+      "name": "ママンボウ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48112.json"
+    },
+    {
+      "id": "48113",
+      "name": "クマシュン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48113.json"
+    },
+    {
+      "id": "48114",
+      "name": "ツンベアー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48114.json"
+    },
+    {
+      "id": "48115",
+      "name": "フリージオ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48115.json"
+    },
+    {
+      "id": "48116",
+      "name": "エモンガ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48116.json"
+    },
+    {
+      "id": "48117",
+      "name": "シビシラス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48117.json"
+    },
+    {
+      "id": "48118",
+      "name": "シビビール",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48118.json"
+    },
+    {
+      "id": "48119",
+      "name": "シビルドン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48119.json"
+    },
+    {
+      "id": "48120",
+      "name": "ボルトロス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48120.json"
+    },
+    {
+      "id": "48121",
+      "name": "ムンナ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48121.json"
+    },
+    {
+      "id": "48122",
+      "name": "ムシャーナ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48122.json"
+    },
+    {
+      "id": "48123",
+      "name": "ユニラン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48123.json"
+    },
+    {
+      "id": "48124",
+      "name": "ダブラン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48124.json"
+    },
+    {
+      "id": "48125",
+      "name": "ランクルス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48125.json"
+    },
+    {
+      "id": "48126",
+      "name": "リグレー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48126.json"
+    },
+    {
+      "id": "48127",
+      "name": "オーベム",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48127.json"
+    },
+    {
+      "id": "48128",
+      "name": "ゴビット",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48128.json"
+    },
+    {
+      "id": "48129",
+      "name": "ゴルーグ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48129.json"
+    },
+    {
+      "id": "48130",
+      "name": "モグリュー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48130.json"
+    },
+    {
+      "id": "48131",
+      "name": "ドッコラー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48131.json"
+    },
+    {
+      "id": "48132",
+      "name": "ドテッコツ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48132.json"
+    },
+    {
+      "id": "48133",
+      "name": "ローブシン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48133.json"
+    },
+    {
+      "id": "48134",
+      "name": "ナゲキ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48134.json"
+    },
+    {
+      "id": "48135",
+      "name": "イシズマイ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48135.json"
+    },
+    {
+      "id": "48136",
+      "name": "イワパレス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48136.json"
+    },
+    {
+      "id": "48137",
+      "name": "ランドロス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48137.json"
+    },
+    {
+      "id": "48138",
+      "name": "フシデ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48138.json"
+    },
+    {
+      "id": "48139",
+      "name": "ホイーガ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48139.json"
+    },
+    {
+      "id": "48140",
+      "name": "ペンドラー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48140.json"
+    },
+    {
+      "id": "48141",
+      "name": "メグロコ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48141.json"
+    },
+    {
+      "id": "48142",
+      "name": "ワルビル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48142.json"
+    },
+    {
+      "id": "48143",
+      "name": "ワルビアル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48143.json"
+    },
+    {
+      "id": "48144",
+      "name": "バルチャイ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48144.json"
+    },
+    {
+      "id": "48145",
+      "name": "バルジーナ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48145.json"
+    },
+    {
+      "id": "48146",
+      "name": "シュバルゴ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48146.json"
+    },
+    {
+      "id": "48147",
+      "name": "コマタナ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48147.json"
+    },
+    {
+      "id": "48148",
+      "name": "キリキザン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48148.json"
+    },
+    {
+      "id": "48149",
+      "name": "コバルオン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48149.json"
+    },
+    {
+      "id": "48150",
+      "name": "キバゴ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48150.json"
+    },
+    {
+      "id": "48151",
+      "name": "オノンド",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48151.json"
+    },
+    {
+      "id": "48152",
+      "name": "オノノクス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48152.json"
+    },
+    {
+      "id": "48153",
+      "name": "マメパト",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48153.json"
+    },
+    {
+      "id": "48154",
+      "name": "ハトーボー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48154.json"
+    },
+    {
+      "id": "48155",
+      "name": "ケンホロウ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48155.json"
+    },
+    {
+      "id": "48156",
+      "name": "タブンネ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48156.json"
+    },
+    {
+      "id": "48157",
+      "name": "チラーミィ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48157.json"
+    },
+    {
+      "id": "48158",
+      "name": "チラチーノ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48158.json"
+    },
+    {
+      "id": "48159",
+      "name": "エネルギーコイン",
+      "mark": "I",
+      "category": "goods",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48159.json"
+    },
+    {
+      "id": "48161",
+      "name": "ポケギア3.0",
+      "mark": "I",
+      "category": "goods",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48161.json"
+    },
+    {
+      "id": "48162",
+      "name": "ふうせん",
+      "mark": "I",
+      "category": "tool",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48162.json"
+    },
+    {
+      "id": "48163",
+      "name": "Nの筋書き",
+      "mark": "I",
+      "category": "support",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48163.json"
+    },
+    {
+      "id": "48165",
+      "name": "マコモ",
+      "mark": "I",
+      "category": "support",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48165.json"
+    },
+    {
+      "id": "48166",
+      "name": "プリズムエネルギー",
+      "mark": "I",
+      "category": "energy",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48166.json"
+    },
+    {
+      "id": "48167",
+      "name": "クルミル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48167.json"
+    },
+    {
+      "id": "48168",
+      "name": "クルマユ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48168.json"
+    },
+    {
+      "id": "48169",
+      "name": "ハハコモリ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48169.json"
+    },
+    {
+      "id": "48170",
+      "name": "モンメン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48170.json"
+    },
+    {
+      "id": "48171",
+      "name": "シキジカ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48171.json"
+    },
+    {
+      "id": "48172",
+      "name": "メブキジカ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48172.json"
+    },
+    {
+      "id": "48173",
+      "name": "チョボマキ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48173.json"
+    },
+    {
+      "id": "48174",
+      "name": "アギルダー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48174.json"
+    },
+    {
+      "id": "48175",
+      "name": "ビリジオン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48175.json"
+    },
+    {
+      "id": "48176",
+      "name": "ポカブ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48176.json"
+    },
+    {
+      "id": "48177",
+      "name": "チャオブー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48177.json"
+    },
+    {
+      "id": "48178",
+      "name": "エンブオー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48178.json"
+    },
+    {
+      "id": "48179",
+      "name": "バオップ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48179.json"
+    },
+    {
+      "id": "48180",
+      "name": "バオッキー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48180.json"
+    },
+    {
+      "id": "48181",
+      "name": "クイタラン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48181.json"
+    },
+    {
+      "id": "48182",
+      "name": "ミジュマル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48182.json"
+    },
+    {
+      "id": "48183",
+      "name": "フタチマル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48183.json"
+    },
+    {
+      "id": "48184",
+      "name": "ダイケンキ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48184.json"
+    },
+    {
+      "id": "48185",
+      "name": "バスラオ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48185.json"
+    },
+    {
+      "id": "48186",
+      "name": "コアルヒー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48186.json"
+    },
+    {
+      "id": "48187",
+      "name": "スワンナ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48187.json"
+    },
+    {
+      "id": "48188",
+      "name": "バニプッチ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48188.json"
+    },
+    {
+      "id": "48189",
+      "name": "バニリッチ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48189.json"
+    },
+    {
+      "id": "48190",
+      "name": "バイバニラ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48190.json"
+    },
+    {
+      "id": "48191",
+      "name": "シママ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48191.json"
+    },
+    {
+      "id": "48192",
+      "name": "ゼブライカ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48192.json"
+    },
+    {
+      "id": "48193",
+      "name": "バチュル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48193.json"
+    },
+    {
+      "id": "48194",
+      "name": "デンチュラ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48194.json"
+    },
+    {
+      "id": "48195",
+      "name": "マッギョ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48195.json"
+    },
+    {
+      "id": "48196",
+      "name": "コロモリ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48196.json"
+    },
+    {
+      "id": "48197",
+      "name": "ココロモリ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48197.json"
+    },
+    {
+      "id": "48198",
+      "name": "シンボラー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48198.json"
+    },
+    {
+      "id": "48199",
+      "name": "デスマス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48199.json"
+    },
+    {
+      "id": "48200",
+      "name": "デスカーン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48200.json"
+    },
+    {
+      "id": "48201",
+      "name": "ゴチム",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48201.json"
+    },
+    {
+      "id": "48202",
+      "name": "ゴチミル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48202.json"
+    },
+    {
+      "id": "48203",
+      "name": "ゴチルゼル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48203.json"
+    },
+    {
+      "id": "48204",
+      "name": "プルリル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48204.json"
+    },
+    {
+      "id": "48205",
+      "name": "ダンゴロ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48205.json"
+    },
+    {
+      "id": "48206",
+      "name": "ガントル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48206.json"
+    },
+    {
+      "id": "48207",
+      "name": "ギガイアス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48207.json"
+    },
+    {
+      "id": "48208",
+      "name": "ダゲキ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48208.json"
+    },
+    {
+      "id": "48209",
+      "name": "アーケン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48209.json"
+    },
+    {
+      "id": "48210",
+      "name": "アーケオス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48210.json"
+    },
+    {
+      "id": "48211",
+      "name": "コジョフー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48211.json"
+    },
+    {
+      "id": "48212",
+      "name": "コジョンド",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48212.json"
+    },
+    {
+      "id": "48213",
+      "name": "テラキオン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48213.json"
+    },
+    {
+      "id": "48214",
+      "name": "チョロネコ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48214.json"
+    },
+    {
+      "id": "48215",
+      "name": "レパルダス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48215.json"
+    },
+    {
+      "id": "48216",
+      "name": "ズルッグ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48216.json"
+    },
+    {
+      "id": "48217",
+      "name": "ズルズキン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48217.json"
+    },
+    {
+      "id": "48218",
+      "name": "ヤブクロン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48218.json"
+    },
+    {
+      "id": "48219",
+      "name": "ダストダス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48219.json"
+    },
+    {
+      "id": "48220",
+      "name": "ゾロア",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48220.json"
+    },
+    {
+      "id": "48221",
+      "name": "ゾロアーク",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48221.json"
+    },
+    {
+      "id": "48222",
+      "name": "モノズ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48222.json"
+    },
+    {
+      "id": "48223",
+      "name": "ジヘッド",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48223.json"
+    },
+    {
+      "id": "48224",
+      "name": "テッシード",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48224.json"
+    },
+    {
+      "id": "48225",
+      "name": "ナットレイ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48225.json"
+    },
+    {
+      "id": "48226",
+      "name": "ギアル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48226.json"
+    },
+    {
+      "id": "48227",
+      "name": "ギギアル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48227.json"
+    },
+    {
+      "id": "48228",
+      "name": "ギギギアル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48228.json"
+    },
+    {
+      "id": "48229",
+      "name": "アイアント",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48229.json"
+    },
+    {
+      "id": "48230",
+      "name": "クリムガン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48230.json"
+    },
+    {
+      "id": "48231",
+      "name": "ミネズミ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48231.json"
+    },
+    {
+      "id": "48232",
+      "name": "ミルホッグ",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48232.json"
+    },
+    {
+      "id": "48233",
+      "name": "ヨーテリー",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48233.json"
+    },
+    {
+      "id": "48234",
+      "name": "ハーデリア",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48234.json"
+    },
+    {
+      "id": "48235",
+      "name": "ムーランド",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48235.json"
+    },
+    {
+      "id": "48236",
+      "name": "ワシボン",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48236.json"
+    },
+    {
+      "id": "48237",
+      "name": "ウォーグル",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48237.json"
+    },
+    {
+      "id": "48238",
+      "name": "トルネロス",
+      "mark": "I",
+      "category": "pokemon",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48238.json"
+    },
+    {
+      "id": "48239",
+      "name": "エネルギー回収",
+      "mark": "I",
+      "category": "goods",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48239.json"
+    },
+    {
+      "id": "48240",
+      "name": "ツールスクラッパー",
+      "mark": "I",
+      "category": "goods",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48240.json"
+    },
+    {
+      "id": "48242",
+      "name": "ブレイブバングル",
+      "mark": "I",
+      "category": "tool",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48242.json"
+    },
+    {
+      "id": "48243",
+      "name": "クラウン",
+      "mark": "I",
+      "category": "support",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48243.json"
+    },
+    {
+      "id": "48244",
+      "name": "チェレン",
+      "mark": "I",
+      "category": "support",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48244.json"
+    },
+    {
+      "id": "48245",
+      "name": "トウコ",
+      "mark": "I",
+      "category": "support",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48245.json"
+    },
+    {
+      "id": "48246",
+      "name": "イグニッションエネルギー",
+      "mark": "I",
+      "category": "energy",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/48246.json"
     }
   ],
   "battleScope": {
