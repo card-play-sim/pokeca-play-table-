@@ -500,7 +500,9 @@ function cost(g,mon,attack){
 }
 // Optional deterministic match-owned random stream. Persist referenceRngState
 // with the game snapshot; do not consume the AI policy's random stream.
+const publicAIPreviewGames=new WeakSet();
 function referenceRandom(g){
+ assert(!publicAIPreviewGames.has(g),'PRIVATE_RANDOM_DURING_AI_PREVIEW');
  if(g.referenceRngState===undefined)return Math.random();
  assert(Number.isInteger(g.referenceRngState)&&g.referenceRngState>=0&&g.referenceRngState<=0xffffffff,'INVALID_REFERENCE_RNG_STATE');
  g.referenceRngState=(Math.imul(g.referenceRngState,1664525)+1013904223)>>>0;
@@ -1406,6 +1408,7 @@ function rawCoin(g){
  return n<.5;
 }
 function coin(g,actor,details={}){
+ assert(!publicAIPreviewGames.has(g),'PRIVATE_COIN_DURING_AI_PREVIEW');
  if(g.referenceEffectPreview)return false;
  const replay=retryReplay.get(g);
  const heads=replay&&replay.actor===actor?(assert(replay.results.length>0,'RETRY_GROUP_EXHAUSTED'),replay.results.shift()):rawCoin(g);
@@ -7032,4 +7035,74 @@ function previewAIFollowup(observation,actor,action){
  }
  return best;
 }
-module.exports={previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+// Bounded search uses public observations only. Only deterministic actions
+// whose entire transition is visible are replayed on an isolated copy.
+function publicAIPreparation(g,actor,action){
+ const p=player(g,actor),other=opponent(g,actor);
+ const abilities=side=>field(side).flatMap(c=>enabledAbilities(g,c)).map(a=>a.plan.mechanic);
+ if(g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||!p.active)return false;
+ if(action.type==='attach_energy'){
+  const card=p.hand[action.cardIndex],target=action.target==='active'?p.active:p.bench[action.target];
+  return Boolean(target&&basicEnergy(card)&&!target.referenceHandEnergyTrap&&!target.referenceHandEnergyEndTurn&&
+   !abilities(other).includes('PASSIVE_HAND_ENERGY_REACTION'));
+ }
+ if(action.type==='retreat')return !abilities(other).some(m=>['PASSIVE_RETREAT_COIN','PASSIVE_OPPONENT_SWITCH_REACTION'].includes(m));
+ if(action.type==='evolve'){
+  const card=p.hand.find(c=>id(c)===action.cardId);
+  return Boolean(record(card)?.category==='pokemon'&&!abilities(other).some(m=>m.includes('EVOLUTION')));
+ }
+ if(action.type==='play_item'){
+  const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
+  return ['HEAL_DAMAGE','ENERGY_SWITCH'].includes(plan?.mechanic)||
+   plan?.mechanic==='SWITCH'&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
+ }
+ return false;
+}
+function previewAITransition(observation,actor,action){
+ if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
+ if(!publicAIPreparation(observation,actor,action)||preflight(observation,actor,action).errors.length)return null;
+ const next=copy(observation);
+ // Reject incidental private operations, even if a new passive is later
+ // added to a deterministic preparation path.
+ const eventsBefore=next.history.length;
+ publicAIPreviewGames.add(next);
+ try{
+  execute(next,actor,action);
+  afterAction(next,observation,actor,action);
+ }catch(_){return null;}
+ finally{publicAIPreviewGames.delete(next);}
+ if(next.turnPlayer!==actor||next.status!=='active'||next.pendingReferenceChoice||next.pendingPrizeSelection||
+    next.history.slice(eventsBefore).some(e=>['DRAW','REVEAL','SEARCH_DECK','SHUFFLE_DECK','COIN_FLIP'].includes(e.details?.command)))return null;
+ const p=player(next,actor);
+ p.handCount=p.hand.length;
+ return next;
+}
+function previewAIOptions(g,actor,{preparations=6,attacks=8}={}){
+ const p=player(g,actor),next=[],moves=[];
+ for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
+  if(moves.length>=attacks)break;
+  const a={type:'attack_turn',attackIndex,...(effect.toolAttackId?{toolAttackId:effect.toolAttackId}:{}),
+   ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
+  if(!requests(g,actor,p.active,effect).length&&!preflight(g,actor,a).errors.length)moves.push(a);
+ }
+ if(!preparations)return {next,moves};
+ // Search the immediate route to an attack before considering bench setup.
+ for(const card of p.hand){
+  if(next.length>=preparations)break;
+  const r=record(card);
+  if(basicEnergy(card)&&!p.normalEnergyAttached){
+   const a={type:'attach_energy',cardIndex:p.hand.indexOf(card),target:'active'};
+   if(publicAIPreparation(g,actor,a)&&!preflight(g,actor,a).errors.length)next.push(a);
+  }else if(r?.category==='pokemon'&&!r.facts.basic){
+   const a={type:'evolve',cardId:id(card),targetInstanceId:id(p.active)};
+   if(publicAIPreparation(g,actor,a)&&!preflight(g,actor,a).errors.length)next.push(a);
+  }
+ }
+ if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
+  if(next.length>=preparations)break;
+  if(option.kind==='retreat'&&publicAIPreparation(g,actor,option.action)&&!preflight(g,actor,option.action).errors.length)next.push(option.action);
+ }
+ return {next,moves};
+}
+module.exports={previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
