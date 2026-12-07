@@ -12,23 +12,38 @@ const ctx={};vm.runInNewContext(fs.readFileSync('ui/deck-code-import.js','utf8')
 const api=ctx.PokecaDeckCodeImport;
 const catalog=api.catalogFrom(read('data/official-image-registry.json'),read('data/reference-effects/catalog.json'),read('data/deck-building/catalog.json'),read('data/deck-building/m7-official-image-extension.json'),read('data/deck-building/official-import-verified-extension.json'));
 const effects=new Map([...read('data/effect-extensions/compiled.json').records,...read('data/reference-effects/plans.json').records].map(r=>[String(r.officialCardId),r]));
-const decks=sources.decks.filter(d=>d.split==='holdout').map(d=>{
- const evidence=read('artifacts/tournament/'+d.deckCode+'.json');
- assert.match(evidence.sha256,/^[0-9a-f]{64}$/);
- assert.equal(reports.find(r=>r.deckCode===d.deckCode)?.htmlSha256,evidence.sha256);
- assert.equal(reports.find(r=>r.deckCode===d.deckCode)?.status,'EXACT_PRINT_AND_EFFECT_RECORD_PRESENT');
- const exact=api.parseFields(evidence.fields,d.deckCode);
- const matched=api.matchCatalog(exact,catalog);
- assert.equal(matched.blockedCount,0);
- const cards=matched.cards.map(c=>{
-  const r=effects.get(String(c.officialCardId));assert(r?.deckName&&r.category,'Missing effect record '+c.officialCardId);
-  assert.equal(String(r.officialCardId),c.officialCardId);
-  return {name:r.deckName,category:r.category,count:c.count,referenceOfficialCardId:c.officialCardId};
- });
- assert.equal(cards.reduce((a,c)=>a+c.count,0),60);
- return {id:d.deckCode,name:d.archetype,cards};
+// Diagnose all four recipes before running any holdout games. Missing exact
+// prints or effect records are not replaceable by equivalent-looking cards.
+const holdout=sources.decks.filter(d=>d.split==='holdout');
+assert.equal(holdout.length,4);
+const preflight=holdout.map(d=>{
+ const problems=[];
+ let cards=[];
+ try{
+  const evidence=read('artifacts/tournament/'+d.deckCode+'.json');
+  const report=reports.find(r=>r.deckCode===d.deckCode);
+  assert.match(evidence.sha256,/^[0-9a-f]{64}$/);
+  assert.equal(report?.htmlSha256,evidence.sha256);
+  if(report.status!=='EXACT_PRINT_AND_EFFECT_RECORD_PRESENT')problems.push({reason:'INTAKE_NOT_VERIFIED',status:report.status});
+  const exact=api.parseFields(evidence.fields,d.deckCode);
+  const matched=api.matchCatalog(exact,catalog);
+  if(matched.blockedCount!==0)problems.push({reason:'EXACT_PRINT_BLOCKED',count:matched.blockedCount});
+  for(const c of matched.cards){
+   const id=String(c.officialCardId),r=effects.get(id);
+   if(!r?.deckName||!r.category||String(r.officialCardId)!==id){
+    problems.push({reason:'EFFECT_RECORD_MISSING',officialCardId:id,count:c.count});continue;
+   }
+   cards.push({name:r.deckName,category:r.category,count:c.count,referenceOfficialCardId:c.officialCardId});
+  }
+  const count=cards.reduce((a,c)=>a+c.count,0);
+  if(count!==60)problems.push({reason:'DECK_SIZE_NOT_60',count});
+ }catch(e){problems.push({reason:'EVIDENCE_CHECK_FAILED',message:String(e.message)});}
+ return {deck:{id:d.deckCode,name:d.archetype,cards},problems};
 });
-assert.equal(decks.length,4);
+const qualification=preflight.map(x=>({id:x.deck.id,name:x.deck.name,problems:x.problems}));
+console.log('HOLDOUT_PREFLIGHT '+JSON.stringify(qualification));
+assert(preflight.every(x=>x.problems.length===0),'Holdout exact-print qualification failed; no substitutes or partial scoring');
+const decks=preflight.map(x=>x.deck);
 const engineContext={window:{},performance,console,setTimeout};
 const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
 assert(bundle.includes('window.Pokeca={'));
