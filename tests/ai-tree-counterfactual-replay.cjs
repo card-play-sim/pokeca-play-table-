@@ -14,7 +14,7 @@ function selectSample(report,index=0,decision=0){
   assert(target&&Number.isInteger(target.step)&&target.step>=0&&target.step<400);
   return {sample,target,alternate:!!match[1],indices:[Number(match[2]),Number(match[3])]};
 }
-async function replay({engine,control,candidate,decks,alternateDecks,sample,target,alternate,indices}){
+async function replay({engine,control,candidate,decks,alternateDecks,sample,target,alternate,indices,inspectDecision}){
   const actorOf=s=>s.pendingPrizeSelection?.playerId||s.pendingReferenceChoice?.playerId||s.turnPlayer;
   const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   function restore(saved){
@@ -47,6 +47,7 @@ async function replay({engine,control,candidate,decks,alternateDecks,sample,targ
         assert.equal(chosen.type,target.candidate);
         assert(!equal(base,chosen),'recorded difference not reproduced');
         row={step,turn:q.observation.turnNumber,base,chosen};
+        if(inspectDecision)row.diagnostic=inspectDecision(q,base,chosen);
       }
       return substitute&&actor===sample.trial?base:chosen;
     });
