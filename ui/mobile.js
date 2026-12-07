@@ -698,6 +698,40 @@ window.PokecaMobileBuild='258';
   });
   sheet.addEventListener('pointercancel',()=>{sheetBackdropDown=false;});
   function openSheet(title,html){refreshImageSheet=null;$('sheet-title').textContent=title;$('sheet-content').innerHTML=html;if(!sheet.open)sheet.showModal();}
+  // A separate modal preserves the exact selection DOM, selected IDs, promise
+  // and scroll position. It reads only the current player's authorized view.
+  function addHandReview(){
+    if($('selection-hand-review-open'))return;
+    const host=$('sheet-content').querySelector('.deck-selection-summary')||$('sheet-content');
+    const trigger=button('手札を確認する',()=>showSelectionHandReview());
+    trigger.id='selection-hand-review-open';trigger.className='selection-hand-review-open';
+    if(host.id==='sheet-content')host.prepend(trigger);else host.append(trigger);
+  }
+  function showSelectionHandReview(){
+    if(!sheet.open||$('selection-hand-review'))return;
+    const cards=mine()?.hand||[];
+    const dialog=document.createElement('dialog');
+    dialog.id='selection-hand-review';dialog.setAttribute('aria-labelledby','selection-hand-review-title');
+    dialog.innerHTML='<h2 id="selection-hand-review-title">自分の手札（'+cards.length+'枚）</h2><p>閲覧のみ・選択内容はそのままです。カードをタップすると拡大できます。</p><div id="selection-hand-review-grid"></div><div id="selection-hand-review-detail" hidden></div><button type="button" id="selection-hand-review-back" class="primary">選択に戻る</button>';
+    const grid=dialog.querySelector('#selection-hand-review-grid'),detail=dialog.querySelector('#selection-hand-review-detail'),back=dialog.querySelector('#selection-hand-review-back');
+    const returnFromDetail=()=>{detail.hidden=true;detail.replaceChildren();grid.hidden=false;back.textContent='選択に戻る';};
+    for(const card of cards){
+      const item=button(card.name,()=>{
+        detail.innerHTML='<strong>'+esc(card.name)+'</strong><div class="review-detail-art">'+cardArt(card)+'</div>';
+        grid.hidden=true;detail.hidden=false;back.textContent='手札一覧に戻る';
+      });
+      item.className='review-hand-card';item.setAttribute('aria-label',card.name+'・拡大');
+      item.innerHTML='<span class="review-hand-art">'+cardArt(card)+'</span><span>'+esc(card.name)+'</span>';
+      grid.append(item);
+    }
+    if(!cards.length)grid.textContent='手札はありません。';
+    back.onclick=()=>{if(!detail.hidden)returnFromDetail();else dialog.close();};
+    dialog.addEventListener('cancel',event=>{event.preventDefault();if(!detail.hidden)returnFromDetail();else dialog.close();});
+    const closeWithParent=()=>{if(dialog.open)dialog.close();};
+    sheet.addEventListener('close',closeWithParent,{once:true});
+    dialog.addEventListener('close',()=>{sheet.removeEventListener('close',closeWithParent);dialog.remove();},{once:true});
+    document.body.append(dialog);dialog.showModal();
+  }
   function button(label,callback,options={}){const b=document.createElement('button');b.textContent=label;b.disabled=options.disabled || false;if(options.className)b.className=options.className;b.onclick=callback;return b;}
   let confirmTouchGuardUntil=0;
   function confirmAction(message){return new Promise(resolve=>{const d=$('confirm-dialog');$('confirm-message').textContent=message;let settled=false;
@@ -1239,6 +1273,7 @@ window.PokecaMobileBuild='258';
     const range=min===max?max+'枚選ぶ':min===0?max+'枚まで選ぶ':min+'〜'+max+'枚選ぶ';
     const compact=privateDeck||boardTargets||!!counterPreview;
     openSheet(title,compact?`<div id="deck-selection-panel" class="${grouped?'attachment-owner-panel':boardTargets?'board-target-panel'+(attachmentGrid?' attachment-grid-panel':''):counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${selectionHint?esc(selectionHint):counterPreview?'移動するダメカンの個数を選ぶ':grouped?(attachmentHint||'装着先のポケモンを確認して、カードを選ぶ・長押しで拡大'):boardTargets?'場の位置と現在のダメカンを確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small>${attachmentPreview?'<div class="selection-attachment-preview"><span class="selection-attachment-art">'+selectionArt(attachmentPreview)+'</span><strong>つけるカード：'+esc(attachmentPreview.name)+'</strong></div>':''}</div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
+    addHandReview();
     sheet.addEventListener('close',cancel);
     function update(){
       $('selection-count').textContent=selectedIds.size+'/'+max;
@@ -2187,6 +2222,10 @@ window.PokecaMobileBuild='258';
   }
   function showReferenceChoice(){
     const state=view(),choice=state.pendingReferenceChoice;if(!choice||choice.playerId!=='you'||state.pendingPrizeSelection)return;
+    renderReferenceChoice(choice,state);
+    if(sheet.open&&$('reference-choice'))addHandReview();
+  }
+  function renderReferenceChoice(choice,state){
     if(choice.kind==='COIN_POST_SELECTION'){
       const owner=state.players.find(side=>side.id===choice.playerId);
       const titles={
