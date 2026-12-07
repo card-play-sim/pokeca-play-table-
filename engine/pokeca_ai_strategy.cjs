@@ -656,14 +656,52 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
   return best?.first||normal;
 }
+// Root-level comparison of free retreat routes, with an explicit next-turn
+// recovery advantage. No unknown draw, paid retreat or sacrificed current KO.
+function chooseNextTurnAction(input, selected, runtime) {
+  const {observation:g,legalActions}=input, actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     !['attack_turn','end_turn'].includes(selected?.type)||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return selected;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||!own.bench.length)return selected;
+  const opts={evaluateKnockout:true};
+  const direct=legalActions.filter(a=>a.type==='attack_turn');
+  if(direct.length>8)return selected;
+  const hits=direct.map(a=>runtime.previewAIAttack(g,actor,a,opts));
+  if(hits.some(h=>!h.exact||!Number.isFinite(h.damage)||h.win||h.damage>=hp(enemy.active)))return selected;
+  const baseline=selected.type==='attack_turn'?hits[direct.indexOf(selected)]:{exact:true,damage:0};
+  if(!baseline||selected.type==='end_turn'&&hits.some(h=>h.damage>0))return selected;
+  // Isolate the extra known-hand recovery value from existing tactical value.
+  const score=(s,h,recovery)=>publicExchange(s,actor,h,runtime,{probes:6,terminalThreats:true,nextTurnRecovery:recovery});
+  const oldScore=score(g,baseline,false),baseScore=score(g,baseline,true);
+  let best={action:selected,score:baseScore};
+  for(const a of legalActions.filter(x=>x.type==='retreat'&&Array.isArray(x.energyIds)&&!x.energyIds.length).slice(0,5)){
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)continue;
+    const {moves}=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0});
+    const options=moves.length?moves.map(m=>runtime.previewAIAttack(state,actor,m,opts)):[{damage:0,exact:true}];
+    if(options.some(h=>!h.exact||!Number.isFinite(h.damage)))continue;
+    for(const hit of options){
+      if(hit.win||hit.damage>=hp(enemy.active))continue; // existing exact knockout search owns these paths
+      if(hit.damage<baseline.damage)continue;
+      const plain=score(state,hit,false),forecast=score(state,hit,true);
+      if(plain<oldScore||forecast-plain<=baseScore-oldScore+8)continue;
+      if(forecast>best.score+18)best={action:a,score:forecast};
+    }
+  }
+  return best.action;
+}
+
 function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
-    return recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+    const chosen=recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+    return chooseNextTurnAction(input,chosen,runtime);
   }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, nextTurnRecovery, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, chooseNextTurnAction };
