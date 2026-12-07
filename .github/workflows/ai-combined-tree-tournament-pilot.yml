@@ -32,9 +32,12 @@ jobs:
         run: |
           git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
           git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
+          git worktree add --detach /tmp/rejected-reply-policy 3538264ae01dd4ef3e11c29f19a248767a3ac93c
+          (cd /tmp/rejected-reply-policy && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
+          cp /tmp/rejected-reply-policy/ui/engine.bundle.js /tmp/rejected-reply-policy.bundle.js
           (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
-          node tests/ai-repeated-ability-stop.cjs && node tests/ai-energy-route-lookahead.cjs && node tests/ai-diverse-tree-branches.cjs && node tests/ai-early-preparation-tree.cjs && node tests/ai-visible-development-route.cjs && node tests/ai-post-attack-energy.cjs && node tests/ai-field-energy-payment.cjs && node tests/ai-public-reply-energy-threat.cjs
+          node tests/ai-repeated-ability-stop.cjs && node tests/ai-energy-route-lookahead.cjs && node tests/ai-diverse-tree-branches.cjs && node tests/ai-early-preparation-tree.cjs && node tests/ai-visible-development-route.cjs && node tests/ai-post-attack-energy.cjs && node tests/ai-field-energy-payment.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node tests/ai-combined-tree-tournament-pilot.cjs
@@ -89,5 +92,6 @@ jobs:
           assert.equal(mirror.attempted,24);assert.equal(mirror.unfinished,0);assert.equal(mirrorSeeds.size,6);
           assert.equal(Object.keys(mirror.decks).length,4);assert([...mirrorSeeds].every(seed=>!seeds.has(seed)));
           console.log('MIRROR_TREE_PILOT '+JSON.stringify(mirror));
+          console.log('ATTACHMENT_DISAGREEMENT_TRACES '+JSON.stringify(rows.map(r=>({shard:r.mirrorIndex,records:r.attachmentDisagreements?.length||0,retreatRecords:r.retreatDisagreements?.length||0}))));
           console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum)); // includes deterministic bench preparation proof per shard
           NODE

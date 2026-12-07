@@ -128,16 +128,6 @@ function afterDamage(g, actor, hit, promotes) {
   }) };
 }
 
-// Public reply perspective: retain only hand counts, not either side's
-// specific cards. The replying player receives anonymous count placeholders;
-// the defending player's hand must stay redacted for the attack preview.
-function publicReplyPerspective(state,actor){
-  if(Object.hasOwn(state,'referenceRngState')||state.players.some(p=>p.deck?.length||p.prizeCards?.length))return null;
-  return {...state,players:state.players.map(p=>{
-    const count=Number.isInteger(p.handCount)?p.handCount:p.hand.length;
-    return {...p,handCount:count,hand:p.id===actor?Array.from({length:Math.max(0,Math.min(60,count))},()=>({kind:'unknown'})):[]};
-  })};
-}
 function publicExchange(g, actor, hit, runtime, budget) {
   const own = g.players.find(side => side.id === actor);
   const opponent = g.players.find(side => side.id !== actor);
@@ -155,13 +145,10 @@ function publicExchange(g, actor, hit, runtime, budget) {
     let predicted = { damage: 0, exact: true };
     {
       budget.probes--;
-      const perspective=budget.terminalThreats?publicReplyPerspective(reply,other.id):null;
-      const state=perspective||reply;
-      const options={attacks:perspective?8:3,preparations:0,...(perspective?{publicEnergyMove:true}:{})};
-      const { moves } = runtime.previewAIOptions(state, other.id, options);
+      const { moves } = runtime.previewAIOptions(reply, other.id, { attacks: 3, preparations: 0 });
       for (const move of moves) {
-        const next = runtime.previewAIAttack(state, other.id, move, { evaluateKnockout: true,...(perspective?{publicEnergyMove:true}:{}) });
-        if (attackReward(next, ownAfter.active, other.prizes) > attackReward(predicted, ownAfter.active, other.prizes)) predicted = next;
+        const next = runtime.previewAIAttack(reply, other.id, move, { evaluateKnockout: true });
+        if (attackReward(next, own.active, other.prizes) > attackReward(predicted, own.active, other.prizes)) predicted = next;
       }
     }
     if (budget.terminalThreats && predicted.win) {
@@ -175,11 +162,9 @@ function publicExchange(g, actor, hit, runtime, budget) {
       if (budget.probes <= 0) break;
       budget.probes--;
       const following = futureTurn(afterDamage(reply, other.id, predicted, reserve), actor, 1);
-      const perspective=budget.terminalThreats?publicReplyPerspective(following,actor):null;
-      const state=perspective||following;
-      const { moves } = runtime.previewAIOptions(state, actor, { attacks:perspective?8:3, preparations:0,...(perspective?{publicEnergyMove:true}:{}) });
+      const { moves } = runtime.previewAIOptions(following, actor, { attacks: 3, preparations: 0 });
       for (const move of moves) {
-        const result = runtime.previewAIAttack(state, actor, move, { evaluateKnockout:true,...(perspective?{publicEnergyMove:true}:{}) });
+        const result = runtime.previewAIAttack(following, actor, move, { evaluateKnockout: true });
         recovery = Math.max(recovery, Math.min(235, attackReward(result, other.active, own.prizes)));
       }
     }
@@ -943,4 +928,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack, publicReplyPerspective };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };

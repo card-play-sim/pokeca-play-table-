@@ -129,13 +129,43 @@ const engine=engineContext.window.Pokeca;
  const mirrorIndex=[1,1,0,2,3,1][shard],mirrorDeck=decks[mirrorIndex];
  const mirrorSeeds=[Math.imul(84001+shard,2654435761)>>>0];
  const mirrorDecks=Array.from({length:4},()=>mirrorDeck);
+ // Keep a bounded, redacted replay of concrete attachment disagreements.
+ // No full game snapshot, hidden cards or RNG state is recorded.
+ const attachmentDisagreements=[],retreatDisagreements=[];
+ const rejectedContext={window:{},performance,console,setTimeout};
+ vm.runInNewContext(fs.readFileSync('/tmp/rejected-reply-policy.bundle.js','utf8'),rejectedContext);
+ const rejectedPolicy=rejectedContext.window.Pokeca.chooseTacticalCandidate;
+ function traceCandidate(q){
+  probe(q);probePayment(q);
+  const chosen=engine.chooseTacticalCandidate(q);
+  if(shard===5&&retreatDisagreements.length<12){
+   const rejected=rejectedPolicy(q);
+   if(rejected?.type==='retreat'&&JSON.stringify(rejected)!==JSON.stringify(chosen)){
+    const g=q.observation,actor=g.turnPlayer,own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
+    const describe=c=>c&&({name:c.name,hp:c.hp,damage:c.damage,energy:(c.energyCards||[]).map(e=>e.energyType||e.name)});
+    retreatDisagreements.push({turn:g.turnNumber,actor,prizes:[own.prizes,other.prizes],active:describe(own.active),opponent:describe(other.active),stableType:chosen?.type,rejectedTarget:describe(own.bench.find(c=>(c.id||c.cardId)===rejected.benchInstanceId)),cost:rejected.energyIds?.length});
+   }
+  }
+  if(shard!==2||chosen?.type!=='attach_energy'||attachmentDisagreements.length>=12)return chosen;
+  const old=control(legacyMenu(q));
+  if(old?.type!=='attach_energy'||JSON.stringify(old)===JSON.stringify(chosen))return chosen;
+  const g=q.observation,actor=g.turnPlayer,own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
+  const describe=c=>c&&({name:c.name,hp:c.hp,damage:c.damage,energy:(c.energyCards||[]).map(e=>e.energyType||e.name),attacks:(c.attacks||[]).map(a=>({name:a.name,cost:a.cost,damage:a.damage}))});
+  const route=a=>{
+   const projected=runtime.previewAITransition(g,actor,a,{tactical:true});
+   return {target:describe(a.target==='active'?own.active:own.bench[a.target]),energy:own.hand[a.cardIndex]?.energyType,
+    attacks:projected?runtime.previewAIOptions(projected,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.map(m=>runtime.previewAIAttack(projected,actor,m,{evaluateKnockout:true,publicEnergyMove:true})):[]};
+  };
+  attachmentDisagreements.push({turn:g.turnNumber,actor,prizes:[own.prizes,other.prizes],active:describe(own.active),bench:own.bench.map(describe),opponent:describe(other.active),old:route(old),chosen:route(chosen)});
+  return chosen;
+ }
  const mirror=await runStrengthBenchmark({engine,decks:mirrorDecks,seeds:mirrorSeeds,pairOffset:shard,
-  candidate:q=>{probe(q);probePayment(q);return engine.chooseTacticalCandidate(q);},
+  candidate:traceCandidate,
   control:q=>{probe(q);probePayment(q);return control(legacyMenu(q));},
   progress:r=>console.log('MIRROR_MATCH',JSON.stringify({deck:mirrorDeck.name,attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  assert.equal(mirror.attempted,4);assert.equal(mirror.unfinished,0,JSON.stringify(mirror.errors));assert.deepEqual(mirror.errors,[]);
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
- fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror},null,2));
+ fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
  console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
  console.log('DECISION_CHANGES '+JSON.stringify(result.changes));
