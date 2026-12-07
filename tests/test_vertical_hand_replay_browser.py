@@ -166,6 +166,11 @@ async def main():
     await quick.select_option(switch_during)
     assert await quick.input_value()==switch_during
    await page.wait_for_function('!PokecaMobile.isOpponentBusy() && PokecaMobile.port.getSnapshot().turnPlayer==="you"',timeout=60000)
+   # Normal AI completion must not cover the hand with performance diagnostics.
+   report=await page.locator('#ai-performance').get_attribute('data-report')
+   assert report and 'AI直近：' in report and '最長' in report,report
+   toast=page.locator('#toast')
+   assert not await toast.evaluate('e=>e.classList.contains("visible")&&/最長|候補最大|探索\\d+ms/.test(e.textContent)'),await toast.text_content()
    return await page.evaluate('({stages:window.speedStages,end:window.speedEndAt,snapshot:PokecaMobile.port.getSnapshot()})')
   await choose_speed('速い','slow')
   await page.reload(wait_until='domcontentloaded')
