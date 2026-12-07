@@ -1,0 +1,17 @@
+name: Repeated ability STOP candidate unit gate
+on:
+  push:
+    branches: [ai/repeated-ability-stop-20261207]
+    paths: ['tests/ai-repeated-ability-stop.cjs', '.github/workflows/ai-repeated-ability-stop.yml']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/ai-repeated-ability-stop.cjs
