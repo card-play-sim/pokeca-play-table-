@@ -276,10 +276,11 @@
       return;
     }
     chosen = null;
+    $('app').classList.add('preparing-match');
     history.pushState(null,'','#battle');
     route(false);
     try { await window.PokecaMobile.startSavedDeck(manifest); }
-    catch (error) { location.hash = ''; route(false); status.textContent = 'BLOCKED · ' + error.message; }
+    catch (error) { $('app').classList.remove('preparing-match');location.hash = ''; route(false); status.textContent = 'BLOCKED · ' + error.message; }
   });
 
   function route(resume) {
@@ -294,7 +295,7 @@
       requestAnimationFrame(()=>window.scrollTo(0,0));
     }
     if (battle && resume) window.PokecaMobile.resumeBattle();
-    if (!battle) render();
+    if (!battle) { $('app').classList.remove('preparing-match');render(); }
   }
   $('battle-home').onclick = async event => {
     event.preventDefault();

@@ -753,3 +753,8 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay .opponent-replay-card-name{font-size:9px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 #opponent-action-replay[data-speed="fast"] .opponent-replay-public-group+.opponent-replay-public-group{animation-delay:.28s}
 #opponent-action-replay[data-speed="slow"] .opponent-replay-public-group+.opponent-replay-public-group{animation-delay:.65s}
+
+/* Terminal match control is reachable during opponent replay. */
+#concede-match{margin-left:auto;flex:none;min-height:22px;padding:1px 7px;font-size:10px;font-weight:750;border-radius:5px;border-color:#d2a29a;background:#fff8f5;color:#91443b;white-space:nowrap}
+.app.preparing-match .table,.app.preparing-match .turnbar,.app.preparing-match .actionbar,.app.preparing-match .hand-panel,.app.preparing-match footer{visibility:hidden}
+.app.preparing-match::after{content:'新しい対戦を準備中';position:absolute;top:35%;left:0;right:0;text-align:center;font-weight:700;color:#526b60;pointer-events:none}

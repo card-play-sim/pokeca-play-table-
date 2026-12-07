@@ -176,7 +176,29 @@ async def main():
   assert '相手が山札から2枚手札に加えた' in log,log
   assert all(name not in log for name in private_result['names']),(private_result['names'],log)
   await page.locator('#sheet-close').tap()
+  # Concession must cancel an active slow replay without moving a single card.
+  await page.locator('#opponent-speed-quick').select_option('slow')
+  await page.evaluate(FIXTURE,{'opponentEndOnly':True})
+  assert (await page.evaluate("PokecaMobile.replayTestAction({type:'end_turn'})"))['ok']
+  await page.locator('#opponent-action-replay[data-phase="name"]').wait_for()
+  await page.locator('#concede-match').tap()
+  await page.locator('#confirm-dialog[open]').wait_for()
+  await page.locator('#confirm-cancel').tap()
+  assert await page.evaluate('PokecaMobile.port.getSnapshot().status')=='active'
+  await page.evaluate(FIXTURE,{'opponentEndOnly':True})
+  assert (await page.evaluate("PokecaMobile.replayTestAction({type:'end_turn'})"))['ok']
+  await page.locator('#opponent-action-replay[data-phase="name"]').wait_for()
+  before_concede=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  await page.locator('#concede-match').tap()
+  await page.locator('#confirm-ok').tap()
+  await page.locator('#app').wait_for(state='hidden')
+  after_concede=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  assert after_concede['status']=='finished' and after_concede['winner']=='ai'
+  assert before_concede['players']==after_concede['players']
+  assert after_concede['history'][-1]['type']=='concede'
+  assert await page.locator('#opponent-action-replay').is_hidden()
+  assert (await page.evaluate('PokecaMobile.port.restoreSession(PokecaMobile.port.getResumeSnapshot())'))['ok']
   assert not errors,errors
-  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'handScrollHint':True,'expandedOverviewFiveColumns':True,'publicMovementGroups':True,'publicSearchIdentity':True,'privateSearchNoIdentity':True,'physicalAndroidVerified':False},ensure_ascii=False))
+  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'handScrollHint':True,'expandedOverviewFiveColumns':True,'publicMovementGroups':True,'concedeCancelsReplay':True,'concedePreservesCards':True,'publicSearchIdentity':True,'privateSearchNoIdentity':True,'physicalAndroidVerified':False},ensure_ascii=False))
   await context.close();await browser.close()
 if __name__=='__main__':asyncio.run(main())
