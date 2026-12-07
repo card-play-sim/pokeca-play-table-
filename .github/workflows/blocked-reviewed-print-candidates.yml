@@ -41,7 +41,14 @@ jobs:
           import concurrent.futures, hashlib, json, os, re, subprocess, sys, time
           from pathlib import Path
           sys.path.insert(0,'scripts')
+          import audit_official_import_print_images as image_audit
           from audit_official_import_print_images import audit, download
+          # Extend the existing category gate only in this isolated candidate run.
+          # Every newly supported type must match the exact official section,
+          # existing registered classification, and parsed official effect.
+          added_categories={'tool':'ポケモンのどうぐ','stadium':'スタジアム','energy':'特殊エネルギー'}
+          assert not set(added_categories)&set(image_audit.CATEGORIES)
+          image_audit.CATEGORIES.update(added_categories)
           cache=Path(os.environ['GITHUB_WORKSPACE'])/'cached-review'
           report=json.loads((cache/'report.json').read_text())
           assert report['scope']=='AUDIT_ONLY_NO_ADOPTION' and report['count']==254
@@ -59,7 +66,8 @@ jobs:
           paths=('data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json')
           seeds,ext,intake=map(read,paths)
           base=read('data/reference-effects/catalog.json')['records']
-          existing={str(r['officialCardId']) for r in read('data/deck-building/catalog.json')['records']+ext['records']+intake['records']+base}
+          registered=read('data/deck-building/catalog.json')['records']+ext['records']
+          existing={str(r['officialCardId']) for r in registered+intake['records']+base}
           def fetch(url):
               for attempt in range(3):
                   try: return download(url)
@@ -87,9 +95,27 @@ jobs:
                   category={'item':'goods','supporter':'support'}.get(p['category'],p['category'])
                   seed={'officialCardId':ident,'name':r['name'],'category':category,'set':r['pack'],'cardNumber':r['number'],'regulationMark':mark,'officialPageUrl':r['officialPageUrl'],'imageSourceUrl':r['imageSourceUrl'],'basicEnergy':False,'aceSpec':False}
                   if category=='pokemon': seed['pokemonStage']={0:'たね',1:'1進化',2:'2進化'}[p['facts']['stage']]
+                  if category in added_categories:
+                      assert re.search(r'<h2[^>]*>\s*'+re.escape(added_categories[category])+r'\s*</h2>',body),'EXACT_OFFICIAL_CATEGORY_MISMATCH'
+                      matched=r['matchingEffectIds'][0]
+                      old=next(q for q in registered if str(q['officialCardId'])==matched)
+                      assert old['category']==category and (old.get('name') or old.get('source',{}).get('identityName'))==r['name'],'REGISTERED_CATEGORY_MISMATCH'
+                      assert p['category']==category and re.search(r'<h1[^>]*>\s*'+re.escape(r['name'])+r'\s*</h1>',body),'EXACT_OFFICIAL_NAME_MISMATCH'
+                      assert category!='energy' or not p['facts'].get('basicEnergyType'),'BASIC_ENERGY_NOT_ALLOWED'
+
                   proof=audit(seed,fetch={r['officialPageUrl']:html,r['imageSourceUrl']:jpg}.__getitem__)
                   assert proof['source']['sha256']==r['htmlSha256'] and proof['markEvidence']['imageSha256']==r['imageSha256']
                   assert proof['legality']=='printed-hij' and proof['regulationMark']==mark
+                  if category in added_categories:
+                      # A wrong section must be rejected before any proof is generated.
+                      wrong=next(k for k in added_categories if k!=category)
+                      try:
+                          audit({**seed,'category':wrong},fetch={r['officialPageUrl']:html,r['imageSourceUrl']:jpg}.__getitem__)
+                      except RuntimeError as e:
+                          assert str(e).startswith('OFFICIAL_PAGE_NAME_OR_CATEGORY_MISMATCH:')
+                      else:
+                          raise AssertionError('WRONG_CATEGORY_ACCEPTED')
+
                   row['status']='STAGED'
                   return row,(seed,proof,p,body)
               except Exception as e:
