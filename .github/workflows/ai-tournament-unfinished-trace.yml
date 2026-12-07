@@ -34,8 +34,8 @@ jobs:
           const fs=require('fs'),p='tests/ai-strength-benchmark-harness.cjs';let s=fs.readFileSync(p,'utf8');
           const a='const state=port.getSnapshot();',b='const choice=candidate(q);';
           if(!s.includes(a)||!s.includes(b))throw Error('Harness changed');
-          s=s.replace(a,a+' if(step>=340)console.log("TRACE_STATE",JSON.stringify({step,turn:state.turnNumber,actor:state.turnPlayer,pending:state.pendingReferenceChoice?.kind,prize:!!state.pendingPrizeSelection,players:state.players.map(p=>({id:p.id,prizes:p.prizes,deckCount:p.deck.length,handCount:p.hand.length,active:p.active?.name,damage:p.active?.damage,bench:p.bench.length}))}));');
-          s=s.replace('const base=control(q);','const base=control(q); if(step>=340)console.log("TRACE_ACTION",JSON.stringify({step,actor,action:base?.type,choice:base?.choiceId,legalCount:legalActions.length}));');
+          s=s.replace(a,a+' if(step>=340&&step<=345)console.log("TRACE_STATE",JSON.stringify({step,turn:state.turnNumber,actor:state.turnPlayer,pending:state.pendingReferenceChoice?.kind,prize:!!state.pendingPrizeSelection,players:state.players.map(p=>({id:p.id,prizes:p.prizes,deckCount:p.deck.length,handCount:p.hand.length,active:p.active?.name,damage:p.active?.damage,bench:p.bench.length}))}));');
+          s=s.replace('const base=control(q);','const base=control(q); if(step>=340&&step<=345)console.log("TRACE_ACTION",JSON.stringify({step,actor,action:base,legal:legalActions,own:q.observation.players.filter(p=>p.id===actor).map(p=>[p.active,...p.bench].map(c=>({id:c.id,name:c.name,damage:c.damage,energy:(c.energyCards||[]).map(e=>({id:e.id,type:e.energyType})),abilities:(c.abilities||[]).map(a=>({id:a.effectId,name:a.name,mechanic:a.plan?.mechanic,repeated:a.plan?.repeated}))}))),history:q.observation.history?.slice(-5)}));');
           fs.writeFileSync(p,s);
           NODE
           node tests/ai-tournament-development-smoke.cjs
