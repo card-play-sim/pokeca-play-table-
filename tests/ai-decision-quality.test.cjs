@@ -84,6 +84,10 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  const danger=publicExchange(observation,'you',{damage:40,exact:true},runtime,{probes:18});
  const removeThreat=publicExchange(observation,'you',{damage:100,exact:true,prizes:1},runtime,{probes:18});
  assert(removeThreat>danger,'value the public retaliation and the next reserve attack');
+ const lastPrizeReply={...runtime,previewAIAttack:(_state,actor)=>actor==='ai'?
+  {damage:120,exact:true,win:true}:{damage:40,exact:true}};
+ assert(publicExchange(observation,'you',{damage:40,exact:true},lastPrizeReply,{probes:18,terminalThreats:true})<-900,
+  'a publicly available last-prize counterattack outranks ordinary damage');
  assert(calls.some(([actor,turn])=>actor==='ai'&&turn===9));
  assert(calls.some(([actor,turn])=>actor==='you'&&turn===10));
  assert.equal(JSON.stringify(observation),pristine);

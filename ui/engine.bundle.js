@@ -8215,6 +8215,10 @@ function publicExchange(g, actor, hit, runtime, budget) {
         if (attackReward(next, own.active, other.prizes) > attackReward(predicted, own.active, other.prizes)) predicted = next;
       }
     }
+    if (budget.terminalThreats && predicted.win) {
+      worst = Math.min(worst, initial - 1000);
+      continue;
+    }
     const lost = predicted.exact && predicted.damage >= hp(own.active);
     const reserves = lost ? [...own.bench].sort((a, b) => attackPotential(b) - attackPotential(a)).slice(0, 2) : [null];
     let recovery = 0;
@@ -8469,12 +8473,13 @@ function chooseStrategicCandidate(input, tactical = false) {
     }));
     const attacks = ranked.filter(x => x.action.type === 'attack_turn').slice(0, 4);
     const preparations = ranked.filter(x => x.preparation > 0).sort((a, b) => b.preparation - a.preparation || a.index - b.index).slice(0, 5);
-    let best = { action: normal, score: 24 };
-    for (const { action } of attacks) {
+    const exchangeBudget = () => tactical ? { probes: 4, terminalThreats: true } : estimate;
+    const attackScores = attacks.map(({ action }) => {
       const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
-      const score = publicExchange(g, actor, hit, runtime, tactical ? { probes: 4 } : estimate);
-      if (score > best.score) best = { action, score };
-    }
+      return { action, score: publicExchange(g, actor, hit, runtime, exchangeBudget()) };
+    });
+    let best = (tactical && attackScores.find(row => row.action === normal)) || { action: normal, score: 24 };
+    for (const row of attackScores) if (row.score > best.score) best = row;
     for (const { action, preparation } of preparations) {
       const state = runtime.previewAITransition(g, actor, action, { tactical });
       let score = preparation;
@@ -8501,11 +8506,18 @@ function chooseStrategicCandidate(input, tactical = false) {
           } else score = Math.max(score, 0.55 * preparation +
             publicExchange(position.state, actor, hit, runtime, estimate) - 14 * position.steps);
         }
+        if (tactical && (rival.prizes <= 3 || !current.bench.length || best.score < -600)) {
+          // A defensive preparation matters even when it leaves no payable
+          // attack. Prefer a line that can survive the public reply.
+          const passing = publicExchange(state, actor, { damage: 0, exact: true }, runtime, exchangeBudget());
+          if (passing < -600) score += passing;
+          else if (best.score < -600) score += 22;
+        }
         if (plans.length) {
           plans.sort((a, b) => b.value - a.value);
           const { position, hit } = plans[0];
           score = Math.max(score, 0.55 * preparation +
-            publicExchange(position.state, actor, hit, runtime, { probes: 4 }) - 14 * position.steps);
+            publicExchange(position.state, actor, hit, runtime, exchangeBudget()) - 14 * position.steps);
         }
       }
       if (strategy.phase === 'finish' && !state && action.type !== 'bench_basic') score *= 0.8;
