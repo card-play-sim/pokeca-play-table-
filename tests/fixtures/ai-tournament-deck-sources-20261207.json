@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "status": "SOURCE_CANDIDATES_ONLY",
+  "regulations": [
+    "H",
+    "I",
+    "J"
+  ],
+  "basicEnergyException": true,
+  "notes": "Tournament listings confirmed; official card IDs, counts, legality, effect execution and match completion not yet verified. Never replace missing cards with synthetic cards. Existing synthetic benchmark remains regression-only; do not add these decks to user deck selection.",
+  "gates": {
+    "requireOfficialDeckSource": true,
+    "requireExactPrintIds": true,
+    "require60Cards": true,
+    "requireLegalDeck": true,
+    "requireAllEffectsConnected": true,
+    "requireRealMatchCompletion": true,
+    "requirePrivacyInvariance": true,
+    "pairedSeatsAndFirstPlayer": true,
+    "holdoutNotUsedForTuning": true,
+    "requireSeparateResultsByDeck": true
+  },
+  "decks": [
+    {
+      "date": "2026-12-06",
+      "venue": "オレタン松山店",
+      "placement": 1,
+      "archetype": "ドラパルトex／ヨノワール",
+      "deckCode": "FkVVb5-MGYuvf-5bkFFk",
+      "split": "development",
+      "sourceUrl": "https://hashimu.com/official-events/2927",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    },
+    {
+      "date": "2026-12-05",
+      "venue": "フルコンプ千葉店",
+      "placement": 1,
+      "archetype": "タケルライコex／ファイアローex",
+      "deckCode": "YD4JG8-MvnmEi-x8xccx",
+      "split": "development",
+      "sourceUrl": "https://hashimu.com/official-events/2910",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    },
+    {
+      "date": "2026-12-06",
+      "venue": "オレタン松山店",
+      "placement": 2,
+      "archetype": "メガフシギバナex／メガメガニウムex",
+      "deckCode": "ESMSUy-LK8Ccq-yyyRMp",
+      "split": "development",
+      "sourceUrl": "https://hashimu.com/official-events/2927",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    },
+    {
+      "date": "2026-12-05",
+      "venue": "フルコンプ千葉店",
+      "placement": 2,
+      "archetype": "おまつりおんど",
+      "deckCode": "nnQLgN-jIU5CB-Ln9HHn",
+      "split": "development",
+      "sourceUrl": "https://hashimu.com/official-events/2910",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    },
+    {
+      "date": "2026-12-06",
+      "venue": "オレタン松山店",
+      "placement": 3,
+      "archetype": "シロナのガブリアスex",
+      "deckCode": "XRSpyM-EaOki6-XRypyR",
+      "split": "holdout",
+      "sourceUrl": "https://hashimu.com/official-events/2927",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    },
+    {
+      "date": "2026-12-06",
+      "venue": "オレタン松山店",
+      "placement": 5,
+      "archetype": "Nのゾロアークex",
+      "deckCode": "8cK8x8-bX4y0k-YaxcYG",
+      "split": "holdout",
+      "sourceUrl": "https://hashimu.com/official-events/2927",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    },
+    {
+      "date": "2026-12-05",
+      "venue": "フルコンプ千葉店",
+      "placement": 5,
+      "archetype": "メガドリュウズex／メガエアームドex",
+      "deckCode": "FVFVFv-5ipW9F-bdkvfk",
+      "split": "holdout",
+      "sourceUrl": "https://hashimu.com/official-events/2910",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    },
+    {
+      "date": "2026-12-05",
+      "venue": "フルコンプ千葉店",
+      "placement": 9,
+      "archetype": "フーディン／ドデカバシ",
+      "deckCode": "LnL9Lg-MqTaUu-nHNLLN",
+      "split": "holdout",
+      "sourceUrl": "https://hashimu.com/official-events/2910",
+      "status": "PENDING_OFFICIAL_DECK_RESOLUTION"
+    }
+  ]
+}
