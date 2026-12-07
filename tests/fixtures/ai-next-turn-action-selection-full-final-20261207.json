@@ -1,0 +1,139 @@
+{
+  "sourceRun": 47825620972,
+  "candidate": "ad5ad34dccc084cc4e44127c24db53723f251264",
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "summary": {
+    "changes": {
+      "retreat": 40
+    },
+    "attempted": 1000,
+    "wins": 505,
+    "losses": 495,
+    "unfinished": 0,
+    "winRate": 0.505,
+    "pairedWinRateLower95": 0.49914102823007284,
+    "seat": {
+      "first": {
+        "wins": 259,
+        "losses": 241,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 246,
+        "losses": 254,
+        "unfinished": 0
+      }
+    },
+    "decks": {
+      "0": {
+        "wins": 169,
+        "losses": 35,
+        "unfinished": 0
+      },
+      "1": {
+        "wins": 37,
+        "losses": 161,
+        "unfinished": 0
+      },
+      "2": {
+        "wins": 56,
+        "losses": 144,
+        "unfinished": 0
+      },
+      "3": {
+        "wins": 143,
+        "losses": 55,
+        "unfinished": 0
+      },
+      "diverse-1": {
+        "wins": 22,
+        "losses": 30,
+        "unfinished": 0
+      },
+      "diverse-3": {
+        "wins": 44,
+        "losses": 6,
+        "unfinished": 0
+      },
+      "diverse-2": {
+        "wins": 11,
+        "losses": 39,
+        "unfinished": 0
+      },
+      "diverse-0": {
+        "wins": 23,
+        "losses": 25,
+        "unfinished": 0
+      }
+    },
+    "pairs": {
+      "0-1": {
+        "wins": 68,
+        "losses": 68,
+        "unfinished": 0
+      },
+      "0-2": {
+        "wins": 69,
+        "losses": 67,
+        "unfinished": 0
+      },
+      "0-3": {
+        "wins": 70,
+        "losses": 66,
+        "unfinished": 0
+      },
+      "1-2": {
+        "wins": 69,
+        "losses": 63,
+        "unfinished": 0
+      },
+      "diverse-1-3": {
+        "wins": 18,
+        "losses": 18,
+        "unfinished": 0
+      },
+      "2-3": {
+        "wins": 65,
+        "losses": 67,
+        "unfinished": 0
+      },
+      "diverse-1-2": {
+        "wins": 18,
+        "losses": 18,
+        "unfinished": 0
+      },
+      "1-3": {
+        "wins": 64,
+        "losses": 64,
+        "unfinished": 0
+      },
+      "diverse-0-3": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      },
+      "diverse-0-2": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      },
+      "diverse-0-1": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      },
+      "diverse-2-3": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      }
+    },
+    "errors": [],
+    "privacyFailures": [],
+    "lossSamples": 11
+  },
+  "conclusion": "rejected",
+  "failure": [
+    "2026-12-07T13:16:34.8089124Z AssertionError [ERR_ASSERTION]: Strength improvement over published champion has not been established"
+  ]
+}
