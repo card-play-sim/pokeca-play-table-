@@ -75,6 +75,29 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
   if(!option.enabled)continue;
   if(game.referenceEffectValidation){
    add(option.action,option.requests);
+   // Enumerate visible single-energy moves instead of only the gateway's
+   // default selection. Every choice still passes canonical Adapter.accepts.
+   const plan=option.referenceEffect?.plan;
+   if(option.action.type==='use_ability'&&plan?.mechanic==='MASS_ATTACHED_ENERGY_MOVE'&&plan.repeated&&plan.count===1&&
+      ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.source)&&
+      ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.target)){
+    const req=option.requests?.find(r=>r.key==='energy');
+    const dest=option.requests?.find(r=>r.key==='moveTo0');
+    if(req&&!req.hiddenUntilActivation&&req.candidates.every(c=>ownEnergy.has(idOf(c)))&&
+       (!dest||!dest.hiddenUntilActivation&&dest.candidates.every(c=>ownTargets.has(idOf(c))))){
+     const destinations=dest?.candidates||[plan.target==='self'?pokemon:p.active];
+     let expanded=0;
+     for(const energy of req.candidates){
+      for(const target of destinations){
+       if(truncated||expanded>=48)break;
+       if(!target||energy.containerId===idOf(target))continue;
+       add({...option.action,selections:{...option.action.selections,energy:[idOf(energy)],...(dest?{moveTo0:[idOf(target)]}:{})}},option.requests);
+       expanded++;
+      }
+      if(truncated||expanded>=48)break;
+     }
+    }
+   }
    if(option.referenceEffect?.plan?.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'&&option.referenceEffect.plan.count===1){
     const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1);
     for(const candidate of request?.candidates||[]){
