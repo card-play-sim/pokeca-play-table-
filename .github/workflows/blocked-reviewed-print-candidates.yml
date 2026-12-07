@@ -1,0 +1,155 @@
+name: BLOCKED reviewed exact print candidate gate
+on:
+  push:
+    branches: [audit/official-blocked-details-20261206]
+    paths: ['.github/workflows/blocked-reviewed-print-candidates.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: blocked-reviewed-print-candidates
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: blocked-exact-print-evidence
+          run-id: 47717099731
+          github-token: ${{ github.token }}
+          path: cached-review
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install Pillow==11.3.0
+      - name: Stage only visually reviewed H I J candidates against original bytes
+        shell: bash
+        run: |
+          git fetch origin main
+          git worktree add --detach "$RUNNER_TEMP/blocked-stage" origin/main
+          cd "$RUNNER_TEMP/blocked-stage"
+          python - <<'PY'
+          import concurrent.futures, hashlib, json, os, re, subprocess, sys, time
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from audit_official_import_print_images import audit, download
+          cache=Path(os.environ['GITHUB_WORKSPACE'])/'cached-review'
+          report=json.loads((cache/'report.json').read_text())
+          assert report['scope']=='AUDIT_ONLY_NO_ADOPTION' and report['count']==254
+          assert report['mainCommit']=='071b03ecde0256671bd2154757588cde41897db1'
+          # Marks visually reviewed from the 141 exact original JPEGs of artifact
+          # 16015646875. Review is bound to that artifact and each row's SHA-256.
+          marks=json.loads('{"44812":"G","44814":"G","46849":"H","46850":"H","46851":"H","46852":"H","46853":"H","46854":"H","46855":"H","46856":"H","46857":"H","46858":"H","46859":"H","46860":"H","46862":"H","46863":"H","46868":"H","46869":"H","46871":"H","46872":"H","46873":"H","46874":"H","46875":"H","46876":"H","46877":"H","46878":"H","46879":"H","46881":"H","46882":"H","46886":"H","46887":"H","46888":"H","46889":"H","46890":"H","46894":"H","46895":"H","46896":"H","46897":"H","46898":"H","46901":"H","46903":"H","46904":"H","46905":"H","46906":"H","46910":"H","46912":"H","46913":"H","46914":"H","46916":"H","46920":"H","46921":"H","46924":"H","46925":"H","46926":"H","46931":"H","46932":"H","46933":"H","46935":"H","46936":"H","46937":"H","46938":"H","46939":"H","46940":"H","46941":"H","46942":"H","46943":"H","46944":"H","46945":"H","46946":"H","46947":"H","46948":"H","46950":"H","46951":"H","46953":"H","46957":"H","46958":"H","46959":"H","46960":"H","46961":"H","46962":"H","46964":"H","46969":"H","46970":"H","46971":"H","46972":"H","46973":"H","46975":"H","46976":"H","46977":"H","46978":"H","46979":"H","46980":"H","46981":"H","46983":"H","46984":"H","46985":"H","46987":"H","46988":"H","46989":"H","46992":"H","48160":"H","48241":"I","49811":"I","49929":"I","50812":"J","50814":"J","50825":"J","50827":"J","50835":"I","50837":"I","50934":"J","50935":"J","50936":"J","50937":"J","50938":"J","50939":"J","50940":"J","50941":"J","50942":"J","50943":"J","50944":"J","50945":"J","50946":"J","50947":"J","50948":"J","50949":"J","50950":"J","50951":"J","50952":"J","50953":"J","50954":"J","50955":"J","50956":"J","50957":"J","50958":"J","50959":"J","50960":"J","50962":"J","50963":"J","50964":"J","50965":"J"}')
+          reviewed={r['id']:r for r in report['rows'] if r['status']=='PENDING_PRINT_MARK_REVIEW'}
+          assert set(marks)==set(reviewed) and len(reviewed)==141
+          def digest(b): return hashlib.sha256(b).hexdigest()
+          def read(p): return json.loads(Path(p).read_text())
+          def save(p,obj):
+              path=Path(p);path.parent.mkdir(parents=True,exist_ok=True)
+              path.write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n')
+          paths=('data/deck-building/official-import-print-evidence.json','data/deck-building/official-import-verified-extension.json','data/effect-extensions/intake.json')
+          seeds,ext,intake=map(read,paths)
+          base=read('data/reference-effects/catalog.json')['records']
+          existing={str(r['officialCardId']) for r in read('data/deck-building/catalog.json')['records']+ext['records']+intake['records']+base}
+          def fetch(url):
+              for attempt in range(3):
+                  try: return download(url)
+                  except Exception:
+                      if attempt==2: raise
+                      time.sleep(2*(attempt+1))
+          def verify(r):
+              ident=r['id']; mark=marks[ident]
+              row={'id':ident,'mark':mark,'imageSha256':r['imageSha256'],'htmlSha256':r['htmlSha256'],'match':r['matchingEffectIds']}
+              try:
+                  jpg=(cache/(ident+'.jpg')).read_bytes()
+                  assert digest(jpg)==r['imageSha256']
+                  assert len(r['matchingEffectIds'])==1 and not r['adopted']
+                  if mark=='G':
+                      row['status']='HELD_LEGACY_EXCEPTION_REVIEW'; return row,None
+                  if ident in existing:
+                      row['status']='ALREADY_PRESENT_REVIEW_REQUIRED'; return row,None
+                  p=r['effectRecord']
+                  html=fetch(r['officialPageUrl'])
+                  assert digest(html)==r['htmlSha256'],'OFFICIAL_HTML_CHANGED'
+                  body=html.decode('utf-8')
+                  assert p['source']['sha256']==r['htmlSha256'] and p['officialCardId']==ident
+                  assert p['imageSourceUrl']==r['imageSourceUrl'] and p['name']==r['name']
+                  assert 'ACE SPEC' not in p.get('text','')
+                  category={'item':'goods','supporter':'support'}.get(p['category'],p['category'])
+                  seed={'officialCardId':ident,'name':r['name'],'category':category,'set':r['pack'],'cardNumber':r['number'],'regulationMark':mark,'officialPageUrl':r['officialPageUrl'],'imageSourceUrl':r['imageSourceUrl'],'basicEnergy':False,'aceSpec':False}
+                  if category=='pokemon': seed['pokemonStage']={0:'たね',1:'1進化',2:'2進化'}[p['facts']['stage']]
+                  proof=audit(seed,fetch={r['officialPageUrl']:html,r['imageSourceUrl']:jpg}.__getitem__)
+                  assert proof['source']['sha256']==r['htmlSha256'] and proof['markEvidence']['imageSha256']==r['imageSha256']
+                  assert proof['legality']=='printed-hij' and proof['regulationMark']==mark
+                  row['status']='STAGED'
+                  return row,(seed,proof,p,body)
+              except Exception as e:
+                  row.update(status='BLOCKED',reason=str(e));return row,None
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              results=list(pool.map(verify,reviewed.values()))
+          staged=[]
+          for row,value in results:
+              if value is None: continue
+              seed,proof,p,body=value;ident=row['id']
+              if not any(str(x['officialCardId'])==ident for x in seeds['records']): seeds['records'].append(seed)
+              ext['records'].append(proof);intake['records'].append(p)
+              save(p['source']['path'],{'url':p['officialPageUrl'],'htmlSha256':p['source']['sha256'],'html':body})
+              staged.append(ident)
+          for path,obj in zip(paths,(seeds,ext,intake)): save(path,obj)
+          save('blocked-stage-ids.json',staged)
+          from collections import Counter
+          summary={'mainCommit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'artifactId':16015646875,'count':len(results),'statusCounts':dict(Counter(r['status'] for r,_ in results)),'rows':[r for r,_ in results]}
+          save('blocked-stage-mark-review.json',summary)
+          print('REVIEW_GATE',json.dumps({k:v for k,v in summary.items() if k!='rows'}))
+          print('BLOCKERS',json.dumps([r for r,_ in results if r['status']=='BLOCKED']))
+          assert len(staged)==139,'not all reviewed H/I/J cards staged'
+          PY
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node - <<'JS'
+          const fs=require('fs'),assert=require('assert/strict'),vm=require('vm');
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const ids=read('blocked-stage-ids.json');
+          const proofs=read('data/deck-building/official-import-verified-extension.json').records;
+          const compiled=read('data/effect-extensions/compiled.json');
+          const ctx={window:{},localStorage:{getItem:()=>null}};
+          vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks;
+          const plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
+          const rows=ids.map(id=>{const p=proofs.find(r=>r.officialCardId===id),r=plans.get(id);const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};const reason=connectionError(id,card,r);if(!reason)assert.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},r),'PRINT_IDENTITY_CONFLICT');return {id,reason,compilerReason:compiled.blocked.find(b=>String(b.officialCardId)===id)?.reason||null};});
+          fs.writeFileSync('blocked-stage-result.json',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,rows},null,2));
+          console.log('EXACT_CONNECTION_RESULTS',JSON.stringify({count:rows.length,connected:rows.filter(r=>!r.reason).length,blocked:rows.filter(r=>r.reason)}));
+          assert.equal(rows.length,139);assert(rows.every(r=>!r.reason),'exact print connection failures');
+          JS
+          node tests/deck-code-import.test.cjs
+          node tests/reference-effect-runtime-smoke.test.cjs
+          node tests/official-deck-gate.test.cjs
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git add data ui/engine.bundle.js sw.js
+          git diff --cached --binary > "$GITHUB_WORKSPACE/blocked-reviewed-candidate.patch"
+      - name: Build legal battle verification fixtures
+        run: |
+          cd "$RUNNER_TEMP/blocked-stage"
+          POKECA_INTAKE_RELEASE_BASE=HEAD POKECA_INTAKE_PREFIX=reports/blocked-reviewed-stage node scripts/build-intake-verification-fixtures.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blocked-reviewed-candidate
+          path: |
+            blocked-reviewed-candidate.patch
+            ${{ runner.temp }}/blocked-stage/blocked-stage-ids.json
+            ${{ runner.temp }}/blocked-stage/blocked-stage-mark-review.json
+            ${{ runner.temp }}/blocked-stage/blocked-stage-result.json
+            ${{ runner.temp }}/blocked-stage/reports/blocked-reviewed-stage/
