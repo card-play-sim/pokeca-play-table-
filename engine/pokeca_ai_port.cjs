@@ -74,10 +74,10 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of Adapter.pokemonActions(game,playerId,idOf(pokemon))){
   if(!option.enabled)continue;
   if(game.referenceEffectValidation){
+   add(option.action,option.requests);
    if(option.action.type==='attack_turn'&&option.referenceEffect?.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC'){
     for(const candidate of require('./pokeca_reference_effect_runtime').publicFieldEnergyPayments(game,playerId,option.action))add(candidate,option.requests);
    }
-   add(option.action,option.requests);
    // Enumerate visible single-energy moves instead of only the gateway's
    // default selection. Every choice still passes canonical Adapter.accepts.
    const plan=option.referenceEffect?.plan;

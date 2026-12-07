@@ -96,8 +96,19 @@ const engine=engineContext.window.Pokeca;
    benchProof=true;console.log('PUBLIC_BENCH_PREVIEW_PASS');break;
   }
  }
+ // The historical policy must retain its original action menu. The gateway
+ // emits the old default first, followed by the newly enumerated payments.
+ const legacyMenu=q=>{
+  const seen=new Set();
+  return {...q,legalActions:q.legalActions.filter(a=>{
+   if(!runtime.isFieldEnergyPaymentAttack(q.observation,q.observation.turnPlayer,a))return true;
+   const key=JSON.stringify([a.attackIndex,a.toolAttackId||null,a.evolutionAttackId||null]);
+   if(seen.has(key))return false;
+   seen.add(key);return true;
+  })};
+ };
  const seeds=Array.from({length:1},(_,i)=>Math.imul(73001+shard+i,2654435761)>>>0);
- const result=await runStrengthBenchmark({engine,decks,seeds,pairOffset:shard,candidate:q=>{probe(q);return engine.chooseTacticalCandidate(q);},control:q=>{probe(q);return control(q);},progress:r=>console.log('MATCH',JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
+ const result=await runStrengthBenchmark({engine,decks,seeds,pairOffset:shard,candidate:q=>{probe(q);return engine.chooseTacticalCandidate(q);},control:q=>{probe(q);return control(legacyMenu(q));},progress:r=>console.log('MATCH',JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
  fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
