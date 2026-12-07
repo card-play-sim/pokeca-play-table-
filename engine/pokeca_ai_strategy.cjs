@@ -438,9 +438,50 @@ function chooseStrategicCandidate(input, tactical = false) {
   }
 }
 
+// Search before committing an attack only when a visible bench-dependent
+// attack is close to a knockout. Search availability and outcome stay unknown;
+// never inspect the deck or fabricate a successful search in the preview.
+function chooseBenchSearchOrder(input, normal, runtime) {
+  const {observation:g, legalActions}=input;
+  if(!g?.referenceEffectValidation || g.pendingReferenceChoice || g.pendingPrizeSelection ||
+     !['attack_turn','retreat'].includes(normal?.type) || Object.hasOwn(g,'referenceRngState')) return normal;
+  const actor=g.turnPlayer, own=g.players.find(p=>p.id===actor), other=g.players.find(p=>p.id!==actor);
+  if(!own?.active || !other?.active || own.deckCount<=0 ||
+     g.players.some(p=>p.deck?.length || p.prizeCards?.length || p.id!==actor&&p.hand?.length) ||
+     own.bench.length>=runtime.benchLimit(g,own)) return normal;
+  const search=legalActions.find(a=>{
+    if(a.type!=='play_item'||a.referenceTrainerCoinStart)return false;
+    const card=own.hand.find(c=>id(c)===a.cardId), plan=runtime.record(card)?.mainPlan;
+    return plan?.mechanic==='SEARCH_BASIC_TO_BENCH_ATTACK' && plan.trainer===true;
+  });
+  if(!search)return normal;
+  // Preserve an available immediate knockout, particularly a final prize.
+  for(const a of legalActions.filter(a=>a.type==='attack_turn').slice(0,8)){
+    const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true});
+    if(hit.win || hit.exact&&hit.damage>=hp(other.active))return normal;
+  }
+  const position=normal.type==='retreat'?runtime.previewAITransition(g,actor,normal):g;
+  if(!position)return normal;
+  const source=position.players.find(p=>p.id===actor).active;
+  const attacks=normal.type==='retreat'?runtime.previewAIOptions(position,actor,{attacks:4,preparations:0}).moves:[normal];
+  for(const move of attacks){
+    if(move.toolAttackId||move.evolutionAttackId||move.selections)continue;
+    const plan=runtime.record(source)?.attacks?.[move.attackIndex]?.plan;
+    if(plan?.mechanic!=='BENCH_COUNT_DAMAGE'||plan.side!=='own'||!(plan.unit>0))continue;
+    const hit=runtime.previewAIAttack(position,actor,move,{evaluateKnockout:true});
+    const gap=hp(other.active)-hit.damage;
+    // One additional bench Pokemon could bridge this gap. This is a
+    // heuristic, not a proof of the search result or the final damage.
+    if(hit.exact&&Number.isFinite(hit.damage)&&gap>0&&gap<=plan.unit)return search;
+  }
+  return normal;
+}
+
 function chooseTacticalCandidate(input) {
-  return chooseStrategicCandidate(input, true);
+  const normal=chooseStrategicCandidate(input);
+  try{return chooseBenchSearchOrder(input,normal,require('./pokeca_reference_effect_runtime'));}
+  catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder };

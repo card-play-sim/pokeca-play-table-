@@ -132,3 +132,21 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  assert.equal(reserveBeforeAttack(before,'you',strike,[{action:reserve,preparation:50}],publicPlan),strike);
  console.log('PASS strategic phase, submitted deck, mixed energy and two-turn prize exchange');
 }
+
+{
+ const {chooseBenchSearchOrder}=require('../engine/pokeca_ai_strategy.cjs');
+ const hit={type:'attack_turn',attackIndex:0}, search={type:'play_item',cardId:'item'};
+ const own={id:'you',deckCount:30,hand:[{id:'item',mainPlan:{mechanic:'SEARCH_BASIC_TO_BENCH_ATTACK',trainer:true}}],bench:[],active:{id:'a',attacks:[{plan:{mechanic:'BENCH_COUNT_DAMAGE',side:'own',unit:20}}]}};
+ const rival={id:'ai',hand:[],bench:[],active:{hp:70}};
+ const observation={referenceEffectValidation:true,turnPlayer:'you',players:[own,rival]};
+ const input={observation,legalActions:[hit,search]};
+ const runtime={benchLimit:()=>5,record:c=>c,previewAIAttack:()=>({damage:50,exact:true})};
+ const before=JSON.stringify(input);
+ assert.equal(chooseBenchSearchOrder(input,hit,runtime),search);
+ assert.equal(JSON.stringify(input),before);
+ assert.equal(chooseBenchSearchOrder(input,hit,{...runtime,previewAIAttack:()=>({damage:70,exact:true,win:true})}),hit);
+ assert.equal(chooseBenchSearchOrder(input,hit,{...runtime,previewAIAttack:()=>({damage:50,exact:false})}),hit);
+ assert.equal(chooseBenchSearchOrder({...input,legalActions:[hit]},hit,runtime),hit);
+ assert.equal(chooseBenchSearchOrder({...input,observation:{...observation,referenceRngState:123}},hit,runtime),hit);
+ console.log('PASS bench search order, immediate knockout and hidden-information guards');
+}
