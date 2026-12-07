@@ -1,0 +1,74 @@
+name: Combined preparation tree tournament comparison
+on:
+  push:
+    branches: [ai/combined-preparation-tree-20261207]
+    paths: ['.github/workflows/ai-combined-tree-tournament-pilot.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - run: git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+      - name: Build fixed control and candidate and compare tournament decks
+        run: |
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
+          (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
+          cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
+          node tests/ai-repeated-ability-stop.cjs && node tests/ai-energy-route-lookahead.cjs && node tests/ai-diverse-tree-branches.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ai-combined-tree-tournament-pilot.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: combined-tree-pilot-${{ matrix.pair }}
+          path: artifacts/combined-tree-pilot/
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          path: results
+          merge-multiple: true
+      - run: |
+          node <<'NODE'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(x=>x.endsWith('.json')).map(x=>JSON.parse(fs.readFileSync('results/'+x)));
+          assert.equal(rows.length,6);
+          const sum={attempted:0,wins:0,losses:0,unfinished:0,privacy:0,changes:{},decks:{}};
+          const seeds=new Set();
+          for(const row of rows){
+           assert.equal(row.controlCommit,'8355a2e0ea0df861611c40409b5bce5d8c8890bc');
+           for(const seed of row.seeds){assert(!seeds.has(seed));seeds.add(seed);}
+           for(const k of ['attempted','wins','losses','unfinished'])sum[k]+=row.result[k];
+           sum.privacy+=row.privacy.filter(x=>x.passed).length;
+           for(const [k,v] of Object.entries(row.result.decks)){const d=sum.decks[k]||={wins:0,losses:0,unfinished:0};for(const key of Object.keys(d))d[key]+=v[key];}
+           for(const [k,v] of Object.entries(row.result.changes))sum.changes[k]=(sum.changes[k]||0)+v;
+          }
+          assert.equal(sum.attempted,24);assert.equal(seeds.size,6);assert.equal(sum.unfinished,0);assert.equal(sum.privacy,12);
+          console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum));
+          NODE
