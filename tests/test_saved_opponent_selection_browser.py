@@ -106,8 +106,12 @@ async def main():
    assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：ランダム（対戦まで非公開）'
    assert '相手の60枚デッキ' not in await modal.inner_text()
    assert 'たねポケモンなし' not in await modal.inner_text()
-   assert await page.locator('#ai-training-mode option[value="deck-trained"]').is_disabled()
-   assert await page.locator('#ai-training-mode option[value="shared-trained"]').is_disabled()
+   option=page.locator('#ai-training-mode option[value="deck-trained"]')
+   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
+   assert await option.text_content()=='デッキ専用育成AI（手動選択時のみ）'
+   option=page.locator('#ai-training-mode option[value="shared-trained"]')
+   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
+   assert await option.text_content()=='共有・復元AI（手動選択時のみ）'
    await random_picker.tap()
    assert await page.evaluate('window.__randomCalls')==0
    assert await random_picker.get_attribute('aria-pressed')=='false'

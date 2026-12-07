@@ -1,0 +1,54 @@
+name: Assemble qualified tree AI release
+on:
+  push:
+    branches: [ai/tree-release-integration-20261207]
+    paths: ['.github/workflows/ai-tree-release-assemble-20261207.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ai-tree-release-assemble-20261207
+  cancel-in-progress: false
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Incorporate exact latest main and preserve qualified AI inputs
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-edit 63aeefd1b3173e9ea6dbbf475aba8d88c9340b5e
+          git diff --exit-code 3d7ddcd770cbd776964d07fc3eac6c4f4eb50e6a HEAD -- engine/ data/ ui/mobile.js scripts/sync-reference-effects.cjs tests/ai-decision-quality.test.cjs tests/ai-decision-replay.test.cjs
+          git diff --exit-code 63aeefd1b3173e9ea6dbbf475aba8d88c9340b5e HEAD -- manifest.webmanifest index.html ui/pwa-install.js icon-192.png icon-512.png scripts/build-pwa-release.cjs
+      - name: Generate release and run retained regression checks
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node --check ui/mobile.js
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/ai-training.test.cjs
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-decision-quality.test.cjs > tests/ai-tree-qualified-quality.test.cjs
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-tree-commitment.test.cjs > tests/ai-tree-commitment.test.cjs
+          node tests/ai-tree-qualified-quality.test.cjs
+          node tests/ai-tree-commitment.test.cjs
+          rm tests/ai-tree-qualified-quality.test.cjs tests/ai-tree-commitment.test.cjs
+          node -e "const a=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');const x={window:{},console,performance,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),x);a.equal(typeof x.window.Pokeca.chooseTacticalCandidate,'function');a(fs.readFileSync('ui/mobile.js','utf8').includes('return Pokeca.chooseTacticalCandidate(input)'));"
+      - name: Verify regenerated changes and save to integration branch only
+        run: |
+          git diff --exit-code -- engine/ data/ ui/mobile.js scripts/ manifest.webmanifest index.html
+          node -e "const cp=require('node:child_process'),a=require('node:assert/strict');const paths=cp.execSync('git diff --name-only',{encoding:'utf8'}).trim().split('\n').filter(Boolean);a(paths.every(p=>['ui/engine.bundle.js','sw.js'].includes(p)),JSON.stringify(paths));"
+          sha256sum ui/engine.bundle.js sw.js ui/mobile.js
+          git add ui/engine.bundle.js sw.js
+          if ! git diff --cached --quiet; then git commit -m 'Regenerate qualified AI runtime and PWA cache manifest'; fi
+          git push origin HEAD:refs/heads/ai/tree-release-integration-20261207
+          git rev-parse HEAD
