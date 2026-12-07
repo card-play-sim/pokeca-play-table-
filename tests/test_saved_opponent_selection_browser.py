@@ -93,14 +93,32 @@ async def main():
   random_picker=page.locator('#deck-home-opponent-random')
   assert await random_picker.is_enabled()
   assert await page.locator('#deck-home-opponent-list').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===5')
-  # Deterministic test endpoints only: actual user action uses an unmodified Math.random.
-  for random_value,expected_id in [(0,fixture['you']['id']),(0.999999,fixture['ai']['id'])]:
-   await page.evaluate('v=>{window.__originalRandom=Math.random;Math.random=()=>v}',random_value)
-   try: await random_picker.tap()
-   finally: await page.evaluate('()=>{Math.random=window.__originalRandom;delete window.__originalRandom}')
-   assert await picker.input_value()=='saved:'+expected_id
+  # Blind mode must not draw until confirmation or reveal any candidate.
+  await page.evaluate('()=>{window.__randomCalls=0;window.__originalRandom=Math.random;Math.random=()=>{window.__randomCalls++;return 0.999999}}')
+  try:
+   await random_picker.tap()
+   assert await page.evaluate('window.__randomCalls')==0
+   assert await picker.input_value()==''
    assert await start.is_enabled()
-   assert await rows.filter(has=page.locator('input:checked')).count()==1
+   assert await page.locator('#deck-home-opponent-list').is_hidden()
+   assert await rows.filter(has=page.locator('input:checked')).count()==0
+   assert await random_picker.get_attribute('aria-pressed')=='true'
+   assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：ランダム（対戦まで非公開）'
+   assert '相手の60枚デッキ' not in await modal.inner_text()
+   assert 'たねポケモンなし' not in await modal.inner_text()
+   option=page.locator('#ai-training-mode option[value="deck-trained"]')
+   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
+   assert await option.text_content()=='デッキ専用育成AI（手動選択時のみ）'
+   option=page.locator('#ai-training-mode option[value="shared-trained"]')
+   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
+   assert await option.text_content()=='共有・復元AI（手動選択時のみ）'
+   await random_picker.tap()
+   assert await page.evaluate('window.__randomCalls')==0
+   assert await random_picker.get_attribute('aria-pressed')=='false'
+   assert await page.locator('#deck-home-opponent-list').is_visible()
+   assert await picker.input_value()==''
+   assert await start.is_disabled()
+  finally: await page.evaluate('()=>{Math.random=window.__originalRandom;delete window.__originalRandom;delete window.__randomCalls}')
   assert await page.locator('#ai-training-mode').evaluate('e=>e.getBoundingClientRect().height>=44')
   async def choose(deck_id):
    row=rows.filter(has=page.locator('input[value="saved:'+deck_id+'"]'))
@@ -128,6 +146,12 @@ async def main():
   await page.set_viewport_size(original_viewport)
   (ROOT/'artifacts').mkdir(exist_ok=True)
   await page.screenshot(path=str(ROOT/'artifacts/saved-opponent-selection-ui.png'))
+  await random_picker.tap()
+  assert await picker.input_value()=='' and await start.is_enabled()
+  assert await page.locator('#deck-home-opponent-list').is_hidden()
+  # At the actual confirmation only, force the last eligible index, then
+  # restore randomness before engine setup. The invalid last deck is excluded.
+  await modal.evaluate('e=>e.addEventListener("close",()=>{const original=Math.random;Math.random=()=>{Math.random=original;return 0.999999}},{capture:true,once:true})')
   await start.tap()
   await page.locator('#opening-choices').wait_for(timeout=30000)
   compact=page.locator('#opening-compact')
@@ -198,7 +222,7 @@ async def main():
   assert await page.evaluate('localStorage.getItem(PokecaSavedDecks.key)')==original
   assert not errors,errors
   report={'savedDeckOptions':3,'explicitChoiceRequired':True,
-          'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,'fiveColumnOpponentGrid':True,'randomEligibleOnly':True,
+          'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,'fiveColumnOpponentGrid':True,'randomEligibleOnly':True,'blindRandomDrawAtConfirmation':True,
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
           'openedRealMatch':True,'savedSessionExactAfterReload':True,

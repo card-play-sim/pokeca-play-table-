@@ -13,6 +13,7 @@
   const confirm = $('deck-home-confirm');
   let cards = new Map();
   let pending;
+  let blindRandom = false;
   let preparing = false;
   let matchData;
   const opponentSelect = $('deck-home-opponent');
@@ -109,8 +110,8 @@
 
   // Assemble both *chosen* 60-card print lists using the same official
   // readiness gate. Never swap a same-name print or silently use a fixed AI deck.
-  function selectedManifest() {
-    if (!chosen || !opponentSelect.value) throw Error('対戦相手のデッキを選んでください。');
+  function selectedManifest(value=opponentSelect.value,ownOnly=false) {
+    if (!chosen || (!ownOnly && !value)) throw Error('対戦相手のデッキを選んでください。');
     const savedDecks = saved.read().decks;
     const mine = savedDecks.find(deck => deck.id === chosen.ownId);
     if (!mine) throw Error('自分の保存デッキが見つかりません。');
@@ -124,33 +125,39 @@
       catch(error) { throw Error(side+'：'+deck.name+' — '+error.message); }
     }
     const mineCards = checkedEntries(mine,'自分');
+    const own={id:mine.id,name:mine.name,cards:mineCards};
+    if(ownOnly)return own;
     let opponent;
-    if (opponentSelect.value.startsWith('saved:')) {
-      const otherId = opponentSelect.value.slice('saved:'.length);
+    if (value.startsWith('saved:')) {
+      const otherId = value.slice('saved:'.length);
       const other = savedDecks.find(deck => deck.id === otherId);
       if (!other) throw Error('相手の保存デッキが見つかりません。');
       opponent = {id:other.id,name:other.name,cards:checkedEntries(other,'相手')};
-    } else if (validationUI && opponentSelect.value.startsWith('fixed:')) {
-      const index = Number(opponentSelect.value.slice('fixed:'.length));
+    } else if (validationUI && value.startsWith('fixed:')) {
+      const index = Number(value.slice('fixed:'.length));
       if (!Number.isInteger(index) || index<0 || index>1 || !chosen.fixed.decks[index])
         throw Error('相手の固定デッキが見つかりません。');
       opponent = chosen.fixed.decks[index];
     } else throw Error('対戦相手のデッキを選んでください。');
-    return {decks:[{id:mine.id,name:mine.name,cards:mineCards},opponent]};
+    return {decks:[own,opponent]};
   }
 
   function syncOpponentRows() {
     if (validationUI) return;
+    opponentList.hidden=blindRandom;
+    opponentRandom.setAttribute('aria-pressed',String(blindRandom));
+    opponentRandom.textContent=blindRandom?'デッキを手動で選ぶ':'⤨ ランダム選択';
+    $('deck-home-opponent-label').textContent=blindRandom?'ランダム対戦（非公開）':'相手のデッキ';
     let selectedLabel = '';
     for (const row of opponentList.children) {
       const radio = row.querySelector('input');
-      const selected = radio.value === opponentSelect.value;
+      const selected = !blindRandom && radio.value === opponentSelect.value;
       radio.checked = selected;
       row.classList.toggle('is-selected',selected);
       row.querySelector('.opponent-choice-state').textContent = selected ? '✓ 選択中' : '';
       if (selected) selectedLabel = row.querySelector('.opponent-choice-name').textContent;
     }
-    opponentCurrent.textContent = '相手：'+(selectedLabel || '未選択');
+    opponentCurrent.textContent = blindRandom?'相手：ランダム（対戦まで非公開）':'相手：'+(selectedLabel || '未選択');
   }
 
   function addOpponentRow(deck,catalogCards) {
@@ -162,7 +169,7 @@
     radio.value = 'saved:'+deck.id;
     radio.setAttribute('aria-describedby','deck-home-match-status');
     radio.addEventListener('change',()=>{
-      if (!radio.checked) return;
+      if (!radio.checked || blindRandom) return;
       opponentSelect.value = radio.value;
       refreshOpponent();
     });
@@ -196,16 +203,11 @@
     });
   }
   opponentRandom.addEventListener('click',()=>{
-    try {
-      const candidates=eligibleRandomOpponents();
-      opponentRandom.disabled=!candidates.length;
-      if(!candidates.length){matchStatus.textContent='ランダム選択できる対戦可能なデッキがありません。';return;}
-      const deck=candidates[Math.floor(Math.random()*candidates.length)];
-      opponentSelect.value='saved:'+deck.id;
-      refreshOpponent();
-      const row=opponentList.querySelector('.is-selected');
-      if(row){const a=row.getBoundingClientRect(),b=opponentList.getBoundingClientRect();if(a.top<b.top)opponentList.scrollTop+=a.top-b.top;else if(a.bottom>b.bottom)opponentList.scrollTop+=a.bottom-b.bottom;}
-    } catch(error){matchStatus.textContent=error.message;}
+    if(validationUI)return;
+    blindRandom=!blindRandom;
+    // No opponent is drawn, selected, or described before the start action.
+    opponentSelect.value='';
+    refreshOpponent();
   });
 
   function refreshOpponent() {
@@ -213,6 +215,23 @@
     window.PokecaMobile.refreshDeckAI?.(null);
     pending = null;
     startButton.disabled = true;
+    if(blindRandom){
+      // Deck-specific AI availability would disclose information about the draw.
+      const ai=$('ai-training-mode');
+      for(const [value,label] of [['deck-trained','デッキ専用育成AI'],['shared-trained','共有・復元AI']]){
+        const option=Array.from(ai?.options||[]).find(o=>o.value===value);
+        if(option){option.disabled=true;option.textContent=label+'（手動選択時のみ）';}
+      }
+      try{
+        const mine=selectedManifest('',true);
+        if(!eligibleRandomOpponents().length)throw Error('ランダム選択できる対戦可能なデッキがありません。');
+        pending=true;
+        matchStatus.textContent=mine.name+'（60枚） 対 ランダム（非公開）';
+        startButton.disabled=false;
+      }catch(error){matchStatus.textContent=error.message;}
+      return;
+    }
+    if(!validationUI)opponentRandom.disabled=!eligibleRandomOpponents().length;
     if (!opponentSelect.value) {
       matchStatus.textContent = '対戦相手を選んでください。';
       return;
@@ -241,6 +260,7 @@
         .catch(error => { matchData = null; throw error; });
       const [{cards,plans},fixed] = await matchData;
       chosen = {ownId:id,cards,plans,fixed};
+      blindRandom=false;
       pending = null;
       startButton.disabled = true;
       opponentSelect.replaceChildren();
@@ -286,17 +306,24 @@
     }
   }
 
-  opponentSelect.addEventListener('change',refreshOpponent);
+  opponentSelect.addEventListener('change',()=>{if(!blindRandom)refreshOpponent();});
   confirm.addEventListener('close',async () => {
     const proceed = confirm.returnValue === 'start' && pending;
+    const blind=blindRandom;
+    blindRandom=false;
     pending = null;
     if (!proceed) { chosen = null; return; }
     let manifest;
     try {
       // Re-check saved print identity in case another tab edited either deck.
-      manifest = selectedManifest();
+      if(blind){
+        const candidates=eligibleRandomOpponents();
+        if(!candidates.length)throw Error('ランダム選択できる対戦可能なデッキがありません。');
+        const deck=candidates[Math.floor(Math.random()*candidates.length)];
+        manifest=selectedManifest('saved:'+deck.id);
+      }else manifest = selectedManifest();
     } catch (error) {
-      status.textContent = '対戦開始できません：'+error.message;
+      status.textContent = blind?'対戦開始できません：デッキの保存状態を確認して、もう一度お試しください。':'対戦開始できません：'+error.message;
       chosen = null;
       return;
     }
