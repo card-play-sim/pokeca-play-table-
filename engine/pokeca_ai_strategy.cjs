@@ -324,6 +324,26 @@ function developmentBonus(action, context, runtime) {
     (stalled && action.type === 'use_ability' && draws ? 11 : 0);
 }
 
+function reserveBeforeAttack(g, actor, action, preparations, runtime) {
+  if (action.type !== 'attack_turn' || action.selections) return action;
+  const available = preparations.slice(0, 3).filter(({ action: move, preparation }) =>
+    move.type === 'attach_energy' && move.target !== 'active' && preparation >= 42);
+  if (!available.length) return action;
+  const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
+  if (!hit.exact || hit.win || !Number.isFinite(hit.damage) || hit.damage <= 0) return action;
+  for (const { action: move } of available) {
+    const next = runtime.previewAITransition(g, actor, move, { tactical: true });
+    if (!next) continue;
+    const followup = runtime.previewAIOptions(next, actor, { attacks: 8, preparations: 0 }).moves.find(candidate =>
+      candidate.attackIndex === action.attackIndex && candidate.toolAttackId === action.toolAttackId &&
+      candidate.evolutionAttackId === action.evolutionAttackId);
+    if (!followup) continue;
+    const result = runtime.previewAIAttack(next, actor, followup, { evaluateKnockout: true });
+    if (result.exact && result.damage === hit.damage && result.prizes === hit.prizes) return move;
+  }
+  return action;
+}
+
 function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
@@ -361,8 +381,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     let best = { action: normal, score: 24 };
     for (const { action } of attacks) {
       const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
-      const keepsBuilding = context && context.stalled && !hit.win && !(hit.exact && hit.damage >= hp(opponent.active));
-      const score = publicExchange(g, actor, hit, runtime, tactical ? { probes: 4 } : estimate) - (keepsBuilding ? 12 : 0);
+      const score = publicExchange(g, actor, hit, runtime, tactical ? { probes: 4 } : estimate);
       if (score > best.score) best = { action, score };
     }
     for (const { action, preparation } of preparations) {
@@ -401,7 +420,7 @@ function chooseStrategicCandidate(input, tactical = false) {
       if (strategy.phase === 'finish' && !state && action.type !== 'bench_basic') score *= 0.8;
       if (score > best.score + (strategy.phase === 'finish' ? 15 : 8)) best = { action, score };
     }
-    return best.action;
+    return tactical ? reserveBeforeAttack(g, actor, best.action, preparations, runtime) : best.action;
   } catch {
     return normal;
   }
@@ -412,4 +431,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack };

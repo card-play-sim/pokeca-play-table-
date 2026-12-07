@@ -5,7 +5,7 @@ const ctx={window:{},performance,Math:Object.create(Math),console,setTimeout};
 ctx.Math.random=()=>{throw Error('AI ranking consumed RNG');};
 const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
 vm.runInNewContext(bundle.replace('window.Pokeca={',
- "window.previewAIAttack=req('pokeca_reference_effect_runtime').previewAIAttack;window.Pokeca={"),ctx);
+ "window.previewAIAttack=req('pokeca_reference_effect_runtime').previewAIAttack;window.previewTacticalTransition=req('pokeca_reference_effect_runtime').previewAITransition;window.Pokeca={"),ctx);
 for(const r of receipts.replays){
  const before=JSON.stringify(r.observation),legal=JSON.stringify(r.legalActions);
  const selected=ctx.window.Pokeca.chooseBaseline({observation:r.observation,legalActions:r.legalActions});
@@ -405,4 +405,54 @@ assert.equal(new Set(decks.map(d=>JSON.stringify(d.cards))).size,4);
   assert.equal(JSON.stringify(declaration(game)),JSON.stringify(declaration(variant)),'unrevealed hand eligibility is private for '+actor);
  }
  console.log('PASS opponent hand inspection declaration hides unknown eligibility for both seats');
+}
+
+{
+ const engine=ctx.window.Pokeca;
+ const fromCatalog=new Map([...JSON.parse(fs.readFileSync('data/effect-extensions/compiled.json','utf8')).records,
+  ...JSON.parse(fs.readFileSync('data/reference-effects/plans.json','utf8')).records].map(record=>[record.officialCardId,record]));
+ const print=(id,count)=>{
+  const card=fromCatalog.get(id);
+  return {name:card.deckName,category:card.category,count,referenceOfficialCardId:id};
+ };
+ const forbidRandom=ctx.Math.random;
+ const stack=[print('45202',4),print('47165',4),print('47097',4),print('49465',48)];
+ let seed=82;
+ const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const match=engine.createReferenceValidationMatch({decks:[{id:'a',cards:stack},{id:'b',cards:stack}]},{rng,firstPlayer:'you'});
+ assert(match.ok);
+ let board=match.game;
+ delete board.pendingReferenceChoice;
+ board.turnNumber=3;
+ const own=board.players[0],take=(id)=>{
+  for(const zone of [own.hand,own.deck]){
+   const at=zone.findIndex(card=>card.validationReference.officialCardId===id);
+   if(at>=0)return zone.splice(at,1)[0];
+  }
+  throw Error('card missing '+id);
+ };
+ const carrier=take('47165');
+ own.bench.push({...carrier,cardId:carrier.id,enteredTurn:0,damage:0,energyCards:[],energies:[],tools:[]});
+ const energy=take('49465'),accelerator=take('47097');
+ own.discard.push(energy);
+ own.hand.push(accelerator);
+ ctx.Math.random=rng;
+ const port=engine.createUIPort({getGame:()=>board,setGame:value=>{board=value;}});
+ assert(port.loadGame(board).ok);
+ ctx.Math.random=forbidRandom;
+ const {observation,legalActions}=engine.getAIPolicyOptions(board,'you');
+ const action=legalActions.find(a=>a.cardId===accelerator.id&&a.selections.attachTo0?.[0]===carrier.id);
+ assert(action,JSON.stringify(legalActions.filter(a=>a.cardId===accelerator.id)));
+ const start=JSON.stringify(board);
+ assert.equal(ctx.window.previewTacticalTransition(observation,'you',action),null);
+ const preview=ctx.window.previewTacticalTransition(observation,'you',action,{tactical:true});
+ assert(preview);
+ assert.equal(preview.players[0].bench.find(c=>c.id===carrier.id).energyCards[0].id,energy.id);
+ assert.equal(JSON.stringify(board),start);
+ ctx.Math.random=rng;
+ const dispatched=port.dispatch('you',action);
+ ctx.Math.random=forbidRandom;
+ assert(dispatched.ok&&dispatched.transitionAudit.conservation.ok);
+ assert.equal(board.players[0].bench.find(c=>c.id===carrier.id).energyCards[0].id,energy.id);
+ console.log('PASS public discard energy acceleration matches canonical play without mutating the live board');
 }

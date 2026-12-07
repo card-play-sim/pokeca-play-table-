@@ -51,7 +51,7 @@ o=prepBoard();prepCheck(o,[hit,{...item,referenceTrainerCoinStart:true}],hit);
 console.log('PASS 14 opt-in AI preparation fixtures');
 
 {
- const {attackPotential,deckProfile,publicExchange,choosePublicReplacement,strategyFor,developmentContext,developmentBonus}=require('../engine/pokeca_ai_strategy.cjs');
+ const {attackPotential,deckProfile,publicExchange,choosePublicReplacement,strategyFor,developmentContext,developmentBonus,reserveBeforeAttack}=require('../engine/pokeca_ai_strategy.cjs');
  const energy=type=>({kind:'energy',energyType:type});
  const mon=(id,hp,damage,cost=[])=>({id,kind:'pokemon',basic:true,hp,damage:0,prizeCount:1,
   energyCards:[],attacks:[{damage,cost}]});
@@ -114,5 +114,17 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  const setupContext=developmentContext({turnNumber:2,players:[incoming,rival]},incoming,rival,
   strategyFor({turnNumber:2},incoming,rival),[drawAction,ready],reads);
  assert(developmentBonus(ready,setupContext,reads)>0,'prepare a visible compatible evolution early');
+ const strike=attack(0),reserve={type:'attach_energy',cardIndex:0,target:0};
+ const before={hit:{damage:60,exact:true,prizes:1}},after={hit:{...before.hit}};
+ const publicPlan={
+  previewAIAttack:state=>state.hit,
+  previewAITransition:()=>after,
+  previewAIOptions:()=>({moves:[strike]})
+ };
+ assert.equal(reserveBeforeAttack(before,'you',strike,[{action:reserve,preparation:50}],publicPlan),reserve);
+ after.hit.damage=30;
+ assert.equal(reserveBeforeAttack(before,'you',strike,[{action:reserve,preparation:50}],publicPlan),strike);
+ before.hit.win=true;
+ assert.equal(reserveBeforeAttack(before,'you',strike,[{action:reserve,preparation:50}],publicPlan),strike);
  console.log('PASS strategic phase, submitted deck, mixed energy and two-turn prize exchange');
 }
