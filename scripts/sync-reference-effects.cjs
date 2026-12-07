@@ -94,6 +94,7 @@ bundle=bundle.replace('getReferenceEffectCatalog:()=>JSON.parse(JSON.stringify(r
 replaceOnceOrPresent("chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,","chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,");
 replaceOnceOrPresent("choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,","choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,");
 replaceOnceOrPresent("chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,","chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,");
+replaceOnceOrPresent("chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,","chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,");
 // Restore the previously verified AI gateway on every regeneration, including after main updates.
 put('pokeca_ai_port',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'));
 replaceOnceOrPresent("getLegalActions:req('pokeca_ai_port').getLegalActions,","getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,");
