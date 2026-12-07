@@ -146,7 +146,25 @@ async def main():
   assert fastest['snapshot']['turnPlayer']==slow['snapshot']['turnPlayer']=='you'
   assert [(e['player'],e['type']) for e in fastest['snapshot']['history']]==[(e['player'],e['type']) for e in slow['snapshot']['history']]
   await choose_speed('最速','fast')
+  # Exercise real public and private effect receipts in ordinary history (not mock card data).
+  initial=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ロケット団のニューラ'],'hand':{'1':['ハイパーボール','シアノ','トウコ']},'opponentTurn':True})
+  public_result=await page.evaluate('''()=>{const p=PokecaMobile.port,s=p.getSnapshot(),ai=s.players[1],item=ai.hand.find(c=>c.name==='ハイパーボール'),option=p.getHandOptions('ai',item.id).find(o=>o.ok);const action={...option.action,selections:{}};for(const r0 of option.requests){const r=Pokeca.resolveReferenceRequest(r0,option.requests,action.selections);action.selections[r.key]=r.candidates.slice(0,r.key==='discard'?2:1).map(c=>c.instanceId||c.id);}const selected=action.selections.cards[0],card=ai.deck.find(c=>c.id===selected);return {result:p.dispatch('ai',action),name:card.name};}''')
+  assert public_result['result']['ok'],public_result
+  await page.locator('#history-open').tap()
+  log=await page.locator('#sheet-content').inner_text()
+  assert '公開：'+public_result['name'] in log,log
+  assert '手札に加えた：'+public_result['name'] in log,log
+  await page.locator('#sheet-close').tap()
+  # Falcon's unrestricted search may reveal the count but never the selected identities.
+  initial=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ファイアローex'],'energy':{'1':{'active':['基本悪エネルギー','基本超エネルギー']}},'opponentTurn':True})
+  private_result=await page.evaluate('''()=>{const p=PokecaMobile.port,before=p.getSnapshot(),ai=before.players[1],option=p.getPokemonActions('ai',ai.active.id).find(o=>o.kind==='attack'&&o.enabled&&o.label.includes('かぎづめハント'));if(!option)return {error:'attack unavailable',options:p.getPokemonActions('ai',ai.active.id)};const result=p.dispatch('ai',option.action);if(!result.ok)return {result:{ok:false}};const after=p.getSnapshot(),receipts=after.history.slice(before.history.length).filter(e=>e.player==='ai'&&e.details?.command==='ADD_TO_HAND'&&e.details.fromZone==='deck'&&!e.details.reference&&e.details.privateTo==='ai'),ids=receipts.flatMap(e=>e.details.cardIds||[]),names=ids.map(id=>ai.deck.find(c=>c.id===id)?.name);return {result:{ok:result.ok},names,ids,allInHand:ids.every(id=>after.players[1].hand.some(c=>c.id===id))};}''')
+  assert private_result.get('result',{}).get('ok') and len(set(private_result.get('ids',[])))==2 and len(private_result.get('names',[]))==2 and all(private_result['names']) and private_result.get('allInHand'),private_result
+  await page.locator('#history-open').tap()
+  log=await page.locator('#sheet-content').inner_text()
+  assert '相手が山札から2枚手札に加えた' in log,log
+  assert all(name not in log for name in private_result['names']),(private_result['names'],log)
+  await page.locator('#sheet-close').tap()
   assert not errors,errors
-  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'physicalAndroidVerified':False},ensure_ascii=False))
+  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'publicSearchIdentity':True,'privateSearchNoIdentity':True,'physicalAndroidVerified':False},ensure_ascii=False))
   await context.close();await browser.close()
 if __name__=='__main__':asyncio.run(main())
