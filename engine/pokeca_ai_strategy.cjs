@@ -509,6 +509,18 @@ function chooseEnergyMoveRetreat(input,normal,runtime){
 // transitions. Rollout sampling uses a local stream, never the game's RNG.
 // The next-turn value is an estimate of public retaliation, not a simulation
 // of actual unknown draws or of the opponent's hidden cards.
+// Keep the highest ranked candidates while reserving space for distinct
+// action categories. The ranking remains deterministic on equal scores.
+function diverseTreeBranches(ranked,limit){
+  const result=ranked.slice(0,Math.min(3,limit)),used=new Set(result),types=new Set(result.map(x=>x.action.type));
+  for(const row of ranked){
+    if(result.length>=limit)break;
+    if(types.has(row.action.type))continue;
+    result.push(row);used.add(row);types.add(row.action.type);
+  }
+  for(const row of ranked){if(result.length>=limit)break;if(!used.has(row))result.push(row);}
+  return result.map(row=>row.action);
+}
 function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,maxDepth=3}={}){
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
@@ -531,14 +543,15 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   function make(state,first,depth,cost,committed=false){
     const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
-    const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:10,includeEffects:true,tactical:true,publicEnergyMove:true});
+    const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:16,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true});
     const ranked=option.next.filter(a=>{if(!allowed.has(a.type)||a.referenceTrainerCoinStart)return false;const gain=repeatedEnergyMoveGain(side,a,runtime);return gain===null||gain>0.001;}).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
     const keys=new Set();
-    const actions=ranked.filter(({action:a})=>{
+    const unique=ranked.filter(({action:a})=>{
       const e=a.type==='attach_energy'?side.hand[a.cardIndex]:null;
       const key=e&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'?JSON.stringify([a.type,a.target,e.energyType]):JSON.stringify(a);
       if(keys.has(key))return false;keys.add(key);return true;
-    }).slice(0,depth===0?8:5).map(x=>x.action);
+    });
+    const actions=diverseTreeBranches(unique,depth===0?8:5);
     let score=-cost,proved=false,win=false;
     for(const move of option.moves){
       const hit=runtime.previewAIAttack(state,actor,move,opts);
@@ -720,4 +733,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches };
