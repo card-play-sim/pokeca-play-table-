@@ -1,0 +1,97 @@
+name: Tree champion remaining loss analysis
+on:
+  push:
+    branches: [ai/strategic-tree-20261207]
+    paths: ['.github/workflows/ai-tree-champion-loss-analysis-20261207.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-tree-champion-loss-analysis
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tree-strength-1000-summary
+          run-id: 47763250640
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Verify exact champion inputs and select unreplayed losses
+        run: |
+          git diff --exit-code 03bcc042145ba090e1b084a625cba78f1c2bd70c HEAD -- engine/ scripts/ ui/ data/ tests/ai-strength-benchmark-real.cjs tests/ai-strength-benchmark-harness.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),a=require('node:assert/strict');
+          const r=JSON.parse(fs.readFileSync('evidence/tree-strength-1000-summary.json','utf8'));
+          const prior=JSON.parse(fs.readFileSync('tests/fixtures/ai-tree-first-100-20261207.json','utf8'));
+          a.equal(r.attempted,1000);a.equal(r.wins,532);a.equal(r.losses,468);a.equal(r.lossSamples.length,98);
+          const key=s=>JSON.stringify([s.seed,s.pair,s.firstPlayer,s.trial,s.decisions[0].step]);
+          const known=new Set(prior.lossSamples.map(key));
+          a.equal(known.size,10);
+          const remaining=r.lossSamples.filter(s=>!known.has(key(s)));
+          a.equal(remaining.length,88);
+          a.equal(new Set(remaining.map(key)).size,88);
+          fs.writeFileSync('evidence/remaining.json',JSON.stringify({lossSamples:remaining}));
+          NODE
+      - name: Replay only new recorded decisions
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p artifacts/replay
+          fail=0
+          for i in $(seq "$SHARD" 8 87); do
+            if node tests/ai-tree-counterfactual-replay.cjs evidence/remaining.json "$i" > "artifacts/replay/$i.json" 2> "artifacts/replay/$i.stderr"; then
+              cat "artifacts/replay/$i.json"
+            else
+              cat "artifacts/replay/$i.stderr"
+              fail=$((fail+1))
+            fi
+          done
+          test "$fail" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: champion-loss-replay-${{ matrix.shard }}
+          path: artifacts/replay/
+          if-no-files-found: error
+  summary:
+    needs: replay
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: champion-loss-replay-*
+          merge-multiple: true
+          path: evidence
+      - run: |
+          node <<'NODE'
+          const fs=require('node:fs'),a=require('node:assert/strict');
+          const rows=[];
+          for(let i=0;i<88;i++){try{rows.push({index:i,...JSON.parse(fs.readFileSync('evidence/'+i+'.json','utf8'))});}catch{}}
+          const result={requested:88,completed:rows.length,reversed:rows.filter(r=>r.reversed).length,unchanged:rows.filter(r=>!r.reversed).length,rows};
+          fs.writeFileSync('champion-remaining-loss-summary.json',JSON.stringify(result,null,2));
+          console.log(JSON.stringify({...result,rows:undefined}));
+          a.equal(rows.length,88);
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: champion-remaining-loss-summary
+          path: champion-remaining-loss-summary.json
+          if-no-files-found: error
