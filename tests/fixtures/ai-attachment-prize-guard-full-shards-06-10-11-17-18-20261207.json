@@ -1,0 +1,1004 @@
+{
+  "sourceRun": 47816619403,
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "candidate": "e7dbeef340afde683d34ebccd55779a3e6b6373b",
+  "reports": [
+    {
+      "shard": 6,
+      "id": 146620626180,
+      "result": {
+        "wins": 30,
+        "losses": 30,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 12,
+          "losses": 18,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 18,
+          "losses": 12,
+          "unfinished": 0
+        },
+        "changes": {
+          "attach_energy": 2
+        },
+        "pairs": {
+          "1-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "diverse-0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-1": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 5,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 2,
+            "losses": 12,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 4,
+            "losses": 8,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 13,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-0": {
+            "wins": 2,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 2,
+            "losses": 0,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [
+          {
+            "seed": 1329384272,
+            "pair": "2-3",
+            "firstPlayer": "you",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 22,
+                "turn": 7,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "ノコッチ",
+                "bench": 2,
+                "opponent": "シェイミ",
+                "prizes": [
+                  6,
+                  5
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 1329384272,
+            "pair": "2-3",
+            "firstPlayer": "ai",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 19,
+                "turn": 6,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "シェイミ",
+                "bench": 4,
+                "opponent": "シェイミ",
+                "prizes": [
+                  6,
+                  5
+                ]
+              }
+            ]
+          }
+        ],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 2252,
+          "meanMs": 71.90780825488484,
+          "p95Ms": 203.94693899992853,
+          "maxMs": 985.2410499999532
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2257,
+            "meanMs": 33.82149365573745,
+            "p95Ms": 97.8683360000141,
+            "maxMs": 535.1709350000601
+          },
+          "candidate": {
+            "decisions": 2252,
+            "meanMs": 35.453290293516886,
+            "p95Ms": 106.54084699996747,
+            "maxMs": 489.3569659999339
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    },
+    {
+      "shard": 10,
+      "id": 146620626249,
+      "result": {
+        "wins": 31,
+        "losses": 29,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 13,
+          "losses": 17,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 18,
+          "losses": 12,
+          "unfinished": 0
+        },
+        "changes": {
+          "attach_energy": 11
+        },
+        "pairs": {
+          "1-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 5,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-1": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 7,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 1,
+            "losses": 13,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 5,
+            "losses": 7,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 12,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0": {
+            "wins": 5,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 0,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 0,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [
+          {
+            "seed": 4188249216,
+            "pair": "2-3",
+            "firstPlayer": "ai",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 94,
+                "turn": 31,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "ドラメシヤ",
+                "bench": 5,
+                "opponent": "シェイミ",
+                "prizes": [
+                  4,
+                  3
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 1921090372,
+            "pair": "1-2",
+            "firstPlayer": "ai",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 31,
+                "turn": 14,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "ノコッチ",
+                "bench": 5,
+                "opponent": "ノコッチ",
+                "prizes": [
+                  5,
+                  6
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 2308367289,
+            "pair": "0-3",
+            "firstPlayer": "ai",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 59,
+                "turn": 17,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "シェイミ",
+                "bench": 4,
+                "opponent": "ラティアスex",
+                "prizes": [
+                  6,
+                  3
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 667835754,
+            "pair": "1-2",
+            "firstPlayer": "you",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 80,
+                "turn": 33,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "シェイミ",
+                "bench": 4,
+                "opponent": "ノコッチ",
+                "prizes": [
+                  4,
+                  4
+                ]
+              },
+              {
+                "step": 99,
+                "turn": 39,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "ノコッチ",
+                "bench": 4,
+                "opponent": "シェイミ",
+                "prizes": [
+                  3,
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 2504,
+          "meanMs": 73.07221471525503,
+          "p95Ms": 220.98930700006895,
+          "maxMs": 1543.817945000017
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2518,
+            "meanMs": 33.51309074424136,
+            "p95Ms": 103.11338799999794,
+            "maxMs": 614.523503000004
+          },
+          "candidate": {
+            "decisions": 2504,
+            "meanMs": 35.66251839975911,
+            "p95Ms": 117.05797000002349,
+            "maxMs": 777.3986789999763
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    },
+    {
+      "shard": 18,
+      "id": 146620626254,
+      "result": {
+        "wins": 31,
+        "losses": 29,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 15,
+          "losses": 15,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 16,
+          "losses": 14,
+          "unfinished": 0
+        },
+        "changes": {
+          "attach_energy": 4
+        },
+        "pairs": {
+          "1-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 5,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-1": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 8,
+            "losses": 0,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 1,
+            "losses": 13,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 4,
+            "losses": 8,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 12,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0": {
+            "wins": 3,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [
+          {
+            "seed": 3639706014,
+            "pair": "2-3",
+            "firstPlayer": "you",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 29,
+                "turn": 9,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "ノコッチ",
+                "bench": 4,
+                "opponent": "ドラメシヤ",
+                "prizes": [
+                  6,
+                  5
+                ]
+              }
+            ]
+          }
+        ],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 2413,
+          "meanMs": 69.07234687898875,
+          "p95Ms": 202.53368400002364,
+          "maxMs": 1447.6217290000059
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2405,
+            "meanMs": 32.17893391476086,
+            "p95Ms": 93.58071600005496,
+            "maxMs": 718.1305690000008
+          },
+          "candidate": {
+            "decisions": 2413,
+            "meanMs": 33.63486690219583,
+            "p95Ms": 103.95392400003038,
+            "maxMs": 726.3836799999699
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    },
+    {
+      "shard": 11,
+      "id": 146620626263,
+      "result": {
+        "wins": 29,
+        "losses": 31,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 15,
+          "losses": 15,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 14,
+          "losses": 16,
+          "unfinished": 0
+        },
+        "changes": {
+          "attach_energy": 6
+        },
+        "pairs": {
+          "0-2": {
+            "wins": 5,
+            "losses": 7,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "diverse-1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-1-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 14,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 0,
+            "losses": 10,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 4,
+            "losses": 8,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 5,
+            "losses": 5,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 4,
+            "losses": 0,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 0,
+            "losses": 4,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [
+          {
+            "seed": 1442389588,
+            "pair": "0-2",
+            "firstPlayer": "you",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 38,
+                "turn": 12,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "シェイミ",
+                "bench": 1,
+                "opponent": "ノコッチ",
+                "prizes": [
+                  6,
+                  3
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 2456293814,
+            "pair": "1-2",
+            "firstPlayer": "ai",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 65,
+                "turn": 26,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "シェイミ",
+                "bench": 4,
+                "opponent": "ノコッチ",
+                "prizes": [
+                  5,
+                  4
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 189134970,
+            "pair": "0-2",
+            "firstPlayer": "you",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 42,
+                "turn": 12,
+                "baseline": "attach_energy",
+                "candidate": "attach_energy",
+                "active": "シェイミ",
+                "bench": 5,
+                "opponent": "シェイミ",
+                "prizes": [
+                  6,
+                  4
+                ]
+              }
+            ]
+          }
+        ],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 2270,
+          "meanMs": 69.71412006167442,
+          "p95Ms": 223.43072000000393,
+          "maxMs": 998.8583900000085
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2283,
+            "meanMs": 32.60199177354328,
+            "p95Ms": 104.31565300002694,
+            "maxMs": 388.7774400000053
+          },
+          "candidate": {
+            "decisions": 2270,
+            "meanMs": 33.96918657533077,
+            "p95Ms": 111.41824400005862,
+            "maxMs": 494.95570200000657
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    },
+    {
+      "shard": 17,
+      "id": 146620626349,
+      "result": {
+        "wins": 32,
+        "losses": 28,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 16,
+          "losses": 14,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 16,
+          "losses": 14,
+          "unfinished": 0
+        },
+        "changes": {
+          "attach_energy": 5
+        },
+        "pairs": {
+          "0-2": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "diverse-1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-1-2": {
+            "wins": 4,
+            "losses": 0,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 10,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 3,
+            "losses": 7,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 5,
+            "losses": 5,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 3,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 3,
+            "losses": 1,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          4
+        ],
+        "timing": {
+          "decisions": 2379,
+          "meanMs": 73.31250016477547,
+          "p95Ms": 221.55863399989903,
+          "maxMs": 1062.7896950000431
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2381,
+            "meanMs": 32.14923348089009,
+            "p95Ms": 96.89955000003101,
+            "maxMs": 393.1919689999777
+          },
+          "candidate": {
+            "decisions": 2379,
+            "meanMs": 35.65893847835222,
+            "p95Ms": 119.63197099999525,
+            "maxMs": 517.9719010000117
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    }
+  ]
+}
