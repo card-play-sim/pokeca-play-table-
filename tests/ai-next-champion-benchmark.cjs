@@ -92,7 +92,7 @@ if(require.main===module)(async()=>{
  const shard=process.env.AI_BENCHMARK_SHARD===undefined?null:Number(process.env.AI_BENCHMARK_SHARD);
  assert(shard===null||(requested===100&&Number.isInteger(shard)&&shard>=0&&shard<20),'Invalid benchmark shard');
  const games=shard===null?requested:shard<5?20:60;
- const offset=775+(shard===null?0:shard<5?5*shard:25+15*(shard-5));
+ const offset=1025+(shard===null?0:shard<5?5*shard:25+15*(shard-5));
  const seeds=Array.from({length:games/4},(_,i)=>Math.imul(offset+i+1,2654435761)>>>0);
  const mode=process.env.AI_BENCHMARK_POLICY||'standard';
  assert(['standard','strategic','tactical'].includes(mode),'Unknown benchmark candidate');
