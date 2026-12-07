@@ -29,6 +29,7 @@ async options => {
  }
  // End-only scenario: the opponent has already drawn, has no playable hand or energy.
  if(options.opponentEndOnly){if(g.players[1].hand.length||g.players[1].active.energyCards.length||g.players[1].bench.length)throw Error('End-only fixture requires empty hand and no bench or energy');g.turnPlayer='ai';g.turnNumber=4;}
+ if(options.opponentTurn){g.turnPlayer='ai';g.turnNumber=4;}
  const loaded=PokecaMobile.port.loadGame(g);if(!loaded.ok||loaded.viewError)throw Error(JSON.stringify(loaded));
  return PokecaMobile.port.getSnapshot();
 }
