@@ -1,0 +1,40 @@
+name: Eight tournament deck opening readiness
+on:
+  push:
+    branches: [ai/tournament-benchmark-fixtures-20261207]
+    paths: ['.github/workflows/ai-tournament-opening-gate.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  opening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-eight-exact-print-intake
+          run-id: 47841204546
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - run: |
+          cp tests/ai-tournament-opening-gate.cjs /tmp/opening-gate.cjs
+          cp tests/fixtures/ai-tournament-deck-sources-20261207.json /tmp/tournament-sources.json
+          git checkout --detach 73d5a2e8b5aba18b2a1c0ad6b2d40a5e82bbd984
+          cp /tmp/opening-gate.cjs tests/ai-tournament-opening-gate.cjs
+          mkdir -p tests/fixtures
+          cp /tmp/tournament-sources.json tests/fixtures/ai-tournament-deck-sources-20261207.json
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ai-tournament-opening-gate.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tournament-opening-gate
+          path: artifacts/tournament-opening/
