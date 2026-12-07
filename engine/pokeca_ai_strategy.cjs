@@ -603,14 +603,63 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
   return best?.first||normal;
 }
+// Compare alternative legal basic energy attachments before committing the
+// once-per-turn resource. Use the existing public two-turn exchange model,
+// and do not displace a proven immediate victory or an uncertain attack.
+function chooseAttachmentAllocation(input,selected,runtime){
+  const {observation:g,legalActions}=input;
+  const actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     selected?.type!=='attach_energy'||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return selected;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||!own.bench.length||own.normalEnergyAttached)return selected;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const candidates=[],seen=new Set();
+  for(const action of [selected,...legalActions.filter(a=>a.type==='attach_energy')]){
+    const energy=own.hand[action.cardIndex],target=action.target==='active'?own.active:own.bench[action.target];
+    if(!target||energy?.kind!=='energy'||!energy.energyType||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY'){
+      if(action===selected)return selected;
+      continue;
+    }
+    const key=JSON.stringify([action.target,energy.energyType]);
+    if(seen.has(key))continue;
+    seen.add(key);
+    const state=runtime.previewAITransition(g,actor,action,{tactical:true});
+    if(!state){if(action===selected)return selected;continue;}
+    const moves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+    const hits=moves.map(move=>runtime.previewAIAttack(state,actor,move,opts));
+    if(hits.some(hit=>!hit.exact||!Number.isFinite(hit.damage))){
+      if(action===selected)return selected;
+      continue;
+    }
+    if(hits.some(hit=>hit.win)){
+      if(action===selected)return selected;
+      return action;
+    }
+    // A no-attack position is scored as a pass, not a fictitious attack.
+    const options=hits.length?hits:[{exact:true,damage:0,prizes:0,win:false}];
+    const score=Math.max(...options.map(hit=>publicExchange(state,actor,hit,runtime,{probes:8,terminalThreats:true})));
+    const immediate=Math.max(0,...hits.map(hit=>attackReward(hit,enemy.active,own.prizes)));
+    if(Number.isFinite(score))candidates.push({action,score,immediate});
+    if(seen.size>=10)break;
+  }
+  const baseline=candidates.find(c=>c.action===selected);
+  if(!baseline)return selected;
+  // Avoid sacrificing immediate prize-taking power for a guessed future
+  // benefit. Compare only attachments with at least the same immediate value.
+  return candidates.filter(c=>c.immediate>=baseline.immediate&&c.score>baseline.score+14)
+    .sort((a,b)=>b.score-a.score)[0]?.action||selected;
+}
 function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
-    return recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+    const selected=recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+    try{return chooseAttachmentAllocation(input,selected,runtime);}catch{return selected;}
   }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, chooseAttachmentAllocation };
