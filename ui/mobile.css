@@ -761,3 +761,10 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 
 /* Concession and recent-action status need two non-overlapping rows on compact phones. */
 @media(max-width:600px) and (orientation:portrait){.turnbar #recent-actions{flex:0 0 100%;height:19px;min-height:19px;max-height:19px}.turnbar{row-gap:2px}#concede-match{height:22px;line-height:16px}}
+
+/* Ordinary hand: single horizontal strip; overview retains its existing multi-row grid. */
+.app:not(.hand-expanded) #self-hand{display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:flex-start;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;gap:4px;padding:3px 2px}
+.app:not(.hand-expanded) #self-hand .card{flex:0 0 auto;width:68px;height:auto;max-height:95px;aspect-ratio:63/88;touch-action:pan-x}
+@media(max-height:650px){.app:not(.hand-expanded) #self-hand .card{width:53px;max-height:74px}}
+@media(orientation:landscape) and (max-height:520px){.app:not(.hand-expanded) #self-hand .card{width:21px;max-height:29px}}
+#self-hand::-webkit-scrollbar{height:5px}
