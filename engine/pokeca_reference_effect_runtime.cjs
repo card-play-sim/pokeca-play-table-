@@ -7241,6 +7241,24 @@ function previewAIRepeatedEnergyMoves(g,actor,limit=48){
 }
 // Produce visible, canonical preparation alternatives, then interleave
 // categories so a hand full of one kind of card cannot starve the search.
+function previewAICounterTransferMoves(g,actor,limit=12){
+ if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return [];
+ const p=player(g,actor),o=opponent(g,actor),routes=[];
+ const sources=field(p).filter(c=>(c.damage||0)>=10);
+ const targets=field(o);
+ for(const holder of field(p))for(const a of enabledAbilities(g,holder)){
+  if(a.plan?.mechanic!=='ADRENA_BRAIN'||a.plan.ownRocket)continue;
+  for(const source of sources)for(const target of targets){
+   const count=Math.min(3,Math.floor(source.damage/10));
+   if((target.damage||0)+count*10>=target.hp)continue;
+   const action={type:'use_ability',sourceInstanceId:id(holder),abilityId:a.effectId,selections:{source:[id(source)],target:[id(target)],count}};
+   if(!publicAIPreparation(g,actor,action,true)||preflight(g,actor,action).errors.length)continue;
+   routes.push({action,rank:(target===o.active?30:0)+count*10+(source===p.active?15:0)});
+  }
+ }
+ return routes.sort((a,b)=>b.rank-a.rank).slice(0,Math.max(0,Math.min(12,limit))).map(x=>x.action);
+}
 function previewAIDiversePreparations(g,actor,limit=16){
  const p=player(g,actor);
  if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||
@@ -7268,6 +7286,7 @@ function previewAIDiversePreparations(g,actor,limit=16){
    add(completeAction(g,actor,option));
   }
  }
+ for(const action of previewAICounterTransferMoves(g,actor,8))add(action);
  for(const source of field(p))for(const option of pokemonActions(g,actor,id(source))){
   if(!['retreat','ability'].includes(option.kind)||option.requests?.some(r=>r.hiddenUntilActivation))continue;
   add(option.kind==='ability'?completeAction(g,actor,option):option.action);
@@ -7333,4 +7352,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
