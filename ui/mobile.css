@@ -768,3 +768,8 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 @media(max-height:650px){.app:not(.hand-expanded) #self-hand .card{width:53px;max-height:74px}}
 @media(orientation:landscape) and (max-height:520px){.app:not(.hand-expanded) #self-hand .card{width:21px;max-height:29px}}
 #self-hand::-webkit-scrollbar{height:5px}
+
+/* Concede stays visible even during replay; preserve the recent-action row. */
+#concede-match{min-height:28px;height:28px;padding:2px 9px;font-size:12px;font-weight:800;line-height:20px;border:1px solid #a84940;color:#a22b27;background:#fff0ee;border-radius:7px}
+@media(max-width:600px) and (orientation:portrait){.app:not(.hand-expanded){grid-template-rows:46px 54px minmax(0,1fr) 46px 124px 20px}#concede-match{height:32px;min-height:32px}}
+@media(max-width:600px) and (max-height:650px) and (orientation:portrait){.app:not(.hand-expanded){grid-template-rows:42px 54px minmax(0,1fr) 44px 106px 18px}}

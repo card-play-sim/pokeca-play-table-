@@ -298,7 +298,7 @@ window.PokecaMobileBuild='258';
   }
   function installTrainingControls(){
     const home=$('deck-home'),confirm=$('deck-home-confirm');if(!home||!confirm)return;
-    const label=document.createElement('label');label.textContent='対戦AI';
+    const label=document.createElement('label');label.className='match-ai-choice';const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';label.append(title);
     const select=document.createElement('select');select.id='ai-training-mode';select.append(new Option('標準AI','standard'),new Option('育成AI','trained'),new Option('改善AI（試験版）','trial'));select.options[2].disabled=typeof Pokeca.choosePreparationCandidate!=='function';label.append(select);
     select.append(new Option('デッキ専用育成AI（未育成）','deck-trained'));select.options[3].disabled=true;select.append(new Option('共有・復元AI（未登録）','shared-trained'));select.options[4].disabled=true;
     confirm.insertBefore(label,$('deck-home-match-status'));refreshTrainingSelection();

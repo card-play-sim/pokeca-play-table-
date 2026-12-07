@@ -22,7 +22,7 @@
   <dialog id="deck-home-confirm" aria-labelledby="deck-home-confirm-title">
     <h2 id="deck-home-confirm-title">対戦相手を選ぶ</h2>
     <p id="deck-home-selection"></p>
-    <label id="deck-home-opponent-label" for="deck-home-opponent">相手のデッキ</label>
+    <div class="opponent-picker-heading"><label id="deck-home-opponent-label" for="deck-home-opponent">相手のデッキ</label><button type="button" id="deck-home-opponent-random" hidden disabled>⤨ ランダム選択</button></div>
     <select id="deck-home-opponent" aria-describedby="deck-home-match-status" required>
       <option value="">相手のデッキを選択</option>
     </select>
@@ -34,7 +34,7 @@
 </main>
 <div class="app" id="app" hidden>
 <header class="topbar"><div class="brand"><span class="brand-mark">◈</span><div><h1>PLAY TABLE</h1><small>ポケカ · <strong id="build-revision">v258</strong></small></div></div><div class="top-actions"><button id="demo-open" hidden style="display:none" aria-label="固定デッキで検証用AI対戦を開始">固定デッキ対戦</button><a id="battle-home" href="./">デッキ一覧</a><button id="history-open" aria-label="履歴を開く">履歴 <span id="history-count">0</span></button><select id="opponent-speed-quick" aria-label="相手の行動速度" title="相手の行動速度"><option value="fastest">最速</option><option value="fast" selected>速い</option><option value="slow">遅い</option></select><button id="menu-open" aria-label="メニューを開く">⋯</button></div></header>
-<div class="turnbar"><span class="live-dot"></span><strong id="turn-label"></strong><span id="game-note">実証・練習盤面</span><button type="button" id="concede-match" aria-label="対戦を投了する">投了</button></div>
+<div class="turnbar"><span class="live-dot"></span><strong id="turn-label"></strong><span id="game-note">実証・練習盤面</span><button type="button" id="concede-match" aria-label="対戦を投了する"><span aria-hidden="true">⚑</span> 投了する</button></div>
 <main class="table" aria-label="対戦盤面">
 <section class="side opponent" aria-label="相手の場">
 <div class="side-meta"><span class="player-label">相手</span><div class="opponent-hand-summary" aria-label="相手の手札枚数"><span class="opponent-hand-label">相手の手札</span><strong id="opponent-hand-count" aria-live="polite">0枚</strong><div id="opponent-hand" aria-hidden="true"></div></div><div id="opponent-effects" class="scope-effects" aria-label="相手側の制限"></div></div>

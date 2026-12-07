@@ -90,6 +90,18 @@ async def main():
   assert await rows.count()==3
   assert await rows.filter(has=page.locator('input:checked')).count()==0
   assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：未選択'
+  random_picker=page.locator('#deck-home-opponent-random')
+  assert await random_picker.is_enabled()
+  assert await page.locator('#deck-home-opponent-list').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===5')
+  # Deterministic test endpoints only: actual user action uses an unmodified Math.random.
+  for random_value,expected_id in [(0,fixture['you']['id']),(0.999999,fixture['ai']['id'])]:
+   await page.evaluate('v=>{window.__originalRandom=Math.random;Math.random=()=>v}',random_value)
+   try: await random_picker.tap()
+   finally: await page.evaluate('()=>{Math.random=window.__originalRandom;delete window.__originalRandom}')
+   assert await picker.input_value()=='saved:'+expected_id
+   assert await start.is_enabled()
+   assert await rows.filter(has=page.locator('input:checked')).count()==1
+  assert await page.locator('#ai-training-mode').evaluate('e=>e.getBoundingClientRect().height>=44')
   async def choose(deck_id):
    row=rows.filter(has=page.locator('input[value="saved:'+deck_id+'"]'))
    await row.locator('.opponent-choice-name').tap()
@@ -110,6 +122,8 @@ async def main():
   original_viewport=page.viewport_size
   await page.set_viewport_size({'width':320,'height':568})
   assert await modal.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+  assert await page.locator('#deck-home-opponent-list').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===5&&e.scrollWidth<=e.clientWidth+1')
+  assert await random_picker.evaluate('e=>e.getBoundingClientRect().height>=44')
   assert await start.evaluate('el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.top>=0 && r.height>=44;}')
   await page.set_viewport_size(original_viewport)
   (ROOT/'artifacts').mkdir(exist_ok=True)
@@ -184,7 +198,7 @@ async def main():
   assert await page.evaluate('localStorage.getItem(PokecaSavedDecks.key)')==original
   assert not errors,errors
   report={'savedDeckOptions':3,'explicitChoiceRequired':True,
-          'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,
+          'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,'fiveColumnOpponentGrid':True,'randomEligibleOnly':True,
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
           'openedRealMatch':True,'savedSessionExactAfterReload':True,

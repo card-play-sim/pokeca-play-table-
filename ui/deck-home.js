@@ -19,11 +19,13 @@
   const matchStatus = $('deck-home-match-status');
   const opponentList = $('deck-home-opponent-list');
   const opponentCurrent = $('deck-home-opponent-current');
+  const opponentRandom = $('deck-home-opponent-random');
   if (!validationUI) {
     confirm.classList.add('opponent-list-mode');
     opponentSelect.hidden = true;
     opponentList.hidden = false;
     opponentCurrent.hidden = false;
+    opponentRandom.hidden = false;
     $('deck-home-opponent-label').removeAttribute('for');
   }
   const startButton = $('deck-home-start');
@@ -184,6 +186,28 @@
     opponentList.append(row);
   }
 
+  function eligibleRandomOpponents() {
+    if (!chosen || validationUI) return [];
+    return saved.read().decks.filter(deck => {
+      try {
+        return !saved.diagnoseDeck(deck,chosen.cards,chosen.plans).issues.length &&
+          saved.matchEntries(deck,chosen.cards,chosen.plans).length>0;
+      } catch (_) { return false; }
+    });
+  }
+  opponentRandom.addEventListener('click',()=>{
+    try {
+      const candidates=eligibleRandomOpponents();
+      opponentRandom.disabled=!candidates.length;
+      if(!candidates.length){matchStatus.textContent='ランダム選択できる対戦可能なデッキがありません。';return;}
+      const deck=candidates[Math.floor(Math.random()*candidates.length)];
+      opponentSelect.value='saved:'+deck.id;
+      refreshOpponent();
+      const row=opponentList.querySelector('.is-selected');
+      if(row){const a=row.getBoundingClientRect(),b=opponentList.getBoundingClientRect();if(a.top<b.top)opponentList.scrollTop+=a.top-b.top;else if(a.bottom>b.bottom)opponentList.scrollTop+=a.bottom-b.bottom;}
+    } catch(error){matchStatus.textContent=error.message;}
+  });
+
   function refreshOpponent() {
     syncOpponentRows();
     window.PokecaMobile.refreshDeckAI?.(null);
@@ -248,6 +272,7 @@
       opponentSelect.append(fixedGroup);
       }
       $('deck-home-selection').textContent = '自分：'+deck.name+'（'+saved.total(deck)+'/60枚）';
+      opponentRandom.disabled=!eligibleRandomOpponents().length;
       refreshOpponent();
       confirm.returnValue = '';
       confirm.showModal();
