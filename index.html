@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="ja"><head><meta name="pokeca-build" content="258"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172d32"><title>ポケカ・プレイテーブル</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="ui/mobile.css?build=258"><link rel="stylesheet" href="ui/deck-home.css?build=258"></head>
+<html lang="ja"><head><meta name="pokeca-build" content="258"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#172d32"><title>ポケカ・プレイテーブル</title><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="ui/pwa-install.js?build=258"></script><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="ui/mobile.css?build=258"><link rel="stylesheet" href="ui/deck-home.css?build=258"></head>
 <body>
 <main id="deck-home" aria-labelledby="deck-home-title">
   <header class="deck-home-header"><h1 id="deck-home-title">デッキ</h1>
     <a class="home-button" href="deck-code-import.html?savefix=20261205a">公式コード取り込み</a>
   </header>
+  <section id="pwa-install-panel" hidden aria-label="アプリをインストール"><button class="home-button" type="button" id="pwa-install-button">アプリをインストール</button><p id="pwa-install-help" hidden role="status"></p></section>
   <label for="deck-home-search">デッキ名・カード名で検索</label>
   <input id="deck-home-search" type="search">
   <div id="deck-home-grid" class="deck-home-grid"></div>
