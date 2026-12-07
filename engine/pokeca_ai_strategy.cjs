@@ -348,7 +348,7 @@ function reserveBeforeAttack(g, actor, action, preparations, runtime) {
   return action;
 }
 
-function chooseStrategicCandidate(input, tactical = false) {
+function chooseStrategicCandidate(input, tactical = false, developmentOnly = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
@@ -373,7 +373,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g, own, opponent);
     const estimate = { probes: 18 };
-    const context = tactical && strategy.phase !== 'finish' ?
+    const context = (tactical || developmentOnly) && strategy.phase !== 'finish' ?
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
     const preparation = (state, side, rival, action) => preparationRank(state, side, rival, action, strategy, runtime) +
       (context && state === g ? developmentBonus(action, context, runtime) : 0);
@@ -439,7 +439,8 @@ function chooseStrategicCandidate(input, tactical = false) {
 }
 
 function chooseTacticalCandidate(input) {
-  return chooseStrategicCandidate(input, true);
+  // Isolate development scoring from changed tactical search and retreat/attack ordering.
+  return chooseStrategicCandidate(input, false, true);
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
