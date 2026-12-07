@@ -636,7 +636,33 @@ window.PokecaMobileBuild='258';
   const metrics={moves:0,shuffles:0,animationErrors:0};
   let animationsEnabled=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   let opponentReplay=null;
-  const OPPONENT_ACTION_PHASE_MS=Object.freeze({name:800,action:700,result:1500});
+  const OPPONENT_REPLAY_SPEED_KEY='pokeca-opponent-replay-speed-v1';
+  const OPPONENT_REPLAY_SPEEDS=Object.freeze({
+    fastest:Object.freeze({label:'最速',description:'演出待ちなし',name:0,action:0,result:0}),
+    fast:Object.freeze({label:'速い',description:'1行動 約3秒',name:800,action:700,result:1500}),
+    slow:Object.freeze({label:'遅い',description:'1行動 約5秒',name:1200,action:1200,result:2600})
+  });
+  let opponentReplaySpeed='fast';
+  try{const savedSpeed=localStorage.getItem(OPPONENT_REPLAY_SPEED_KEY);if(Object.hasOwn(OPPONENT_REPLAY_SPEEDS,savedSpeed))opponentReplaySpeed=savedSpeed;}catch{}
+  function setOpponentReplaySpeed(key){
+    if(!Object.hasOwn(OPPONENT_REPLAY_SPEEDS,key))return;
+    opponentReplaySpeed=key;
+    $('opponent-speed-quick').value=key;
+    try{localStorage.setItem(OPPONENT_REPLAY_SPEED_KEY,key);}catch{toast('速度を変更しましたが端末に保存できません');return;}
+    toast('相手の行動速度：'+OPPONENT_REPLAY_SPEEDS[key].label+(opponentReplay?'（次の行動から）':''));
+  }
+  $('opponent-speed-quick').value=opponentReplaySpeed;
+  $('opponent-speed-quick').addEventListener('change',event=>setOpponentReplaySpeed(event.target.value));
+  function opponentReplaySpeedMenu(){
+    openSheet('相手の行動速度','<p>相手の行動表示の時間を調整します。AIの判断・カード効果は変わりません。</p><div id="opponent-speed-choices" class="menu-list"></div><p>アニメーションがオフの場合は演出待ちなしになります。</p>');
+    const list=$('opponent-speed-choices');
+    for(const [key,preset] of Object.entries(OPPONENT_REPLAY_SPEEDS)){
+      const option=button(preset.label+'（'+preset.description+'）',()=>{
+        closeSheet();setOpponentReplaySpeed(key);
+      },{className:key===opponentReplaySpeed?'primary':''});
+      option.setAttribute('aria-pressed',String(key===opponentReplaySpeed));option.dataset.replaySpeed=key;list.append(option);
+    }
+  }
   const sheet=$('sheet');
   const tableUI=window.PokecaTableUI,cardZoom=tableUI.installZoom(document);
   function japaneseError(value){
@@ -1545,7 +1571,7 @@ window.PokecaMobileBuild='258';
 
   // Replay only an accepted AI dispatch, without revealing searches, hand or prize contents.
   // The canonical state and persistence commit immediately; only the board paint is delayed.
-  const opponentActionLabels={play_item:'グッズを使用',play_supporter:'サポートを使用',play_stadium:'スタジアムを出す',attach_tool:'ポケモンのどうぐをつける',attach_energy:'エネルギーをつける',bench_basic:'ベンチに出す',play_active_basic:'バトル場に出す',evolve:'進化する',use_ability:'特性を使う',attack:'ワザを使う',attack_turn:'ワザを使う',retreat:'にげる',end_turn:'番を終える',take_prizes:'サイドを取る',resolve_reference_choice:'効果を解決する',draw:'山札を引く',shuffle:'山札をシャッフル'};
+  const opponentActionLabels={play_item:'グッズを使用',play_supporter:'サポートを使用',play_stadium:'スタジアムを出す',attach_tool:'ポケモンのどうぐをつける',attach_energy:'エネルギーをつける',bench_basic:'ベンチに出す',play_active_basic:'バトル場に出す',evolve:'進化する',use_ability:'特性を使う',attack:'ワザを使う',attack_turn:'ワザを使う',retreat:'にげる',end_turn:'相手の番が終了',take_prizes:'サイドを取る',resolve_reference_choice:'効果を解決する',draw:'山札を引く',shuffle:'山札をシャッフル'};
   const publicHandActions=new Set(['play_item','play_supporter','play_stadium','attach_tool','attach_energy','bench_basic','play_active_basic','evolve']);
   function opponentActionTitle(action){
     const p=game.players.find(p=>p.id==='ai');
@@ -1607,11 +1633,11 @@ window.PokecaMobileBuild='258';
     }
     return node;
   }
-  // Give each visible action a full three seconds, including the final 300 ms fade.
-  const replayDelay=(replay,phase)=>new Promise(resolve=>setTimeout(resolve,OPPONENT_ACTION_PHASE_MS[phase]));
+  // Capture the chosen pace for this action so its phases and final fade stay synchronized.
+  const replayDelay=(replay,phase)=>new Promise(resolve=>setTimeout(resolve,OPPONENT_REPLAY_SPEEDS[replay.speed][phase]));
   function showOpponentReplayStage(replay,phase,lines){
     if(opponentReplay!==replay||port.getSessionId()!==replay.session)return false;
-    const node=opponentReplayNode();node.hidden=false;node.dataset.phase=phase;
+    const node=opponentReplayNode();node.hidden=false;node.dataset.speed=replay.speed;node.dataset.phase=phase;
     // Card source is captured before dispatch, but rendered only after a successful public action.
     // Keep the same image element through all phases; never render private search or prize choices.
     if(phase==='name'){
@@ -1631,7 +1657,7 @@ window.PokecaMobileBuild='258';
       const name=document.createElement('strong');name.textContent=lines[0].replace(/^相手：/,'');
       copy.append(eyebrow,name);
     }
-    if(phase==='action'){
+    if(phase==='action'&&copy.querySelector('strong')?.textContent!==replay.label){
       const action=document.createElement('span');action.className='opponent-replay-action';action.textContent=replay.label;
       copy.append(action);
     }
@@ -1643,15 +1669,15 @@ window.PokecaMobileBuild='258';
   function clearOpponentReplay(replay){
     if(opponentReplay!==replay)return;
     opponentReplay=null;
-    const node=$('opponent-action-replay');if(node){node.hidden=true;node.replaceChildren();node.classList.remove('has-replay-card');delete node.dataset.phase;}
+    const node=$('opponent-action-replay');if(node){node.hidden=true;node.replaceChildren();node.classList.remove('has-replay-card');delete node.dataset.phase;delete node.dataset.speed;}
     document.querySelectorAll('.opponent-action-changed').forEach(el=>el.classList.remove('opponent-action-changed'));
     clearPlayedCard('ai');
     render();
   }
   function dispatchOpponentWithReplay(playerId,action,options,session){
     if(port.getSessionId()!==session)return {ok:false,errors:['対戦が切り替わりました']};
-    if(location.hash!=='#battle'||!animationsEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return dispatchWithPlayedCard(playerId,action,options);
-    const before=view(),title=opponentActionTitle(action),replay={session,holdBoard:true,done:null,card:title.card||null,label:title.label};
+    if(location.hash!=='#battle'||opponentReplaySpeed==='fastest'||!animationsEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return dispatchWithPlayedCard(playerId,action,options);
+    const before=view(),title=opponentActionTitle(action),replay={session,holdBoard:true,done:null,card:title.card||null,label:title.label,speed:opponentReplaySpeed};
     opponentReplay=replay;
     let result;
     try{result=dispatchWithPlayedCard(playerId,action,options);}catch(error){clearOpponentReplay(replay);throw error;}
@@ -1677,7 +1703,7 @@ window.PokecaMobileBuild='258';
   }
   // Lock board/menu input during the brief visual gap between accepted state and paint.
   for(const type of ['pointerdown','pointerup','click','keydown','contextmenu'])document.addEventListener(type,event=>{
-    if(opponentReplay&&event.target instanceof Element&&event.target.closest('#app,#sheet,#confirm-dialog')&&!event.target.closest('#battle-home')){event.preventDefault();event.stopImmediatePropagation();}
+    if(opponentReplay&&event.target instanceof Element&&event.target.closest('#app,#sheet,#confirm-dialog')&&!event.target.closest('#battle-home,#opponent-speed-quick')){event.preventDefault();event.stopImmediatePropagation();}
   },true);
 
   let aiPrizeAutoAttempted=false;
@@ -2424,6 +2450,7 @@ window.PokecaMobileBuild='258';
     }
     list.append(button('公式カード画像一覧',()=>{void officialImageGallery().catch(error=>toast(error.message));}));
     list.append(button(animationsEnabled?'アニメーション：オン（タップでオフ）':'アニメーション：オフ（タップでオン）',()=>{animationsEnabled=!animationsEnabled;closeSheet();}));
+    list.append(button('相手の行動速度：'+OPPONENT_REPLAY_SPEEDS[opponentReplaySpeed].label,opponentReplaySpeedMenu));
     list.append(button('中断・再開／保存データ',savesMenu));
     list.append(button('最新版を確認・更新',()=>{closeSheet();if(window.PokecaUpdates)void window.PokecaUpdates.checkForUpdate({userInitiated:true});else toast('更新の準備中です。少し待ってからもう一度お試しください');}));
     list.append(button(aiAutoMode?'AI自動応答：オン（タップでオフ）':'AI自動応答：オフ（タップでオン）',()=>{

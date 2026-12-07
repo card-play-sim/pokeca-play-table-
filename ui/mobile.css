@@ -709,9 +709,16 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #opponent-action-replay[data-phase="result"] .opponent-replay-art{width:clamp(76px,19vw,80px)}
 #opponent-action-replay:not(.has-replay-card){border-color:#a9bcb4}
 #opponent-action-replay:not(.has-replay-card)[data-phase="result"]{animation-delay:1.2s}
+#opponent-action-replay[data-speed="slow"][data-phase="result"]{animation-delay:2.3s}
 #opponent-action-replay .opponent-replay-copy>*{animation:replay-line-in .36s cubic-bezier(.2,.65,.3,1) both}
 #opponent-action-replay .opponent-replay-copy>strong{animation-delay:.10s}
 @keyframes replay-line-in{from{clip-path:inset(0 100% 0 0);transform:translateX(-4px);opacity:.7}to{clip-path:inset(0 0 0 0);transform:translateX(0);opacity:1}}
 @keyframes replay-exit{from{opacity:1}to{opacity:0}}
 @media(max-height:480px) and (orientation:landscape){#opponent-action-replay .opponent-replay-art,#opponent-action-replay[data-phase="result"] .opponent-replay-art{width:52px}}
 @media(prefers-reduced-motion:reduce){#opponent-action-replay,#opponent-action-replay .opponent-replay-copy>*{animation:none!important}}
+
+/* Keep the live pace control in the existing header row, without covering the board. */
+.top-actions #opponent-speed-quick{flex:0 0 64px;width:64px;min-width:0;min-height:36px;align-self:center;font:inherit;font-size:12px;font-weight:700;color:#276956;background:#f4faf5;border:1px solid #a5bcb1;border-radius:8px;padding:4px 3px;cursor:pointer}
+.top-actions #opponent-speed-quick:focus-visible{outline:2px solid #e3b64d;outline-offset:1px}
+@media(max-width:420px){.top-actions #opponent-speed-quick{flex-basis:58px;width:58px;font-size:11px}}
+@media(max-height:480px) and (orientation:landscape){.top-actions #opponent-speed-quick{min-height:30px}}

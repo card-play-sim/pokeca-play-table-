@@ -27,6 +27,8 @@ async options => {
   const others=you.deck.filter(card=>card.cardType!=='SUPPORTER');
   you.deck=[supporters[0],...others.slice(0,6),...supporters.slice(1),...others.slice(6)];
  }
+ // End-only scenario: the opponent has already drawn, has no playable hand or energy.
+ if(options.opponentEndOnly){if(g.players[1].hand.length||g.players[1].active.energyCards.length||g.players[1].bench.length)throw Error('End-only fixture requires empty hand and no bench or energy');g.turnPlayer='ai';g.turnNumber=4;}
  const loaded=PokecaMobile.port.loadGame(g);if(!loaded.ok||loaded.viewError)throw Error(JSON.stringify(loaded));
  return PokecaMobile.port.getSnapshot();
 }
