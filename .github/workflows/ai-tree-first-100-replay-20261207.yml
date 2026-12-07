@@ -1,0 +1,61 @@
+name: Strategic AI first 100 loss replay
+on:
+  push:
+    branches: [ai/strategic-tree-20261207]
+    paths: ['.github/workflows/ai-tree-first-100-replay-20261207.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-tree-first-100-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify identical policy to the running qualification
+        run: |
+          git diff --exit-code 03bcc042145ba090e1b084a625cba78f1c2bd70c HEAD -- engine/ scripts/ ui/ data/ tests/ai-strength-benchmark-real.cjs tests/ai-strength-benchmark-harness.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ai-tree-commitment.test.cjs
+          node --check tests/ai-tree-counterfactual-replay.cjs
+      - name: Replay ten recorded losses with a single alternative action
+        run: |
+          mkdir -p artifacts/tree-loss-replay
+          failures=0
+          for i in $(seq 0 9); do
+            if node tests/ai-tree-counterfactual-replay.cjs tests/fixtures/ai-tree-first-100-20261207.json "$i" > "artifacts/tree-loss-replay/$i.json" 2> "artifacts/tree-loss-replay/$i.stderr"; then
+              cat "artifacts/tree-loss-replay/$i.json"
+            else
+              cat "artifacts/tree-loss-replay/$i.stderr"
+              failures=$((failures+1))
+            fi
+          done
+          test "$failures" -eq 0
+      - name: Summarize verified outcome reversals
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          const rows=[];
+          for(let i=0;i<10;i++){
+            try{rows.push({index:i,...JSON.parse(fs.readFileSync('artifacts/tree-loss-replay/'+i+'.json','utf8'))});}catch{}
+          }
+          const result={requested:10,completed:rows.length,reversed:rows.filter(r=>r.reversed).length,unchanged:rows.filter(r=>!r.reversed).length,rows};
+          fs.mkdirSync('artifacts/tree-loss-replay',{recursive:true});
+          fs.writeFileSync('artifacts/tree-loss-replay/summary.json',JSON.stringify(result,null,2));
+          console.log(JSON.stringify({requested:result.requested,completed:result.completed,reversed:result.reversed,unchanged:result.unchanged}));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tree-first-100-loss-replay
+          path: artifacts/tree-loss-replay/
+          if-no-files-found: error
