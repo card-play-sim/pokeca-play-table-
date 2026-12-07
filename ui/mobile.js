@@ -1872,7 +1872,7 @@ window.PokecaMobileBuild='258';
           const input={legalActions:candidates,observation};
           if(aiTraining.trialMatch(port.getSessionId())&&typeof Pokeca.choosePreparationCandidate==='function')return Pokeca.choosePreparationCandidate(input);
           const profile=aiTraining.matchProfile(port.getSessionId());
-          if(!profile.evolution&&!profile.bench&&!profile.energy)return Pokeca.chooseStrategicCandidate(input);
+          if(!profile.evolution&&!profile.bench&&!profile.energy)return Pokeca.chooseTacticalCandidate(input);
           return aiTraining.choose(input,profile);
         }
       });
