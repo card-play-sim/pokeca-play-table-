@@ -62,9 +62,18 @@ jobs:
                   assert len(headings)==1
                   name=clean(headings[0]);assert name
                   assert labels[category] in [clean(h) for h in re.findall(r'<h2[^>]*>(.*?)</h2>',html,re.S)]
-                  images=set(re.findall(r'(?:https://www\.pokemon-card\.com)?/assets/images/card_images/large/[A-Za-z0-9]+/'+ident.zfill(6)+r'_[A-Za-z0-9_]+\.jpg',html))
-                  images={urljoin(url,i) for i in images};assert len(images)==1,images
-                  image_url=images.pop();jpg=fetch(image_url);assert jpg.startswith(b'\xff\xd8')
+                  print('OFFICIAL_PAGE_IDENTITY',json.dumps({'id':ident,'name':name,'htmlSha256':sha(raw),'meta':[m for m in re.findall(r'<meta\b[^>]*>',html,re.I) if 'og:url' in m or 'og:image' in m],'images':re.findall(r'<img\b[^>]*>',html,re.I)},ensure_ascii=False),flush=True)
+                  tags=re.findall(r'<img\b[^>]*>',html,re.I)
+                  main=[]
+                  for tag in tags:
+                      attrs={m[0].lower():m[1] or m[2] for m in re.findall(r'([\w-]+)\s*=\s*(?:"([^"]*)"|'+ "'([^']*)'"+r')',tag)}
+                      if 'fit' in attrs.get('class','').split() and attrs.get('src'):
+                          main.append(urljoin(url,unescape(attrs['src'])))
+                  images=set(main)
+                  assert len(images)==1,images
+                  image_url=images.pop()
+                  assert re.fullmatch(r'https://www\.pokemon-card\.com/assets/images/card_images/(?:large|small)/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp)',image_url,re.I),image_url
+                  jpg=fetch(image_url);assert jpg.startswith((b'\xff\xd8',b'\x89PNG',b'RIFF'))
                   (root/(ident+'.jpg')).write_bytes(jpg)
                   same=[{'id':r['officialCardId'],'name':r['name'],'category':r['category'],'text':r.get('text'),'mainPlan':r.get('mainPlan')} for r in base+compiled if r.get('name')==name and r.get('category') in (category,{'goods':'item','support':'supporter'}[category]) and r.get('mainPlan')]
                   row.update(name=name,officialPageUrl=url,imageSourceUrl=image_url,htmlSha256=sha(raw),imageSha256=sha(jpg),sameNameEffectCandidates=same,status='EVIDENCE_CAPTURED_MARK_AND_EFFECT_REVIEW_REQUIRED')
