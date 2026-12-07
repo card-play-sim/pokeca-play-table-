@@ -102,6 +102,56 @@ function afterDamage(g, actor, hit, promotes) {
   }) };
 }
 
+// Conditional next-turn forecast: only known hand cards, never a guessed draw.
+// The damage-only opponent forecast is not a complete simulation of their turn.
+function nextTurnRecovery(following, actor, runtime, limit=6) {
+  if (!following.referenceEffectValidation || Object.hasOwn(following,'referenceRngState') ||
+      following.pendingReferenceChoice || following.pendingPrizeSelection ||
+      following.players.some(p=>p.deck?.length||p.prizeCards?.length)) return 0;
+  const own=following.players.find(p=>p.id===actor), rival=following.players.find(p=>p.id!==actor);
+  if(!own?.active||!rival?.active||!own.hand?.length||own.hand.some(c=>!c||c.kind==='unknown'))return 0;
+  // futureTurn uses count placeholders; remove those before canonical transitions.
+  if(rival.hand?.some(c=>c?.kind!=='unknown'))return 0;
+  const initial={...following,retreatUsed:false,players:following.players.map(p=>p.id===actor?p:{...p,hand:[]})};
+  const queue=[{state:initial,depth:0,cost:0}];
+  let used=0,best=0;
+  const seen=new Set();
+  while(queue.length&&used<limit){
+    const {state,depth,cost}=queue.shift();
+    const p=state.players.find(s=>s.id===actor),o=state.players.find(s=>s.id!==actor);
+    const options=runtime.previewAIOptions(state,actor,{attacks:3,preparations:depth<2?6:0,includeEffects:false});
+    for(const move of options.moves||[]){
+      const hit=runtime.previewAIAttack(state,actor,move,{evaluateKnockout:true});
+      if(depth&&hit.exact&&Number.isFinite(hit.damage))
+        best=Math.max(best,Math.min(235,attackReward(hit,o.active,p.prizes))-cost);
+    }
+    if(depth>=2)continue;
+    for(const action of options.next||[]){
+      if(used>=limit)break;
+      if(!['attach_energy','evolve','retreat'].includes(action.type))continue;
+      if(action.type==='attach_energy'&&(p.hand[action.cardIndex]?.kind!=='energy'||p.hand[action.cardIndex]?.isSpecial||p.hand[action.cardIndex]?.special))continue;
+      // Retreat must be free; the approximate forecast must not spend energy.
+      if(action.type==='retreat'&&action.energyIds?.length)continue;
+      const key=JSON.stringify([depth,p.active.id,p.active.energyCards?.map(id),p.hand.map(id),action]);
+      if(seen.has(key))continue;seen.add(key);used++;
+      const next=runtime.previewAITransition(state,actor,action,{tactical:true});
+      if(!next)continue;
+      queue.push({state:next,depth:depth+1,cost:cost+8});
+    }
+  }
+  // Evaluate the last expanded nodes even if expansion exhausted the budget.
+  for(const {state,depth,cost} of queue){
+    if(!depth)continue;
+    const p=state.players.find(s=>s.id===actor),o=state.players.find(s=>s.id!==actor);
+    for(const move of runtime.previewAIOptions(state,actor,{attacks:3,preparations:0}).moves||[]){
+      const hit=runtime.previewAIAttack(state,actor,move,{evaluateKnockout:true});
+      if(hit.exact&&Number.isFinite(hit.damage))
+        best=Math.max(best,Math.min(235,attackReward(hit,o.active,p.prizes))-cost);
+    }
+  }
+  return best;
+}
+
 function publicExchange(g, actor, hit, runtime, budget) {
   const own = g.players.find(side => side.id === actor);
   const opponent = g.players.find(side => side.id !== actor);
@@ -139,6 +189,9 @@ function publicExchange(g, actor, hit, runtime, budget) {
       for (const move of moves) {
         const result = runtime.previewAIAttack(following, actor, move, { evaluateKnockout: true });
         recovery = Math.max(recovery, Math.min(235, attackReward(result, other.active, own.prizes)));
+      }
+      if(budget.nextTurnRecovery && predicted.exact && recovery<235){
+        recovery=Math.max(recovery,nextTurnRecovery(following,actor,runtime,6));
       }
     }
     const threat = Math.min(425, attackReward(predicted, own.active, other.prizes));
@@ -523,7 +576,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   }
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
-  const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
+  const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true,nextTurnRecovery:true}):0;
   const strategy=strategyFor(g,own,enemy),allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
@@ -541,7 +594,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
     for(const move of option.moves){
       const hit=runtime.previewAIAttack(state,actor,move,opts);
       if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0)continue;
-      const value=(hit.win?10000:publicExchange(state,actor,hit,runtime,{probes:6,terminalThreats:true}))-cost;
+      const value=(hit.win?10000:publicExchange(state,actor,hit,runtime,{probes:6,terminalThreats:true,nextTurnRecovery:true}))-cost;
       if(value>score){
         score=value;proved=Boolean(hit.win||hit.damage>=hp(rival.active)&&hit.prizes>0);win=Boolean(hit.win);
       }
@@ -612,5 +665,5 @@ function chooseTacticalCandidate(input) {
   }catch{return normal;}
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
+module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, nextTurnRecovery, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };
