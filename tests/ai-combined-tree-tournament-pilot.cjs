@@ -107,10 +107,25 @@ const engine=engineContext.window.Pokeca;
    seen.add(key);return true;
   })};
  };
+ let paymentProof=false,paymentOpportunities=0;
+ function probePayment(q){
+  if(paymentProof||q.observation.pendingReferenceChoice||q.observation.pendingPrizeSelection)return;
+  const actor=q.observation.turnPlayer;
+  const choices=q.legalActions.filter(a=>runtime.isFieldEnergyPaymentAttack(q.observation,actor,a));
+  const legacy=legacyMenu(q).legalActions.filter(a=>runtime.isFieldEnergyPaymentAttack(q.observation,actor,a));
+  if(choices.length<=legacy.length)return;
+  paymentOpportunities++;
+  const original=JSON.stringify(q);
+  const exact=choices.map(a=>runtime.previewAIAttack(q.observation,actor,a,{evaluateKnockout:true,publicEnergyMove:true})).filter(h=>h.exact&&h.energyAfterAttack?.field===true);
+  assert.equal(JSON.stringify(q),original);
+  if(new Set(exact.map(h=>h.energyAfterAttack.energyIds.length)).size<2)return;
+  assert(legacy.length>0&&legacy.length<choices.length);
+  paymentProof=true;console.log('REAL_FIELD_PAYMENT_AND_CONTROL_ISOLATION_PASS');
+ }
  const seeds=Array.from({length:1},(_,i)=>Math.imul(73001+shard+i,2654435761)>>>0);
- const result=await runStrengthBenchmark({engine,decks,seeds,pairOffset:shard,candidate:q=>{probe(q);return engine.chooseTacticalCandidate(q);},control:q=>{probe(q);return control(legacyMenu(q));},progress:r=>console.log('MATCH',JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
+ const result=await runStrengthBenchmark({engine,decks,seeds,pairOffset:shard,candidate:q=>{probe(q);probePayment(q);return engine.chooseTacticalCandidate(q);},control:q=>{probe(q);probePayment(q);return control(legacyMenu(q));},progress:r=>console.log('MATCH',JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
- fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected},null,2));
+ fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
  console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
  console.log('DECISION_CHANGES '+JSON.stringify(result.changes));

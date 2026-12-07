@@ -61,18 +61,24 @@ jobs:
           assert.equal(rows.length,6);
           const sum={attempted:0,wins:0,losses:0,unfinished:0,privacy:0,changes:{},decks:{}};
           const seeds=new Set();
-          let benchProofs=0,benchOpportunities=0,previewRejected=0;
+          let benchProofs=0,benchOpportunities=0,previewRejected=0,paymentProofs=0,paymentOpportunities=0;
           for(const row of rows){
            assert.equal(row.controlCommit,'8355a2e0ea0df861611c40409b5bce5d8c8890bc');
            for(const seed of row.seeds){assert(!seeds.has(seed));seeds.add(seed);}
            for(const k of ['attempted','wins','losses','unfinished'])sum[k]+=row.result[k];
            sum.privacy+=row.privacy.filter(x=>x.passed).length;
            benchProofs+=Number(row.benchProof===true);benchOpportunities+=row.benchOpportunities;previewRejected+=row.previewRejected;
+           paymentProofs+=Number(row.paymentProof===true);paymentOpportunities+=row.paymentOpportunities;
            for(const [k,v] of Object.entries(row.result.decks)){const d=sum.decks[k]||={wins:0,losses:0,unfinished:0};for(const key of Object.keys(d))d[key]+=v[key];}
            for(const [k,v] of Object.entries(row.result.changes))sum.changes[k]=(sum.changes[k]||0)+v;
           }
           console.log('BENCH_PROOF_TOTAL '+JSON.stringify({benchProofs,benchOpportunities,previewRejected}));
           assert(benchProofs>0,'No real legal bench placement successfully previewed across all 24 games');
-          assert.equal(sum.attempted,24); // public scaled damage candidate; retain paired seeds and setup orderingassert.equal(seeds.size,6);assert.equal(sum.unfinished,0);assert.equal(sum.privacy,12);
+          console.log('FIELD_PAYMENT_PROOF_TOTAL '+JSON.stringify({paymentProofs,paymentOpportunities}));
+          assert(paymentProofs>0,'No real tournament field-energy choice with isolated control and two exact payments');
+          assert.equal(sum.attempted,24);
+          assert.equal(seeds.size,6);
+          assert.equal(sum.unfinished,0);
+          assert.equal(sum.privacy,12);
           console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum)); // includes deterministic bench preparation proof per shard
           NODE
