@@ -729,3 +729,27 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .opponent-replay-public-card{width:36px;aspect-ratio:63/88;display:grid;position:relative}
 .opponent-replay-public-card img{width:100%;height:100%;object-fit:contain;grid-area:1/1;border-radius:3px}
 .opponent-replay-public-card img[hidden]{display:none}
+
+/* Hand overview: clear continuation, and a larger vertical five-column tray. */
+.hand-heading{gap:5px}
+.hand-heading>strong{white-space:nowrap;flex:none}
+.hand-heading #hand-scroll-status{flex:1;min-width:0;font-size:10px;color:#526b60;text-align:center;white-space:nowrap}
+.hand-heading #hand-scroll-status.has-more{font-weight:800;color:#276956}
+#self-hand{scrollbar-width:thin;scrollbar-color:#779b87 #e4eae4}
+#self-hand::-webkit-scrollbar{width:5px}
+#self-hand::-webkit-scrollbar-thumb{border-radius:5px;background:#779b87}
+#self-hand::-webkit-scrollbar-track{background:#e4eae4}
+.app{position:relative}
+.app.hand-expanded .hand-panel{position:absolute;left:10px;right:10px;bottom:20px;transform:none;height:min(64dvh,560px);min-height:0;overflow:hidden;z-index:40}
+.app.hand-expanded #self-hand{height:calc(100% - 30px)!important;max-height:none!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-content:start}
+.app.hand-expanded #self-hand .card{width:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;height:auto!important;aspect-ratio:63/88!important}
+@media(orientation:landscape) and (max-height:520px){.app.hand-expanded .hand-panel{height:75dvh}.app.hand-expanded #self-hand{grid-template-columns:repeat(7,minmax(0,1fr))}}
+/* Distinct public movement categories; reveal the groups in receipt order. */
+#opponent-action-replay .opponent-replay-public-group{border-top:1px solid #c7d6cc;padding-top:4px;display:grid;gap:3px}
+#opponent-action-replay .opponent-replay-group-label{font-size:11px;font-weight:800;color:#285746}
+#opponent-action-replay .opponent-replay-public-cards{gap:5px;align-items:flex-start}
+#opponent-action-replay .opponent-replay-card-item{width:52px;display:grid;gap:2px;justify-items:center}
+#opponent-action-replay .opponent-replay-public-card{width:40px}
+#opponent-action-replay .opponent-replay-card-name{font-size:9px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+#opponent-action-replay[data-speed="fast"] .opponent-replay-public-group+.opponent-replay-public-group{animation-delay:.28s}
+#opponent-action-replay[data-speed="slow"] .opponent-replay-public-group+.opponent-replay-public-group{animation-delay:.65s}
