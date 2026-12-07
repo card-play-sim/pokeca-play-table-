@@ -20,4 +20,12 @@ assert.equal(chooseDevelopmentRoute({...input,legalActions:[...input.legalAction
 assert.equal(chooseDevelopmentRoute({...input,legalActions:[...input.legalActions,attack]},active,{...runtime,previewAIAttack:()=>({exact:false,damage:null})}),active);
 assert.equal(chooseDevelopmentRoute(input,active,runtime,{nodeBudget:1}),active);
 assert.equal(JSON.stringify(input),before);
+// Preserve existing placement/evolution priorities; reserve value alone must
+// not replace them (paired tournament loss seed 4093835116).
+for(const normal of [{type:'bench_basic',cardId:'new'},{type:'evolve',cardId:'stage1',targetInstanceId:'b'}]){
+ let probes=0;
+ const spy={...runtime,previewAITransition:(...args)=>{probes++;return runtime.previewAITransition(...args);}};
+ assert.equal(chooseDevelopmentRoute({...input,legalActions:[...input.legalActions,normal]},normal,spy),normal);
+ assert.equal(probes,0);
+}
 console.log('VISIBLE_DEVELOPMENT_ROUTE_PASS');

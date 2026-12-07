@@ -808,7 +808,9 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
   const types=new Set(['bench_basic','evolve','attach_energy','end_turn']);
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
-    !types.has(normal?.type)||Object.hasOwn(g,'referenceRngState')||
+    // Seed 4093835116: replacing early bench/evolution with attachment
+    // lost two previously won games. Preserve their setup ordering.
+    !['attach_energy','end_turn'].includes(normal?.type)||Object.hasOwn(g,'referenceRngState')||
     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2)return normal;
