@@ -619,13 +619,19 @@ function choosePreparedPromotion(input, normal, runtime) {
   const opts={evaluateKnockout:true};
   const candidates=legalActions.filter(a=>a.type==='resolve_reference_choice'&&a.benchInstanceId);
   if(candidates.length>5||!candidates.includes(normal))return normal;
+  // Estimate repeatable printed attack strength with at most one known basic
+  // energy from hand. This is only a guard, never an assumed future draw or
+  // a guarantee that a printed attack has no extra conditions.
+  const basicEnergyTypes=[...new Set(own.hand.filter(e=>e.kind==='energy'&&
+    e.energyType&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY').map(e=>e.energyType))];
+  const sustained=card=>Math.max(attackPotential(card),...basicEnergyTypes.map(t=>attackPotential(card,[t])));
   function evaluate(a){
     const target=own.bench.find(c=>id(c)===a.benchInstanceId);
     if(!target)return null;
     const forecast=futureTurn({...g,pendingReferenceChoice:undefined,referenceAttackTurnPending:undefined},actor,1);
     const state={...forecast,retreatUsed:false,players:forecast.players.map(p=>p.id===actor?
       {...p,active:target,bench:p.bench.filter(c=>id(c)!==id(target))}:{...p,hand:[]})};
-    const result={action:a,target,direct:0,best:0,damage:0,win:false};
+    const result={action:a,target,direct:0,best:0,damage:0,win:false,koDamage:0,sustained:sustained(target)};
     const check=(s,depth)=>{
       const side=s.players.find(p=>p.id===actor),rival=s.players.find(p=>p.id!==actor);
       const moves=runtime.previewAIOptions(s,actor,{attacks:8,preparations:0}).moves;
@@ -636,7 +642,7 @@ function choosePreparedPromotion(input, normal, runtime) {
         if(hit.win||hit.damage>=hp(rival.active)&&hit.prizes>0){
           const score=hit.win?10000:100*hit.prizes+Math.min(300,hit.damage)*0.1;
           if(!depth)result.direct=Math.max(result.direct,score);
-          result.best=Math.max(result.best,score-depth*8);
+          if(score-depth*8>result.best){result.best=score-depth*8;result.koDamage=hit.damage;}
           result.win||=Boolean(hit.win);
         }
       }
@@ -676,6 +682,10 @@ function choosePreparedPromotion(input, normal, runtime) {
     if(action===normal)continue;
     const row=evaluate(action);
     if(!row||!row.best||prizes(row.target)>prizes(baseline.target)&&!row.win)continue;
+    // A tiny nonterminal knockout must not abandon a healthier attacker
+    // with clearly greater continued pressure after one known attachment.
+    if(!row.win&&row.best<200&&row.koDamage<=30&&
+       baseline.sustained>=row.sustained+10&&hp(baseline.target)>=hp(row.target))continue;
     if(row.best>best.best+18&&(!baseline.damage||row.win||row.best>=200))best=row;
   }
   return best.action;
