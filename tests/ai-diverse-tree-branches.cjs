@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {diverseTreeBranches}=require('../engine/pokeca_ai_strategy.cjs');
+const actions=['attach_energy','attach_energy','attach_energy','attach_energy','attach_energy','evolve','play_item','use_ability','retreat','play_supporter'].map((type,i)=>({action:{type,id:i},score:100-i}));
+const original=JSON.stringify(actions);
+const selected=diverseTreeBranches(actions,8);
+assert.deepEqual(selected.slice(0,3),actions.slice(0,3).map(x=>x.action));
+assert.equal(new Set(selected.map(x=>x.type)).size,6);
+assert.equal(selected.length,8);
+assert.equal(new Set(selected).size,8);
+assert.equal(JSON.stringify(actions),original);
+assert.deepEqual(diverseTreeBranches(actions,1),[actions[0].action]);
+assert.deepEqual(diverseTreeBranches([],8),[]);
+console.log('DIVERSE_TREE_BRANCHES_PASS');
