@@ -150,3 +150,23 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  assert.equal(chooseBenchSearchOrder({...input,observation:{...observation,referenceRngState:123}},hit,runtime),hit);
  console.log('PASS bench search order, immediate knockout and hidden-information guards');
 }
+
+{
+ const {chooseMultiMoveCandidate}=require('../engine/pokeca_ai_strategy.cjs');
+ const attack={type:'attack_turn',attackIndex:0},evolve={type:'evolve',cardId:'evo',targetInstanceId:'a'},attach={type:'attach_energy',cardIndex:0,target:'active'},boost={type:'play_item',cardId:'boost'};
+ const a={id:'a',kind:'pokemon',hp:100,damage:0,energyCards:[],attacks:[]};
+ const g={referenceEffectValidation:true,turnPlayer:'you',turnNumber:8,stage:0,players:[
+ {id:'you',prizes:1,active:a,bench:[],hand:[{id:'e',kind:'energy',energyType:'超'},{id:'evo',kind:'pokemon',hp:150,attacks:[]},{id:'boost',kind:'trainer'}],discard:[],deckCount:20},
+ {id:'ai',prizes:4,active:{id:'b',hp:100,damage:0},bench:[],hand:[],discard:[]}]};
+ const input={observation:g,legalActions:[attack,evolve]};
+ const runtime={record:c=>c,energyUnits:()=>[],previewAIAttack:s=>({damage:s.stage===3?100:10,exact:true,prizes:s.stage===3?1:0,win:s.stage===3}),
+ previewAITransition:(s,actor,move)=>[evolve,attach,boost][s.stage]===move?{...s,stage:s.stage+1}:null,
+ previewAIOptions:s=>({moves:[attack],next:s.stage===1?[attach]:s.stage===2?[boost]:[]})};
+ const before=JSON.stringify(g);
+ assert.equal(chooseMultiMoveCandidate(input,attack,runtime),evolve,'find a legal three-step winning route');
+ assert.equal(JSON.stringify(g),before);
+ assert.equal(chooseMultiMoveCandidate({...input,observation:{...g,referenceRngState:123}},attack,runtime),attack);
+ assert.equal(chooseMultiMoveCandidate(input,attack,{...runtime,previewAIAttack:()=>({damage:100,exact:true,win:true})}),attack);
+ assert.equal(chooseMultiMoveCandidate(input,attack,{...runtime,previewAITransition:()=>null}),attack);
+ console.log('PASS multi-action search, exact knockout priority, hidden information and immutable observation');
+}

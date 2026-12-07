@@ -503,11 +503,82 @@ function chooseEnergyMoveRetreat(input,normal,runtime){
   }
   return normal;
 }
+// Compare complete legal attack routes, not merely preparation scores.
+function chooseMultiMoveCandidate(input,normal,runtime){
+  const {observation:g,legalActions}=input;
+  const actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+     !['attack_turn','end_turn'].includes(normal?.type)||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const options={evaluateKnockout:true,publicEnergyMove:true};
+  const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
+  for(const a of direct){
+    const hit=runtime.previewAIAttack(g,actor,a,options);
+    // Avoid sacrificing an available certain knockout for a speculative line.
+    if(hit.exact&&(hit.win||hit.damage>=hp(enemy.active)))return normal;
+  }
+  if(normal.type==='attack_turn'){
+    const hit=runtime.previewAIAttack(g,actor,normal,options);
+    if(!hit.exact||!Number.isFinite(hit.damage))return normal;
+  }
+  const strategy=strategyFor(g,own,enemy);
+  const allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  function ordered(state,actions){
+    const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
+    const rank=actions.filter(a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart).map((action,index)=>({
+      action,index,score:preparationRank(state,side,rival,action,strategy,runtime)
+    })).sort((a,b)=>b.score-a.score||a.index-b.index);
+    const keys=new Set();
+    return rank.filter(({action:a})=>{
+      const energy=a.type==='attach_energy'?side.hand[a.cardIndex]:null;
+      const key=energy&&!energy.isSpecial&&!energy.special&&energy.cardType!=='SPECIAL_ENERGY'?
+        JSON.stringify([a.type,a.target,energy.energyType]):JSON.stringify(a);
+      if(keys.has(key))return false;keys.add(key);return true;
+    });
+  }
+  let nodes=0,best=null,frontier=[{state:g,root:null,cost:0}];
+  for(let depth=1;depth<=3&&frontier.length&&nodes<24;depth++){
+    const next=[];
+    for(const parent of frontier){
+      const actions=parent.root?runtime.previewAIOptions(parent.state,actor,{preparations:12,attacks:0,includeEffects:true,tactical:true,publicEnergyMove:true}).next:legalActions;
+      for(const {action} of ordered(parent.state,actions).slice(0,depth===1?8:4)){
+        if(nodes>=24)break;
+        nodes++;
+        const state=runtime.previewAITransition(parent.state,actor,action,{tactical:true});
+        if(!state)continue; // includes private search, random outcomes and unresolved choices
+        const root=parent.root||action,cost=parent.cost+8+(action.energyIds?.length||0)*24+
+          (action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
+        const target=state.players.find(p=>p.id!==actor).active;
+        if(!target)continue;
+        let value=0;
+        for(const move of runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+          const hit=runtime.previewAIAttack(state,actor,move,options);
+          if(!hit.exact||!Number.isFinite(hit.damage))continue;
+          value=Math.max(value,attackReward(hit,target,own.prizes));
+          if(hit.win||hit.damage>=hp(target)&&hit.prizes>0){
+            const score=(hit.win?10000:publicExchange(state,actor,hit,runtime,{probes:8,terminalThreats:true}))-cost;
+            if(!best||score>best.score)best={root,score};
+          }
+        }
+        next.push({state,root,cost,rank:value-cost});
+      }
+    }
+    if(best?.score>9000)return best.root;
+    frontier=next.sort((a,b)=>b.rank-a.rank).slice(0,4);
+  }
+  const baseline=normal.type==='attack_turn'?publicExchange(g,actor,runtime.previewAIAttack(g,actor,normal,options),runtime,{probes:8,terminalThreats:true}):0;
+  return best&&best.score>baseline+18?best.root:normal;
+}
 function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
-  try{return chooseEnergyMoveRetreat(input,normal,require('./pokeca_reference_effect_runtime'));}
-  catch{return normal;}
+  try{
+    const runtime=require('./pokeca_reference_effect_runtime');
+    const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
+    return recovered!==normal?recovered:chooseMultiMoveCandidate(input,normal,runtime);
+  }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseMultiMoveCandidate };
