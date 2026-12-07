@@ -642,14 +642,19 @@ function chooseAttachmentAllocation(input,selected,runtime){
     const options=hits.length?hits:[{exact:true,damage:0,prizes:0,win:false}];
     const score=Math.max(...options.map(hit=>publicExchange(state,actor,hit,runtime,{probes:8,terminalThreats:true})));
     const immediate=Math.max(0,...hits.map(hit=>attackReward(hit,enemy.active,own.prizes)));
-    if(Number.isFinite(score))candidates.push({action,score,immediate});
+    const prizeGain=Math.max(0,...hits.map(hit=>hit.exact&&hit.damage>=hp(enemy.active)?(hit.prizes??prizes(enemy.active)):0));
+    if(Number.isFinite(score))candidates.push({action,score,immediate,prizeGain});
     if(seen.size>=10)break;
   }
   const baseline=candidates.find(c=>c.action===selected);
   if(!baseline)return selected;
   // Avoid sacrificing immediate prize-taking power for a guessed future
   // benefit. Compare only attachments with at least the same immediate value.
-  return candidates.filter(c=>c.immediate>=baseline.immediate&&c.score>baseline.score+14)
+  // Preserve the established reserve allocation unless an active attachment
+  // proves additional immediate prize-taking. A speculative damage advantage
+  // alone does not justify consuming the turn's attachment on the active.
+  return candidates.filter(c=>c.immediate>=baseline.immediate&&c.score>baseline.score+14&&
+    (selected.target==='active'||c.action.target!=='active'||c.prizeGain>baseline.prizeGain))
     .sort((a,b)=>b.score-a.score)[0]?.action||selected;
 }
 function chooseTacticalCandidate(input) {
