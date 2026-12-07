@@ -207,8 +207,17 @@ const engine=engineContext.window.Pokeca;
   control:q=>{probe(q);probePayment(q);return control(legacyMenu(q));},
   progress:r=>console.log('MIRROR_MATCH',JSON.stringify({deck:mirrorDeck.name,attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  assert.equal(mirror.attempted,4);assert.equal(mirror.unfinished,0,JSON.stringify(mirror.errors));assert.deepEqual(mirror.errors,[]);
+ // Independent fresh seeds: preserve the 48 regression matches and
+ // measure transfer to different shuffles without changing the policy.
+ const freshSeeds=[Math.imul(150001+shard,2654435761)>>>0];
+ const freshMirrorSeeds=[Math.imul(160001+shard,2654435761)>>>0];
+ const compare=(lists,seedList)=>runStrengthBenchmark({engine,decks:lists,seeds:seedList,pairOffset:shard,
+  candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(legacyMenu(q)),
+  progress:r=>console.log('FRESH_MATCH '+JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
+ const fresh=await compare(decks,freshSeeds),freshMirror=await compare(mirrorDecks,freshMirrorSeeds);
+ for(const row of [fresh,freshMirror]){assert.equal(row.attempted,4);assert.equal(row.unfinished,0);assert.deepEqual(row.errors,[]);}
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
- fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements,realCounterSetupProof,counterMoveProof,counterMoveOpportunities,counterTargetProof,counterLiveMenuProof},null,2));
+ fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements,realCounterSetupProof,counterMoveProof,counterMoveOpportunities,counterTargetProof,counterLiveMenuProof,freshSeeds,freshMirrorSeeds,fresh,freshMirror},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
  console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
  console.log('DECISION_CHANGES '+JSON.stringify(result.changes));

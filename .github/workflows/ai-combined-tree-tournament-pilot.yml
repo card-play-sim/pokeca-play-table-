@@ -97,5 +97,18 @@ jobs:
           assert(counterSetupProofs>0,'No real counter-transfer setup verified in the Dragapult mirror');
           console.log('COUNTER_MOVE_PREVIEW '+JSON.stringify({proofs:rows.filter(r=>r.counterMoveProof===true).length,opportunities:rows.reduce((n,r)=>n+(r.counterMoveOpportunities||0),0),targetDiversity:rows.filter(r=>r.counterTargetProof===true).length,liveMenuDiversity:rows.filter(r=>r.counterLiveMenuProof===true).length}));
           console.log('ATTACHMENT_DISAGREEMENT_TRACES '+JSON.stringify(rows.map(r=>({shard:r.mirrorIndex,records:r.attachmentDisagreements?.length||0,retreatRecords:r.retreatDisagreements?.length||0}))));
+          const fresh={attempted:0,wins:0,losses:0,unfinished:0},freshMirror={...fresh},allSeeds=new Set([...seeds,...mirrorSeeds]);
+          for(const row of rows){
+           for(const seed of [...row.freshSeeds,...row.freshMirrorSeeds]){assert(!allSeeds.has(seed));allSeeds.add(seed);}
+           for(const [acc,r] of [[fresh,row.fresh],[freshMirror,row.freshMirror]]){
+            assert.equal(r.attempted,4);assert.deepEqual(r.errors,[]);for(const k of Object.keys(acc))acc[k]+=r[k];
+           }
+          }
+          assert.equal(allSeeds.size,24);assert.equal(fresh.attempted,24);assert.equal(freshMirror.attempted,24);
+          assert.equal(fresh.unfinished+freshMirror.unfinished,0);
+          assert(rows.some(r=>r.counterMoveProof===true&&r.counterTargetProof===true&&r.counterLiveMenuProof===true),'Counter-transfer real-board and live-menu regression required');
+          console.log('FRESH_CROSS_MATCHES '+JSON.stringify(fresh));
+          console.log('FRESH_MIRROR_MATCHES '+JSON.stringify(freshMirror));
+          console.log('TOTAL_96_MATCHES '+JSON.stringify({attempted:sum.attempted+mirror.attempted+fresh.attempted+freshMirror.attempted,wins:sum.wins+mirror.wins+fresh.wins+freshMirror.wins,losses:sum.losses+mirror.losses+fresh.losses+freshMirror.losses,unfinished:0}));
           console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum)); // includes deterministic bench preparation proof per shard
           NODE
