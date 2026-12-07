@@ -1,0 +1,83 @@
+name: Urgent N Zoroark exact print evidence and repair preparation
+on:
+  push:
+    branches: [audit/official-blocked-details-20261206]
+    paths: ['.github/workflows/blocked-n-zoroark-exact-print.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: blocked-n-zoroark-exact-print
+  cancel-in-progress: false
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: original-recipe
+      - name: Fetch exact official details and unmodified images
+        run: |
+          python - <<'PY'
+          import json,re,hashlib,urllib.request,concurrent.futures
+          from pathlib import Path
+          from html import unescape
+          from urllib.parse import urljoin
+          ids={'50967':'goods','50973':'support'}
+          labels={'goods':'グッズ','support':'サポート'}
+          root=Path('n-zoroark-evidence');root.mkdir(exist_ok=True)
+          recipes=list(Path('original-recipe').rglob('8cK8x8-bX4y0k-YaxcYG.json'))
+          assert len(recipes)==1
+          recipe=json.loads(recipes[0].read_text())
+          fields=recipe['fields']
+          print('EXACT_RECIPE_FIELDS',json.dumps({k:fields.get(k) for k in ('deck_gds','deck_sup')},ensure_ascii=False))
+          def fetch(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'PokecaDeckPrintAudit/1.0'})
+              with urllib.request.urlopen(req,timeout=40) as r:
+                  assert r.status==200 and r.geturl().startswith('https://www.pokemon-card.com/')
+                  return r.read()
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def clean(s):return re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',unescape(s))).strip()
+          compiled=json.loads(Path('data/effect-extensions/compiled.json').read_text())['records']
+          base=json.loads(Path('data/reference-effects/catalog.json').read_text())['records']
+          def exact(item):
+              ident,category=item
+              row={'id':ident,'category':category,'status':'BLOCKED'}
+              try:
+                  url='https://www.pokemon-card.com/card-search/details.php/card/'+ident
+                  raw=fetch(url);html=raw.decode('utf-8')
+                  (root/(ident+'.html')).write_bytes(raw)
+                  headings=re.findall(r'<h1[^>]*>(.*?)</h1>',html,re.S)
+                  assert len(headings)==1
+                  name=clean(headings[0]);assert name
+                  assert labels[category] in [clean(h) for h in re.findall(r'<h2[^>]*>(.*?)</h2>',html,re.S)]
+                  images=set(re.findall(r'(?:https://www\.pokemon-card\.com)?/assets/images/card_images/large/[A-Za-z0-9]+/'+ident.zfill(6)+r'_[A-Za-z0-9_]+\.jpg',html))
+                  images={urljoin(url,i) for i in images};assert len(images)==1,images
+                  image_url=images.pop();jpg=fetch(image_url);assert jpg.startswith(b'\xff\xd8')
+                  (root/(ident+'.jpg')).write_bytes(jpg)
+                  same=[{'id':r['officialCardId'],'name':r['name'],'category':r['category'],'text':r.get('text'),'mainPlan':r.get('mainPlan')} for r in base+compiled if r.get('name')==name and r.get('category') in (category,{'goods':'item','support':'supporter'}[category]) and r.get('mainPlan')]
+                  row.update(name=name,officialPageUrl=url,imageSourceUrl=image_url,htmlSha256=sha(raw),imageSha256=sha(jpg),sameNameEffectCandidates=same,status='EVIDENCE_CAPTURED_MARK_AND_EFFECT_REVIEW_REQUIRED')
+                  print('EXACT_PRINT',json.dumps(row,ensure_ascii=False),flush=True)
+              except Exception as e:
+                  row['error']=repr(e);print('EXACT_PRINT_BLOCKER',json.dumps(row,ensure_ascii=False),flush=True)
+              return row
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as p: rows=list(p.map(exact,ids.items()))
+          (root/'report.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+          assert all(r['status']=='EVIDENCE_CAPTURED_MARK_AND_EFFECT_REVIEW_REQUIRED' for r in rows)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: n-zoroark-exact-print-evidence
+          path: n-zoroark-evidence/
