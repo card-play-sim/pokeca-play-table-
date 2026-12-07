@@ -1,0 +1,237 @@
+{
+  "sourceRun": 47830792906,
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "candidate": "4f284eb18f0b8b45e1ea3118603174471858c064",
+  "reports": [
+    {
+      "shard": 0,
+      "id": 146668948314,
+      "result": {
+        "wins": 10,
+        "losses": 10,
+        "unfinished": 0,
+        "attempted": 20,
+        "first": {
+          "wins": 4,
+          "losses": 6,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 6,
+          "losses": 4,
+          "unfinished": 0
+        },
+        "changes": {},
+        "pairs": {
+          "1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 4,
+            "losses": 0,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 0,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 0,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 4,
+            "losses": 0,
+            "unfinished": 0
+          },
+          "diverse-0": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 604,
+          "meanMs": 55.946735860927674,
+          "p95Ms": 190.0021080000006,
+          "maxMs": 669.5842590000102
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 604,
+            "meanMs": 26.745219975165707,
+            "p95Ms": 93.0757239999948,
+            "maxMs": 316.52509900000587
+          },
+          "candidate": {
+            "decisions": 604,
+            "meanMs": 26.429494793046487,
+            "p95Ms": 93.56643700000132,
+            "maxMs": 321.03038299999025
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    },
+    {
+      "shard": 2,
+      "id": 146668948226,
+      "result": {
+        "wins": 10,
+        "losses": 10,
+        "unfinished": 0,
+        "attempted": 20,
+        "first": {
+          "wins": 5,
+          "losses": 5,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 5,
+          "losses": 5,
+          "unfinished": 0
+        },
+        "changes": {
+          "resolve_reference_choice": 1
+        },
+        "pairs": {
+          "0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-1": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 2,
+            "losses": 0,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 1,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 1,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 4,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 690,
+          "meanMs": 46.03872829130393,
+          "p95Ms": 136.46334300001035,
+          "maxMs": 430.77569300000323
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 691,
+            "meanMs": 21.835274410998064,
+            "p95Ms": 66.19659799999863,
+            "maxMs": 231.09255500001018
+          },
+          "candidate": {
+            "decisions": 690,
+            "meanMs": 21.494918868116088,
+            "p95Ms": 66.96381899999687,
+            "maxMs": 212.36695399999735
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    }
+  ]
+}
