@@ -477,11 +477,37 @@ function chooseBenchSearchOrder(input, normal, runtime) {
   return normal;
 }
 
+// Narrow experiment: a free retreat into a publicly legal, fixed-damage
+// energy-moving attack that earns a prize instead of a weak non-KO attack.
+// Do not forecast a successful deck search or a subsequent private draw.
+function chooseEnergyMoveRetreat(input,normal,runtime){
+  const {observation:g,legalActions}=input;
+  if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||normal?.type!=='attack_turn'||
+     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==g.turnPlayer&&p.hand?.length))return normal;
+  const actor=g.turnPlayer,own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!other?.active)return normal;
+  for(const a of legalActions.filter(x=>x.type==='attack_turn').slice(0,8)){
+    const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
+    if(hit.win||hit.exact&&hit.damage>=hp(other.active))return normal;
+  }
+  for(const a of legalActions.filter(x=>x.type==='retreat'&&Array.isArray(x.energyIds)&&!x.energyIds.length).slice(0,5)){
+    const state=runtime.previewAITransition(g,actor,a);
+    if(!state)continue;
+    const source=state.players.find(p=>p.id===actor).active;
+    const {moves}=runtime.previewAIOptions(state,actor,{preparations:0,attacks:8,publicEnergyMove:true});
+    for(const move of moves){
+      if(move.toolAttackId||move.evolutionAttackId||runtime.record(source)?.attacks?.[move.attackIndex]?.plan?.mechanic!=='ATTACK_DAMAGE_MOVE_ENERGY')continue;
+      const hit=runtime.previewAIAttack(state,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+      if(hit.exact&&(hit.win||hit.damage>=hp(other.active)&&hit.prizes>0))return a;
+    }
+  }
+  return normal;
+}
 function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
-  try{return chooseBenchSearchOrder(input,normal,require('./pokeca_reference_effect_runtime'));}
+  try{return chooseEnergyMoveRetreat(input,normal,require('./pokeca_reference_effect_runtime'));}
   catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat };

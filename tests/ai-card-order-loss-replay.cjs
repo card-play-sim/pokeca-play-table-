@@ -30,6 +30,7 @@ assert(port.loadGame(game).ok);
     const g=q.observation,own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
     assert(!Object.hasOwn(g,'referenceRngState'));assert(!other.hand?.length&&!other.deck?.length&&!other.prizeCards?.length&&!own.deck?.length&&!own.prizeCards?.length);
     const c=candidate(q),base=control(q);
+    if(step===42){assert.equal(c.type,'retreat','the legal free retreat into a prize-taking energy-transfer attack must be selected');assert.equal(c.benchInstanceId,selected.benchInstanceId,'same public knockout route');}
     assert(q.legalActions.includes(c));assert(q.legalActions.includes(selected));assert(q.legalActions.includes(base));
     console.log('ORDER_REPLAY',JSON.stringify({step,turn:g.turnNumber,active:summarize(own.active),bench:own.bench.map(summarize),enemy:summarize(other.active),ownPrizes:own.prizes,ownDeckCount:own.deckCount,hand:own.hand.map(c=>({id:id(c),name:c.name,mechanic:c.mainPlan?.mechanic})),legal:q.legalActions.map(a=>({type:a.type,cardId:a.cardId,attackIndex:a.attackIndex,benchInstanceId:a.benchInstanceId})),prior:selected,control:base,candidate:c}));
     seen++;

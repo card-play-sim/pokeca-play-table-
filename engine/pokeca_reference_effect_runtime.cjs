@@ -6987,7 +6987,7 @@ function coverage(){return {prints:catalog.records.length,defaults:Object.entrie
 
 // Read-only AI estimate: reuse the real damage rules on a redacted copy.
 // Never execute effects, reveal a card, consume RNG or alter the live board.
-function previewAIAttack(observation,actor,action,{evaluateKnockout=false}={}){
+function previewAIAttack(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={}){
  const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
@@ -7000,7 +7000,11 @@ function previewAIAttack(observation,actor,action,{evaluateKnockout=false}={}){
  else if(m==='MOON_RONDO')amount=Number.parseInt(effect.damage,10)+20*(p.bench.length+o.bench.length);
  else if(m==='EX_COUNT_DAMAGE')amount=60*field(o).filter(c=>record(c).facts.prizeCount>=2).length;
  else if(m==='ATTACK_TAKEN_PRIZES_DAMAGE')amount=plan.unit*(6-o.prizes);
- else if(!fixed.has(m))return unknown;
+ else if(m==='ATTACK_DAMAGE_MOVE_ENERGY'&&publicEnergyMove){
+  if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return unknown;
+  if(preflight(observation,actor,action).errors.length)return unknown;
+  if(p.bench.length&&(!p.bench.some(c=>id(c)===action.selections?.attachTo?.[0])||!source.energyCards?.some(e=>id(e)===action.selections?.energy?.[0])))return unknown;
+ }else if(!fixed.has(m))return unknown;
  if(!Number.isFinite(amount)||amount<0)return unknown;
  if(m==='ATTACK_NAMED_NEXT_DAMAGE_BOOST'&&source.referenceNamedNextDamageBoost?.turn===g.turnNumber&&source.referenceNamedNextDamageBoost.attackName===effect.name)amount+=source.referenceNamedNextDamageBoost.amount;
  if(source.referenceNextNamedDamageSet?.turn===g.turnNumber&&source.referenceNextNamedDamageSet.attackName===effect.name)amount=source.referenceNextNamedDamageSet.amount;
@@ -7113,13 +7117,18 @@ function previewAITransition(observation,actor,action,{tactical=false}={}){
  p.handCount=p.hand.length;
  return next;
 }
-function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false}={}){
+function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false,publicEnergyMove=false}={}){
  const p=player(g,actor),next=[],moves=[];
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
   if(moves.length>=attacks)break;
   const a={type:'attack_turn',attackIndex,...(effect.toolAttackId?{toolAttackId:effect.toolAttackId}:{}),
    ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
-  if(!requests(g,actor,p.active,effect).length&&!preflight(g,actor,a).errors.length)moves.push(a);
+  const req=requests(g,actor,p.active,effect);
+  if(!req.length&&!preflight(g,actor,a).errors.length)moves.push(a);
+  else if(publicEnergyMove&&effect.plan?.mechanic==='ATTACK_DAMAGE_MOVE_ENERGY'&&req.length===2&&req.every(r=>!r.hiddenUntilActivation&&['energy','attachTo'].includes(r.key))){
+   const selected=completeAction(g,actor,{action:a,requests:req});
+   if(!preflight(g,actor,selected).errors.length)moves.push(selected);
+  }
  }
  if(!preparations)return {next,moves};
  // Search the immediate route to an attack before considering bench setup.
