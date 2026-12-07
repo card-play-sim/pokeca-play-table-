@@ -1,0 +1,35 @@
+name: Tournament N Zoroark exact-print intake and readiness
+on:
+  push:
+    branches: [ai/tournament-benchmark-fixtures-20261207]
+    paths: ['.github/workflows/ai-tournament-exact-repair-intake.yml']
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Use isolated verified repair candidate, not production
+        run: |
+          cp tests/ai-tournament-intake.cjs /tmp/tournament-intake.cjs
+          cp tests/fixtures/ai-tournament-deck-sources-20261207.json /tmp/tournament-sources.json
+          git checkout --detach 73d5a2e8b5aba18b2a1c0ad6b2d40a5e82bbd984
+          cp /tmp/tournament-intake.cjs tests/ai-tournament-intake.cjs
+          mkdir -p tests/fixtures
+          cp /tmp/tournament-sources.json tests/fixtures/ai-tournament-deck-sources-20261207.json
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ai-tournament-intake.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tournament-eight-exact-print-intake
+          path: artifacts/tournament/
+          if-no-files-found: error
