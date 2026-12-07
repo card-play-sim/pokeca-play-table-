@@ -7125,6 +7125,28 @@ function previewAITransition(observation,actor,action,{tactical=false}={}){
  p.handCount=p.hand.length;
  return next;
 }
+function previewAIRepeatedEnergyMoves(g,actor,limit=48){
+ const p=player(g,actor);
+ if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return [];
+  const routes=[];
+  routeSources: for(const source of field(p))for(const effect of enabledAbilities(g,source)){
+   const plan=effect.plan;
+   const base={type:'use_ability',sourceInstanceId:id(source),abilityId:effect.effectId};
+   if(!publicRepeatedEnergyMove(plan,{selections:{energy:['probe']}}))continue;
+   const {pool,targets}=attachedMovePool(p,opponent(g,actor),source,plan);
+   const seen=new Set();
+   for(const energy of pool)for(const target of targets){
+    if(energy.containerId===id(target))continue;
+    const key=JSON.stringify([energy.containerId,id(target),energy.energyType,energy.isSpecial?id(energy):'basic']);
+    if(seen.has(key))continue;seen.add(key);
+    const action={...base,selections:{energy:[id(energy)],...(!['self','ownActive'].includes(plan.target)?{moveTo0:[id(target)]}:{})}};
+    if(!preflight(g,actor,action).errors.length)routes.push(action);
+    if(routes.length>=Math.min(48,limit))break routeSources;
+   }
+  }
+ return routes;
+}
 function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false,publicEnergyMove=false}={}){
  const p=player(g,actor),next=[],moves=[];
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
@@ -7164,27 +7186,7 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
   }
   if(next.length>=preparations)break;
  }
- // Include bounded deterministic energy-routing branches from any own field source.
- if(tactical&&includeEffects&&next.length<preparations){
-  const routes=[];
-  routeSources: for(const source of field(p))for(const effect of enabledAbilities(g,source)){
-   const plan=effect.plan;
-   const base={type:'use_ability',sourceInstanceId:id(source),abilityId:effect.effectId};
-   if(!publicRepeatedEnergyMove(plan,{selections:{energy:['probe']}}))continue;
-   const {pool,targets}=attachedMovePool(p,opponent(g,actor),source,plan);
-   const seen=new Set();
-   for(const energy of pool)for(const target of targets){
-    if(energy.containerId===id(target))continue;
-    const key=JSON.stringify([energy.containerId,id(target),energy.energyType,energy.isSpecial?id(energy):'basic']);
-    if(seen.has(key))continue;seen.add(key);
-    const action={...base,selections:{energy:[id(energy)],...(!['self','ownActive'].includes(plan.target)?{moveTo0:[id(target)]}:{})}};
-    if(!preflight(g,actor,action).errors.length)routes.push(action);
-    if(routes.length>=48)break routeSources;
-   }
-  }
-  // Preserve a small branch budget for other legal preparations.
-  next.push(...routes.slice(0,Math.min(5,preparations-next.length)));
- }
+ if(tactical&&includeEffects&&next.length<preparations)next.push(...previewAIRepeatedEnergyMoves(g,actor,Math.min(5,preparations-next.length)));
  if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
   if(next.length>=preparations)break;
   if(!['retreat','ability'].includes(option.kind))continue;
@@ -7193,4 +7195,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
