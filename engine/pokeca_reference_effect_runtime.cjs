@@ -7147,7 +7147,46 @@ function previewAIRepeatedEnergyMoves(g,actor,limit=48){
   }
  return routes;
 }
-function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false,publicEnergyMove=false}={}){
+// Produce visible, canonical preparation alternatives, then interleave
+// categories so a hand full of one kind of card cannot starve the search.
+function previewAIDiversePreparations(g,actor,limit=16){
+ const p=player(g,actor);
+ if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return [];
+ const groups=new Map(),seen=new Set(),energyTypes=new Set();
+ const add=a=>{
+  const k=JSON.stringify(a);
+  if(seen.has(k)||!publicAIPreparation(g,actor,a,true)||preflight(g,actor,a).errors.length)return;
+  seen.add(k);
+  if(!groups.has(a.type))groups.set(a.type,[]);
+  const list=groups.get(a.type);if(list.length<12)list.push(a);
+ };
+ for(const card of p.hand){
+  const r=record(card);
+  if(basicEnergy(card)&&!p.normalEnergyAttached&&!energyTypes.has(card.energyType)){
+   energyTypes.add(card.energyType);
+   for(const target of ['active',...p.bench.map((_,i)=>i)])add({type:'attach_energy',cardIndex:p.hand.indexOf(card),target});
+  }else if(r?.category==='pokemon'&&!r.facts.basic){
+   for(const target of field(p))add({type:'evolve',cardId:id(card),targetInstanceId:id(target)});
+  }
+  for(const option of handOptions(g,actor,id(card))){
+   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(r=>r.hiddenUntilActivation))continue;
+   add(completeAction(g,actor,option));
+  }
+ }
+ for(const source of field(p))for(const option of pokemonActions(g,actor,id(source))){
+  if(!['retreat','ability'].includes(option.kind)||option.requests?.some(r=>r.hiddenUntilActivation))continue;
+  add(option.kind==='ability'?completeAction(g,actor,option):option.action);
+ }
+ for(const route of previewAIRepeatedEnergyMoves(g,actor,24))add(route);
+ const result=[],lists=[...groups.values()];
+ for(let i=0;i<12&&result.length<limit;i++)for(const list of lists){
+  if(list[i])result.push(list[i]);
+  if(result.length>=limit)break;
+ }
+ return result;
+}
+function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false,publicEnergyMove=false,diverse=false}={}){
  const p=player(g,actor),next=[],moves=[];
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
   if(moves.length>=attacks)break;
@@ -7161,6 +7200,7 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
   }
  }
  if(!preparations)return {next,moves};
+ if(diverse&&tactical&&includeEffects)return {next:previewAIDiversePreparations(g,actor,preparations),moves};
  // Search the immediate route to an attack before considering bench setup.
  const energyTypes=new Set();
  for(const card of p.hand){
@@ -7195,4 +7235,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
