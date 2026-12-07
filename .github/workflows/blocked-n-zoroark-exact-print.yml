@@ -4,7 +4,7 @@ on:
     branches: [audit/official-blocked-details-20261206]
     paths: ['.github/workflows/blocked-n-zoroark-exact-print.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: blocked-n-zoroark-exact-print
@@ -12,81 +12,139 @@ concurrency:
 jobs:
   exact:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-          persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install Pillow==11.3.0
+      - uses: actions/download-artifact@v4
+        with:
+          name: n-zoroark-exact-print-evidence
+          run-id: 47837234212
+          github-token: ${{ github.token }}
+          path: original-evidence
       - uses: actions/download-artifact@v4
         with:
           name: tournament-exact-print-intake
           run-id: 47835896691
           github-token: ${{ github.token }}
           path: original-recipe
-      - name: Fetch exact official details and unmodified images
+      - name: Stage exact reviewed I regulation promo prints
         run: |
           python - <<'PY'
-          import json,re,hashlib,urllib.request,concurrent.futures
+          import json,re,hashlib,sys
           from pathlib import Path
-          from html import unescape
-          from urllib.parse import urljoin
-          ids={'50967':'goods','50973':'support'}
-          labels={'goods':'グッズ','support':'サポート'}
-          root=Path('n-zoroark-evidence');root.mkdir(exist_ok=True)
-          recipes=list(Path('original-recipe').rglob('8cK8x8-bX4y0k-YaxcYG.json'))
-          assert len(recipes)==1
-          recipe=json.loads(recipes[0].read_text())
-          fields=recipe['fields']
-          print('EXACT_RECIPE_FIELDS',json.dumps({k:fields.get(k) for k in ('deck_gds','deck_sup')},ensure_ascii=False))
-          def fetch(url):
-              req=urllib.request.Request(url,headers={'User-Agent':'PokecaDeckPrintAudit/1.0'})
-              with urllib.request.urlopen(req,timeout=40) as r:
-                  assert r.status==200 and r.geturl().startswith('https://www.pokemon-card.com/')
-                  return r.read()
+          def read(p):return json.loads(Path(p).read_text(encoding='utf-8'))
+          def save(p,d):
+              p=Path(p);p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
           def sha(b):return hashlib.sha256(b).hexdigest()
-          def clean(s):return re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',unescape(s))).strip()
-          compiled=json.loads(Path('data/effect-extensions/compiled.json').read_text())['records']
-          base=json.loads(Path('data/reference-effects/catalog.json').read_text())['records']
-          def exact(item):
-              ident,category=item
-              row={'id':ident,'category':category,'status':'BLOCKED'}
-              try:
-                  url='https://www.pokemon-card.com/card-search/details.php/card/'+ident
-                  raw=fetch(url);html=raw.decode('utf-8')
-                  (root/(ident+'.html')).write_bytes(raw)
-                  headings=re.findall(r'<h1[^>]*>(.*?)</h1>',html,re.S)
-                  assert len(headings)==1
-                  name=clean(headings[0]);assert name
-                  assert labels[category] in [clean(h) for h in re.findall(r'<h2[^>]*>(.*?)</h2>',html,re.S)]
-                  print('OFFICIAL_PAGE_IDENTITY',json.dumps({'id':ident,'name':name,'htmlSha256':sha(raw),'meta':[m for m in re.findall(r'<meta\b[^>]*>',html,re.I) if 'og:url' in m or 'og:image' in m],'images':re.findall(r'<img\b[^>]*>',html,re.I)},ensure_ascii=False),flush=True)
-                  tags=re.findall(r'<img\b[^>]*>',html,re.I)
-                  main=[]
-                  for tag in tags:
-                      attrs={m[0].lower():m[1] or m[2] for m in re.findall(r'([\w-]+)\s*=\s*(?:"([^"]*)"|'+ "'([^']*)'"+r')',tag)}
-                      if 'fit' in attrs.get('class','').split() and attrs.get('src'):
-                          main.append(urljoin(url,unescape(attrs['src'])))
-                  images=set(main)
-                  assert len(images)==1,images
-                  image_url=images.pop()
-                  assert re.fullmatch(r'https://www\.pokemon-card\.com/assets/images/card_images/(?:large|small)/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp)',image_url,re.I),image_url
-                  jpg=fetch(image_url);assert jpg.startswith((b'\xff\xd8',b'\x89PNG',b'RIFF'))
-                  (root/(ident+'.jpg')).write_bytes(jpg)
-                  same=[{'id':r['officialCardId'],'name':r['name'],'category':r['category'],'text':r.get('text'),'mainPlan':r.get('mainPlan')} for r in base+compiled if r.get('name')==name and r.get('category') in (category,{'goods':'item','support':'supporter'}[category]) and r.get('mainPlan')]
-                  row.update(name=name,officialPageUrl=url,imageSourceUrl=image_url,htmlSha256=sha(raw),imageSha256=sha(jpg),sameNameEffectCandidates=same,status='EVIDENCE_CAPTURED_MARK_AND_EFFECT_REVIEW_REQUIRED')
-                  print('EXACT_PRINT',json.dumps(row,ensure_ascii=False),flush=True)
-              except Exception as e:
-                  row['error']=repr(e);print('EXACT_PRINT_BLOCKER',json.dumps(row,ensure_ascii=False),flush=True)
-              return row
-          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as p: rows=list(p.map(exact,ids.items()))
-          (root/'report.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
-          assert all(r['status']=='EVIDENCE_CAPTURED_MARK_AND_EFFECT_REVIEW_REQUIRED' for r in rows)
+          ap=Path('scripts/audit_official_import_print_images.py')
+          a=ap.read_text()
+          old='[A-Za-z0-9]+/[A-Za-z0-9_]+'
+          assert a.count(old)==1
+          a=a.replace(old,'[A-Za-z0-9-]+/[A-Za-z0-9_]+')
+          old='    if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + re.escape(str(int(number_right))) + r"\b", plain):'
+          new='''    if number_right == "M-P":
+              if row["set"] != "M-P" or not re.search(r'<img[^>]*src="/assets/images/card/regulation_logo_1/M-P\\.gif"[^>]*>\\s*(?:&nbsp;|\\s)*' + re.escape(number_left) + r'(?:&nbsp;|\\s)*/(?:&nbsp;|\\s)*M-P\\b', html):
+                  raise RuntimeError("OFFICIAL_PROMO_NUMBER_MISMATCH:" + card_id)
+          elif not number_right.isdecimal():
+              raise RuntimeError("UNSUPPORTED_PRINT_NUMBER:" + card_id)
+          if number_right != "M-P" and not re.search(r"\\b0*" + re.escape(str(int(number_left))) + r"\\s*/\\s*0*" + re.escape(str(int(number_right))) + r"\\b", plain):'''
+          # Preserve Python's exact four-space indentation in generated source.
+          new='\n'.join(line[6:] if line.startswith('      ') else line for line in new.splitlines()) if False else new
+          assert a.count(old)==1
+          a=a.replace(old,new)
+          # Validate full official page identity for the new promo path.
+          old='    elif name not in plain or CATEGORIES[category] not in plain:'
+          if old in a:
+              a=a.replace(old,'    elif not re.search(r"<h1[^>]*>\\s*" + re.escape(name) + r"\\s*</h1>", html) or {key for key,label in CATEGORIES.items() if re.search(r"<h2[^>]*>\\s*" + re.escape(label) + r"\\s*</h2>", html)} != {category}:')
+          compile(a,str(ap),'exec');ap.write_text(a)
+          sys.path.insert(0,'scripts')
+          from audit_official_import_print_images import audit
+          evidence=Path('original-evidence')
+          specs=[
+            ('50967','goods','item','ハイパーボール','078/M-P','50443','156094028a68753900d0084ca635cf865eb7e1509590845bfbf857a097a692b6','4d6cc98e35d898ebf816b7cc99e1d3d9a4acadcae19f3dd999c1068b580cec7a'),
+            ('50973','support','supporter','ボスの指令','084/M-P','50449','eec1bd53dbad3ec438859534088fb1a1595a073b8551555e23da57135c7d36b0','2340d9685afa67c5f3f99ffadad4fc42b8c33376929124cf5a874a3d19217cec')]
+          seeds_path='data/deck-building/official-import-print-evidence.json';ext_path='data/deck-building/official-import-verified-extension.json';intake_path='data/effect-extensions/intake.json'
+          seeds,ext,intake=map(read,(seeds_path,ext_path,intake_path))
+          classified=read('data/deck-building/catalog.json')['records'];base=read('data/reference-effects/catalog.json')['records']
+          existing={str(r['officialCardId']) for r in classified+base+ext['records']+intake['records']}
+          report={r['id']:r for r in read(evidence/'report.json')}
+          for ident,category,kind,name,number,donor,htmlsha,imgsha in specs:
+              assert ident not in existing
+              raw=(evidence/(ident+'.html')).read_bytes();jpg=(evidence/(ident+'.jpg')).read_bytes()
+              assert sha(raw)==htmlsha and sha(jpg)==imgsha
+              html=raw.decode('utf-8');r=report[ident];url=r['officialPageUrl'];image=r['imageSourceUrl']
+              assert '<meta property="og:url" content="'+url+'"' in html
+              assert r['name']==name and r['category']==category
+              seed=dict(officialCardId=ident,name=name,category=category,set='M-P',cardNumber=number,regulationMark='I',officialPageUrl=url,imageSourceUrl=image,basicEnergy=False,aceSpec=False)
+              proof=audit(seed,fetch={url:raw,image:jpg}.__getitem__)
+              assert proof['markEvidence']['imageSha256']==imgsha and proof['source']['sha256']==htmlsha and proof['legality']=='printed-hij'
+              for wrong in ({'category':'support' if category=='goods' else 'goods'},{'cardNumber':'999/M-P'},{'set':'M2a'},{'name':'誤ったカード名'}):
+                  try:audit({**seed,**wrong},fetch={url:raw,image:jpg}.__getitem__)
+                  except RuntimeError:pass
+                  else:raise AssertionError('WRONG_IDENTITY_ACCEPTED:'+str(wrong))
+              prior=next(x for x in intake['records'] if x['officialCardId']==donor)
+              assert prior['name']==name and prior['category']==kind
+              row={**prior,'officialCardId':ident,'officialPageUrl':url,'imageSourceUrl':image,'source':{**prior['source'],'path':'data/effect-extensions/evidence/'+ident+'.json','sha256':htmlsha,'htmlSha256':htmlsha}}
+              save(row['source']['path'],{'url':url,'htmlSha256':htmlsha,'html':html})
+              seeds['records'].append(seed);ext['records'].append(proof);intake['records'].append(row)
+              print('EXACT_PROMO_STAGED',ident,name,number,'I',imgsha)
+          for path,obj in zip((seeds_path,ext_path,intake_path),(seeds,ext,intake)):save(path,obj)
           PY
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node - <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const ctx={window:{},localStorage:{getItem:()=>null}};vm.runInNewContext(fs.readFileSync('ui/saved-decks.js','utf8'),ctx);
+          const {plansFrom,connectionError}=ctx.window.PokecaSavedDecks,compiled=read('data/effect-extensions/compiled.json'),plans=plansFrom(read('data/reference-effects/plans.json'),compiled);
+          const proof=read('data/deck-building/official-import-verified-extension.json').records;
+          const ids=['50967','50973'];
+          for(const id of ids){
+            const p=proof.find(x=>x.officialCardId===id),r=plans.get(id);
+            assert(r&&r.mainPlan.mechanic===(id==='50967'?'ULTRA_BALL':'BOSS'));
+            assert.deepEqual(r.mainPlan,plans.get(id==='50967'?'50443':'50449').mainPlan);
+            const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};
+            assert.equal(connectionError(id,card,r),null);
+            assert.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},r),'PRINT_IDENTITY_CONFLICT');
+          }
+          const c={};vm.runInNewContext(fs.readFileSync('ui/deck-code-import.js','utf8'),c);const api=c.PokecaDeckCodeImport;
+          const cat=api.catalogFrom(read('data/official-image-registry.json'),read('data/reference-effects/catalog.json'),read('data/deck-building/catalog.json'),read('data/deck-building/m7-official-image-extension.json'),read('data/deck-building/official-import-verified-extension.json'));
+          const recipe=read('original-recipe/8cK8x8-bX4y0k-YaxcYG.json');
+          const exact=api.parseFields(recipe.fields,'8cK8x8-bX4y0k-YaxcYG'),matched=api.matchCatalog(exact,cat);
+          assert.equal(matched.total,60);assert(matched.cards.every(x=>x.identityStatus==='CONFIRMED'&&plans.has(String(x.officialCardId))));
+          for(const [id,n] of [['50967',2],['50973',3]])assert.equal(matched.cards.find(x=>String(x.officialCardId)===id).count,n);
+          console.log('N_ZOROARK_EXACT_60_CONFIRMED',JSON.stringify(matched.cards.map(x=>({id:x.officialCardId,count:x.count}))));
+          JS
+          node tests/deck-code-import.test.cjs
+          node tests/reference-effect-runtime-smoke.test.cjs
+          node tests/official-deck-gate.test.cjs
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git add data/deck-building/official-import-print-evidence.json data/deck-building/official-import-verified-extension.json data/effect-extensions/intake.json data/effect-extensions/evidence/50967.json data/effect-extensions/evidence/50973.json data/effect-extensions/compiled.json ui/engine.bundle.js sw.js scripts/audit_official_import_print_images.py
+          git diff --cached --binary > n-zoroark-exact.patch
+      - name: Build legal action fixtures for both exact prints
+        run: POKECA_INTAKE_RELEASE_BASE=HEAD POKECA_INTAKE_PREFIX=reports/n-zoroark-exact node scripts/build-intake-verification-fixtures.cjs
+      - name: Save tested candidate branch for integration and AI team
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Register exact I-mark N Zoroark promo prints 50967 and 50973"
+          git push origin HEAD:refs/heads/fix/n-zoroark-exact-prints-20261207
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: n-zoroark-exact-print-evidence
-          path: n-zoroark-evidence/
+          name: n-zoroark-exact-repair-candidate
+          path: |
+            n-zoroark-exact.patch
+            reports/n-zoroark-exact/
