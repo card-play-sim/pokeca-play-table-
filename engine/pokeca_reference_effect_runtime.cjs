@@ -6989,7 +6989,7 @@ function coverage(){return {prints:catalog.records.length,defaults:Object.entrie
 
 // Read-only AI estimate: reuse the real damage rules on a redacted copy.
 // Never execute effects, reveal a card, consume RNG or alter the live board.
-function previewAIAttack(observation,actor,action,{evaluateKnockout=false}={}){
+function previewAIAttack(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={}){
  const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
@@ -7002,7 +7002,11 @@ function previewAIAttack(observation,actor,action,{evaluateKnockout=false}={}){
  else if(m==='MOON_RONDO')amount=Number.parseInt(effect.damage,10)+20*(p.bench.length+o.bench.length);
  else if(m==='EX_COUNT_DAMAGE')amount=60*field(o).filter(c=>record(c).facts.prizeCount>=2).length;
  else if(m==='ATTACK_TAKEN_PRIZES_DAMAGE')amount=plan.unit*(6-o.prizes);
- else if(!fixed.has(m))return unknown;
+ else if(m==='ATTACK_DAMAGE_MOVE_ENERGY'&&publicEnergyMove){
+  if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return unknown;
+  if(preflight(observation,actor,action).errors.length)return unknown;
+  if(p.bench.length&&(!p.bench.some(c=>id(c)===action.selections?.attachTo?.[0])||!source.energyCards?.some(e=>id(e)===action.selections?.energy?.[0])))return unknown;
+ }else if(!fixed.has(m))return unknown;
  if(!Number.isFinite(amount)||amount<0)return unknown;
  if(m==='ATTACK_NAMED_NEXT_DAMAGE_BOOST'&&source.referenceNamedNextDamageBoost?.turn===g.turnNumber&&source.referenceNamedNextDamageBoost.attackName===effect.name)amount+=source.referenceNamedNextDamageBoost.amount;
  if(source.referenceNextNamedDamageSet?.turn===g.turnNumber&&source.referenceNextNamedDamageSet.attackName===effect.name)amount=source.referenceNextNamedDamageSet.amount;
@@ -7061,7 +7065,7 @@ function previewAIFollowup(observation,actor,action){
 }
 // Bounded search uses public observations only. Only deterministic actions
 // whose entire transition is visible are replayed on an isolated copy.
-function publicAIPreparation(g,actor,action){
+function publicAIPreparation(g,actor,action,tactical=false){
  const p=player(g,actor),other=opponent(g,actor);
  const abilities=side=>field(side).flatMap(c=>enabledAbilities(g,c)).map(a=>a.plan.mechanic);
  if(g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||!p.active)return false;
@@ -7078,20 +7082,27 @@ function publicAIPreparation(g,actor,action){
  if(action.type==='use_ability'){
   const source=field(p).find(c=>id(c)===action.sourceInstanceId);
   const plan=record(source)?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
+  if(tactical&&publicAcceleration(plan,action))return true;
   return plan?.mechanic==='ABILITY_SWITCH_OWN'&&!plan.opponentChoosesAfter&&
    !abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
+  if(tactical&&publicAcceleration(plan,action))return true;
   return ['HEAL_DAMAGE','ENERGY_SWITCH','BOOST_EX_DAMAGE_THIS_TURN'].includes(plan?.mechanic)||
    ['SWITCH','BOSS','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  return false;
 }
-function previewAITransition(observation,actor,action){
+function publicAcceleration(plan,action){
+ return plan?.mechanic==='MASS_ENERGY_ROUTE'&&['discard','hand'].includes(plan.zone)&&
+  !plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&Array.isArray(action.selections?.energy)&&
+  action.selections.energy.length>0;
+}
+function previewAITransition(observation,actor,action,{tactical=false}={}){
  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
- if(!publicAIPreparation(observation,actor,action)||preflight(observation,actor,action).errors.length)return null;
+ if(!publicAIPreparation(observation,actor,action,tactical)||preflight(observation,actor,action).errors.length)return null;
  const next=copy(observation);
  // Reject incidental private operations, even if a new passive is later
  // added to a deterministic preparation path.
@@ -7108,13 +7119,18 @@ function previewAITransition(observation,actor,action){
  p.handCount=p.hand.length;
  return next;
 }
-function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false}={}){
+function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false,publicEnergyMove=false}={}){
  const p=player(g,actor),next=[],moves=[];
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
   if(moves.length>=attacks)break;
   const a={type:'attack_turn',attackIndex,...(effect.toolAttackId?{toolAttackId:effect.toolAttackId}:{}),
    ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
-  if(!requests(g,actor,p.active,effect).length&&!preflight(g,actor,a).errors.length)moves.push(a);
+  const req=requests(g,actor,p.active,effect);
+  if(!req.length&&!preflight(g,actor,a).errors.length)moves.push(a);
+  else if(publicEnergyMove&&effect.plan?.mechanic==='ATTACK_DAMAGE_MOVE_ENERGY'&&req.length===2&&req.every(r=>!r.hiddenUntilActivation&&['energy','attachTo'].includes(r.key))){
+   const selected=completeAction(g,actor,{action:a,requests:req});
+   if(!preflight(g,actor,selected).errors.length)moves.push(selected);
+  }
  }
  if(!preparations)return {next,moves};
  // Search the immediate route to an attack before considering bench setup.
@@ -7135,19 +7151,18 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  if(includeEffects&&next.length<preparations)for(const card of p.hand){
   for(const option of handOptions(g,actor,id(card))){
    if(next.length>=preparations)break;
-   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(request=>request.hiddenUntilActivation)||
-      !publicAIPreparation(g,actor,option.action))continue;
+   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(request=>request.hiddenUntilActivation))continue;
    const a=completeAction(g,actor,option);
+   if(!publicAIPreparation(g,actor,a,tactical))continue;
    if(!preflight(g,actor,a).errors.length)next.push(a);
   }
   if(next.length>=preparations)break;
  }
  if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
   if(next.length>=preparations)break;
-  if(['retreat','ability'].includes(option.kind)&&publicAIPreparation(g,actor,option.action)){
-   const a=option.kind==='ability'?completeAction(g,actor,option):option.action;
-   if(!preflight(g,actor,a).errors.length)next.push(a);
-  }
+  if(!['retreat','ability'].includes(option.kind))continue;
+  const a=option.kind==='ability'?completeAction(g,actor,option):option.action;
+  if(publicAIPreparation(g,actor,a,tactical)&&!preflight(g,actor,a).errors.length)next.push(a);
  }
  return {next,moves};
 }
