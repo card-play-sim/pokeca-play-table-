@@ -1,0 +1,678 @@
+{
+  "sourceRun": 47832121688,
+  "sourceBenchmark": 47830792906,
+  "reports": [
+    {
+      "index": 0,
+      "seed": 2416274534,
+      "pair": "1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "step": 45,
+      "original": {
+        "winner": "ai",
+        "steps": 100,
+        "decision": {
+          "step": 45,
+          "turn": 10,
+          "base": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-7"
+          },
+          "chosen": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-0"
+          },
+          "diagnostic": {
+            "hand": [
+              {
+                "name": "たけしのスカウト",
+                "kind": "trainer"
+              },
+              {
+                "name": "リーリエの決心",
+                "kind": "trainer"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              }
+            ],
+            "bench": [
+              {
+                "name": "シェイミ",
+                "id": "reference-0-7",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [
+                  "悪"
+                ],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "シェイミ",
+                "id": "reference-0-6",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "ノコッチ",
+                "id": "reference-0-0",
+                "hp": 60,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "かじる",
+                    "cost": [
+                      "無色"
+                    ],
+                    "damage": "10"
+                  },
+                  {
+                    "name": "あなをほる",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "30"
+                  }
+                ]
+              },
+              {
+                "name": "ニャースex",
+                "id": "reference-0-12",
+                "hp": 170,
+                "damage": 0,
+                "prizeCount": 2,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "しっぽをまく",
+                    "cost": [
+                      "無色",
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              }
+            ],
+            "opponent": {
+              "name": "シェイミ",
+              "id": "reference-1-64",
+              "hp": 70,
+              "damage": 60,
+              "prizeCount": 1,
+              "energy": [
+                "炎"
+              ],
+              "attacks": [
+                {
+                  "name": "エネリフレクト",
+                  "cost": [
+                    "無色",
+                    "無色"
+                  ],
+                  "damage": "60"
+                }
+              ]
+            },
+            "prizes": [
+              4,
+              4
+            ]
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 81,
+        "decision": {
+          "step": 45,
+          "turn": 10,
+          "base": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-7"
+          },
+          "chosen": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-0"
+          },
+          "diagnostic": {
+            "hand": [
+              {
+                "name": "たけしのスカウト",
+                "kind": "trainer"
+              },
+              {
+                "name": "リーリエの決心",
+                "kind": "trainer"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              }
+            ],
+            "bench": [
+              {
+                "name": "シェイミ",
+                "id": "reference-0-7",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [
+                  "悪"
+                ],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "シェイミ",
+                "id": "reference-0-6",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "ノコッチ",
+                "id": "reference-0-0",
+                "hp": 60,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "かじる",
+                    "cost": [
+                      "無色"
+                    ],
+                    "damage": "10"
+                  },
+                  {
+                    "name": "あなをほる",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "30"
+                  }
+                ]
+              },
+              {
+                "name": "ニャースex",
+                "id": "reference-0-12",
+                "hp": 170,
+                "damage": 0,
+                "prizeCount": 2,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "しっぽをまく",
+                    "cost": [
+                      "無色",
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              }
+            ],
+            "opponent": {
+              "name": "シェイミ",
+              "id": "reference-1-64",
+              "hp": 70,
+              "damage": 60,
+              "prizeCount": 1,
+              "energy": [
+                "炎"
+              ],
+              "attacks": [
+                {
+                  "name": "エネリフレクト",
+                  "cost": [
+                    "無色",
+                    "無色"
+                  ],
+                  "damage": "60"
+                }
+              ]
+            },
+            "prizes": [
+              4,
+              4
+            ]
+          }
+        }
+      },
+      "reversed": true
+    },
+    {
+      "index": 1,
+      "seed": 2416274534,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "step": 39,
+      "original": {
+        "winner": "ai",
+        "steps": 106,
+        "decision": {
+          "step": 39,
+          "turn": 9,
+          "base": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-6"
+          },
+          "chosen": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-0"
+          },
+          "diagnostic": {
+            "hand": [
+              {
+                "name": "なかよしポフィン",
+                "kind": "trainer"
+              },
+              {
+                "name": "ポケモンいれかえ",
+                "kind": "trainer"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "ロケット団のニューラ",
+                "kind": "pokemon"
+              },
+              {
+                "name": "ニャースex",
+                "kind": "pokemon"
+              },
+              {
+                "name": "ニャースex",
+                "kind": "pokemon"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "たけしのスカウト",
+                "kind": "trainer"
+              }
+            ],
+            "bench": [
+              {
+                "name": "シェイミ",
+                "id": "reference-0-6",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "ノコッチ",
+                "id": "reference-0-0",
+                "hp": 60,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "かじる",
+                    "cost": [
+                      "無色"
+                    ],
+                    "damage": "10"
+                  },
+                  {
+                    "name": "あなをほる",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "30"
+                  }
+                ]
+              },
+              {
+                "name": "シェイミ",
+                "id": "reference-0-4",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "シェイミ",
+                "id": "reference-0-7",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              }
+            ],
+            "opponent": {
+              "name": "シェイミ",
+              "id": "reference-1-64",
+              "hp": 70,
+              "damage": 60,
+              "prizeCount": 1,
+              "energy": [
+                "炎"
+              ],
+              "attacks": [
+                {
+                  "name": "エネリフレクト",
+                  "cost": [
+                    "無色",
+                    "無色"
+                  ],
+                  "damage": "60"
+                }
+              ]
+            },
+            "prizes": [
+              4,
+              4
+            ]
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 80,
+        "decision": {
+          "step": 39,
+          "turn": 9,
+          "base": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-6"
+          },
+          "chosen": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-0"
+          },
+          "diagnostic": {
+            "hand": [
+              {
+                "name": "なかよしポフィン",
+                "kind": "trainer"
+              },
+              {
+                "name": "ポケモンいれかえ",
+                "kind": "trainer"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "ロケット団のニューラ",
+                "kind": "pokemon"
+              },
+              {
+                "name": "ニャースex",
+                "kind": "pokemon"
+              },
+              {
+                "name": "ニャースex",
+                "kind": "pokemon"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "基本悪エネルギー",
+                "kind": "energy",
+                "energyType": "悪"
+              },
+              {
+                "name": "たけしのスカウト",
+                "kind": "trainer"
+              }
+            ],
+            "bench": [
+              {
+                "name": "シェイミ",
+                "id": "reference-0-6",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "ノコッチ",
+                "id": "reference-0-0",
+                "hp": 60,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "かじる",
+                    "cost": [
+                      "無色"
+                    ],
+                    "damage": "10"
+                  },
+                  {
+                    "name": "あなをほる",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "30"
+                  }
+                ]
+              },
+              {
+                "name": "シェイミ",
+                "id": "reference-0-4",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              },
+              {
+                "name": "シェイミ",
+                "id": "reference-0-7",
+                "hp": 70,
+                "damage": 0,
+                "prizeCount": 1,
+                "energy": [],
+                "attacks": [
+                  {
+                    "name": "エネリフレクト",
+                    "cost": [
+                      "無色",
+                      "無色"
+                    ],
+                    "damage": "60"
+                  }
+                ]
+              }
+            ],
+            "opponent": {
+              "name": "シェイミ",
+              "id": "reference-1-64",
+              "hp": 70,
+              "damage": 60,
+              "prizeCount": 1,
+              "energy": [
+                "炎"
+              ],
+              "attacks": [
+                {
+                  "name": "エネリフレクト",
+                  "cost": [
+                    "無色",
+                    "無色"
+                  ],
+                  "damage": "60"
+                }
+              ]
+            },
+            "prizes": [
+              4,
+              4
+            ]
+          }
+        }
+      },
+      "reversed": true
+    }
+  ],
+  "summary": {
+    "reproduced": 2,
+    "reversed": 2
+  }
+}
