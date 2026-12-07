@@ -144,3 +144,21 @@ html.deck-home-active, html.deck-home-active body { height: auto; max-height: no
 
 /* Public home: paused AI training tools do not reserve any vertical space. */
 #deck-home #deck-home-ai-tools[hidden], #deck-home #ai-duel-open[hidden] { display: none !important; }
+
+/* Image-first opponent selection; normal saved-deck home remains unchanged. */
+.opponent-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-shrink:0}
+#deck-home-opponent-random[hidden]{display:none!important}
+#deck-home-opponent-random{min-height:44px;padding:4px 8px;font-size:12px;font-weight:750;color:#1d554b;border:1px solid #88a69b;background:#edf6ef;border-radius:8px;white-space:nowrap}
+#deck-home-confirm.opponent-list-mode #deck-home-opponent-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-content:start;align-items:stretch;padding:2px}
+#deck-home-confirm.opponent-list-mode #deck-home-opponent-list .opponent-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-width:0;min-height:44px;padding:3px 2px;border-radius:7px;text-align:center;overflow-wrap:anywhere}
+#deck-home-opponent-list .opponent-choice input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#deck-home-opponent-list .opponent-choice img{width:100%;height:auto;aspect-ratio:63/88;object-fit:contain}
+#deck-home-opponent-list .opponent-choice-details{width:100%;gap:1px;line-height:1.2}
+#deck-home-opponent-list .opponent-choice-name{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+#deck-home-opponent-list .opponent-choice-count{font-size:9px;white-space:nowrap}
+#deck-home-opponent-list .opponent-choice-state{font-size:9px;white-space:normal;line-height:1.1}
+#deck-home-opponent-list .opponent-choice-state:empty{display:none}
+/* Keep native select semantics and all existing AI option values. */
+#deck-home-confirm .match-ai-choice{display:grid;gap:4px;padding:6px 8px;border:1px solid #b3c8bd;background:#e8f2ed;border-radius:8px;flex-shrink:0;min-width:0}
+#deck-home-confirm .match-ai-choice strong{font-size:14px;color:#1d554b}
+#deck-home-confirm .match-ai-choice select{display:block;width:100%;min-width:0;min-height:44px;padding:5px 8px;border:2px solid #1d554b;border-radius:7px;background:#fff;color:#172d32;font-size:14px;font-weight:700}
