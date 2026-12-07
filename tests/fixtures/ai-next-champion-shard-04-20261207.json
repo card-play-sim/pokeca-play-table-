@@ -1,0 +1,112 @@
+{
+  "sourceRun": 47790361381,
+  "sourceJob": 146531089267,
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "candidate": "e4c5eb76f8e36b1158ffa30cc2aa0b54ccee21bc",
+  "shard": 4,
+  "result": {
+    "wins": 10,
+    "losses": 10,
+    "unfinished": 0,
+    "attempted": 20,
+    "first": {
+      "wins": 4,
+      "losses": 6,
+      "unfinished": 0
+    },
+    "second": {
+      "wins": 6,
+      "losses": 4,
+      "unfinished": 0
+    },
+    "changes": {},
+    "pairs": {
+      "0-1": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "0-2": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "0-3": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "1-2": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "diverse-1-3": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      }
+    },
+    "decks": {
+      "0": {
+        "wins": 4,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "1": {
+        "wins": 1,
+        "losses": 3,
+        "unfinished": 0
+      },
+      "2": {
+        "wins": 1,
+        "losses": 3,
+        "unfinished": 0
+      },
+      "3": {
+        "wins": 2,
+        "losses": 0,
+        "unfinished": 0
+      },
+      "diverse-1": {
+        "wins": 0,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "diverse-3": {
+        "wins": 2,
+        "losses": 0,
+        "unfinished": 0
+      }
+    },
+    "errors": [],
+    "lossSamples": [],
+    "seedWins": [
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "timing": {
+      "decisions": 605,
+      "meanMs": 48.76237015041329,
+      "p95Ms": 134.25433700000576,
+      "maxMs": 462.39315700001316
+    },
+    "policyTiming": {
+      "baseline": {
+        "decisions": 605,
+        "meanMs": 23.07304387603338,
+        "p95Ms": 64.98768500000006,
+        "maxMs": 232.4314810000069
+      },
+      "candidate": {
+        "decisions": 605,
+        "meanMs": 22.38735306942189,
+        "p95Ms": 63.484207000001334,
+        "maxMs": 228.32879300000786
+      }
+    }
+  }
+}
