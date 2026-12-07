@@ -1,0 +1,37 @@
+name: Next-turn action loss replay
+on:
+  push:
+    branches: [ai/next-turn-action-selection-20261207]
+    paths: ['.github/workflows/ai-next-turn-action-loss-replay.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate and replay each loss
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          git diff --exit-code ad5ad34dccc084cc4e44127c24db53723f251264 HEAD -- ui/engine.bundle.js tests/ai-next-champion-benchmark.cjs
+          mkdir -p artifacts
+          for ((i=GROUP*3;i<GROUP*3+3 && i<11;i++)); do
+            node tests/ai-next-turn-action-counterfactual-replay.cjs tests/fixtures/ai-next-turn-action-selection-loss-index-final-20261207.json "$i" > "artifacts/replay-$i.json"
+            node -e 'const r=require("./artifacts/replay-"+process.argv[1]+".json"); console.log("REPLAY "+process.argv[1]+" "+JSON.stringify(r))' "$i"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-turn-replay-${{ matrix.group }}
+          path: artifacts/
