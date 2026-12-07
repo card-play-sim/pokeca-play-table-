@@ -1,0 +1,23 @@
+name: Tournament benchmark official recipe intake
+on:
+  push:
+    branches: [ai/tournament-benchmark-fixtures-20261207]
+    paths: ['.github/workflows/ai-tournament-intake.yml']
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/ai-tournament-intake.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tournament-exact-print-intake
+          path: artifacts/tournament/
+          if-no-files-found: error
