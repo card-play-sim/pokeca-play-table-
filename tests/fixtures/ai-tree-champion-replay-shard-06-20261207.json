@@ -1,0 +1,458 @@
+{
+  "sourceRun": 47788153056,
+  "sourceJob": 146523422346,
+  "champion": "03bcc042145ba090e1b084a625cba78f1c2bd70c",
+  "shard": 6,
+  "rows": [
+    {
+      "seed": 1844960718,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "step": 12,
+      "original": {
+        "winner": "ai",
+        "steps": 74,
+        "decision": {
+          "step": 12,
+          "turn": 4,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-6",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "ai",
+        "steps": 83,
+        "decision": {
+          "step": 12,
+          "turn": 4,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-6",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 1753536851,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "step": 63,
+      "original": {
+        "winner": "you",
+        "steps": 73,
+        "decision": {
+          "step": 63,
+          "turn": 21,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-64",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 67,
+        "decision": {
+          "step": 63,
+          "turn": 21,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-64",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 648208758,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "step": 43,
+      "original": {
+        "winner": "you",
+        "steps": 90,
+        "decision": {
+          "step": 43,
+          "turn": 13,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-65",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 98,
+        "decision": {
+          "step": 43,
+          "turn": 13,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-65",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 2436666818,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "step": 11,
+      "original": {
+        "winner": "you",
+        "steps": 98,
+        "decision": {
+          "step": 11,
+          "turn": 3,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-66",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 97,
+        "decision": {
+          "step": 11,
+          "turn": 3,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-66",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 1718615642,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "step": 69,
+      "original": {
+        "winner": "you",
+        "steps": 96,
+        "decision": {
+          "step": 69,
+          "turn": 17,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-64",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 98,
+        "decision": {
+          "step": 69,
+          "turn": 17,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-64",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 2014468692,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "step": 25,
+      "original": {
+        "winner": "you",
+        "steps": 88,
+        "decision": {
+          "step": 25,
+          "turn": 9,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-67",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 94,
+        "decision": {
+          "step": 25,
+          "turn": 9,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-67",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 909140599,
+      "pair": "1-3",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "step": 11,
+      "original": {
+        "winner": "ai",
+        "steps": 78,
+        "decision": {
+          "step": 11,
+          "turn": 4,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-6",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "ai",
+        "steps": 43,
+        "decision": {
+          "step": 11,
+          "turn": 4,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-6",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 2310321742,
+      "pair": "2-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "step": 35,
+      "original": {
+        "winner": "ai",
+        "steps": 102,
+        "decision": {
+          "step": 35,
+          "turn": 13,
+          "base": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-7",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 110,
+        "decision": {
+          "step": 35,
+          "turn": 13,
+          "base": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-7",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": true
+    },
+    {
+      "seed": 2845525184,
+      "pair": "2-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "step": 46,
+      "original": {
+        "winner": "ai",
+        "steps": 99,
+        "decision": {
+          "step": 46,
+          "turn": 17,
+          "base": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-4",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "ai",
+        "steps": 83,
+        "decision": {
+          "step": 46,
+          "turn": 17,
+          "base": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-4",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    },
+    {
+      "seed": 2754101317,
+      "pair": "0-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "step": 24,
+      "original": {
+        "winner": "ai",
+        "steps": 117,
+        "decision": {
+          "step": 24,
+          "turn": 9,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-13",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "you",
+        "steps": 108,
+        "decision": {
+          "step": 24,
+          "turn": 9,
+          "base": {
+            "type": "end_turn"
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-13",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": true
+    },
+    {
+      "seed": 8241689,
+      "pair": "1-3",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "step": 58,
+      "original": {
+        "winner": "ai",
+        "steps": 86,
+        "decision": {
+          "step": 58,
+          "turn": 22,
+          "base": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-5",
+            "energyIds": []
+          }
+        }
+      },
+      "alternative": {
+        "winner": "ai",
+        "steps": 102,
+        "decision": {
+          "step": 58,
+          "turn": 22,
+          "base": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "chosen": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-5",
+            "energyIds": []
+          }
+        }
+      },
+      "reversed": false
+    }
+  ]
+}
