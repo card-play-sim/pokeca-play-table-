@@ -4,8 +4,8 @@
   "completionGate": "PUBLIC_BATTLE_VERIFICATION_REQUIRED",
   "audit": {
     "I": {
-      "total": 2089,
-      "connected": 2089,
+      "total": 2091,
+      "connected": 2091,
       "missing": 0
     },
     "J": {
@@ -16,7 +16,7 @@
   },
   "counts": {
     "I": {
-      "CONNECTED_UNTESTED": 2083,
+      "CONNECTED_UNTESTED": 2085,
       "EXECUTION_PASS": 6
     },
     "J": {
@@ -26,9 +26,9 @@
   },
   "playability": {
     "I": {
-      "total": 2089,
+      "total": 2091,
       "playable": 0,
-      "incomplete": 2089,
+      "incomplete": 2091,
       "executionVerified": 6
     },
     "J": {
@@ -23939,6 +23939,22 @@
       "category": "energy",
       "status": "CONNECTED_UNTESTED",
       "proof": "data/effect-extensions/evidence/48246.json"
+    },
+    {
+      "id": "50967",
+      "name": "ハイパーボール",
+      "mark": "I",
+      "category": "goods",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/50967.json"
+    },
+    {
+      "id": "50973",
+      "name": "ボスの指令",
+      "mark": "I",
+      "category": "support",
+      "status": "CONNECTED_UNTESTED",
+      "proof": "data/effect-extensions/evidence/50973.json"
     }
   ],
   "battleScope": {
