@@ -857,7 +857,7 @@ window.PokecaMobileBuild='258';
       $(prefix+'-right').innerHTML=zoneHTML(p,'deck','山札','▤')+zoneHTML(p,'discard','トラッシュ','↘');
     }
     updatePlayedCardLane();
-    const hand=$('self-hand'),scroll=hand.scrollTop;hand.innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');hand.scrollTop=scroll;$('hand-count').textContent=you.handCount+'枚';updateHandScrollHint();
+    const hand=$('self-hand'),scrollTop=hand.scrollTop,scrollLeft=hand.scrollLeft;hand.innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');hand.scrollTop=scrollTop;hand.scrollLeft=scrollLeft;$('hand-count').textContent=you.handCount+'枚';updateHandScrollHint();
     const used=Object.keys(you.turnLimits?.abilityUses || {}).length;
     $('limits').innerHTML=`<span class="limit${you.normalEnergyAttached?' spent':''}">手張り ${you.normalEnergyAttached?'済':'未'}</span><span class="limit${you.turnLimits?.supporterUsed?' spent':''}">サポ ${you.turnLimits?.supporterUsed?'済':'未'}</span><span class="limit${used?' spent':''}">特性 ${used}</span><span class="limit${s.retreatUsed?' spent':''}">にげる ${s.retreatUsed?'済':'未'}</span>`;
     $('history-count').textContent=s.history.length;
@@ -896,20 +896,25 @@ window.PokecaMobileBuild='258';
     const hand=$('self-hand'),hint=$('hand-scroll-status');if(!hand||!hint)return;
     const cards=[...hand.children],r=hand.getBoundingClientRect();
     if(!r.height||!cards.length){hint.textContent='';return;}
-    const above=cards.filter(card=>card.getBoundingClientRect().bottom<=r.top+4).length;
-    const below=cards.filter(card=>card.getBoundingClientRect().top>=r.bottom-4).length;
-    const scrollable=hand.scrollHeight>hand.clientHeight+2;
-    hint.textContent=!scrollable?'全'+cards.length+'枚表示':below?'↓ 下に'+below+'枚':above?'↑ 上に'+above+'枚':'上下にスクロール';
+    const expanded=$('app').classList.contains('hand-expanded');
+    const before=cards.filter(card=>{const c=card.getBoundingClientRect();return expanded?c.bottom<=r.top+4:c.left<r.left-2;}).length;
+    const after=cards.filter(card=>{const c=card.getBoundingClientRect();return expanded?c.top>=r.bottom-4:c.right>r.right+2;}).length;
+    const scrollable=expanded?hand.scrollHeight>hand.clientHeight+2:hand.scrollWidth>hand.clientWidth+2;
+    hint.textContent=!scrollable?'全'+cards.length+'枚表示':after?(expanded?'↓ 下に':'→ 右に')+after+'枚':before?(expanded?'↑ 上に':'← 左に')+before+'枚':expanded?'上下にスクロール':'左右にスクロール';
     hint.classList.toggle('has-more',scrollable);
-    hand.dataset.moreBelow=String(scrollable&&hand.scrollTop+hand.clientHeight<hand.scrollHeight-2);
+    hand.dataset.moreBelow=String(expanded&&scrollable&&hand.scrollTop+hand.clientHeight<hand.scrollHeight-2);
+    hand.dataset.moreRight=String(!expanded&&scrollable&&hand.scrollLeft+hand.clientWidth<hand.scrollWidth-2);
   }
   $('self-hand').addEventListener('scroll',updateHandScrollHint,{passive:true});
   window.addEventListener('resize',()=>requestAnimationFrame(updateHandScrollHint));
-  // Both hand sizes scroll vertically; the ordinary hand keeps the fixed board geometry.
+  // Ordinary hand scrolls horizontally; the overview scrolls vertically.
   const handExpand=$('hand-expand');
   if(handExpand)handExpand.onclick=()=>{
+    const hand=$('self-hand'),wasExpanded=$('app').classList.contains('hand-expanded');
+    if(!wasExpanded)hand.dataset.stripScroll=String(hand.scrollLeft);
     const expanded=$('app').classList.toggle('hand-expanded');
-    $('self-hand').scrollTop=0;
+    hand.scrollTop=0;hand.scrollLeft=expanded?0:Number(hand.dataset.stripScroll||0);
+    hand.setAttribute('aria-label',expanded?'自分の手札一覧・複数列・縦スクロール':'自分の手札・横スクロール');
     handExpand.setAttribute('aria-expanded',String(expanded));
     handExpand.setAttribute('aria-label',expanded?'手札を元の大きさに戻す':'手札を一覧表示');
     handExpand.textContent=expanded?'一覧を閉じる ⤡':'手札一覧 ⤢';

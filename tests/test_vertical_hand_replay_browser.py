@@ -27,26 +27,26 @@ async def main():
    control=await quick.bounding_box()
    menu=await page.locator('#menu-open').bounding_box()
    assert header['x']<=control['x'] and control['x']+control['width']<=menu['x']+1 and control['y']>=header['y'] and control['y']+control['height']<=header['y']+header['height']+1,(header,control,menu)
-   await hand.evaluate('e=>e.scrollTop=0')
-   await page.wait_for_function('document.getElementById("hand-scroll-status").textContent.includes("下に")')
-   geometry=await hand.evaluate('''e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),cs=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,firstFive:cs.slice(0,5).every(c=>c.top===cs[0].top&&c.bottom<=r.bottom+1),nextRow:cs[5].top>cs[0].top,board:document.querySelector(".table").getBoundingClientRect().toJSON()}}''')
-   assert geometry['columns']==5 and geometry['scrollWidth']<=geometry['clientWidth']+1 and geometry['scrollHeight']>geometry['clientHeight'] and geometry['firstFive'] and geometry['nextRow'],geometry
-   await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
-   assert await hand.evaluate('e=>e.scrollTop')>0
-   await page.wait_for_function('document.getElementById("hand-scroll-status").textContent.includes("上に")')
+   await hand.evaluate('e=>e.scrollLeft=0')
+   await page.wait_for_function('document.getElementById("hand-scroll-status").textContent.includes("右に")')
+   geometry=await hand.evaluate('''e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),cs=[...e.children].map(c=>c.getBoundingClientRect());return {display:s.display,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,singleRow:cs.every(c=>c.top===cs[0].top&&c.bottom<=r.bottom+1),board:document.querySelector(".table").getBoundingClientRect().toJSON()}}''')
+   assert geometry['display']=='flex' and geometry['scrollWidth']>geometry['clientWidth'] and geometry['scrollHeight']<=geometry['clientHeight']+1 and geometry['singleRow'],geometry
+   await hand.evaluate('e=>e.scrollLeft=e.scrollWidth')
+   assert await hand.evaluate('e=>e.scrollLeft')>0
+   await page.wait_for_function('document.getElementById("hand-scroll-status").textContent.includes("左に")')
    assert await page.locator('.table').evaluate('e=>e.getBoundingClientRect().toJSON()')==geometry['board']
-  await hand.evaluate('e=>e.scrollTop=0')
+  await hand.evaluate('e=>e.scrollLeft=0')
   box=await cards.first.bounding_box();cdp=await context.new_cdp_session(page)
-  x=box['x']+box['width']/2;y=box['y']+box['height']*.8
+  x=box['x']+box['width']*.9;y=box['y']+box['height']*.6
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
-  for d in (12,24,36,48,60):
-   await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y-d}]})
+  for d in (8,16,24,32,40):
+   await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x-d,'y':y}]})
    await page.wait_for_timeout(30)
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
-  await page.wait_for_function('document.getElementById("self-hand").scrollTop>0')
+  await page.wait_for_function('document.getElementById("self-hand").scrollLeft>0')
   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
   assert not await page.locator('#sheet').evaluate('e=>e.open')
-  await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
+  await hand.evaluate('e=>e.scrollLeft=e.scrollWidth')
   await page.screenshot(path=str(ROOT/'artifacts/vertical-hand-second-row.png'))
   last=cards.last;box=await last.bounding_box()
   await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]})
@@ -65,11 +65,14 @@ async def main():
   assert await last.evaluate('e=>e.classList.contains("selected")')
   await page.locator('#self-active .card').tap()
   assert await page.evaluate('PokecaMobile.port.getSnapshot().players[0].active.energyCards.length')==1
+  saved_strip=await hand.evaluate('e=>e.scrollLeft')
   await page.locator('#hand-expand').tap()
   assert await hand.evaluate('e=>getComputedStyle(e).overflowY')=='auto'
   assert await hand.evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length')==5
-  assert await hand.evaluate('e=>e.scrollHeight<=e.clientHeight+2')
+  assert await hand.evaluate('e=>e.scrollHeight<=e.clientHeight+2 and e.scrollWidth<=e.clientWidth+1')
+  assert await cards.count()==9
   await page.locator('#hand-expand').tap()
+  assert await hand.evaluate('e=>e.scrollLeft')==saved_strip
   await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden){if(window.replayEvidence.length&&!window.replayEndAt)window.replayEndAt=performance.now();return;}const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy"),phase=n.dataset.phase;if(!copy||!a)return;const s=getComputedStyle(n),record={phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,card:a.alt,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents};if(JSON.stringify(record)!==JSON.stringify(window.replayEvidence.at(-1)&&Object.fromEntries(Object.entries(window.replayEvidence.at(-1)).filter(([k])=>k!=='at'))))window.replayEvidence.push({...record,at:performance.now()});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
   await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
   # The reference fixture may disable automatic AI. Enable it through the ordinary UI.
@@ -199,6 +202,6 @@ async def main():
   assert await page.locator('#opponent-action-replay').is_hidden()
   assert (await page.evaluate('PokecaMobile.port.restoreSession(PokecaMobile.port.getResumeSnapshot())'))['ok']
   assert not errors,errors
-  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'handScrollHint':True,'expandedOverviewFiveColumns':True,'publicMovementGroups':True,'concedeCancelsReplay':True,'concedePreservesCards':True,'publicSearchIdentity':True,'privateSearchNoIdentity':True,'physicalAndroidVerified':False},ensure_ascii=False))
+  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'horizontalStrip':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'handScrollHint':True,'expandedOverviewFiveColumns':True,'publicMovementGroups':True,'concedeCancelsReplay':True,'concedePreservesCards':True,'publicSearchIdentity':True,'privateSearchNoIdentity':True,'physicalAndroidVerified':False},ensure_ascii=False))
   await context.close();await browser.close()
 if __name__=='__main__':asyncio.run(main())
