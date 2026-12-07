@@ -637,7 +637,7 @@ function chooseTacticalCandidate(input) {
     const runtime=require('./pokeca_reference_effect_runtime');
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     const selected=recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
-    return guardRetreat(input,selected,runtime);
+    try{return guardRetreat(input,selected,runtime);}catch{return selected;}
   }catch{return normal;}
 }
 
