@@ -195,6 +195,8 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   }
   if (!['play_item', 'play_supporter', 'use_ability', 'use_stadium'].includes(action.type) || action.referenceTrainerCoinStart) return 0;
   const plan = effectPlan(own, action, runtime);
+  const repeatedGain = repeatedEnergyMoveGain(own,action,runtime);
+  if (repeatedGain !== null) return Math.max(0, Math.min(100,repeatedGain*2));
   if (plan?.mechanic === 'ENERGY_SWITCH') {
     const energyId = action.selections?.energy?.[0], destinationId = action.selections?.attachTo?.[0];
     const target = field(own).find(card => id(card) === destinationId);
@@ -530,7 +532,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   function make(state,first,depth,cost,committed=false){
     const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
     const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:10,includeEffects:true,tactical:true,publicEnergyMove:true});
-    const ranked=option.next.filter(a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
+    const ranked=option.next.filter(a=>{if(!allowed.has(a.type)||a.referenceTrainerCoinStart)return false;const gain=repeatedEnergyMoveGain(side,a,runtime);return gain===null||gain>0.001;}).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
     const keys=new Set();
     const actions=ranked.filter(({action:a})=>{
       const e=a.type==='attach_energy'?side.hand[a.cardIndex]:null;
@@ -645,6 +647,14 @@ function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
+    // Choose among genuinely useful routing candidates instead of the first
+    // legal attachment target. Preserve non-routing decisions for tree search.
+    if(repeatedEnergyMoveGain(input.observation.players.find(p=>p.id===input.observation.turnPlayer),normal,runtime)>0){
+      const own=input.observation.players.find(p=>p.id===input.observation.turnPlayer);
+      const routes=input.legalActions.map(a=>({a,gain:repeatedEnergyMoveGain(own,a,runtime)}))
+        .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
+      if(routes.length)return routes[0].a;
+    }
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     return recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
   }catch{return normal;}
