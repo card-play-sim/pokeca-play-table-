@@ -1,0 +1,180 @@
+{
+  "sourceRun": 47825620972,
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "candidate": "ad5ad34dccc084cc4e44127c24db53723f251264",
+  "reports": [
+    {
+      "shard": 5,
+      "id": 146651413600,
+      "result": {
+        "wins": 32,
+        "losses": 28,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 18,
+          "losses": 12,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 14,
+          "losses": 16,
+          "unfinished": 0
+        },
+        "changes": {
+          "retreat": 4
+        },
+        "pairs": {
+          "0-2": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 7,
+            "losses": 5,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 5,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "diverse-1-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-1-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 13,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 4,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 2,
+            "losses": 10,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 7,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 1,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 4,
+            "losses": 0,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 1,
+            "losses": 3,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [
+          {
+            "seed": 140874001,
+            "pair": "0-3",
+            "firstPlayer": "you",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 30,
+                "turn": 5,
+                "baseline": "end_turn",
+                "candidate": "retreat",
+                "active": "シェイミ",
+                "bench": 5,
+                "opponent": "シェイミ",
+                "prizes": [
+                  6,
+                  6
+                ]
+              }
+            ]
+          }
+        ],
+        "seedWins": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2
+        ],
+        "timing": {
+          "decisions": 2362,
+          "meanMs": 90.46084649788297,
+          "p95Ms": 249.23834699997678,
+          "maxMs": 4017.822046999994
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2381,
+            "meanMs": 35.976256428811546,
+            "p95Ms": 103.57512000005227,
+            "maxMs": 681.5687570000009
+          },
+          "candidate": {
+            "decisions": 2362,
+            "meanMs": 50.52475680271065,
+            "p95Ms": 141.44805899995845,
+            "maxMs": 3332.1613539999817
+          }
+        }
+      },
+      "privacy": {
+        "checked": 16,
+        "legalChecked": 16,
+        "failures": []
+      }
+    }
+  ]
+}
