@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [1,4]
+        pair: [4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,8 +60,14 @@ jobs:
                 const type=choice?.type||'none';
                 actionCounts[type]=(actionCounts[type]||0)+1;
                 const players=q.observation.players.map(p=>({id:p.id,prizes:p.prizes,deckCount:p.deckCount,handCount:p.handCount,active:p.active?.name,damage:p.active?.damage,bench:p.bench.length}));
-                tail.push({step,turn,actor,policy:actor===trial?'candidate':'control',type,players});
-                if(tail.length>32)tail.shift();
+                const pending=q.observation.pendingReferenceChoice;
+                const shape=v=>v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,Array.isArray(x)?{length:x.length}:x&&typeof x==='object'?{keys:Object.keys(x)}:typeof x])):null;
+                const meta=v=>Object.fromEntries(Object.entries(v||{}).filter(([k,x])=>/^(type|kind|effectId|abilityId|mechanic|stage|step|phase|command|index|attackIndex|count|min|max|optional|sourceInstanceId|playerId)$/i.test(k)&&['string','number','boolean'].includes(typeof x)));
+                const digest=v=>require('node:crypto').createHash('sha256').update(JSON.stringify(v??null)).digest('hex').slice(0,16);
+                const detail=type==='resolve_reference_choice'?{pending:meta(pending),pendingShape:shape(pending),pendingHash:digest(pending),choice:meta(choice),choiceShape:shape(choice),choiceHash:digest(choice),menu:q.legalActions.map(a=>({meta:meta(a),shape:shape(a),hash:digest(a)})).slice(0,12)}:null;
+                tail.push({step,turn,actor,policy:actor===trial?'candidate':'control',type,players,detail});
+                if(step>0&&type==='resolve_reference_choice'&&tail.length>=2&&tail[tail.length-2].detail?.pendingHash===detail.pendingHash&&tail[tail.length-2].detail?.choiceHash===detail.choiceHash&&step<100)console.log('REPEATED_EFFECT '+JSON.stringify({step,turn,actor,detail}));
+                if(tail.length>8)tail.shift();
               };`);
           replace("return base;","trace(base);return base;");
           replace("return choice;","trace(choice);return choice;");
