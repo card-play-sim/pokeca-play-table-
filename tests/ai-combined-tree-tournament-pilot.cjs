@@ -59,6 +59,24 @@ const engine=engineContext.window.Pokeca;
  // Test actual legal bench actions throughout real games: automatic opening
  // placement can leave no basic in hand at the initial observation.
  const runtime=engineContext.window.__benchPreview;
+ // Deterministic scaled damage must match the shared live formula and must
+ // refuse composition of a hidden hand, even when dummy cards are supplied.
+ const amount=(metric,own,other,extra={})=>runtime.publicScaledAttackAmount({}, {metric,base:20,unit:30,...extra},own,other);
+ const own={active:{damage:30},bench:[{damage:20}],handCount:4,hand:[],prizes:4};
+ const other={active:{damage:50},bench:[{damage:10}],handCount:7,hand:[{kind:'energy'}],prizes:3};
+ assert.equal(amount('opponentCounters',own,other),170);
+ assert.equal(amount('ownHand',own,other),140);
+ assert.equal(amount('opponentHand',own,other),230);
+ assert.equal(amount('ownPokemon',own,other),80);
+ assert.equal(amount('opponentTeamCounters',own,other),200);
+ assert.equal(amount('ownPrizesTaken',own,other),80);
+ assert.equal(amount('opponentCounters',own,other,{subtract:true}),0);
+ assert.equal(amount('opponentHandEnergyCount',own,other),null);
+ assert.equal(amount('opponentHandTrainerCount',own,other),null);
+ assert.equal(amount('unknownMetric',own,other),null);
+ assert.equal(amount('opponentHand',own,{...other,hand:[{kind:'trainer'}]}),230);
+ console.log('PUBLIC_SCALED_DAMAGE_PASS');
+
  let benchProof=false,benchOpportunities=0,previewRejected=0;
  function probe(q){
   if(benchProof||q.observation.phase!=='main'||q.observation.pendingPrizeSelection||q.observation.pendingReferenceChoice)return;
