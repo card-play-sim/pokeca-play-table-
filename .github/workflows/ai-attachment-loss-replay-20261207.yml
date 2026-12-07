@@ -1,0 +1,74 @@
+name: Attachment allocation loss counterfactual replay
+on:
+  push:
+    branches: [ai/next-attachment-allocation-20261207]
+    paths: ['.github/workflows/ai-attachment-loss-replay-20261207.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-attachment-loss-replay-20261207
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm candidate runtime unchanged from qualification
+        run: |
+          git diff --exit-code 2b2b2b1e67ba0f45c6d07e849da1d6a9bc54cce4 -- engine data ui scripts tests/ai-next-champion-benchmark.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node --check tests/ai-attachment-counterfactual-replay.cjs
+          node --check tests/ai-attachment-replay-batch.cjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: attachment-full-1000-summary
+          run-id: 47802768730
+          github-token: ${{ github.token }}
+          path: input
+      - name: Reproduce losses and substitute first changed attachment
+        run: node tests/ai-attachment-replay-batch.cjs
+        env:
+          REPLAY_SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: attachment-replay-${{ matrix.shard }}
+          path: replay-output/shard-*.json
+          if-no-files-found: error
+  summary:
+    needs: replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: attachment-replay-*
+          merge-multiple: true
+          path: replay-output
+      - name: Verify all 67 recorded losses reproduced
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const rows=Array.from({length:7},(_,i)=>JSON.parse(fs.readFileSync('replay-output/shard-'+i+'.json','utf8'))).flat();
+          assert.deepEqual(rows.map(r=>r.index).sort((a,b)=>a-b),Array.from({length:67},(_,i)=>i));
+          assert(rows.every(r=>typeof r.reversed==='boolean'));
+          const reversed=rows.filter(r=>r.reversed).length;
+          const summary={requested:67,completed:rows.length,reversed,unchanged:rows.length-reversed};
+          console.log(JSON.stringify(summary));
+          fs.writeFileSync('replay-output/summary.json',JSON.stringify({summary,rows},null,2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: attachment-loss-replay-summary
+          path: replay-output/summary.json
+          if-no-files-found: error
