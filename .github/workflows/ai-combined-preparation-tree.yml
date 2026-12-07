@@ -1,0 +1,18 @@
+name: Combined preparation tree unit gate
+on:
+  push:
+    branches: [ai/combined-preparation-tree-20261207]
+    paths: ['.github/workflows/ai-combined-preparation-tree.yml']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/ai-repeated-ability-stop.cjs && node tests/ai-energy-route-lookahead.cjs && node tests/ai-diverse-tree-branches.cjs
+      - run: node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs
