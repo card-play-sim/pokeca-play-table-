@@ -1,0 +1,22 @@
+name: Strategic card order loss replay
+on:
+  push:
+    branches: [ai/strategic-order-replay-20261207]
+    paths: ['tests/ai-card-order-loss-replay.cjs','.github/workflows/ai-strategic-order-replay.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ai-card-order-loss-replay.cjs
