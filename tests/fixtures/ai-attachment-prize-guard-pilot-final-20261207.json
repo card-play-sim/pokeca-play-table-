@@ -1,0 +1,131 @@
+{
+  "sourceRun": 47813434364,
+  "sourceJob": 146612356730,
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "candidate": "e55ad0e71ab53944a7344922a9e1efcb47c5ea25",
+  "summary": {
+    "changes": {
+      "attach_energy": 9
+    },
+    "attempted": 100,
+    "wins": 51,
+    "losses": 49,
+    "unfinished": 0,
+    "winRate": 0.51,
+    "pairedWinRateLower95": 0.4904,
+    "seat": {
+      "first": {
+        "wins": 25,
+        "losses": 25,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 26,
+        "losses": 24,
+        "unfinished": 0
+      }
+    },
+    "decks": {
+      "0": {
+        "wins": 12,
+        "losses": 6,
+        "unfinished": 0
+      },
+      "1": {
+        "wins": 6,
+        "losses": 14,
+        "unfinished": 0
+      },
+      "2": {
+        "wins": 3,
+        "losses": 17,
+        "unfinished": 0
+      },
+      "3": {
+        "wins": 20,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "diverse-1": {
+        "wins": 4,
+        "losses": 0,
+        "unfinished": 0
+      },
+      "diverse-2": {
+        "wins": 2,
+        "losses": 4,
+        "unfinished": 0
+      },
+      "diverse-0": {
+        "wins": 4,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "diverse-3": {
+        "wins": 0,
+        "losses": 4,
+        "unfinished": 0
+      }
+    },
+    "pairs": {
+      "2-3": {
+        "wins": 8,
+        "losses": 8,
+        "unfinished": 0
+      },
+      "0-1": {
+        "wins": 6,
+        "losses": 6,
+        "unfinished": 0
+      },
+      "0-2": {
+        "wins": 6,
+        "losses": 6,
+        "unfinished": 0
+      },
+      "0-3": {
+        "wins": 6,
+        "losses": 6,
+        "unfinished": 0
+      },
+      "diverse-1-2": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "1-3": {
+        "wins": 8,
+        "losses": 8,
+        "unfinished": 0
+      },
+      "diverse-0-3": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "1-2": {
+        "wins": 7,
+        "losses": 5,
+        "unfinished": 0
+      },
+      "diverse-0-2": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "diverse-0-1": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      },
+      "diverse-2-3": {
+        "wins": 2,
+        "losses": 2,
+        "unfinished": 0
+      }
+    },
+    "errors": [],
+    "privacyFailures": [],
+    "lossSamples": 1
+  }
+}
