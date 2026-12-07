@@ -1,0 +1,105 @@
+name: Combined tree independent tournament holdout
+on:
+  push:
+    branches: [ai/combined-preparation-tree-20261207]
+    paths: ['.github/workflows/ai-combined-tree-holdout.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-combined-tree-holdout-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Build pinned candidate and control; compare held-out decks
+        run: |
+          git diff --exit-code ec8143635683084a1d3c9a336377ed159b560fd5 HEAD -- . ':(exclude)tests/ai-combined-tree-holdout.cjs' ':(exclude).github/workflows/ai-combined-tree-holdout.yml'
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
+          (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
+          cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node --check tests/ai-combined-tree-holdout.cjs
+          node tests/ai-combined-tree-holdout.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combined-tree-holdout-${{ matrix.pair }}
+          path: artifacts/combined-tree-holdout/
+          if-no-files-found: error
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-holdout-*
+          path: results
+          merge-multiple: true
+      - name: Aggregate only independent evaluation outcomes
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(f=>/^shard-[0-5]\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          assert.equal(rows.length,6);
+          const shards=new Set(),seeds=new Set(),mirrorIndices=new Set(),decks={};
+          const empty=()=>({attempted:0,wins:0,losses:0,unfinished:0});
+          const cross=empty(),mirror=empty(),total=empty();
+          let privacy=0;
+          for(const r of rows){
+            assert.equal(r.candidateCommit,'ec8143635683084a1d3c9a336377ed159b560fd5');
+            assert.equal(r.controlCommit,'8355a2e0ea0df861611c40409b5bce5d8c8890bc');
+            assert.equal(r.readinessMatches,96);assert.equal(r.readinessWins,50);
+            assert(Number.isInteger(r.shard)&&r.shard>=0&&r.shard<6&&!shards.has(r.shard));shards.add(r.shard);
+            for(const seed of [r.crossSeed,r.mirrorSeed]){assert(!seeds.has(seed));seeds.add(seed);}
+            assert.equal(r.privacy.length,2);assert(r.privacy.every(p=>p.passed===true));privacy+=2;
+            assert.equal(r.decks.length,4);mirrorIndices.add(r.mirrorIndex);
+            for(const [a,b,isMirror] of [[cross,r.cross,false],[mirror,r.mirror,true]]){
+              assert.equal(b.attempted,4);assert.equal(b.unfinished,0);assert.equal(b.wins+b.losses,4);
+              for(const k of Object.keys(a)){a[k]+=b[k];total[k]+=b[k];}
+              for(const [key,d] of Object.entries(b.decks)){
+                const index=isMirror?r.mirrorIndex:Number(key);
+                assert(r.decks[index]);
+                const name=r.decks[index].name;
+                const t=decks[name]||={wins:0,losses:0,unfinished:0};
+                for(const k of Object.keys(t))t[k]+=d[k];
+              }
+            }
+          }
+          assert.equal(mirrorIndices.size,4);assert.equal(Object.keys(decks).length,4);
+          assert.equal(seeds.size,12);assert.equal(privacy,12);
+          assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
+          assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
+          assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
+          console.log('HOLDOUT_48 '+JSON.stringify({total,cross,mirror,privacy,decks,scope:'evaluation only; Zoroark uses two authorized trainer print substitutions'}));
+          NODE
