@@ -1,0 +1,31 @@
+name: Published Skyline exact interaction audit
+on:
+  push:
+    branches: [audit/skyline-published-interaction-20261207]
+permissions:
+  contents: read
+jobs:
+  exact-interaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch and bind actual published engine to audited commit
+        run: |
+          mkdir -p artifacts
+          curl -fSL --retry 3 'https://card-play-sim.github.io/pokeca-play-table-/ui/engine.bundle.js' -o artifacts/published-engine.js
+          cmp ui/engine.bundle.js artifacts/published-engine.js
+          sha256sum artifacts/published-engine.js
+      - name: Run exact print attack via the published canonical gateway
+        run: |
+          set -o pipefail
+          node tests/published-skyline-pair-audit.test.cjs artifacts/published-engine.js | tee artifacts/skyline-pair-audit.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skyline-exact-pair-audit
+          path: artifacts/skyline-pair-audit.txt
+          if-no-files-found: warn
