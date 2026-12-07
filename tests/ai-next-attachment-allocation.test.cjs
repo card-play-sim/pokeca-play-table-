@@ -26,7 +26,7 @@ function scenario(opts={}){
    if(c.id==='c')return {exact:true,damage:opts.survives?10:80,prizes:1,win:false};
    if(c.id==='b')return {exact:true,damage:120,prizes:0,win:false};
    const attached=c.energyCards.length>0;
-   return {exact:!(opts.unknown&&attached),damage:opts.power&&attached?180:20,prizes:opts.power&&attached?1:0,win:!!(opts.win&&attached)};
+   return {exact:!(opts.unknown&&attached),damage:opts.power&&attached?180:opts.chip&&attached?100:20,prizes:opts.power&&attached?1:0,win:!!(opts.win&&attached)};
   }
  };
  return {input:{observation:g,legalActions:[a,b]},runtime};
@@ -48,4 +48,16 @@ for(const [name,opts,expected] of cases){
  assert.equal(chooseAttachmentAllocation(input,a,runtime),expected,name);
  assert.equal(JSON.stringify(input),snapshot,'observation changed: '+name);
 }
-console.log('PASS '+cases.length+' attachment allocation cases and observation immutability');
+const guardCases=[
+ ['keep reserve despite immediate chip gain',{chip:true,survives:true},b],
+ ['permit additional immediate knockout',{power:true},a],
+ ['permit terminal victory',{win:true},a],
+ ['keep reserve if active attack uncertain',{unknown:true},b],
+ ['keep reserve when rival can knock out active',{chip:true},b]
+];
+for(const [name,opts,expected] of guardCases){
+ const {input,runtime}=scenario(opts),snapshot=JSON.stringify(input);
+ assert.equal(chooseAttachmentAllocation(input,b,runtime),expected,name);
+ assert.equal(JSON.stringify(input),snapshot,'observation changed: '+name);
+}
+console.log('PASS '+(cases.length+guardCases.length)+' attachment allocation cases and observation immutability');
