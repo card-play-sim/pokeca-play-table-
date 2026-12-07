@@ -147,6 +147,28 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
 }
 // Keep execution-only selection IDs inside the gateway. A search or
 // blind choice is ranked as its declaration, then resolved by the Rules Port.
+// Public copy choices must prefer a concrete move over a same-scope copy
+// which would reopen the identical menu. Keep all human/legal choices intact.
+// Both historical and candidate AI policies receive this common ordering.
+function prioritizePublicCopyOptions(observation,playerId,actions){
+ const choice=observation?.pendingReferenceChoice;
+ if(choice?.kind!=='ATTACK_DEFERRED_COPY_CHOICE'||choice.stage!=='pick'||choice.scope!=='publicCopy'||choice.playerId!==playerId)return actions;
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const field=observation.players.flatMap(p=>[p.active,...p.bench]).filter(Boolean);
+ const isRecursive=action=>{
+  if(action.type!=='resolve_reference_choice')return false;
+  const entry=choice.entries?.find(e=>e.key===action.copyChoice);
+  if(!entry)return false;
+  const holder=field.find(c=>idOf(c)===entry.id);
+  if(!holder)return false;
+  let key;try{key=JSON.parse(entry.key);}catch(_){return false;}
+  const plan=runtime.record(holder)?.attacks?.find(a=>a.effectId===key[1])?.plan;
+  // Only unchanged public menus are demoted; chance/zone-changing copy
+  // mechanics are not treated as loops.
+  return Boolean(plan&&((plan.mechanic==='ATTACK_DEFERRED_COPY'&&plan.scope==='publicCopy')||plan.mechanic==='ATTACK_COPY_PUBLIC_MOVE'));
+ };
+ return [...actions.filter(a=>!isRecursive(a)),...actions.filter(isRecursive)];
+}
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
  const permitted=new Set();
@@ -166,7 +188,7 @@ function policyCandidates(game, playerId, observation, actions) {
   return Boolean(value&&typeof value==='object'&&Object.entries(value).some(([key,item])=>concealed.has(key)||leaks(item)));
  };
  const result=new Map();
- for(const action of actions){
+ for(const action of prioritizePublicCopyOptions(observation,playerId,actions)){
   // The existence of a mandatory private evolution target is itself private.
   if(game.referenceEffectValidation&&action.type==='use_ability'){
    const owner=observation.players.find(p=>p.id===playerId);
