@@ -1,0 +1,158 @@
+name: AI strength benchmark candidate
+on:
+  push:
+    branches: [ai/strength-benchmark-20261205, ai/strategic-planning-20261207, ai/strategic-release-20261207]
+permissions:
+  contents: read
+concurrency:
+  group: ai-strength-benchmark-${{ github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate exact candidate bundle and manifest
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - run: |
+          node --check ui/mobile.js
+          node tests/ai-strength-benchmark.test.cjs
+          node tests/ai-training.test.cjs
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+          node scripts/build-pwa-release.cjs --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-verified-generated-candidate
+          path: |
+            ui/engine.bundle.js
+            sw.js
+            data/reference-effects/plans.json
+  smoke:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate same candidate bytes
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - run: node tests/ai-strength-benchmark-real.cjs
+        env:
+          AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+          AI_BENCHMARK_POLICY: ${{ (github.ref_name == 'ai/strategic-planning-20261207' || github.ref_name == 'ai/strategic-release-20261207') && 'strategic' || 'standard' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-strength-block-${{ matrix.shard }}
+          path: artifacts/ai-strength-block-*.json
+          if-no-files-found: warn
+  evaluation:
+    needs: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate same candidate bytes
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - run: node tests/ai-strength-benchmark-real.cjs
+        env:
+          AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+          AI_BENCHMARK_POLICY: ${{ (github.ref_name == 'ai/strategic-planning-20261207' || github.ref_name == 'ai/strategic-release-20261207') && 'strategic' || 'standard' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-strength-block-${{ matrix.shard }}
+          path: artifacts/ai-strength-block-*.json
+          if-no-files-found: warn
+  comparison:
+    if: always() && needs.smoke.result == 'success'
+    needs: [smoke, evaluation]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ai-strength-block-*
+          path: artifacts
+          merge-multiple: true
+      - name: Summarize 1,000 games and evaluate improvement by paired seed
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const reports = Array.from({length:20}, (_,i) =>
+            JSON.parse(fs.readFileSync('artifacts/ai-strength-block-'+i+'.json')));
+          assert.equal(new Set(reports.map(report=>report.candidate)).size,1);
+          const seeds = reports.flatMap(report=>report.seeds);
+          assert.equal(seeds.length,250);
+          assert.equal(new Set(seeds).size,250);
+          const sum = key => reports.reduce((total,{result})=>total+result[key],0);
+          const breakdown = key => {
+            const totals = {};
+            for(const {result} of reports)for(const [label,counts] of Object.entries(key==='seat'?{first:result.first,second:result.second}:result[key])){
+              const tally = totals[label] ||= {wins:0,losses:0,unfinished:0};
+              for(const outcome of Object.keys(tally))tally[outcome] += counts[outcome];
+            }
+            return totals;
+          };
+          const wins = sum('wins');
+          const paired = reports.flatMap(({result})=>result.seedWins.map(wins=>wins/4));
+          assert.equal(paired.length,250);
+          const average = wins/1000;
+          const variance = paired.reduce((total,rate)=>total+(rate-average)**2,0)/(paired.length-1);
+          const lower95 = average-1.96*Math.sqrt(variance/paired.length);
+          const policyTiming = Object.fromEntries(['baseline','candidate'].map(policy=>{
+            const rows = reports.map(({result})=>result.policyTiming[policy]);
+            const decisions = rows.reduce((total,row)=>total+row.decisions,0);
+            return [policy,{decisions,meanMs:rows.reduce((total,row)=>total+row.meanMs*row.decisions,0)/decisions,
+              maxMs:Math.max(...rows.map(row=>row.maxMs)),maxBlockP95Ms:Math.max(...rows.map(row=>row.p95Ms))}];
+          }));
+          const result = {policyTiming,attempted:sum('attempted'),wins,losses:sum('losses'),unfinished:sum('unfinished'),
+            winRate:average,pairedWinRateLower95:lower95,seat:breakdown('seat'),decks:breakdown('decks'),pairs:breakdown('pairs'),
+            maxDecisionMs:Math.max(...reports.map(({result})=>result.timing.maxMs)),
+            maxShardP95DecisionMs:Math.max(...reports.map(({result})=>result.timing.p95Ms)),
+            errors:reports.flatMap(({result})=>result.errors)};
+          fs.writeFileSync('artifacts/ai-strength-1000-summary.json',JSON.stringify(result,null,2));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Standard AI candidate / 1,000 games\n\n'+['```json',JSON.stringify(result,null,2),'```'].join('\n')+'\n');
+          assert.equal(result.attempted,1000);
+          assert.equal(result.wins+result.losses,1000);
+          assert.equal(result.unfinished,0);
+          assert.equal(result.errors.length,0);
+          assert(lower95>.5,'Strength improvement has not been established');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-strength-1000-summary
+          path: artifacts/ai-strength-1000-summary.json
+          if-no-files-found: warn

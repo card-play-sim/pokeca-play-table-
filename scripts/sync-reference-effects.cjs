@@ -47,6 +47,7 @@ put('pokeca_reference_effect_data','module.exports='+JSON.stringify(catalog)+';'
 put('pokeca_selection_constraints',fs.readFileSync('engine/pokeca_selection_constraints.cjs','utf8'));
 put('pokeca_reference_effect_runtime',fs.readFileSync('engine/pokeca_reference_effect_runtime.cjs','utf8'));
 put('pokeca_ai_baseline_policy',fs.readFileSync('engine/pokeca_ai_baseline_policy.cjs','utf8'));
+put('pokeca_ai_strategy',fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8'));
 put('pokeca_reference_validation_adapter',fs.readFileSync('engine/pokeca_reference_validation_adapter.cjs','utf8'));
 // The generated Core/legality guard must use the same reference-scoped bench
 // capacity, including the temporary mandatory discard choice after Area leaves.
@@ -91,6 +92,11 @@ bundle=bundle.replace(
  "add(require('./pokeca_reference_effect_runtime').referenceChoiceAction(game.pendingReferenceChoice,value))");
 bundle=bundle.replace('getReferenceEffectCatalog:()=>JSON.parse(JSON.stringify(req(\'pokeca_reference_effect_data\')))',"getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data')))");
 replaceOnceOrPresent("chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,","chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,");
+replaceOnceOrPresent("choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,","choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,");
+replaceOnceOrPresent("chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,","chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,");
+// Restore the previously verified AI gateway on every regeneration, including after main updates.
+put('pokeca_ai_port',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'));
+replaceOnceOrPresent("getLegalActions:req('pokeca_ai_port').getLegalActions,","getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,");
 if(process.argv.includes('--check')){
  if(bundle!==fs.readFileSync('ui/engine.bundle.js','utf8')||plans!==fs.readFileSync('data/reference-effects/plans.json','utf8'))throw Error('REFERENCE_BUNDLE_STALE');
 }else{fs.writeFileSync('ui/engine.bundle.js',bundle);fs.writeFileSync('data/reference-effects/plans.json',plans);}

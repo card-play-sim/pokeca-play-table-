@@ -1,0 +1,47 @@
+name: Strategic AI release synchronization
+on:
+  push:
+    branches: [ai/strategic-release-sync-20261207]
+    paths: ['.github/workflows/ai-strategic-release-sync-20261207.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ai-strategic-release-sync-20261207
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate and verify exact merged runtime and PWA
+        run: |
+          set -euo pipefail
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node tests/reference-skyline-retreat-priority.test.cjs
+          node tests/reference-special-energy-retreat.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          git diff --exit-code -- data/effect-extensions/compiled.json data/reference-effects/plans.json
+      - name: Save generated candidate on staging branch only
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git commit -m 'Synchronize verified merged AI and retreat-rule runtime'
+          git push origin HEAD:refs/heads/ai/strategic-release-sync-20261207
+          git rev-parse HEAD

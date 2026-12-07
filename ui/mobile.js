@@ -1866,7 +1866,9 @@ window.PokecaMobileBuild='258';
           const candidates=legalActions.filter(action=>action.type!=='draw');
           const input={legalActions:candidates,observation};
           if(aiTraining.trialMatch(port.getSessionId())&&typeof Pokeca.choosePreparationCandidate==='function')return Pokeca.choosePreparationCandidate(input);
-          return aiTraining.choose(input,aiTraining.matchProfile(port.getSessionId()));
+          const profile=aiTraining.matchProfile(port.getSessionId());
+          if(!profile.evolution&&!profile.bench&&!profile.energy)return Pokeca.chooseStrategicCandidate(input);
+          return aiTraining.choose(input,profile);
         }
       });
       await opponentReplay?.done;
