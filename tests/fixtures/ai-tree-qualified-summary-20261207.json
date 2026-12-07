@@ -1,0 +1,129 @@
+{
+  "sourceCommit": "03bcc042145ba090e1b084a625cba78f1c2bd70c",
+  "controlCommit": "b914628c6039c58adb434a6a0a9d3063f07f6d44",
+  "backupBranch": "ai/qualified-tree-532-20261207",
+  "benchmarkRun": 47763250640,
+  "replayRun": 47764436465,
+  "summary": {
+    "attempted": 1000,
+    "wins": 532,
+    "losses": 468,
+    "unfinished": 0,
+    "winRate": 0.532,
+    "pairedWinRateLower95": 0.518986969520938,
+    "seat": {},
+    "decks": {
+      "0": {
+        "wins": 176,
+        "losses": 28,
+        "unfinished": 0
+      },
+      "1": {
+        "wins": 37,
+        "losses": 161,
+        "unfinished": 0
+      },
+      "2": {
+        "wins": 64,
+        "losses": 136,
+        "unfinished": 0
+      },
+      "3": {
+        "wins": 155,
+        "losses": 43,
+        "unfinished": 0
+      },
+      "diverse-1": {
+        "wins": 29,
+        "losses": 23,
+        "unfinished": 0
+      },
+      "diverse-3": {
+        "wins": 36,
+        "losses": 14,
+        "unfinished": 0
+      },
+      "diverse-2": {
+        "wins": 14,
+        "losses": 36,
+        "unfinished": 0
+      },
+      "diverse-0": {
+        "wins": 21,
+        "losses": 27,
+        "unfinished": 0
+      }
+    },
+    "pairs": {
+      "0-1": {
+        "wins": 71,
+        "losses": 65,
+        "unfinished": 0
+      },
+      "0-2": {
+        "wins": 75,
+        "losses": 61,
+        "unfinished": 0
+      },
+      "0-3": {
+        "wins": 75,
+        "losses": 61,
+        "unfinished": 0
+      },
+      "1-2": {
+        "wins": 77,
+        "losses": 55,
+        "unfinished": 0
+      },
+      "diverse-1-3": {
+        "wins": 18,
+        "losses": 18,
+        "unfinished": 0
+      },
+      "2-3": {
+        "wins": 69,
+        "losses": 63,
+        "unfinished": 0
+      },
+      "diverse-1-2": {
+        "wins": 18,
+        "losses": 18,
+        "unfinished": 0
+      },
+      "1-3": {
+        "wins": 65,
+        "losses": 63,
+        "unfinished": 0
+      },
+      "diverse-0-3": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      },
+      "diverse-0-2": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      },
+      "diverse-0-1": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      },
+      "diverse-2-3": {
+        "wins": 16,
+        "losses": 16,
+        "unfinished": 0
+      }
+    },
+    "errors": [],
+    "privacyFailures": [],
+    "lossSamples": 98
+  },
+  "replay": {
+    "requested": 10,
+    "completed": 10,
+    "reversed": 1,
+    "unchanged": 9
+  }
+}
