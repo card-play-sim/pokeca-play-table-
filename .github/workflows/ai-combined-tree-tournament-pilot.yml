@@ -92,6 +92,7 @@ jobs:
           assert.equal(mirror.attempted,24);assert.equal(mirror.unfinished,0);assert.equal(mirrorSeeds.size,6);
           assert.equal(Object.keys(mirror.decks).length,4);assert([...mirrorSeeds].every(seed=>!seeds.has(seed)));
           console.log('MIRROR_TREE_PILOT '+JSON.stringify(mirror));
+          console.log('COUNTER_TRANSFER_SETUP_GUARD: visible-development regression required');
           console.log('ATTACHMENT_DISAGREEMENT_TRACES '+JSON.stringify(rows.map(r=>({shard:r.mirrorIndex,records:r.attachmentDisagreements?.length||0,retreatRecords:r.retreatDisagreements?.length||0}))));
           console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum)); // includes deterministic bench preparation proof per shard
           NODE

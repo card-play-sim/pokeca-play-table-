@@ -872,6 +872,12 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   if(!initial)return normal;
   const baseline=evaluate(initial,fee(normal));
   if(!baseline||baseline.win)return normal;
+  // Keep the established attachment when it enables a currently usable
+  // counter-transfer ability. A speculative weak attack is not enough to
+  // trade away that public setup. Proven immediate wins remain eligible.
+  const holder=normal.type==='attach_energy'?(normal.target==='active'?own.active:own.bench[normal.target]):null;
+  const counterSetup=Boolean(holder&&runtime.publicCounterTransferReady&&
+    !runtime.publicCounterTransferReady(g,actor,id(holder))&&runtime.publicCounterTransferReady(initial,actor,id(holder)));
   const strategy=strategyFor(g,own,enemy);
   const ranked=legalActions.filter(a=>types.has(a.type)&&a.type!=='end_turn'&&JSON.stringify(a)!==JSON.stringify(normal))
     .map((action,index)=>({action,index,score:preparationRank(g,own,enemy,action,strategy,runtime)}))
@@ -884,6 +890,7 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
     if(!value)continue;
     // A quiet setup must not trade away an existing strong attack or walk
     // into a terminal public reply. No speculative supporter or coin action.
+    if(counterSetup&&!value.win)continue;
     if((value.win||value.immediate>=baseline.immediate-8)&&value.score>best.score+18){
       best=value;choice=action;
     }

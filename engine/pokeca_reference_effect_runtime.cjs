@@ -7194,6 +7194,22 @@ function previewAITransition(observation,actor,action,{tactical=false}={}){
  p.handCount=p.hand.length;
  return next;
 }
+// Detect a newly payable, public counter-transfer ability without relying
+// on the name of a particular Pokemon or inspecting private cards.
+function publicCounterTransferReady(g,actor,holderId){
+ if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return false;
+ const p=player(g,actor),o=opponent(g,actor),holder=field(p).find(c=>id(c)===holderId);
+ if(!holder||!o.active)return false;
+ for(const a of enabledAbilities(g,holder)){
+  if(a.plan?.mechanic!=='ADRENA_BRAIN'||a.plan.ownRocket)continue;
+  for(const source of field(p).filter(c=>(c.damage||0)>=10)){
+   const action={type:'use_ability',sourceInstanceId:holderId,abilityId:a.effectId,selections:{source:[id(source)],target:[id(o.active)],count:Math.min(3,Math.floor(source.damage/10))}};
+   if(!preflight(g,actor,action).errors.length)return true;
+  }
+ }
+ return false;
+}
 function previewAIRepeatedEnergyMoves(g,actor,limit=48){
  const p=player(g,actor);
  if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||Object.hasOwn(g,'referenceRngState')||
@@ -7310,4 +7326,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};

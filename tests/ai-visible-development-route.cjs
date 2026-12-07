@@ -28,4 +28,10 @@ for(const normal of [{type:'bench_basic',cardId:'new'},{type:'evolve',cardId:'st
  assert.equal(chooseDevelopmentRoute({...input,legalActions:[...input.legalActions,normal]},normal,spy),normal);
  assert.equal(probes,0);
 }
+// The exact ability gate must protect an attachment which unlocks a usable
+// counter transfer, even if the alternative has a higher setup score.
+const abilityRuntime={...runtime,publicCounterTransferReady:(state,actor,holder)=>holder==='a'&&state.players[0].active.energyCards.length>0};
+assert.equal(chooseDevelopmentRoute(input,active,abilityRuntime),active);
+assert.equal(chooseDevelopmentRoute(input,active,{...abilityRuntime,publicCounterTransferReady:()=>false}),reserve);
 console.log('VISIBLE_DEVELOPMENT_ROUTE_PASS');
+console.log('COUNTER_TRANSFER_SETUP_GUARD_PASS');
