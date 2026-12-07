@@ -34,7 +34,7 @@ jobs:
           git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
           (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
-          node tests/ai-repeated-ability-stop.cjs && node tests/ai-energy-route-lookahead.cjs && node tests/ai-diverse-tree-branches.cjs
+          node tests/ai-repeated-ability-stop.cjs && node tests/ai-energy-route-lookahead.cjs && node tests/ai-diverse-tree-branches.cjs && node tests/ai-early-preparation-tree.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node tests/ai-combined-tree-tournament-pilot.cjs
