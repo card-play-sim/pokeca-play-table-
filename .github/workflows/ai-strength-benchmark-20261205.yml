@@ -32,6 +32,9 @@ jobs:
           node tests/ai-decision-replay.test.cjs
           node tests/reference-runtime-source-parity.test.cjs
           node scripts/build-pwa-release.cjs --check
+      - name: Replay three losses with identical battle snapshots
+        if: github.ref_name == 'ai/strategic-retreat-20261207'
+        run: node tests/ai-retreat-loss-replay.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: ai-verified-generated-candidate

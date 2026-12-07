@@ -385,13 +385,17 @@ function chooseStrategicCandidate(input, tactical = false) {
     const exchangeBudget = () => tactical ? { probes: 4, terminalThreats: true } : estimate;
     const attackScores = attacks.map(({ action }) => {
       const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
-      return { action, score: publicExchange(g, actor, hit, runtime, exchangeBudget()) };
+      return { action, hit, score: publicExchange(g, actor, hit, runtime, exchangeBudget()) };
     });
     let best = (tactical && attackScores.find(row => row.action === normal)) || { action: normal, score: 24 };
     for (const row of attackScores) if (row.score > best.score) best = row;
+    const hasProvenAttack = tactical && attackScores.some(({ hit }) => hit.exact && hit.damage > 0);
     for (const { action, preparation } of preparations) {
+      const compareRetreat = hasProvenAttack && action.type === 'retreat';
+      const retreatCost = compareRetreat ? 24 * (action.energyIds?.length || 0) : 0;
       const state = runtime.previewAITransition(g, actor, action, { tactical });
-      let score = preparation;
+      // A replacement's potential alone cannot justify spending the present attack.
+      let score = compareRetreat ? -Infinity : preparation;
       if (state && estimate.probes > 0) {
         estimate.probes--;
         const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true, tactical });
@@ -406,16 +410,22 @@ function chooseStrategicCandidate(input, tactical = false) {
           if (after) positions.push({ state: after, moves: runtime.previewAIOptions(after, actor, { attacks: 3, preparations: 0 }).moves, steps: 2 });
         }
         const plans = [];
+        if (compareRetreat) {
+          score = publicExchange(state, actor, { damage: 0, exact: true }, runtime, exchangeBudget()) - retreatCost;
+        }
         for (const position of positions) for (const move of position.moves) {
           const hit = runtime.previewAIAttack(position.state, actor, move, { evaluateKnockout: true });
           if (hit.win) return action;
-          if (tactical) {
+          if (compareRetreat) {
+            if (hit.exact) score = Math.max(score, publicExchange(position.state, actor, hit, runtime,
+              exchangeBudget()) - retreatCost - 14 * (position.steps - 1));
+          } else if (tactical) {
             const target = position.state.players.find(side => side.id !== actor).active;
             plans.push({ position, hit, value: attackReward(hit, target, own.prizes) - 14 * position.steps });
           } else score = Math.max(score, 0.55 * preparation +
             publicExchange(position.state, actor, hit, runtime, estimate) - 14 * position.steps);
         }
-        if (tactical && (rival.prizes <= 3 || !current.bench.length || best.score < -600)) {
+        if (tactical && !compareRetreat && (rival.prizes <= 3 || !current.bench.length || best.score < -600)) {
           // A defensive preparation matters even when it leaves no payable
           // attack. Prefer a line that can survive the public reply.
           const passing = publicExchange(state, actor, { damage: 0, exact: true }, runtime, exchangeBudget());

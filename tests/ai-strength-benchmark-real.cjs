@@ -86,7 +86,7 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
   return {checked,legalChecked,failures};
  }
 
-(async()=>{
+if (require.main === module) (async()=>{
  const requested=Number(process.env.AI_BENCHMARK_GAMES||100);
  assert([100,1000].includes(requested),'Use a 100- or 1,000-game benchmark');
  const shard=process.env.AI_BENCHMARK_SHARD===undefined?null:Number(process.env.AI_BENCHMARK_SHARD);
@@ -123,3 +123,5 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
  assert.equal(result.unfinished,0,JSON.stringify(result.errors));
  console.log('PASS '+games+' real matches',JSON.stringify(result));
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+module.exports = { decks, alternateDecks };
