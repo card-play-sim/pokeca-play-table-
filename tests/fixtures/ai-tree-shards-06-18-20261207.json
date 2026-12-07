@@ -1,0 +1,793 @@
+{
+  "sourceRun": 47763250640,
+  "sourceCommit": "03bcc042145ba090e1b084a625cba78f1c2bd70c",
+  "controlCommit": "b914628c6039c58adb434a6a0a9d3063f07f6d44",
+  "candidate": "tactical",
+  "attempted": 120,
+  "wins": 63,
+  "losses": 57,
+  "unfinished": 0,
+  "errors": [],
+  "lossSamples": [
+    {
+      "seed": 1844960718,
+      "pair": "1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 32,
+          "turn": 9,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1844960718,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 12,
+          "turn": 4,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "ニャースex",
+          "prizes": [
+            6,
+            6
+          ]
+        },
+        {
+          "step": 50,
+          "turn": 18,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            4,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1218333409,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 23,
+          "turn": 7,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 3,
+          "opponent": "マシマシラ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2232237635,
+      "pair": "0-3",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 77,
+          "turn": 21,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ラティアスex",
+          "bench": 5,
+          "opponent": "マシマシラ",
+          "prizes": [
+            4,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2514750925,
+      "pair": "1-3",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 39,
+          "turn": 12,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "ニャースex",
+          "prizes": [
+            6,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 3528655151,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 64,
+          "turn": 23,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 2,
+          "opponent": "ラティアスex",
+          "prizes": [
+            4,
+            6
+          ]
+        },
+        {
+          "step": 76,
+          "turn": 25,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 2,
+          "opponent": "シェイミ",
+          "prizes": [
+            2,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1261496307,
+      "pair": "1-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 59,
+          "turn": 17,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 3,
+          "opponent": "ニャースex",
+          "prizes": [
+            5,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2275400533,
+      "pair": "0-1",
+      "firstPlayer": "you",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 33,
+          "turn": 14,
+          "baseline": "attack_turn",
+          "candidate": "play_item",
+          "active": "ロケット団のニューラ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            6,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2275400533,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 60,
+          "turn": 21,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ラティアスex",
+          "prizes": [
+            5,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 8241689,
+      "pair": "1-3",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 58,
+          "turn": 22,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ドロンチ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": 146442624864,
+      "shard": 6,
+      "result": {
+        "wins": 32,
+        "losses": 28,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 16,
+          "losses": 14,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 16,
+          "losses": 14,
+          "unfinished": 0
+        },
+        "changes": {
+          "retreat": 22,
+          "play_supporter": 2
+        },
+        "pairs": {
+          "1-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 7,
+            "losses": 5,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 4,
+            "losses": 4,
+            "unfinished": 0
+          },
+          "0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 5,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-1": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 7,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 1,
+            "losses": 13,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 5,
+            "losses": 7,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 13,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-0": {
+            "wins": 3,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 2,
+            "losses": 0,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 0,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [
+          {
+            "seed": 1844960718,
+            "pair": "1-2",
+            "firstPlayer": "you",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 32,
+                "turn": 9,
+                "baseline": "attack_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 5,
+                "opponent": "ノコッチ",
+                "prizes": [
+                  6,
+                  6
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 1844960718,
+            "pair": "1-2",
+            "firstPlayer": "ai",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 12,
+                "turn": 4,
+                "baseline": "end_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 4,
+                "opponent": "ニャースex",
+                "prizes": [
+                  6,
+                  6
+                ]
+              },
+              {
+                "step": 50,
+                "turn": 18,
+                "baseline": "end_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 5,
+                "opponent": "ノコッチ",
+                "prizes": [
+                  4,
+                  4
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 1218333409,
+            "pair": "0-1",
+            "firstPlayer": "ai",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 23,
+                "turn": 7,
+                "baseline": "attack_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 3,
+                "opponent": "マシマシラ",
+                "prizes": [
+                  6,
+                  6
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 2232237635,
+            "pair": "0-3",
+            "firstPlayer": "ai",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 77,
+                "turn": 21,
+                "baseline": "end_turn",
+                "candidate": "retreat",
+                "active": "ラティアスex",
+                "bench": 5,
+                "opponent": "マシマシラ",
+                "prizes": [
+                  4,
+                  4
+                ]
+              }
+            ]
+          }
+        ],
+        "seedWins": [
+          2,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 2307,
+          "meanMs": 36.76647867490283,
+          "p95Ms": 114.40209099999629,
+          "maxMs": 372.4300269999949
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2266,
+            "meanMs": 14.853357657546173,
+            "p95Ms": 47.06633299996611,
+            "maxMs": 82.20000700000674
+          },
+          "candidate": {
+            "decisions": 2307,
+            "meanMs": 19.765248519289486,
+            "p95Ms": 62.544378000020515,
+            "maxMs": 327.6024140000227
+          }
+        }
+      }
+    },
+    {
+      "id": 146442625006,
+      "shard": 18,
+      "result": {
+        "wins": 31,
+        "losses": 29,
+        "unfinished": 0,
+        "attempted": 60,
+        "first": {
+          "wins": 17,
+          "losses": 13,
+          "unfinished": 0
+        },
+        "second": {
+          "wins": 14,
+          "losses": 16,
+          "unfinished": 0
+        },
+        "changes": {
+          "retreat": 21,
+          "play_item": 1
+        },
+        "pairs": {
+          "1-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "2-3": {
+            "wins": 6,
+            "losses": 6,
+            "unfinished": 0
+          },
+          "0-1": {
+            "wins": 3,
+            "losses": 5,
+            "unfinished": 0
+          },
+          "0-2": {
+            "wins": 3,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "1-2": {
+            "wins": 5,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-0-2": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "0-3": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0-1": {
+            "wins": 2,
+            "losses": 2,
+            "unfinished": 0
+          }
+        },
+        "decks": {
+          "0": {
+            "wins": 7,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "1": {
+            "wins": 2,
+            "losses": 12,
+            "unfinished": 0
+          },
+          "2": {
+            "wins": 4,
+            "losses": 8,
+            "unfinished": 0
+          },
+          "3": {
+            "wins": 12,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-0": {
+            "wins": 3,
+            "losses": 3,
+            "unfinished": 0
+          },
+          "diverse-3": {
+            "wins": 1,
+            "losses": 1,
+            "unfinished": 0
+          },
+          "diverse-2": {
+            "wins": 0,
+            "losses": 2,
+            "unfinished": 0
+          },
+          "diverse-1": {
+            "wins": 2,
+            "losses": 0,
+            "unfinished": 0
+          }
+        },
+        "errors": [],
+        "lossSamples": [
+          {
+            "seed": 2514750925,
+            "pair": "1-3",
+            "firstPlayer": "ai",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 39,
+                "turn": 12,
+                "baseline": "end_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 4,
+                "opponent": "ニャースex",
+                "prizes": [
+                  6,
+                  4
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 3528655151,
+            "pair": "0-1",
+            "firstPlayer": "ai",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 64,
+                "turn": 23,
+                "baseline": "attack_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 2,
+                "opponent": "ラティアスex",
+                "prizes": [
+                  4,
+                  6
+                ]
+              },
+              {
+                "step": 76,
+                "turn": 25,
+                "baseline": "attack_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 2,
+                "opponent": "シェイミ",
+                "prizes": [
+                  2,
+                  6
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 1261496307,
+            "pair": "1-3",
+            "firstPlayer": "you",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 59,
+                "turn": 17,
+                "baseline": "end_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 3,
+                "opponent": "ニャースex",
+                "prizes": [
+                  5,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 2275400533,
+            "pair": "0-1",
+            "firstPlayer": "you",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 33,
+                "turn": 14,
+                "baseline": "attack_turn",
+                "candidate": "play_item",
+                "active": "ロケット団のニューラ",
+                "bench": 5,
+                "opponent": "ノコッチ",
+                "prizes": [
+                  6,
+                  5
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 2275400533,
+            "pair": "0-1",
+            "firstPlayer": "ai",
+            "trial": "ai",
+            "decisions": [
+              {
+                "step": 60,
+                "turn": 21,
+                "baseline": "end_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 5,
+                "opponent": "ラティアスex",
+                "prizes": [
+                  5,
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "seed": 8241689,
+            "pair": "1-3",
+            "firstPlayer": "ai",
+            "trial": "you",
+            "decisions": [
+              {
+                "step": 58,
+                "turn": 22,
+                "baseline": "attack_turn",
+                "candidate": "retreat",
+                "active": "ノコッチ",
+                "bench": 5,
+                "opponent": "ドロンチ",
+                "prizes": [
+                  6,
+                  6
+                ]
+              }
+            ]
+          }
+        ],
+        "seedWins": [
+          2,
+          2,
+          1,
+          3,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          3,
+          2,
+          2,
+          2
+        ],
+        "timing": {
+          "decisions": 1973,
+          "meanMs": 32.33020217029923,
+          "p95Ms": 104.12312299999758,
+          "maxMs": 415.10093499999493
+        },
+        "policyTiming": {
+          "baseline": {
+            "decisions": 2019,
+            "meanMs": 12.512376801882171,
+            "p95Ms": 39.89039800000319,
+            "maxMs": 90.77239699999336
+          },
+          "candidate": {
+            "decisions": 1973,
+            "meanMs": 17.747858918904875,
+            "p95Ms": 57.657245999987936,
+            "maxMs": 349.39459599996917
+          }
+        }
+      }
+    }
+  ]
+}
