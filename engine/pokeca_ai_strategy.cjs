@@ -523,7 +523,12 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   }
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
-  const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
+  // STOP is a real alternative: assess the visible reply, not a fixed zero.
+  const stopAction=legalActions.find(a=>a.type==='end_turn');
+  const stopValue=state=>publicExchange(state,actor,{damage:0,exact:true},runtime,{probes:6,terminalThreats:true});
+  const pass=stopAction?stopValue(g):-Infinity;
+  const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):pass;
+  const safeStop=original&&stopAction&&Number.isFinite(pass)&&baseline<=-600&&pass>-600&&pass>baseline+18;
   const strategy=strategyFor(g,own,enemy),allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
@@ -537,7 +542,10 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
       const key=e&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'?JSON.stringify([a.type,a.target,e.energyType]):JSON.stringify(a);
       if(keys.has(key))return false;keys.add(key);return true;
     }).slice(0,depth===0?8:5).map(x=>x.action);
-    let score=-cost,proved=false,win=false;
+    // Only a completed deterministic preparation may be followed by STOP.
+    // Never assume a pending mandatory selection has been resolved.
+    const canStop=Boolean(stopAction&&state.turnPlayer===actor&&!state.pendingPrizeSelection&&!state.pendingReferenceChoice&&!state.attackUsed);
+    let score=canStop?stopValue(state)-cost:-Infinity,proved=false,win=false;
     for(const move of option.moves){
       const hit=runtime.previewAIAttack(state,actor,move,opts);
       if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0)continue;
@@ -601,6 +609,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   // First experiment: accept only a proven prize-taking route or an exact
   // new attack from a passing position, and require a meaningful advantage.
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
+  if(safeStop&&(!best||pass>=best.score))return stopAction;
   return best?.first||normal;
 }
 function chooseTacticalCandidate(input) {
