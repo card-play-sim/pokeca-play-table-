@@ -1,0 +1,25 @@
+{
+  "sourceRun": 47788153056,
+  "champion": "03bcc042145ba090e1b084a625cba78f1c2bd70c",
+  "scope": "88 further selected losses; excludes initial 10; reversal is counterfactual evidence, not an unbiased win-rate estimate",
+  "groups": {
+    "end_turn -> retreat": {
+      "total": 50,
+      "reversed": 6,
+      "paidRetreat": 7,
+      "reversedPaidRetreat": 3
+    },
+    "attack_turn -> retreat": {
+      "total": 32,
+      "reversed": 9,
+      "paidRetreat": 0,
+      "reversedPaidRetreat": 0
+    },
+    "attack_turn -> play_item": {
+      "total": 6,
+      "reversed": 1,
+      "paidRetreat": 0,
+      "reversedPaidRetreat": 0
+    }
+  }
+}
