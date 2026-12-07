@@ -603,14 +603,43 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
   return best?.first||normal;
 }
+// Experimental guard, applied only after the qualified policy has chosen
+// retreat. Compare public, exact attacks and keep unknown branches intact.
+function guardRetreat(input,selected,runtime){
+  const {observation:g,legalActions}=input;
+  if(selected?.type!=='retreat'||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==g.turnPlayer&&p.hand?.length))return selected;
+  const actor=g.turnPlayer,own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return selected;
+  const options={evaluateKnockout:true,publicEnergyMove:true};
+  const exact=(state,action)=>runtime.previewAIAttack(state,actor,action,options);
+  const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8).map(action=>({action,hit:exact(g,action)}));
+  const winning=direct.find(x=>x.hit.exact&&x.hit.win);
+  if(winning)return winning.action;
+  const scored=(state,rows)=>rows.filter(x=>x.hit.exact&&Number.isFinite(x.hit.damage)&&x.hit.damage>0)
+    .map(x=>({...x,score:publicExchange(state,actor,x.hit,runtime,{probes:6,terminalThreats:true})}))
+    .sort((a,b)=>b.score-a.score);
+  const best=scored(g,direct)[0];
+  if(!best||best.hit.damage<hp(enemy.active)||!(best.hit.prizes>0)||best.score<=0)return selected;
+  const after=runtime.previewAITransition(g,actor,selected,{tactical:true});
+  if(!after)return selected;
+  const moves=runtime.previewAIOptions(after,actor,{preparations:0,attacks:8,publicEnergyMove:true}).moves;
+  // An unmodelled attack may be valuable. Do not replace such a route.
+  const replies=moves.map(action=>({action,hit:exact(after,action)}));
+  if(replies.some(x=>!x.hit.exact||x.hit.win))return selected;
+  const alternative=scored(after,replies)[0];
+  if(!alternative)return selected;
+  return best.score>=alternative.score+24?best.action:selected;
+}
 function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
-    return recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+    const selected=recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+    return guardRetreat(input,selected,runtime);
   }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, guardRetreat };
