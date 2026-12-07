@@ -2,7 +2,7 @@ name: Strategic AI first 100 loss replay
 on:
   push:
     branches: [ai/strategic-tree-20261207]
-    paths: ['.github/workflows/ai-tree-first-100-replay-20261207.yml']
+    paths: ['.github/workflows/ai-tree-first-100-replay-20261207.yml', 'tests/ai-tree-counterfactual-replay.cjs']
 permissions:
   contents: read
 concurrency:
