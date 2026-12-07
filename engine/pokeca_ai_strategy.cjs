@@ -642,7 +642,66 @@ function filterRepeatedEnergyMoves(input,runtime){
   });
   return legalActions.length===input.legalActions.length?input:{...input,legalActions};
 }
+// A bounded, deterministic companion search to the existing Monte Carlo
+// tree: allow a temporarily inferior routing step only when a complete legal
+// line proves a new knockout. Equivalent energy allocations are visited once.
+function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48}={}){
+  const g=input?.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
+  const own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!other?.active)return null;
+  const roots=input.legalActions.filter(a=>repeatedEnergyMoveGain(own,a,runtime)!==null);
+  if(!roots.length)return null;
+  const attackOpts={evaluateKnockout:true,publicEnergyMove:true};
+  const targetHP=hp(other.active);
+  // Do not displace an immediately available knockout.
+  for(const a of input.legalActions.filter(a=>a.type==='attack_turn')){
+    const hit=runtime.previewAIAttack(g,actor,a,attackOpts);
+    if(hit.exact&&(hit.win||hit.damage>=targetHP))return null;
+  }
+  const signature=state=>JSON.stringify(state.players.map(p=>field(p).map(c=>[
+    id(c),c.hp,c.damage,c.statusCondition,
+    (c.energyCards||[]).map(e=>e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'?id(e):e.energyType).sort()
+  ])));
+  const visited=new Set([signature(g)]);
+  let frontier=[{state:g,first:null}],used=0,best=null;
+  for(let depth=1;depth<=maxDepth&&frontier.length&&used<nodeBudget;depth++){
+    const next=[];
+    for(const node of frontier){
+      const side=node.state.players.find(p=>p.id===actor);
+      const routes=node.first?runtime.previewAIRepeatedEnergyMoves(node.state,actor,48):roots;
+      const ranked=routes.map((a,i)=>({a,i,gain:repeatedEnergyMoveGain(side,a,runtime)}))
+        .filter(x=>x.gain!==null&&x.a.selections?.energy?.length)
+        .sort((a,b)=>b.gain-a.gain||a.i-b.i);
+      // Retain a bounded set including some temporarily non-beneficial moves.
+      const candidates=[...ranked.slice(0,6),...ranked.filter(x=>x.gain<=0).slice(0,2)];
+      for(const {a} of [...new Set(candidates)]){
+        if(used>=nodeBudget)break;
+        used++;
+        const state=runtime.previewAITransition(node.state,actor,a,{tactical:true});
+        if(!state)continue;
+        const key=signature(state);
+        if(visited.has(key))continue;
+        visited.add(key);
+        const first=node.first||a;
+        const options=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+        for(const move of options.moves){
+          const hit=runtime.previewAIAttack(state,actor,move,attackOpts);
+          if(!hit.exact||!Number.isFinite(hit.damage)||!(hit.win||hit.damage>=targetHP&&hit.prizes>0))continue;
+          const score=(hit.win?10000:1000+100*(hit.prizes||0))-depth*12;
+          if(!best||score>best.score)best={first,score,win:hit.win};
+        }
+        if(depth<maxDepth)next.push({state,first});
+      }
+    }
+    if(best?.win)return best.first;
+    frontier=next;
+  }
+  return best?.first||null;
+}
 function chooseTacticalCandidate(input) {
+  try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
   try{
@@ -661,4 +720,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead };
