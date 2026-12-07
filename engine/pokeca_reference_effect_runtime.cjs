@@ -7167,7 +7167,7 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  // Include bounded deterministic energy-routing branches from any own field source.
  if(tactical&&includeEffects&&next.length<preparations){
   const routes=[];
-  for(const source of field(p))for(const effect of enabledAbilities(g,source)){
+  routeSources: for(const source of field(p))for(const effect of enabledAbilities(g,source)){
    const plan=effect.plan;
    const base={type:'use_ability',sourceInstanceId:id(source),abilityId:effect.effectId};
    if(!publicRepeatedEnergyMove(plan,{selections:{energy:['probe']}}))continue;
@@ -7179,7 +7179,7 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
     if(seen.has(key))continue;seen.add(key);
     const action={...base,selections:{energy:[id(energy)],...(!['self','ownActive'].includes(plan.target)?{moveTo0:[id(target)]}:{})}};
     if(!preflight(g,actor,action).errors.length)routes.push(action);
-    if(routes.length>=48)break;
+    if(routes.length>=48)break routeSources;
    }
   }
   // Preserve a small branch budget for other legal preparations.
