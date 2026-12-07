@@ -7074,6 +7074,10 @@ function publicAIPreparation(g,actor,action,tactical=false){
   return Boolean(target&&basicEnergy(card)&&!target.referenceHandEnergyTrap&&!target.referenceHandEnergyEndTurn&&
    !abilities(other).includes('PASSIVE_HAND_ENERGY_REACTION'));
  }
+ if(action.type==='bench_basic'){
+  // Same preflight as the real action gateway; never simulate unknown entry choices.
+  return tactical&&g.phase==='main'&&!g.attackUsed&&require('./pokeca_legality_guard').checkAction(g,actor,action).legal;
+ }
  if(action.type==='retreat')return !abilities(other).some(m=>['PASSIVE_RETREAT_COIN','PASSIVE_OPPONENT_SWITCH_REACTION'].includes(m));
  if(action.type==='evolve'){
   const card=p.hand.find(c=>id(c)===action.cardId);
@@ -7115,7 +7119,15 @@ function previewAITransition(observation,actor,action,{tactical=false}={}){
  const eventsBefore=next.history.length;
  publicAIPreviewGames.add(next);
  try{
-  execute(next,actor,action);
+  if(action.type==='bench_basic'){
+   // The non-reference bench action is implemented by the canonical gateway,
+   // not by execute(). Mirror its visible mutation after its full preflight.
+   const p=player(next,actor),i=p.hand.findIndex(c=>id(c)===action.cardId&&c.kind==='pokemon'&&c.basic===true);
+   assert(i>=0,'AI_BENCH_SOURCE_MISSING');
+   const card=p.hand.splice(i,1)[0];
+   p.bench.push({...card,cardId:id(card),name:card.name,hp:card.hp,damage:0,enteredTurn:next.turnNumber,energies:[],energyCards:[],attacks:copy(card.attacks||[])});
+   next.history.push({turnNumber:next.turnNumber,player:actor,type:'bench_basic',details:{cardId:id(card)}});
+  }else execute(next,actor,action);
   afterAction(next,observation,actor,action);
  }catch(_){return null;}
  finally{publicAIPreviewGames.delete(next);}
@@ -7166,6 +7178,8 @@ function previewAIDiversePreparations(g,actor,limit=16){
   if(basicEnergy(card)&&!p.normalEnergyAttached&&!energyTypes.has(card.energyType)){
    energyTypes.add(card.energyType);
    for(const target of ['active',...p.bench.map((_,i)=>i)])add({type:'attach_energy',cardIndex:p.hand.indexOf(card),target});
+  }else if(r?.category==='pokemon'&&r.facts.basic){
+   add({type:'bench_basic',cardId:id(card)});
   }else if(r?.category==='pokemon'&&!r.facts.basic){
    for(const target of field(p))add({type:'evolve',cardId:id(card),targetInstanceId:id(target)});
   }

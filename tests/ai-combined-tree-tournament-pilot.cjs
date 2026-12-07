@@ -26,7 +26,9 @@ const decks=sources.decks.filter(d=>d.split==='development').map(d=>{
 });
 assert.equal(decks.length,4);
 const engineContext={window:{},performance,console,setTimeout};
-vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),engineContext);
+const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+assert(bundle.includes('window.Pokeca={'));
+vm.runInNewContext(bundle.replace('window.Pokeca={',"window.__benchPreview=req('pokeca_reference_effect_runtime');window.Pokeca={"),engineContext);
 const engine=engineContext.window.Pokeca;
 (async()=>{
  const shard=Number(process.env.TOURNAMENT_PAIR);
@@ -54,9 +56,36 @@ const engine=engineContext.window.Pokeca;
   assert.equal(JSON.stringify(engine.chooseTacticalCandidate(a)),JSON.stringify(engine.chooseTacticalCandidate(b)));
   privacy.push({firstPlayer,actor,passed:true});
  }
+ // Probe the real projected board, not only a synthetic ranking fixture.
+ const runtime=engineContext.window.__benchPreview;
+ let benchProof=false;
+ for(let attempt=0;attempt<32&&!benchProof;attempt++){
+  const built=engine.createReferenceValidationMatch({decks:[decks[shard%4],decks[(shard+1)%4]]},{rng:rng(990001+shard*32+attempt),firstPlayer:'you',firstDeck:0});
+  if(!built.ok)continue;
+  const game=built.game,actor=game.turnPlayer;
+  const q=engine.getAIPolicyOptions(game,actor);
+  if(q.observation.phase!=='main'||q.observation.pendingPrizeSelection||q.observation.pendingReferenceChoice)continue;
+  for(const action of q.legalActions.filter(a=>a.type==='bench_basic')){
+   const before=JSON.stringify(q.observation),next=runtime.previewAITransition(q.observation,actor,action,{tactical:true});
+   if(!next)continue;
+   const p=q.observation.players.find(p=>p.id===actor),n=next.players.find(p=>p.id===actor);
+   assert.equal(n.bench.length,p.bench.length+1);
+   assert.equal(n.hand.length,p.hand.length-1);
+   assert(n.bench.some(c=>(c.id||c.cardId)===action.cardId&&c.enteredTurn===q.observation.turnNumber));
+   assert.equal(JSON.stringify(q.observation),before);
+   assert.equal(runtime.previewAITransition({...q.observation,referenceRngState:1},actor,action,{tactical:true}),null);
+   assert.equal(runtime.previewAITransition(q.observation,actor,{...action,cardId:'missing'},{tactical:true}),null);
+   assert(runtime.previewAIDiversePreparations(q.observation,actor,64).some(a=>a.type==='bench_basic'));
+   benchProof=true;break;
+  }
+ }
+ assert(benchProof,'No successful canonical bench preview on 32 projected openings');
+ console.log('PUBLIC_BENCH_PREVIEW_PASS');
  const seeds=Array.from({length:1},(_,i)=>Math.imul(73001+shard+i,2654435761)>>>0);
  const result=await runStrengthBenchmark({engine,decks,seeds,pairOffset:shard,candidate:engine.chooseTacticalCandidate,control,progress:r=>console.log('MATCH',JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
  fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result},null,2));
+ console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
+ console.log('DECISION_CHANGES '+JSON.stringify(result.changes));
  assert.equal(result.attempted,4);assert.equal(result.unfinished,0,JSON.stringify(result.errors));assert.deepEqual(result.errors,[]);
 })().catch(e=>{console.error(e);process.exitCode=1;});

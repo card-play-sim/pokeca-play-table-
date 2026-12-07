@@ -538,7 +538,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
-  const strategy=strategyFor(g,own,enemy),allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const strategy=strategyFor(g,own,enemy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   function make(state,first,depth,cost,committed=false){
@@ -719,7 +719,7 @@ function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48}=
 function chooseEarlyPreparationCandidate(input,normal,runtime,{nodeBudget=24}={}){
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
-  const allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
      !allowed.has(normal?.type)||normal.referenceTrainerCoinStart||
      Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;

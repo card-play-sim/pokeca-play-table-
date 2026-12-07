@@ -70,5 +70,5 @@ jobs:
            for(const [k,v] of Object.entries(row.result.changes))sum.changes[k]=(sum.changes[k]||0)+v;
           }
           assert.equal(sum.attempted,24);assert.equal(seeds.size,6);assert.equal(sum.unfinished,0);assert.equal(sum.privacy,12);
-          console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum));
+          console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum)); // includes deterministic bench preparation proof per shard
           NODE
