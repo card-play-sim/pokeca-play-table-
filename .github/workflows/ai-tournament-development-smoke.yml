@@ -1,0 +1,38 @@
+name: Tournament development deck real-match readiness
+on:
+  push:
+    branches: [ai/tournament-benchmark-fixtures-20261207]
+    paths: ['.github/workflows/ai-tournament-development-smoke.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - run: git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+      - run: node tests/ai-tournament-development-smoke.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tournament-development-pair-${{ matrix.pair }}
+          path: artifacts/tournament-smoke/
