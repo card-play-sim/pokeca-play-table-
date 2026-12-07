@@ -71,12 +71,25 @@ jobs:
                   "['46706','47128'], ['48931','48932'], ['46882','45727'],")
           replace('tests/fixtures/iron-current-legal-browser-capture.cjs',
                   "new Set(['45268','46777'])","new Set(['45268','46777','46935'])")
+          # The AI gateway supplies one deterministic legal deck-search selection.
+          # Use that actual selection, not the first card in shuffled deck order.
+          replace('tests/fixtures/ability-mighty-change-legal-20261203.cjs',
+                  "    const incoming=own().deck.find(card=>print(card)===target).id;\n    send({type:'use_ability',sourceInstanceId:base,abilityId:ability.effectId,selections:{cards:[incoming]}});",
+                  "    const move=legal('use_ability',a=>a.sourceInstanceId===base&&a.abilityId===ability.effectId&&a.selections?.cards?.length===1&&print(own().deck.find(c=>c.id===a.selections.cards[0]))===target);\n    assert(move,'MIGHTY_CHANGE_EXACT_LEGAL_CHOICE');\n    const incoming=move.selections.cards[0];\n    send(move);")
+          # Refresh the isolated predicate export anchor to the actual bundle.
+          replace('tests/fixtures/iron-official-dependency-predicate.cjs',
+                  "isolated=replaceOnce(isolated,'module.exports={previewAIFollowup','window.__ironRuntime=module.exports={previewAIFollowup');",
+                  "isolated=replaceOnce(isolated,'module.exports={previewAITransition,previewAIOptions,previewAIFollowup','window.__ironRuntime=module.exports={previewAITransition,previewAIOptions,previewAIFollowup');")
+          replace('tests/fixtures/iron-official-dependency-predicate.cjs',
+                  "['45268','46777']","['45268','46777','46935']")
+          replace('tests/fixtures/iron-official-dependency-predicate.cjs',
+                  'assert.equal(results.length,12);','assert.equal(results.length,18);')
           print('REUSED_EXACT_CANDIDATE',len(ids),'NEW_FIXTURE_IDS',46882,46935)
           PY
           node scripts/build-effect-extensions.cjs --check
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-          git add tests/fixtures/ability-residual-browser-trace-20261203.cjs tests/fixtures/ability-final-worker-integration-20261203.cjs tests/fixtures/ability-mighty-change-legal-20261203.cjs tests/fixtures/iron-current-legal-browser-capture.cjs
+          git add tests/fixtures/ability-residual-browser-trace-20261203.cjs tests/fixtures/ability-final-worker-integration-20261203.cjs tests/fixtures/ability-mighty-change-legal-20261203.cjs tests/fixtures/iron-current-legal-browser-capture.cjs tests/fixtures/iron-official-dependency-predicate.cjs
           git diff --cached --binary > "$GITHUB_WORKSPACE/blocked-reviewed-candidate.patch"
       - name: Build legal battle verification fixtures
         run: |
