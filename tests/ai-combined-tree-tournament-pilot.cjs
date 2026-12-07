@@ -101,8 +101,12 @@ const engine=engineContext.window.Pokeca;
  const legacyMenu=q=>{
   const seen=new Set();
   return {...q,legalActions:q.legalActions.filter(a=>{
-   if(!runtime.isFieldEnergyPaymentAttack(q.observation,q.observation.turnPlayer,a))return true;
-   const key=JSON.stringify([a.attackIndex,a.toolAttackId||null,a.evolutionAttackId||null]);
+   const side=q.observation.players.find(p=>p.id===q.observation.turnPlayer);
+   const source=a.type==='use_ability'?[side.active,...side.bench].find(c=>(c?.id||c?.cardId)===a.sourceInstanceId):null;
+   const plan=source&&runtime.record(source)?.abilities?.find(e=>e.effectId===a.abilityId)?.plan;
+   const counter=plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket;
+   if(!counter&&!runtime.isFieldEnergyPaymentAttack(q.observation,q.observation.turnPlayer,a))return true;
+   const key=counter?JSON.stringify(['counter',a.sourceInstanceId,a.abilityId]):JSON.stringify([a.attackIndex,a.toolAttackId||null,a.evolutionAttackId||null]);
    if(seen.has(key))return false;
    seen.add(key);return true;
   })};
@@ -132,7 +136,7 @@ const engine=engineContext.window.Pokeca;
  // Keep a bounded, redacted replay of concrete attachment disagreements.
  // No full game snapshot, hidden cards or RNG state is recorded.
  const attachmentDisagreements=[],retreatDisagreements=[];
- let realCounterSetupProof=false,counterMoveProof=false,counterMoveOpportunities=0,counterTargetProof=false;
+ let realCounterSetupProof=false,counterMoveProof=false,counterMoveOpportunities=0,counterTargetProof=false,counterLiveMenuProof=false;
  const rejectedContext={window:{},performance,console,setTimeout};
  vm.runInNewContext(fs.readFileSync('/tmp/rejected-reply-policy.bundle.js','utf8'),rejectedContext);
  const rejectedPolicy=rejectedContext.window.Pokeca.chooseTacticalCandidate;
@@ -144,6 +148,8 @@ const engine=engineContext.window.Pokeca;
    const field=p=>[p.active,...p.bench].filter(Boolean),id=c=>c?.id||c?.cardId;
    const generated=runtime.previewAICounterTransferMoves(g,actor,12);
    assert(generated.length<=12);
+   const live=q.legalActions.filter(a=>generated.some(b=>JSON.stringify(b)===JSON.stringify(a)));
+   if(new Set(live.map(a=>a.selections.target[0])).size>1)counterLiveMenuProof=true;
    if(new Set(generated.map(a=>a.selections.target[0])).size>1){
     counterTargetProof=true;
    }
@@ -202,7 +208,7 @@ const engine=engineContext.window.Pokeca;
   progress:r=>console.log('MIRROR_MATCH',JSON.stringify({deck:mirrorDeck.name,attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  assert.equal(mirror.attempted,4);assert.equal(mirror.unfinished,0,JSON.stringify(mirror.errors));assert.deepEqual(mirror.errors,[]);
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
- fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements,realCounterSetupProof,counterMoveProof,counterMoveOpportunities,counterTargetProof},null,2));
+ fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements,realCounterSetupProof,counterMoveProof,counterMoveOpportunities,counterTargetProof,counterLiveMenuProof},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
  console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
  console.log('DECISION_CHANGES '+JSON.stringify(result.changes));

@@ -81,6 +81,20 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
    // Enumerate visible single-energy moves instead of only the gateway's
    // default selection. Every choice still passes canonical Adapter.accepts.
    const plan=option.referenceEffect?.plan;
+   if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
+    const source=option.requests?.find(r=>r.key==='source'),target=option.requests?.find(r=>r.key==='target');
+    const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
+    let expanded=0;
+    if(source&&!source.hiddenUntilActivation&&target&&!target.hiddenUntilActivation&&source.candidates.every(c=>ownTargets.has(idOf(c)))&&target.candidates.every(c=>enemies.some(e=>idOf(e)===idOf(c)))){
+     for(const from of source.candidates)for(const to of target.candidates){
+      if(truncated||expanded>=12)break;
+      const count=Math.min(3,Math.floor((from.damage||0)/10)),victim=enemies.find(e=>idOf(e)===idOf(to));
+      if(count<1||!victim||(victim.damage||0)+10*count>=victim.hp)continue;
+      add({...option.action,selections:{source:[idOf(from)],target:[idOf(to)],count}},option.requests);
+      expanded++;
+     }
+    }
+   }
    if(option.action.type==='use_ability'&&plan?.mechanic==='MASS_ATTACHED_ENERGY_MOVE'&&plan.repeated&&plan.count===1&&
       ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.source)&&
       ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.target)){
