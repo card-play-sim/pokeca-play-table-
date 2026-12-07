@@ -1,0 +1,439 @@
+{
+  "sourceRun": 47763250640,
+  "sourceCommit": "03bcc042145ba090e1b084a625cba78f1c2bd70c",
+  "controlCommit": "b914628c6039c58adb434a6a0a9d3063f07f6d44",
+  "candidate": "tactical",
+  "attempted": 100,
+  "wins": 57,
+  "losses": 43,
+  "unfinished": 0,
+  "errors": [],
+  "lossSamples": [
+    {
+      "seed": 3668339987,
+      "pair": "0-3",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 36,
+          "turn": 9,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ラティアスex",
+          "bench": 2,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2027808452,
+      "pair": "1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 23,
+          "turn": 9,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 4055616904,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 53,
+          "turn": 19,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2415085369,
+      "pair": "0-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 46,
+          "turn": 9,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "マシマシラ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2802362286,
+      "pair": "0-2",
+      "firstPlayer": "you",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 37,
+          "turn": 12,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 3,
+          "opponent": "マシマシラ",
+          "prizes": [
+            6,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2802362286,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 55,
+          "turn": 15,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 3,
+          "opponent": "ラティアスex",
+          "prizes": [
+            5,
+            4
+          ]
+        },
+        {
+          "step": 61,
+          "turn": 17,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 3,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2175734977,
+      "pair": "1-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 25,
+          "turn": 9,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ドラメシヤ",
+          "prizes": [
+            6,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 535203442,
+      "pair": "2-3",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 33,
+          "turn": 10,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 3189639203,
+      "pair": "0-1",
+      "firstPlayer": "you",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 39,
+          "turn": 12,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2563011894,
+      "pair": "1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 53,
+          "turn": 19,
+          "baseline": "attack_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            3
+          ]
+        }
+      ]
+    }
+  ],
+  "shards": [
+    {
+      "id": 146442624870,
+      "shard": 0,
+      "wins": 14,
+      "losses": 6,
+      "first": {
+        "wins": 5,
+        "losses": 5,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 9,
+        "losses": 1,
+        "unfinished": 0
+      },
+      "changes": {
+        "retreat": 16
+      },
+      "seedWins": [
+        4,
+        3,
+        2,
+        3,
+        2
+      ],
+      "policyTiming": {
+        "baseline": {
+          "decisions": 850,
+          "meanMs": 15.289923214117646,
+          "p95Ms": 45.0944390000077,
+          "maxMs": 72.71979400000419
+        },
+        "candidate": {
+          "decisions": 848,
+          "meanMs": 24.534317237028233,
+          "p95Ms": 88.54527000000235,
+          "maxMs": 373.5153369999898
+        }
+      }
+    },
+    {
+      "id": 146442624855,
+      "shard": 1,
+      "wins": 10,
+      "losses": 10,
+      "first": {
+        "wins": 4,
+        "losses": 6,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 6,
+        "losses": 4,
+        "unfinished": 0
+      },
+      "changes": {
+        "retreat": 4
+      },
+      "seedWins": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "policyTiming": {
+        "baseline": {
+          "decisions": 668,
+          "meanMs": 17.32191316467027,
+          "p95Ms": 50.21514699999534,
+          "maxMs": 98.25998699999764
+        },
+        "candidate": {
+          "decisions": 682,
+          "meanMs": 23.45048198826991,
+          "p95Ms": 72.64055200001167,
+          "maxMs": 332.347443000006
+        }
+      }
+    },
+    {
+      "id": 146442624909,
+      "shard": 2,
+      "wins": 10,
+      "losses": 10,
+      "first": {
+        "wins": 6,
+        "losses": 4,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 4,
+        "losses": 6,
+        "unfinished": 0
+      },
+      "changes": {
+        "retreat": 3
+      },
+      "seedWins": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "policyTiming": {
+        "baseline": {
+          "decisions": 617,
+          "meanMs": 13.175665505672765,
+          "p95Ms": 44.552937000000384,
+          "maxMs": 76.9095129999987
+        },
+        "candidate": {
+          "decisions": 630,
+          "meanMs": 15.31280208253953,
+          "p95Ms": 51.29572700000426,
+          "maxMs": 139.46578500000032
+        }
+      }
+    },
+    {
+      "id": 146442624872,
+      "shard": 3,
+      "wins": 12,
+      "losses": 8,
+      "first": {
+        "wins": 7,
+        "losses": 3,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 5,
+        "losses": 5,
+        "unfinished": 0
+      },
+      "changes": {
+        "retreat": 15
+      },
+      "seedWins": [
+        4,
+        2,
+        2,
+        2,
+        2
+      ],
+      "policyTiming": {
+        "baseline": {
+          "decisions": 736,
+          "meanMs": 16.816922933423548,
+          "p95Ms": 55.32232399999339,
+          "maxMs": 97.70393999999214
+        },
+        "candidate": {
+          "decisions": 744,
+          "meanMs": 22.69007042204326,
+          "p95Ms": 69.408122000008,
+          "maxMs": 386.96063900000445
+        }
+      }
+    },
+    {
+      "id": 146442624839,
+      "shard": 4,
+      "wins": 11,
+      "losses": 9,
+      "first": {
+        "wins": 6,
+        "losses": 4,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 5,
+        "losses": 5,
+        "unfinished": 0
+      },
+      "changes": {
+        "retreat": 6,
+        "play_supporter": 2
+      },
+      "seedWins": [
+        3,
+        2,
+        2,
+        2,
+        2
+      ],
+      "policyTiming": {
+        "baseline": {
+          "decisions": 765,
+          "meanMs": 15.553778184313543,
+          "p95Ms": 47.64976999999635,
+          "maxMs": 80.23582799998985
+        },
+        "candidate": {
+          "decisions": 749,
+          "meanMs": 20.964531132176027,
+          "p95Ms": 62.018413999991026,
+          "maxMs": 261.2327010000008
+        }
+      }
+    }
+  ]
+}
