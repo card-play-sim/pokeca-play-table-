@@ -49,3 +49,57 @@ const recon={...draw,selections:{cards:['visible-option']}};
 prepCheck(o,[hit,recon],recon);
 o=prepBoard();prepCheck(o,[hit,{...item,referenceTrainerCoinStart:true}],hit);
 console.log('PASS 14 opt-in AI preparation fixtures');
+
+{
+ const {attackPotential,deckProfile,publicExchange,choosePublicReplacement,strategyFor}=require('../engine/pokeca_ai_strategy.cjs');
+ const energy=type=>({kind:'energy',energyType:type});
+ const mon=(id,hp,damage,cost=[])=>({id,kind:'pokemon',basic:true,hp,damage:0,prizeCount:1,
+  energyCards:[],attacks:[{damage,cost}]});
+ const basic=mon('basic',70,20,['超']);
+ const evolved={...mon('evo',150,90,['超','炎']),basic:false,evolvesFrom:'basic'};
+ const trainer={kind:'trainer'};
+ const evolutionDeck=deckProfile([...Array(8).fill(basic),...Array(8).fill(evolved),
+  ...Array(12).fill(energy('超')),...Array(4).fill(energy('炎')),...Array(28).fill(trainer)]);
+ const fastDeck=deckProfile([...Array(16).fill(basic),...Array(15).fill(energy('超')),...Array(29).fill(trainer)]);
+ assert.equal(evolutionDeck.size,60);
+ assert.equal(evolutionDeck.energy.炎,4);
+ assert.equal(evolutionDeck.evolutionLines.basic,8);
+ const own={id:'you',prizes:6,active:mon('attacker',100,60),bench:[mon('backup',80,80)],hand:[],discard:[],strategyDeckProfile:evolutionDeck};
+ const rival={id:'ai',prizes:6,active:mon('danger',100,100),bench:[mon('weak',60,10)],hand:[],discard:[]};
+ assert.equal(strategyFor({turnNumber:2},own,rival).phase,'setup');
+ assert.equal(strategyFor({turnNumber:8},own,rival).phase,'exchange');
+ assert.equal(strategyFor({turnNumber:8},{...own,prizes:2},rival).phase,'finish');
+ assert.equal(strategyFor({turnNumber:2},own,rival).deck,'evolution');
+ assert.equal(strategyFor({turnNumber:2},{...own,strategyDeckProfile:fastDeck},rival).deck,'pressure');
+ assert(attackPotential(evolved,['超','炎'],evolutionDeck.energy)>attackPotential(evolved,['超','超'],evolutionDeck.energy));
+ assert.equal(attackPotential(evolved,[],evolutionDeck.energy,[['炎','超'],['超']]),90);
+ assert(attackPotential(evolved,[],evolutionDeck.energy,[['炎','超']])<90,'one flexible energy unit cannot pay twice');
+ const calls=[];
+ const runtime={
+  previewAIOptions(state,actor){calls.push([actor,state.turnNumber]);return {moves:[attack(0)]};},
+  previewAIAttack(state,actor){return {damage:state.players.find(p=>p.id===actor).active.attacks[0].damage,exact:true};}
+ };
+ const observation={turnPlayer:'you',turnNumber:8,players:[own,rival]};
+ const pristine=JSON.stringify(observation);
+ const danger=publicExchange(observation,'you',{damage:40,exact:true},runtime,{probes:18});
+ const removeThreat=publicExchange(observation,'you',{damage:100,exact:true,prizes:1},runtime,{probes:18});
+ assert(removeThreat>danger,'value the public retaliation and the next reserve attack');
+ assert(calls.some(([actor,turn])=>actor==='ai'&&turn===9));
+ assert(calls.some(([actor,turn])=>actor==='you'&&turn===10));
+ assert.equal(JSON.stringify(observation),pristine);
+ const promotionBoard={...observation,turnPlayer:'ai',pendingReferenceChoice:{kind:'PROMOTE',playerId:'you'},
+  players:[{...own,active:null,bench:[mon('small',60,10),mon('powered',100,90)]},rival]};
+ const promote=id=>({type:'resolve_reference_choice',benchInstanceId:id});
+ const choices=[promote('small'),promote('powered')];
+ const promotionRuntime={...runtime,energyUnits:card=>card.energyCards.map(e=>[e.energyType])};
+ assert.equal(choosePublicReplacement(promotionBoard,'you',choices,promotionRuntime),choices[1]);
+ assert.equal(promotionBoard.players[0].active,null);
+ const exposedRuntime={
+  ...promotionRuntime,
+  previewAIOptions:(_state,actor)=>({moves:actor==='ai'?[attack(0)]:[]}),
+  previewAIAttack:()=>({damage:120,exact:true})
+ };
+ assert.equal(choosePublicReplacement(promotionBoard,'you',choices,exposedRuntime),choices[0],
+  'save the stronger reserve when neither candidate can attack and both are exposed to the same knockout');
+ console.log('PASS strategic phase, submitted deck, mixed energy and two-turn prize exchange');
+}
