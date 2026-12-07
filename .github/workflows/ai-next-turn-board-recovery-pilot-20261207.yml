@@ -1,0 +1,111 @@
+name: Next-turn board recovery pilot versus published champion
+on:
+  push:
+    branches: [ai/next-turn-board-recovery-20261207]
+    paths: ['.github/workflows/ai-next-turn-board-recovery-pilot-20261207.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-next-turn-board-recovery-pilot-20261207
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source, fairness and all decision regression fixtures
+        run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node tests/ai-next-turn-board-recovery.test.cjs
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-tree-commitment.test.cjs > tests/ai-tree-commitment.test.cjs
+          node tests/ai-tree-commitment.test.cjs
+          node --check tests/ai-next-champion-benchmark.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+  evaluation:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate exact candidate runtime
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          sha256sum ui/engine.bundle.js
+      - name: Compare real games with published tactical champion
+        run: |
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          node tests/ai-next-champion-benchmark.cjs
+        env:
+          AI_BENCHMARK_POLICY: tactical
+          AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: board-recovery-pilot-${{ matrix.shard }}
+          path: artifacts/ai-strength-block-*.json
+          if-no-files-found: error
+  comparison:
+    needs: evaluation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: board-recovery-pilot-*
+          path: artifacts
+          merge-multiple: true
+      - name: Aggregate 100-game pilot and verify real decision changes
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const reports=Array.from({length:5},(_,i)=>JSON.parse(fs.readFileSync('artifacts/ai-strength-block-'+i+'.json','utf8')));
+          assert(reports.every(r=>r.candidate==='tactical'&&r.controlCommit==='0ee3c1cb949d2f0001038b52f027ef2c911a3266'));
+          const seeds=reports.flatMap(r=>r.seeds);
+          assert.equal(seeds.length,25);assert.equal(new Set(seeds).size,25);
+          const sum=k=>reports.reduce((n,r)=>n+r.result[k],0);
+          const wins=sum('wins'),losses=sum('losses'),unfinished=sum('unfinished'),attempted=sum('attempted');
+          const paired=reports.flatMap(r=>r.result.seedWins.map(w=>w/4));
+          assert.equal(paired.length,25);
+          const winRate=wins/100;
+          const variance=paired.reduce((n,x)=>n+(x-winRate)**2,0)/(paired.length-1);
+          const lower95=winRate-1.96*Math.sqrt(variance/paired.length);
+          const breakdown=key=>{const out={};for(const {result} of reports)for(const [label,v] of Object.entries(key==='seat'?{first:result.first,second:result.second}:result[key]||{})){const t=out[label]||={wins:0,losses:0,unfinished:0};for(const k of Object.keys(t))t[k]+=v[k]||0;}return out;};
+          const errors=reports.flatMap(r=>r.result.errors),privacyFailures=reports.flatMap(r=>r.privacy.failures);
+          const changes=reports.reduce((out,r)=>{for(const [k,v] of Object.entries(r.result.changes))out[k]=(out[k]||0)+v;return out;},{});
+          const summary={changes,attempted,wins,losses,unfinished,winRate,pairedWinRateLower95:lower95,seat:breakdown('seat'),decks:breakdown('decks'),pairs:breakdown('pairs'),errors,privacyFailures,policyTiming:reports.map(r=>r.result.policyTiming),lossSamples:reports.flatMap(r=>r.result.lossSamples||[])};
+          fs.writeFileSync('artifacts/board-recovery-pilot-100-summary.json',JSON.stringify(summary,null,2));
+          console.log(JSON.stringify({...summary,lossSamples:summary.lossSamples.length,policyTiming:undefined}));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Tree search / 100 games\n\n'+JSON.stringify({attempted,wins,losses,unfinished,winRate,lower95,errors,privacyFailures},null,2)+'\n');
+          assert.equal(attempted,100);assert.equal(wins+losses,100);assert.equal(unfinished,0);
+          assert.equal(errors.length,0);assert.equal(privacyFailures.length,0);
+          assert(reports.every(r=>r.privacy.checked===16&&r.privacy.legalChecked===16));
+          assert(Object.values(changes).reduce((a,b)=>a+b,0)>0,'Pilot did not change real decisions');
+          // Pilot only: no release authorization; independent 1000-game confidence gate remains mandatory.
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: board-recovery-pilot-100-summary
+          path: artifacts/board-recovery-pilot-100-summary.json
+          if-no-files-found: error
