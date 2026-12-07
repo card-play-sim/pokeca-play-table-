@@ -868,7 +868,7 @@ function refresh(g){
   if(fossilInPlay(card))clearSpecialConditions(card);
  }
  for(const p of g.players){
-  if(field(p).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='SKYLINE')))for(const c of field(p))if(record(c).facts.basic)c.retreatCost=0;
+  const skyline=field(p).some(c=>enabledAbilities(g,c).some(a=>a.plan.mechanic==='SKYLINE'));
   const freeTypes=new Set(field(p).flatMap(c=>enabledAbilities(g,c).filter(a=>a.plan.mechanic==='PASSIVE_TYPED_TEAM_RETREAT').map(a=>a.plan.energyType)));
   for(const c of field(p)){
    if(!(c.energyCards||[]).length&&enabledAbilities(g,c).some(a=>a.plan.mechanic==='PASSIVE_EMPTY_ENERGY_RETREAT'))c.retreatCost=0;
@@ -892,6 +892,8 @@ function refresh(g){
    const stadiumPlan=record(g.stadium)?.mainPlan;
    if(stadiumPlan?.mechanic==='STADIUM_FILTERED_RETREAT'&&matchesNamedType(g,c,stadiumPlan))c.retreatCost=stadiumPlan.free?0:Math.max(0,c.retreatCost-stadiumPlan.amount);
    if(typedEnergyEffects(g,c,'retreat').length)c.retreatCost=0;
+   // Official FAQ: an effect eliminating all retreat Energy wins over increases.
+   if(skyline&&record(c).facts.basic)c.retreatCost=0;
    c.energies=energyUnits(c).map(unit=>unit[0]);
    if(statusGuard(g,c)&&c.statusCondition){const previous=c.statusCondition,previousConditions=specialConditions(c);clearSpecialConditions(c);event(g,p.id,'STATUS_CONDITION',{targetInstanceId:id(c),previous,previousConditions,cleared:true});}
   }

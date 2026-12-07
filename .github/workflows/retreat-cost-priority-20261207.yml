@@ -1,0 +1,47 @@
+name: Retreat cost priority qualification
+on:
+  push:
+    branches: [fix/retreat-cost-priority-20261207]
+    paths: ['engine/pokeca_reference_effect_runtime.cjs','tests/reference-skyline-retreat-priority.test.cjs','.github/workflows/retreat-cost-priority-20261207.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: retreat-cost-priority-20261207
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source priority and regenerate PWA
+        run: |
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node tests/reference-skyline-retreat-priority.test.cjs
+          node scripts/build-effect-extensions.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - name: Existing retreat and legal battle regressions
+        run: |
+          node tests/reference-special-energy-retreat.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
+          node tests/reference-effect-runtime-smoke.test.cjs
+      - name: Commit qualified generated files to candidate branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js data/reference-effects/plans.json data/effect-extensions/compiled.json sw.js
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git commit -m 'Regenerate qualified retreat cost priority release'
+            git push origin HEAD:fix/retreat-cost-priority-20261207
+          fi
