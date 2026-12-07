@@ -41,14 +41,25 @@ jobs:
           import concurrent.futures, hashlib, json, os, re, subprocess, sys, time
           from pathlib import Path
           sys.path.insert(0,'scripts')
-          import audit_official_import_print_images as image_audit
-          from audit_official_import_print_images import audit, download
-          # Extend the existing category gate only in this isolated candidate run.
-          # Every newly supported type must match the exact official section,
-          # existing registered classification, and parsed official effect.
+          # Repair the actual auditor in the isolated main worktree, not merely
+          # the candidate pre-check. Include the fix in the reviewed patch.
+          audit_path=Path('scripts/audit_official_import_print_images.py')
+          audit_source=audit_path.read_text(encoding='utf-8')
+          old_categories='CATEGORIES = {"goods": "グッズ", "support": "サポート"}'
+          new_categories='CATEGORIES = {"goods": "グッズ", "support": "サポート", "tool": "ポケモンのどうぐ", "stadium": "スタジアム", "energy": "特殊エネルギー"}'
+          old_gate='    elif name not in plain or CATEGORIES[category] not in plain:'
+          new_gate=(
+              '    elif not re.search(r"<h1[^>]*>\\s*" + re.escape(name) + r"\\s*</h1>", html) or {\\n'
+              '        key for key, label in CATEGORIES.items()\\n'
+              '        if re.search(r"<h2[^>]*>\\s*" + re.escape(label) + r"\\s*</h2>", html)\\n'
+              '    } != {category}:'
+          ).replace('\\n','\n')
+          assert audit_source.count(old_categories)==1 and audit_source.count(old_gate)==1,'AUDITOR_SOURCE_CHANGED'
+          audit_source=audit_source.replace(old_categories,new_categories).replace(old_gate,new_gate)
+          compile(audit_source,str(audit_path),'exec')
+          audit_path.write_text(audit_source,encoding='utf-8')
+          from audit_official_import_print_images import audit, download, CATEGORIES
           added_categories={'tool':'ポケモンのどうぐ','stadium':'スタジアム','energy':'特殊エネルギー'}
-          assert not set(added_categories)&set(image_audit.CATEGORIES)
-          image_audit.CATEGORIES.update(added_categories)
           cache=Path(os.environ['GITHUB_WORKSPACE'])/'cached-review'
           report=json.loads((cache/'report.json').read_text())
           assert report['scope']=='AUDIT_ONLY_NO_ADOPTION' and report['count']==254
@@ -106,15 +117,16 @@ jobs:
                   proof=audit(seed,fetch={r['officialPageUrl']:html,r['imageSourceUrl']:jpg}.__getitem__)
                   assert proof['source']['sha256']==r['htmlSha256'] and proof['markEvidence']['imageSha256']==r['imageSha256']
                   assert proof['legality']=='printed-hij' and proof['regulationMark']==mark
-                  if category in added_categories:
-                      # A wrong section must be rejected before any proof is generated.
-                      wrong=next(k for k in added_categories if k!=category)
-                      try:
-                          audit({**seed,'category':wrong},fetch={r['officialPageUrl']:html,r['imageSourceUrl']:jpg}.__getitem__)
-                      except RuntimeError as e:
-                          assert str(e).startswith('OFFICIAL_PAGE_NAME_OR_CATEGORY_MISMATCH:')
-                      else:
-                          raise AssertionError('WRONG_CATEGORY_ACCEPTED')
+                  if category in CATEGORIES:
+                      # Every incorrect trainer/energy category must fail in the actual auditor.
+                      for wrong in CATEGORIES:
+                          if wrong==category: continue
+                          try:
+                              audit({**seed,'category':wrong},fetch={r['officialPageUrl']:html,r['imageSourceUrl']:jpg}.__getitem__)
+                          except RuntimeError as e:
+                              assert str(e).startswith('OFFICIAL_PAGE_NAME_OR_CATEGORY_MISMATCH:')
+                          else:
+                              raise AssertionError('WRONG_CATEGORY_ACCEPTED:'+wrong)
 
                   row['status']='STAGED'
                   return row,(seed,proof,p,body)
@@ -163,7 +175,7 @@ jobs:
           node scripts/build-effect-extensions.cjs --check
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-          git add data ui/engine.bundle.js sw.js
+          git add data ui/engine.bundle.js sw.js scripts/audit_official_import_print_images.py
           git diff --cached --binary > "$GITHUB_WORKSPACE/blocked-reviewed-candidate.patch"
       - name: Build legal battle verification fixtures
         run: |
