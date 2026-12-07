@@ -114,7 +114,7 @@ async def main():
   await hand('基本悪エネルギー').tap();await page.locator('#self-active .card').tap()
   await page.locator('#history-open').tap()
   log=await page.locator('.log-turns').inner_text()
-  assert '最大HPが増加' in log and 'エネルギーを付けた' in log,log
+  assert '最大HPが増加' in log and '基本悪エネルギー → マシマシラ' in log,log
   assert 'MODIFY_MAX_HP' not in log and 'ATTACH_ENERGY' not in log,log
   await page.locator('#sheet-close').tap()
   tool_state=await snap();await saved();await page.reload();await page.locator('#self-active .attached-tool-card').wait_for()

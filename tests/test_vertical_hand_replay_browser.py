@@ -157,11 +157,11 @@ async def main():
   await page.locator('#sheet-close').tap()
   # Falcon's unrestricted search may reveal the count but never the selected identities.
   initial=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ファイアローex'],'energy':{'1':{'active':['基本悪エネルギー','基本超エネルギー']}},'opponentTurn':True})
-  private_result=await page.evaluate('''()=>{const p=PokecaMobile.port,ai=p.getSnapshot().players[1],option=p.getPokemonActions('ai',ai.active.id).find(o=>o.kind==='attack'&&o.enabled&&o.label.includes('かぎづめハント'));if(!option)return {error:'attack unavailable',options:p.getPokemonActions('ai',ai.active.id)};const result=p.dispatch('ai',option.action);if(!result.ok)return {result};const names=[];for(let i=0;i<2;i++){const state=p.getSnapshot(),choice=state.pendingReferenceChoice;if(!choice)break;const card=state.players[1].deck.find(c=>choice.options.includes(c.id)&&!names.includes(c.name));if(!card)break;names.push(card.name);const moved=p.dispatch('ai',{type:'resolve_reference_choice',deckCardId:card.id});if(!moved.ok)return {moved};}return {result,names,history:p.getSnapshot().history};}''')
-  assert private_result.get('result',{}).get('ok') and len(private_result.get('names',[]))==2,private_result
+   private_result=await page.evaluate('''()=>{const p=PokecaMobile.port,before=p.getSnapshot(),ai=before.players[1],option=p.getPokemonActions('ai',ai.active.id).find(o=>o.kind==='attack'&&o.enabled&&o.label.includes('かぎづめハント'));if(!option)return {error:'attack unavailable',options:p.getPokemonActions('ai',ai.active.id)};const result=p.dispatch('ai',option.action);if(!result.ok)return {result:{ok:false}};const after=p.getSnapshot(),receipts=after.history.slice(before.history.length).filter(e=>e.player==='ai'&&e.details?.command==='ADD_TO_HAND'&&e.details.fromZone==='deck'&&!e.details.reference&&e.details.privateTo==='ai'),ids=receipts.flatMap(e=>e.details.cardIds||[]),names=ids.map(id=>ai.deck.find(c=>c.id===id)?.name);return {result:{ok:result.ok},names,ids,allInHand:ids.every(id=>after.players[1].hand.some(c=>c.id===id))};}''')
+  assert private_result.get('result',{}).get('ok') and len(set(private_result.get('ids',[])))==2 and len(private_result.get('names',[]))==2 and all(private_result['names']) and private_result.get('allInHand'),private_result
   await page.locator('#history-open').tap()
   log=await page.locator('#sheet-content').inner_text()
-  assert '手札に加えた' in log,log
+  assert '相手が山札から2枚手札に加えた' in log,log
   assert all(name not in log for name in private_result['names']),(private_result['names'],log)
   await page.locator('#sheet-close').tap()
   assert not errors,errors
