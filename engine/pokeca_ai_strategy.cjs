@@ -603,14 +603,94 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
   return best?.first||normal;
 }
+
+// For a mandatory replacement during the opponent's attack, evaluate the
+// next own turn using only the known hand and legal deterministic preparation.
+// Never change a currently payable winning/KO attack or speculate on draws.
+function choosePreparedPromotion(input, normal, runtime) {
+  const {observation:g,legalActions}=input;
+  const choice=g?.pendingReferenceChoice, actor=choice?.playerId;
+  if(!g?.referenceEffectValidation||choice?.kind!=='PROMOTE'||!actor||g.turnPlayer===actor||
+     !g.attackUsed||g.pendingPrizeSelection||normal?.type!=='resolve_reference_choice'||
+     !normal.benchInstanceId||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own||own.active||!enemy?.active||!own.hand?.length||own.hand.some(c=>c.kind==='unknown')||own.bench.length<2)return normal;
+  const opts={evaluateKnockout:true};
+  const candidates=legalActions.filter(a=>a.type==='resolve_reference_choice'&&a.benchInstanceId);
+  if(candidates.length>5||!candidates.includes(normal))return normal;
+  function evaluate(a){
+    const target=own.bench.find(c=>id(c)===a.benchInstanceId);
+    if(!target)return null;
+    const forecast=futureTurn({...g,pendingReferenceChoice:undefined,referenceAttackTurnPending:undefined},actor,1);
+    const state={...forecast,retreatUsed:false,players:forecast.players.map(p=>p.id===actor?
+      {...p,active:target,bench:p.bench.filter(c=>id(c)!==id(target))}:{...p,hand:[]})};
+    const result={action:a,target,direct:0,best:0,damage:0,win:false};
+    const check=(s,depth)=>{
+      const side=s.players.find(p=>p.id===actor),rival=s.players.find(p=>p.id!==actor);
+      const moves=runtime.previewAIOptions(s,actor,{attacks:8,preparations:0}).moves;
+      for(const move of moves){
+        const hit=runtime.previewAIAttack(s,actor,move,opts);
+        if(!hit.exact||!Number.isFinite(hit.damage))continue;
+        if(depth===0)result.damage=Math.max(result.damage,hit.damage);
+        if(hit.win||hit.damage>=hp(rival.active)&&hit.prizes>0){
+          const score=hit.win?10000:100*hit.prizes+Math.min(300,hit.damage)*0.1;
+          if(!depth)result.direct=Math.max(result.direct,score);
+          result.best=Math.max(result.best,score-depth*8);
+          result.win||=Boolean(hit.win);
+        }
+      }
+    };
+    check(state,0);
+    if(result.direct)return result;
+    const queue=[{state,depth:0}],seen=new Set();
+    let used=0;
+    while(queue.length&&used<8){
+      const {state:s,depth}=queue.shift();
+      if(depth>=2)continue;
+      const side=s.players.find(p=>p.id===actor);
+      const actions=runtime.previewAIOptions(s,actor,{attacks:0,preparations:12,includeEffects:false}).next||[];
+      for(const action of actions){
+        if(used>=8)break;
+        const e=side.hand[action.cardIndex];
+        if(action.type==='attach_energy'){
+          if(action.target!=='active'||e?.kind!=='energy'||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY')continue;
+        }else if(action.type==='evolve'){
+          if(action.targetInstanceId!==id(side.active))continue;
+        }else continue;
+        const key=JSON.stringify([depth,id(side.active),side.active.energyCards?.map(id),side.hand.map(id),action]);
+        if(seen.has(key))continue;
+        seen.add(key);used++;
+        const next=runtime.previewAITransition(s,actor,action,{tactical:true});
+        if(!next)continue;
+        check(next,depth+1);
+        if(depth+1<2)queue.push({state:next,depth:depth+1});
+      }
+    }
+    return result;
+  }
+  const baseline=evaluate(normal);
+  if(!baseline||baseline.direct||baseline.win)return normal;
+  let best=baseline;
+  for(const action of candidates){
+    if(action===normal)continue;
+    const row=evaluate(action);
+    if(!row||!row.best||prizes(row.target)>prizes(baseline.target)&&!row.win)continue;
+    if(row.best>best.best+18&&(!baseline.damage||row.win||row.best>=200))best=row;
+  }
+  return best.action;
+}
+
 function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
+    const promotion=choosePreparedPromotion(input,normal,runtime);
+    if(promotion!==normal)return promotion;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     return recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
   }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, choosePreparedPromotion };
