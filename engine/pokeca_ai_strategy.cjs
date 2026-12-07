@@ -88,6 +88,24 @@ function futureTurn(g, actor, turns) {
     }) };
 }
 
+// Apply only energy movements explicitly proved by the projected attack.
+// The live state is never mutated. Missing or ambiguous IDs get no credit.
+function projectAttackEnergy(side,change){
+  if(!change||!Array.isArray(change.energyIds)||!change.energyIds.length||
+     new Set(change.energyIds).size!==change.energyIds.length)return side;
+  const all=field(side),source=all.find(c=>id(c)===change.fromId);
+  const target=change.toId?side.bench.find(c=>id(c)===change.toId):null;
+  if(!source||source!==side.active||change.toId&&(!target||target===source))return side;
+  const moved=change.energyIds.map(ident=>(source.energyCards||[]).find(e=>id(e)===ident));
+  if(moved.some(e=>!e||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'||!e.energyType))return side;
+  const update=c=>{
+    if(c!==source&&c!==target)return c;
+    const energyCards=c===source?(c.energyCards||[]).filter(e=>!change.energyIds.includes(id(e))):[...(c.energyCards||[]),...moved];
+    return {...c,energyCards,energies:energyCards.map(e=>e.energyType)};
+  };
+  return {...side,active:update(side.active),bench:side.bench.map(update),
+    discard:target?side.discard:[...(side.discard||[]),...moved]};
+}
 function afterDamage(g, actor, hit, promotes) {
   const defender = g.players.find(side => side.id !== actor);
   if (!hit.exact || !Number.isFinite(hit.damage)) return g;
@@ -95,9 +113,10 @@ function afterDamage(g, actor, hit, promotes) {
   const damage = (defender.active.damage || 0) + hit.damage;
   const target = knockedOut ? promotes : { ...defender.active, damage };
   return { ...g, players: g.players.map(side => {
-    if (side.id === actor) return knockedOut
-      ? { ...side, prizes: Math.max(0, side.prizes - (hit.prizes ?? prizes(defender.active))) }
-      : side;
+    if (side.id === actor) {
+      const prepared=projectAttackEnergy(side,hit.energyAfterAttack);
+      return knockedOut?{...prepared,prizes:Math.max(0,side.prizes-(hit.prizes??prizes(defender.active)))}:prepared;
+    }
     return { ...side, active: target, bench: knockedOut ? side.bench.filter(card => card !== target) : side.bench };
   }) };
 }
@@ -114,6 +133,7 @@ function publicExchange(g, actor, hit, runtime, budget) {
   for (const promotion of keep) {
     const reply = futureTurn(afterDamage(g, actor, hit, promotion), opponent.id, 1);
     const other = reply.players.find(side => side.id !== actor);
+    const ownAfter=reply.players.find(side=>side.id===actor);
     if (budget.probes <= 0) return Math.min(worst, initial - 0.4 * attackPotential(other.active));
     let predicted = { damage: 0, exact: true };
     {
@@ -129,7 +149,7 @@ function publicExchange(g, actor, hit, runtime, budget) {
       continue;
     }
     const lost = predicted.exact && predicted.damage >= hp(own.active);
-    const reserves = lost ? [...own.bench].sort((a, b) => attackPotential(b) - attackPotential(a)).slice(0, 2) : [null];
+    const reserves = lost ? [...ownAfter.bench].sort((a, b) => attackPotential(b) - attackPotential(a)).slice(0, 2) : [null];
     let recovery = 0;
     for (const reserve of reserves) {
       if (budget.probes <= 0) break;
@@ -887,4 +907,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage };

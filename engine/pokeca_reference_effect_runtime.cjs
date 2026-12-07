@@ -7012,7 +7012,7 @@ function previewAIAttack(observation,actor,action,{evaluateKnockout=false,public
  const effect=attackForAction(g,source,action),plan=effect?.plan,m=plan?.mechanic;
  if(!effect||!plan)return unknown;
  const fixed=new Set(['VANILLA_DAMAGE','ATTACK_DRAW','HAND_LIMIT_DRAW_ATTACK','PHANTOM','ATTACK_APPLY_STATUS','ATTACK_HEAL_TEAM','HEAL_SELF_ATTACK','ATTACK_DAMAGE_REDUCTION','COIN_PROTECT','ITEM_LOCK','NO_NEXT_ATTACK','RETREAT_LOCK_ATTACK','ATTACK_DISABLE_DEFENDER','IGNORE_DEFENDER_EFFECTS','ATTACK_IGNORE_DAMAGE_RULES','ATTACK_NAMED_NEXT_TURN_LOCK','ATTACK_NAMED_NEXT_DAMAGE_BOOST']);
- let amount=Number(effect.damage),options={};
+ let amount=Number(effect.damage),options={},energyAfterAttack;
  if(m==='BENCH_COUNT_DAMAGE')amount=plan.base+plan.unit*(plan.side==='own'?p:o).bench.length;
  else if(m==='SELF_COUNTER_DAMAGE')amount=plan.base+(source.damage||0)/10*plan.perCounter;
  else if(m==='MOON_RONDO')amount=Number.parseInt(effect.damage,10)+20*(p.bench.length+o.bench.length);
@@ -7025,10 +7025,21 @@ function previewAIAttack(observation,actor,action,{evaluateKnockout=false,public
   amount=publicScaledAttackAmount(g,plan,p,o);
   if(amount===null)return unknown;
   options={skipWeakness:plan.skipWeakness===true,skipResistance:plan.skipResistance===true};
+ }else if(publicEnergyMove&&['DISCARD_ALL_SELF_ENERGY_ATTACK','DISCARD_ONE_SELF_ENERGY_ATTACK','ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'].includes(m)){
+  if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return unknown;
+  if(source.referenceNextNamedDamageSet?.turn===g.turnNumber||preflight(observation,actor,action).errors.length)return unknown;
+  const chosen=m==='DISCARD_ALL_SELF_ENERGY_ATTACK'?(source.energyCards||[]).map(id):selected(action,'energy');
+  if(new Set(chosen).size!==chosen.length||chosen.some(ident=>!(source.energyCards||[]).some(e=>id(e)===ident&&basicEnergy(e))))return unknown;
+  amount=Number.parseInt(effect.damage,10);
+  energyAfterAttack={fromId:id(source),energyIds:chosen};
  }else if(m==='ATTACK_DAMAGE_MOVE_ENERGY'&&publicEnergyMove){
   if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return unknown;
   if(preflight(observation,actor,action).errors.length)return unknown;
   if(p.bench.length&&(!p.bench.some(c=>id(c)===action.selections?.attachTo?.[0])||!source.energyCards?.some(e=>id(e)===action.selections?.energy?.[0])))return unknown;
+  if(p.bench.length){
+   const energy=source.energyCards.find(e=>id(e)===action.selections.energy[0]);
+   if(basicEnergy(energy))energyAfterAttack={fromId:id(source),energyIds:[id(energy)],toId:action.selections.attachTo[0]};
+  }
  }else if(!fixed.has(m))return unknown;
  if(!Number.isFinite(amount)||amount<0)return unknown;
  if(m==='ATTACK_NAMED_NEXT_DAMAGE_BOOST'&&source.referenceNamedNextDamageBoost?.turn===g.turnNumber&&source.referenceNamedNextDamageBoost.attackName===effect.name)amount+=source.referenceNamedNextDamageBoost.amount;
@@ -7045,7 +7056,7 @@ function previewAIAttack(observation,actor,action,{evaluateKnockout=false,public
    for(const t of target.tools||[]){const q=record(t)?.mainPlan;if(toolEnabled(g)&&q?.mechanic==='TOOL_TYPED_DAMAGE_REDUCTION_DISCARD'&&effectiveTypes(g,source).includes(q.attackerType))value=Math.max(0,value-q.amount);}
   }
   if(m==='ATTACK_APPLY_STATUS'&&plan.selfDamage||m==='HAND_LIMIT_DRAW_ATTACK'||m==='ATTACK_DRAW')exact=false;
-  const estimate={damage:value,exact};
+  const estimate={damage:value,exact,...(exact&&energyAfterAttack?{energyAfterAttack}:{})};
   if(!evaluateKnockout||!exact||(target.damage||0)+value<target.hp)return estimate;
   publicAIPreviewGames.add(g);
   try{
@@ -7231,7 +7242,10 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
    ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
   const req=requests(g,actor,p.active,effect);
   if(!req.length&&!preflight(g,actor,a).errors.length)moves.push(a);
-  else if(publicEnergyMove&&effect.plan?.mechanic==='ATTACK_DAMAGE_MOVE_ENERGY'&&req.length===2&&req.every(r=>!r.hiddenUntilActivation&&['energy','attachTo'].includes(r.key))){
+  else if(publicEnergyMove&&(
+   effect.plan?.mechanic==='ATTACK_DAMAGE_MOVE_ENERGY'&&req.length===2&&req.every(r=>!r.hiddenUntilActivation&&['energy','attachTo'].includes(r.key))||
+   ['DISCARD_ONE_SELF_ENERGY_ATTACK','ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'].includes(effect.plan?.mechanic)&&req.length===1&&req[0].key==='energy'&&!req[0].hiddenUntilActivation
+  )){
    const selected=completeAction(g,actor,{action:a,requests:req});
    if(!preflight(g,actor,selected).errors.length)moves.push(selected);
   }
