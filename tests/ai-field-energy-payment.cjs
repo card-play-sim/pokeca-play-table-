@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chooseFieldEnergyAttack,projectAttackEnergy}=require('../engine/pokeca_ai_strategy.cjs');
+const e=i=>({id:'e'+i,energyType:'草'});
+const own={id:'you',active:{id:'a',energyCards:[e(1),e(2)]},bench:[{id:'b',energyCards:[e(3),e(4)]}],discard:[],hand:[],deck:[],prizeCards:[]};
+const enemy={id:'ai',active:{id:'c',hp:120,damage:0},hand:[],deck:[],prizeCards:[]};
+const g={referenceEffectValidation:true,turnPlayer:'you',players:[own,enemy]};
+const actions=Array.from({length:5},(_,n)=>({type:'attack_turn',attackIndex:0,selections:{energy:['e3','e4','e1','e2'].slice(0,n)}}));
+const runtime={previewAIAttack:(g,actor,a)=>({exact:true,damage:a.selections.energy.length*60,prizes:a.selections.energy.length>=2?2:0,energyAfterAttack:{field:true,energyIds:a.selections.energy}})};
+const before=JSON.stringify(g);
+assert.equal(chooseFieldEnergyAttack({observation:g,legalActions:actions},actions[4],runtime),actions[2]);
+const next=projectAttackEnergy(own,{field:true,energyIds:['e3','e1']});
+assert.deepEqual(next.active.energyCards,[e(2)]);assert.deepEqual(next.bench[0].energyCards,[e(4)]);
+assert.deepEqual(next.discard,[e(3),e(1)]);assert.equal(JSON.stringify(g),before);
+assert.equal(chooseFieldEnergyAttack({observation:{...g,referenceRngState:1},legalActions:actions},actions[4],runtime),actions[4]);
+console.log('FIELD_ENERGY_PAYMENT_PASS');

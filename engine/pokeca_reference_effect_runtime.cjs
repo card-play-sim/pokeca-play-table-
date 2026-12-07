@@ -7005,6 +7005,17 @@ function publicScaledAttackAmount(g,plan,own,other){
  if(!Number.isFinite(metric)||metric<0)return null;
  return Math.max(0,plan.base+(plan.subtract?-1:1)*plan.unit*metric);
 }
+// Bounded field-energy payments: retain active energy where possible,
+// and include every affordable payment count up to the search budget.
+function publicFieldEnergyPayments(g,actor,action,limit=12){
+ const p=player(g,actor),effect=attackForAction(g,p.active,action);
+ if(effect?.plan?.mechanic!=='ATTACK_DISCARD_FIELD_BASIC')return [];
+ const pool=[...p.bench,p.active].flatMap(c=>(c.energyCards||[]).filter(basicEnergy));
+ const max=Math.min(pool.length,Math.max(1,limit-1)),counts=[...Array(max+1).keys()];
+ if(pool.length>max)counts[counts.length-1]=pool.length;
+ return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
+   .filter(a=>!preflight(g,actor,a).errors.length);
+}
 function previewAIAttack(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={}){
  const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
@@ -7025,6 +7036,15 @@ function previewAIAttack(observation,actor,action,{evaluateKnockout=false,public
   amount=publicScaledAttackAmount(g,plan,p,o);
   if(amount===null)return unknown;
   options={skipWeakness:plan.skipWeakness===true,skipResistance:plan.skipResistance===true};
+ }else if(publicEnergyMove&&m==='ATTACK_DISCARD_FIELD_BASIC'){
+  if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return unknown;
+  if(source.referenceNextNamedDamageSet?.turn===g.turnNumber||preflight(observation,actor,action).errors.length)return unknown;
+  const chosen=selected(action,'energy'),pool=field(p).flatMap(c=>(c.energyCards||[]).filter(basicEnergy));
+  if(new Set(chosen).size!==chosen.length||chosen.some(ident=>!pool.some(e=>id(e)===ident)))return unknown;
+  // Live effect pays the cost before damage (including energy-based modifiers).
+  discardSelectedAttachment(g,actor,p,field(p),chosen);
+  amount=chosen.length*plan.unit;
+  energyAfterAttack={field:true,energyIds:chosen};
  }else if(publicEnergyMove&&['DISCARD_ALL_SELF_ENERGY_ATTACK','DISCARD_ONE_SELF_ENERGY_ATTACK','ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'].includes(m)){
   if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(side=>side.deck?.length||side.prizeCards?.length||side.id!==actor&&side.hand?.length))return unknown;
   if(source.referenceNextNamedDamageSet?.turn===g.turnNumber||preflight(observation,actor,action).errors.length)return unknown;
@@ -7241,7 +7261,8 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
   const a={type:'attack_turn',attackIndex,...(effect.toolAttackId?{toolAttackId:effect.toolAttackId}:{}),
    ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
   const req=requests(g,actor,p.active,effect);
-  if(!req.length&&!preflight(g,actor,a).errors.length)moves.push(a);
+  if(publicEnergyMove&&effect.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC')moves.push(...publicFieldEnergyPayments(g,actor,a,Math.min(12,attacks-moves.length)).slice(0,attacks-moves.length));
+  else if(!req.length&&!preflight(g,actor,a).errors.length)moves.push(a);
   else if(publicEnergyMove&&(
    effect.plan?.mechanic==='ATTACK_DAMAGE_MOVE_ENERGY'&&req.length===2&&req.every(r=>!r.hiddenUntilActivation&&['energy','attachTo'].includes(r.key))||
    ['DISCARD_ONE_SELF_ENERGY_ATTACK','ATTACK_DISCARD_MULTIPLE_SELF_ENERGY'].includes(effect.plan?.mechanic)&&req.length===1&&req[0].key==='energy'&&!req[0].hiddenUntilActivation
@@ -7286,4 +7307,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};

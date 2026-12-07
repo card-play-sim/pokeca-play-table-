@@ -93,7 +93,14 @@ function futureTurn(g, actor, turns) {
 function projectAttackEnergy(side,change){
   if(!change||!Array.isArray(change.energyIds)||!change.energyIds.length||
      new Set(change.energyIds).size!==change.energyIds.length)return side;
-  const all=field(side),source=all.find(c=>id(c)===change.fromId);
+  const all=field(side);
+  if(change.field===true&&!change.toId){
+    const moved=change.energyIds.map(ident=>all.flatMap(c=>c.energyCards||[]).find(e=>id(e)===ident));
+    if(moved.some(e=>!e||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'||!e.energyType))return side;
+    const update=c=>{const energyCards=(c.energyCards||[]).filter(e=>!change.energyIds.includes(id(e)));return {...c,energyCards,energies:energyCards.map(e=>e.energyType)};};
+    return {...side,active:update(side.active),bench:side.bench.map(update),discard:[...(side.discard||[]),...moved]};
+  }
+  const source=all.find(c=>id(c)===change.fromId);
   const target=change.toId?side.bench.find(c=>id(c)===change.toId):null;
   if(!source||source!==side.active||change.toId&&(!target||target===source))return side;
   const moved=change.energyIds.map(ident=>(source.energyCards||[]).find(e=>id(e)===ident));
@@ -883,6 +890,18 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   }
   return choice;
 }
+function chooseFieldEnergyAttack(input,normal,runtime){
+  const g=input.observation,actor=g.turnPlayer;
+  if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||normal?.type!=='attack_turn'||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const options={evaluateKnockout:true,publicEnergyMove:true},enemy=g.players.find(p=>p.id!==actor);
+  if(!enemy?.active)return normal;
+  const rows=input.legalActions.filter(a=>a.type==='attack_turn'&&a.attackIndex===normal.attackIndex&&a.toolAttackId===normal.toolAttackId&&a.evolutionAttackId===normal.evolutionAttackId).map(a=>({a,h:runtime.previewAIAttack(g,actor,a,options)})).filter(x=>x.h.exact&&x.h.energyAfterAttack?.field===true&&Number.isFinite(x.h.damage));
+  if(!rows.length)return normal;
+  const ko=rows.filter(x=>x.h.damage>=hp(enemy.active)&&x.h.prizes>0);
+  if(ko.length)return ko.sort((a,b)=>Number(Boolean(b.h.win))-Number(Boolean(a.h.win))||a.h.energyAfterAttack.energyIds.length-b.h.energyAfterAttack.energyIds.length)[0].a;
+  return normal;
+}
 function chooseTacticalCandidate(input) {
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
@@ -897,6 +916,8 @@ function chooseTacticalCandidate(input) {
         .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
       if(routes.length)return routes[0].a;
     }
+    const payment=chooseFieldEnergyAttack(input,normal,runtime);
+    if(payment!==normal)return payment;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     if(recovered!==normal)return recovered;
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
@@ -907,4 +928,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
