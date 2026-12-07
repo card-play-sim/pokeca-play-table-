@@ -1,0 +1,520 @@
+{
+  "run": 47816619403,
+  "qualification": "interim only",
+  "attempted": 700,
+  "sampleCount": 22,
+  "firstChangedDecisionTurn": {
+    "6-10": 11,
+    "11+": 10,
+    "1-5": 1
+  },
+  "firstChangedDecisionActive": {
+    "シェイミ": 14,
+    "ノコッチ": 6,
+    "ロケット団のニューラ": 1,
+    "エモンガ": 1
+  },
+  "firstChangedDecisionPrizes": {
+    "6-6": 9,
+    "4-2": 2,
+    "6-4": 3,
+    "6-3": 1,
+    "5-4": 1,
+    "3-3": 1,
+    "6-5": 1,
+    "5-6": 2,
+    "5-2": 1,
+    "5-3": 1
+  },
+  "note": "Loss samples are observational, not causal; exact-state counterfactual replay required.",
+  "samples": [
+    {
+      "seed": 646254305,
+      "pair": "1-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 28,
+          "turn": 9,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2378209707,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 76,
+          "turn": 27,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 4,
+          "opponent": "ラティアスex",
+          "prizes": [
+            4,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 3230847648,
+      "pair": "0-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 21,
+          "turn": 7,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 1,
+          "opponent": "ニャースex",
+          "prizes": [
+            6,
+            6
+          ]
+        },
+        {
+          "step": 27,
+          "turn": 9,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 1,
+          "opponent": "ノコッチ",
+          "prizes": [
+            4,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 337061495,
+      "pair": "0-3",
+      "firstPlayer": "you",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 61,
+          "turn": 18,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            4,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1385886930,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 33,
+          "turn": 10,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            4
+          ]
+        },
+        {
+          "step": 38,
+          "turn": 12,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 4040322691,
+      "pair": "1-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 40,
+          "turn": 15,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ノコッチ",
+          "bench": 3,
+          "opponent": "ドラメシヤ",
+          "prizes": [
+            6,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1259541854,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 55,
+          "turn": 19,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            5,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2273446080,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 53,
+          "turn": 14,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ロケット団のニューラ",
+          "bench": 4,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1646818771,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 37,
+          "turn": 15,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1020191462,
+      "pair": "1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 73,
+          "turn": 21,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            3,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1555394904,
+      "pair": "diverse-1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 19,
+          "turn": 9,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "エモンガ",
+          "bench": 4,
+          "opponent": "ロケット団のニューラ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 3892396166,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 22,
+          "turn": 9,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 3,
+          "opponent": "ロケット団のニューラ",
+          "prizes": [
+            6,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 611333096,
+      "pair": "2-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 34,
+          "turn": 9,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 2,
+          "opponent": "ドロンチ",
+          "prizes": [
+            5,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2639141548,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 31,
+          "turn": 8,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 1738242638,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 67,
+          "turn": 26,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 97711103,
+      "pair": "1-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 58,
+          "turn": 21,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            5,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 3766051090,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 22,
+          "turn": 9,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 4,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 928767595,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 19,
+          "turn": 5,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 2,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2956576047,
+      "pair": "1-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 22,
+          "turn": 7,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "ノコッチ",
+          "bench": 4,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2956576047,
+      "pair": "1-3",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 26,
+          "turn": 8,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 62789894,
+      "pair": "2-3",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 44,
+          "turn": 13,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 2,
+          "opponent": "ラティアスex",
+          "prizes": [
+            6,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 4075243900,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 30,
+          "turn": 7,
+          "baseline": "attach_energy",
+          "candidate": "attach_energy",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ]
+    }
+  ]
+}
