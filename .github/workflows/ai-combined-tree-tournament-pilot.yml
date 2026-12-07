@@ -95,6 +95,7 @@ jobs:
           const counterSetupProofs=rows.filter(r=>r.realCounterSetupProof===true).length;
           console.log('REAL_COUNTER_SETUP_PROOFS '+counterSetupProofs);
           assert(counterSetupProofs>0,'No real counter-transfer setup verified in the Dragapult mirror');
+          console.log('COUNTER_MOVE_PREVIEW '+JSON.stringify({proofs:rows.filter(r=>r.counterMoveProof===true).length,opportunities:rows.reduce((n,r)=>n+(r.counterMoveOpportunities||0),0)}));
           console.log('ATTACHMENT_DISAGREEMENT_TRACES '+JSON.stringify(rows.map(r=>({shard:r.mirrorIndex,records:r.attachmentDisagreements?.length||0,retreatRecords:r.retreatDisagreements?.length||0}))));
           console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum)); // includes deterministic bench preparation proof per shard
           NODE

@@ -132,13 +132,33 @@ const engine=engineContext.window.Pokeca;
  // Keep a bounded, redacted replay of concrete attachment disagreements.
  // No full game snapshot, hidden cards or RNG state is recorded.
  const attachmentDisagreements=[],retreatDisagreements=[];
- let realCounterSetupProof=false;
+ let realCounterSetupProof=false,counterMoveProof=false,counterMoveOpportunities=0;
  const rejectedContext={window:{},performance,console,setTimeout};
  vm.runInNewContext(fs.readFileSync('/tmp/rejected-reply-policy.bundle.js','utf8'),rejectedContext);
  const rejectedPolicy=rejectedContext.window.Pokeca.chooseTacticalCandidate;
  function traceCandidate(q){
   probe(q);probePayment(q);
   const chosen=engine.chooseTacticalCandidate(q);
+  if(shard===2&&!counterMoveProof&&!q.observation.pendingReferenceChoice&&!q.observation.pendingPrizeSelection){
+   const g=q.observation,actor=g.turnPlayer,own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
+   const field=p=>[p.active,...p.bench].filter(Boolean),id=c=>c?.id||c?.cardId;
+   for(const a of q.legalActions.filter(a=>a.type==='use_ability')){
+    const holder=field(own).find(c=>id(c)===a.sourceInstanceId);
+    const plan=runtime.record(holder)?.abilities?.find(e=>e.effectId===a.abilityId)?.plan;
+    if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket)continue;
+    const from=field(own).find(c=>id(c)===a.selections?.source?.[0]),to=field(other).find(c=>id(c)===a.selections?.target?.[0]),count=a.selections?.count;
+    if(!from||!to||!Number.isInteger(count)||(to.damage||0)+10*count>=to.hp)continue;
+    counterMoveOpportunities++;
+    const original=JSON.stringify(g),next=runtime.previewAITransition(g,actor,a,{tactical:true});
+    assert.equal(JSON.stringify(g),original);
+    if(!next)continue;
+    const np=next.players.find(p=>p.id===actor),no=next.players.find(p=>p.id!==actor);
+    const nf=field(np).find(c=>id(c)===id(from)),nt=field(no).find(c=>id(c)===id(to));
+    if(nf?.damage===from.damage-count*10&&nt?.damage===(to.damage||0)+count*10){
+     counterMoveProof=true;console.log('REAL_COUNTER_MOVE_PREVIEW_PASS');break;
+    }
+   }
+  }
   if(shard===5&&retreatDisagreements.length<12){
    const rejected=rejectedPolicy(q);
    if(rejected?.type==='retreat'&&JSON.stringify(rejected)!==JSON.stringify(chosen)){
@@ -177,7 +197,7 @@ const engine=engineContext.window.Pokeca;
   progress:r=>console.log('MIRROR_MATCH',JSON.stringify({deck:mirrorDeck.name,attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  assert.equal(mirror.attempted,4);assert.equal(mirror.unfinished,0,JSON.stringify(mirror.errors));assert.deepEqual(mirror.errors,[]);
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
- fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements,realCounterSetupProof},null,2));
+ fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements,realCounterSetupProof,counterMoveProof,counterMoveOpportunities},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
  console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
  console.log('DECISION_CHANGES '+JSON.stringify(result.changes));

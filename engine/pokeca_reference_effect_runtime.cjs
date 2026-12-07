@@ -7144,6 +7144,13 @@ function publicAIPreparation(g,actor,action,tactical=false){
   const source=field(p).find(c=>id(c)===action.sourceInstanceId);
   const plan=record(source)?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
   if(tactical&&(publicAcceleration(plan,action)||publicRepeatedEnergyMove(plan,action)))return true;
+  // Only deterministic public counter transfer. Nonterminal only: the
+  // existing projection rejects pending prize/promote choices and private draws.
+  if(tactical&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
+   const from=field(p).find(c=>id(c)===action.selections?.source?.[0]),to=field(other).find(c=>id(c)===action.selections?.target?.[0]),count=action.selections?.count;
+   return Boolean(from&&to&&Number.isInteger(count)&&count>=1&&count<=3&&from.damage>=count*10&&
+     (to.damage||0)+count*10<to.hp);
+  }
   return plan?.mechanic==='ABILITY_SWITCH_OWN'&&!plan.opponentChoosesAfter&&
    !abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
