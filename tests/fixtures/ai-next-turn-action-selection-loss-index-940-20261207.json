@@ -1,0 +1,228 @@
+{
+  "sourceRun": 47825620972,
+  "candidate": "ad5ad34dccc084cc4e44127c24db53723f251264",
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "coverage": 940,
+  "lossSamples": [
+    {
+      "seed": 514811158,
+      "pair": "0-2",
+      "firstPlayer": "you",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 64,
+          "turn": 24,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            6,
+            4
+          ]
+        }
+      ],
+      "shard": 15
+    },
+    {
+      "seed": 2429614294,
+      "pair": "1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 117,
+          "turn": 43,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            3,
+            1
+          ]
+        }
+      ],
+      "shard": 10
+    },
+    {
+      "seed": 3500021178,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 96,
+          "turn": 34,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            4,
+            1
+          ]
+        }
+      ],
+      "shard": 13
+    },
+    {
+      "seed": 4105067038,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 28,
+          "turn": 9,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ],
+      "shard": 7
+    },
+    {
+      "seed": 2338190427,
+      "pair": "0-1",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 63,
+          "turn": 21,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            4
+          ]
+        }
+      ],
+      "shard": 12
+    },
+    {
+      "seed": 2816891211,
+      "pair": "0-3",
+      "firstPlayer": "you",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 27,
+          "turn": 6,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ニャースex",
+          "bench": 5,
+          "opponent": "シェイミ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ],
+      "shard": 11
+    },
+    {
+      "seed": 2133761244,
+      "pair": "0-2",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 64,
+          "turn": 21,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ノコッチ",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            5,
+            5
+          ]
+        }
+      ],
+      "shard": 9
+    },
+    {
+      "seed": 493229709,
+      "pair": "0-3",
+      "firstPlayer": "ai",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 80,
+          "turn": 19,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ラティアスex",
+          "bench": 5,
+          "opponent": "ラティアスex",
+          "prizes": [
+            5,
+            2
+          ]
+        }
+      ],
+      "shard": 9
+    },
+    {
+      "seed": 2281687769,
+      "pair": "0-3",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 56,
+          "turn": 14,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "シェイミ",
+          "bench": 5,
+          "opponent": "ラティアスex",
+          "prizes": [
+            4,
+            3
+          ]
+        }
+      ],
+      "shard": 9
+    },
+    {
+      "seed": 3077823052,
+      "pair": "2-3",
+      "firstPlayer": "you",
+      "trial": "ai",
+      "decisions": [
+        {
+          "step": 28,
+          "turn": 10,
+          "baseline": "end_turn",
+          "candidate": "retreat",
+          "active": "ラティアスex",
+          "bench": 5,
+          "opponent": "ノコッチ",
+          "prizes": [
+            6,
+            6
+          ]
+        }
+      ],
+      "shard": 16
+    }
+  ]
+}
