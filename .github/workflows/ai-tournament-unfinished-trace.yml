@@ -1,0 +1,48 @@
+name: Tournament unfinished game trace
+on:
+  push:
+    branches: [ai/tournament-benchmark-fixtures-20261207]
+    paths: ['.github/workflows/ai-tournament-unfinished-trace.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - run: git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+      - name: Trace original unfinished match without relaxing action limit
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),p='tests/ai-strength-benchmark-harness.cjs';let s=fs.readFileSync(p,'utf8');
+          const a='const state=port.getSnapshot();',b='const choice=candidate(q);';
+          if(!s.includes(a)||!s.includes(b))throw Error('Harness changed');
+          s=s.replace(a,a+' if(step>=340)console.log("TRACE_STATE",JSON.stringify({step,turn:state.turnNumber,actor:state.turnPlayer,pending:state.pendingReferenceChoice?.kind,prize:!!state.pendingPrizeSelection,players:state.players.map(p=>({id:p.id,prizes:p.prizes,deckCount:p.deck.length,handCount:p.hand.length,active:p.active?.name,damage:p.active?.damage,bench:p.bench.length}))}));');
+          s=s.replace('const base=control(q);','const base=control(q); if(step>=340)console.log("TRACE_ACTION",JSON.stringify({step,actor,action:base?.type,choice:base?.choiceId,legalCount:legalActions.length}));');
+          fs.writeFileSync(p,s);
+          NODE
+          node tests/ai-tournament-development-smoke.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tournament-unfinished-trace-${{ matrix.pair }}
+          path: artifacts/tournament-smoke/
