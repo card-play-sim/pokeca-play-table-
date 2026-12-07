@@ -1,0 +1,64 @@
+name: Combined tree holdout failure diagnostic
+on:
+  push:
+    branches: [ai/combined-preparation-tree-20261207]
+    paths: ['.github/workflows/ai-combined-tree-holdout-diagnostic.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-combined-tree-holdout-diagnostic-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Build pinned candidate and control; compare held-out decks
+        run: |
+          git diff --exit-code 3d7395022029bec32159da9c06f5afdbe1420a35 HEAD -- . ':(exclude).github/workflows/ai-combined-tree-holdout-diagnostic.yml'
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
+          (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
+          cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let src=fs.readFileSync(p,'utf8');
+          const needle="assert.equal(result.attempted,4);assert.equal(result.unfinished,0);assert.deepEqual(result.errors,[]);";
+          const index=src.lastIndexOf(needle);
+          assert(index>=0);
+          src=src.slice(0,index)+ "console.log('HOLDOUT_FAILURE_DIAGNOSTIC '+JSON.stringify({kind:result===cross?'cross':'mirror',attempted:result.attempted,unfinished:result.unfinished,errors:result.errors}));"+src.slice(index);
+          fs.writeFileSync(p,src);
+          NODE
+          node --check tests/ai-combined-tree-holdout.cjs
+          node tests/ai-combined-tree-holdout.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
