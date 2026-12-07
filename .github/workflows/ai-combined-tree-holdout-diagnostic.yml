@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [4]
+        pair: [1,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,6 +49,24 @@ jobs:
           node scripts/build-pwa-release.cjs
           node <<'NODE'
           const fs=require('fs'),assert=require('node:assert/strict');
+          const h='tests/ai-strength-benchmark-harness.cjs';
+          let harness=fs.readFileSync(h,'utf8');
+          const replace=(a,b)=>{assert(harness.includes(a),a);harness=harness.replace(a,b);};
+          replace("let outcome='unfinished',changes={},decisions=[];","let outcome='unfinished',changes={},decisions=[]; const tail=[],turnCounts={},actionCounts={};");
+          replace("const base=control(q);",`const base=control(q);
+              const trace=choice=>{
+                const turn=q.observation.turnNumber;
+                turnCounts[turn]=(turnCounts[turn]||0)+1;
+                const type=choice?.type||'none';
+                actionCounts[type]=(actionCounts[type]||0)+1;
+                const players=q.observation.players.map(p=>({id:p.id,prizes:p.prizes,deckCount:p.deckCount,handCount:p.handCount,active:p.active?.name,damage:p.active?.damage,bench:p.bench.length}));
+                tail.push({step,turn,actor,policy:actor===trial?'candidate':'control',type,players});
+                if(tail.length>32)tail.shift();
+              };`);
+          replace("return base;","trace(base);return base;");
+          replace("return choice;","trace(choice);return choice;");
+          replace("if(e.message==='AI_BENCHMARK_CANCELLED')throw e;","if(e.message==='AI_BENCHMARK_CANCELLED')throw e; console.log('UNFINISHED_TRACE '+JSON.stringify({seed:seeds[n],pair:key,firstPlayer,trial,message:String(e.message),turnCounts,actionCounts,tail}));");
+          fs.writeFileSync(h,harness);
           const p='tests/ai-combined-tree-holdout.cjs';
           let src=fs.readFileSync(p,'utf8');
           const needle="assert.equal(result.attempted,4);assert.equal(result.unfinished,0);assert.deepEqual(result.errors,[]);";
@@ -57,6 +75,7 @@ jobs:
           src=src.slice(0,index)+ "console.log('HOLDOUT_FAILURE_DIAGNOSTIC '+JSON.stringify({kind:result===cross?'cross':'mirror',attempted:result.attempted,unfinished:result.unfinished,errors:result.errors}));"+src.slice(index);
           fs.writeFileSync(p,src);
           NODE
+          node --check tests/ai-strength-benchmark-harness.cjs
           node --check tests/ai-combined-tree-holdout.cjs
           node tests/ai-combined-tree-holdout.cjs
         env:
