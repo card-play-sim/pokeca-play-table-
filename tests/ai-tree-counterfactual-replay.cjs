@@ -23,7 +23,11 @@ async function replay({engine,control,candidate,decks,alternateDecks,sample,targ
     assert(port.loadGame(game).ok);
     const snapshot=port.getSnapshot();
     assert.equal(snapshot.referenceRngState,JSON.parse(saved).referenceRngState,'RNG changed during restoration');
-    assert.deepEqual(JSON.parse(JSON.stringify(snapshot)),JSON.parse(saved),'snapshot changed during restoration');
+    const expected=JSON.parse(saved);
+    // The canonical loader initializes a missing effect-state list. Accept
+    // only this empty default; all existing fields and effects must match.
+    if(!Object.hasOwn(expected,'effectStates'))expected.effectStates=[];
+    assert.deepEqual(JSON.parse(JSON.stringify(snapshot)),expected,'snapshot changed during restoration');
     return port;
   }
   async function play(port,step,substitute=false,inspect=false){
