@@ -865,7 +865,7 @@ window.PokecaMobileBuild='258';
     const actions=s.history.filter(e=>!['practice_started'].includes(e.type)).slice(-12).reverse();
     const notable=actions.find(e=>!['draw','end_turn'].includes(e.type)) || actions[0];
     recent.classList.toggle('recent-opponent',notable?.player==='ai');recent.classList.toggle('recent-self',!!notable&&notable.player!=='ai');
-    recent.innerHTML=notable?'<span class="recent-player">'+(notable.player==='ai'?'相手':'自分')+'</span><span class="recent-description">'+esc(eventText(notable))+'</span><span class="recent-open">履歴 ›</span>':'直近の行動：まだありません';recent.setAttribute('role','button');recent.setAttribute('tabindex','0');recent.onclick=history;recent.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();history();}};
+    recent.innerHTML=notable?'<span class="recent-player">'+(notable.player==='ai'?'相手':'自分')+'</span><span class="recent-description">'+esc(eventText(notable,s.history.indexOf(notable)))+'</span><span class="recent-open">履歴 ›</span>':'直近の行動：まだありません';recent.setAttribute('role','button');recent.setAttribute('tabindex','0');recent.onclick=history;recent.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();history();}};
     // Action availability is derived from the same legal options as card taps.
     const myTurn=s.status==='active'&&s.turnPlayer==='you';
     const attackOptions=you.active?port.getPokemonActions('you',idOf(you.active)).filter(o=>o.kind==='attack'):[];
@@ -1416,7 +1416,99 @@ window.PokecaMobileBuild='258';
     if(command==='MOVE_DAMAGE_COUNTERS'&&!d.prevented){const source=before.players.flatMap(p=>[p.active,...p.bench]).find(c=>idOf(c)===d.sourceInstanceId),target=before.players.flatMap(p=>[p.active,...p.bench]).find(c=>idOf(c)===d.targetInstanceId),next=after.players.flatMap(p=>[p.active,...p.bench]).find(c=>idOf(c)===d.targetInstanceId);if(source&&target&&next&&Number(next.damage||0)>Number(target.damage||0)){const from=document.querySelector('[data-card-id="'+CSS.escape(d.sourceInstanceId)+'"]'),to=document.querySelector('[data-card-id="'+CSS.escape(d.targetInstanceId)+'"]');animateCounterMove(from,to,Math.min(Number(d.counterCount||0),(Number(next.damage||0)-Number(target.damage||0))/10));}}
     if(command==='SHUFFLE_DECK'){metrics.shuffles++;const el=anchor(owner,'deck');if(animationsEnabled&&el){el.classList.remove('shuffle-flash');void el.offsetWidth;el.classList.add('shuffle-flash');setTimeout(()=>el.classList.remove('shuffle-flash'),450);}}
   }}
-  function eventText(event){const d=event.details || {},c=d.command || event.type;
+  // Presentation boundary: resolve hidden identities ONLY after an explicit, viewer-visible REVEAL.
+  // Counts come from committed movement receipts, never a search candidate list or pending choice.
+  function receiptIndex(state,includeHidden=false,map=new Map()){
+    const add=card=>{if(!card||typeof card!=='object')return;const id=idOf(card);if(id&&typeof card.name==='string')map.set(id,card);
+      for(const key of ['energyCards','tools','evolutionCards'])for(const child of card[key]||[])add(child);};
+    for(const p of state.players||[]){for(const card of [p.active,...(p.bench||[]),...(p.discard||[]),...(p.id==='you'||includeHidden?p.hand||[]:[]),...(includeHidden?p.deck||[]:[]),...(includeHidden?p.prizeCards||[]:[])])add(card);}
+    add(state.stadium);return map;
+  }
+  function publicEffectReceipt(event,visible,resolveRevealed,previous=null){
+    const d=event.details||{},c=d.command||event.type,owner=event.player==='ai'?'相手':'自分';
+    const none={text:'',cards:[],kind:c};
+    const row=(text,cards=[])=>({text,cards,kind:c});
+    const ids=Array.isArray(d.cardIds)?d.cardIds:[];
+    const count=ids.length||([d.count,d.selectedCount].find(n=>Number.isSafeInteger(n)&&n>=0)??(Array.isArray(d.cardIds)?0:null));
+    const concealed=d.redacted||d.privateTo&&d.privateTo!=='you';
+    const name=id=>visible.get(id)?.name;
+    const named=(list)=>list.map(x=>x.name).join('、');
+    const revealAllowed=x=>{const q=x?.details||{};return (q.command||x?.type)==='REVEAL'&&!q.reference&&!q.redacted&&(!q.privateTo||q.privateTo==='you')&&(!q.toPlayer||q.toPlayer==='you'||x.player==='you');};
+    const revealCards=x=>{
+      if(!revealAllowed(x))return [];
+      const q=x.details||{},out=new Map();
+      for(const item of [...(Array.isArray(q.cards)?q.cards:[]),...(q.card?[q.card]:[])]){
+        const id=idOf(item);if(id&&typeof item.name==='string')out.set(id,resolveRevealed(id)||item);
+      }
+      for(const id of Array.isArray(q.cardIds)?q.cardIds:[]){const card=resolveRevealed(id);if(card)out.set(id,card);}
+      return [...out.values()];
+    };
+    if(d.reference===true)return none; // plan marker, not an executed effect
+    if(c==='REVEAL'){
+      if(!revealAllowed(event))return row(owner+'だけが確認（非公開）');
+      const cards=revealCards(event);
+      if(cards.length)return row('公開：'+named(cards),cards);
+      if(d.nameOnly===true&&typeof d.name==='string')return row('公開した名前：'+d.name);
+      return row('カードを公開'+(count!==null?'（'+count+'枚）':''));
+    }
+    if(c==='DRAW'||c==='draw')return row(owner+'が山札から'+(count===null?'カードを':count+'枚')+'引いた');
+    if(c==='ADD_TO_HAND'||c==='RETURN_TO_HAND'){
+      // A prior public reveal is evidence only for the very next matching transfer.
+      // Never carry reveal permission across unrelated actions or future draws.
+      const allowed=!concealed&&previous?.player===event.player?revealCards(previous):[];
+      const proven=new Map(allowed.map(card=>[idOf(card),card]));
+      const cards=concealed?[]:ids.map(id=>proven.get(id)||(['discard','attached','field','evolution','knockout'].includes(d.fromZone)?visible.get(id):null)).filter(Boolean);
+      const origin={deck:'山札',discard:'トラッシュ',prize:'サイド',attached:'ついているカード',field:'場',evolution:'進化元',knockout:'きぜつしたポケモン'}[String(d.fromZone||'').toLowerCase()];
+      const verb=c==='RETURN_TO_HAND'?'手札に戻した':'手札に加えた';
+      const prefix=owner+'が'+(origin?origin+'から':'');
+      return row(prefix+(count===null?'カードを':count+'枚')+verb+(cards.length?'：'+named(cards):''),cards);
+    }
+    if(c==='SEARCH_DECK')return row(count===null?'山札を検索':'山札から'+count+'枚選んだ');
+    if(c==='RETURN_TO_DECK'||c==='return_to_deck')return row(owner+'が'+(count===null?'カードを':count+'枚')+'山札に戻した');
+    if(c==='SHUFFLE_DECK'||c==='shuffle')return row(owner+'が山札を切った');
+    // All remaining names must come from a public zone or a public action receipt.
+    if(concealed&&c!=='DISCARD'&&c!=='discard')return none;
+    const target=name(d.targetInstanceId),source=name(d.sourceInstanceId);
+    if(c==='DISCARD'||c==='discard'){
+      const cards=ids.map(id=>visible.get(id)).filter(Boolean);
+      return row((source?source+'から ':owner+'が ')+(cards.length?named(cards)+(count!==null&&count>cards.length?' ほか'+(count-cards.length)+'枚':''):(count===null?'カード':count+'枚'))+'をトラッシュ',cards);
+    }
+    if(c==='ATTACH_ENERGY'||c==='MOVE_ENERGY'||c==='attach_energy'){
+      const card=visible.get(d.energyId||d.cardId),type=card?.name||(typeof d.energyType==='string'?d.energyType+'エネルギー':'エネルギー');
+      return row((source?source+'から ':'')+type+(target?' → '+target:'をつけた'),card?[card]:[]);
+    }
+    if(c==='DAMAGE'&&Number.isFinite(d.amount)&&target)return row(target+'に'+d.amount+'ダメージ');
+    if(c==='HEAL'&&Number.isFinite(d.amount)&&target)return row(target+'のHPを'+d.amount+'回復');
+    if(c==='PLACE_DAMAGE_COUNTERS'&&Number.isFinite(d.counterCount)&&target)return row(target+'にダメカン'+d.counterCount+'個');
+    if(c==='MOVE_DAMAGE_COUNTERS'&&Number.isFinite(d.counterCount)&&target)return row((source?source+'から ':'')+target+'へダメカン'+d.counterCount+'個');
+    if(c==='knockout'){
+      const card=visible.get(d.cardId);return row((card?.name||'ポケモン')+'がきぜつ');
+    }
+    if(c==='take_prizes'||c==='TAKE_PRIZES')return row(owner+'がサイドを'+(count===null?'取得':count+'枚取った'));
+    if(['COIN_FLIP','CHECKUP_COIN_FLIP'].includes(c)&&typeof d.heads==='boolean')return row('コイン：'+(d.heads?'オモテ':'ウラ'));
+    if(['SWITCH','FORCE_SWITCH'].includes(c)&&name(d.activeInstanceId))return row(name(d.activeInstanceId)+'がバトル場へ');
+    if(c==='APPLY_STATUS'&&target){const status={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'}[d.status||d.statusCondition];if(status)return row(target+'が'+status);}
+    return none;
+  }
+  function receiptContext(state,prior=null){
+    const visible=receiptIndex(state,false,prior?receiptIndex(prior):new Map());
+    // Lazy identity lookup is called solely for explicitly disclosed card IDs.
+    let index=null;return {visible,resolveRevealed:id=>(index||=receiptIndex(game,true)).get(id)};
+  }
+  function publicHistoryReceipt(event,index,context){
+    const raw=Number.isInteger(index)?game.history[index]:null;
+    // Use raw private movement receipts for counts only. A redacted view alone loses the count.
+    const current=raw||event,previous=Number.isInteger(index)&&index>0?game.history[index-1]:null;
+    return publicEffectReceipt(current,context.visible,context.resolveRevealed,previous);
+  }
+  function eventText(event,index=null,context=null){
+    const receipt=publicHistoryReceipt(event,index,context||receiptContext(view()));
+    if(receipt.text)return receipt.text;
+    const original=event.details||{},c=original.command||event.type;
+    if(original.redacted||original.privateTo&&original.privateTo!=='you')return '非公開の効果を処理';
+    // Legacy events: only public source names on known played-card/declared-ability events.
+    const publicSource=['evolve','ability_used','attack','attach_energy','attach_tool','item_used','supporter_used','stadium_played','bench_basic','play_active_basic'].includes(c);
+    const d={...original,name:publicSource?original.name:undefined,cardName:publicSource?original.cardName:undefined,cards:undefined};
     if((c==='COIN_FLIP'||c==='CHECKUP_COIN_FLIP')&&typeof d.heads==='boolean')return 'コイン：'+(d.heads?'オモテ':'ウラ');
     // Reference command markers describe the plan, not a second toss or a successful discard.
     if(d.reference===true&&c==='COIN_FLIP'&&typeof d.heads!=='boolean')return 'コイン効果の処理';
@@ -1426,12 +1518,13 @@ window.PokecaMobileBuild='258';
     if(c==='demo_judge_hand_reset')return (d.targetPlayerId==='ai'?'相手':'自分')+'の手札を山札に戻してシャッフル → '+d.drawn+'枚引いた（戻した枚数 '+d.returned+'枚）';
     const labels={MODIFY_MAX_HP:'最大HPが増加',ATTACH_ENERGY:'エネルギーを付けた',MOVE_ENERGY:'エネルギーを付け替えた',DISCARD:'トラッシュした',RETURN_TO_HAND:'手札に戻した',RETURN_TO_DECK:'山札に戻した',HEAL:'ダメージを回復した',COIN_FLIP:'コインを投げた',MODIFY_DAMAGE:'ダメージを変更した',APPLY_STATUS:'特殊状態にした',DAMAGE:'ダメージ',PLACE_DAMAGE_COUNTERS:'ダメカン配置',DRAW:'ドロー',draw:'ドロー',SEARCH_DECK:'山札を検索',REVEAL:'カードを公開',ADD_TO_HAND:'山札から手札へ',SHUFFLE_DECK:'山札をシャッフル',ADD_STATE:'継続状態を付与',REMOVE_STATE:'継続状態を解除',PREVENT_DAMAGE:'ダメージ防止',PREVENT_EFFECT:'効果防止',attach_energy:'エネルギーを付けた',attach_tool:'どうぐ装着',evolve:'進化',ability_used:'特性使用',attack:'ワザ使用',end_turn:'ターン終了',retreat:'にげる',knockout:'きぜつ・サイド取得',SWITCH:'いれかえ',FORCE_SWITCH:'強制いれかえ',discard:'トラッシュ',return_to_deck:'山札へ戻す',bench_basic:'ベンチに出す',play_active_basic:'バトル場へ',supporter_used:'サポート使用',item_used:'グッズ使用',stadium_played:'スタジアム配置',practice_started:'操作練習開始'};
     const amount=d.counterCount!==undefined?d.counterCount+'個':d.amount!==undefined?d.amount+(['DAMAGE','HEAL','MODIFY_DAMAGE','MODIFY_MAX_HP'].includes(c)?' HP':''):d.count!==undefined?d.count+'枚':d.cardIds?d.cardIds.length+'枚':'';
-    const targetName=c!=='evolve'&&d.targetInstanceId&&getCard(d.targetInstanceId)?.card.name;
+    const targetName=c!=='evolve'&&d.targetInstanceId&&(context||receiptContext(view())).visible.get(d.targetInstanceId)?.name;
     const target=targetName?' → '+targetName:'';
     return (Object.hasOwn(labels,c)?labels[c]:'カードの効果を処理した')+(d.name?' · '+d.name:'')+(d.cardName?' · '+d.cardName:'')+(d.cards?.length?' · '+d.cards.map(c=>c.name).join(' / '):'')+(amount?' · '+amount:'')+target+(d.prevented?'（防止）':'');
   }
   function history(){
-    const s=view(),events=s.history.slice().reverse(),groups=[];
+    const s=view(),events=s.history.slice().reverse(),groups=[],context=receiptContext(s),indices=new Map(s.history.map((e,i)=>[e,i]));
+    const describe=e=>eventText(e,indices.get(e),context);
     for(const e of events){
       const turn=e.turnNumber ?? 0,player=e.player==='ai'?'相手':'自分',key=turn+':'+player;
       let group=groups.find(g=>g.key===key);
@@ -1441,12 +1534,11 @@ window.PokecaMobileBuild='258';
     const relevant=e=>!['draw','end_turn','practice_started'].includes(e.type);
     const highlights=events.filter(relevant).slice(0,7);
     const logClass=e=>e.player==='ai'?'log-opponent':'log-self';
-    const overview=highlights.length?highlights.map(e=>'<div class="log-highlight '+logClass(e)+'"><span class="log-player">'+(e.player==='ai'?'相手':'自分')+'</span><span class="log-description">'+esc(eventText(e))+'</span></div>').join(''):'<p>まだ主な行動はありません。</p>';
-    const rows=groups.map((g,i)=>'<details class="log-turn '+(g.player==='相手'?'log-turn-opponent':'log-turn-self')+'" '+(i<2?'open':'')+'><summary><strong>ターン '+esc(g.turn)+' · '+g.player+'</strong><span>'+g.events.length+'件</span></summary><ol class="log-events">'+g.events.map(e=>'<li class="'+(relevant(e)?'log-important':'log-minor')+' '+logClass(e)+'"><span class="log-event-label">'+(e.player==='ai'?'相手':'自分')+'</span><span>'+esc(eventText(e))+'</span></li>').join('')+'</ol></details>').join('');
-    openSheet('対戦履歴',`<div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div><details class="log-export"><summary>ログ書き出し・研究用</summary><div class="menu-list"><button id="export-log">構造化ログを書き出す</button><button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button></div></details>`);
-    $('research-open').onclick=researchHistory;
-    $('export-research').onclick=()=>downloadJSON(port.getResearchLog(),'pokeca-research-'+port.getResearchLog().matchId+'.json');
-    $('export-log').onclick=()=>{const blob=new Blob([JSON.stringify({schemaVersion:1,mode:s.mode,status:s.status,winner:s.winner,events:s.history},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-match-log.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    const overview=highlights.length?highlights.map(e=>'<div class="log-highlight '+logClass(e)+'"><span class="log-player">'+(e.player==='ai'?'相手':'自分')+'</span><span class="log-description">'+esc(describe(e))+'</span></div>').join(''):'<p>まだ主な行動はありません。</p>';
+    const rows=groups.map((g,i)=>'<details class="log-turn '+(g.player==='相手'?'log-turn-opponent':'log-turn-self')+'" '+(i<2?'open':'')+'><summary><strong>ターン '+esc(g.turn)+' · '+g.player+'</strong><span>'+g.events.length+'件</span></summary><ol class="log-events">'+g.events.map(e=>'<li class="'+(relevant(e)?'log-important':'log-minor')+' '+logClass(e)+'"><span class="log-event-label">'+(e.player==='ai'?'相手':'自分')+'</span><span>'+esc(describe(e))+'</span></li>').join('')+'</ol></details>').join('');
+    openSheet('対戦履歴',`<div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div><details class="log-export"><summary>ログ書き出し・研究用</summary><div class="menu-list"><button id="export-log">構造化ログを書き出す</button>${validationUI?'<button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button>':''}</div></details>`);
+    if(validationUI){$('research-open').onclick=researchHistory;$('export-research').onclick=()=>downloadJSON(port.getResearchLog(),'pokeca-research-'+port.getResearchLog().matchId+'.json');}
+    $('export-log').onclick=()=>{const blob=new Blob([JSON.stringify({schemaVersion:2,mode:s.mode,status:s.status,winner:s.winner,events:s.history.map(e=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:describe(e)}))},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-match-log.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   }
   function researchHistory(){const log=port.getResearchLog();openSheet('操作前後・研究履歴',`<p>対戦ID：${esc(log.matchId)}。評価値は未設定です。</p><div id="research-steps" class="menu-list"></div>`);for(const step of log.steps){$('research-steps').append(button(`TURN ${step.turnNumber} · ${step.playerId} · ${step.action.type} · ${step.legality}`,()=>researchStep(step.sequence)));}}
   function researchStep(sequence){const step=port.getResearchStep(sequence);if(!step)return;
@@ -1596,33 +1688,40 @@ window.PokecaMobileBuild='258';
     return {name:label,label,card:null};
   }
   function publicBoardDelta(before,after){
-    const changes=[],targets=new Set();
+    const changes=[],targets=new Set(),cards=new Map(),context=receiptContext(after,before);
+    const events=game.history.slice(before.history.length);
+    const receipts=events.map((event,i)=>publicEffectReceipt(event,context.visible,context.resolveRevealed,i?events[i-1]:null));
+    const kinds=new Set(receipts.filter(r=>r.text).map(r=>r.kind));
+    for(const receipt of receipts){
+      if(!receipt.text||receipt.kind==='SEARCH_DECK'&&kinds.has('ADD_TO_HAND')||['SHUFFLE_DECK','shuffle','REVEAL'].includes(receipt.kind)&&receipt.text.endsWith('非公開）'))continue;
+      if(receipt.kind==='REVEAL'&&receipt.cards.length&&receipts.some(r=>r.kind==='ADD_TO_HAND'&&receipt.cards.every(c=>r.cards.some(x=>idOf(x)===idOf(c)))))continue;
+      if(!['SHUFFLE_DECK','shuffle'].includes(receipt.kind))changes.push(receipt.text);
+      for(const card of receipt.cards)cards.set(idOf(card),card);
+    }
     for(const p of after.players){
       const old=before.players.find(x=>x.id===p.id);
       if(!old)continue;
       const owner=p.id==='you'?'自分':'相手';
-      for(const [key,label] of [['handCount','手札'],['deckCount','山札'],['prizeCount','サイド']]){
-        if(old[key]!==p[key])changes.push(owner+'の'+label+' '+old[key]+'→'+p[key]+'枚');
-      }
+      if(old.prizeCount>p.prizeCount&&!kinds.has('take_prizes')&&!kinds.has('TAKE_PRIZES'))changes.push(owner+'がサイドを'+(old.prizeCount-p.prizeCount)+'枚取った');
+      if(old.handCount!==p.handCount&&!['ADD_TO_HAND','RETURN_TO_HAND','DRAW','draw','RETURN_TO_DECK','return_to_deck','DISCARD','discard'].some(k=>kinds.has(k)))changes.push(owner+'の手札 '+old.handCount+'→'+p.handCount+'枚');
       const oldField=[old.active,...old.bench].filter(Boolean);
       const newField=[p.active,...p.bench].filter(Boolean);
       if(idOf(old.active)!==idOf(p.active)&&p.active){changes.push(owner+'のバトル場：'+p.active.name);targets.add(idOf(p.active));}
       for(const card of newField){
         const prior=oldField.find(c=>idOf(c)===idOf(card)),position=card===p.active?'バトル場':'ベンチ';
-        if(!prior){changes.push(owner+'の'+position+'：'+card.name);targets.add(idOf(card));continue;}
+        if(!prior){changes.push(owner+'の'+position+'に'+card.name+'を出した');cards.set(idOf(card),card);targets.add(idOf(card));continue;}
         if(prior.name!==card.name){changes.push(prior.name+' → '+card.name);targets.add(idOf(card));}
-        if(Number(prior.damage||0)!==Number(card.damage||0)){changes.push(card.name+' ダメカン '+Number(prior.damage||0)/10+'→'+Number(card.damage||0)/10+'個');targets.add(idOf(card));}
+        if(Number(prior.damage||0)!==Number(card.damage||0)){if(!['DAMAGE','HEAL','PLACE_DAMAGE_COUNTERS','MOVE_DAMAGE_COUNTERS'].some(k=>kinds.has(k)))changes.push(card.name+' ダメカン '+Number(prior.damage||0)/10+'→'+Number(card.damage||0)/10+'個');targets.add(idOf(card));}
         const energy=c=>(c.energyCards||c.energies||[]).length;
-        if(energy(prior)!==energy(card)){changes.push(card.name+' エネ '+energy(prior)+'→'+energy(card)+'個');targets.add(idOf(card));}
+        if(energy(prior)!==energy(card)){if(!['ATTACH_ENERGY','MOVE_ENERGY','attach_energy'].some(k=>kinds.has(k)))for(const attached of card.energyCards||[])if(!(prior.energyCards||[]).some(e=>idOf(e)===idOf(attached))){changes.push(attached.name+' → '+card.name);cards.set(idOf(attached),attached);}targets.add(idOf(card));}
         if(JSON.stringify(prior)!==JSON.stringify(card))targets.add(idOf(card));
       }
-      for(const prior of oldField)if(!newField.some(c=>idOf(c)===idOf(prior)))changes.push(owner+'の場から '+prior.name+' が離れた');
-      if(old.discard.length!==p.discard.length)changes.push(owner+'のトラッシュ '+old.discard.length+'→'+p.discard.length+'枚');
+      for(const prior of oldField)if(!newField.some(c=>idOf(c)===idOf(prior))&&!kinds.has('knockout'))changes.push(owner+'の場から '+prior.name+' が離れた');
     }
     if(idOf(before.stadium)!==idOf(after.stadium))changes.push(after.stadium?'スタジアム：'+after.stadium.name:'スタジアムなし');
     if(before.turnPlayer!==after.turnPlayer)changes.push(after.turnPlayer==='you'?'自分の番へ':'相手の番へ');
     if(after.status==='finished')changes.push('対戦終了');
-    return {text:changes.length?changes.join(' / '):'効果処理完了',targets};
+    return {text:changes.length?[...new Set(changes)].join('\n'):'効果処理完了',targets,cards:[...cards.values()]};
   }
   function opponentReplayNode(){
     let node=$('opponent-action-replay');
@@ -1663,6 +1762,7 @@ window.PokecaMobileBuild='258';
     }
     if(phase==='result'&&lines[2]){
       const result=document.createElement('span');result.className='opponent-replay-result';result.textContent=lines[2];copy.append(result);
+      if(replay.resultCards?.length){const strip=document.createElement('div');strip.className='opponent-replay-public-cards';for(const card of replay.resultCards.slice(0,3)){const art=document.createElement('div');art.className='opponent-replay-public-card';art.setAttribute('aria-label',card.name);art.innerHTML=cardArt(card);strip.append(art);}copy.append(strip);}
     }
     return true;
   }
@@ -1691,7 +1791,7 @@ window.PokecaMobileBuild='258';
         await replayDelay(replay,'action');
         if(opponentReplay!==replay||port.getSessionId()!==session)return;
         replay.holdBoard=false;render();
-        const delta=publicBoardDelta(before,after);
+        const delta=publicBoardDelta(before,after);replay.resultCards=delta.cards.filter(c=>idOf(c)!==idOf(replay.card));
         for(const id of delta.targets)if(id!=null)document.querySelector('[data-card-id="'+CSS.escape(id)+'"]')?.classList.add('opponent-action-changed');
         if(!showOpponentReplayStage(replay,'result',['相手：'+title.name,title.label,delta.text]))return;
         try{animateEvents(before,after);}catch(_){metrics.animationErrors++;}
