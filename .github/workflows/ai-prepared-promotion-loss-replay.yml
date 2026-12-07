@@ -1,0 +1,41 @@
+name: Prepared promotion loss replay
+on:
+  push:
+    branches: [ai/promotion-next-turn-20261207]
+    paths: ['.github/workflows/ai-prepared-promotion-loss-replay.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact candidate and replay each loss
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          git diff --exit-code 4f284eb18f0b8b45e1ea3118603174471858c064 HEAD -- engine data scripts ui tests/ai-next-champion-benchmark.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          echo 'd4028ea362b569e5788ae75bec28ceffb9b581f372c1ed80c20c2da10f9e0ec8  ui/engine.bundle.js' | sha256sum -c -
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          mkdir -p artifacts
+          for ((i=GROUP;i<GROUP+1 && i<2;i++)); do
+            node tests/ai-prepared-promotion-replay.cjs tests/fixtures/ai-prepared-promotion-loss-index-20261207.json "$i" > "artifacts/replay-$i.json"
+            node -e 'const r=require("./artifacts/replay-"+process.argv[1]+".json"); console.log("REPLAY "+process.argv[1]+" "+JSON.stringify(r))' "$i"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: promotion-replay-${{ matrix.group }}
+          path: artifacts/
