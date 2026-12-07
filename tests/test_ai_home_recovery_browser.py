@@ -57,15 +57,24 @@ async def check_installed_battle_upgrade(p,device,base,errors):
    # URL, calling reload from the test, or replacing the service worker.
    await page.locator('#menu-open').tap()
    await page.get_by_text('最新版を確認・更新',exact=True).tap()
-   await page.wait_for_function('target=>window.PokecaUpdateStatus?.cacheName===target&&PokecaUpdateStatus.state==="ready"&&getComputedStyle(document.getElementById("self-hand")).gridTemplateColumns.split(" ").length===5',arg=TARGET,timeout=120000)
+   await page.wait_for_function('target=>window.PokecaUpdateStatus?.cacheName===target&&PokecaUpdateStatus.state==="ready"&&getComputedStyle(document.getElementById("self-hand")).display==="flex"',arg=TARGET,timeout=120000)
    await ready(page)
    assert await page.evaluate('PokecaMobile.port.getSessionId()')==session
    assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
    hand=page.locator('#self-hand')
-   geometry=await hand.evaluate('''e=>{const s=getComputedStyle(e),cards=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,overflow:s.overflowY,secondRow:cards[5].top>cards[0].top,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}}''')
-   assert geometry['columns']==5 and geometry['overflow']=='auto' and geometry['secondRow'] and geometry['scrollHeight']>geometry['clientHeight'],geometry
-   await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
-   assert await hand.evaluate('e=>e.scrollTop')>0
+   geometry=await hand.evaluate('''e=>{const s=getComputedStyle(e),cards=[...e.children].map(c=>c.getBoundingClientRect());return {display:s.display,overflowX:s.overflowX,singleRow:cards.every(c=>c.top===cards[0].top),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}}''')
+   assert geometry['display']=='flex' and geometry['overflowX']=='auto' and geometry['singleRow'] and geometry['scrollWidth']>geometry['clientWidth'] and geometry['scrollHeight']<=geometry['clientHeight']+1,geometry
+   assert await hand.locator('.card').count()==10
+   await hand.evaluate('e=>e.scrollLeft=e.scrollWidth')
+   strip_scroll=await hand.evaluate('e=>e.scrollLeft')
+   assert strip_scroll>0
+   await page.locator('#hand-expand').tap()
+   assert await hand.evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===5 && getComputedStyle(e).overflowY==="auto"')
+   assert await hand.locator('.card').count()==10
+   assert await hand.evaluate('e=>{const c=[...e.children].map(x=>x.getBoundingClientRect());return c[5].top>c[0].top&&e.scrollWidth<=e.clientWidth+1}')
+   await page.locator('#hand-expand').tap()
+   assert await hand.evaluate('e=>e.scrollLeft')==strip_scroll
+   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
    await page.screenshot(path=str(ROOT/'artifacts/ai-home-battle-new-ui.png'))
    await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden)return;const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy");if(!copy||!a)return;const s=getComputedStyle(n);window.replayEvidence.push({phase:n.dataset.phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
    await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
