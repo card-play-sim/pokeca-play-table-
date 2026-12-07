@@ -1,0 +1,47 @@
+{
+  "sourceRun": 47830792906,
+  "candidate": "4f284eb18f0b8b45e1ea3118603174471858c064",
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "lossSamples": [
+    {
+      "seed": 2416274534,
+      "pair": "1-2",
+      "firstPlayer": "you",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 45,
+          "turn": 10,
+          "baseline": "resolve_reference_choice",
+          "candidate": "resolve_reference_choice",
+          "bench": 4,
+          "opponent": "シェイミ",
+          "prizes": [
+            4,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 2416274534,
+      "pair": "1-2",
+      "firstPlayer": "ai",
+      "trial": "you",
+      "decisions": [
+        {
+          "step": 39,
+          "turn": 9,
+          "baseline": "resolve_reference_choice",
+          "candidate": "resolve_reference_choice",
+          "bench": 4,
+          "opponent": "シェイミ",
+          "prizes": [
+            4,
+            4
+          ]
+        }
+      ]
+    }
+  ]
+}
