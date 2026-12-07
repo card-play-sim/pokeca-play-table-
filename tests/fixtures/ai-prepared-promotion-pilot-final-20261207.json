@@ -1,0 +1,21 @@
+{
+  "sourceRun": 47830792906,
+  "candidate": "4f284eb18f0b8b45e1ea3118603174471858c064",
+  "control": "0ee3c1cb949d2f0001038b52f027ef2c911a3266",
+  "summary": {
+    "attempted": 100,
+    "wins": 49,
+    "losses": 51,
+    "unfinished": 0,
+    "changes": {
+      "resolve_reference_choice": 5
+    },
+    "privacy": 80,
+    "errors": [],
+    "lossSamples": 2
+  },
+  "conclusion": "failure",
+  "failure": [
+    "2026-12-07T13:33:13.9708112Z AssertionError [ERR_ASSERTION]: Pilot did not match published champion"
+  ]
+}
