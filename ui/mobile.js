@@ -635,7 +635,7 @@ window.PokecaMobileBuild='258';
   }
   const metrics={moves:0,shuffles:0,animationErrors:0};
   let animationsEnabled=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let opponentReplay=null;
+  let opponentReplay=null,concessionInProgress=false;
   const OPPONENT_REPLAY_SPEED_KEY='pokeca-opponent-replay-speed-v1';
   const OPPONENT_REPLAY_SPEEDS=Object.freeze({
     fastest:Object.freeze({label:'最速',description:'演出待ちなし',name:0,action:0,result:0}),
@@ -703,7 +703,7 @@ window.PokecaMobileBuild='258';
   function confirmAction(message){return new Promise(resolve=>{const d=$('confirm-dialog');$('confirm-message').textContent=message;let settled=false;
     const done=value=>{if(settled)return;settled=true;confirmTouchGuardUntil=Date.now()+700;suppressClick=Math.max(suppressClick,confirmTouchGuardUntil);d.close();resolve(value);};
     $('confirm-ok').onclick=()=>done(true);$('confirm-cancel').onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false);};d.showModal();});}
-  function view(){return port.getView('you');}
+  function view(){const s=port.getView('you');if(s.status==='finished'){delete s.pendingPrizeSelection;delete s.pendingReferenceChoice;}return s;}
   function mine(){return view().players.find(p=>p.id==='you');}
   function imageURL(card){
     // Prefer the official source URL carried by the verified card record.
@@ -846,6 +846,7 @@ window.PokecaMobileBuild='258';
     if(!opponentReplay&&!s.pendingPrizeSelection&&s.pendingReferenceChoice?.playerId==='you'&&(!sheet.open||!$('reference-choice')))queueMicrotask(showReferenceChoice);
     if(!s.pendingPrizeSelection&&s.pendingReferenceChoice?.playerId==='ai'&&aiAutoMode&&!aiPracticeRunning)queueMicrotask(()=>{if(view().pendingReferenceChoice?.playerId==='ai'&&!aiPracticeRunning)void runOpponentPracticeTurn();});
     if(s.pendingPrizeSelection?.playerId==='ai'&&aiAutoMode&&!aiPracticeRunning&&!aiPrizeAutoAttempted){aiPrizeAutoAttempted=true;queueMicrotask(()=>{if(!aiPracticeRunning&&view().pendingPrizeSelection?.playerId==='ai')void runOpponentPracticeTurn();});}
+    $('concede-match').disabled=s.status!=='active';
     $('turn-label').textContent=s.status==='finished'?'対戦終了 · '+(s.winner==='you'?'自分の勝ち':'相手の勝ち'):`TURN ${s.turnNumber} · ${s.turnPlayer==='you'?'自分の番':'相手の番'}`;
     $('game-note').textContent=s.referenceEffectValidation?'公式効果の検証対戦・参照版／採用未確定':s.fixedDeckPractice?'固定デッキ操作練習・暫定画像／公式効果未接続':s.practiceScenario?`実証${s.practiceScenario.index+1} · ${s.practiceScenario.label}`:s.mode==='practice'?'操作練習・仮HP':s.demo?'架空カードの試験対戦・公式データではありません':'JSON試験対戦・公式検証未完了';
     $('opponent-hand').innerHTML=Array.from({length:Math.min(opp.handCount,14)},()=>'<i class="card-back"></i>').join('');$('opponent-hand-count').textContent=opp.handCount+'枚';
@@ -856,7 +857,7 @@ window.PokecaMobileBuild='258';
       $(prefix+'-right').innerHTML=zoneHTML(p,'deck','山札','▤')+zoneHTML(p,'discard','トラッシュ','↘');
     }
     updatePlayedCardLane();
-    const hand=$('self-hand'),scroll=hand.scrollTop;hand.innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');hand.scrollTop=scroll;$('hand-count').textContent=you.handCount+'枚';
+    const hand=$('self-hand'),scroll=hand.scrollTop;hand.innerHTML=you.hand.map(c=>cardHTML(c,s,you,true)).join('');hand.scrollTop=scroll;$('hand-count').textContent=you.handCount+'枚';updateHandScrollHint();
     const used=Object.keys(you.turnLimits?.abilityUses || {}).length;
     $('limits').innerHTML=`<span class="limit${you.normalEnergyAttached?' spent':''}">手張り ${you.normalEnergyAttached?'済':'未'}</span><span class="limit${you.turnLimits?.supporterUsed?' spent':''}">サポ ${you.turnLimits?.supporterUsed?'済':'未'}</span><span class="limit${used?' spent':''}">特性 ${used}</span><span class="limit${s.retreatUsed?' spent':''}">にげる ${s.retreatUsed?'済':'未'}</span>`;
     $('history-count').textContent=s.history.length;
@@ -890,14 +891,29 @@ window.PokecaMobileBuild='258';
     if(s.practiceScenario?.focusInstanceId)document.querySelectorAll('[data-card-id]').forEach(el=>el.classList.toggle('scenario-focus',el.dataset.cardId===s.practiceScenario.focusInstanceId));
   }
   function getCard(id){for(const p of view().players){const c=[...p.hand,p.active,...p.bench,...p.discard].find(c=>idOf(c)===id);if(c)return {card:c,player:p};}return null;}
+  // Measure the actual visible cards, not a guessed row count. Android can hide native scrollbars.
+  function updateHandScrollHint(){
+    const hand=$('self-hand'),hint=$('hand-scroll-status');if(!hand||!hint)return;
+    const cards=[...hand.children],r=hand.getBoundingClientRect();
+    if(!r.height||!cards.length){hint.textContent='';return;}
+    const above=cards.filter(card=>card.getBoundingClientRect().bottom<=r.top+4).length;
+    const below=cards.filter(card=>card.getBoundingClientRect().top>=r.bottom-4).length;
+    const scrollable=hand.scrollHeight>hand.clientHeight+2;
+    hint.textContent=!scrollable?'全'+cards.length+'枚表示':below?'↓ 下に'+below+'枚':above?'↑ 上に'+above+'枚':'上下にスクロール';
+    hint.classList.toggle('has-more',scrollable);
+    hand.dataset.moreBelow=String(scrollable&&hand.scrollTop+hand.clientHeight<hand.scrollHeight-2);
+  }
+  $('self-hand').addEventListener('scroll',updateHandScrollHint,{passive:true});
+  window.addEventListener('resize',()=>requestAnimationFrame(updateHandScrollHint));
   // Both hand sizes scroll vertically; the ordinary hand keeps the fixed board geometry.
   const handExpand=$('hand-expand');
   if(handExpand)handExpand.onclick=()=>{
     const expanded=$('app').classList.toggle('hand-expanded');
     $('self-hand').scrollTop=0;
     handExpand.setAttribute('aria-expanded',String(expanded));
-    handExpand.setAttribute('aria-label',expanded?'手札を元の大きさに戻す':'手札を大きく表示');
-    handExpand.textContent=expanded?'手札を戻す ⤡':'手札を拡大 ⤢';
+    handExpand.setAttribute('aria-label',expanded?'手札を元の大きさに戻す':'手札を一覧表示');
+    handExpand.textContent=expanded?'一覧を閉じる ⤡':'手札一覧 ⤢';
+    requestAnimationFrame(updateHandScrollHint);
   };
   function bindCards(){document.querySelectorAll('[data-card-id]').forEach(el=>{
     el.onclick=()=>{if(Date.now()<suppressClick)return;const id=el.dataset.cardId;
@@ -1451,6 +1467,7 @@ window.PokecaMobileBuild='258';
       if(d.nameOnly===true&&typeof d.name==='string')return row('公開した名前：'+d.name);
       return row('カードを公開'+(count!==null?'（'+count+'枚）':''));
     }
+    if(c==='concede')return row(owner+'が投了した');
     if(c==='DRAW'||c==='draw')return row(owner+'が山札から'+(count===null?'カードを':count+'枚')+'引いた');
     if(c==='ADD_TO_HAND'||c==='RETURN_TO_HAND'){
       // A prior public reveal is evidence only for the very next matching transfer.
@@ -1555,7 +1572,7 @@ window.PokecaMobileBuild='258';
   function saveSafely(){void saveSession().catch(error=>{toast('保存失敗：'+error.message+'。再開用JSONを書き出してください');});}
   async function protectBeforeNewMatch(){try{await saveSession(true);return true;}catch(error){toast('前の対戦を保存できないため切替を中止しました。再開用JSONを書き出してください：'+error.message);return false;}}
   let prizeDialogOpen=false;
-  sheet.addEventListener('close',()=>{prizeDialogOpen=false;if(view().referenceEffectValidation&&(view().pendingReferenceChoice?.playerId==='you'||view().pendingPrizeSelection?.playerId==='you'))queueMicrotask(()=>{if(!sheet.open)render();});});
+  sheet.addEventListener('close',()=>{prizeDialogOpen=false;if($('app').classList.contains('preparing-match')){$('app').classList.remove('preparing-match');location.hash='';return;}if(view().referenceEffectValidation&&(view().pendingReferenceChoice?.playerId==='you'||view().pendingPrizeSelection?.playerId==='you'))queueMicrotask(()=>{if(!sheet.open)render();});});
   function showPrizeChoice(){
     const state=view(),pending=state.pendingPrizeSelection;
     if(!pending||pending.playerId!=='you'||prizeDialogOpen)return;
@@ -1688,7 +1705,7 @@ window.PokecaMobileBuild='258';
     return {name:label,label,card:null};
   }
   function publicBoardDelta(before,after){
-    const changes=[],targets=new Set(),cards=new Map(),context=receiptContext(after,before);
+    const changes=[],targets=new Set(),cards=new Map(),groups=new Map(),context=receiptContext(after,before);
     const events=game.history.slice(before.history.length);
     const receipts=events.map((event,i)=>publicEffectReceipt(event,context.visible,context.resolveRevealed,i?events[i-1]:null));
     const kinds=new Set(receipts.filter(r=>r.text).map(r=>r.kind));
@@ -1696,7 +1713,11 @@ window.PokecaMobileBuild='258';
       if(!receipt.text||receipt.kind==='SEARCH_DECK'&&kinds.has('ADD_TO_HAND')||['SHUFFLE_DECK','shuffle','REVEAL'].includes(receipt.kind)&&receipt.text.endsWith('非公開）'))continue;
       if(receipt.kind==='REVEAL'&&receipt.cards.length&&receipts.some(r=>r.kind==='ADD_TO_HAND'&&receipt.cards.every(c=>r.cards.some(x=>idOf(x)===idOf(c)))))continue;
       if(!['SHUFFLE_DECK','shuffle'].includes(receipt.kind))changes.push(receipt.text);
-      for(const card of receipt.cards)cards.set(idOf(card),card);
+      const groupLabel={DISCARD:'トラッシュしたカード',discard:'トラッシュしたカード',ADD_TO_HAND:'手札に加えたカード',RETURN_TO_HAND:'手札に戻したカード',REVEAL:'公開したカード',ATTACH_ENERGY:'つけたエネルギー',attach_energy:'つけたエネルギー',MOVE_ENERGY:'移動したエネルギー'}[receipt.kind];
+      for(const card of receipt.cards){
+        cards.set(idOf(card),card);
+        if(groupLabel){if(!groups.has(groupLabel))groups.set(groupLabel,new Map());groups.get(groupLabel).set(idOf(card),card);}
+      }
     }
     for(const p of after.players){
       const old=before.players.find(x=>x.id===p.id);
@@ -1721,7 +1742,7 @@ window.PokecaMobileBuild='258';
     if(idOf(before.stadium)!==idOf(after.stadium))changes.push(after.stadium?'スタジアム：'+after.stadium.name:'スタジアムなし');
     if(before.turnPlayer!==after.turnPlayer)changes.push(after.turnPlayer==='you'?'自分の番へ':'相手の番へ');
     if(after.status==='finished')changes.push('対戦終了');
-    return {text:changes.length?[...new Set(changes)].join('\n'):'効果処理完了',targets,cards:[...cards.values()]};
+    return {text:changes.length?[...new Set(changes)].join('\n'):'効果処理完了',targets,cards:[...cards.values()],groups:[...groups].map(([label,entries])=>({label,cards:[...entries.values()]}))};
   }
   function opponentReplayNode(){
     let node=$('opponent-action-replay');
@@ -1733,7 +1754,12 @@ window.PokecaMobileBuild='258';
     return node;
   }
   // Capture the chosen pace for this action so its phases and final fade stay synchronized.
-  const replayDelay=(replay,phase)=>new Promise(resolve=>setTimeout(resolve,OPPONENT_REPLAY_SPEEDS[replay.speed][phase]));
+  const replayDelay=(replay,phase)=>new Promise(resolve=>{
+    const finish=()=>{if(replay.cancelDelay===cancel)replay.cancelDelay=null;resolve();};
+    const timer=setTimeout(finish,OPPONENT_REPLAY_SPEEDS[replay.speed][phase]);
+    const cancel=()=>{clearTimeout(timer);finish();};
+    replay.cancelDelay=cancel;
+  });
   function showOpponentReplayStage(replay,phase,lines){
     if(opponentReplay!==replay||port.getSessionId()!==replay.session)return false;
     const node=opponentReplayNode();node.hidden=false;node.dataset.speed=replay.speed;node.dataset.phase=phase;
@@ -1762,20 +1788,32 @@ window.PokecaMobileBuild='258';
     }
     if(phase==='result'&&lines[2]){
       const result=document.createElement('span');result.className='opponent-replay-result';result.textContent=lines[2];copy.append(result);
-      if(replay.resultCards?.length){const strip=document.createElement('div');strip.className='opponent-replay-public-cards';for(const card of replay.resultCards.slice(0,3)){const art=document.createElement('div');art.className='opponent-replay-public-card';art.setAttribute('aria-label',card.name);art.innerHTML=cardArt(card);strip.append(art);}copy.append(strip);}
+      const groups=replay.resultGroups||[];
+      for(const group of groups){
+        const section=document.createElement('div');section.className='opponent-replay-public-group';section.dataset.resultLabel=group.label;
+        const label=document.createElement('div');label.className='opponent-replay-group-label';label.textContent=group.label+'（'+group.cards.length+'枚）';section.append(label);
+        const strip=document.createElement('div');strip.className='opponent-replay-public-cards';
+        for(const card of group.cards.slice(0,5)){
+          const item=document.createElement('div');item.className='opponent-replay-card-item';
+          const art=document.createElement('div');art.className='opponent-replay-public-card';art.setAttribute('aria-label',card.name);art.innerHTML=cardArt(card);
+          const name=document.createElement('div');name.className='opponent-replay-card-name';name.textContent=card.name;item.append(art,name);strip.append(item);
+        }
+        if(group.cards.length>5){const extra=document.createElement('div');extra.textContent='ほか'+(group.cards.length-5)+'枚';strip.append(extra);}
+        section.append(strip);copy.append(section);
+      }
     }
     return true;
   }
   function clearOpponentReplay(replay){
     if(opponentReplay!==replay)return;
-    opponentReplay=null;
+    opponentReplay=null;replay.cancelDelay?.();
     const node=$('opponent-action-replay');if(node){node.hidden=true;node.replaceChildren();node.classList.remove('has-replay-card');delete node.dataset.phase;delete node.dataset.speed;}
     document.querySelectorAll('.opponent-action-changed').forEach(el=>el.classList.remove('opponent-action-changed'));
     clearPlayedCard('ai');
     render();
   }
   function dispatchOpponentWithReplay(playerId,action,options,session){
-    if(port.getSessionId()!==session)return {ok:false,errors:['対戦が切り替わりました']};
+    if(port.getSessionId()!==session||game.status!=='active')return {ok:false,errors:['対戦が終了または切り替わりました']};
     if(location.hash!=='#battle'||opponentReplaySpeed==='fastest'||!animationsEnabled||matchMedia('(prefers-reduced-motion: reduce)').matches)return dispatchWithPlayedCard(playerId,action,options);
     const before=view(),title=opponentActionTitle(action),replay={session,holdBoard:true,done:null,card:title.card||null,label:title.label,speed:opponentReplaySpeed};
     opponentReplay=replay;
@@ -1791,7 +1829,11 @@ window.PokecaMobileBuild='258';
         await replayDelay(replay,'action');
         if(opponentReplay!==replay||port.getSessionId()!==session)return;
         replay.holdBoard=false;render();
-        const delta=publicBoardDelta(before,after);replay.resultCards=delta.cards.filter(c=>idOf(c)!==idOf(replay.card));
+        const delta=publicBoardDelta(before,after),sourceId=idOf(replay.card);
+        replay.resultGroups=delta.groups.map(g=>({...g,cards:g.cards.filter(c=>idOf(c)!==sourceId)})).filter(g=>g.cards.length);
+        const groupedIds=new Set(replay.resultGroups.flatMap(g=>g.cards.map(idOf)));
+        const other=delta.cards.filter(c=>idOf(c)!==sourceId&&!groupedIds.has(idOf(c)));
+        if(other.length)replay.resultGroups.push({label:'効果の対象',cards:other});
         for(const id of delta.targets)if(id!=null)document.querySelector('[data-card-id="'+CSS.escape(id)+'"]')?.classList.add('opponent-action-changed');
         if(!showOpponentReplayStage(replay,'result',['相手：'+title.name,title.label,delta.text]))return;
         try{animateEvents(before,after);}catch(_){metrics.animationErrors++;}
@@ -1803,12 +1845,12 @@ window.PokecaMobileBuild='258';
   }
   // Lock board/menu input during the brief visual gap between accepted state and paint.
   for(const type of ['pointerdown','pointerup','click','keydown','contextmenu'])document.addEventListener(type,event=>{
-    if(opponentReplay&&event.target instanceof Element&&event.target.closest('#app,#sheet,#confirm-dialog')&&!event.target.closest('#battle-home,#opponent-speed-quick')){event.preventDefault();event.stopImmediatePropagation();}
+    if(opponentReplay&&event.target instanceof Element&&event.target.closest('#app,#sheet,#confirm-dialog')&&!event.target.closest('#battle-home,#opponent-speed-quick,#concede-match')&&!(concessionInProgress&&event.target.closest('#confirm-dialog'))){event.preventDefault();event.stopImmediatePropagation();}
   },true);
 
   let aiPrizeAutoAttempted=false;
   async function runOpponentPracticeTurn(){
-    if(referenceStopped())return;
+    if(referenceStopped()||game.status!=='active')return;
     if(aiPracticeRunning||trainingBusy)return;
     if(view().turnPlayer!=='ai'&&view().pendingPrizeSelection?.playerId!=='ai'&&view().pendingReferenceChoice?.playerId!=='ai'){toast('相手の番になってから実行してください');return;}
     aiPracticeRunning=true;
@@ -1820,7 +1862,7 @@ window.PokecaMobileBuild='258';
       const result=await Pokeca.runAITurn({...port,dispatch:(playerId,action,options)=>dispatchOpponentWithReplay(playerId,action,options,session)},'ai',{
         policy:async({legalActions,observation})=>{
           await opponentReplay?.done;
-          if(port.getSessionId()!==session)throw Error('対戦が切り替わりました');
+          if(port.getSessionId()!==session||game.status!=='active')throw Error('対戦が終了または切り替わりました');
           const candidates=legalActions.filter(action=>action.type!=='draw');
           const input={legalActions:candidates,observation};
           if(aiTraining.trialMatch(port.getSessionId())&&typeof Pokeca.choosePreparationCandidate==='function')return Pokeca.choosePreparationCandidate(input);
@@ -1830,6 +1872,7 @@ window.PokecaMobileBuild='258';
         }
       });
       await opponentReplay?.done;
+      if(port.getSessionId()!==session||game.history.at(-1)?.type==='concede')return;
       const elapsedSeconds=((performance.now()-aiStartedAt)/1000).toFixed(1);
       const perf=result.phaseTotals;
       showAiPerformance('AI直近：'+elapsedSeconds+'秒 / '+result.actions+'手 / 最長'+result.slowestActionMs+'ms（'+(result.slowestActionType||'不明')+'）'+(perf?' / 探索'+Math.round(perf.searchMs)+'ms・選択'+Math.round(perf.decisionMs)+'ms・実行'+Math.round(perf.dispatchMs)+'ms・候補最大'+perf.maxCandidates+(perf.truncated?'（候補上限）':''):'')+(result.ok?'':' / 停止'));
@@ -1841,11 +1884,48 @@ window.PokecaMobileBuild='258';
       }
       else {if(result.stage==='unconnected_effect')referenceStop(result.errors,result.blockedEffects||[]);const reason=(result.errors||[result.stage]).join(' / ');toast('AI停止（'+elapsedSeconds+'秒）：'+reason+'。右下の「AIの番を再開」で再試行できます');}
     }catch(error){
+      if(port.getSessionId()!==session||game.history.at(-1)?.type==='concede')return;
       showAiPerformance('AI停止：'+((performance.now()-aiStartedAt)/1000).toFixed(1)+'秒 / '+String(error?.message||error));
       toast('AI停止：'+error.message);
     }
     finally{await opponentReplay?.done;aiPracticeRunning=false;if(view().pendingPrizeSelection?.playerId!=='ai')aiPrizeAutoAttempted=false;render();}
   }
+  // Session control uses the existing audited resume API, not a card effect or direct mutation of live game.
+  function finishByConcession(port){
+    const envelope=port.getResumeSnapshot(),before=envelope.game,copy=x=>JSON.parse(JSON.stringify(x));
+    if(before.status!=='active'||!before.players.some(p=>p.id==='you'))return {ok:false,errors:['対戦はすでに終了しています']};
+    const after=copy(before);after.status='finished';after.winner=after.players.find(p=>p.id!=='you').id;
+    delete after.referenceRepeatAttack;
+    const event={turnNumber:after.turnNumber,player:'you',type:'concede',details:{winner:after.winner}};
+    after.history.push(event);
+    // Match the existing research log diff contract, including key order and removed keys.
+    const diff=(a,b,path=[])=>{
+      if(JSON.stringify(a)===JSON.stringify(b))return [];
+      if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b))return [...new Set([...Object.keys(a),...Object.keys(b)])].flatMap(k=>diff(a[k],b[k],[...path,k]));
+      return [{path,operation:a===undefined?'add':b===undefined?'remove':'replace',...(a===undefined?{}:{before:copy(a)}),...(b===undefined?{}:{after:copy(b)})}];
+    };
+    envelope.research.steps.push({sequence:envelope.research.steps.length+1,timestamp:new Date().toISOString(),turnNumber:before.turnNumber,playerId:'you',action:{type:'concede'},usedCard:null,targets:[],beforeState:copy(before),afterState:copy(after),changes:diff(before,after),events:[copy(event)],plannedEffectCommands:[],effectCommands:[],result:{ok:true,stage:'committed',errors:[]},legality:'LEGAL',evaluation:null,origin:'HUMAN'});
+    envelope.game=after;
+    // The port validates identity, game state, research continuity and recalculation before replacing live state.
+    return port.restoreSession(envelope);
+  }
+  $('concede-match').onclick=async()=>{
+    if(concessionInProgress||fixedImageBoard||game.status!=='active')return;
+    concessionInProgress=true;const session=port.getSessionId();
+    try{
+      if(!await confirmAction('投了してこの対戦を終了しますか？ デッキ一覧に戻ります。'))return;
+      if(port.getSessionId()!==session||game.status!=='active')return;
+      const result=finishByConcession(port);
+      if(!result.ok)throw Error(result.errors.join(' / '));
+      if(opponentReplay)clearOpponentReplay(opponentReplay);
+      for(const owner of playedCards.keys())clearPlayedCard(owner);
+      selected=null;clearGesture();closeSheet();
+      if($('app').classList.contains('hand-expanded'))handExpand.click();
+      await saveSession(true);
+      location.hash='';toast('投了しました。デッキ一覧へ戻りました');
+    }catch(error){toast('投了・保存処理：'+error.message);}
+    finally{concessionInProgress=false;render();}
+  };
   $('end-turn').onclick=async()=>{const s=view();if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
     const result=dispatch(s.turnPlayer,{type:'end_turn'});
     if(result.ok&&aiAutoMode&&s.turnPlayer==='you'&&view().turnPlayer==='ai'&&view().status==='active')void runOpponentPracticeTurn();
@@ -2548,6 +2628,7 @@ window.PokecaMobileBuild='258';
     list.append(button('固定120枚の画像確認盤面',()=>{void openFixedImageBoard().catch(error=>toast(error.message));}));
     list.append(button('固定2デッキ（各60枚）を確認',()=>{void fixedDeckMenu();}));
     }
+    list.append(button('投了して対戦を終了する',()=>{closeSheet();$('concede-match').click();},{disabled:view().status!=='active'}));
     list.append(button('公式カード画像一覧',()=>{void officialImageGallery().catch(error=>toast(error.message));}));
     list.append(button(animationsEnabled?'アニメーション：オン（タップでオフ）':'アニメーション：オフ（タップでオン）',()=>{animationsEnabled=!animationsEnabled;closeSheet();}));
     list.append(button('相手の行動速度：'+OPPONENT_REPLAY_SPEEDS[opponentReplaySpeed].label,opponentReplaySpeedMenu));
@@ -2599,8 +2680,8 @@ window.PokecaMobileBuild='258';
     if(result.ok)Pokeca.markLiveCoinGame(game);
     return result;
   }
-  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason!=='action'){if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
-  window.PokecaMobile={features:{manualOpening:true},prepareForUpdate:async()=>{if(aiPracticeRunning||trainingBusy||!persistenceReady)throw Error('対戦の保存またはAI育成の終了待ち');await saveSession(true);},port,metrics,dispatch,isOpponentBusy:()=>aiPracticeRunning||!!opponentReplay,setAnimationsEnabled:enabled=>{animationsEnabled=!!enabled;},cancelAnimations:()=>{document.getAnimations().forEach(a=>a.cancel());},render};
+  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
+  window.PokecaMobile={...(validationUI?{replayTestAction:action=>dispatchOpponentWithReplay('ai',action,{},port.getSessionId())}:{}),features:{manualOpening:true},prepareForUpdate:async()=>{if(aiPracticeRunning||trainingBusy||!persistenceReady)throw Error('対戦の保存またはAI育成の終了待ち');await saveSession(true);},port,metrics,dispatch,isOpponentBusy:()=>aiPracticeRunning||!!opponentReplay,setAnimationsEnabled:enabled=>{animationsEnabled=!!enabled;},cancelAnimations:()=>{document.getAnimations().forEach(a=>a.cancel());},render};
   // Import all evidence-backed print images in one operation, independent of deck size.
   // Never modifies cards, saved matches, or print identities.
   window.PokecaImageRegistryStatus={state:'loading'};

@@ -691,7 +691,7 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #self-hand{display:grid;grid-template-columns:repeat(5,minmax(0,68px));grid-auto-rows:max-content;align-content:start;align-items:start;justify-content:start;gap:4px 3px;padding:2px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 #self-hand .card{width:100%;min-width:0;height:auto;max-height:95px;aspect-ratio:63/88;touch-action:pan-y}
 @media(max-width:600px) and (min-height:651px){.app:not(.hand-expanded){grid-template-rows:46px 44px minmax(0,1fr) 46px 124px 20px}.app:not(.hand-expanded) #self-hand{height:102px;max-height:102px}}
-@media(max-width:600px) and (max-height:650px) and (orientation:portrait){.app:not(.hand-expanded){grid-template-rows:42px 38px minmax(0,1fr) 44px 106px 18px}.app:not(.hand-expanded) #self-hand{height:83px;max-height:83px}}
+@media(max-width:600px) and (max-height:650px) and (orientation:portrait){.app:not(.hand-expanded){grid-template-rows:42px 46px minmax(0,1fr) 44px 106px 18px}.app:not(.hand-expanded) #self-hand{height:83px;max-height:83px}}
 @media(max-height:650px){#self-hand{grid-template-columns:repeat(5,minmax(0,55px))}#self-hand .card{max-height:77px}}
 @media(orientation:landscape) and (max-height:520px){#self-hand{grid-template-columns:repeat(5,minmax(0,22px))}#self-hand .card{max-height:30px}}
 /* Large hand keeps readable art and also scrolls vertically (up to three per row). */
@@ -729,3 +729,35 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .opponent-replay-public-card{width:36px;aspect-ratio:63/88;display:grid;position:relative}
 .opponent-replay-public-card img{width:100%;height:100%;object-fit:contain;grid-area:1/1;border-radius:3px}
 .opponent-replay-public-card img[hidden]{display:none}
+
+/* Hand overview: clear continuation, and a larger vertical five-column tray. */
+.hand-heading{gap:5px}
+.hand-heading>strong{white-space:nowrap;flex:none}
+.hand-heading #hand-scroll-status{flex:1;min-width:0;font-size:10px;color:#526b60;text-align:center;white-space:nowrap}
+.hand-heading #hand-scroll-status.has-more{font-weight:800;color:#276956}
+#self-hand{scrollbar-width:thin;scrollbar-color:#779b87 #e4eae4}
+#self-hand::-webkit-scrollbar{width:5px}
+#self-hand::-webkit-scrollbar-thumb{border-radius:5px;background:#779b87}
+#self-hand::-webkit-scrollbar-track{background:#e4eae4}
+.app{position:relative}
+.app.hand-expanded .hand-panel{position:absolute;left:10px;right:10px;bottom:20px;transform:none;height:min(64dvh,560px);min-height:0;overflow:hidden;z-index:40}
+.app.hand-expanded #self-hand{height:calc(100% - 30px)!important;max-height:none!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-content:start}
+.app.hand-expanded #self-hand .card{width:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;height:auto!important;aspect-ratio:63/88!important}
+@media(orientation:landscape) and (max-height:520px){.app.hand-expanded .hand-panel{height:75dvh}.app.hand-expanded #self-hand{grid-template-columns:repeat(7,minmax(0,1fr))}}
+/* Distinct public movement categories; reveal the groups in receipt order. */
+#opponent-action-replay .opponent-replay-public-group{border-top:1px solid #c7d6cc;padding-top:4px;display:grid;gap:3px}
+#opponent-action-replay .opponent-replay-group-label{font-size:11px;font-weight:800;color:#285746}
+#opponent-action-replay .opponent-replay-public-cards{gap:5px;align-items:flex-start}
+#opponent-action-replay .opponent-replay-card-item{width:52px;display:grid;gap:2px;justify-items:center}
+#opponent-action-replay .opponent-replay-public-card{width:40px}
+#opponent-action-replay .opponent-replay-card-name{font-size:9px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+#opponent-action-replay[data-speed="fast"] .opponent-replay-public-group+.opponent-replay-public-group{animation-delay:.28s}
+#opponent-action-replay[data-speed="slow"] .opponent-replay-public-group+.opponent-replay-public-group{animation-delay:.65s}
+
+/* Terminal match control is reachable during opponent replay. */
+#concede-match{margin-left:auto;flex:none;min-height:22px;padding:1px 7px;font-size:10px;font-weight:750;border-radius:5px;border-color:#d2a29a;background:#fff8f5;color:#91443b;white-space:nowrap}
+.app.preparing-match .table,.app.preparing-match .turnbar,.app.preparing-match .actionbar,.app.preparing-match .hand-panel,.app.preparing-match footer{visibility:hidden}
+.app.preparing-match::after{content:'新しい対戦を準備中';position:absolute;top:35%;left:0;right:0;text-align:center;font-weight:700;color:#526b60;pointer-events:none}
+
+/* Concession and recent-action status need two non-overlapping rows on compact phones. */
+@media(max-width:600px) and (orientation:portrait){.turnbar #recent-actions{flex:0 0 100%;height:19px;min-height:19px;max-height:19px}.turnbar{row-gap:2px}#concede-match{height:22px;line-height:16px}}

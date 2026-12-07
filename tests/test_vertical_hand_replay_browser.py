@@ -28,10 +28,12 @@ async def main():
    menu=await page.locator('#menu-open').bounding_box()
    assert header['x']<=control['x'] and control['x']+control['width']<=menu['x']+1 and control['y']>=header['y'] and control['y']+control['height']<=header['y']+header['height']+1,(header,control,menu)
    await hand.evaluate('e=>e.scrollTop=0')
+   await page.wait_for_function('document.getElementById("hand-scroll-status").textContent.includes("下に")')
    geometry=await hand.evaluate('''e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),cs=[...e.children].map(c=>c.getBoundingClientRect());return {columns:s.gridTemplateColumns.split(" ").length,scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight,firstFive:cs.slice(0,5).every(c=>c.top===cs[0].top&&c.bottom<=r.bottom+1),nextRow:cs[5].top>cs[0].top,board:document.querySelector(".table").getBoundingClientRect().toJSON()}}''')
    assert geometry['columns']==5 and geometry['scrollWidth']<=geometry['clientWidth']+1 and geometry['scrollHeight']>geometry['clientHeight'] and geometry['firstFive'] and geometry['nextRow'],geometry
    await hand.evaluate('e=>e.scrollTop=e.scrollHeight')
    assert await hand.evaluate('e=>e.scrollTop')>0
+   await page.wait_for_function('document.getElementById("hand-scroll-status").textContent.includes("上に")')
    assert await page.locator('.table').evaluate('e=>e.getBoundingClientRect().toJSON()')==geometry['board']
   await hand.evaluate('e=>e.scrollTop=0')
   box=await cards.first.bounding_box();cdp=await context.new_cdp_session(page)
@@ -65,6 +67,8 @@ async def main():
   assert await page.evaluate('PokecaMobile.port.getSnapshot().players[0].active.energyCards.length')==1
   await page.locator('#hand-expand').tap()
   assert await hand.evaluate('e=>getComputedStyle(e).overflowY')=='auto'
+  assert await hand.evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length')==5
+  assert await hand.evaluate('e=>e.scrollHeight<=e.clientHeight+2')
   await page.locator('#hand-expand').tap()
   await page.evaluate('''()=>{window.replayEvidence=[];new MutationObserver(()=>{const n=document.getElementById("opponent-action-replay");if(!n||n.hidden){if(window.replayEvidence.length&&!window.replayEndAt)window.replayEndAt=performance.now();return;}const a=n.querySelector(".opponent-replay-art img"),copy=n.querySelector(".opponent-replay-copy"),phase=n.dataset.phase;if(!copy||!a)return;const s=getComputedStyle(n),record={phase,name:copy.querySelector("strong")?.textContent,action:!!copy.querySelector(".opponent-replay-action"),result:!!copy.querySelector(".opponent-replay-result"),background:s.backgroundColor,card:a.alt,cardFit:getComputedStyle(a).objectFit,pointer:s.pointerEvents};if(JSON.stringify(record)!==JSON.stringify(window.replayEvidence.at(-1)&&Object.fromEntries(Object.entries(window.replayEvidence.at(-1)).filter(([k])=>k!=='at'))))window.replayEvidence.push({...record,at:performance.now()});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["data-phase","hidden"]});}''')
   await page.evaluate('PokecaMobile.setAnimationsEnabled(true)')
@@ -148,8 +152,16 @@ async def main():
   await choose_speed('最速','fast')
   # Exercise real public and private effect receipts in ordinary history (not mock card data).
   initial=await page.evaluate(FIXTURE,{'firstDeck':1,'active':['ドラメシヤ','ロケット団のニューラ'],'hand':{'1':['ハイパーボール','シアノ','トウコ']},'opponentTurn':True})
-  public_result=await page.evaluate('''()=>{const p=PokecaMobile.port,s=p.getSnapshot(),ai=s.players[1],item=ai.hand.find(c=>c.name==='ハイパーボール'),option=p.getHandOptions('ai',item.id).find(o=>o.ok);const action={...option.action,selections:{}};for(const r0 of option.requests){const r=Pokeca.resolveReferenceRequest(r0,option.requests,action.selections);action.selections[r.key]=r.candidates.slice(0,r.key==='discard'?2:1).map(c=>c.instanceId||c.id);}const selected=action.selections.cards[0],card=ai.deck.find(c=>c.id===selected);return {result:p.dispatch('ai',action),name:card.name};}''')
+  public_result=await page.evaluate('''()=>{const p=PokecaMobile.port,s=p.getSnapshot(),ai=s.players[1],item=ai.hand.find(c=>c.name==='ハイパーボール'),option=p.getHandOptions('ai',item.id).find(o=>o.ok);const action={...option.action,selections:{}};for(const r0 of option.requests){const r=Pokeca.resolveReferenceRequest(r0,option.requests,action.selections);action.selections[r.key]=r.candidates.slice(0,r.key==='discard'?2:1).map(c=>c.instanceId||c.id);}const selected=action.selections.cards[0],card=ai.deck.find(c=>c.id===selected);return {result:PokecaMobile.replayTestAction(action),name:card.name,discardNames:action.selections.discard.map(id=>ai.hand.find(c=>c.id===id).name)};}''')
   assert public_result['result']['ok'],public_result
+  await page.locator('#opponent-action-replay[data-phase="result"]').wait_for()
+  discard_group=page.locator('[data-result-label="トラッシュしたカード"]')
+  add_group=page.locator('[data-result-label="手札に加えたカード"]')
+  assert await discard_group.locator('.opponent-replay-card-item').count()==2
+  assert await add_group.locator('.opponent-replay-card-item').count()==1
+  assert sorted(await discard_group.locator('.opponent-replay-card-name').all_text_contents())==sorted(public_result['discardNames'])
+  assert await add_group.locator('.opponent-replay-card-name').text_content()==public_result['name']
+  await page.wait_for_function('!PokecaMobile.isOpponentBusy()')
   await page.locator('#history-open').tap()
   log=await page.locator('#sheet-content').inner_text()
   assert '公開：'+public_result['name'] in log,log
@@ -164,7 +176,29 @@ async def main():
   assert '相手が山札から2枚手札に加えた' in log,log
   assert all(name not in log for name in private_result['names']),(private_result['names'],log)
   await page.locator('#sheet-close').tap()
+  # Concession must cancel an active slow replay without moving a single card.
+  await page.locator('#opponent-speed-quick').select_option('slow')
+  await page.evaluate(FIXTURE,{'opponentEndOnly':True})
+  assert (await page.evaluate("PokecaMobile.replayTestAction({type:'end_turn'})"))['ok']
+  await page.locator('#opponent-action-replay[data-phase="name"]').wait_for()
+  await page.locator('#concede-match').tap()
+  await page.locator('#confirm-dialog[open]').wait_for()
+  await page.locator('#confirm-cancel').tap()
+  assert await page.evaluate('PokecaMobile.port.getSnapshot().status')=='active'
+  await page.evaluate(FIXTURE,{'opponentEndOnly':True})
+  assert (await page.evaluate("PokecaMobile.replayTestAction({type:'end_turn'})"))['ok']
+  await page.locator('#opponent-action-replay[data-phase="name"]').wait_for()
+  before_concede=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  await page.locator('#concede-match').tap()
+  await page.locator('#confirm-ok').tap()
+  await page.locator('#app').wait_for(state='hidden')
+  after_concede=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  assert after_concede['status']=='finished' and after_concede['winner']=='ai'
+  assert before_concede['players']==after_concede['players']
+  assert after_concede['history'][-1]['type']=='concede'
+  assert await page.locator('#opponent-action-replay').is_hidden()
+  assert (await page.evaluate('PokecaMobile.port.restoreSession(PokecaMobile.port.getResumeSnapshot())'))['ok']
   assert not errors,errors
-  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'publicSearchIdentity':True,'privateSearchNoIdentity':True,'physicalAndroidVerified':False},ensure_ascii=False))
+  (ROOT/'artifacts/vertical-hand-replay.json').write_text(json.dumps({'fiveColumns':True,'touchScrollNoMutation':True,'longPressNoMutation':True,'tapAttach':True,'replay':evidence,'speedChoices':True,'slowReplay':stages,'fastestNoReplay':True,'sameBoardAcrossSpeeds':True,'speedPersisted':True,'quickSpeedHeader':True,'liveSpeedSelection':True,'noRepeatedEndTurn':True,'handScrollHint':True,'expandedOverviewFiveColumns':True,'publicMovementGroups':True,'concedeCancelsReplay':True,'concedePreservesCards':True,'publicSearchIdentity':True,'privateSearchNoIdentity':True,'physicalAndroidVerified':False},ensure_ascii=False))
   await context.close();await browser.close()
 if __name__=='__main__':asyncio.run(main())
