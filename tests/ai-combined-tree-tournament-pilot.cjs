@@ -124,8 +124,18 @@ const engine=engineContext.window.Pokeca;
  }
  const seeds=Array.from({length:1},(_,i)=>Math.imul(73001+shard+i,2654435761)>>>0);
  const result=await runStrengthBenchmark({engine,decks,seeds,pairOffset:shard,candidate:q=>{probe(q);probePayment(q);return engine.chooseTacticalCandidate(q);},control:q=>{probe(q);probePayment(q);return control(legacyMenu(q));},progress:r=>console.log('MATCH',JSON.stringify({attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
+ // Mirror matches remove archetype advantage. Each seat uses the exact same
+ // 60-card list, with paired first-player assignments and fresh seeds.
+ const mirrorIndex=[1,1,0,2,3,1][shard],mirrorDeck=decks[mirrorIndex];
+ const mirrorSeeds=[Math.imul(84001+shard,2654435761)>>>0];
+ const mirrorDecks=Array.from({length:4},()=>mirrorDeck);
+ const mirror=await runStrengthBenchmark({engine,decks:mirrorDecks,seeds:mirrorSeeds,pairOffset:shard,
+  candidate:q=>{probe(q);probePayment(q);return engine.chooseTacticalCandidate(q);},
+  control:q=>{probe(q);probePayment(q);return control(legacyMenu(q));},
+  progress:r=>console.log('MIRROR_MATCH',JSON.stringify({deck:mirrorDeck.name,attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
+ assert.equal(mirror.attempted,4);assert.equal(mirror.unfinished,0,JSON.stringify(mirror.errors));assert.deepEqual(mirror.errors,[]);
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
- fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities},null,2));
+ fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
  console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
  console.log('DECISION_CHANGES '+JSON.stringify(result.changes));

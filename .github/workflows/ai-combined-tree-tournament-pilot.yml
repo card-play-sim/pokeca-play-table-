@@ -60,11 +60,17 @@ jobs:
           const rows=fs.readdirSync('results').filter(x=>x.endsWith('.json')).map(x=>JSON.parse(fs.readFileSync('results/'+x)));
           assert.equal(rows.length,6);
           const sum={attempted:0,wins:0,losses:0,unfinished:0,privacy:0,changes:{},decks:{}};
-          const seeds=new Set();
+          const seeds=new Set(),mirrorSeeds=new Set();
+          const mirror={attempted:0,wins:0,losses:0,unfinished:0,decks:{},changes:{}};
           let benchProofs=0,benchOpportunities=0,previewRejected=0,paymentProofs=0,paymentOpportunities=0;
           for(const row of rows){
            assert.equal(row.controlCommit,'8355a2e0ea0df861611c40409b5bce5d8c8890bc');
            for(const seed of row.seeds){assert(!seeds.has(seed));seeds.add(seed);}
+           for(const seed of row.mirrorSeeds){assert(!mirrorSeeds.has(seed));mirrorSeeds.add(seed);}
+           assert.equal(row.mirror.attempted,4);assert.deepEqual(row.mirror.errors,[]);
+           const m=mirror.decks[row.mirrorIndex]||={wins:0,losses:0,unfinished:0};
+           for(const k of ['attempted','wins','losses','unfinished']){mirror[k]+=row.mirror[k];if(k!=='attempted')m[k]+=row.mirror[k];}
+           for(const [k,v] of Object.entries(row.mirror.changes))mirror.changes[k]=(mirror.changes[k]||0)+v;
            for(const k of ['attempted','wins','losses','unfinished'])sum[k]+=row.result[k];
            sum.privacy+=row.privacy.filter(x=>x.passed).length;
            benchProofs+=Number(row.benchProof===true);benchOpportunities+=row.benchOpportunities;previewRejected+=row.previewRejected;
@@ -80,5 +86,8 @@ jobs:
           assert.equal(seeds.size,6);
           assert.equal(sum.unfinished,0);
           assert.equal(sum.privacy,12);
+          assert.equal(mirror.attempted,24);assert.equal(mirror.unfinished,0);assert.equal(mirrorSeeds.size,6);
+          assert.equal(Object.keys(mirror.decks).length,4);assert([...mirrorSeeds].every(seed=>!seeds.has(seed)));
+          console.log('MIRROR_TREE_PILOT '+JSON.stringify(mirror));
           console.log('COMBINED_TREE_PILOT '+JSON.stringify(sum)); // includes deterministic bench preparation proof per shard
           NODE
