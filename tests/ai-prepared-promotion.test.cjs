@@ -16,7 +16,7 @@ function fixture(){
    const p=s.players[0];assert.equal(move.target,'active');
    return {...s,players:[{...p,normalEnergyAttached:true,hand:[],active:{...p.active,prepared:true}},s.players[1]]};
   },
-  previewAIAttack(s){const p=s.players[0].active;const damage=p.prepared?config.prepared[p.id]:config.damage[p.id];return {damage,exact:true,prizes:damage>=100?1:0,win:false};}
+  previewAIAttack(s){const p=s.players[0].active;const damage=p.prepared?config.prepared[p.id]:config.damage[p.id];return {damage,exact:true,prizes:damage>=s.players[1].active.hp?1:0,win:!!config.win&&damage>=s.players[1].active.hp};}
  };
  return {input,own,rival,runtime,config};
 }
@@ -34,4 +34,14 @@ test('internal RNG rejected',f=>f.input.observation.referenceRngState=42,a);
 test('not a forced replacement',f=>f.input.observation.pendingReferenceChoice.kind='SWITCH',a);
 test('own-turn replacement preserved',f=>f.input.observation.turnPlayer='you',a);
 test('pending prize preserved',f=>f.input.observation.pendingPrizeSelection={},a);
+function tiny(f){
+ f.rival.active.hp=10;
+ f.own.bench[0].hp=70;f.own.bench[0].attacks=[{cost:['無色','無色'],damage:60}];
+ f.own.bench[1].hp=60;f.own.bench[1].attacks=[{cost:['無色'],damage:10},{cost:['無色','無色'],damage:30}];
+ f.config.prepared.b=10;
+}
+test('preserve stronger continuing attacker over tiny KO',tiny,a);
+test('preserve stronger attacker with an existing energy',f=>{tiny(f);f.own.bench[0].energyCards=[{kind:'energy',energyType:'超'}];},a);
+test('terminal win overrides continued pressure',f=>{tiny(f);f.config.win=true;},b);
+test('meaningful knockout not blocked by tiny-KO guard',f=>{tiny(f);f.rival.active.hp=100;f.config.prepared.b=100;},b);
 console.log('PASS '+count+' prepared promotion tests');
