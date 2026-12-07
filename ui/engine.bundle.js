@@ -7849,7 +7849,7 @@ function previewAIFollowup(observation,actor,action){
 }
 // Bounded search uses public observations only. Only deterministic actions
 // whose entire transition is visible are replayed on an isolated copy.
-function publicAIPreparation(g,actor,action){
+function publicAIPreparation(g,actor,action,tactical=false){
  const p=player(g,actor),other=opponent(g,actor);
  const abilities=side=>field(side).flatMap(c=>enabledAbilities(g,c)).map(a=>a.plan.mechanic);
  if(g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||!p.active)return false;
@@ -7866,20 +7866,27 @@ function publicAIPreparation(g,actor,action){
  if(action.type==='use_ability'){
   const source=field(p).find(c=>id(c)===action.sourceInstanceId);
   const plan=record(source)?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
+  if(tactical&&publicAcceleration(plan,action))return true;
   return plan?.mechanic==='ABILITY_SWITCH_OWN'&&!plan.opponentChoosesAfter&&
    !abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
+  if(tactical&&publicAcceleration(plan,action))return true;
   return ['HEAL_DAMAGE','ENERGY_SWITCH','BOOST_EX_DAMAGE_THIS_TURN'].includes(plan?.mechanic)||
    ['SWITCH','BOSS','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  return false;
 }
-function previewAITransition(observation,actor,action){
+function publicAcceleration(plan,action){
+ return plan?.mechanic==='MASS_ENERGY_ROUTE'&&['discard','hand'].includes(plan.zone)&&
+  !plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&Array.isArray(action.selections?.energy)&&
+  action.selections.energy.length>0;
+}
+function previewAITransition(observation,actor,action,{tactical=false}={}){
  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
- if(!publicAIPreparation(observation,actor,action)||preflight(observation,actor,action).errors.length)return null;
+ if(!publicAIPreparation(observation,actor,action,tactical)||preflight(observation,actor,action).errors.length)return null;
  const next=copy(observation);
  // Reject incidental private operations, even if a new passive is later
  // added to a deterministic preparation path.
@@ -7896,7 +7903,7 @@ function previewAITransition(observation,actor,action){
  p.handCount=p.hand.length;
  return next;
 }
-function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false}={}){
+function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false}={}){
  const p=player(g,actor),next=[],moves=[];
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
   if(moves.length>=attacks)break;
@@ -7923,19 +7930,18 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  if(includeEffects&&next.length<preparations)for(const card of p.hand){
   for(const option of handOptions(g,actor,id(card))){
    if(next.length>=preparations)break;
-   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(request=>request.hiddenUntilActivation)||
-      !publicAIPreparation(g,actor,option.action))continue;
+   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(request=>request.hiddenUntilActivation))continue;
    const a=completeAction(g,actor,option);
+   if(!publicAIPreparation(g,actor,a,tactical))continue;
    if(!preflight(g,actor,a).errors.length)next.push(a);
   }
   if(next.length>=preparations)break;
  }
  if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
   if(next.length>=preparations)break;
-  if(['retreat','ability'].includes(option.kind)&&publicAIPreparation(g,actor,option.action)){
-   const a=option.kind==='ability'?completeAction(g,actor,option):option.action;
-   if(!preflight(g,actor,a).errors.length)next.push(a);
-  }
+  if(!['retreat','ability'].includes(option.kind))continue;
+  const a=option.kind==='ability'?completeAction(g,actor,option):option.action;
+  if(publicAIPreparation(g,actor,a,tactical)&&!preflight(g,actor,a).errors.length)next.push(a);
  }
  return {next,moves};
 }
@@ -8340,7 +8346,76 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
   return best?.action;
 }
 
-function chooseStrategicCandidate(input) {
+function developmentContext(g, own, opponent, strategy, actions, runtime) {
+  const roster = field(own);
+  const chosenEnergy = own.hand.filter(card => card.kind === 'energy');
+  const power = card => attackPotential(card, [], strategy.profile.energy, runtime.energyUnits(card));
+  const readyByTarget = new Map();
+  for (const pokemon of roster) {
+    let best = power(pokemon);
+    for (const energy of chosenEnergy) {
+      const after = { ...pokemon, energyCards: [...(pokemon.energyCards || []), energy] };
+      best = Math.max(best, power(after));
+    }
+    readyByTarget.set(id(pokemon), best);
+  }
+  const playableDevelopment = new Set(actions.filter(action => ['evolve', 'bench_basic'].includes(action.type)).map(action => action.cardId));
+  const bestField = Math.max(0, ...readyByTarget.values());
+  const stalled = !actions.some(action => action.type === 'attack_turn') && bestField < 42 &&
+    (!chosenEnergy.length || !own.bench.length || !actions.some(action => action.type === 'attach_energy'));
+  let retaliation = { damage: 0, exact: false };
+  const next = futureTurn(g, opponent.id, 1);
+  for (const move of runtime.previewAIOptions(next, opponent.id, { attacks: 3, preparations: 0 }).moves) {
+    const hit = runtime.previewAIAttack(next, opponent.id, move, { evaluateKnockout: true });
+    if (hit.exact && hit.damage > retaliation.damage) retaliation = hit;
+  }
+  return { own, strategy, power, readyByTarget, playableDevelopment, stalled,
+    exposed: retaliation.exact && retaliation.damage >= hp(own.active) };
+}
+
+function developmentBonus(action, context, runtime) {
+  const { own, strategy, power, readyByTarget, playableDevelopment, stalled, exposed } = context;
+  const opening = strategy.phase === 'setup';
+  const energy = action.type === 'attach_energy' ? own.hand[action.cardIndex] : null;
+  if (energy?.kind === 'energy') {
+    const active = action.target === 'active';
+    const target = active ? own.active : own.bench[action.target];
+    if (!target) return 0;
+    const prepared = { ...target, energyCards: [...(target.energyCards || []), energy] };
+    const gain = power(prepared) - power(target);
+    const evolve = own.hand.find(card => card.kind === 'pokemon' && card.evolvesFrom &&
+      card.evolvesFrom === (target.species || target.name));
+    const growth = evolve ? Math.max(0, power({ ...evolve, energyCards: prepared.energyCards }) -
+      power({ ...evolve, energyCards: target.energyCards })) : 0;
+    if (active && exposed && power(prepared) < 55) return -30;
+    return Math.min(26, growth * (opening ? 0.8 : 0.5)) + (!active && exposed && gain > 0 ? 17 : 0) -
+      (gain <= 0 && growth <= 0 ? 24 : 0);
+  }
+  if (action.type === 'bench_basic') {
+    const card = own.hand.find(candidate => id(candidate) === action.cardId);
+    if (!card) return 0;
+    const line = card.species || card.name;
+    const deployed = field(own).some(pokemon => (pokemon.species || pokemon.name) === line);
+    const realized = own.hand.some(candidate => candidate.kind === 'pokemon' && candidate.evolvesFrom === line);
+    return (opening && realized && !deployed ? 27 : 0) +
+      (exposed && !own.bench.length ? 34 : 0) -
+      (own.bench.length >= 3 && deployed && !realized ? 18 : 0);
+  }
+  if (action.type === 'evolve') return opening && playableDevelopment.has(action.cardId) ? 12 : 0;
+  if (!['use_ability', 'play_item', 'play_supporter'].includes(action.type) || action.referenceTrainerCoinStart) return 0;
+  const plan = effectPlan(own, action, runtime);
+  const commands = plan?.commands || [];
+  const resetsHand = commands.includes('RETURN_TO_DECK') || commands.includes('DISCARD') && plan?.discardAll;
+  const wanted = playableDevelopment.size + Number(own.hand.some(card => card.kind === 'energy'));
+  const draws = commands.includes('DRAW') && own.deckCount >= 3;
+  const search = commands.includes('SEARCH_DECK') && own.deckCount > 0;
+  const acceleration = commands.includes('ATTACH_ENERGY') && Math.max(0, ...readyByTarget.values()) < 90;
+  return (stalled && draws ? 34 : 0) + (stalled && search ? 23 : 0) +
+    (acceleration ? 18 : 0) - (resetsHand && wanted > 1 ? 24 : 0) +
+    (stalled && action.type === 'use_ability' && draws ? 11 : 0);
+}
+
+function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
@@ -8365,23 +8440,28 @@ function chooseStrategicCandidate(input) {
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g, own, opponent);
     const estimate = { probes: 18 };
+    const context = tactical && strategy.phase !== 'finish' ?
+      developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
+    const preparation = (state, side, rival, action) => preparationRank(state, side, rival, action, strategy, runtime) +
+      (context && state === g ? developmentBonus(action, context, runtime) : 0);
     const ranked = legalActions.map((action, index) => ({
-      action, index, preparation: preparationRank(g, own, opponent, action, strategy, runtime)
+      action, index, preparation: preparation(g, own, opponent, action)
     }));
     const attacks = ranked.filter(x => x.action.type === 'attack_turn').slice(0, 4);
     const preparations = ranked.filter(x => x.preparation > 0).sort((a, b) => b.preparation - a.preparation || a.index - b.index).slice(0, 5);
     let best = { action: normal, score: 24 };
     for (const { action } of attacks) {
       const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
-      const score = publicExchange(g, actor, hit, runtime, estimate);
+      const keepsBuilding = context && context.stalled && !hit.win && !(hit.exact && hit.damage >= hp(opponent.active));
+      const score = publicExchange(g, actor, hit, runtime, tactical ? { probes: 4 } : estimate) - (keepsBuilding ? 12 : 0);
       if (score > best.score) best = { action, score };
     }
     for (const { action, preparation } of preparations) {
-      const state = runtime.previewAITransition(g, actor, action);
+      const state = runtime.previewAITransition(g, actor, action, { tactical });
       let score = preparation;
       if (state && estimate.probes > 0) {
         estimate.probes--;
-        const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true });
+        const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true, tactical });
         const positions = [{ state, moves, steps: 1 }];
         const current = state.players.find(side => side.id === actor), rival = state.players.find(side => side.id !== actor);
         const ordered = next.map(action => ({ action, score: preparationRank(state, current, rival, action, strategy, runtime) }))
@@ -8389,14 +8469,24 @@ function chooseStrategicCandidate(input) {
         for (const { action: followup } of ordered) {
           if (estimate.probes < 4) break;
           estimate.probes--;
-          const after = runtime.previewAITransition(state, actor, followup);
+          const after = runtime.previewAITransition(state, actor, followup, { tactical });
           if (after) positions.push({ state: after, moves: runtime.previewAIOptions(after, actor, { attacks: 3, preparations: 0 }).moves, steps: 2 });
         }
+        const plans = [];
         for (const position of positions) for (const move of position.moves) {
           const hit = runtime.previewAIAttack(position.state, actor, move, { evaluateKnockout: true });
           if (hit.win) return action;
-          score = Math.max(score, 0.55 * preparation +
+          if (tactical) {
+            const target = position.state.players.find(side => side.id !== actor).active;
+            plans.push({ position, hit, value: attackReward(hit, target, own.prizes) - 14 * position.steps });
+          } else score = Math.max(score, 0.55 * preparation +
             publicExchange(position.state, actor, hit, runtime, estimate) - 14 * position.steps);
+        }
+        if (plans.length) {
+          plans.sort((a, b) => b.value - a.value);
+          const { position, hit } = plans[0];
+          score = Math.max(score, 0.55 * preparation +
+            publicExchange(position.state, actor, hit, runtime, { probes: 4 }) - 14 * position.steps);
         }
       }
       if (strategy.phase === 'finish' && !state && action.type !== 'bench_basic') score *= 0.8;
@@ -8408,7 +8498,12 @@ function chooseStrategicCandidate(input) {
   }
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement, chooseStrategicCandidate };
+function chooseTacticalCandidate(input) {
+  return chooseStrategicCandidate(input, true);
+}
+
+module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus };
 
 },"pokeca_effect_data":function(require,module,exports){
 module.exports={"dataset":{"schemaVersion":"0.1","dataset":"effect-analysis-proof-01","records":[{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"45164","cardId":"pcg-jp-45164","cardName":"ケルディオ","cardNumber":"SV5K 018/071","regulationMark":"H","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/45164/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"クイックドロー","cost":["水"],"damage":"20","text":"自分の山札を2枚引く。"}]},"effects":[{"effectId":"pcg-jp-45164_attack_quick-draw","source":{"type":"ATTACK","name":"クイックドロー"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"SELF","zone":"DECK"},"commands":[{"order":1,"command":"DAMAGE","amount":20,"target":"OPPONENT_ACTIVE","source":"ATTACK_PRINTED_DAMAGE"},{"order":2,"command":"DRAW","amount":2,"player":"SELF","sourceText":"自分の山札を2枚引く。"}],"duration":{"type":"IMMEDIATE"},"status":"validated"}],"commandsUsed":["DAMAGE","DRAW"],"analysis":{"status":"validated","unresolved":[]},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"50623","cardId":"pcg-jp-50623","cardName":"ラプラス","cardNumber":"M6a 011/103","regulationMark":"J","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/50623/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"のせておよぐ","cost":["無色"],"damage":null,"text":"自分の山札からサポートを1枚選び、相手に見せて、手札に加える。そして山札を切る。"}]},"effects":[{"effectId":"pcg-jp-50623_attack_nosete-oyogu","source":{"type":"ATTACK","name":"のせておよぐ"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"SELF","zone":"DECK","filter":[{"field":"cardType","operator":"EQUALS","value":"SUPPORTER"}],"min":1,"max":1},"commands":[{"order":1,"command":"SEARCH_DECK","player":"SELF","zone":"DECK","filter":[{"field":"cardType","operator":"EQUALS","value":"SUPPORTER"}],"min":1,"max":1,"resultRef":"selected_supporter"},{"order":2,"command":"REVEAL","cardsRef":"selected_supporter","toPlayer":"OPPONENT"},{"order":3,"command":"ADD_TO_HAND","cardsRef":"selected_supporter","player":"SELF","fromZone":"DECK","toZone":"HAND"},{"order":4,"command":"SHUFFLE_DECK","player":"SELF"}],"duration":{"type":"IMMEDIATE"},"status":"validated"}],"commandsUsed":["SEARCH_DECK","REVEAL","ADD_TO_HAND","SHUFFLE_DECK"],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":true,"added":["ADD_TO_HAND"],"reason":"RETURN_TO_HANDは既存領域から手札へ『戻す』意味であり、山札検索で選んだカードを山札から手札へ移動する処理に流用すると移動元と意味が曖昧になるため。"}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"45159","cardId":"pcg-jp-45159","cardName":"ワニノコ","cardNumber":"SV5K 013/071","regulationMark":"H","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/45159/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"かじりつく","cost":["水"],"damage":"10","text":"次の相手の番、このワザを受けたポケモンは、にげられない。"}]},"effects":[{"effectId":"pcg-jp-45159_attack_kajiritsuku","source":{"type":"ATTACK","name":"かじりつく"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"OPPONENT","selector":"ATTACK_RECIPIENT","tracking":{"type":"POKEMON_INSTANCE_ID","bindAs":"attack_recipient"}},"commands":[{"order":1,"command":"DAMAGE","amount":10,"targetRef":"attack_recipient","source":"ATTACK_PRINTED_DAMAGE"},{"order":2,"command":"ADD_STATE","targetRef":"attack_recipient","state":{"stateType":"RETREAT_PROHIBITED","scope":"RETREAT_ACTION_ONLY","blocks":["RETREAT"],"doesNotBlock":["SWITCH","FORCE_SWITCH"]},"duration":{"type":"OPPONENT_NEXT_TURN","startsAt":{"event":"ATTACK_EFFECT_RESOLVED"},"activeDuring":{"turnPlayer":"OPPONENT","occurrence":"NEXT"},"endsAt":{"event":"END_OF_TURN","turnPlayer":"OPPONENT","occurrence":"NEXT"},"remove":{"command":"REMOVE_STATE","stateType":"RETREAT_PROHIBITED","targetRef":"attack_recipient"}}}],"duration":{"type":"MIXED","immediateCommands":[1],"statefulCommands":[2]},"status":"validated"}],"commandsUsed":["DAMAGE","ADD_STATE","REMOVE_STATE"],"stateDefinitionsUsed":[{"stateType":"RETREAT_PROHIBITED","meaning":"対象ポケモンはルール上の『にげる』を実行できない。","scope":"RETREAT_ACTION_ONLY","explicitlyNotEquivalentTo":["SWITCH_PROHIBITED"]}],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":false,"added":[],"changed":[]},"stateDefinitionChange":{"required":true,"added":["RETREAT_PROHIBITED"],"reason":"ADD_STATE/REMOVE_STATEは既存命令で足りるが、『にげられない』をSWITCH禁止と混同しないため、カード非依存の共通状態型が必要。"}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"50384","cardId":"pcg-jp-50384","cardName":"ヤミラミ","cardNumber":"M6 046/076","regulationMark":"J","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/50384/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"ふきつなめ","cost":["悪","無色"],"damage":null,"text":"相手のポケモン1匹に、ダメカンを5個のせる。"}]},"effects":[{"effectId":"pcg-jp-50384_attack_fukitsuname","source":{"type":"ATTACK","name":"ふきつなめ"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"OPPONENT","zone":"IN_PLAY","pokemonScope":"ANY_OPPONENT_POKEMON","allowedPositions":["ACTIVE","BENCH"],"min":1,"max":1,"selection":"PLAYER_CHOICE"},"commands":[{"order":1,"command":"PLACE_DAMAGE_COUNTERS","target":{"player":"OPPONENT","pokemonScope":"ANY_OPPONENT_POKEMON","allowedPositions":["ACTIVE","BENCH"],"selectionCount":1},"counterCount":5,"damageEquivalent":50,"executionAuthority":{"canonicalQuantity":"counterCount","canonicalValue":5,"damageEquivalentIsInformational":true},"damagePipeline":{"usesDamageCommand":false,"usesAttackDamageCalculation":false,"applyWeakness":false,"applyResistance":false,"applyDamageModifiers":false,"blockedByPreventDamageOnly":false}}],"duration":{"type":"IMMEDIATE"},"status":"validated"}],"commandsUsed":["PLACE_DAMAGE_COUNTERS"],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":false,"added":[],"changed":[]},"commonDefinitionChange":{"required":false,"added":[],"changed":[]}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true,"damageVsDamageCountersSeparated":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"50639","cardId":"pcg-jp-50639","cardName":"ピカチュウ","cardNumber":"M6a 027/103","regulationMark":"J","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/50639/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"abilities":[{"name":"みをかくす","text":"このポケモンは、ベンチにいるかぎり、相手のポケモンからワザのダメージや効果を受けない。"}]},"effects":[{"effectId":"pcg-jp-50639_ability_miwokakusu","source":{"type":"ABILITY","name":"みをかくす"},"timing":{"phase":"CONTINUOUS","window":"ALWAYS_CHECK"},"condition":[{"left":"SOURCE_POKEMON_ZONE","operator":"EQUALS","right":"BENCH"}],"usageLimit":{"type":"NONE"},"mandatory":true,"target":{"selector":"SOURCE_POKEMON","tracking":{"type":"POKEMON_INSTANCE_ID","bindAs":"source_pokemon"}},"commands":[{"order":1,"command":"PREVENT_DAMAGE","targetRef":"source_pokemon","sourceFilter":{"controller":"OPPONENT","sourceType":"POKEMON","actionType":"ATTACK"},"damagePipeline":{"prevents":["DAMAGE"],"doesNotAutomaticallyPrevent":["PLACE_DAMAGE_COUNTERS"]}},{"order":2,"command":"PREVENT_EFFECT","targetRef":"source_pokemon","sourceFilter":{"controller":"OPPONENT","sourceType":"POKEMON","actionType":"ATTACK"},"effectScope":"EFFECTS_APPLIED_TO_TARGET_POKEMON","examplesOfCoveredEffectClasses":["PLACE_DAMAGE_COUNTERS","STATUS_CONDITION","ENERGY_MANIPULATION","ZONE_MOVEMENT","OTHER_ATTACK_EFFECT_APPLIED_TO_TARGET"],"doesNotPrevent":["ATTACK_DAMAGE"],"nonAttackSourcesExcluded":["SUPPORTER","ITEM","STADIUM"]}],"duration":{"type":"WHILE_CONDITION_TRUE","condition":{"left":"SOURCE_POKEMON_ZONE","operator":"EQUALS","right":"BENCH"},"deactivatesWhenConditionFalse":true},"status":"validated"}],"commandsUsed":["PREVENT_DAMAGE","PREVENT_EFFECT"],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":true,"added":["PREVENT_EFFECT"],"changed":[],"reason":"PREVENT_DAMAGEはDAMAGE経路だけを防止するため、『ワザの効果を受けない』をPLACE_DAMAGE_COUNTERS等を含めて正確に表現するには、ワザ効果そのものの適用を対象単位で防止する汎用命令が必要。"},"commonDefinitionChange":{"required":false,"added":[],"changed":[]}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true,"damageAndAttackEffectsSeparated":true,"damageAndDamageCountersSeparated":true}}]},"commandSet":{"schemaVersion":"0.1","commandSetVersion":"0.1","status":"proof-5-confirmed","commands":[{"name":"DRAW","origin":"v0.1-base"},{"name":"SEARCH_DECK","origin":"v0.1-base"},{"name":"SHUFFLE_DECK","origin":"v0.1-base"},{"name":"REVEAL","origin":"v0.1-base"},{"name":"DAMAGE","origin":"v0.1-base"},{"name":"PLACE_DAMAGE_COUNTERS","origin":"v0.1-base"},{"name":"MOVE_DAMAGE_COUNTERS","origin":"v0.1-base"},{"name":"HEAL","origin":"v0.1-base"},{"name":"ATTACH_ENERGY","origin":"v0.1-base"},{"name":"MOVE_ENERGY","origin":"v0.1-base"},{"name":"DISCARD","origin":"v0.1-base"},{"name":"RETURN_TO_HAND","origin":"v0.1-base"},{"name":"RETURN_TO_DECK","origin":"v0.1-base"},{"name":"SWITCH","origin":"v0.1-base"},{"name":"FORCE_SWITCH","origin":"v0.1-base"},{"name":"STATUS_CONDITION","origin":"v0.1-base"},{"name":"MODIFY_DAMAGE","origin":"v0.1-base"},{"name":"PREVENT_DAMAGE","origin":"v0.1-base"},{"name":"MODIFY_RETREAT_COST","origin":"v0.1-base"},{"name":"TAKE_PRIZE","origin":"v0.1-base"},{"name":"COIN_FLIP","origin":"v0.1-base"},{"name":"ABILITY_TRIGGER","origin":"v0.1-base"},{"name":"ADD_STATE","origin":"v0.1-base"},{"name":"REMOVE_STATE","origin":"v0.1-base"},{"name":"ADD_TO_HAND","origin":"proof-02-added","meaning":"指定されたカードを指定元ゾーンから手札へ加える。RETURN_TO_HANDの意味は変更しない。"},{"name":"PREVENT_EFFECT","origin":"proof-05-added","meaning":"sourceFilterに一致する効果が対象へ適用されることを防止する。PREVENT_DAMAGEとは独立。"}],"separationRules":{"DAMAGE_vs_PLACE_DAMAGE_COUNTERS":"strictly_separate","PREVENT_DAMAGE_vs_PREVENT_EFFECT":"strictly_separate","PREVENT_DAMAGE_doesNotAutomaticallyPrevent":["PLACE_DAMAGE_COUNTERS"]}},"stateDefinitions":{"schemaVersion":"0.1","stateDefinitionVersion":"0.1","states":[{"stateType":"RETREAT_PROHIBITED","origin":"proof-03-added","scope":"RETREAT_ACTION_ONLY","meaning":"対象ポケモンはルール上の「にげる」を実行できない。","blocks":["RETREAT"],"doesNotBlock":["SWITCH","FORCE_SWITCH"],"tracking":"POKEMON_INSTANCE_ID","removalCommand":"REMOVE_STATE"}]},"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"effect_schema_v0_1.json","title":"Pokeca Effect Analysis Schema v0.1","type":"object","required":["schemaVersion","dataset","records"],"properties":{"schemaVersion":{"const":"0.1"},"dataset":{"type":"string"},"records":{"type":"array","items":{"type":"object","required":["schemaVersion","parserVersion","officialCardId","cardId","officialText","effects","commandsUsed","analysis","validation"],"properties":{"schemaVersion":{"const":"0.1"},"parserVersion":{"type":"string"},"officialCardId":{"type":"string","minLength":1},"cardId":{"type":"string","minLength":1},"officialText":{"type":"object"},"effects":{"type":"array","items":{"type":"object","required":["effectId","source","commands","duration","status"],"properties":{"effectId":{"type":"string"},"source":{"type":"object"},"timing":{"type":"object"},"condition":{"type":"array"},"usageLimit":{"type":"object"},"mandatory":{"type":"boolean"},"target":{"type":"object"},"commands":{"type":"array","items":{"type":"object","required":["order","command"],"properties":{"order":{"type":"integer","minimum":1},"command":{"enum":["DRAW","SEARCH_DECK","SHUFFLE_DECK","REVEAL","DAMAGE","PLACE_DAMAGE_COUNTERS","MOVE_DAMAGE_COUNTERS","HEAL","ATTACH_ENERGY","MOVE_ENERGY","DISCARD","RETURN_TO_HAND","RETURN_TO_DECK","SWITCH","FORCE_SWITCH","STATUS_CONDITION","MODIFY_DAMAGE","PREVENT_DAMAGE","MODIFY_RETREAT_COST","TAKE_PRIZE","COIN_FLIP","ABILITY_TRIGGER","ADD_STATE","REMOVE_STATE","ADD_TO_HAND","PREVENT_EFFECT"]}},"additionalProperties":true}},"duration":{"type":"object"},"status":{"enum":["unparsed","needs_review","parsed","validated"]}},"additionalProperties":true}},"commandsUsed":{"type":"array","items":{"enum":["DRAW","SEARCH_DECK","SHUFFLE_DECK","REVEAL","DAMAGE","PLACE_DAMAGE_COUNTERS","MOVE_DAMAGE_COUNTERS","HEAL","ATTACH_ENERGY","MOVE_ENERGY","DISCARD","RETURN_TO_HAND","RETURN_TO_DECK","SWITCH","FORCE_SWITCH","STATUS_CONDITION","MODIFY_DAMAGE","PREVENT_DAMAGE","MODIFY_RETREAT_COST","TAKE_PRIZE","COIN_FLIP","ABILITY_TRIGGER","ADD_STATE","REMOVE_STATE","ADD_TO_HAND","PREVENT_EFFECT"]},"uniqueItems":true},"analysis":{"type":"object","required":["status","unresolved"],"properties":{"status":{"enum":["unparsed","needs_review","parsed","validated"]},"unresolved":{"type":"array"}},"additionalProperties":true},"validation":{"type":"object","required":["schemaValid","officialTextVerified","officialTextMappingVerified","engineReadable"],"properties":{"schemaValid":{"type":"boolean"},"officialTextVerified":{"type":"boolean"},"officialTextMappingVerified":{"type":"boolean"},"engineReadable":{"type":"boolean"}},"additionalProperties":true}},"additionalProperties":true}}},"additionalProperties":true,"engineReadableRules":{"required":["schemaValid == true","officialTextVerified == true","officialTextMappingVerified == true","analysis.unresolved is empty","analysis.status == validated","all commands are defined in effect_command_set_v0_1.json","all referenced common states are defined in effect_state_definitions_v0_1.json","command order is deterministic"],"stopExecutionWhen":["engineReadable != true","analysis.unresolved is not empty","analysis.status is unparsed or needs_review","unknown/undefined command is encountered","unknown/undefined state is encountered"]}}};
@@ -10030,4 +10125,4 @@ function createUIPort({getGame, setGame, onChange = () => {}, onSessionChange = 
 }
 module.exports = {createUIPort};
 
-}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();
+}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();

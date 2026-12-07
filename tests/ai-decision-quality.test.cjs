@@ -51,7 +51,7 @@ o=prepBoard();prepCheck(o,[hit,{...item,referenceTrainerCoinStart:true}],hit);
 console.log('PASS 14 opt-in AI preparation fixtures');
 
 {
- const {attackPotential,deckProfile,publicExchange,choosePublicReplacement,strategyFor}=require('../engine/pokeca_ai_strategy.cjs');
+ const {attackPotential,deckProfile,publicExchange,choosePublicReplacement,strategyFor,developmentContext,developmentBonus}=require('../engine/pokeca_ai_strategy.cjs');
  const energy=type=>({kind:'energy',energyType:type});
  const mon=(id,hp,damage,cost=[])=>({id,kind:'pokemon',basic:true,hp,damage:0,prizeCount:1,
   energyCards:[],attacks:[{damage,cost}]});
@@ -101,5 +101,18 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  };
  assert.equal(choosePublicReplacement(promotionBoard,'you',choices,exposedRuntime),choices[0],
   'save the stronger reserve when neither candidate can attack and both are exposed to the same knockout');
+ const drawAction={type:'play_supporter',cardId:'recovery'};
+ const drawCard={id:'recovery',kind:'trainer',mainPlan:{commands:['DRAW']}};
+ const stalled={...own,active:basic,bench:[],hand:[drawCard],deckCount:20};
+ const reads={...promotionRuntime,record:card=>card};
+ const recovery=developmentContext({turnNumber:2,players:[stalled,rival]},stalled,rival,
+  strategyFor({turnNumber:2},stalled,rival),[drawAction],reads);
+ assert(recovery.stalled);
+ assert(developmentBonus(drawAction,recovery,reads)>0,'recover without using hidden deck identities');
+ const incoming={...stalled,hand:[drawCard,evolved],bench:[]};
+ const ready={type:'evolve',cardId:evolved.id,targetInstanceId:basic.id};
+ const setupContext=developmentContext({turnNumber:2,players:[incoming,rival]},incoming,rival,
+  strategyFor({turnNumber:2},incoming,rival),[drawAction,ready],reads);
+ assert(developmentBonus(ready,setupContext,reads)>0,'prepare a visible compatible evolution early');
  console.log('PASS strategic phase, submitted deck, mixed energy and two-turn prize exchange');
 }

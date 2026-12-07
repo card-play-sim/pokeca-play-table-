@@ -255,7 +255,76 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
   return best?.action;
 }
 
-function chooseStrategicCandidate(input) {
+function developmentContext(g, own, opponent, strategy, actions, runtime) {
+  const roster = field(own);
+  const chosenEnergy = own.hand.filter(card => card.kind === 'energy');
+  const power = card => attackPotential(card, [], strategy.profile.energy, runtime.energyUnits(card));
+  const readyByTarget = new Map();
+  for (const pokemon of roster) {
+    let best = power(pokemon);
+    for (const energy of chosenEnergy) {
+      const after = { ...pokemon, energyCards: [...(pokemon.energyCards || []), energy] };
+      best = Math.max(best, power(after));
+    }
+    readyByTarget.set(id(pokemon), best);
+  }
+  const playableDevelopment = new Set(actions.filter(action => ['evolve', 'bench_basic'].includes(action.type)).map(action => action.cardId));
+  const bestField = Math.max(0, ...readyByTarget.values());
+  const stalled = !actions.some(action => action.type === 'attack_turn') && bestField < 42 &&
+    (!chosenEnergy.length || !own.bench.length || !actions.some(action => action.type === 'attach_energy'));
+  let retaliation = { damage: 0, exact: false };
+  const next = futureTurn(g, opponent.id, 1);
+  for (const move of runtime.previewAIOptions(next, opponent.id, { attacks: 3, preparations: 0 }).moves) {
+    const hit = runtime.previewAIAttack(next, opponent.id, move, { evaluateKnockout: true });
+    if (hit.exact && hit.damage > retaliation.damage) retaliation = hit;
+  }
+  return { own, strategy, power, readyByTarget, playableDevelopment, stalled,
+    exposed: retaliation.exact && retaliation.damage >= hp(own.active) };
+}
+
+function developmentBonus(action, context, runtime) {
+  const { own, strategy, power, readyByTarget, playableDevelopment, stalled, exposed } = context;
+  const opening = strategy.phase === 'setup';
+  const energy = action.type === 'attach_energy' ? own.hand[action.cardIndex] : null;
+  if (energy?.kind === 'energy') {
+    const active = action.target === 'active';
+    const target = active ? own.active : own.bench[action.target];
+    if (!target) return 0;
+    const prepared = { ...target, energyCards: [...(target.energyCards || []), energy] };
+    const gain = power(prepared) - power(target);
+    const evolve = own.hand.find(card => card.kind === 'pokemon' && card.evolvesFrom &&
+      card.evolvesFrom === (target.species || target.name));
+    const growth = evolve ? Math.max(0, power({ ...evolve, energyCards: prepared.energyCards }) -
+      power({ ...evolve, energyCards: target.energyCards })) : 0;
+    if (active && exposed && power(prepared) < 55) return -30;
+    return Math.min(26, growth * (opening ? 0.8 : 0.5)) + (!active && exposed && gain > 0 ? 17 : 0) -
+      (gain <= 0 && growth <= 0 ? 24 : 0);
+  }
+  if (action.type === 'bench_basic') {
+    const card = own.hand.find(candidate => id(candidate) === action.cardId);
+    if (!card) return 0;
+    const line = card.species || card.name;
+    const deployed = field(own).some(pokemon => (pokemon.species || pokemon.name) === line);
+    const realized = own.hand.some(candidate => candidate.kind === 'pokemon' && candidate.evolvesFrom === line);
+    return (opening && realized && !deployed ? 27 : 0) +
+      (exposed && !own.bench.length ? 34 : 0) -
+      (own.bench.length >= 3 && deployed && !realized ? 18 : 0);
+  }
+  if (action.type === 'evolve') return opening && playableDevelopment.has(action.cardId) ? 12 : 0;
+  if (!['use_ability', 'play_item', 'play_supporter'].includes(action.type) || action.referenceTrainerCoinStart) return 0;
+  const plan = effectPlan(own, action, runtime);
+  const commands = plan?.commands || [];
+  const resetsHand = commands.includes('RETURN_TO_DECK') || commands.includes('DISCARD') && plan?.discardAll;
+  const wanted = playableDevelopment.size + Number(own.hand.some(card => card.kind === 'energy'));
+  const draws = commands.includes('DRAW') && own.deckCount >= 3;
+  const search = commands.includes('SEARCH_DECK') && own.deckCount > 0;
+  const acceleration = commands.includes('ATTACH_ENERGY') && Math.max(0, ...readyByTarget.values()) < 90;
+  return (stalled && draws ? 34 : 0) + (stalled && search ? 23 : 0) +
+    (acceleration ? 18 : 0) - (resetsHand && wanted > 1 ? 24 : 0) +
+    (stalled && action.type === 'use_ability' && draws ? 11 : 0);
+}
+
+function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
@@ -280,23 +349,28 @@ function chooseStrategicCandidate(input) {
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g, own, opponent);
     const estimate = { probes: 18 };
+    const context = tactical && strategy.phase !== 'finish' ?
+      developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
+    const preparation = (state, side, rival, action) => preparationRank(state, side, rival, action, strategy, runtime) +
+      (context && state === g ? developmentBonus(action, context, runtime) : 0);
     const ranked = legalActions.map((action, index) => ({
-      action, index, preparation: preparationRank(g, own, opponent, action, strategy, runtime)
+      action, index, preparation: preparation(g, own, opponent, action)
     }));
     const attacks = ranked.filter(x => x.action.type === 'attack_turn').slice(0, 4);
     const preparations = ranked.filter(x => x.preparation > 0).sort((a, b) => b.preparation - a.preparation || a.index - b.index).slice(0, 5);
     let best = { action: normal, score: 24 };
     for (const { action } of attacks) {
       const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
-      const score = publicExchange(g, actor, hit, runtime, estimate);
+      const keepsBuilding = context && context.stalled && !hit.win && !(hit.exact && hit.damage >= hp(opponent.active));
+      const score = publicExchange(g, actor, hit, runtime, tactical ? { probes: 4 } : estimate) - (keepsBuilding ? 12 : 0);
       if (score > best.score) best = { action, score };
     }
     for (const { action, preparation } of preparations) {
-      const state = runtime.previewAITransition(g, actor, action);
+      const state = runtime.previewAITransition(g, actor, action, { tactical });
       let score = preparation;
       if (state && estimate.probes > 0) {
         estimate.probes--;
-        const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true });
+        const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true, tactical });
         const positions = [{ state, moves, steps: 1 }];
         const current = state.players.find(side => side.id === actor), rival = state.players.find(side => side.id !== actor);
         const ordered = next.map(action => ({ action, score: preparationRank(state, current, rival, action, strategy, runtime) }))
@@ -304,14 +378,24 @@ function chooseStrategicCandidate(input) {
         for (const { action: followup } of ordered) {
           if (estimate.probes < 4) break;
           estimate.probes--;
-          const after = runtime.previewAITransition(state, actor, followup);
+          const after = runtime.previewAITransition(state, actor, followup, { tactical });
           if (after) positions.push({ state: after, moves: runtime.previewAIOptions(after, actor, { attacks: 3, preparations: 0 }).moves, steps: 2 });
         }
+        const plans = [];
         for (const position of positions) for (const move of position.moves) {
           const hit = runtime.previewAIAttack(position.state, actor, move, { evaluateKnockout: true });
           if (hit.win) return action;
-          score = Math.max(score, 0.55 * preparation +
+          if (tactical) {
+            const target = position.state.players.find(side => side.id !== actor).active;
+            plans.push({ position, hit, value: attackReward(hit, target, own.prizes) - 14 * position.steps });
+          } else score = Math.max(score, 0.55 * preparation +
             publicExchange(position.state, actor, hit, runtime, estimate) - 14 * position.steps);
+        }
+        if (plans.length) {
+          plans.sort((a, b) => b.value - a.value);
+          const { position, hit } = plans[0];
+          score = Math.max(score, 0.55 * preparation +
+            publicExchange(position.state, actor, hit, runtime, { probes: 4 }) - 14 * position.steps);
         }
       }
       if (strategy.phase === 'finish' && !state && action.type !== 'bench_basic') score *= 0.8;
@@ -323,4 +407,9 @@ function chooseStrategicCandidate(input) {
   }
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement, chooseStrategicCandidate };
+function chooseTacticalCandidate(input) {
+  return chooseStrategicCandidate(input, true);
+}
+
+module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus };

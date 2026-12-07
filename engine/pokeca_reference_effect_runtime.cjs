@@ -7059,7 +7059,7 @@ function previewAIFollowup(observation,actor,action){
 }
 // Bounded search uses public observations only. Only deterministic actions
 // whose entire transition is visible are replayed on an isolated copy.
-function publicAIPreparation(g,actor,action){
+function publicAIPreparation(g,actor,action,tactical=false){
  const p=player(g,actor),other=opponent(g,actor);
  const abilities=side=>field(side).flatMap(c=>enabledAbilities(g,c)).map(a=>a.plan.mechanic);
  if(g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||!p.active)return false;
@@ -7076,20 +7076,27 @@ function publicAIPreparation(g,actor,action){
  if(action.type==='use_ability'){
   const source=field(p).find(c=>id(c)===action.sourceInstanceId);
   const plan=record(source)?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
+  if(tactical&&publicAcceleration(plan,action))return true;
   return plan?.mechanic==='ABILITY_SWITCH_OWN'&&!plan.opponentChoosesAfter&&
    !abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  if(action.type==='play_item'||action.type==='play_supporter'){
   const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
+  if(tactical&&publicAcceleration(plan,action))return true;
   return ['HEAL_DAMAGE','ENERGY_SWITCH','BOOST_EX_DAMAGE_THIS_TURN'].includes(plan?.mechanic)||
    ['SWITCH','BOSS','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  return false;
 }
-function previewAITransition(observation,actor,action){
+function publicAcceleration(plan,action){
+ return plan?.mechanic==='MASS_ENERGY_ROUTE'&&['discard','hand'].includes(plan.zone)&&
+  !plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&Array.isArray(action.selections?.energy)&&
+  action.selections.energy.length>0;
+}
+function previewAITransition(observation,actor,action,{tactical=false}={}){
  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
- if(!publicAIPreparation(observation,actor,action)||preflight(observation,actor,action).errors.length)return null;
+ if(!publicAIPreparation(observation,actor,action,tactical)||preflight(observation,actor,action).errors.length)return null;
  const next=copy(observation);
  // Reject incidental private operations, even if a new passive is later
  // added to a deterministic preparation path.
@@ -7106,7 +7113,7 @@ function previewAITransition(observation,actor,action){
  p.handCount=p.hand.length;
  return next;
 }
-function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false}={}){
+function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false,tactical=false}={}){
  const p=player(g,actor),next=[],moves=[];
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
   if(moves.length>=attacks)break;
@@ -7133,19 +7140,18 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  if(includeEffects&&next.length<preparations)for(const card of p.hand){
   for(const option of handOptions(g,actor,id(card))){
    if(next.length>=preparations)break;
-   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(request=>request.hiddenUntilActivation)||
-      !publicAIPreparation(g,actor,option.action))continue;
+   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(request=>request.hiddenUntilActivation))continue;
    const a=completeAction(g,actor,option);
+   if(!publicAIPreparation(g,actor,a,tactical))continue;
    if(!preflight(g,actor,a).errors.length)next.push(a);
   }
   if(next.length>=preparations)break;
  }
  if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
   if(next.length>=preparations)break;
-  if(['retreat','ability'].includes(option.kind)&&publicAIPreparation(g,actor,option.action)){
-   const a=option.kind==='ability'?completeAction(g,actor,option):option.action;
-   if(!preflight(g,actor,a).errors.length)next.push(a);
-  }
+  if(!['retreat','ability'].includes(option.kind))continue;
+  const a=option.kind==='ability'?completeAction(g,actor,option):option.action;
+  if(publicAIPreparation(g,actor,a,tactical)&&!preflight(g,actor,a).errors.length)next.push(a);
  }
  return {next,moves};
 }
