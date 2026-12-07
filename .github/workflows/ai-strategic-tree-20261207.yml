@@ -1,0 +1,42 @@
+name: Strategic AI tree search initial qualification
+on:
+  push:
+    branches: [ai/strategic-tree-20261207]
+    paths: ['engine/pokeca_ai_strategy.cjs','tests/ai-decision-quality.test.cjs','.github/workflows/ai-strategic-tree-20261207.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-strategic-tree-20261207
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source, legal decisions, fairness and exact generated files
+        run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+      - name: Paired real-game smoke without lowering promotion gate
+        run: node tests/ai-strength-benchmark-real.cjs
+        env:
+          AI_BENCHMARK_POLICY: tactical
+          AI_BENCHMARK_SHARD: 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tree-search-initial-qualification
+          path: artifacts/ai-strength-block-*.json
+          if-no-files-found: warn

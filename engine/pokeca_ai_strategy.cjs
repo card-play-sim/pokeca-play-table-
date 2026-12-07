@@ -503,11 +503,109 @@ function chooseEnergyMoveRetreat(input,normal,runtime){
   }
   return normal;
 }
+// Bounded Monte Carlo tree search over deterministic, public same-turn
+// transitions. Rollout sampling uses a local stream, never the game's RNG.
+// The next-turn value is an estimate of public retaliation, not a simulation
+// of actual unknown draws or of the opponent's hidden cards.
+function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,maxDepth=3}={}){
+  const {observation:g,legalActions}=input;
+  const actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+     !['attack_turn','end_turn'].includes(normal?.type)||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
+  for(const action of direct){
+    const hit=runtime.previewAIAttack(g,actor,action,opts);
+    if(hit.exact&&(hit.win||hit.damage>=hp(enemy.active)))return normal;
+  }
+  const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
+  if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
+  const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
+  const strategy=strategyFor(g,own,enemy),allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
+  const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
+  function make(state,first,depth,cost){
+    const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
+    const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:10,includeEffects:true,tactical:true,publicEnergyMove:true});
+    const ranked=option.next.filter(a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
+    const keys=new Set();
+    const actions=ranked.filter(({action:a})=>{
+      const e=a.type==='attach_energy'?side.hand[a.cardIndex]:null;
+      const key=e&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'?JSON.stringify([a.type,a.target,e.energyType]):JSON.stringify(a);
+      if(keys.has(key))return false;keys.add(key);return true;
+    }).slice(0,depth===0?8:5).map(x=>x.action);
+    let score=-cost,proved=false,win=false;
+    for(const move of option.moves){
+      const hit=runtime.previewAIAttack(state,actor,move,opts);
+      if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0)continue;
+      const value=(hit.win?10000:publicExchange(state,actor,hit,runtime,{probes:6,terminalThreats:true}))-cost;
+      if(value>score){
+        score=value;proved=Boolean(hit.win||hit.damage>=hp(rival.active)&&hit.prizes>0);win=Boolean(hit.win);
+      }
+    }
+    return {state,first,depth,cost,score,proved,win,untried:depth<maxDepth&&!win?actions:[],children:[],visits:0,sum:0,best:null};
+  }
+  function advance(parent,action){
+    if(used>=nodeBudget)return null;
+    used++;
+    const state=runtime.previewAITransition(parent.state,actor,action,{tactical:true});
+    if(!state)return null;
+    const cost=parent.cost+8+(action.energyIds?.length||0)*24+(action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
+    return make(state,parent.first||action,parent.depth+1,cost);
+  }
+  const root=make(g,null,0,0);
+  const recordBest=(node,leaf)=>{
+    if(leaf.first&&(!node.best||leaf.score>node.best.score))node.best={first:leaf.first,score:leaf.score,proved:leaf.proved,win:leaf.win};
+  };
+  for(let iteration=0;iteration<iterations&&used<nodeBudget;iteration++){
+    let node=root;const path=[root];
+    // Select already-explored routes by their average result and uncertainty.
+    while(!node.untried.length&&node.children.length){
+      node=node.children.reduce((best,child)=>{
+        const value=x=>x.visits?x.sum/x.visits+1.4*Math.sqrt(Math.log(Math.max(2,node.visits))/x.visits):Infinity;
+        return !best||value(child)>value(best)?child:best;
+      },null);
+      path.push(node);
+    }
+    // Expand one previously untested legal preparation.
+    while(node.untried.length&&used<nodeBudget){
+      const index=Math.floor(random()*Math.min(3,node.untried.length));
+      const action=node.untried.splice(index,1)[0],child=advance(node,action);
+      if(!child)continue;
+      node.children.push(child);node=child;path.push(node);break;
+    }
+    let leaf=node,bestLeaf=node;
+    // Sample a short continuation. Any unknown or random transition is
+    // rejected by the canonical preview boundary instead of guessed.
+    while(leaf.depth<maxDepth&&!leaf.win&&leaf.untried.length&&used<nodeBudget){
+      const choices=leaf.untried.slice(0,3);
+      const offset=Math.floor(random()*choices.length);
+      let child=null;
+      for(let i=0;i<choices.length&&!child&&used<nodeBudget;i++)child=advance(leaf,choices[(offset+i)%choices.length]);
+      if(!child)break;
+      leaf=child;if(leaf.score>bestLeaf.score)bestLeaf=leaf;
+    }
+    const reward=bestLeaf.win?10:Math.max(-10,Math.min(10,bestLeaf.score/100));
+    for(const visited of path){visited.visits++;visited.sum+=reward;recordBest(visited,bestLeaf);}
+    if(root.best?.win)return root.best.first;
+    if(!root.children.length&&!root.untried.length)break;
+  }
+  // First experiment: accept only a proven prize-taking route or an exact
+  // new attack from a passing position, and require a meaningful advantage.
+  const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
+  return best?.first||normal;
+}
 function chooseTacticalCandidate(input) {
   const normal=chooseStrategicCandidate(input);
-  try{return chooseEnergyMoveRetreat(input,normal,require('./pokeca_reference_effect_runtime'));}
-  catch{return normal;}
+  try{
+    const runtime=require('./pokeca_reference_effect_runtime');
+    const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
+    return recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+  }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };

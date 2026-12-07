@@ -150,3 +150,25 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  assert.equal(chooseBenchSearchOrder({...input,observation:{...observation,referenceRngState:123}},hit,runtime),hit);
  console.log('PASS bench search order, immediate knockout and hidden-information guards');
 }
+
+{
+ const {chooseTreeCandidate}=require('../engine/pokeca_ai_strategy.cjs');
+ const attack={type:'attack_turn',attackIndex:0},evolve={type:'evolve',cardId:'evo',targetInstanceId:'a'},attach={type:'attach_energy',cardIndex:0,target:'active'},boost={type:'play_item',cardId:'boost'},bad={type:'play_item',cardId:'bad'};
+ const own={id:'you',prizes:1,active:{id:'a',kind:'pokemon',hp:100,damage:0,energyCards:[],attacks:[]},bench:[],hand:[{id:'e',kind:'energy',energyType:'超'},{id:'evo',kind:'pokemon',hp:150,attacks:[]},{id:'boost',kind:'trainer'},{id:'bad',kind:'trainer'}],discard:[],deckCount:20};
+ const g={referenceEffectValidation:true,turnPlayer:'you',turnNumber:8,stage:0,players:[own,{id:'ai',prizes:4,active:{id:'b',hp:100,damage:0},bench:[],hand:[],discard:[]}]};
+ const input={observation:g,legalActions:[attack,bad,evolve]};
+ let calls=0;
+ const runtime={record:c=>c,energyUnits:()=>[],previewAIAttack:(s,actor)=>actor!=='you'||s.turnNumber!==8?{damage:0,exact:true}:{damage:s.stage===3?100:10,exact:true,prizes:s.stage===3?1:0,win:s.stage===3},
+ previewAITransition:(s,actor,move)=>{calls++;return [evolve,attach,boost][s.stage]===move?{...s,stage:s.stage+1}:null;},
+ previewAIOptions:s=>({moves:[attack],next:s.stage===1?[attach]:s.stage===2?[boost]:[]})};
+ const before=JSON.stringify(input);
+ assert.equal(chooseTreeCandidate(input,attack,runtime),evolve,'find a legal three-action winning route by sampled tree search');
+ assert(calls<=48,'bounded preview budget');
+ assert.equal(JSON.stringify(input),before);
+ calls=0;
+ assert.equal(chooseTreeCandidate({...input,observation:{...g,referenceRngState:123}},attack,runtime),attack);
+ assert.equal(calls,0);
+ assert.equal(chooseTreeCandidate(input,attack,{...runtime,previewAIAttack:()=>({damage:100,exact:true,win:true})}),attack);
+ assert.equal(chooseTreeCandidate(input,attack,{...runtime,previewAITransition:()=>null}),attack);
+ console.log('PASS bounded Monte Carlo tree selection, sampled legal continuation, immutable public state and privacy guard');
+}
