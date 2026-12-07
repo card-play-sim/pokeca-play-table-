@@ -1,0 +1,45 @@
+name: Repeated energy route tree tournament regression
+on:
+  push:
+    branches: [ai/repeated-ability-stop-20261207]
+    paths: ['.github/workflows/ai-repeated-energy-tree-regression.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - run: git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+      - name: Rebuild candidate and replay unchanged 24-game regression
+        run: |
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/ai-tournament-development-smoke.cjs > tests/ai-tournament-development-smoke.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          node tests/ai-repeated-ability-stop.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ai-tournament-development-smoke.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: repeated-energy-tree-pair-${{ matrix.pair }}
+          path: artifacts/tournament-smoke/
