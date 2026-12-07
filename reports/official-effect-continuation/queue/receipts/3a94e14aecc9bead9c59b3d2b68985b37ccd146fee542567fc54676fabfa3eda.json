@@ -1,20 +1,52 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_3A4BAF7BFF86A121:7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
   "taskFingerprint": "7054cb181f631815a739aed5b9a40d4d6fcf1b48febea58f8a8c1988dfc4597c",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "239d0276-535c-454b-b81f-5a75c9b81f12",
-  "status": "BLOCKED",
+  "executionFingerprint": "5acdd87a1b4b651c63db6dcb1b597faeeac5fef8b9000a4fb792afc3ff0c1cff",
+  "attemptId": "bc829bd6-9f05-4351-964b-097d4e26de36",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45915:ability:エースキャンセラー:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_ACE_SPEC_HAND_LOCK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "id": "45915",
+          "results": [
+            {
+              "scenario": "hand-tool",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "hand-item",
+              "seed": 576,
+              "withoutToolAllowed": true,
+              "handDenied": true,
+              "ordinaryToolAllowed": true
+            },
+            {
+              "scenario": "deck-tool",
+              "seed": 3283,
+              "deckOriginAllowed": true
+            }
+          ],
+          "counts": {
+            "actions": 14,
+            "parity": 0,
+            "rollbacks": 2,
+            "restores": 5
+          }
+        }
       }
     ]
   },
-  "checksum": "fee5588b8dcc8419933a7a27c7bdf58dcafb9f57d5d1ca170b1160b2089f5325"
+  "checksum": "1453b28f0e554b3afc0c3855e90d8d3bffde45ebbd5c90347e58a8a5f90b69eb"
 }

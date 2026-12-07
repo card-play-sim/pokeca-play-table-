@@ -1,20 +1,59 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_9D5A0DCF451F9CC9:cea5859247b77a3d041c29d9fa0bae64ca2136a0fb4ba8a67a2f7b896ccd527d",
   "taskFingerprint": "cea5859247b77a3d041c29d9fa0bae64ca2136a0fb4ba8a67a2f7b896ccd527d",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "47018afc-813e-48bf-855d-2e27aae9adfa",
-  "status": "BLOCKED",
+  "executionFingerprint": "5acdd87a1b4b651c63db6dcb1b597faeeac5fef8b9000a4fb792afc3ff0c1cff",
+  "attemptId": "d45eff8d-bcce-4b4b-89f8-eb2bf5cbb6a4",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47462:ability:アラートスモッグ:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_HIT_NAMED_BENCH",
+        "commands": [
+          "SEARCH_DECK",
+          "BENCH_FROM_ZONE",
+          "SHUFFLE_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "EXACT_PRINT_LEGAL_SCENARIOS",
+          "NEGATIVE_BRANCHES",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ],
+        "details": {
+          "results": [
+            {
+              "count": 0,
+              "status": "SUCCEEDED",
+              "rollback": true,
+              "restore": true,
+              "identities": 120
+            },
+            {
+              "count": 1,
+              "status": "SUCCEEDED",
+              "rollback": true,
+              "restore": true,
+              "identities": 120
+            },
+            {
+              "count": 2,
+              "status": "SUCCEEDED",
+              "rollback": true,
+              "restore": true,
+              "identities": 120
+            },
+            {
+              "zeroDamage": true,
+              "status": "SUCCEEDED"
+            }
+          ]
+        }
       }
     ]
   },
-  "checksum": "cd2c15ab5a109e5baa150b87fe4519665bdb77a02752a9a430eb507973583618"
+  "checksum": "68d7155f8e7adf5f1d206551c9b61021517b6913f7149e36d2a5b619459ec5bb"
 }
