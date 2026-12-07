@@ -69,7 +69,7 @@ async def main():
   await page.locator('#hand-expand').tap()
   assert await hand.evaluate('e=>getComputedStyle(e).overflowY')=='auto'
   assert await hand.evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length')==5
-  assert await hand.evaluate('e=>e.scrollHeight<=e.clientHeight+2 and e.scrollWidth<=e.clientWidth+1')
+  assert await hand.evaluate('e=>e.scrollHeight<=e.clientHeight+2 && e.scrollWidth<=e.clientWidth+1')
   assert await cards.count()==9
   await page.locator('#hand-expand').tap()
   assert await hand.evaluate('e=>e.scrollLeft')==saved_strip
