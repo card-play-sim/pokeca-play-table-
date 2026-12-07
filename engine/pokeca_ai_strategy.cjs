@@ -624,6 +624,7 @@ function chooseAttachmentAllocation(input,selected,runtime){
     }
     const key=JSON.stringify([action.target,energy.energyType]);
     if(seen.has(key))continue;
+    if(seen.size>=10)break;
     seen.add(key);
     const state=runtime.previewAITransition(g,actor,action,{tactical:true});
     if(!state){if(action===selected)return selected;continue;}
