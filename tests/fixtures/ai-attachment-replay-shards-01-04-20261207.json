@@ -1,0 +1,1637 @@
+{
+  "sourceRun": 47811475392,
+  "reports": [
+    {
+      "shard": 1,
+      "id": 146602685260,
+      "rows": [
+        {
+          "index": 10,
+          "seed": 342159566,
+          "pair": "1-2",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 38,
+          "original": {
+            "winner": "ai",
+            "steps": 86,
+            "decision": {
+              "step": 38,
+              "turn": 14,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 1
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 1,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 50,
+            "decision": {
+              "step": 38,
+              "turn": 14,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 1
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 1,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": true
+        },
+        {
+          "index": 11,
+          "seed": 2369968018,
+          "pair": "0-2",
+          "firstPlayer": "ai",
+          "trial": "ai",
+          "step": 25,
+          "original": {
+            "winner": "you",
+            "steps": 85,
+            "decision": {
+              "step": 25,
+              "turn": 9,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 82,
+            "decision": {
+              "step": 25,
+              "turn": 9,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 12,
+          "seed": 2130617626,
+          "pair": "1-2",
+          "firstPlayer": "you",
+          "trial": "you",
+          "step": 47,
+          "original": {
+            "winner": "ai",
+            "steps": 88,
+            "decision": {
+              "step": 47,
+              "turn": 15,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": 1
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 1,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 126,
+            "decision": {
+              "step": 47,
+              "turn": 15,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": 1
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 1,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "reversed": true
+        },
+        {
+          "index": 13,
+          "seed": 3144521852,
+          "pair": "2-3",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 91,
+          "original": {
+            "winner": "ai",
+            "steps": 123,
+            "decision": {
+              "step": 91,
+              "turn": 34,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 130
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 40
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 111,
+            "decision": {
+              "step": 91,
+              "turn": 34,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 130
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 40
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 14,
+          "seed": 877363008,
+          "pair": "1-2",
+          "firstPlayer": "you",
+          "trial": "you",
+          "step": 51,
+          "original": {
+            "winner": "ai",
+            "steps": 92,
+            "decision": {
+              "step": 51,
+              "turn": 15,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": 2
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 2,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 88,
+            "decision": {
+              "step": 51,
+              "turn": 15,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": 2
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 2,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 15,
+          "seed": 877363008,
+          "pair": "1-2",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 60,
+          "original": {
+            "winner": "ai",
+            "steps": 74,
+            "decision": {
+              "step": 60,
+              "turn": 24,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 74,
+            "decision": {
+              "step": 60,
+              "turn": 24,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 16,
+          "seed": 3531798769,
+          "pair": "1-3",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 36,
+          "original": {
+            "winner": "ai",
+            "steps": 86,
+            "decision": {
+              "step": 36,
+              "turn": 12,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "悪",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 97,
+            "decision": {
+              "step": 36,
+              "turn": 12,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 8,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "悪",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": true
+        },
+        {
+          "index": 17,
+          "seed": 2905171460,
+          "pair": "0-2",
+          "firstPlayer": "ai",
+          "trial": "ai",
+          "step": 42,
+          "original": {
+            "winner": "you",
+            "steps": 69,
+            "decision": {
+              "step": 42,
+              "turn": 13,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 60,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 84,
+            "decision": {
+              "step": 42,
+              "turn": 13,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 60,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 18,
+          "seed": 1264639925,
+          "pair": "0-3",
+          "firstPlayer": "you",
+          "trial": "ai",
+          "step": 34,
+          "original": {
+            "winner": "you",
+            "steps": 106,
+            "decision": {
+              "step": 34,
+              "turn": 6,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 97,
+            "decision": {
+              "step": 34,
+              "turn": 6,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 19,
+          "seed": 3919075686,
+          "pair": "1-2",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 55,
+          "original": {
+            "winner": "ai",
+            "steps": 94,
+            "decision": {
+              "step": 55,
+              "turn": 16,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "悪",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 102,
+            "decision": {
+              "step": 55,
+              "turn": 16,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "悪",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "reversed": false
+        }
+      ]
+    },
+    {
+      "shard": 4,
+      "id": 146602685082,
+      "rows": [
+        {
+          "index": 40,
+          "seed": 511667540,
+          "pair": "1-2",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 34,
+          "original": {
+            "winner": "ai",
+            "steps": 94,
+            "decision": {
+              "step": 34,
+              "turn": 12,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": 2
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 2,
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 82,
+            "decision": {
+              "step": 34,
+              "turn": 12,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": 2
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 2,
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 41,
+          "seed": 3553380218,
+          "pair": "1-2",
+          "firstPlayer": "you",
+          "trial": "you",
+          "step": 54,
+          "original": {
+            "winner": "ai",
+            "steps": 91,
+            "decision": {
+              "step": 54,
+              "turn": 19,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 3
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 3,
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 110,
+            "decision": {
+              "step": 54,
+              "turn": 19,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 3
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 3,
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 60
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 42,
+          "seed": 2300125600,
+          "pair": "1-2",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 77,
+          "original": {
+            "winner": "ai",
+            "steps": 93,
+            "decision": {
+              "step": 77,
+              "turn": 30,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": 3
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 3,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 30
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 93,
+            "decision": {
+              "step": 77,
+              "turn": 30,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": 3
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 4,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 3,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 30
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 43,
+          "seed": 2060775208,
+          "pair": "2-3",
+          "firstPlayer": "you",
+          "trial": "you",
+          "step": 31,
+          "original": {
+            "winner": "ai",
+            "steps": 77,
+            "decision": {
+              "step": 31,
+              "turn": 9,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 7,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 7,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 112,
+            "decision": {
+              "step": 31,
+              "turn": 9,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 7,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 7,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 44,
+          "seed": 2060775208,
+          "pair": "2-3",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 61,
+          "original": {
+            "winner": "ai",
+            "steps": 93,
+            "decision": {
+              "step": 61,
+              "turn": 16,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 60
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 100,
+            "decision": {
+              "step": 61,
+              "turn": 16,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 2,
+                  "hp": 170,
+                  "damage": 60
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 45,
+          "seed": 3074679434,
+          "pair": "0-2",
+          "firstPlayer": "ai",
+          "trial": "ai",
+          "step": 49,
+          "original": {
+            "winner": "you",
+            "steps": 109,
+            "decision": {
+              "step": 49,
+              "turn": 19,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 78,
+            "decision": {
+              "step": 49,
+              "turn": 19,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 1,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 0,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 46,
+          "seed": 807520590,
+          "pair": "2-3",
+          "firstPlayer": "you",
+          "trial": "you",
+          "step": 64,
+          "original": {
+            "winner": "ai",
+            "steps": 103,
+            "decision": {
+              "step": 64,
+              "turn": 15,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 60
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 112,
+            "decision": {
+              "step": 64,
+              "turn": 15,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 0,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 60
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "シェイミ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 47,
+          "seed": 2835329042,
+          "pair": "1-2",
+          "firstPlayer": "ai",
+          "trial": "ai",
+          "step": 28,
+          "original": {
+            "winner": "you",
+            "steps": 101,
+            "decision": {
+              "step": 28,
+              "turn": 13,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "you",
+            "steps": 37,
+            "decision": {
+              "step": 28,
+              "turn": 13,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 3,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "ニャースex",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 170,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ノコッチ",
+                  "energy": "炎",
+                  "energyCount": 1,
+                  "hp": 60,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 48,
+          "seed": 1194797507,
+          "pair": "1-3",
+          "firstPlayer": "you",
+          "trial": "you",
+          "step": 8,
+          "original": {
+            "winner": "ai",
+            "steps": 51,
+            "decision": {
+              "step": 8,
+              "turn": 3,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 69,
+            "decision": {
+              "step": 8,
+              "turn": 3,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 1,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        },
+        {
+          "index": 49,
+          "seed": 1194797507,
+          "pair": "1-3",
+          "firstPlayer": "ai",
+          "trial": "you",
+          "step": 3,
+          "original": {
+            "winner": "ai",
+            "steps": 33,
+            "decision": {
+              "step": 3,
+              "turn": 2,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "alternative": {
+            "winner": "ai",
+            "steps": 44,
+            "decision": {
+              "step": 3,
+              "turn": 2,
+              "base": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": 0
+              },
+              "chosen": {
+                "type": "attach_energy",
+                "cardIndex": 2,
+                "target": "active"
+              },
+              "diagnostic": {
+                "baseline": {
+                  "target": 0,
+                  "name": "シェイミ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 70,
+                  "damage": 0
+                },
+                "candidate": {
+                  "target": "active",
+                  "name": "ロケット団のニューラ",
+                  "energy": "悪",
+                  "energyCount": 0,
+                  "hp": 80,
+                  "damage": 0
+                }
+              }
+            }
+          },
+          "reversed": false
+        }
+      ]
+    }
+  ]
+}
