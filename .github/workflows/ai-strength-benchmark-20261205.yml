@@ -1,7 +1,7 @@
 name: AI strength benchmark candidate
 on:
   push:
-    branches: [ai/strength-benchmark-20261205, ai/strategic-planning-20261207]
+    branches: [ai/strength-benchmark-20261205, ai/strategic-planning-20261207, ai/strategic-tactics-20261207]
 permissions:
   contents: read
 concurrency:
@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 16
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -47,6 +49,8 @@ jobs:
         shard: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 16
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -59,7 +63,7 @@ jobs:
       - run: node tests/ai-strength-benchmark-real.cjs
         env:
           AI_BENCHMARK_SHARD: ${{ matrix.shard }}
-          AI_BENCHMARK_POLICY: ${{ github.ref_name == 'ai/strategic-planning-20261207' && 'strategic' || 'standard' }}
+          AI_BENCHMARK_POLICY: ${{ github.ref_name == 'ai/strategic-tactics-20261207' && 'tactical' || github.ref_name == 'ai/strategic-planning-20261207' && 'strategic' || 'standard' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,6 +80,8 @@ jobs:
         shard: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 16
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -88,7 +94,7 @@ jobs:
       - run: node tests/ai-strength-benchmark-real.cjs
         env:
           AI_BENCHMARK_SHARD: ${{ matrix.shard }}
-          AI_BENCHMARK_POLICY: ${{ github.ref_name == 'ai/strategic-planning-20261207' && 'strategic' || 'standard' }}
+          AI_BENCHMARK_POLICY: ${{ github.ref_name == 'ai/strategic-tactics-20261207' && 'tactical' || github.ref_name == 'ai/strategic-planning-20261207' && 'strategic' || 'standard' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -113,6 +119,8 @@ jobs:
           const reports = Array.from({length:20}, (_,i) =>
             JSON.parse(fs.readFileSync('artifacts/ai-strength-block-'+i+'.json')));
           assert.equal(new Set(reports.map(report=>report.candidate)).size,1);
+          assert.equal(new Set(reports.map(report=>report.controlCommit)).size,1);
+          if(reports[0].candidate==='tactical')assert.equal(reports[0].controlCommit,'b914628c6039c58adb434a6a0a9d3063f07f6d44');
           const seeds = reports.flatMap(report=>report.seeds);
           assert.equal(seeds.length,250);
           assert.equal(new Set(seeds).size,250);
@@ -137,7 +145,7 @@ jobs:
             return [policy,{decisions,meanMs:rows.reduce((total,row)=>total+row.meanMs*row.decisions,0)/decisions,
               maxMs:Math.max(...rows.map(row=>row.maxMs)),maxBlockP95Ms:Math.max(...rows.map(row=>row.p95Ms))}];
           }));
-          const result = {policyTiming,attempted:sum('attempted'),wins,losses:sum('losses'),unfinished:sum('unfinished'),
+          const result = {controlCommit:reports[0].controlCommit,target:0.60,policyTiming,attempted:sum('attempted'),wins,losses:sum('losses'),unfinished:sum('unfinished'),
             winRate:average,pairedWinRateLower95:lower95,seat:breakdown('seat'),decks:breakdown('decks'),pairs:breakdown('pairs'),
             maxDecisionMs:Math.max(...reports.map(({result})=>result.timing.maxMs)),
             maxShardP95DecisionMs:Math.max(...reports.map(({result})=>result.timing.p95Ms)),
