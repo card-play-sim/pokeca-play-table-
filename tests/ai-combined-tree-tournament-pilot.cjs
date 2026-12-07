@@ -132,6 +132,7 @@ const engine=engineContext.window.Pokeca;
  // Keep a bounded, redacted replay of concrete attachment disagreements.
  // No full game snapshot, hidden cards or RNG state is recorded.
  const attachmentDisagreements=[],retreatDisagreements=[];
+ let realCounterSetupProof=false;
  const rejectedContext={window:{},performance,console,setTimeout};
  vm.runInNewContext(fs.readFileSync('/tmp/rejected-reply-policy.bundle.js','utf8'),rejectedContext);
  const rejectedPolicy=rejectedContext.window.Pokeca.chooseTacticalCandidate;
@@ -144,6 +145,17 @@ const engine=engineContext.window.Pokeca;
     const g=q.observation,actor=g.turnPlayer,own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
     const describe=c=>c&&({name:c.name,hp:c.hp,damage:c.damage,energy:(c.energyCards||[]).map(e=>e.energyType||e.name)});
     retreatDisagreements.push({turn:g.turnNumber,actor,prizes:[own.prizes,other.prizes],active:describe(own.active),opponent:describe(other.active),stableType:chosen?.type,rejectedTarget:describe(own.bench.find(c=>(c.id||c.cardId)===rejected.benchInstanceId)),cost:rejected.energyIds?.length});
+   }
+  }
+  if(shard===2&&!realCounterSetupProof&&chosen?.type==='attach_energy'){
+   const g=q.observation,actor=g.turnPlayer,own=g.players.find(p=>p.id===actor);
+   const holder=chosen.target==='active'?own.active:own.bench[chosen.target];
+   if(holder&&!runtime.publicCounterTransferReady(g,actor,holder.id||holder.cardId)){
+    const after=runtime.previewAITransition(g,actor,chosen,{tactical:true});
+    if(after&&runtime.publicCounterTransferReady(after,actor,holder.id||holder.cardId)){
+     realCounterSetupProof=true;
+     console.log('REAL_COUNTER_TRANSFER_SETUP_PASS '+JSON.stringify({turn:g.turnNumber,holder:holder.name,energy:own.hand[chosen.cardIndex]?.energyType}));
+    }
    }
   }
   if(shard!==2||chosen?.type!=='attach_energy'||attachmentDisagreements.length>=12)return chosen;
@@ -165,7 +177,7 @@ const engine=engineContext.window.Pokeca;
   progress:r=>console.log('MIRROR_MATCH',JSON.stringify({deck:mirrorDeck.name,attempted:r.attempted,wins:r.wins,losses:r.losses,unfinished:r.unfinished,errors:r.errors}))});
  assert.equal(mirror.attempted,4);assert.equal(mirror.unfinished,0,JSON.stringify(mirror.errors));assert.deepEqual(mirror.errors,[]);
  fs.mkdirSync('artifacts/combined-tree-pilot',{recursive:true});
- fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements},null,2));
+ fs.writeFileSync('artifacts/combined-tree-pilot/shard-'+shard+'.json',JSON.stringify({scope:'development decks only, paired candidate versus predecessor using prior readiness seeds',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc',decks:decks.map(d=>({id:d.id,name:d.name})),privacy,seeds,result,benchProof,benchOpportunities,previewRejected,paymentProof,paymentOpportunities,mirrorIndex,mirrorSeeds,mirror,attachmentDisagreements,retreatDisagreements,realCounterSetupProof},null,2));
  console.log('BENCH_PROOF_COUNTS '+JSON.stringify({benchProof,benchOpportunities,previewRejected}));
  console.log('POLICY_TIMING '+JSON.stringify(result.policyTiming));
  console.log('DECISION_CHANGES '+JSON.stringify(result.changes));
