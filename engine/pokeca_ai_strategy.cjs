@@ -603,7 +603,45 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
   return best?.first||normal;
 }
+// Repeated voluntary own-field energy moves must have a concrete positive
+// visible benefit. Do not filter mandatory choices or uncertain effects.
+function repeatedEnergyMoveGain(own,action,runtime){
+  if(action.type!=='use_ability')return null;
+  const source=field(own).find(c=>id(c)===action.sourceInstanceId);
+  const plan=effectPlan(own,action,runtime);
+  if(plan?.mechanic!=='MASS_ATTACHED_ENERGY_MOVE'||!plan.repeated||plan.switchBeforeMove||
+     !['self','ownBench','ownField','ownOther','ownActive'].includes(plan.source)||
+     !['self','ownBench','ownField','ownOther','ownActive'].includes(plan.target))return null;
+  const energyIds=action.selections?.energy;
+  if(!Array.isArray(energyIds))return null;
+  if(!energyIds.length)return 0;
+  const cards=field(own).map(c=>({...c,energyCards:[...(c.energyCards||[])]}));
+  const score=xs=>xs.reduce((total,c,index)=>total+(index===0?1.5:1)*attackPotential(c,[],{},runtime.energyUnits(c)),0);
+  const before=score(cards);
+  for(const [i,energyId] of energyIds.entries()){
+    const from=cards.find(c=>c.energyCards.some(e=>id(e)===energyId));
+    const targetId=plan.target==='self'?id(source):plan.target==='ownActive'?id(own.active):action.selections?.['moveTo'+(plan.multi?i:0)]?.[0];
+    const target=cards.find(c=>id(c)===targetId);
+    if(!from||!target||from===target)return null;
+    target.energyCards.push(from.energyCards.splice(from.energyCards.findIndex(e=>id(e)===energyId),1)[0]);
+  }
+  return score(cards)-before;
+}
+function filterRepeatedEnergyMoves(input,runtime){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     !input.legalActions.some(a=>a.type==='end_turn')||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return input;
+  const own=g.players.find(p=>p.id===actor);
+  if(!own?.active)return input;
+  const legalActions=input.legalActions.filter(a=>{
+    const gain=repeatedEnergyMoveGain(own,a,runtime);
+    return gain===null||gain>0.001;
+  });
+  return legalActions.length===input.legalActions.length?input:{...input,legalActions};
+}
 function chooseTacticalCandidate(input) {
+  try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
@@ -613,4 +651,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };
+  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves };
