@@ -24,7 +24,11 @@ jobs:
         env:
           GROUP: ${{ matrix.group }}
         run: |
-          git diff --exit-code ad5ad34dccc084cc4e44127c24db53723f251264 HEAD -- ui/engine.bundle.js tests/ai-next-champion-benchmark.cjs
+          git diff --exit-code ad5ad34dccc084cc4e44127c24db53723f251264 HEAD -- engine data scripts ui tests/ai-next-champion-benchmark.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          echo '9dbd8b0d55b327cbad45ce7213249ccc9e9305c793715723f04a7e2591a5f03c  ui/engine.bundle.js' | sha256sum -c -
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
           mkdir -p artifacts
           for ((i=GROUP*3;i<GROUP*3+3 && i<11;i++)); do
             node tests/ai-next-turn-action-counterfactual-replay.cjs tests/fixtures/ai-next-turn-action-selection-loss-index-final-20261207.json "$i" > "artifacts/replay-$i.json"
