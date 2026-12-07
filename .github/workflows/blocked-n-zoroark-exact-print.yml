@@ -51,17 +51,20 @@ jobs:
           old='[A-Za-z0-9]+/[A-Za-z0-9_]+'
           assert a.count(old)==1
           a=a.replace(old,'[A-Za-z0-9-]+/[A-Za-z0-9_]+')
-          old='    if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + re.escape(str(int(number_right))) + r"\b", plain):'
-          new='''    if number_right == "M-P":
-              if row["set"] != "M-P" or not re.search(r'<img[^>]*src="/assets/images/card/regulation_logo_1/M-P\\.gif"[^>]*>\\s*(?:&nbsp;|\\s)*' + re.escape(number_left) + r'(?:&nbsp;|\\s)*/(?:&nbsp;|\\s)*M-P\\b', html):
-                  raise RuntimeError("OFFICIAL_PROMO_NUMBER_MISMATCH:" + card_id)
-          elif not number_right.isdecimal():
-              raise RuntimeError("UNSUPPORTED_PRINT_NUMBER:" + card_id)
-          if number_right != "M-P" and not re.search(r"\\b0*" + re.escape(str(int(number_left))) + r"\\s*/\\s*0*" + re.escape(str(int(number_right))) + r"\\b", plain):'''
-          # Preserve Python's exact four-space indentation in generated source.
-          new='\n'.join(line[6:] if line.startswith('      ') else line for line in new.splitlines()) if False else new
-          assert a.count(old)==1
-          a=a.replace(old,new)
+          lines=a.splitlines()
+          indices=[i for i,l in enumerate(lines) if l.startswith('    if not re.search(') and 'number_right' in l]
+          assert len(indices)==1
+          i=indices[0]
+          original=lines[i]
+          lines[i:i+1]=[
+              '    if number_right == "M-P":',
+              '        if row["set"] != "M-P" or not re.search(r"<img[^>]*src=\\"/assets/images/card/regulation_logo_1/M-P\\.gif\\"[^>]*>\\s*" + re.escape(number_left) + r"\\s*/\\s*M-P\\b", html):',
+              '            raise RuntimeError("OFFICIAL_PROMO_NUMBER_MISMATCH:" + card_id)',
+              '    elif not number_right.isdecimal():',
+              '        raise RuntimeError("UNSUPPORTED_PRINT_NUMBER:" + card_id)',
+              original.replace('    if not re.search(', '    if number_right != "M-P" and not re.search(',1),
+          ]
+          a='\n'.join(lines)+'\n'
           # Validate full official page identity for the new promo path.
           old='    elif name not in plain or CATEGORIES[category] not in plain:'
           if old in a:
@@ -114,7 +117,7 @@ jobs:
             assert(r&&r.mainPlan.mechanic===(id==='50967'?'ULTRA_BALL':'BOSS'));
             assert.deepEqual(r.mainPlan,plans.get(id==='50967'?'50443':'50449').mainPlan);
             const card={name:p.name,url:p.imageSourceUrl,category:p.category,pack:p.pack,number:p.number,regulationMark:p.regulationMark};
-            assert.equal(connectionError(id,card,r),null);
+            assert.equal(connectionError(id,card,r),'');
             assert.equal(connectionError(id,{...card,url:'https://example.invalid/wrong.jpg'},r),'PRINT_IDENTITY_CONFLICT');
           }
           const c={};vm.runInNewContext(fs.readFileSync('ui/deck-code-import.js','utf8'),c);const api=c.PokecaDeckCodeImport;
