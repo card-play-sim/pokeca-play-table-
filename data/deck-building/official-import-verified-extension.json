@@ -44107,6 +44107,66 @@
         "identityName": "イグニッションエネルギー",
         "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV11W/048246_E_IGUNISSHIXYONENERUGI.jpg"
       }
+    },
+    {
+      "officialCardId": "50967",
+      "name": "ハイパーボール",
+      "category": "goods",
+      "set": "M-P",
+      "cardNumber": "078/M-P",
+      "regulationMark": "I",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50967",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050967_T_HAIPABORU.jpg",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "verified": true,
+      "pack": "M-P",
+      "number": "078/M-P",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "4d6cc98e35d898ebf816b7cc99e1d3d9a4acadcae19f3dd999c1068b580cec7a",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "I",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/50967",
+        "sha256": "156094028a68753900d0084ca635cf865eb7e1509590845bfbf857a097a692b6",
+        "identityName": "ハイパーボール",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050967_T_HAIPABORU.jpg"
+      }
+    },
+    {
+      "officialCardId": "50973",
+      "name": "ボスの指令",
+      "category": "support",
+      "set": "M-P",
+      "cardNumber": "084/M-P",
+      "regulationMark": "I",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50973",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050973_T_BOSUNOSHIREI.jpg",
+      "basicEnergy": false,
+      "aceSpec": false,
+      "verified": true,
+      "pack": "M-P",
+      "number": "084/M-P",
+      "legality": "printed-hij",
+      "markEvidence": {
+        "imageSha256": "2340d9685afa67c5f3f99ffadad4fc42b8c33376929124cf5a874a3d19217cec",
+        "method": "full-official-JPEG-manual-mark-review",
+        "reviewedMark": "I",
+        "width": 868,
+        "height": 1212
+      },
+      "source": {
+        "kind": "official-import-verified-print",
+        "url": "https://www.pokemon-card.com/card-search/details.php/card/50973",
+        "sha256": "eec1bd53dbad3ec438859534088fb1a1595a073b8551555e23da57135c7d36b0",
+        "identityName": "ボスの指令",
+        "identityImageUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050973_T_BOSUNOSHIREI.jpg"
+      }
     }
   ]
 }

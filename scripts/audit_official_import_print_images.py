@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEED = ROOT / "data/deck-building/official-import-print-evidence.json"
 OUTPUT = ROOT / "data/deck-building/official-import-verified-extension.json"
 OFFICIAL_PAGE = re.compile(r"^https://www\.pokemon-card\.com/card-search/details\.php/card/([1-9]\d*)$")
-OFFICIAL_IMAGE = re.compile(r"^https://www\.pokemon-card\.com/assets/images/card_images/large/[A-Za-z0-9]+/[A-Za-z0-9_]+\.jpg$")
+OFFICIAL_IMAGE = re.compile(r"^https://www\.pokemon-card\.com/assets/images/card_images/large/[A-Za-z0-9-]+/[A-Za-z0-9_]+\.jpg$")
 CATEGORIES = {"goods": "グッズ", "support": "サポート"}
 STANDARD_RULES = "https://www.pokemon-card.com/rules/regulation/"
 
@@ -78,9 +78,14 @@ def audit(row, fetch=download):
                 not re.search(stage_pattern, plain) or not re.search(r"HP\s*\d+", plain) or
                 "/large/" + row["set"] + "/" not in image_url):
             raise RuntimeError("OFFICIAL_POKEMON_IDENTITY_MISMATCH:" + card_id)
-    elif name not in plain or CATEGORIES[category] not in plain:
+    elif not re.search(r"<h1[^>]*>\s*" + re.escape(name) + r"\s*</h1>", html) or {key for key,label in CATEGORIES.items() if re.search(r"<h2[^>]*>\s*" + re.escape(label) + r"\s*</h2>", html)} != {category}:
         raise RuntimeError("OFFICIAL_PAGE_NAME_OR_CATEGORY_MISMATCH:" + card_id)
-    if not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + re.escape(str(int(number_right))) + r"\b", plain):
+    if number_right == "M-P":
+        if row["set"] != "M-P" or not re.search(r"<img[^>]*src=\"/assets/images/card/regulation_logo_1/M-P\.gif\"[^>]*>\s*" + re.escape(number_left) + r"\s*/\s*M-P\b", html):
+            raise RuntimeError("OFFICIAL_PROMO_NUMBER_MISMATCH:" + card_id)
+    elif not number_right.isdecimal():
+        raise RuntimeError("UNSUPPORTED_PRINT_NUMBER:" + card_id)
+    if number_right != "M-P" and not re.search(r"\b0*" + re.escape(str(int(number_left))) + r"\s*/\s*0*" + re.escape(str(int(number_right))) + r"\b", plain):
         raise RuntimeError("OFFICIAL_PAGE_PRINT_NUMBER_MISMATCH:" + card_id)
     if image_url not in html and image_url.split("www.pokemon-card.com", 1)[1] not in html:
         raise RuntimeError("OFFICIAL_PAGE_IMAGE_MISMATCH:" + card_id)

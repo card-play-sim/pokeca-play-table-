@@ -358200,6 +358200,76 @@
       }
     },
     {
+      "officialCardId": "50967",
+      "name": "ハイパーボール",
+      "deckName": "ハイパーボール",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50967",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050967_T_HAIPABORU.jpg",
+      "category": "item",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "このカードは、自分の手札を2枚トラッシュしなければ使えない。\n\n自分の山札からポケモンを1枚選び、相手に見せて、手札に加える。そして山札を切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50967.json",
+        "sha256": "156094028a68753900d0084ca635cf865eb7e1509590845bfbf857a097a692b6",
+        "htmlSha256": "156094028a68753900d0084ca635cf865eb7e1509590845bfbf857a097a692b6",
+        "textSha256": "119ee0c80dae94376869a3de9dce0305d08026afff0aeb9a55f51709e4fd84fe"
+      },
+      "mainPlan": {
+        "mechanic": "ULTRA_BALL",
+        "commands": [
+          "DISCARD",
+          "SEARCH_DECK",
+          "REVEAL",
+          "ADD_TO_HAND",
+          "SHUFFLE_DECK"
+        ]
+      }
+    },
+    {
+      "officialCardId": "50973",
+      "name": "ボスの指令",
+      "deckName": "ボスの指令",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/50973",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/M-P/050973_T_BOSUNOSHIREI.jpg",
+      "category": "supporter",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "相手のベンチポケモンを1匹選び、バトルポケモンと入れ替える。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/50973.json",
+        "sha256": "eec1bd53dbad3ec438859534088fb1a1595a073b8551555e23da57135c7d36b0",
+        "htmlSha256": "eec1bd53dbad3ec438859534088fb1a1595a073b8551555e23da57135c7d36b0",
+        "textSha256": "db192bae6d53f8b3e697474e3525ec22c5a85c4ce34c9053bed124b2e770b732"
+      },
+      "mainPlan": {
+        "mechanic": "BOSS",
+        "commands": [
+          "FORCE_SWITCH"
+        ]
+      }
+    },
+    {
       "officialCardId": "44506",
       "name": "ふしぎなアメ",
       "deckName": "ふしぎなアメ",
