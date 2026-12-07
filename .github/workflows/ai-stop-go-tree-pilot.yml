@@ -1,0 +1,85 @@
+name: STOP GO tree pilot
+on:
+  push:
+    branches: [ai/stop-go-tree-20261207]
+    paths: ['.github/workflows/ai-stop-go-tree-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/ai-stop-go-tree.test.cjs
+      - run: node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs
+  evaluation:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          sha256sum ui/engine.bundle.js
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          git show 6869a81a1b0efaa6080dd3fc949e2182b37d8ee2:tests/ai-next-champion-benchmark.cjs > tests/ai-next-champion-benchmark.cjs
+      - run: node tests/ai-next-champion-benchmark.cjs
+        env:
+          AI_BENCHMARK_POLICY: tactical
+          AI_BENCHMARK_SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stop-go-tree-pilot-${{ matrix.shard }}
+          path: artifacts/ai-strength-block-*.json
+          if-no-files-found: error
+  comparison:
+    needs: evaluation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stop-go-tree-pilot-*
+          path: results
+          merge-multiple: true
+      - name: Aggregate 100 games without claiming qualification
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          const files=fs.readdirSync('results').filter(s=>s.endsWith('.json'));assert.equal(files.length,5);
+          const rows=files.map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          const sum={attempted:0,wins:0,losses:0,unfinished:0,changes:{},privacy:0,errors:[],lossSamples:0};
+          const seeds=new Set();
+          for(const r of rows){
+            assert.equal(r.controlCommit,'0ee3c1cb949d2f0001038b52f027ef2c911a3266');
+            for(const seed of r.seeds){assert(!seeds.has(seed));seeds.add(seed);}
+            for(const k of ['attempted','wins','losses','unfinished'])sum[k]+=r.result[k];
+            for(const [k,v] of Object.entries(r.result.changes))sum.changes[k]=(sum.changes[k]||0)+v;
+            sum.privacy+=r.privacy.checked;assert.deepEqual(r.privacy.failures,[]);
+            sum.errors.push(...r.result.errors);sum.lossSamples+=r.result.lossSamples.length;
+          }
+          console.log('PILOT '+JSON.stringify(sum));fs.writeFileSync('stop-go-tree-pilot-summary.json',JSON.stringify(sum,null,2));
+          assert.equal(sum.attempted,100);assert.equal(seeds.size,25);assert.equal(sum.privacy,80);assert.equal(sum.unfinished,0);assert.deepEqual(sum.errors,[]);
+          assert(Object.values(sum.changes).reduce((a,b)=>a+b,0)>0,'Pilot did not change real decisions');
+          assert(sum.wins>=50,'Pilot did not match published champion');
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stop-go-tree-pilot-summary
+          path: stop-go-tree-pilot-summary.json
