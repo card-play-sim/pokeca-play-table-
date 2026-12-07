@@ -527,7 +527,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const strategy=strategyFor(g,own,enemy),allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
-  function make(state,first,depth,cost){
+  function make(state,first,depth,cost,committed=false){
     const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
     const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:10,includeEffects:true,tactical:true,publicEnergyMove:true});
     const ranked=option.next.filter(a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
@@ -546,7 +546,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
         score=value;proved=Boolean(hit.win||hit.damage>=hp(rival.active)&&hit.prizes>0);win=Boolean(hit.win);
       }
     }
-    return {state,first,depth,cost,score,proved,win,untried:depth<maxDepth&&!win?actions:[],children:[],visits:0,sum:0,best:null};
+    return {state,first,depth,cost,score,proved,win,committed,untried:depth<maxDepth&&!win?actions:[],children:[],visits:0,sum:0,best:null};
   }
   function advance(parent,action){
     if(used>=nodeBudget)return null;
@@ -554,10 +554,15 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
     const state=runtime.previewAITransition(parent.state,actor,action,{tactical:true});
     if(!state)return null;
     const cost=parent.cost+8+(action.energyIds?.length||0)*24+(action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
-    return make(state,parent.first||action,parent.depth+1,cost);
+    const committed=parent.committed||action.type==='play_supporter'||action.type==='retreat';
+    return make(state,parent.first||action,parent.depth+1,cost,committed);
   }
   const root=make(g,null,0,0);
   const recordBest=(node,leaf)=>{
+    // A nonterminal prize estimate alone cannot justify spending the turn's
+    // supporter or retreat when a legal attack is already available. The
+    // loss replay demonstrates that this can throw away a winning game.
+    if(original&&leaf.committed&&!leaf.win)return;
     if(leaf.first&&(!node.best||leaf.score>node.best.score))node.best={first:leaf.first,score:leaf.score,proved:leaf.proved,win:leaf.win};
   };
   for(let iteration=0;iteration<iterations&&used<nodeBudget;iteration++){
