@@ -21,8 +21,9 @@ async function replay({engine,control,candidate,decks,alternateDecks,sample,targ
     let game=JSON.parse(saved);
     const port=engine.createUIPort({getGame:()=>game,setGame:x=>{game=x;}});
     assert(port.loadGame(game).ok);
-    assert.equal(port.getSnapshot().referenceRngState,game.referenceRngState);
-    assert.deepEqual(port.getSnapshot(),JSON.parse(saved),'snapshot changed during restoration');
+    const snapshot=port.getSnapshot();
+    assert.equal(snapshot.referenceRngState,JSON.parse(saved).referenceRngState,'RNG changed during restoration');
+    assert.deepEqual(JSON.parse(JSON.stringify(snapshot)),JSON.parse(saved),'snapshot changed during restoration');
     return port;
   }
   async function play(port,step,substitute=false,inspect=false){
