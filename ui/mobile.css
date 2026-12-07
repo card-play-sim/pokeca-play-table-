@@ -773,3 +773,15 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 #concede-match{min-height:28px;height:28px;padding:2px 9px;font-size:12px;font-weight:800;line-height:20px;border:1px solid #a84940;color:#a22b27;background:#fff0ee;border-radius:7px}
 @media(max-width:600px) and (orientation:portrait){.app:not(.hand-expanded){grid-template-rows:46px 54px minmax(0,1fr) 46px 124px 20px}#concede-match{height:32px;min-height:32px}}
 @media(max-width:600px) and (max-height:650px) and (orientation:portrait){.app:not(.hand-expanded){grid-template-rows:42px 54px minmax(0,1fr) 44px 106px 18px}}
+
+/* Read-only hand review sits above, never replaces, an in-progress choice. */
+#selection-hand-review-open{min-height:44px;width:100%;grid-column:1/-1;font-size:13px;color:#1d554b;background:#fff;border:1px solid #88a69b;flex-shrink:0}
+#selection-hand-review[open]{display:flex;flex-direction:column;gap:8px;margin:auto;width:min(94vw,520px);max-width:min(94vw,520px);max-height:88dvh;border-radius:18px;padding:12px;overflow:hidden}
+#selection-hand-review h2{font-size:17px;margin:0}#selection-hand-review p{font-size:12px;margin:0;color:var(--muted)}
+#selection-hand-review-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;overflow-y:auto;min-height:0;overscroll-behavior:contain;align-items:start}
+#selection-hand-review [hidden]{display:none!important}
+#selection-hand-review .review-hand-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:44px;padding:2px;font-size:10px;overflow-wrap:anywhere;touch-action:pan-y}
+#selection-hand-review .review-hand-art,#selection-hand-review .review-detail-art{display:block;position:relative;width:100%;aspect-ratio:63/88;overflow:hidden}
+#selection-hand-review .review-hand-art img,#selection-hand-review .review-detail-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#selection-hand-review-detail{min-height:0;overflow:auto;text-align:center}#selection-hand-review .review-detail-art{width:min(100%,42dvh);margin:4px auto}
+#selection-hand-review-back{min-height:44px;flex-shrink:0;width:100%;font-weight:700}

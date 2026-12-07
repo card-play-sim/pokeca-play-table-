@@ -15,6 +15,42 @@ async def main():
   page=await context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/')+'?validation=1#battle',wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
+  # Actual two-step Hyper Ball: reviewing the hand does not resolve an
+  # effect, cancel the selection, reveal opponent cards or reset selection.
+  await page.evaluate(FIXTURE,{'active':['メガガルーラex','ドラメシヤ'],'hand':{'0':['ハイパーボール','基本悪エネルギー','基本超エネルギー','アカマツ'],'1':['ドラメシヤ']}})
+  await page.locator('#self-hand [data-card-name="ハイパーボール"]').tap()
+  await page.get_by_role('button',name='カードを使う',exact=True).tap()
+  select=page.locator('#selection-cards')
+  await select.wait_for()
+  await select.locator('button:not(:disabled)').first.tap()
+  async def review_selection():
+   snap=await page.evaluate('PokecaMobile.port.getSnapshot()')
+   picked=await select.locator('button[aria-pressed=true]').evaluate_all('es=>es.map(e=>e.dataset.selectionId)')
+   count=await page.locator('#selection-count').inner_text()
+   scroll=await select.evaluate('e=>e.scrollTop')
+   await page.locator('#selection-hand-review-open').tap()
+   review=page.locator('#selection-hand-review[open]')
+   await review.wait_for()
+   assert await review.locator('.review-hand-card').count()==len(snap['players'][0]['hand'])
+   assert await review.locator('.review-hand-card').evaluate_all('es=>es.map(e=>e.getAttribute("aria-label"))')==[c['name']+'・拡大' for c in snap['players'][0]['hand']]
+   await review.locator('.review-hand-card').first.tap()
+   assert await review.locator('#selection-hand-review-detail').is_visible()
+   await review.locator('#selection-hand-review-back').tap()
+   await review.locator('#selection-hand-review-back').tap()
+   await review.wait_for(state='detached')
+   assert await page.locator('#sheet').evaluate('e=>e.open')
+   assert await select.locator('button[aria-pressed=true]').evaluate_all('es=>es.map(e=>e.dataset.selectionId)')==picked
+   assert await page.locator('#selection-count').inner_text()==count
+   assert await select.evaluate('e=>e.scrollTop')==scroll
+   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==snap
+  await review_selection()
+  await select.locator('button:not(:disabled):not([aria-pressed=true])').first.tap()
+  await page.locator('#selection-confirm').tap()
+  await select.wait_for()
+  await select.locator('button:not(:disabled)').first.tap()
+  await review_selection()
+  await page.locator('#selection-confirm').tap()
+  await page.wait_for_function('document.querySelector("#self-hand [data-card-name=ハイパーボール]")===null')
   await page.evaluate(FIXTURE,{'active':['メガガルーラex','ドラメシヤ'],'hand':{'0':['基本悪エネルギー','エネルギーつけかえ','ポケモンいれかえ','アカマツ','ファイアローex','ヒーローマント','シェイミ','基本超エネルギー','基本悪エネルギー','基本超エネルギー'],'1':['ドラメシヤ','基本炎エネルギー','マシマシラ']}})
   hand=page.locator('#self-hand');cards=hand.locator('.card')
   assert await cards.count()==10
