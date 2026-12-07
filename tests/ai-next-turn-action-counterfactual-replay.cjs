@@ -88,7 +88,8 @@ if(require.main===module)(async()=>{
   const {execFileSync}=require('node:child_process');
   const {decks,alternateDecks}=require('./ai-next-champion-benchmark.cjs');
   const report=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-  const bundle=execFileSync('git',['show',CANDIDATE+':ui/engine.bundle.js'],{encoding:'utf8',maxBuffer:64*1024*1024});
+  const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+  assert.equal(require('node:crypto').createHash('sha256').update(bundle).digest('hex'),'9dbd8b0d55b327cbad45ce7213249ccc9e9305c793715723f04a7e2591a5f03c','Candidate differs from original qualification bundle');
   function load(code){const scope={window:{},performance,console,setTimeout};vm.runInNewContext(code,scope);return scope.window.Pokeca;}
   const engine=load(bundle),control=load(execFileSync('git',['show',CONTROL+':ui/engine.bundle.js'],{encoding:'utf8',maxBuffer:64*1024*1024})).chooseTacticalCandidate;
   const selected=selectSample(report,Number(process.argv[3]||0),Number(process.argv[4]||0));
