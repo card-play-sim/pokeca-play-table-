@@ -7082,7 +7082,7 @@ function publicAIPreparation(g,actor,action,tactical=false){
  if(action.type==='use_ability'){
   const source=field(p).find(c=>id(c)===action.sourceInstanceId);
   const plan=record(source)?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
-  if(tactical&&publicAcceleration(plan,action))return true;
+  if(tactical&&(publicAcceleration(plan,action)||publicRepeatedEnergyMove(plan,action)))return true;
   return plan?.mechanic==='ABILITY_SWITCH_OWN'&&!plan.opponentChoosesAfter&&
    !abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
@@ -7093,6 +7093,12 @@ function publicAIPreparation(g,actor,action,tactical=false){
    ['SWITCH','BOSS','TRAINER_SWITCH_OR_EX_V_BOOST'].includes(plan?.mechanic)&&!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION');
  }
  return false;
+}
+function publicRepeatedEnergyMove(plan,action){
+ return plan?.mechanic==='MASS_ATTACHED_ENERGY_MOVE'&&plan.repeated&&plan.count===1&&!plan.switchBeforeMove&&
+  ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.source)&&
+  ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.target)&&
+  action.selections?.energy?.length===1;
 }
 function publicAcceleration(plan,action){
  return plan?.mechanic==='MASS_ENERGY_ROUTE'&&['discard','hand'].includes(plan.zone)&&
@@ -7157,6 +7163,27 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
    if(!preflight(g,actor,a).errors.length)next.push(a);
   }
   if(next.length>=preparations)break;
+ }
+ // Include bounded deterministic energy-routing branches from any own field source.
+ if(tactical&&includeEffects&&next.length<preparations){
+  const routes=[];
+  for(const source of field(p))for(const effect of enabledAbilities(g,source)){
+   const plan=effect.plan;
+   const base={type:'use_ability',sourceInstanceId:id(source),abilityId:effect.effectId};
+   if(!publicRepeatedEnergyMove(plan,{selections:{energy:['probe']}}))continue;
+   const {pool,targets}=attachedMovePool(p,opponent(g,actor),source,plan);
+   const seen=new Set();
+   for(const energy of pool)for(const target of targets){
+    if(energy.containerId===id(target))continue;
+    const key=JSON.stringify([energy.containerId,id(target),energy.energyType,energy.isSpecial?id(energy):'basic']);
+    if(seen.has(key))continue;seen.add(key);
+    const action={...base,selections:{energy:[id(energy)],...(!['self','ownActive'].includes(plan.target)?{moveTo0:[id(target)]}:{})}};
+    if(!preflight(g,actor,action).errors.length)routes.push(action);
+    if(routes.length>=48)break;
+   }
+  }
+  // Preserve a small branch budget for other legal preparations.
+  next.push(...routes.slice(0,Math.min(5,preparations-next.length)));
  }
  if(next.length<preparations)for(const option of pokemonActions(g,actor,id(p.active))){
   if(next.length>=preparations)break;
