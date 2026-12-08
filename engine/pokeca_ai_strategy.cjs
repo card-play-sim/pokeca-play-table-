@@ -1033,6 +1033,8 @@ function chooseAttachmentAttackQuality(input,normal,runtime,{nodeBudget=8}={}){
     if(!value)continue;
     if(value.win)return a;
     if(normal.target!=='active'&&(!value.ko||base.ko))continue;
+    // Do not break a known counter-transfer setup to gain ordinary damage.
+    if(runtime.publicCounterTransferReady&&runtime.publicCounterTransferReady(g,actor,id(holder)))continue;
     if(value.damage<Math.max(current,base.damage)+40||value.score<best.score+25)continue;
     best=value;choice=a;
   }
