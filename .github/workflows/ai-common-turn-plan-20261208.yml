@@ -164,7 +164,11 @@ jobs:
         run: |
           # Freeze the original continuation policy to isolate each changed root.
           git show cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1:scripts/verify-standard-counterfactual.cjs > /tmp/verify-standard-counterfactual.cjs
-          git show cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1:ui/engine.bundle.js > /tmp/recorded-engine.bundle.js
+          # Reproduce the collection run's exact generation commands at its own commit.
+          git worktree add --detach /tmp/recorded-engine cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1
+          (cd /tmp/recorded-engine && node scripts/sync-ai-policy.cjs && node scripts/sync-reference-effects.cjs)
+          cp /tmp/recorded-engine/ui/engine.bundle.js /tmp/recorded-engine.bundle.js
+          echo "0a71b2c50ef2e496db25441004e763411cb686776443208e431297dbf45150e7  /tmp/recorded-engine.bundle.js" | sha256sum -c -
           node <<'NODE'
           'use strict';
           const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
