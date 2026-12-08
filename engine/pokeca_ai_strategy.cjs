@@ -558,10 +558,15 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   if(!own?.active||!enemy?.active)return normal;
   const opts={evaluateKnockout:true,publicEnergyMove:true};
   const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
+  // A proven winning direct attack takes priority over a nonterminal
+  // knockout earlier in the menu. Otherwise preserve the old KO guard.
+  let directKnockout=false;
   for(const action of direct){
     const hit=runtime.previewAIAttack(g,actor,action,opts);
-    if(hit.exact&&(hit.win||hit.damage>=hp(enemy.active)))return normal;
+    if(hit.exact&&hit.win===true)return action;
+    if(hit.exact&&hit.damage>=hp(enemy.active))directKnockout=true;
   }
+  if(directKnockout)return normal;
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
