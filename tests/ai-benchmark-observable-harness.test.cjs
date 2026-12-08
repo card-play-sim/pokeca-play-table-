@@ -5,7 +5,7 @@ const makeEngine=(finish=52,fail=false)=>({createReferenceValidationMatch:()=>({
 const args=(engine,seeds=[123])=>({engine,decks:[{},{},{},{}],seeds,candidate:engine.chooseBaseline,control:engine.chooseBaseline});
 async function check(){
  const games=[],steps=[];const a=await runStrengthBenchmark({...args(makeEngine()),onGame:x=>games.push(x),onStep:x=>steps.push(x)});
- assert.equal(a.attempted,4);assert.equal(a.wins,2);assert.equal(a.losses,2);assert.equal(games.length,4);assert.equal(steps.length,4);
+ assert.equal(a.attempted,4);assert.equal(a.wins,2);assert.equal(a.losses,2);assert.equal(games.length,4);assert.equal(steps.length,20);
  assert(games.every(x=>x.steps===52&&!x.errors.length));assert(!JSON.stringify({games,steps}).includes('not-for-logs'));
  const boundary=await runStrengthBenchmark(args(makeEngine(400)));assert.equal(boundary.unfinished,0);assert.equal(boundary.attempted,4);
  const timeout=[];const capped=await runStrengthBenchmark({...args(makeEngine(401)),onGame:x=>timeout.push(x)});
