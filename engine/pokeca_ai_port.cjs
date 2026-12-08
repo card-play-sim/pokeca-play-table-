@@ -233,6 +233,85 @@ function searchDevelopmentSelection(own,action,mechanic,request,runtime){
  return rows[0].cards.map(idOf);
 }
 
+
+ // Conditional post-search continuation: only after a legal Ultra Ball
+ // declaration. Hypothetical hands contain one authorized search result.
+ // Never simulate a shuffle, draw, hidden card, or actual search dispatch.
+function searchAttackContinuation(observation,actor,action,inspection,fallback,runtime,{nodeBudget=24}={}){
+ if(inspection?.mechanic!=='ULTRA_BALL'||fallback.length!==1||!observation?.referenceEffectValidation||
+    observation.turnPlayer!==actor||observation.pendingReferenceChoice||observation.pendingPrizeSelection||
+    Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return fallback;
+ const own=observation.players.find(p=>p.id===actor),enemy=observation.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||own.deckCount<2||own.hand.length<3)return fallback;
+ const paid=new Set([action.cardId,...(action.selections?.discard||[])]);
+ if(paid.size!==3||[...paid].some(i=>!own.hand.some(c=>idOf(c)===i)))return fallback;
+ const eligible=inspection.req.candidates.filter(c=>c.kind==='pokemon');
+ const chosen=eligible.find(c=>idOf(c)===fallback[0]);if(!chosen)return fallback;
+ const key=c=>String(c.validationReference?.officialCardId||'')+'|'+c.name+'|'+idOf(c);
+ // Rank only search results that complete a visible evolution line; keep
+ // the original heuristic for unrelated or opaque search situations.
+ const field=[own.active,...own.bench].filter(Boolean);
+ const ready=c=>{const r=runtime.record(c);return r?.category==='pokemon'&&!r.facts.basic&&field.some(m=>r.facts.evolvesFrom===(m.species||m.name));};
+ const candidates=[chosen,...eligible.filter(c=>idOf(c)!==idOf(chosen)&&ready(c)).sort((a,b)=>key(a).localeCompare(key(b))).slice(0,7)];
+ if(candidates.length===1)return fallback;
+ const project=c=>{
+  const g=clone(observation),p=g.players.find(x=>x.id===actor),r=runtime.record(c);
+  if(r?.category!=='pokemon')return null;
+  const spent=p.hand.filter(x=>paid.has(idOf(x)));
+  p.hand=p.hand.filter(x=>!paid.has(idOf(x)));
+  p.hand.push({...clone(c),...clone(r.facts),name:c.name,attacks:clone(r.attacks||[]),abilities:clone(r.abilities||[])});
+  p.discard=[...(p.discard||[]),...spent];p.handCount=p.hand.length;p.deckCount--;
+  return g;
+ };
+ let nodes=0;
+ const attackScore=g=>{
+  const o=g.players.find(p=>p.id!==actor);
+  let best=0;
+  for(const a of runtime.previewAIOptions(g,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+   const h=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
+   if(!h.exact||!Number.isFinite(h.damage))continue;
+   if(h.win)return 10000;
+   if(h.damage>=Math.max(0,o.active.hp-(o.active.damage||0))&&h.prizes>0)best=Math.max(best,1000+h.prizes*100+Math.min(h.damage,300));
+  }
+  return best;
+ };
+ const evaluate=(card,cap)=>{
+  const g=project(card);if(!g)return null;
+  let best=attackScore(g),used=0;
+  const queue=[{g,depth:0}],seen=new Set();
+  while(queue.length&&used<cap&&nodes<nodeBudget&&best<10000){
+   const {g:state,depth}=queue.shift();if(depth>=2)continue;
+   const options=runtime.previewAIOptions(state,actor,{attacks:0,preparations:12,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true}).next
+    .filter(a=>['evolve','attach_energy','retreat'].includes(a.type));
+   // Interleave evolution, attachment and retreat; same depth budget for
+   // each search card. Canonical preview rejects illegal or private effects.
+   const rows=[];for(const type of ['evolve','attach_energy','retreat'])rows.push(...options.filter(a=>a.type===type).slice(0,2));
+   for(const a of rows){
+    if(used>=cap||nodes>=nodeBudget)break;
+    used++;nodes++;
+    const next=runtime.previewAITransition(state,actor,a,{tactical:true});if(!next)continue;
+    const k=JSON.stringify(next.players.find(p=>p.id===actor));if(seen.has(k))continue;seen.add(k);
+    best=Math.max(best,attackScore(next));if(best>=10000)break;
+    queue.push({g:next,depth:depth+1});
+   }
+  }
+  return best;
+ };
+ const cap=Math.max(1,Math.floor(nodeBudget/candidates.length));
+ try{
+  const initial=evaluate(chosen,cap);if(initial===null||initial>=10000)return fallback;
+  let best=initial,result=fallback;
+  for(const c of candidates.slice(1)){
+   const score=evaluate(c,cap);
+   // Only override for a proven conditional terminal win, or a KO when
+   // the original search has no such route. Do not claim unknown draws.
+   if(score!==null&&(score>=10000||initial===0&&score>=1100)&&score>best){best=score;result=[idOf(c)];}
+   if(best>=10000)break;
+  }
+  return result;
+ }catch(_){return fallback;}
+}
+
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
  const permitted=new Set();
@@ -298,7 +377,8 @@ async function chooseAndDispatch(port,playerId,policy,options){
  let legalChoice=entry?.action;
  if(entry?.inspection){
   const own=before.players.find(p=>p.id===playerId),runtime=require('./pokeca_reference_effect_runtime');
-  const selected=searchDevelopmentSelection(own,legalChoice,entry.inspection.mechanic,entry.inspection.req,runtime);
+  const fallback=searchDevelopmentSelection(own,legalChoice,entry.inspection.mechanic,entry.inspection.req,runtime);
+  const selected=searchAttackContinuation(observation,playerId,legalChoice,entry.inspection,fallback,runtime);
   const candidate={...legalChoice,selections:{...legalChoice.selections,cards:selected}};
   if(Adapter.accepts(before,playerId,candidate))legalChoice=candidate;
  }
@@ -306,4 +386,4 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,searchDevelopmentSelection};
+module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,searchDevelopmentSelection,searchAttackContinuation};
