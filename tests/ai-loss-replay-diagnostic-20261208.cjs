@@ -7,14 +7,14 @@ async function runLossReplay({engine,decks,seed,shard}){
  const policy=q=>engine.chooseTacticalCandidate(q);
  // The simulator owns hidden cards and random state. Neither policy nor
  // alternative selection reads them. Replay starts from the identical seed.
- async function play(firstPlayer,trial,{trace=false,override=null,expected=[]}={}){
+ async function play(firstPlayer,trial,{trace=false,override=null,expected=[],target=null}={}){
   const built=engine.createReferenceValidationMatch({decks:pair},{rng:rng(seed),firstPlayer,firstDeck:0});
   assert(built.ok);
   let game=built.game;
   const port=engine.createUIPort({getGame:()=>game,setGame:x=>{game=x;}});
   assert(port.loadGame(game).ok);
   const history=[],alternatives=[];
-  let applied=false;
+  let applied=false,evidence=null;
   for(let step=0;step<=400;step++){
    const state=port.getSnapshot();
    if(state.status==='finished'){
@@ -34,6 +34,14 @@ async function runLossReplay({engine,decks,seed,shard}){
     if(override&&step===override.step){
      const action=legalActions.find(a=>same(a,override.action));
      assert(action,'REPLAY_ALTERNATIVE_NOT_LEGAL');applied=true;return action;
+    }
+    if(target&&step===target.step){
+     assert.equal(normal.type,target.type);
+     const g=q.observation;
+     const own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
+     assert(!Object.hasOwn(g,'referenceRngState')&&!own.deck?.length&&!other.deck?.length&&!other.hand?.length&&!own.prizeCards?.length&&!other.prizeCards?.length);
+     const card=x=>x&&({id:x.id||x.cardId,name:x.name,kind:x.kind,hp:x.hp,damage:x.damage,stage:x.stage,evolvesFrom:x.evolvesFrom,prizeCount:x.prizeCount,energyType:x.energyType,energyCards:x.energyCards?.map(e=>({name:e.name,energyType:e.energyType})),attacks:x.attacks?.map(a=>({name:a.name,cost:a.cost,damage:a.damage})),abilities:x.abilities?.map(a=>({name:a.name,effectId:a.effectId,plan:a.plan}))});
+     evidence={...target,actor,turn:g.turnNumber,normal,publicHash:entry.publicHash,own:{active:card(own.active),bench:own.bench.map(card),hand:own.hand.map(card),prizes:own.prizes,deckCount:own.deckCount,normalEnergyAttached:own.normalEnergyAttached},opponent:{active:card(other.active),bench:other.bench.map(card),prizes:other.prizes,deckCount:other.deckCount,handCount:other.handCount},legalActions};
     }
     if(trace){
      history.push(entry);
@@ -59,27 +67,22 @@ async function runLossReplay({engine,decks,seed,shard}){
     return normal;
    });
    assert(dispatched.ok&&!dispatched.aiDiagnostic?.truncated,'REPLAY_DISPATCH_FAILED:'+step);
+   if(evidence)return {evidence};
   }
  }
+ const cases=[
+  {shard:0,firstPlayer:'ai',step:0,type:'retreat'},
+  {shard:1,firstPlayer:'you',step:4,type:'bench_basic'},
+  {shard:1,firstPlayer:'ai',step:1,type:'attach_energy'},
+  {shard:2,firstPlayer:'you',step:2,type:'bench_basic'},
+  {shard:5,firstPlayer:'ai',step:3,type:'attach_energy'},
+  {shard:5,firstPlayer:'ai',step:42,type:'play_supporter'}
+ ].filter(c=>c.shard===shard);
  const results=[];
- for(const firstPlayer of ['you','ai']){
-  // Both sides use the public baseline. A fixed trial side avoids selecting
-  // winners opportunistically. A second trial is the losing side only.
-  const base=await play(firstPlayer,'you');
-  const trial=base.winner==='you'?'ai':'you';
-  const recorded=await play(firstPlayer,trial,{trace:true});
-  assert.equal(recorded.winner,base.winner);assert.equal(recorded.steps,base.steps);
-  const positions=recorded.alternatives;
-  // Predefined samples spread across the losing game's available choices.
-  const selected=[...new Set([0,Math.floor(positions.length/2),Math.max(0,positions.length-1)])].map(i=>positions[i]).filter(Boolean);
-  const attempts=[];
-  for(const p of selected){
-   for(const action of p.choices.slice(0,2)){
-    const replay=await play(firstPlayer,trial,{override:{step:p.step,action},expected:recorded.history});
-    attempts.push({step:p.step,turn:p.turn,active:p.active,opponent:p.opponent,prizes:p.prizes,original:p.normal,alternative:action,winner:replay.winner,reversed:replay.winner===trial});
-   }
-  }
-  results.push({firstPlayer,trial,baselineWinner:base.winner,baselineSteps:base.steps,availablePositions:positions.length,attempts});
+ for(const c of cases){
+   const result=await play(c.firstPlayer,'ai',{target:c});
+   assert(result.evidence);
+   results.push(result.evidence);
  }
  return {seed,shard,results};
 }
