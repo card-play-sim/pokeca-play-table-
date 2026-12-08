@@ -5,10 +5,42 @@ from playwright.async_api import async_playwright
 from test_fixed_deck_browser_images import session_ca_args
 from browser_opening import finish_opening
 ROOT=Path(__file__).resolve().parents[1]
+async def check_saved_deletion(browser,device):
+ context=await browser.new_context(**device,service_workers='block')
+ page=await context.new_page()
+ try:
+  await page.add_init_script("""() => {
+   if(sessionStorage.getItem('delete-fixture'))return;
+   sessionStorage.setItem('delete-fixture','1');
+   localStorage.setItem('pokeca.deck-builder.v1',JSON.stringify({decks:[{id:'official-test-delete',name:'削除対象',cards:{}},{id:'keep',name:'保持対象',cards:{}}],fixture:'preserve'}));
+   localStorage.setItem('pokeca.import-to-deck-list.migration.v1','done');
+   localStorage.setItem('pokeca.official-deck-imports.v1','[]');
+  }""")
+  await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/'),wait_until='domcontentloaded')
+  target=page.get_by_role('button',name='削除対象を削除する',exact=True)
+  await target.wait_for()
+  before=await page.evaluate("PokecaDeckStorage.read.getItem(PokecaSavedDecks.key)")
+  page.once('dialog',lambda dialog:dialog.dismiss())
+  await target.tap()
+  assert await page.evaluate("PokecaDeckStorage.read.getItem(PokecaSavedDecks.key)")==before
+  page.once('dialog',lambda dialog:dialog.accept())
+  await target.tap()
+  await target.wait_for(state='detached')
+  await page.get_by_role('button',name='保持対象を削除する',exact=True).wait_for()
+  state=await page.evaluate("PokecaSavedDecks.read()")
+  assert state['decks']==[{'id':'keep','name':'保持対象','cards':{}}] and state['fixture']=='preserve',state
+  assert await page.evaluate("PokecaDeckStorage.read.getItem('pokeca.official-deck-imports.v1')")=='[]'
+  await page.reload(wait_until='domcontentloaded')
+  await page.get_by_role('button',name='保持対象を削除する',exact=True).wait_for()
+  assert await target.count()==0
+ finally:
+  await context.close()
+
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE'),args=session_ca_args())
   device=dict(p.devices['Pixel 5']);device.pop('default_browser_type',None)
+  await check_saved_deletion(browser,device)
   context=await browser.new_context(**device,service_workers='block')
   page=await context.new_page()
   try:
