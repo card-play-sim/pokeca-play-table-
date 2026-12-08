@@ -1027,6 +1027,65 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
+// Stop/go: a small attack is not worth losing an invested evolution line.
+// Compare actual legal switches/retreats and the public immediate reply.
+// Never assume an unknown draw, hidden energy, or a hidden evolution.
+function chooseProtectDevelopment(input,normal,runtime){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||normal?.type!=='attack_turn'||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||!own.bench.length)return normal;
+  const line=card=>Boolean(card&&(own.strategyDeckProfile?.evolutionLines?.[card.species||card.name]>0||
+    own.hand.some(c=>c.kind==='pokemon'&&c.evolvesFrom===(card.species||card.name))));
+  if(!line(own.active))return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const selected=runtime.previewAIAttack(g,actor,normal,opts);
+  if(!selected.exact||!Number.isFinite(selected.damage)||selected.damage>50)return normal;
+  for(const a of input.legalActions.filter(a=>a.type==='attack_turn')){
+    const hit=runtime.previewAIAttack(g,actor,a,opts);
+    if(!hit.exact||hit.win||hit.damage>=hp(enemy.active)||hit.damage>50)return normal;
+  }
+  // Public replies only; no unknown hand identities in the projection.
+  const reply=state=>{
+    const next=futureTurn(state,enemy.id,1);
+    const publicNext={...next,players:next.players.map(p=>p.id===actor?{...p,hand:[]}:p)};
+    const target=publicNext.players.find(p=>p.id===actor).active;
+    const moves=runtime.previewAIOptions(publicNext,enemy.id,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+    let worst={ko:false,win:false,damage:0};
+    for(const move of moves){
+      const hit=runtime.previewAIAttack(publicNext,enemy.id,move,opts);
+      if(!hit.exact||!Number.isFinite(hit.damage))return null;
+      worst={ko:worst.ko||hit.damage>=hp(target),win:worst.win||hit.win===true,damage:Math.max(worst.damage,hit.damage)};
+    }
+    return worst;
+  };
+  const threatened=reply(afterDamage(g,actor,selected,null));
+  if(!threatened?.ko||threatened.win)return normal;
+  let best=null;
+  const power=c=>attackPotential(c,[],own.strategyDeckProfile?.energy||{},runtime.energyUnits(c));
+  // Only choose a wall that is not another invested evolution line.
+  // Pay no retreat energy in this first conservative implementation.
+  const candidates=input.legalActions.filter(a=>a.type==='retreat'&&a.energyIds?.length===0||
+    ['play_item','use_ability'].includes(a.type)&&!a.referenceTrainerCoinStart&&
+    ['SWITCH','ABILITY_SWITCH_OWN'].includes(effectPlan(own,a,runtime)?.mechanic)).slice(0,12);
+  for(const a of candidates){
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)continue;
+    const nextOwn=state.players.find(p=>p.id===actor),wall=nextOwn.active,reserve=nextOwn.bench.find(c=>id(c)===id(own.active));
+    if(!wall||!reserve||id(wall)===id(own.active)||line(wall)||prizes(wall)!==1||
+      (wall.energyCards||[]).length||power(wall)>40||
+      (reserve.energyCards||[]).length!==(own.active.energyCards||[]).length)continue;
+    const risk=reply(state);
+    if(!risk||risk.win)continue;
+    // A surviving wall is better than a sacrifice, but a one-prize
+    // sacrifice can be worthwhile to preserve the main attack route.
+    const score=(risk.ko?0:100)+Math.min(60,hp(wall)-risk.damage)-power(wall)-(a.type==='retreat'?0:10);
+    if(!best||score>best.score)best={a,score};
+  }
+  return best?.a||normal;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1063,9 +1122,10 @@ function chooseTacticalCandidate(input) {
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
-    return development!==normal?development:chooseTreeCandidate(input,normal,runtime);
+    const chosen=development!==normal?development:chooseTreeCandidate(input,normal,runtime);
+    return chooseProtectDevelopment(input,chosen,runtime);
   }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, chooseProtectDevelopment, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
