@@ -1007,7 +1007,7 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
 // When a visible opponent attack knocks out an active Pokemon that cannot
 // attack even after attachment, compare the same energy on a reserve.
 // This is a conditional, public two-turn projection, not a guessed draw.
-function chooseReserveReply(input,normal,runtime){
+function chooseReserveReply(input,normal,runtime,{nodeBudget=24}={}){
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||normal?.type!=='attach_energy'||normal.target!=='active'||
      !legalActions.includes(normal)||g.pendingReferenceChoice||g.pendingPrizeSelection||
@@ -1016,55 +1016,95 @@ function chooseReserveReply(input,normal,runtime){
   if(!own?.active||!enemy?.active||!own.bench.length||own.normalEnergyAttached||enemy.prizes<=prizes(own.active))return normal;
   const energy=own.hand[normal.cardIndex];
   if(!energy||energy.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')return normal;
-  if(legalActions.some(a=>['attack_turn','evolve','retreat'].includes(a.type)))return normal;
-  const options={evaluateKnockout:true,publicEnergyMove:true};
-  const plain=(card,move)=>{
-    const record=runtime.record(card);
-    return !move.toolAttackId&&!move.evolutionAttackId&&record?.attacks?.[move.attackIndex]?.plan?.mechanic==='VANILLA_DAMAGE';
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const attacks=state=>runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+  // Only damage-only or damage-and-draw replies. Drawn identities are
+  // never projected; downstream proofs use damage-only attacks.
+  const simple=(card,move,allowDraw=false)=>{
+    if(move.toolAttackId||move.evolutionAttackId)return false;
+    const mechanic=runtime.record(card)?.attacks?.[move.attackIndex]?.plan?.mechanic;
+    return mechanic==='VANILLA_DAMAGE'||allowDraw&&['ATTACK_DRAW','HAND_LIMIT_DRAW_ATTACK'].includes(mechanic);
   };
-  const base=runtime.previewAITransition(g,actor,normal,{tactical:true});
-  if(!base||runtime.previewAIOptions(base,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.length)return normal;
-  // The same visible, simple reply must knock out the active in every
-  // evaluated route. Ignore conditional, status or resource-moving attacks.
-  const reply=futureTurn(base,enemy.id,1);
-  const attacks=runtime.previewAIOptions(reply,enemy.id,{attacks:8,preparations:0}).moves;
-  let threat=null;
-  for(const move of attacks){
-    if(!plain(enemy.active,move))continue;
-    const h=runtime.previewAIAttack(reply,enemy.id,move,{evaluateKnockout:true});
-    if(h.exact&&!h.win&&h.damage>=hp(own.active)&&(!threat||h.damage>threat.hit.damage))threat={move,hit:h};
-  }
-  if(!threat)return normal;
-  const evaluate=state=>{
-    if(!state||runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.length)return null;
+  let used=0;
+  const transition=(state,a)=>{
+    if(used>=nodeBudget)return null;
+    used++;
+    return runtime.previewAITransition(state,actor,a,{tactical:true});
+  };
+  const base=transition(g,normal);
+  if(!base||attacks(base).length||legalActions.some(a=>a.type==='attack_turn'))return normal;
+  const replies=state=>{
     const reply=futureTurn(state,enemy.id,1);
-    const theirMoves=runtime.previewAIOptions(reply,enemy.id,{attacks:8,preparations:0}).moves;
-    const move=theirMoves.find(a=>JSON.stringify(a)===JSON.stringify(threat.move));
-    if(!move)return null;
-    const h=runtime.previewAIAttack(reply,enemy.id,move,{evaluateKnockout:true});
-    if(!h.exact||h.win||h.damage<hp(own.active))return null;
-    const side=reply.players.find(p=>p.id===actor);
+    const other=reply.players.find(p=>p.id===enemy.id);
+    // Enemy may use its own public board, but not our hand contents.
+    const clean={...reply,players:reply.players.map(p=>p.id===enemy.id?p:{...p,hand:[]})};
+    return runtime.previewAIOptions(clean,enemy.id,{attacks:8,preparations:0}).moves.map(move=>{
+      if(!simple(other.active,move,true))return null;
+      const hit=runtime.previewAIAttack(clean,enemy.id,move,{evaluateKnockout:true});
+      return hit.exact&&Number.isFinite(hit.damage)?{move,hit}:null;
+    }).filter(Boolean);
+  };
+  const baselineReplies=replies(base);
+  const threat=baselineReplies.filter(x=>!x.hit.win&&x.hit.damage>=hp(own.active)).sort((a,b)=>b.hit.damage-a.hit.damage)[0];
+  if(!threat||baselineReplies.some(x=>x.hit.win))return normal;
+  function recovery(state){
+    const side=state.players.find(p=>p.id===actor);
+    const current=attacks(state);
+    // Only a deterministic winning attack can displace a current attack
+    // that we cannot safely project through all of its effects.
+    if(current.length){
+      for(const a of current){
+        const h=runtime.previewAIAttack(state,actor,a,opts);
+        if(h.exact&&h.win)return 10000;
+      }
+      return null;
+    }
+    const known=replies(state);
+    if(known.some(x=>x.hit.win))return null;
+    // Compare the same visible reply, not an invented opponent action.
+    const response=known.find(x=>JSON.stringify(x.move)===JSON.stringify(threat.move));
+    if(!response)return null;
+    const h=response.hit,lost=h.damage>=hp(side.active);
+    const choices=lost?side.bench:[null];
+    if(!choices.length)return null;
     let best=0;
-    for(const reserve of side.bench){
+    for(const reserve of choices){
+      const reply=futureTurn(state,enemy.id,1);
       const following=futureTurn(afterDamage(reply,enemy.id,h,reserve),actor,1);
-      // Restore the actual observation boundary after the public projection.
       const clean={...following,players:following.players.map(p=>p.id===actor?p:{...p,hand:[]})};
-      const target=clean.players.find(p=>p.id===enemy.id).active;
+      const p=clean.players.find(p=>p.id===actor),target=clean.players.find(p=>p.id===enemy.id).active;
       for(const a of runtime.previewAIOptions(clean,actor,{attacks:8,preparations:0}).moves){
-        if(!plain(reserve,a))continue;
+        if(!simple(p.active,a))continue;
         const hit=runtime.previewAIAttack(clean,actor,a,{evaluateKnockout:true});
         if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<hp(target)||!(hit.prizes>0))continue;
-        best=Math.max(best,hit.win?10000:1000+100*hit.prizes+Math.min(hit.damage,300));
+        best=Math.max(best,hit.win?10000:1000+100*hit.prizes+Math.min(hit.damage,300)+(lost?0:80));
       }
     }
     return best;
-  };
-  const initial=evaluate(base);if(initial!==0)return normal;
-  let best=initial,choice=normal;
-  for(const a of legalActions.filter(a=>a.type==='attach_energy'&&a.target!=='active'&&a.cardIndex===normal.cardIndex).slice(0,5)){
-    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
-    const score=evaluate(state);
-    if(score!==null&&score>best){best=score;choice=a;}
+  }
+  const initial=recovery(base);if(initial!==0)return normal;
+  const sameEnergy=a=>a.type==='attach_energy'&&a.cardIndex===normal.cardIndex;
+  const alternatives=[...legalActions.filter(a=>sameEnergy(a)&&a.target!=='active').slice(0,5),
+    ...legalActions.filter(a=>a.type==='evolve').slice(0,3),
+    ...legalActions.filter(a=>a.type==='retreat'&&Array.isArray(a.energyIds)&&a.energyIds.length===0).slice(0,3)];
+  let best=0,choice=normal;
+  const record=(a,value)=>{if(value!==null&&value>best){best=value;choice=a;}};
+  // Round one: compare every first action. Round two: spend remaining
+  // budget on a legal attachment/evolution continuation, with no private draws.
+  const states=[];
+  for(const a of alternatives){
+    const state=transition(g,a);if(!state)continue;
+    record(a,recovery(state));states.push({a,state});if(best===10000)return choice;
+  }
+  for(const {a,state} of states){
+    const next=runtime.previewAIOptions(state,actor,{attacks:0,preparations:12,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true}).next;
+    const side=state.players.find(p=>p.id===actor);
+    const energyIndex=side.hand.findIndex(c=>id(c)===id(energy));
+    const follow=next.filter(b=>b.type==='evolve'||b.type==='attach_energy'&&b.cardIndex===energyIndex).slice(0,3);
+    for(const b of follow){
+      const after=transition(state,b);if(!after)continue;
+      record(a,recovery(after));if(best===10000)return choice;
+    }
   }
   return choice;
 }
