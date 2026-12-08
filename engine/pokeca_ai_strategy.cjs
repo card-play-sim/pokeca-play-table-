@@ -88,6 +88,31 @@ function futureTurn(g, actor, turns) {
     }) };
 }
 
+// Apply only energy movements explicitly proved by the projected attack.
+// The live state is never mutated. Missing or ambiguous IDs get no credit.
+function projectAttackEnergy(side,change){
+  if(!change||!Array.isArray(change.energyIds)||!change.energyIds.length||
+     new Set(change.energyIds).size!==change.energyIds.length)return side;
+  const all=field(side);
+  if(change.field===true&&!change.toId){
+    const moved=change.energyIds.map(ident=>all.flatMap(c=>c.energyCards||[]).find(e=>id(e)===ident));
+    if(moved.some(e=>!e||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'||!e.energyType))return side;
+    const update=c=>{const energyCards=(c.energyCards||[]).filter(e=>!change.energyIds.includes(id(e)));return {...c,energyCards,energies:energyCards.map(e=>e.energyType)};};
+    return {...side,active:update(side.active),bench:side.bench.map(update),discard:[...(side.discard||[]),...moved]};
+  }
+  const source=all.find(c=>id(c)===change.fromId);
+  const target=change.toId?side.bench.find(c=>id(c)===change.toId):null;
+  if(!source||source!==side.active||change.toId&&(!target||target===source))return side;
+  const moved=change.energyIds.map(ident=>(source.energyCards||[]).find(e=>id(e)===ident));
+  if(moved.some(e=>!e||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'||!e.energyType))return side;
+  const update=c=>{
+    if(c!==source&&c!==target)return c;
+    const energyCards=c===source?(c.energyCards||[]).filter(e=>!change.energyIds.includes(id(e))):[...(c.energyCards||[]),...moved];
+    return {...c,energyCards,energies:energyCards.map(e=>e.energyType)};
+  };
+  return {...side,active:update(side.active),bench:side.bench.map(update),
+    discard:target?side.discard:[...(side.discard||[]),...moved]};
+}
 function afterDamage(g, actor, hit, promotes) {
   const defender = g.players.find(side => side.id !== actor);
   if (!hit.exact || !Number.isFinite(hit.damage)) return g;
@@ -95,9 +120,10 @@ function afterDamage(g, actor, hit, promotes) {
   const damage = (defender.active.damage || 0) + hit.damage;
   const target = knockedOut ? promotes : { ...defender.active, damage };
   return { ...g, players: g.players.map(side => {
-    if (side.id === actor) return knockedOut
-      ? { ...side, prizes: Math.max(0, side.prizes - (hit.prizes ?? prizes(defender.active))) }
-      : side;
+    if (side.id === actor) {
+      const prepared=projectAttackEnergy(side,hit.energyAfterAttack);
+      return knockedOut?{...prepared,prizes:Math.max(0,side.prizes-(hit.prizes??prizes(defender.active)))}:prepared;
+    }
     return { ...side, active: target, bench: knockedOut ? side.bench.filter(card => card !== target) : side.bench };
   }) };
 }
@@ -114,6 +140,7 @@ function publicExchange(g, actor, hit, runtime, budget) {
   for (const promotion of keep) {
     const reply = futureTurn(afterDamage(g, actor, hit, promotion), opponent.id, 1);
     const other = reply.players.find(side => side.id !== actor);
+    const ownAfter=reply.players.find(side=>side.id===actor);
     if (budget.probes <= 0) return Math.min(worst, initial - 0.4 * attackPotential(other.active));
     let predicted = { damage: 0, exact: true };
     {
@@ -129,7 +156,7 @@ function publicExchange(g, actor, hit, runtime, budget) {
       continue;
     }
     const lost = predicted.exact && predicted.damage >= hp(own.active);
-    const reserves = lost ? [...own.bench].sort((a, b) => attackPotential(b) - attackPotential(a)).slice(0, 2) : [null];
+    const reserves = lost ? [...ownAfter.bench].sort((a, b) => attackPotential(b) - attackPotential(a)).slice(0, 2) : [null];
     let recovery = 0;
     for (const reserve of reserves) {
       if (budget.probes <= 0) break;
@@ -195,6 +222,8 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   }
   if (!['play_item', 'play_supporter', 'use_ability', 'use_stadium'].includes(action.type) || action.referenceTrainerCoinStart) return 0;
   const plan = effectPlan(own, action, runtime);
+  const repeatedGain = repeatedEnergyMoveGain(own,action,runtime);
+  if (repeatedGain !== null) return Math.max(0, Math.min(100,repeatedGain*2));
   if (plan?.mechanic === 'ENERGY_SWITCH') {
     const energyId = action.selections?.energy?.[0], destinationId = action.selections?.attachTo?.[0];
     const target = field(own).find(card => id(card) === destinationId);
@@ -507,6 +536,18 @@ function chooseEnergyMoveRetreat(input,normal,runtime){
 // transitions. Rollout sampling uses a local stream, never the game's RNG.
 // The next-turn value is an estimate of public retaliation, not a simulation
 // of actual unknown draws or of the opponent's hidden cards.
+// Keep the highest ranked candidates while reserving space for distinct
+// action categories. The ranking remains deterministic on equal scores.
+function diverseTreeBranches(ranked,limit){
+  const result=ranked.slice(0,Math.min(3,limit)),used=new Set(result),types=new Set(result.map(x=>x.action.type));
+  for(const row of ranked){
+    if(result.length>=limit)break;
+    if(types.has(row.action.type))continue;
+    result.push(row);used.add(row);types.add(row.action.type);
+  }
+  for(const row of ranked){if(result.length>=limit)break;if(!used.has(row))result.push(row);}
+  return result.map(row=>row.action);
+}
 function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,maxDepth=3}={}){
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
@@ -524,19 +565,20 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
-  const strategy=strategyFor(g,own,enemy),allowed=new Set(['attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const strategy=strategyFor(g,own,enemy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   function make(state,first,depth,cost,committed=false){
     const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
-    const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:10,includeEffects:true,tactical:true,publicEnergyMove:true});
-    const ranked=option.next.filter(a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
+    const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:16,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true});
+    const ranked=option.next.filter(a=>{if(!allowed.has(a.type)||a.referenceTrainerCoinStart)return false;const gain=repeatedEnergyMoveGain(side,a,runtime);return gain===null||gain>0.001;}).map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)})).sort((a,b)=>b.score-a.score||a.index-b.index);
     const keys=new Set();
-    const actions=ranked.filter(({action:a})=>{
+    const unique=ranked.filter(({action:a})=>{
       const e=a.type==='attach_energy'?side.hand[a.cardIndex]:null;
       const key=e&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'?JSON.stringify([a.type,a.target,e.energyType]):JSON.stringify(a);
       if(keys.has(key))return false;keys.add(key);return true;
-    }).slice(0,depth===0?8:5).map(x=>x.action);
+    });
+    const actions=diverseTreeBranches(unique,depth===0?8:5);
     let score=-cost,proved=false,win=false;
     for(const move of option.moves){
       const hit=runtime.previewAIAttack(state,actor,move,opts);
@@ -603,14 +645,374 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
   return best?.first||normal;
 }
+// Repeated voluntary own-field energy moves must have a concrete positive
+// visible benefit. Do not filter mandatory choices or uncertain effects.
+function repeatedEnergyMoveGain(own,action,runtime){
+  if(action.type!=='use_ability')return null;
+  const source=field(own).find(c=>id(c)===action.sourceInstanceId);
+  const plan=effectPlan(own,action,runtime);
+  if(plan?.mechanic!=='MASS_ATTACHED_ENERGY_MOVE'||!plan.repeated||plan.switchBeforeMove||
+     !['self','ownBench','ownField','ownOther','ownActive'].includes(plan.source)||
+     !['self','ownBench','ownField','ownOther','ownActive'].includes(plan.target))return null;
+  const energyIds=action.selections?.energy;
+  if(!Array.isArray(energyIds))return null;
+  if(!energyIds.length)return 0;
+  const cards=field(own).map(c=>({...c,energyCards:[...(c.energyCards||[])]}));
+  const score=xs=>xs.reduce((total,c,index)=>total+(index===0?1.5:1)*attackPotential(c,[],{},runtime.energyUnits(c)),0);
+  const before=score(cards);
+  for(const [i,energyId] of energyIds.entries()){
+    const from=cards.find(c=>c.energyCards.some(e=>id(e)===energyId));
+    const targetId=plan.target==='self'?id(source):plan.target==='ownActive'?id(own.active):action.selections?.['moveTo'+(plan.multi?i:0)]?.[0];
+    const target=cards.find(c=>id(c)===targetId);
+    if(!from||!target||from===target)return null;
+    target.energyCards.push(from.energyCards.splice(from.energyCards.findIndex(e=>id(e)===energyId),1)[0]);
+  }
+  return score(cards)-before;
+}
+function filterRepeatedEnergyMoves(input,runtime){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     !input.legalActions.some(a=>a.type==='end_turn')||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return input;
+  const own=g.players.find(p=>p.id===actor);
+  if(!own?.active)return input;
+  const legalActions=input.legalActions.filter(a=>{
+    const gain=repeatedEnergyMoveGain(own,a,runtime);
+    return gain===null||gain>0.001;
+  });
+  return legalActions.length===input.legalActions.length?input:{...input,legalActions};
+}
+// A bounded, deterministic companion search to the existing Monte Carlo
+// tree: allow a temporarily inferior routing step only when a complete legal
+// line proves a new knockout. Equivalent energy allocations are visited once.
+function chooseRepeatedEnergyLookahead(input,runtime,{maxDepth=3,nodeBudget=48}={}){
+  const g=input?.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
+  const own=g.players.find(p=>p.id===actor),other=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!other?.active)return null;
+  const roots=input.legalActions.filter(a=>repeatedEnergyMoveGain(own,a,runtime)!==null);
+  if(!roots.length)return null;
+  const attackOpts={evaluateKnockout:true,publicEnergyMove:true};
+  const targetHP=hp(other.active);
+  // Do not displace an immediately available knockout.
+  for(const a of input.legalActions.filter(a=>a.type==='attack_turn')){
+    const hit=runtime.previewAIAttack(g,actor,a,attackOpts);
+    if(hit.exact&&(hit.win||hit.damage>=targetHP))return null;
+  }
+  const signature=state=>JSON.stringify(state.players.map(p=>field(p).map(c=>[
+    id(c),c.hp,c.damage,c.statusCondition,
+    (c.energyCards||[]).map(e=>e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'?id(e):e.energyType).sort()
+  ])));
+  const visited=new Set([signature(g)]);
+  let frontier=[{state:g,first:null}],used=0,best=null;
+  for(let depth=1;depth<=maxDepth&&frontier.length&&used<nodeBudget;depth++){
+    const next=[];
+    for(const node of frontier){
+      const side=node.state.players.find(p=>p.id===actor);
+      const routes=node.first?runtime.previewAIRepeatedEnergyMoves(node.state,actor,48):roots;
+      const ranked=routes.map((a,i)=>({a,i,gain:repeatedEnergyMoveGain(side,a,runtime)}))
+        .filter(x=>x.gain!==null&&x.a.selections?.energy?.length)
+        .sort((a,b)=>b.gain-a.gain||a.i-b.i);
+      // Retain a bounded set including some temporarily non-beneficial moves.
+      const candidates=[...ranked.slice(0,6),...ranked.filter(x=>x.gain<=0).slice(0,2)];
+      for(const {a} of [...new Set(candidates)]){
+        if(used>=nodeBudget)break;
+        used++;
+        const state=runtime.previewAITransition(node.state,actor,a,{tactical:true});
+        if(!state)continue;
+        const key=signature(state);
+        if(visited.has(key))continue;
+        visited.add(key);
+        const first=node.first||a;
+        const options=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+        for(const move of options.moves){
+          const hit=runtime.previewAIAttack(state,actor,move,attackOpts);
+          if(!hit.exact||!Number.isFinite(hit.damage)||!(hit.win||hit.damage>=targetHP&&hit.prizes>0))continue;
+          const score=(hit.win?10000:1000+100*(hit.prizes||0))-depth*12;
+          if(!best||score>best.score)best={first,score,win:hit.win};
+        }
+        if(depth<maxDepth)next.push({state,first});
+      }
+    }
+    if(best?.win)return best.first;
+    frontier=next;
+  }
+  return best?.first||null;
+}
+// Compare deterministic preparation routes before the ordinary policy
+// commits an energy, evolution, item or ability. Preserve opaque choices,
+// immediate knockouts, and the existing late-turn tree.
+function chooseEarlyPreparationCandidate(input,normal,runtime,{nodeBudget=24}={}){
+  const {observation:g,legalActions}=input;
+  const actor=g?.turnPlayer;
+  const allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+     !allowed.has(normal?.type)||normal.referenceTrainerCoinStart||
+     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  for(const a of legalActions.filter(a=>a.type==='attack_turn').slice(0,8)){
+    const h=runtime.previewAIAttack(g,actor,a,opts);
+    if(h.exact&&(h.win||h.damage>=hp(enemy.active)))return normal;
+  }
+  const strat=strategyFor(g,own,enemy),key=a=>JSON.stringify(a);
+  const safe=a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart;
+  const rank=(state,actions)=>{
+    const p=state.players.find(x=>x.id===actor),o=state.players.find(x=>x.id!==actor);
+    return actions.filter(safe).map((action,index)=>({action,index,score:preparationRank(state,p,o,action,strat,runtime)}))
+      .sort((a,b)=>b.score-a.score||a.index-b.index);
+  };
+  let used=0;
+  const transition=(state,a)=>{
+    if(used>=nodeBudget)return null;
+    used++;
+    return runtime.previewAITransition(state,actor,a,{tactical:true});
+  };
+  const cost=a=>8+(a.energyIds?.length||0)*24+(a.type==='play_supporter'?12:0)+(a.type==='play_item'?5:0);
+  function value(state,spent){
+    const target=state.players.find(p=>p.id!==actor).active;
+    let best={score:-spent,proved:false,win:false};
+    for(const move of runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+      const h=runtime.previewAIAttack(state,actor,move,opts);
+      if(!h.exact||!Number.isFinite(h.damage)||h.damage<=0)continue;
+      const score=(h.win?10000:publicExchange(state,actor,h,runtime,{probes:4,terminalThreats:true}))-spent;
+      if(score>best.score)best={score,proved:Boolean(h.win||h.damage>=hp(target)&&h.prizes>0),win:Boolean(h.win)};
+    }
+    return best;
+  }
+  function evaluate(first,state){
+    let best=value(state,cost(first));
+    if(best.win)return best;
+    const next=runtime.previewAIOptions(state,actor,{attacks:0,preparations:12,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true}).next;
+    for(const a of diverseTreeBranches(rank(state,next),3)){
+      const after=transition(state,a);
+      if(!after)continue;
+      const v=value(after,cost(first)+cost(a));
+      if(v.score>best.score)best=v;
+    }
+    return best;
+  }
+  // If the normal route involves unknown draws/searches, do not invent its outcome.
+  const initial=transition(g,normal);
+  if(!initial)return normal;
+  const baseline=evaluate(normal,initial);
+  if(baseline.win)return normal;
+  let best=baseline,choice=normal;
+  const alternatives=diverseTreeBranches(rank(g,legalActions.filter(a=>key(a)!==key(normal))),5);
+  for(const first of alternatives){
+    // Leave the supporter's irreversible commitment to the ordinary policy
+    // unless the route proves an immediate game win.
+    const state=transition(g,first);
+    if(!state)continue;
+    const v=evaluate(first,state);
+    if(v.proved&&v.score>baseline.score+35&&v.score>best.score&&
+       (first.type!=='play_supporter'||normal.type==='play_supporter'||v.win)){
+      best=v;choice=first;
+    }
+  }
+  return choice;
+}
+// Value visible development without inventing a draw or an evolution that
+// has not happened. A reserve only earns credit for its printed attacks and
+// attached energy, and a known evolution in our own hand is a small bonus.
+function visibleDevelopmentValue(state,actor,runtime){
+  const own=state.players.find(p=>p.id===actor);
+  const power=c=>attackPotential(c,[],own.strategyDeckProfile?.energy||{},runtime.energyUnits(c));
+  const bench=own.bench.map(c=>{
+    const now=power(c);
+    const evolution=own.hand.filter(x=>x.kind==='pokemon'&&x.evolvesFrom===(c.species||c.name)&&x.evolvesFrom)
+      .map(x=>power({...x,energyCards:c.energyCards||[]}));
+    return Math.min(160,now)*0.65+Math.min(70,Math.max(0,...evolution))*0.22;
+  }).sort((a,b)=>b-a);
+  return Math.min(160,power(own.active))*0.28+(bench[0]||0)+0.35*(bench[1]||0)+
+    (own.bench.length?12:0)-(own.bench.length>3?(own.bench.length-3)*10:0);
+}
+// Compare a quiet preparation or pass against alternative visible setup.
+// Preserve opaque effects, terminal attacks and paid retreat decisions.
+function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  const types=new Set(['bench_basic','evolve','attach_energy','end_turn']);
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    // Seed 4093835116: replacing early bench/evolution with attachment
+    // lost two previously won games. Preserve their setup ordering.
+    !['attach_energy','end_turn'].includes(normal?.type)||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2)return normal;
+  const options={evaluateKnockout:true,publicEnergyMove:true};
+  // Do not suppress a currently available knockout or an opaque attack.
+  for(const a of legalActions.filter(a=>a.type==='attack_turn')){
+    const hit=runtime.previewAIAttack(g,actor,a,options);
+    if(!hit.exact||hit.win||hit.damage>=hp(enemy.active))return normal;
+  }
+  const baseDev=visibleDevelopmentValue(g,actor,runtime);
+  function evaluate(state,cost){
+    const target=state.players.find(p=>p.id!==actor).active;
+    const moves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+    let immediate=publicExchange(state,actor,{damage:0,exact:true},runtime,{probes:4,terminalThreats:true});
+    for(const a of moves){
+      const hit=runtime.previewAIAttack(state,actor,a,options);
+      if(!hit.exact||!Number.isFinite(hit.damage))return null;
+      if(hit.win)return {score:10000-cost,immediate:10000,win:true};
+      immediate=Math.max(immediate,publicExchange(state,actor,hit,runtime,{probes:4,terminalThreats:true}));
+    }
+    return {score:immediate+visibleDevelopmentValue(state,actor,runtime)-baseDev-cost,immediate,win:false};
+  }
+  let used=0;
+  const advance=(state,a)=>{
+    if(a.type==='end_turn')return state;
+    if(used>=nodeBudget)return null;
+    used++;
+    return runtime.previewAITransition(state,actor,a,{tactical:true});
+  };
+  const fee=a=>a.type==='end_turn'?0:a.type==='bench_basic'?8:5;
+  const initial=advance(g,normal);
+  if(!initial)return normal;
+  const baseline=evaluate(initial,fee(normal));
+  if(!baseline||baseline.win)return normal;
+  // Keep the established attachment when it enables a currently usable
+  // counter-transfer ability. A speculative weak attack is not enough to
+  // trade away that public setup. Proven immediate wins remain eligible.
+  const holder=normal.type==='attach_energy'?(normal.target==='active'?own.active:own.bench[normal.target]):null;
+  const counterSetup=Boolean(holder&&runtime.publicCounterTransferReady&&
+    !runtime.publicCounterTransferReady(g,actor,id(holder))&&runtime.publicCounterTransferReady(initial,actor,id(holder)));
+  const strategy=strategyFor(g,own,enemy);
+  const ranked=legalActions.filter(a=>types.has(a.type)&&a.type!=='end_turn'&&JSON.stringify(a)!==JSON.stringify(normal))
+    .map((action,index)=>({action,index,score:preparationRank(g,own,enemy,action,strategy,runtime)}))
+    .sort((a,b)=>b.score-a.score||a.index-b.index);
+  let best=baseline,choice=normal;
+  for(const action of diverseTreeBranches(ranked,5)){
+    const state=advance(g,action);
+    if(!state)continue;
+    let value=evaluate(state,fee(action));
+    if(!value)continue;
+    // A quiet setup must not trade away an existing strong attack or walk
+    // into a terminal public reply. No speculative supporter or coin action.
+    if(counterSetup&&!value.win)continue;
+    if((value.win||value.immediate>=baseline.immediate-8)&&value.score>best.score+18){
+      best=value;choice=action;
+    }
+  }
+  return choice;
+}
+function chooseFieldEnergyAttack(input,normal,runtime){
+  const g=input.observation,actor=g.turnPlayer;
+  if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||normal?.type!=='attack_turn'||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const options={evaluateKnockout:true,publicEnergyMove:true},enemy=g.players.find(p=>p.id!==actor);
+  if(!enemy?.active)return normal;
+  const rows=input.legalActions.filter(a=>a.type==='attack_turn'&&a.attackIndex===normal.attackIndex&&a.toolAttackId===normal.toolAttackId&&a.evolutionAttackId===normal.evolutionAttackId).map(a=>({a,h:runtime.previewAIAttack(g,actor,a,options)})).filter(x=>x.h.exact&&x.h.energyAfterAttack?.field===true&&Number.isFinite(x.h.damage));
+  if(!rows.length)return normal;
+  const ko=rows.filter(x=>x.h.damage>=hp(enemy.active)&&x.h.prizes>0);
+  if(ko.length)return ko.sort((a,b)=>Number(Boolean(b.h.win))-Number(Boolean(a.h.win))||a.h.energyAfterAttack.energyIds.length-b.h.energyAfterAttack.energyIds.length)[0].a;
+  return normal;
+}
+// Compare only exact, visible copied attacks. Keep the canonical loop-safe
+// order when secondary effects cannot be evaluated, unless a win is proven.
+function choosePublicCopyCandidate(input,normal,runtime) {
+  const g=input.observation,choice=g?.pendingReferenceChoice;
+  if(choice?.kind!=='ATTACK_DEFERRED_COPY_CHOICE'||choice.scope!=='publicCopy'||choice.stage!=='pick')return normal;
+  if(Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==choice.playerId&&p.hand?.length))return normal;
+  const target=g.players.find(p=>p.id!==choice.playerId)?.active;
+  if(!target)return normal;
+  const rank=hit=>hit?.exact&&Number.isFinite(hit.damage)?[Number(hit.win===true),Number.isInteger(hit.prizes)?hit.prizes:0,Math.min(hit.damage,Math.max(0,target.hp-(target.damage||0)))]:null;
+  const better=(a,b)=>a[0]>b[0]||a[0]===b[0]&&(a[1]>b[1]||a[1]===b[1]&&a[2]>b[2]);
+  let best=normal,score=rank(runtime.previewAIPublicCopy(g,choice.playerId,normal));
+  for(const a of input.legalActions.slice(0,32)){
+    if(a===normal||a.type!=='resolve_reference_choice')continue;
+    const next=rank(runtime.previewAIPublicCopy(g,choice.playerId,a));
+    if(next&&(score?better(next,score):next[0]===1)){best=a;score=next;}
+  }
+  return best;
+}
+// Re-evaluate a paid or free retreat against other legal retreat targets.
+// All transitions are public deterministic previews; no guessed card draws.
+// Only override when the alternative preserves immediate damage/prizes and
+// improves the estimated exchange after accounting for the payment.
+function chooseRetreatExchange(input,normal,runtime){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(normal?.type!=='retreat'||!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const evaluate=a=>{
+    if(!Array.isArray(a.energyIds))return null;
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)return null;
+    const moves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+    if(!moves?.moves?.length)return null;
+    let best=null;
+    for(const move of moves.moves){
+      const hit=runtime.previewAIAttack(state,actor,move,opts);
+      if(!hit.exact||!Number.isFinite(hit.damage))return null;
+      const ko=hit.damage>=hp(enemy.active);
+      const damage=Math.min(hp(enemy.active),hit.damage);
+      const prizes=ko?(hit.prizes||0):0;
+      const score=hit.win?10000:publicExchange(state,actor,hit,runtime,{probes:5,terminalThreats:true})-12*a.energyIds.length;
+      const row={score,damage,prizes,win:hit.win===true};
+      if(!best||row.score>best.score)best=row;
+    }
+    return best;
+  };
+  const base=evaluate(normal);
+  if(!base||base.win)return normal;
+  let choice=normal,best=base;
+  // At most five distinct targets and two payment choices per target.
+  const counts=new Map();
+  for(const a of input.legalActions){
+    if(a.type!=='retreat'||a===normal)continue;
+    const key=a.benchInstanceId;
+    if(!key||(!counts.has(key)&&counts.size>=5)||(counts.get(key)||0)>=2)continue;
+    counts.set(key,(counts.get(key)||0)+1);
+    const row=evaluate(a);
+    if(!row)continue;
+    if(row.win||row.prizes>=base.prizes&&row.damage>=base.damage&&row.score>best.score+20){
+      best=row;choice=a;
+      if(row.win)break;
+    }
+  }
+  return choice;
+}
 function chooseTacticalCandidate(input) {
+  // Proven deterministic winning copy attacks outrank further preparation.
+  try{
+    const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
+    if(!g.pendingReferenceChoice&&!g.pendingPrizeSelection){
+      const win=input.legalActions.find(a=>a.type==='attack_turn'&&runtime.previewAIPublicCopyWin(g,g.turnPlayer,a));
+      if(win)return win;
+    }
+  }catch(_){/* preserve existing legal policy */}
+  try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
+  try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
+  if(input.observation?.pendingReferenceChoice){
+    try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
+  }
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
+    // Choose among genuinely useful routing candidates instead of the first
+    // legal attachment target. Preserve non-routing decisions for tree search.
+    if(repeatedEnergyMoveGain(input.observation.players.find(p=>p.id===input.observation.turnPlayer),normal,runtime)>0){
+      const own=input.observation.players.find(p=>p.id===input.observation.turnPlayer);
+      const routes=input.legalActions.map(a=>({a,gain:repeatedEnergyMoveGain(own,a,runtime)}))
+        .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
+      if(routes.length)return routes[0].a;
+    }
+    const retreat=chooseRetreatExchange(input,normal,runtime);
+    if(retreat!==normal)return retreat;
+    const payment=chooseFieldEnergyAttack(input,normal,runtime);
+    if(payment!==normal)return payment;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
-    return recovered!==normal?recovered:chooseTreeCandidate(input,normal,runtime);
+    if(recovered!==normal)return recovered;
+    const early=chooseEarlyPreparationCandidate(input,normal,runtime);
+    if(early!==normal)return early;
+    const development=chooseDevelopmentRoute(input,normal,runtime);
+    return development!==normal?development:chooseTreeCandidate(input,normal,runtime);
   }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
