@@ -919,6 +919,9 @@ window.PokecaMobileBuild='258';
     const used=Object.keys(you.turnLimits?.abilityUses || {}).length;
     $('limits').innerHTML=`<span class="limit${you.normalEnergyAttached?' spent':''}">手張り ${you.normalEnergyAttached?'済':'未'}</span><span class="limit${you.turnLimits?.supporterUsed?' spent':''}">サポ ${you.turnLimits?.supporterUsed?'済':'未'}</span><span class="limit${used?' spent':''}">特性 ${used}</span><span class="limit${s.retreatUsed?' spent':''}">にげる ${s.retreatUsed?'済':'未'}</span>`;
     $('history-count').textContent=s.history.length;
+    $('match-log-download').disabled=!s.history.length;
+    $('match-log-download').textContent=s.mode==='practice'&&!s.referenceEffectValidation?'↓ 練習ログ':'↓ 対戦ログ';
+    $('deck-home-log-download').hidden=!(s.referenceEffectValidation&&s.history.length);
     let recent=$('recent-actions');
     if(!recent){recent=document.createElement('div');recent.id='recent-actions';recent.setAttribute('aria-live','polite');$('turn-label').parentElement.appendChild(recent);}
     const actions=s.history.filter(e=>!['practice_started'].includes(e.type)).slice(-12).reverse();
@@ -1630,6 +1633,40 @@ window.PokecaMobileBuild='258';
     const target=targetName?' → '+targetName:'';
     return (Object.hasOwn(labels,c)?labels[c]:'カードの効果を処理した')+(d.name?' · '+d.name:'')+(d.cardName?' · '+d.cardName:'')+(d.cards?.length?' · '+d.cards.map(c=>c.name).join(' / '):'')+(amount?' · '+amount:'')+target+(d.prevented?'（防止）':'');
   }
+  function matchLogFile(){
+    const s=view(),context=receiptContext(s),matchId=String(port.getSessionId()||'match').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80);
+    if(!s.history.length)throw Error('まだ書き出せるログがありません');
+    const practice=s.mode==='practice'&&!s.referenceEffectValidation;
+    const kind=s.referenceEffectValidation?'reference-match':practice?'practice':'test-match';
+    const date=new Date().toISOString(),stamp=date.replace(/[:.]/g,'-');
+    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
+    return {text:JSON.stringify(log,null,2),filename:'pokeca-'+kind+'-log-'+stamp+'-'+matchId+'.json',practice};
+  }
+  function downloadMatchLog(){
+    try{
+      const {text,filename,practice}=matchLogFile();
+      const blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      toast((practice?'操作練習':'対戦')+'ログのダウンロードを開始しました');
+    }catch(error){toast('ログを書き出せません：'+error.message);}
+  }
+  async function copyMatchLog(){
+    try{
+      const {text}=matchLogFile();
+      if(!navigator.clipboard?.writeText)throw Error('コピー非対応');
+      await navigator.clipboard.writeText(text);
+      toast('ログをコピーしました。ChatGPTの入力欄に貼り付けてください');
+    }catch(error){toast('コピーできません。ダウンロードしたJSONをChatGPTに添付してください');}
+  }
+  async function shareMatchLog(){
+    try{
+      const {text,filename}=matchLogFile(),file=new File([text],filename,{type:'application/json'});
+      if(!navigator.share||!navigator.canShare?.({files:[file]})){
+        toast('ファイル共有非対応です。JSONをダウンロードしてChatGPTに添付してください');return;
+      }
+      await navigator.share({files:[file],title:'ポケカ対戦ログ'});
+    }catch(error){if(error?.name!=='AbortError')toast('共有できません。JSONをダウンロードしてChatGPTに添付してください');}
+  }
   function history(){
     const s=view(),events=s.history.slice().reverse(),groups=[],context=receiptContext(s),indices=new Map(s.history.map((e,i)=>[e,i]));
     const describe=e=>eventText(e,indices.get(e),context);
@@ -1644,9 +1681,11 @@ window.PokecaMobileBuild='258';
     const logClass=e=>e.player==='ai'?'log-opponent':'log-self';
     const overview=highlights.length?highlights.map(e=>'<div class="log-highlight '+logClass(e)+'"><span class="log-player">'+(e.player==='ai'?'相手':'自分')+'</span><span class="log-description">'+esc(describe(e))+'</span></div>').join(''):'<p>まだ主な行動はありません。</p>';
     const rows=groups.map((g,i)=>'<details class="log-turn '+(g.player==='相手'?'log-turn-opponent':'log-turn-self')+'" '+(i<2?'open':'')+'><summary><strong>ターン '+esc(g.turn)+' · '+g.player+'</strong><span>'+g.events.length+'件</span></summary><ol class="log-events">'+g.events.map(e=>'<li class="'+(relevant(e)?'log-important':'log-minor')+' '+logClass(e)+'"><span class="log-event-label">'+(e.player==='ai'?'相手':'自分')+'</span><span>'+esc(describe(e))+'</span></li>').join('')+'</ol></details>').join('');
-    openSheet('対戦履歴',`<div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div><details class="log-export"><summary>ログ書き出し・研究用</summary><div class="menu-list"><button id="export-log">構造化ログを書き出す</button>${validationUI?'<button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button>':''}</div></details>`);
+    openSheet('対戦履歴',`<button type="button" class="primary" id="export-log" style="width:100%">↓ ログをダウンロード（JSON）</button><div class="menu-list"><button type="button" id="copy-match-log">ログをコピー（ChatGPTに貼り付け）</button><button type="button" id="share-match-log">ログファイルを共有</button></div><p>ChatGPTには保存したJSONを添付、またはコピーしたログを貼り付けてください。</p><div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div>${validationUI?'<details class="log-export"><summary>研究用（開発者向け）</summary><div class="menu-list">':''}${validationUI?'<button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button>':''}${validationUI?'</div></details>':''}`);
     if(validationUI){$('research-open').onclick=researchHistory;$('export-research').onclick=()=>downloadJSON(port.getResearchLog(),'pokeca-research-'+port.getResearchLog().matchId+'.json');}
-    $('export-log').onclick=()=>{const blob=new Blob([JSON.stringify({schemaVersion:2,mode:s.mode,status:s.status,winner:s.winner,events:s.history.map(e=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:describe(e)}))},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pokeca-match-log.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    $('export-log').onclick=downloadMatchLog;
+    $('copy-match-log').onclick=copyMatchLog;
+    $('share-match-log').onclick=shareMatchLog;
   }
   function researchHistory(){const log=port.getResearchLog();openSheet('操作前後・研究履歴',`<p>対戦ID：${esc(log.matchId)}。評価値は未設定です。</p><div id="research-steps" class="menu-list"></div>`);for(const step of log.steps){$('research-steps').append(button(`TURN ${step.turnNumber} · ${step.playerId} · ${step.action.type} · ${step.legality}`,()=>researchStep(step.sequence)));}}
   function researchStep(sequence){const step=port.getResearchStep(sequence);if(!step)return;
@@ -1715,6 +1754,8 @@ window.PokecaMobileBuild='258';
   document.addEventListener('click',e=>{if(e.isTrusted&&e.detail>0&&Date.now()<suppressClick){e.preventDefault();e.stopImmediatePropagation();}},true);
   $('sheet-close').onclick=()=>closeSheet();
   $('history-open').onclick=history;
+  $('match-log-download').onclick=downloadMatchLog;
+  $('deck-home-log-download').onclick=downloadMatchLog;
   function quickAction(kind){
     const state=view(),me=state.players.find(p=>p.id==='you');
     if(state.status!=='active'||state.turnPlayer!=='you'){toast('今は自分の操作ができません');return;}
@@ -2755,6 +2796,7 @@ window.PokecaMobileBuild='258';
     list.append(button('固定120枚の画像確認盤面',()=>{void openFixedImageBoard().catch(error=>toast(error.message));}));
     list.append(button('固定2デッキ（各60枚）を確認',()=>{void fixedDeckMenu();}));
     }
+    list.append(button('対戦ログをダウンロード（JSON）',downloadMatchLog,{disabled:!view().history.length}));
     list.append(button('投了して対戦を終了する',()=>{closeSheet();$('concede-match').click();},{disabled:view().status!=='active'}));
     list.append(button('公式カード画像一覧',()=>{void officialImageGallery().catch(error=>toast(error.message));}));
     list.append(button(animationsEnabled?'アニメーション：オン（タップでオフ）':'アニメーション：オフ（タップでオン）',()=>{animationsEnabled=!animationsEnabled;closeSheet();}));

@@ -52,8 +52,7 @@ async def main():
   # suites still exercise their full behavior using ?aiTraining=1.
   assert await page.locator('#deck-home-ai-tools').is_hidden()
   for ident in ('ai-training-open','ai-deck-training-open','ai-deck-transfer-open','ai-duel-open'):
-   assert await page.locator('#'+ident).count()==1
-   assert await page.locator('#'+ident).is_hidden()
+   assert await page.locator('#'+ident).count()==0
   assert await page.locator('#deck-home-search').is_visible()
   assert await page.locator('#deck-home-list-title').is_visible()
   assert await page.locator('#deck-home-list-title').evaluate('e=>{const search=document.getElementById("deck-home-search").getBoundingClientRect();return e.getBoundingClientRect().top-search.bottom<65;}')
@@ -106,12 +105,8 @@ async def main():
    assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：ランダム（対戦まで非公開）'
    assert '相手の60枚デッキ' not in await modal.inner_text()
    assert 'たねポケモンなし' not in await modal.inner_text()
-   option=page.locator('#ai-training-mode option[value="deck-trained"]')
-   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
-   assert await option.text_content()=='デッキ専用育成AI（手動選択時のみ）'
-   option=page.locator('#ai-training-mode option[value="shared-trained"]')
-   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
-   assert await option.text_content()=='共有・復元AI（手動選択時のみ）'
+   assert await page.locator('#ai-training-mode').count()==0
+   assert await modal.locator('.match-ai-choice').inner_text()=='対戦AI：標準AI'
    await random_picker.tap()
    assert await page.evaluate('window.__randomCalls')==0
    assert await random_picker.get_attribute('aria-pressed')=='false'
@@ -119,7 +114,26 @@ async def main():
    assert await picker.input_value()==''
    assert await start.is_disabled()
   finally: await page.evaluate('()=>{Math.random=window.__originalRandom;delete window.__originalRandom;delete window.__randomCalls}')
-  assert await page.locator('#ai-training-mode').evaluate('e=>e.getBoundingClientRect().height>=44')
+  assert await modal.locator('.match-ai-choice').is_visible()
+  # Preserve the old random-opponent restrictions in the opt-in diagnostics,
+  # without restoring hidden AI selectors to ordinary play.
+  diagnostic=await context.new_page()
+  try:
+   await diagnostic.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/').rstrip('/')+'/?aiTraining=1',wait_until='domcontentloaded')
+   await diagnostic.wait_for_function('window.PokecaMobile&&document.querySelectorAll("#deck-home-grid .deck-home-card").length===3',timeout=90000)
+   await diagnostic.get_by_role('button',name='対戦する',exact=True).first.tap()
+   await diagnostic.locator('#deck-home-confirm').wait_for(state='visible')
+   await diagnostic.locator('#deck-home-opponent-random').tap()
+   option=diagnostic.locator('#ai-training-mode option[value="deck-trained"]')
+   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
+   assert await option.text_content()=='デッキ専用育成AI（手動選択時のみ）'
+   option=diagnostic.locator('#ai-training-mode option[value="shared-trained"]')
+   assert await option.evaluate('e=>e.disabled===true && e.matches(":disabled")'),await option.evaluate('e=>({disabled:e.disabled,html:e.outerHTML})')
+   assert await option.text_content()=='共有・復元AI（手動選択時のみ）'
+   assert await diagnostic.locator('#ai-training-mode').evaluate('e=>e.getBoundingClientRect().height>=44')
+  finally:
+   await diagnostic.close()
+   await page.bring_to_front()
   async def choose(deck_id):
    row=rows.filter(has=page.locator('input[value="saved:'+deck_id+'"]'))
    await row.locator('.opponent-choice-name').tap()

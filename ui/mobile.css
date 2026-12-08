@@ -811,3 +811,9 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 @container (max-width:89px) { .counter-target-controls { grid-template-columns:1fr; } }
 #sheet:has(#reference-counter-choices) { width:min(96vw,560px); max-width:min(96vw,560px); padding:8px; }
 #sheet:has(#reference-counter-choices) .sheet-head { top:-8px; }
+/* Direct log export shares the existing turn header, not the card area. */
+#match-log-download{flex:none;min-height:28px;height:28px;padding:2px 8px;font-size:12px;font-weight:750;line-height:20px;border:1px solid #8baa9f;background:#f1f8f4;color:#23574b;border-radius:7px;white-space:nowrap}
+#deck-home-log-download{width:100%;margin-bottom:12px;min-height:44px}
+#deck-home-log-download[hidden]{display:none!important}
+@media(max-width:600px) and (orientation:portrait){#match-log-download{height:32px;min-height:32px}}
+@media(max-width:350px){#match-log-download,#concede-match{font-size:11px;padding-inline:5px}.turnbar .live-dot{display:none}}
