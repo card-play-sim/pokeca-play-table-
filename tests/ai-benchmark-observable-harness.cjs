@@ -16,7 +16,7 @@ async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=e
       const key=(alternate?'diverse-':'')+a+'-'+b,pair=[cards[a],cards[b]];
       const tally=result.pairs[key]||=( {wins:0,losses:0,unfinished:0} );
       for(const firstPlayer of ['you','ai'])for(const trial of ['you','ai']){
-        check();let outcome='unfinished',changes={},decisions=[],lastStep=-1,lastTurn=-1,lastAction=null,tail=[];const startedAt=performance.now();
+        check();let outcome='unfinished',changes={},decisions=[],lastStep=-1,lastTurn=-1,lastAction=null,tail=[],gameError=null;const startedAt=performance.now();
         try{
           const built=engine.createReferenceValidationMatch({decks:pair},{rng:rnd(seeds[n]),firstPlayer,firstDeck:0});
           if(!built.ok)throw Error('開始失敗：'+built.stage);
@@ -31,6 +31,7 @@ async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=e
             }
             if(step===400)throw Error('手数上限');
             const actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer;
+            lastAction=null;
             const dispatched=await engine.chooseAndDispatch(port,actor,input=>{
               const legalActions=input.legalActions.filter(x=>x.type!=='draw');
               if(!legalActions.length)throw Error('合法手なし');
@@ -59,14 +60,15 @@ async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=e
           }
         }catch(e){
           if(e.message==='AI_BENCHMARK_CANCELLED')throw e;
-          if(result.errors.length<10)result.errors.push({seed:seeds[n],pair:key,firstPlayer,trial,message:String(e.message),step:lastStep,turn:lastTurn,tail});
+          gameError={seed:seeds[n],pair:key,firstPlayer,trial,message:String(e.message),step:lastStep,turn:lastTurn,tail};
+          if(result.errors.length<10)result.errors.push(gameError);
         }
         check();result[outcome]++;tally[outcome]++;result[trial===firstPlayer?'first':'second'][outcome]++;
         const deckTally=result.decks[(alternate?'diverse-':'')+(trial==='you'?a:b)]||={wins:0,losses:0,unfinished:0};
         deckTally[outcome]++;
         if(outcome==='losses'&&decisions.length&&result.lossSamples.length<20)result.lossSamples.push({seed:seeds[n],pair:key,firstPlayer,trial,decisions});
         if(outcome!=='unfinished')for(const [k,v] of Object.entries(changes))result.changes[k]=(result.changes[k]||0)+v;
-        result.attempted++;progress(result);onGame({seed:seeds[n],pair:key,firstPlayer,trial,outcome,steps:lastStep,turn:lastTurn,elapsedMs:Math.round(performance.now()-startedAt),changes,errors:outcome==='unfinished'?result.errors.slice(-1):[]});await yieldNow();
+        result.attempted++;progress(result);onGame({seed:seeds[n],pair:key,firstPlayer,trial,outcome,steps:lastStep,turn:lastTurn,elapsedMs:Math.round(performance.now()-startedAt),changes,errors:gameError?[gameError]:[]});await yieldNow();
       }
       result.seedWins.push(result.wins-winsBefore);
     }
