@@ -1,0 +1,46 @@
+name: Build validated tactical AI release
+on:
+  push:
+    branches: [release/tactical-ai-validated-20261208]
+    paths: ['.github/workflows/tactical-ai-release-build.yml']
+permissions:
+  contents: write
+concurrency:
+  group: tactical-ai-release-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact tested sources and generate release
+        run: |
+          git diff --exit-code d0d6cb203eece60de835ed701e19cea57442d050 HEAD -- engine/pokeca_ai_port.cjs engine/pokeca_ai_strategy.cjs engine/pokeca_reference_effect_runtime.cjs
+          node --check engine/pokeca_ai_port.cjs
+          node --check engine/pokeca_ai_strategy.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)sw.js'
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const ctx={window:{},performance,console,setTimeout};
+          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          assert.equal(typeof ctx.window.Pokeca.chooseTacticalCandidate,'function');
+          assert(fs.readFileSync('ui/mobile.js','utf8').includes('return Pokeca.chooseTacticalCandidate(input)'));
+          console.log('TACTICAL_AI_RELEASE_BUNDLE_PASS');
+          NODE
+          git diff --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js
+          git commit -m 'Generate verified tactical AI browser bundle and PWA cache manifest'
+          git push origin HEAD:release/tactical-ai-validated-20261208
