@@ -7019,11 +7019,15 @@ function publicFieldEnergyPayments(g,actor,action,limit=12){
  return counts.map(n=>({...action,selections:{...action.selections,energy:pool.slice(0,n).map(id)}}))
    .filter(a=>!preflight(g,actor,a).errors.length);
 }
-function previewAIAttack(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={}){
+function previewAIAttack(observation,actor,action,options={}){
+ return previewAIAttackEffect(observation,actor,action,options);
+}
+// Only the internal public-copy preview can supply an already selected effect.
+function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,publicEnergyMove=false}={},copiedEffect=null){
  const g=copy(observation),p=player(g,actor),o=opponent(g,actor),source=p.active,target=o.active,unknown={damage:null,exact:false};
  if(!source||!target)return unknown;
  if(Number.isInteger(o.handCount)&&o.handCount>=0&&o.handCount<=120)o.hand=Array(o.handCount).fill(null);
- const effect=attackForAction(g,source,action),plan=effect?.plan,m=plan?.mechanic;
+ const effect=copiedEffect||attackForAction(g,source,action),plan=effect?.plan,m=plan?.mechanic;
  if(!effect||!plan)return unknown;
  const fixed=new Set(['VANILLA_DAMAGE','ATTACK_DRAW','HAND_LIMIT_DRAW_ATTACK','PHANTOM','ATTACK_APPLY_STATUS','ATTACK_HEAL_TEAM','HEAL_SELF_ATTACK','ATTACK_DAMAGE_REDUCTION','COIN_PROTECT','ITEM_LOCK','NO_NEXT_ATTACK','RETREAT_LOCK_ATTACK','ATTACK_DISABLE_DEFENDER','IGNORE_DEFENDER_EFFECTS','ATTACK_IGNORE_DAMAGE_RULES','ATTACK_NAMED_NEXT_TURN_LOCK','ATTACK_NAMED_NEXT_DAMAGE_BOOST']);
  let amount=Number(effect.damage),options={},energyAfterAttack;
@@ -7100,6 +7104,25 @@ function previewAIAttack(observation,actor,action,{evaluateKnockout=false,public
 
  // Evaluate one already-legal preparatory action on a private copy. The engine's
  // actual attack preflight is required; nothing is dispatched or randomized.
+// A deliberately narrow preview: evaluate deterministic damage from visible
+// public-copy candidates only. Other effects retain the existing AI choice.
+function previewAIPublicCopy(observation,actor,action){
+ const unknown={damage:null,exact:false};
+ const choice=observation?.pendingReferenceChoice;
+ if(choice?.kind!=='ATTACK_DEFERRED_COPY_CHOICE'||choice.scope!=='publicCopy'||choice.stage!=='pick'||choice.playerId!==actor||
+    action?.type!=='resolve_reference_choice'||typeof action.copyChoice!=='string'||!choice.options?.includes(action.copyChoice))return unknown;
+ if(Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return unknown;
+ try{
+  const g=copy(observation);
+  const selected=lateCopyEntriesFor(g,choice).find(e=>lateCopyKey(e)===action.copyChoice);
+  if(!selected||selected.trainer||!choice.entries?.some(e=>e.key===action.copyChoice&&e.id===id(selected.holder)))return unknown;
+  const plan=selected.move.plan;
+  if(!plan||plan.mechanic!=='VANILLA_DAMAGE'||!Array.isArray(plan.commands)||plan.commands.some(c=>c!=='DAMAGE')||
+     !lateCopyCondition(g,actor,selected))return unknown;
+  const x=lateCopyEffective(g,choice,selected);
+  return previewAIAttackEffect(g,actor,{type:'attack_turn'},{evaluateKnockout:true},x.effect);
+ }catch(_){return unknown;}
+}
 function previewAIFollowup(observation,actor,action){
  const g=copy(observation),p=player(g,actor),source=p.active;
  if(!source)return null;
@@ -7352,4 +7375,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
