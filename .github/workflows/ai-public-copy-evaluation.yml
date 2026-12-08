@@ -1,4 +1,4 @@
-name: Public copy pre-attack winning branch comparison
+name: Cumulative tactical AI loss analysis
 on:
   push:
     branches: [ai/public-copy-evaluation-20261208]
@@ -61,7 +61,7 @@ jobs:
           NODE
           git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
           git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
-          git worktree add --detach /tmp/combined-tree-control a2dc3fcb1972e478a6a536aafd6ae675a6b6eb23
+          git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
           (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
           node scripts/sync-reference-effects.cjs
@@ -144,9 +144,9 @@ jobs:
           const p='tests/ai-combined-tree-holdout.cjs';
           let src=fs.readFileSync(p,'utf8');
           const replace=(before,after)=>{assert.equal(src.split(before).length,2,before);src=src.replace(before,after);};
-          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'af806303fa11baa1f431a10e8e28a285f42822f9',controlCommit:'a2dc3fcb1972e478a6a536aafd6ae675a6b6eb23'");
-          replace("Math.imul(250001+shard","Math.imul(450001+shard");
-          replace("Math.imul(260001+shard","Math.imul(460001+shard");
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'af806303fa11baa1f431a10e8e28a285f42822f9',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'");
+          replace("Math.imul(250001+shard","Math.imul(550001+shard");
+          replace("Math.imul(260001+shard","Math.imul(560001+shard");
           replace("const compare=(lists,seed)=>runStrengthBenchmark",`const copyProof={menus:0,exact:0,changed:0,mechanics:{},winning:0};
           const trace=q=>{
             const before=JSON.stringify(q),choice=engine.chooseTacticalCandidate(q);
@@ -164,14 +164,15 @@ jobs:
                 copyProof.mechanics[plan.mechanic]=(copyProof.mechanics[plan.mechanic]||0)+1;
                 if(runtime.previewAIPublicCopy(q.observation,actor,a).win===true)copyProof.winning++;
               }
-              if(JSON.stringify(choice)!==JSON.stringify(control(q)))copyProof.changed++;
+              if(JSON.stringify(choice)!==JSON.stringify(control(legacyMenu(q))))copyProof.changed++;
             }
             assert.equal(JSON.stringify(q),before);
             return choice;
           };
           const compare=(lists,seed)=>runStrengthBenchmark`);
-          replace("candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(legacyMenu(q))","candidate:trace,control:q=>control(q)");
+          replace("candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(legacyMenu(q))","candidate:trace,control:q=>control(legacyMenu(q))");
           replace("readinessMatches:total,shard,privacy,","readinessMatches:total,shard,privacy,copyProof,");
+          replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes,lossSamples:r.lossSamples});");
           fs.writeFileSync(p,src);
           NODE
           node <<'NODE'
@@ -188,6 +189,13 @@ jobs:
           replace("let outcome='unfinished',changes={},decisions=[];","let outcome='unfinished',changes={},decisions=[],tail=[];");
           replace("const actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer;","const actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer; tail.push({step,turn:state.turnNumber,actor,pending:state.pendingReferenceChoice?.kind,stage:state.pendingReferenceChoice?.stage,depth:state.pendingReferenceChoice?.depth,prize:!!state.pendingPrizeSelection}); if(tail.length>24)tail.shift();");
           replace("if(e.message==='AI_BENCHMARK_CANCELLED')throw e;","if(e.message==='AI_BENCHMARK_CANCELLED')throw e; console.log('COPY_DIAGNOSTIC_FAILURE '+JSON.stringify({seed:seeds[n],pair:key,firstPlayer,trial,message:String(e.message),tail}));");
+          // Record only differences in the actor's permitted observation.
+          // No opponent hand, deck order, hidden prizes or engine RNG.
+          replace("prizes:[own?.prizes,other?.prizes]});",`prizes:[own?.prizes,other?.prizes],
+            ownField:[own?.active,...(own?.bench||[])].filter(Boolean).map(c=>({name:c.name,hp:c.hp,damage:c.damage,energy:(c.energyCards||[]).map(e=>e.energyType||e.name)})),
+            enemyField:[other?.active,...(other?.bench||[])].filter(Boolean).map(c=>({name:c.name,hp:c.hp,damage:c.damage,energy:(c.energyCards||[]).map(e=>e.energyType||e.name)})),
+            ownHand:(own?.hand||[]).map(c=>c.name),
+            baselineAction:base,candidateAction:choice});`);
           fs.writeFileSync(h,t);
           NODE
           node --check tests/ai-combined-tree-holdout.cjs
@@ -221,7 +229,7 @@ jobs:
           let privacy=0,menus=0,exact=0,changed=0,winning=0;const mechanics={};
           for(const r of rows){
             assert.equal(r.candidateCommit,'af806303fa11baa1f431a10e8e28a285f42822f9');
-            assert.equal(r.controlCommit,'a2dc3fcb1972e478a6a536aafd6ae675a6b6eb23');
+            assert.equal(r.controlCommit,'8355a2e0ea0df861611c40409b5bce5d8c8890bc');
             menus+=r.copyProof.menus;exact+=r.copyProof.exact;changed+=r.copyProof.changed;winning+=r.copyProof.winning;for(const [k,v] of Object.entries(r.copyProof.mechanics))mechanics[k]=(mechanics[k]||0)+v;
             assert.equal(r.readinessMatches,96);assert.equal(r.readinessWins,50);
             assert(Number.isInteger(r.shard)&&r.shard>=0&&r.shard<6&&!shards.has(r.shard));shards.add(r.shard);
@@ -245,5 +253,8 @@ jobs:
           assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
           assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
           assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
-          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'48-game paired comparison against the cycle-safe expanded copy policy; prior development seeds; dedicated pre-attack victory boundary test; two authorized trainer print substitutions'}));
+          for(const r of rows)for(const [mode,result] of [['cross',r.cross],['mirror',r.mirror]]){
+            console.log('TACTICAL_LOSS_ANALYSIS '+JSON.stringify({shard:r.shard,mode,changes:result.changes,lossSamples:result.lossSamples.map(x=>({...x,decisions:x.decisions.slice(-4)}))}));
+          }
+          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'48-game cumulative development comparison against pre-tree tactical control, shared cycle-safe gateway, fresh seeds and actor-visible loss samples; two authorized trainer print substitutions'}));
           NODE
