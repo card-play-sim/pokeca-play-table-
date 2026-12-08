@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chooseSafeDrawBeforeAttack}=require('../engine/pokeca_ai_strategy.cjs');
+const attack={type:'attack_turn',attackIndex:0},ability={type:'use_ability',sourceInstanceId:'a',abilityId:'draw'};
+const supporter={type:'play_supporter',cardId:'s'};
+const make=()=>({referenceEffectValidation:true,turnPlayer:'ai',players:[{id:'ai',active:{id:'a'},bench:[],hand:[],deckCount:20},{id:'you',active:{id:'b'},bench:[],hand:[],deckCount:20}]});
+let plan={mechanic:'ABILITY_DRAW_CARDS',commands:['DRAW'],amount:2},hit={damage:100,exact:true,win:false};
+const runtime={record:()=>({abilities:[{effectId:'draw',plan}]}),previewAIAttack:()=>hit};
+const run=(g=make(),legalActions=[attack,ability,supporter])=>{
+ const before=JSON.stringify(g);
+ const result=chooseSafeDrawBeforeAttack({observation:g,legalActions},attack,runtime);
+ assert.equal(JSON.stringify(g),before);assert(legalActions.includes(result));return result;
+};
+assert.equal(run(),ability);
+hit={...hit,win:true};assert.equal(run(),attack);hit={...hit,win:false};
+let g=make();g.players[0].deckCount=4;assert.equal(run(g),attack);
+g=make();g.players[0].hand=Array(7).fill({});assert.equal(run(g),attack);
+g=make();g.players[1].hand=[{id:'hidden'}];assert.equal(run(g),attack);
+g=make();g.referenceRngState=1;assert.equal(run(g),attack);
+plan={...plan,commands:['DRAW','DISCARD']};assert.equal(run(),attack);
+plan={mechanic:'ABILITY_DRAW_CARDS',commands:['DRAW'],amount:2,repeated:true};assert.equal(run(),attack);
+plan={mechanic:'DASH',commands:['DRAW']};assert.equal(run(),ability);
+assert.equal(run(make(),[attack,supporter]),attack);
+console.log('SAFE_DRAW_BEFORE_ATTACK_PASS');
