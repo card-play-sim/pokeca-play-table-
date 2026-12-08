@@ -551,11 +551,13 @@ function diverseTreeBranches(ranked,limit){
 function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,maxDepth=3}={}){
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
+  const preparing=['bench_basic','attach_energy','evolve','play_item','play_supporter','use_ability','retreat'].includes(normal?.type);
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
-     !['attack_turn','end_turn'].includes(normal?.type)||Object.hasOwn(g,'referenceRngState')||
+     !preparing&&!['attack_turn','end_turn'].includes(normal?.type)||Object.hasOwn(g,'referenceRngState')||
      g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active)return normal;
+  if(preparing&&(!legalActions.includes(normal)||!legalActions.some(a=>a!==normal&&['bench_basic','attach_energy','evolve','play_item','play_supporter','use_ability','retreat'].includes(a.type))))return normal;
   const opts={evaluateKnockout:true,publicEnergyMove:true};
   const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
   for(const action of direct){
@@ -579,6 +581,11 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
       if(keys.has(key))return false;keys.add(key);return true;
     });
     const actions=diverseTreeBranches(unique,depth===0?8:5);
+    if(preparing&&depth===0){
+      // Preserve the chosen action even when equivalent basic energies were deduplicated.
+      const at=actions.indexOf(normal);if(at>=0)actions.splice(at,1);
+      actions.unshift(normal);if(actions.length>8)actions.pop();
+    }
     let score=-cost,proved=false,win=false;
     for(const move of option.moves){
       const hit=runtime.previewAIAttack(state,actor,move,opts);
@@ -604,9 +611,66 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
     // A nonterminal prize estimate alone cannot justify spending the turn's
     // supporter or retreat when a legal attack is already available. The
     // loss replay demonstrates that this can throw away a winning game.
-    if(original&&leaf.committed&&!leaf.win)return;
+    if((original||preparing&&leaf.first!==normal)&&leaf.committed&&!leaf.win)return;
     if(leaf.first&&(!node.best||leaf.score>node.best.score))node.best={first:leaf.first,score:leaf.score,proved:leaf.proved,win:leaf.win};
   };
+  if(preparing){
+    // Keep every successful rollout edge in the tree. Failed previews are
+    // consumed once as well, so the same parent/action cannot use budget twice.
+    const expandable=node=>node.untried.length>0||node.children.some(expandable);
+    function expand(node){
+      while(node.untried.length&&used<nodeBudget){
+        const index=preparing&&node===root&&node.untried.includes(normal)?node.untried.indexOf(normal):Math.floor(random()*Math.min(3,node.untried.length));
+        const action=node.untried.splice(index,1)[0],child=advance(node,action);
+        if(!child)continue;
+        node.children.push(child);
+        return child;
+      }
+      return null;
+    }
+    for(let iteration=0;iteration<iterations&&used<nodeBudget&&expandable(root);iteration++){
+      let node=root;const path=[root];
+      // Exhausted terminal routes no longer consume search iterations.
+      while(!node.untried.length){
+        const candidates=node.children.filter(expandable);
+        if(!candidates.length)break;
+        node=candidates.reduce((best,child)=>{
+          const value=x=>x.visits?x.sum/x.visits+1.4*Math.sqrt(Math.log(Math.max(2,node.visits))/x.visits):Infinity;
+          return !best||value(child)>value(best)?child:best;
+        },null);
+        path.push(node);
+      }
+      let child=expand(node);
+      if(child){node=child;path.push(node);}
+      // Explore root alternatives before investing in longer continuations.
+      // This keeps the existing branch, depth and transition budgets.
+      while(!root.untried.length&&node.depth<maxDepth&&!node.win&&used<nodeBudget){
+        child=expand(node);if(!child)break;
+        node=child;path.push(node);
+      }
+      // Record each valid prefix separately. A high-scoring but disallowed
+      // supporter/retreat continuation must not hide a safe shorter route.
+      for(let i=0;i<path.length;i++){
+        let rewardNode=path[i];
+        for(let j=i;j<path.length;j++){
+          const leaf=path[j];
+          recordBest(path[i],leaf);
+          if((!original||!leaf.committed||leaf.win)&&leaf.score>rewardNode.score)rewardNode=leaf;
+        }
+        const reward=rewardNode.win?10:Math.max(-10,Math.min(10,rewardNode.score/100));
+        path[i].visits++;path[i].sum+=reward;
+      }
+      if(root.best?.win)return root.best.first;
+    }
+  
+    // Compare only fully public, exact prize-taking continuations. A failed
+    // baseline preview is uncertainty, not evidence for switching decisions.
+    const control=root.children.find(c=>c.first===normal);
+    if(!control?.best||control.best.win||!Number.isFinite(control.best.score))return normal;
+    const alternatives=root.children.filter(c=>c.first!==normal).map(c=>c.best).filter(x=>x&&x.proved&&x.score>Math.max(0,control.best.score)+35);
+    alternatives.sort((a,b)=>b.score-a.score);
+    return alternatives[0]?.first||normal;
+  }
   for(let iteration=0;iteration<iterations&&used<nodeBudget;iteration++){
     let node=root;const path=[root];
     // Select already-explored routes by their average result and uncertainty.
