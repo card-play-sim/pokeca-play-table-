@@ -3,6 +3,7 @@ const Adapter=require('./pokeca_mobile_adapter');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const idOf=c=>c?.id || c?.cardId;
 const unrevealedRequests=new WeakMap();
+const authorizedSearchRequests=new WeakMap();
 function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
  const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
@@ -20,6 +21,16 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
     request.dependencies?.some(dep=>hidden.has(dep.key)))hidden.add(request.key);
   if(hidden.size)unrevealedRequests.set(selection,hidden);
   actions.push(selection);
+  // Keep the private inspection request on the rules side. No candidate
+  // identity, count or deck order is exposed to the decision policy.
+  if(game.referenceEffectValidation&&selection.type==='play_item'){
+   const source=p.hand.find(c=>idOf(c)===selection.cardId);
+   const mechanic=source&&require('./pokeca_reference_effect_runtime').record(source)?.mainPlan?.mechanic;
+   const req=requests.find(q=>q.key==='cards'&&q.hiddenUntilActivation&&q.unorderedDeckSearch);
+   if(['ULTRA_BALL','POFFIN'].includes(mechanic)&&req&&req.min===0&&req.max<=2&&
+      !req.dependencies?.length&&!req.constraints?.length&&requests.every(q=>q===req||q.key==='discard'&&!q.hiddenUntilActivation&&!q.dependencies?.length))
+     authorizedSearchRequests.set(selection,{mechanic,req});
+  }
  };
  if(game.pendingPrizeSelection){
   if(game.pendingPrizeSelection.playerId===playerId){
@@ -166,6 +177,62 @@ function prioritizePublicCopyOptions(observation,playerId,actions){
  const safe=actions.filter(a=>a.type!=='attack_turn'||runtime.publicCopyAIDistance(observation,playerId,a)!==Infinity);
  return safe.length?safe:actions;
 }
+
+ // This evaluator is invoked only after the AI commits to a legal search.
+ // It uses the selected cost and the *authorized* search pool, not the
+ // rest of the deck, hidden prizes, opponent hand or RNG.
+function searchDevelopmentSelection(own,action,mechanic,request,runtime){
+ const enrich=c=>{const r=runtime.record(c);return r?.category==='pokemon'?{...c,...r.facts,name:r.name,attacks:r.attacks}:c;};
+ const used=new Set([action.cardId,...(action.selections?.discard||[])]);
+ const hand=own.hand.filter(c=>!used.has(idOf(c))).map(enrich);
+ const board=[own.active,...own.bench].filter(Boolean).map(enrich);
+ const name=c=>c?.name||c?.species;
+ const eligible=request.candidates.map(enrich).filter(c=>c.kind==='pokemon'&&(mechanic!=='POFFIN'||c.basic));
+ const potential=c=>Math.max(0,...(c.attacks||[]).map(a=>{
+  if(!Array.isArray(a.cost))return 0;
+  const demand=a.cost.filter(t=>t!=='無色'&&t!=='C');
+  const supply=hand.filter(x=>x.kind==='energy').map(x=>x.energyType);
+  let matched=0;for(const t of demand){const i=supply.indexOf(t);if(i>=0){supply.splice(i,1);matched++;}}
+  const damage=Number(a.damage)||20;
+  return Math.min(300,damage)/(1+0.7*Math.max(0,a.cost.length-1)+0.3*(demand.length-matched));
+ }));
+ const score=selected=>{
+  const known=[...board,...hand,...selected],names=new Set(known.map(name));
+  const baseNames=new Set(board.map(name)),seen=new Set();
+  let total=0;
+  for(const c of selected){
+   const n=name(c),copies=board.concat(hand).filter(x=>name(x)===n).length;
+   if(c.basic){
+    total+=(board.length===1?55:24)+(copies? -18:22)+potential(c)*0.18;
+    if(hand.some(x=>x.evolvesFrom===n))total+=55;
+    if(mechanic==='POFFIN'&&!baseNames.has(n))total+=12;
+   }else{
+    const onBoard=baseNames.has(c.evolvesFrom),inHand=hand.some(x=>name(x)===c.evolvesFrom);
+    total+=(onBoard?95:inHand?48:0)+potential(c)*0.20-(copies?60:0);
+    if(!names.has(c.evolvesFrom))total-=35;
+    if(hand.some(x=>x.evolvesFrom===n))total+=22;
+   }
+   if(seen.has(n))total-=42;
+   seen.add(n);
+  }
+  return total;
+ };
+ // Evaluate a bounded tree of selected cards; combinations share the same
+ // post-cost hand. Stable identity breaks ties, independent of deck order.
+ const key=c=>String(c.officialCardId||'')+'|'+name(c)+'|'+idOf(c);
+ const shortlist=eligible.slice().sort((a,b)=>score([b])-score([a])||key(a).localeCompare(key(b))).slice(0,12);
+ const n=Math.min(request.max,shortlist.length),rows=[{cards:[],value:0}];
+ if(n>=1)for(const c of shortlist)rows.push({cards:[c],value:score([c])});
+ if(n>=2)for(let i=0;i<shortlist.length;i++)for(let j=i+1;j<shortlist.length;j++){
+  const cards=[shortlist[i],shortlist[j]];
+  rows.push({cards,value:score(cards)});
+ }
+ // Prefer filling the legal search quota, then compare development value.
+ rows.sort((a,b)=>b.cards.length-a.cards.length||b.value-a.value||
+  a.cards.map(key).sort().join(';').localeCompare(b.cards.map(key).sort().join(';')));
+ return rows[0].cards.map(idOf);
+}
+
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
  const permitted=new Set();
@@ -184,7 +251,7 @@ function policyCandidates(game, playerId, observation, actions) {
   if(typeof value==='string')return concealed.has(value)||concealed.has(value.split(':',1)[0]);
   return Boolean(value&&typeof value==='object'&&Object.entries(value).some(([key,item])=>concealed.has(key)||leaks(item)));
  };
- const result=new Map();
+ const result=new Map(),searchVariants=[];
  for(const action of prioritizePublicCopyOptions(observation,playerId,actions)){
   // The existence of a mandatory private evolution target is itself private.
   if(game.referenceEffectValidation&&action.type==='use_ability'){
@@ -203,8 +270,13 @@ function policyCandidates(game, playerId, observation, actions) {
   }
   for(const key of Object.keys(shown))if(leaks(shown[key]))delete shown[key];
   const key=JSON.stringify(shown);
-  if(!result.has(key))result.set(key,{shown,action});
+  if(!result.has(key)){
+   result.set(key,{shown,action});
+   const inspection=authorizedSearchRequests.get(action);
+   if(inspection){const variant={...shown,aiSearchStrategy:'develop'};searchVariants.push([JSON.stringify(variant),{shown:variant,action,inspection}]);}
+  }
  }
+ for(const [key,variant] of searchVariants)result.set(key,variant);
  return result;
 }
 function getAIPolicyOptions(game,playerId,options){
@@ -222,9 +294,16 @@ async function chooseAndDispatch(port,playerId,policy,options){
  // Serialize the chosen action once, not once for every candidate.
  // Preserve exact JSON equality and the existing invalid-selection gateway.
  const chosenKey=JSON.stringify(chosen);
- const legalChoice=choices.get(chosenKey)?.action;
+ const entry=choices.get(chosenKey);
+ let legalChoice=entry?.action;
+ if(entry?.inspection){
+  const own=before.players.find(p=>p.id===playerId),runtime=require('./pokeca_reference_effect_runtime');
+  const selected=searchDevelopmentSelection(own,legalChoice,entry.inspection.mechanic,entry.inspection.req,runtime);
+  const candidate={...legalChoice,selections:{...legalChoice.selections,cards:selected}};
+  if(Adapter.accepts(before,playerId,candidate))legalChoice=candidate;
+ }
  const decisionMs=performance.now()-start-searchMs;
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch};
+module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,searchDevelopmentSelection};
