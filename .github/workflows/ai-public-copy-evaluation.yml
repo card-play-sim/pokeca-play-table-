@@ -39,7 +39,7 @@ jobs:
           merge-multiple: true
       - name: Compare expanded copy evaluation against previous copy-ranking AI
         run: |
-          git diff --exit-code 54400e64fbbe85ea48e04f6d8cb03ff38d8659e3 HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
+          git diff --exit-code 2fbe28e7d5c1d84200206093cf5b8c8974a84368 HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
           node --check engine/pokeca_reference_effect_runtime.cjs
           node --check engine/pokeca_ai_strategy.cjs
           node <<'NODE'
@@ -66,14 +66,56 @@ jobs:
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
+          # Isolated policy boundary test with real compiled card definitions.
+          # Only a redacted test observation is varied; this is not a scored match.
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const runtime=require('./engine/pokeca_reference_effect_runtime.cjs');
+          const {choosePublicCopyCandidate:choose}=require('./engine/pokeca_ai_strategy.cjs');
+          const card=(print,id)=>{
+            const r=runtime.referenceRecord(print);
+            assert(r);
+            return {id,name:r.deckName,kind:'pokemon',...r.facts,damage:0,energies:[],energyCards:[],tools:[],evolutionCards:[],
+             validationReference:{officialCardId:r.officialCardId,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false}};
+          };
+          const active=card('47069','zoroark'),bench=card('47048','sigilyph'),target=card('47082','opponent');
+          const declaration=runtime.referenceRecord('47069').attacks.find(a=>a.name==='ナイトジョーカー');
+          const sigilyph=runtime.referenceRecord('47048');
+          const entries=sigilyph.attacks.map(a=>({key:JSON.stringify([bench.id,a.effectId]),id:bench.id,officialCardId:sigilyph.officialCardId,effectName:a.name}));
+          const actions=entries.map(e=>({type:'resolve_reference_choice',copyChoice:e.key}));
+          const normal=actions[entries.findIndex(e=>e.effectName==='ねんどうだん')],victory=actions[entries.findIndex(e=>e.effectName==='ビクトリーシンボル')];
+          assert(normal&&victory);
+          const observation={referenceEffectValidation:true,turnPlayer:'you',turnNumber:5,history:[],players:[
+            {id:'you',active,bench:[bench],deck:[],hand:[],discard:[],prizeCards:[],prizes:1},
+            {id:'ai',active:target,bench:[],deck:[],hand:[],discard:[],prizeCards:[],prizes:4}],
+            pendingReferenceChoice:{kind:'ATTACK_DEFERRED_COPY_CHOICE',playerId:'you',scope:'publicCopy',stage:'pick',sourceId:active.id,copyPrintId:'47069',copyEffectId:declaration.effectId,declarationPrintId:'47069',declarationId:declaration.effectId,options:entries.map(e=>e.key),entries}};
+          const clone=x=>JSON.parse(JSON.stringify(x));
+          const before=JSON.stringify(observation);
+          const hit=runtime.previewAIPublicCopy(observation,'you',victory);
+          assert.equal(hit.exact,true);assert.equal(hit.win,true);assert.equal(hit.damage,0);
+          assert.equal(choose({observation,legalActions:actions},normal,runtime),victory);
+          for(const prizes of [0,2,3,4,5,6]){
+            const other=clone(observation);other.players[0].prizes=prizes;
+            assert.notEqual(runtime.previewAIPublicCopy(other,'you',victory).win,true);
+            assert.equal(choose({observation:other,legalActions:actions},normal,runtime),normal);
+          }
+          assert.notEqual(runtime.previewAIPublicCopy({...observation,referenceRngState:1},'you',victory).win,true);
+          const hidden=clone(observation);hidden.players[1].hand=[{id:'private'}];
+          assert.notEqual(runtime.previewAIPublicCopy(hidden,'you',victory).win,true);
+          assert.notEqual(runtime.previewAIPublicCopy(observation,'ai',victory).win,true);
+          const illegal={...victory,copyChoice:'unknown'};
+          assert.notEqual(runtime.previewAIPublicCopy(observation,'you',illegal).win,true);
+          assert.equal(JSON.stringify(observation),before);
+          console.log('VICTORY_SYMBOL_POLICY_BOUNDARY_PASS');
+          NODE
           node <<'NODE'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const p='tests/ai-combined-tree-holdout.cjs';
           let src=fs.readFileSync(p,'utf8');
           const replace=(before,after)=>{assert.equal(src.split(before).length,2,before);src=src.replace(before,after);};
           replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'54400e64fbbe85ea48e04f6d8cb03ff38d8659e3',controlCommit:'24a7a51210e78fa74d44fefaaeb464c53fd8d4c9'");
-          replace("Math.imul(250001+shard","Math.imul(350001+shard");
-          replace("Math.imul(260001+shard","Math.imul(360001+shard");
+          replace("Math.imul(250001+shard","Math.imul(450001+shard");
+          replace("Math.imul(260001+shard","Math.imul(460001+shard");
           replace("const compare=(lists,seed)=>runStrengthBenchmark",`const copyProof={menus:0,exact:0,changed:0,mechanics:{},winning:0};
           const trace=q=>{
             const before=JSON.stringify(q),choice=engine.chooseTacticalCandidate(q);
@@ -156,5 +198,5 @@ jobs:
           assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
           assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
           assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
-          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'paired regression on the same 48 development seeds against the previous copy-ranking AI; two authorized trainer print substitutions'}));
+          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'fresh 48 development seeds against the previous copy-ranking AI; dedicated redacted victory-condition boundary test; two authorized trainer print substitutions'}));
           NODE
