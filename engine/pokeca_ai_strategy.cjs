@@ -1027,6 +1027,83 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
+// Optional commitments must offer a benefit over keeping the resource.
+ // Deliberately conservative: keep opaque effects and unproven combinations.
+ // This is a policy filter, never a change to the human legality gateway.
+function filterWastefulCommitments(input,runtime){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+   Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length)||
+   !legalActions.some(a=>a.type==='end_turn'))return input;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active)return input;
+ const rec=c=>runtime.record(c);
+ const ownField=field(own),line=c=>Boolean(own.strategyDeckProfile?.evolutionLines?.[rec(c)?.name||c.name]||
+   own.hand.some(h=>h.kind==='pokemon'&&h.evolvesFrom===(rec(c)?.name||c.name)));
+ const power=c=>attackPotential(c,[],own.strategyDeckProfile?.energy||{},runtime.energyUnits(c));
+ const simple=c=>{const r=rec(c);return Boolean(r?.attacks?.length&&!r.abilities?.length&&r.attacks.every(a=>a.plan?.mechanic==='VANILLA_DAMAGE'));};
+ const noGlobalSynergy=ownField.every(simple)&&!g.stadium&&!ownField.some(c=>c.tools?.length)&&
+   !own.hand.some(c=>c.kind==='trainer'&&rec(c)?.mainPlan?.commands?.some(x=>['MOVE_ENERGY','DISCARD_ENERGY'].includes(x)));
+ const opts={evaluateKnockout:true,publicEnergyMove:true};
+ const attackRoutes=state=>{
+   const moves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+   return moves.map(a=>runtime.previewAIAttack(state,actor,a,opts));
+ };
+ const keep=a=>{
+   if(a.referenceTrainerCoinStart)return true;
+   if(a.type==='attach_energy'&&noGlobalSynergy){
+     const target=a.target==='active'?own.active:own.bench[a.target],energy=own.hand[a.cardIndex];
+     if(!target||!energy||energy.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY'||line(target))return true;
+     const prepared={...target,energyCards:[...(target.energyCards||[]),energy]};
+     if(power(prepared)>power(target)+0.001)return true;
+     // Energy can also pay a future retreat; do not waste a surplus unit.
+     const retreat=rec(target)?.facts?.retreatCost;
+     if(!Number.isFinite(retreat)||runtime.energyUnits(target).length<retreat)return true;
+     const after=runtime.previewAITransition(g,actor,a,{tactical:true});
+     if(!after)return true;
+     return attackRoutes(after).some(h=>h.exact&&h.win===true);
+   }
+   if(a.type==='bench_basic'&&own.bench.length>=3&&noGlobalSynergy){
+     const c=own.hand.find(h=>id(h)===a.cardId);
+     if(!c||!simple(c)||line(c))return true;
+     const same=ownField.filter(h=>rec(h)?.officialCardId===rec(c)?.officialCardId);
+     // Keep scarce slots for other roles. A third identical vanilla basic
+     // with no evolution or entry effect is not a free improvement.
+     return same.length<2;
+   }
+   if(a.type==='play_supporter'){
+     const plan=effectPlan(own,a,runtime);
+     if(plan?.mechanic==='SUPPORTER_DISCARD_ONE_DRAW_TO_SIX'&&own.hand.length>=8)return false;
+     if(plan?.mechanic==='DRAW_CARDS'&&Number.isInteger(own.deckCount)&&own.deckCount<=1)return false;
+     if(plan?.mechanic==='BOSS'){
+       const target=enemy.bench.find(c=>id(c)===a.selections?.bench?.[0]);
+       // No attack, no reduced immediate threat and no extra retreat burden:
+       // an arbitrary gust spends the only supporter for no proven payoff.
+       if(!target||!simple(target)||!simple(enemy.active)||g.stadium||target.tools?.length||enemy.active.tools?.length)return true;
+       if(legalActions.some(x=>x.type==='attack_turn'))return true;
+       if(power(target)<power(enemy.active)||!Number.isFinite(rec(target)?.facts?.retreatCost)||
+          !Number.isFinite(rec(enemy.active)?.facts?.retreatCost)||rec(target).facts.retreatCost>rec(enemy.active).facts.retreatCost)return true;
+       const after=runtime.previewAITransition(g,actor,a,{tactical:true});
+       if(!after)return true;
+       if(attackRoutes(after).length)return true;
+       // Check deterministic preparations, including attachment/evolution.
+       // If any continuation is opaque, keep the supporter available.
+       const next=runtime.previewAIOptions(after,actor,{attacks:0,preparations:12,includeEffects:true,tactical:true,diverse:true}).next;
+       if(next.length>=12)return true;
+       for(const x of next){
+         if(x.type==='play_supporter')continue;
+         const state=runtime.previewAITransition(after,actor,x,{tactical:true});
+         if(!state||attackRoutes(state).length)return true;
+       }
+       return false;
+     }
+   }
+   return true;
+ };
+ const filtered=legalActions.filter(keep);
+ return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1038,6 +1115,7 @@ function chooseTacticalCandidate(input) {
   }catch(_){/* preserve existing legal policy */}
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
+  try{input=filterWastefulCommitments(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* preserve legal alternatives if a preview cannot be evaluated */}
   const normal=chooseStrategicCandidate(input);
   if(input.observation?.pendingReferenceChoice){
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
@@ -1068,4 +1146,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, filterWastefulCommitments, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
