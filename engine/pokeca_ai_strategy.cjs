@@ -315,6 +315,14 @@ function developmentContext(g, own, opponent, strategy, actions, runtime) {
     exposed: retaliation.exact && retaliation.damage >= hp(own.active) };
 }
 
+// Isolate setup valuation from changes to trainer use, retreat, exchange budgets,
+// and attack ordering. Do not introduce extra credit for speculative card effects.
+function conservativeDevelopmentBonus(action, context, runtime) {
+  if (!['attach_energy','bench_basic','evolve'].includes(action.type)) return 0;
+  const bonus=developmentBonus(action,context,runtime);
+  return Number.isFinite(bonus)?Math.max(-24,Math.min(24,bonus)):0;
+}
+
 function developmentBonus(action, context, runtime) {
   const { own, strategy, power, readyByTarget, playableDevelopment, stalled, exposed } = context;
   const opening = strategy.phase === 'setup';
@@ -377,7 +385,7 @@ function reserveBeforeAttack(g, actor, action, preparations, runtime) {
   return action;
 }
 
-function chooseStrategicCandidate(input, tactical = false) {
+function chooseStrategicCandidate(input, tactical = false, developmentOnly = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
@@ -402,10 +410,10 @@ function chooseStrategicCandidate(input, tactical = false) {
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g, own, opponent);
     const estimate = { probes: 18 };
-    const context = tactical && strategy.phase !== 'finish' ?
+    const context = (tactical || developmentOnly && strategy.phase === 'setup') && strategy.phase !== 'finish' ?
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
     const preparation = (state, side, rival, action) => preparationRank(state, side, rival, action, strategy, runtime) +
-      (context && state === g ? developmentBonus(action, context, runtime) : 0);
+      (context && state === g ? (developmentOnly ? conservativeDevelopmentBonus(action, context, runtime) : developmentBonus(action, context, runtime)) : 0);
     const ranked = legalActions.map((action, index) => ({
       action, index, preparation: preparation(g, own, opponent, action)
     }));
@@ -987,7 +995,7 @@ function chooseTacticalCandidate(input) {
   }catch(_){/* preserve existing legal policy */}
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
-  const normal=chooseStrategicCandidate(input);
+  const normal=chooseStrategicCandidate(input,false,true);
   if(input.observation?.pendingReferenceChoice){
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
   }
