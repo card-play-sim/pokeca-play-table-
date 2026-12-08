@@ -48,6 +48,19 @@
   const listHeading=document.createElement('div');listHeading.className='deck-home-list-heading';
   const listTitle=document.createElement('h2');listTitle.id='deck-home-list-title';listTitle.textContent='保存済みデッキ';
   const listCount=document.createElement('span');listCount.id='deck-home-list-count';listCount.setAttribute('aria-live','polite');
+  let managingDecks=false;
+  const manageButton=document.createElement('button');
+  manageButton.type='button';manageButton.id='deck-home-manage';
+  manageButton.textContent='削除';
+  manageButton.setAttribute('aria-pressed','false');
+  manageButton.onclick=()=>{
+    managingDecks=!managingDecks;
+    manageButton.textContent=managingDecks?'削除終了':'削除';
+    manageButton.setAttribute('aria-pressed',String(managingDecks));
+    render();
+  };
+  const nav=home.querySelector('.deck-home-nav');
+  nav.insertBefore(manageButton,nav.querySelector('.home-add'));
   listHeading.append(listTitle,listCount);home.insertBefore(listHeading,grid);grid.setAttribute('aria-labelledby',listTitle.id);
 
   async function json(path) {
@@ -57,6 +70,27 @@
   }
   const storage=window.PokecaDeckStorage;
   const catalog = Promise.all([saved.loadCatalog(),storage.ready()]).then(([result])=>result);
+  // Delete only the selected saved-deck ID in the canonical storage transaction.
+  // Complete the existing one-time import migration first so a deleted official
+  // deck cannot be restored by the next launch. Source recipes remain intact.
+  async function deleteDeck(deck,button) {
+    if(!managingDecks || button.disabled || !window.confirm('「'+deck.name+'」を削除しますか？\n削除すると元に戻せません。'))return;
+    button.disabled=true;
+    try {
+      const {cards:catalogCards}=await catalog;
+      await storage.mutate(staged=>{
+        window.PokecaDeckCodeImport.migrateImports(staged,catalogCards);
+        const current=saved.read(staged);
+        if(!current.decks.some(row=>row.id===deck.id))throw Error('対象のデッキが見つかりません。');
+        staged.setItem(saved.key,JSON.stringify({...current,decks:current.decks.filter(row=>row.id!==deck.id)}));
+      });
+      render();
+      status.textContent='「'+deck.name+'」を削除しました。';
+    } catch(error) {
+      status.textContent='削除できませんでした：'+error.message;
+      button.disabled=false;
+    }
+  }
   function render() {
     if(!storage.isReady())return;
     grid.replaceChildren();
@@ -99,12 +133,21 @@
       play.onclick = () => prepare(deck.id,play);
       const actions = document.createElement('div');
       actions.className = 'deck-home-actions';
-      actions.append(edit,play);
+      const remove=document.createElement('button');
+      remove.type='button';
+      remove.className='deck-home-delete';
+      remove.textContent='削除する';
+      remove.setAttribute('aria-label',deck.name+'を削除する');
+      remove.onclick=()=>void deleteDeck(deck,remove);
+      if(managingDecks){
+        coverButton.disabled=true;
+        actions.append(remove);
+      }else actions.append(edit,play);
       tile.append(coverButton,title,count,actions);
       grid.append(tile);
     }
     listCount.textContent=query?grid.childElementCount+' / '+decks.length+'件':decks.length+'件';
-    status.textContent = grid.childElementCount ? '' :
+    status.textContent = grid.childElementCount ? (managingDecks?'削除するデッキを選んでください。':'') :
       (query ? '該当するデッキがありません。' : '＋からデッキを作成できます。');
   }
 
@@ -339,6 +382,7 @@
     const battle = location.hash === '#battle';
     const enteringBattle=battle&&(!$('app').dataset.battleVisible);
     $('app').dataset.battleVisible=battle?'1':'';
+    if(battle&&managingDecks){managingDecks=false;manageButton.textContent='削除';manageButton.setAttribute('aria-pressed','false');}
     home.hidden = battle;
     document.documentElement.classList.toggle("deck-home-active", !battle);
     $('app').hidden = !battle;
