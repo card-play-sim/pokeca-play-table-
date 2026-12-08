@@ -976,6 +976,63 @@ function chooseRetreatExchange(input,normal,runtime){
   }
   return choice;
 }
+// Only change a mandatory promotion when visible, deterministic preparations
+// produce a game-winning attack next turn and the existing choice cannot do so.
+// Do not trade long-term board development for a speculative one-prize KO.
+function chooseTerminalPromotion(input, normal, runtime) {
+  const {observation:g,legalActions}=input;
+  const choice=g?.pendingReferenceChoice,actor=choice?.playerId;
+  if(!g?.referenceEffectValidation||choice?.kind!=='PROMOTE'||!actor||
+     g.turnPlayer===actor||!g.attackUsed||g.pendingPrizeSelection||
+     normal?.type!=='resolve_reference_choice'||!normal.benchInstanceId||
+     Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||(p.id!==actor&&p.hand?.length)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own||own.active||!enemy?.active||!own.hand?.length||
+     own.hand.some(c=>c.kind==='unknown')||own.bench.length<2)return normal;
+  const candidates=legalActions.filter(a=>a.type==='resolve_reference_choice'&&a.benchInstanceId);
+  if(candidates.length>5||!candidates.includes(normal))return normal;
+  const opts={evaluateKnockout:true};
+  const forecast=futureTurn({...g,pendingReferenceChoice:undefined,referenceAttackTurnPending:undefined},actor,1);
+  function evaluate(action){
+    const target=own.bench.find(c=>id(c)===action.benchInstanceId);
+    if(!target)return null;
+    const state={...forecast,retreatUsed:false,players:forecast.players.map(p=>p.id===actor?
+      {...p,active:target,bench:p.bench.filter(c=>id(c)!==id(target))}:{...p,hand:[]})};
+    function wins(s){
+      const moves=runtime.previewAIOptions(s,actor,{attacks:8,preparations:0}).moves||[];
+      return moves.some(move=>{const hit=runtime.previewAIAttack(s,actor,move,opts);return hit.exact===true&&hit.win===true&&Number.isFinite(hit.damage);});
+    }
+    if(wins(state))return 0;
+    const actions=runtime.previewAIOptions(state,actor,{attacks:0,preparations:24,includeEffects:false}).next||[];
+    const side=state.players.find(p=>p.id===actor);
+    const eligible=actions.filter(a=>{
+      const card=side.hand[a.cardIndex];
+      return a.type==='attach_energy'&&a.target==='active'&&card?.kind==='energy'&&
+        !card.isSpecial&&!card.special&&card.cardType!=='SPECIAL_ENERGY'||
+        a.type==='evolve'&&a.targetInstanceId===id(target);
+    });
+    // If the existing choice has an unexamined line, keep it. Never treat a
+    // capped search as proof that a win is unavailable.
+    if(eligible.length>8)return null;
+    for(const a of eligible){
+      const next=runtime.previewAITransition(state,actor,a,{tactical:true});
+      if(!next)return null;
+      if(wins(next))return 1;
+    }
+    return 2;
+  }
+  const baseline=evaluate(normal);
+  if(baseline!==2)return normal;
+  let best=normal,bestDepth=2;
+  for(const action of candidates){
+    if(action===normal)continue;
+    const depth=evaluate(action);
+    if(depth!==null&&depth<bestDepth){best=action;bestDepth=depth;if(depth===0)break;}
+  }
+  return best;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -989,7 +1046,7 @@ function chooseTacticalCandidate(input) {
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
   if(input.observation?.pendingReferenceChoice){
-    try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
+    try{const runtime=require('./pokeca_reference_effect_runtime');const promotion=chooseTerminalPromotion(input,normal,runtime);return promotion!==normal?promotion:choosePublicCopyCandidate(input,normal,runtime);}catch(_){return normal;}
   }
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
@@ -1014,5 +1071,5 @@ function chooseTacticalCandidate(input) {
   }catch{return normal;}
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
+module.exports = { chooseTerminalPromotion, deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
