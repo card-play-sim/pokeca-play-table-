@@ -4,8 +4,10 @@ on:
     branches: [ai/standard-decision-log-20261208]
 permissions:
   contents: read
+  actions: read
 jobs:
   diagnosis:
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,6 +33,7 @@ jobs:
           node tests/ai-standard-only.test.cjs
 
   tournament-collection:
+    if: contains(github.event.head_commit.message, '[collect-tournament]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -53,5 +56,49 @@ jobs:
         with:
           name: standard-learning-${{ matrix.split }}
           path: artifacts/standard-learning/${{ matrix.split }}
+          retention-days: 14
+          if-no-files-found: warn
+
+  tournament-mining:
+    if: contains(github.event.head_commit.message, '[mine-tournament]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reuse original development artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 90); do
+            if gh api repos/${{ github.repository }}/actions/runs/48089233641/artifacts --jq '.artifacts[] | select(.name=="standard-learning-development") | .id' | grep -Eq '^[0-9]+$'; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node tests/ai-tournament-learning-mining.cjs
+        env:
+          LEARNING_SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-learning-mining-${{ matrix.shard }}
+          path: artifacts/standard-mining/shard-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: warn
