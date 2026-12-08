@@ -48,10 +48,19 @@ jobs:
           node <<'NODE'
           'use strict';
           const fs=require('node:fs'),assert=require('node:assert/strict');
-          // Resolve extensionless CommonJS engine imports in this Node-only replay.
-          require.extensions['.cjs']=require.extensions['.js'];
-          const {chooseLegacyTacticalCandidate,analyzeCommonTurnPlans}=require('./engine/pokeca_ai_strategy.cjs');
-          const runtime=require('./engine/pokeca_reference_effect_runtime.cjs');
+          const vm=require('node:vm');
+          // Use the generated application bundle, including its own module
+          // loader and generated reference catalog. Expose the diagnostic
+          // comparator only inside this temporary, offline VM.
+          let bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+          const marker='module.exports = { analyzeCommonTurnPlans, chooseLegacyTacticalCandidate,';
+          assert.equal(bundle.split(marker).length,2,'diagnostic export boundary');
+          bundle=bundle.replace(marker,"window.__commonTurnDiagnostic={chooseLegacyTacticalCandidate,analyzeCommonTurnPlans,runtime:require('./pokeca_reference_effect_runtime')};\n"+marker);
+          const sandbox={window:{},console,performance,setTimeout,Math:Object.create(Math)};
+          sandbox.Math.random=()=>{throw Error('policy attempted execution randomness');};
+          vm.runInNewContext(bundle,sandbox);
+          assert(sandbox.window.__commonTurnDiagnostic,'diagnostic module was not initialized');
+          const {chooseLegacyTacticalCandidate,analyzeCommonTurnPlans,runtime}=sandbox.window.__commonTurnDiagnostic;
           const root='artifacts/standard-learning/development';
           const manifest=JSON.parse(fs.readFileSync(root+'/manifest.json','utf8')).sort((a,b)=>a.path.localeCompare(b.path));
           const coverage=JSON.parse(fs.readFileSync(root+'/coverage.json','utf8'));
