@@ -162,3 +162,7 @@ html.deck-home-active, html.deck-home-active body { height: auto; max-height: no
 #deck-home-confirm .match-ai-choice{display:grid;gap:4px;padding:6px 8px;border:1px solid #b3c8bd;background:#e8f2ed;border-radius:8px;flex-shrink:0;min-width:0}
 #deck-home-confirm .match-ai-choice strong{font-size:14px;color:#1d554b}
 #deck-home-confirm .match-ai-choice select{display:block;width:100%;min-width:0;min-height:44px;padding:5px 8px;border:2px solid #1d554b;border-radius:7px;background:#fff;color:#172d32;font-size:14px;font-weight:700}
+
+/* Keep deletion visually secondary and touchable in the existing four-column list. */
+#deck-home .deck-home-actions .deck-home-delete{width:100%;min-height:44px;background:#fff;color:#a52b32;border-color:#d5a5a8;font-weight:650;padding-inline:2px}
+#deck-home .deck-home-actions .deck-home-delete:disabled{opacity:.5}
