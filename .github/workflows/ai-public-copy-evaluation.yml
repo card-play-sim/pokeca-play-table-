@@ -1,4 +1,4 @@
-name: Public copy cycle repair full tournament regression
+name: Public copy pre-attack winning branch comparison
 on:
   push:
     branches: [ai/public-copy-evaluation-20261208]
@@ -39,7 +39,7 @@ jobs:
           merge-multiple: true
       - name: Compare expanded copy evaluation against previous copy-ranking AI
         run: |
-          git diff --exit-code 1c2596b24c54984b905c4a6508662f110fb4e19c HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
+          git diff --exit-code af806303fa11baa1f431a10e8e28a285f42822f9 HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
           node --check engine/pokeca_reference_effect_runtime.cjs
           node --check engine/pokeca_ai_strategy.cjs
           node <<'NODE'
@@ -61,7 +61,7 @@ jobs:
           NODE
           git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
           git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
-          git worktree add --detach /tmp/combined-tree-control 24a7a51210e78fa74d44fefaaeb464c53fd8d4c9
+          git worktree add --detach /tmp/combined-tree-control a2dc3fcb1972e478a6a536aafd6ae675a6b6eb23
           (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
           node scripts/sync-reference-effects.cjs
@@ -123,6 +123,19 @@ jobs:
           cycle.players[0].bench.push(bench);
           assert.equal(runtime.publicCopyAIDistance(cycle,'you',attack),1);
           assert.equal(runtime.publicCopyAIDistance({...cycle,referenceRngState:123},'you',attack),null);
+          const beforeAttack=clone(observation);
+          delete beforeAttack.pendingReferenceChoice;
+          const attackSnapshot=JSON.stringify(beforeAttack);
+          assert.equal(runtime.previewAIPublicCopyWin(beforeAttack,'you',attack),true);
+          assert.equal(JSON.stringify(beforeAttack),attackSnapshot);
+          const noWin=clone(beforeAttack);noWin.players[0].prizes=2;
+          assert.equal(runtime.previewAIPublicCopyWin(noWin,'you',attack),false);
+          assert.equal(runtime.previewAIPublicCopyWin({...beforeAttack,referenceRngState:9},'you',attack),false);
+          const gated=clone(beforeAttack);gated.players[0].active.referenceNextCoinGate={};
+          assert.equal(runtime.previewAIPublicCopyWin(gated,'you',attack),false);
+          assert.equal(runtime.previewAIPublicCopyWin(beforeAttack,'ai',attack),false);
+          assert.equal(runtime.previewAIPublicCopyWin(beforeAttack,'you',{type:'end_turn'}),false);
+          console.log('PUBLIC_COPY_PRE_ATTACK_WIN_BOUNDARY_PASS');
           console.log('PUBLIC_COPY_CYCLE_BOUNDARY_PASS');
           console.log('VICTORY_SYMBOL_POLICY_BOUNDARY_PASS');
           NODE
@@ -131,7 +144,7 @@ jobs:
           const p='tests/ai-combined-tree-holdout.cjs';
           let src=fs.readFileSync(p,'utf8');
           const replace=(before,after)=>{assert.equal(src.split(before).length,2,before);src=src.replace(before,after);};
-          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'1c2596b24c54984b905c4a6508662f110fb4e19c',controlCommit:'24a7a51210e78fa74d44fefaaeb464c53fd8d4c9'");
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'af806303fa11baa1f431a10e8e28a285f42822f9',controlCommit:'a2dc3fcb1972e478a6a536aafd6ae675a6b6eb23'");
           replace("Math.imul(250001+shard","Math.imul(450001+shard");
           replace("Math.imul(260001+shard","Math.imul(460001+shard");
           replace("const compare=(lists,seed)=>runStrengthBenchmark",`const copyProof={menus:0,exact:0,changed:0,mechanics:{},winning:0};
@@ -207,8 +220,8 @@ jobs:
           const cross=empty(),mirror=empty(),total=empty();
           let privacy=0,menus=0,exact=0,changed=0,winning=0;const mechanics={};
           for(const r of rows){
-            assert.equal(r.candidateCommit,'1c2596b24c54984b905c4a6508662f110fb4e19c');
-            assert.equal(r.controlCommit,'24a7a51210e78fa74d44fefaaeb464c53fd8d4c9');
+            assert.equal(r.candidateCommit,'af806303fa11baa1f431a10e8e28a285f42822f9');
+            assert.equal(r.controlCommit,'a2dc3fcb1972e478a6a536aafd6ae675a6b6eb23');
             menus+=r.copyProof.menus;exact+=r.copyProof.exact;changed+=r.copyProof.changed;winning+=r.copyProof.winning;for(const [k,v] of Object.entries(r.copyProof.mechanics))mechanics[k]=(mechanics[k]||0)+v;
             assert.equal(r.readinessMatches,96);assert.equal(r.readinessWins,50);
             assert(Number.isInteger(r.shard)&&r.shard>=0&&r.shard<6&&!shards.has(r.shard));shards.add(r.shard);
@@ -232,5 +245,5 @@ jobs:
           assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
           assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
           assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
-          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'48-game regression with shared graph-based cycle avoidance for both policies; previously diagnosed seeds; dedicated redacted victory and cycle boundary tests; two authorized trainer print substitutions'}));
+          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'48-game paired comparison against the cycle-safe expanded copy policy; prior development seeds; dedicated pre-attack victory boundary test; two authorized trainer print substitutions'}));
           NODE
