@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [4]
+        pair: [1,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,12 +39,13 @@ jobs:
           merge-multiple: true
       - name: Build pinned candidate and control; compare held-out decks
         run: |
-          git diff --exit-code 3d7395022029bec32159da9c06f5afdbe1420a35 HEAD -- . ':(exclude).github/workflows/ai-combined-tree-holdout-diagnostic.yml'
+          git diff --exit-code 9ce67d3079c81cb95b9b514127dc9ca542aa29f6 HEAD -- . ':(exclude).github/workflows/ai-combined-tree-holdout-diagnostic.yml'
           git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
           git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
           git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
           (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
+          node --check engine/pokeca_ai_port.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node <<'NODE'
@@ -75,6 +76,7 @@ jobs:
           fs.writeFileSync(h,harness);
           const p='tests/ai-combined-tree-holdout.cjs';
           let src=fs.readFileSync(p,'utf8');
+          src=src.replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5'","candidateCommit:'9ce67d3079c81cb95b9b514127dc9ca542aa29f6'");
           const needle="assert.equal(result.attempted,4);assert.equal(result.unfinished,0);assert.deepEqual(result.errors,[]);";
           const index=src.lastIndexOf(needle);
           assert(index>=0);
