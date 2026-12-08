@@ -976,6 +976,73 @@ function chooseRetreatExchange(input,normal,runtime){
   }
   return choice;
 }
+// Use a spare legal preparation before a deterministic plain attack only
+// when it improves the reserve and leaves the attack and public exchange intact.
+function chooseReservePreparationBeforeAttack(input,normal,runtime,{nodeBudget=6}={}){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    normal?.type!=='attack_turn'||normal.selections||normal.toolAttackId||normal.evolutionAttackId||
+    !legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  // Only ordinary damage: equal projected damage alone is insufficient for
+  // attacks that draw, move resources, or change status.
+  if(own.active.attacks?.[normal.attackIndex]?.plan?.mechanic!=='VANILLA_DAMAGE')return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const hit=runtime.previewAIAttack(g,actor,normal,opts);
+  if(!hit.exact||hit.win||!Number.isFinite(hit.damage)||hit.damage<=0)return normal;
+  const strategy=strategyFor(g,own,enemy);
+  const power=c=>attackPotential(c,[],strategy.profile.energy,runtime.energyUnits(c));
+  const value=state=>{
+    const p=state.players.find(x=>x.id===actor);
+    const ranks=p.bench.map(c=>Math.min(160,power(c))*.65+Math.min(240,hp(c))*.10).sort((a,b)=>b-a);
+    return (ranks[0]||0)+.35*(ranks[1]||0)+(p.bench.length?18:0);
+  };
+  const baseline=value(g),exchange=publicExchange(g,actor,hit,runtime,{probes:6,terminalThreats:true});
+  if(exchange< -600)return normal;
+  const seen=new Set(),rows=[];
+  for(const a of legalActions){
+    let priority=0,key;
+    if(a.type==='attach_energy'&&a.target!=='active'){
+      const e=own.hand[a.cardIndex],target=own.bench[a.target];
+      if(!target||e?.kind!=='energy'||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY')continue;
+      key=JSON.stringify([a.type,a.target,e.energyType]);
+      priority=power({...target,energyCards:[...(target.energyCards||[]),e]})-power(target);
+      if(priority<12)continue;
+    }else if(a.type==='evolve'&&own.bench.some(c=>id(c)===a.targetInstanceId)){
+      const target=own.bench.find(c=>id(c)===a.targetInstanceId),e=own.hand.find(c=>id(c)===a.cardId);
+      if(!e)continue;
+      key=JSON.stringify([a.type,a.targetInstanceId,a.cardId]);
+      priority=power({...e,energyCards:target.energyCards||[]})-power(target)+Math.max(0,e.hp-target.hp)*.2;
+      if(priority<15)continue;
+    }else if(a.type==='bench_basic'&&!own.bench.length){
+      const c=own.hand.find(c=>id(c)===a.cardId);
+      if(!c)continue;
+      key=JSON.stringify([a.type,a.cardId]);priority=25+power(c)*.15;
+    }else continue;
+    if(!seen.has(key)){seen.add(key);rows.push({a,priority});}
+  }
+  rows.sort((a,b)=>b.priority-a.priority);
+  let best=12,choice=normal;
+  for(const {a} of rows.slice(0,nodeBudget)){
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)continue;
+    const p=state.players.find(x=>x.id===actor);
+    if(id(p.active)!==id(own.active))continue;
+    const same=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.find(m=>
+      m.attackIndex===normal.attackIndex&&!m.selections&&!m.toolAttackId&&!m.evolutionAttackId);
+    if(!same)continue;
+    const result=runtime.previewAIAttack(state,actor,same,opts);
+    if(!result.exact||result.damage!==hit.damage||result.prizes!==hit.prizes||Boolean(result.win)!==Boolean(hit.win))continue;
+    const after=publicExchange(state,actor,result,runtime,{probes:6,terminalThreats:true});
+    if(after<exchange-0.001)continue;
+    const gain=value(state)-baseline;
+    if(gain>best){best=gain;choice=a;}
+  }
+  return choice;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1007,6 +1074,8 @@ function chooseTacticalCandidate(input) {
     if(payment!==normal)return payment;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     if(recovered!==normal)return recovered;
+    const reserve=chooseReservePreparationBeforeAttack(input,normal,runtime);
+    if(reserve!==normal)return reserve;
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
