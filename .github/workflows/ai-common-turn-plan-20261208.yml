@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[development-replay]') && !contains(github.event.head_commit.message, '[paired-outcomes]')"
+    if: "!contains(github.event.head_commit.message, '[development-replay]') && !contains(github.event.head_commit.message, '[paired-outcomes]') && !contains(github.event.head_commit.message, '[aggregate-outcomes]')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -225,3 +225,42 @@ jobs:
           name: common-turn-paired-${{ matrix.shard }}
           path: artifacts/common-turn-paired/
           if-no-files-found: error
+
+  evidence-ledger:
+    needs: paired-outcomes
+    if: always() && ((contains(github.event.head_commit.message, '[paired-outcomes]') && needs.paired-outcomes.result == 'success') || contains(github.event.head_commit.message, '[aggregate-outcomes]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify evidence classification tests
+        run: node tests/ai-common-turn-paired-ledger.test.cjs
+      - name: Download paired evidence from current successful job
+        if: contains(github.event.head_commit.message, '[paired-outcomes]')
+        uses: actions/download-artifact@v4
+        with:
+          pattern: common-turn-paired-*
+          path: artifacts/paired-evidence
+          merge-multiple: true
+      - name: Reuse existing paired evidence without rerunning matches
+        if: contains(github.event.head_commit.message, '[aggregate-outcomes]')
+        uses: actions/download-artifact@v4
+        with:
+          pattern: common-turn-paired-*
+          run-id: 48190232991
+          github-token: ${{ github.token }}
+          path: artifacts/paired-evidence
+          merge-multiple: true
+      - name: Classify completed positions and save next-stage ledger
+        run: |
+          mkdir -p artifacts/evidence-ledger
+          node scripts/aggregate-common-turn-paired.cjs artifacts/paired-evidence artifacts/evidence-ledger/ledger.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: common-turn-evidence-ledger
+          path: artifacts/evidence-ledger/
+          if-no-files-found: error
+          retention-days: 30
