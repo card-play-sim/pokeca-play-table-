@@ -66,6 +66,11 @@ jobs:
           const coverage=JSON.parse(fs.readFileSync(root+'/coverage.json','utf8'));
           assert.equal(coverage.split,'development');
           assert.equal(manifest.length,24);
+          assert.equal(coverage.finished,24);
+          assert.equal(coverage.decisions,772);
+          assert.equal(coverage.decisions,coverage.linked);
+          assert.equal(coverage.decisions,coverage.reasons);
+          assert.equal(coverage.errors.length,0);
           const key=JSON.stringify,shard=Number(process.env.SHARD);
           const families=['bench_basic','play_supporter','attach_energy','retreat'];
           const rows=[],seen=new Set();
@@ -76,7 +81,8 @@ jobs:
           try{
             for(const [i,m] of manifest.entries()){
               if(i%4!==shard)continue;
-              assert.equal(m.split,'development');
+              // Collector names the development manifest split 'tuning'. Never accept holdout.
+              assert.equal(m.split,'tuning');
               assert(/^artifacts\/standard-learning\/development\/[a-f0-9]{64}\.json$/.test(m.path));
               const log=JSON.parse(fs.readFileSync(m.path,'utf8'));
               assert.equal(log.learning.status,'finished');
