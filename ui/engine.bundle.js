@@ -9421,6 +9421,34 @@ function chooseRetreatExchange(input,normal,runtime){
   }
   return choice;
 }
+// A legal self-attachment-and-draw ability does not spend the normal
+// attachment. Preserve that option before consuming its compatible energy.
+function chooseSelfAttachDrawOrder(input,normal,runtime){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    normal?.type!=='attach_energy'||!legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.normalEnergyAttached||own.deckCount<3)return normal;
+  const energy=own.hand[normal.cardIndex],target=normal.target==='active'?own.active:own.bench[normal.target];
+  if(!energy||energy.kind!=='energy'||!energy.energyType||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY'||!target)return normal;
+  const candidates=legalActions.filter(a=>{
+    if(a.type!=='use_ability'||a.referenceTrainerCoinStart||a.selections?.energy?.length!==1||a.selections.energy[0]!==id(energy))return false;
+    const plan=effectPlan(own,a,runtime);
+    return plan?.mechanic==='ABILITY_ATTACH_SELF_DRAW'&&plan.type===energy.energyType&&
+      plan.amount===1&&plan.commands?.length===2&&plan.commands.includes('ATTACH_ENERGY')&&plan.commands.includes('DRAW');
+  });
+  const sameTarget=candidates.find(a=>a.sourceInstanceId===id(target));
+  if(sameTarget)return sameTarget;
+  if(!candidates.length||g.turnNumber>4||own.prizes<=2||enemy.prizes<=2||legalActions.some(a=>a.type==='attack_turn'))return normal;
+  // Different target: do not sacrifice an available attack or develop at the
+  // expense of a known evolution line. Never preview a hidden draw.
+  const after=runtime.previewAITransition(g,actor,normal,{tactical:true});
+  if(!after||runtime.previewAIOptions(after,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.length)return normal;
+  if(own.hand.some(c=>c.kind==='pokemon'&&c.evolvesFrom===(target.species||target.name)))return normal;
+  return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -9446,6 +9474,8 @@ function chooseTacticalCandidate(input) {
         .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
       if(routes.length)return routes[0].a;
     }
+    const ordered=chooseSelfAttachDrawOrder(input,normal,runtime);
+    if(ordered!==normal)return ordered;
     const retreat=chooseRetreatExchange(input,normal,runtime);
     if(retreat!==normal)return retreat;
     const payment=chooseFieldEnergyAttack(input,normal,runtime);
