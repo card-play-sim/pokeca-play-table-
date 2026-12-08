@@ -1,0 +1,15 @@
+'use strict';
+const fs=require('node:fs'),s=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8');
+const assert=require('node:assert/strict');
+const start=s.indexOf('function conservativeDevelopmentBonus('),end=s.indexOf('\nfunction developmentBonus(',start);
+assert(start>=0&&end>start);
+const choose=new Function('developmentBonus',s.slice(start,end)+'\nreturn conservativeDevelopmentBonus;');
+const seen=[],bonus=choose((a)=>{seen.push(a.type);return a.value;});
+for(const t of ['attach_energy','bench_basic','evolve'])assert.equal(bonus({type:t,value:18},{},{}),18);
+for(const t of ['play_item','play_supporter','use_ability','retreat','attack_turn','end_turn'])assert.equal(bonus({type:t,value:100},{},{}),0);
+assert.equal(bonus({type:'evolve',value:50},{},{}),24);
+assert.equal(bonus({type:'attach_energy',value:-50},{},{}),-24);
+assert.equal(bonus({type:'bench_basic',value:NaN},{},{}),0);
+assert.equal(seen.length,6);
+assert(s.includes('chooseStrategicCandidate(input,false,true)'));
+console.log('CONTEXT_DEVELOPMENT_BOUNDARIES_PASS');
