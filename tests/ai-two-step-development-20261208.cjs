@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {bestVisibleDevelopmentContinuation}=require('../engine/pokeca_ai_strategy.cjs');
+const attach={type:'attach_energy'},evolve={type:'evolve'},bench={type:'bench_basic'};
+const state={id:0},initial={score:10,immediate:20,win:false},improved={score:40,immediate:22,win:false};
+let calls=[];
+const opts={rank:()=>[{action:attach,score:99},{action:evolve,score:90},{action:bench,score:50}],advance:(_s,a)=>{calls.push(a);return a===evolve?{id:1}:null;},evaluate:(s,cost)=>{assert.equal(cost,10);assert.equal(s.id,1);return improved;},fee:()=>5};
+assert.equal(bestVisibleDevelopmentContinuation(state,attach,initial,opts),improved);
+assert.deepEqual(calls,[evolve,bench]);
+calls=[];assert.equal(bestVisibleDevelopmentContinuation(state,{type:'end_turn'},initial,opts),initial);assert.equal(calls.length,0);
+const win={score:10000,immediate:10000,win:true};
+assert.equal(bestVisibleDevelopmentContinuation(state,attach,win,opts),win);assert.equal(calls.length,0);
+assert.equal(bestVisibleDevelopmentContinuation(state,attach,initial,{...opts,evaluate:()=>({score:100,immediate:0,win:false})}),initial);
+assert.equal(bestVisibleDevelopmentContinuation(state,attach,initial,{...opts,advance:()=>null}),initial);
+assert.equal(bestVisibleDevelopmentContinuation(state,attach,initial,{...opts,evaluate:()=>null}),initial);
+calls=[];assert.equal(bestVisibleDevelopmentContinuation(state,attach,initial,{...opts,evaluate:()=>win}),win);assert.deepEqual(calls,[evolve]);
+console.log('TWO_STEP_DEVELOPMENT_PASS');
