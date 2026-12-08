@@ -143,7 +143,8 @@ async def main():
   assert await art.get_attribute('alt')=='マシマシラ'
   assert await art.evaluate('async img=>{await img.decode();return img.currentSrc.startsWith("https://www.pokemon-card.com/")&&getComputedStyle(img).objectFit==="contain"}')
   before=await snap()
-  await zoom('#selection-cards button:first-child',keep_open=True)
+  target_id=await target.get_attribute('data-selection-id')
+  await zoom(f'#selection-cards button[data-selection-id="{target_id}"]',keep_open=True)
   assert 'ヒーローマント ×1' in await page.locator('.zoom-attachments').inner_text()
   await page.get_by_role('button',name='ヒーローマント 1枚を拡大').tap()
   assert await page.locator('#card-zoom-art img').first.get_attribute('alt')=='ヒーローマント'
