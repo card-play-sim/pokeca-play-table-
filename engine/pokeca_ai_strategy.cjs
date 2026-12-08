@@ -927,6 +927,55 @@ function choosePublicCopyCandidate(input,normal,runtime) {
   }
   return best;
 }
+// Re-evaluate a paid or free retreat against other legal retreat targets.
+// All transitions are public deterministic previews; no guessed card draws.
+// Only override when the alternative preserves immediate damage/prizes and
+// improves the estimated exchange after accounting for the payment.
+function chooseRetreatExchange(input,normal,runtime){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(normal?.type!=='retreat'||!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const evaluate=a=>{
+    if(!Array.isArray(a.energyIds))return null;
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)return null;
+    const moves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+    if(!moves?.moves?.length)return null;
+    let best=null;
+    for(const move of moves.moves){
+      const hit=runtime.previewAIAttack(state,actor,move,opts);
+      if(!hit.exact||!Number.isFinite(hit.damage))return null;
+      const ko=hit.damage>=hp(enemy.active);
+      const damage=Math.min(hp(enemy.active),hit.damage);
+      const prizes=ko?(hit.prizes||0):0;
+      const score=hit.win?10000:publicExchange(state,actor,hit,runtime,{probes:5,terminalThreats:true})-12*a.energyIds.length;
+      const row={score,damage,prizes,win:hit.win===true};
+      if(!best||row.score>best.score)best=row;
+    }
+    return best;
+  };
+  const base=evaluate(normal);
+  if(!base||base.win)return normal;
+  let choice=normal,best=base;
+  // At most five distinct targets and two payment choices per target.
+  const counts=new Map();
+  for(const a of input.legalActions){
+    if(a.type!=='retreat'||a===normal)continue;
+    const key=a.benchInstanceId;
+    if(!key||(!counts.has(key)&&counts.size>=5)||(counts.get(key)||0)>=2)continue;
+    counts.set(key,(counts.get(key)||0)+1);
+    const row=evaluate(a);
+    if(!row)continue;
+    if(row.win||row.prizes>=base.prizes&&row.damage>=base.damage&&row.score>best.score+20){
+      best=row;choice=a;
+      if(row.win)break;
+    }
+  }
+  return choice;
+}
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -952,6 +1001,8 @@ function chooseTacticalCandidate(input) {
         .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
       if(routes.length)return routes[0].a;
     }
+    const retreat=chooseRetreatExchange(input,normal,runtime);
+    if(retreat!==normal)return retreat;
     const payment=chooseFieldEnergyAttack(input,normal,runtime);
     if(payment!==normal)return payment;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
@@ -964,4 +1015,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
