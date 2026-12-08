@@ -2456,13 +2456,33 @@ window.PokecaMobileBuild='258';
   }
   function selectReferenceCounters(request){return new Promise(resolve=>{
     const required=request.min;
-    if(!Number.isSafeInteger(required)||required<=0||request.max!==required||!request.candidates?.length){resolve(null);return;}
+    const repeated=request.allocationUnit==='selection',unit=request.damagePerSelection;
+    if(!Number.isSafeInteger(required)||required<=0||request.max!==required||!request.candidates?.length||repeated&&(!Number.isSafeInteger(unit)||unit<=0)){resolve(null);return;}
     const allocation=Object.fromEntries(request.candidates.map(c=>[c.id,0]));
-    openSheet('ダメカン'+required+'個をのせる','<p>合計'+required+'個を指定してください。対象はエンジンが許可したポケモンだけです。</p><div id="reference-counter-choices"></div><div id="reference-counter-submit"></div>');
+    const title=repeated?'相手のポケモンを'+required+'回選ぶ':'ダメカン'+required+'個をのせる';
+    const description=repeated?'同じポケモンを複数回選べます。1回につき'+unit+'ダメージ。弱点・抵抗力を計算せず、選択確定後にまとめてダメージを与えます。':'合計'+required+'個を指定してください。対象はエンジンが許可したポケモンだけです。';
+    openSheet(title,'<p>'+description+'</p><p id="reference-counter-progress" role="status" aria-live="polite"></p><div id="reference-counter-choices"></div><div id="reference-counter-submit"></div>');
+    let settled=false;
+    const finish=value=>{if(settled)return;settled=true;sheet.removeEventListener('close',cancel);closeSheet();resolve(value);};
+    const cancel=()=>finish(null);
+    sheet.addEventListener('close',cancel,{once:true});
     const paint=()=>{
-      const total=Object.values(allocation).reduce((a,b)=>a+b,0);$('reference-counter-choices').replaceChildren();
-      for(const c of request.candidates){const row=document.createElement('div');row.className='counter-target';const art=document.createElement('span');art.className='selection-card-art';art.innerHTML=selectionArt(c);row.append(art,document.createTextNode(c.name+'：'+allocation[c.id]+'個 '));row.append(button('−',()=>{allocation[c.id]--;paint();},{disabled:allocation[c.id]===0}),button('＋',()=>{allocation[c.id]++;paint();},{disabled:total>=required}));$('reference-counter-choices').append(row);}
-      $('reference-counter-submit').replaceChildren(button('この配分で決定',()=>{closeSheet();resolve(allocation);},{disabled:total!==required}),button('キャンセル',()=>{closeSheet();resolve(null);}));
+      const total=Object.values(allocation).reduce((a,b)=>a+b,0);
+      const suffix=repeated?'回':'個';
+      $('reference-counter-progress').textContent='選択 '+total+' / '+required+suffix+'（残り '+(required-total)+suffix+'）';
+      $('reference-counter-choices').replaceChildren();
+      for(const c of request.candidates){
+        const row=document.createElement('div');row.className='counter-target';
+        const art=document.createElement('span');art.className='selection-card-art';art.innerHTML=selectionArt(c);
+        const count=allocation[c.id],label=repeated?count+'回・'+(count*unit)+'ダメージ（効果適用前）':count+'個';
+        row.append(art,document.createTextNode(c.name+'：'+label+' '));
+        const minus=button('−',()=>{if(allocation[c.id]>0){allocation[c.id]--;paint();}},{disabled:count===0});
+        const plus=button('＋',()=>{if(Object.values(allocation).reduce((a,b)=>a+b,0)<required){allocation[c.id]++;paint();}},{disabled:total>=required});
+        minus.setAttribute('aria-label',c.name+'の選択を1'+suffix+'減らす');
+        plus.setAttribute('aria-label',c.name+'の選択を1'+suffix+'増やす');
+        row.append(minus,plus);$('reference-counter-choices').append(row);
+      }
+      $('reference-counter-submit').replaceChildren(button('この配分で決定',()=>{if(total===required)finish({...allocation});},{disabled:total!==required}),button('キャンセル',cancel));
     };paint();
   });}
   async function fixedPracticeMenu(){
