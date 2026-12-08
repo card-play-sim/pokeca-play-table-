@@ -557,7 +557,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
      g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active)return normal;
-  if(preparing&&(!legalActions.includes(normal)||!legalActions.some(a=>a!==normal&&['bench_basic','attach_energy','evolve','play_item','play_supporter','use_ability','retreat'].includes(a.type))))return normal;
+  if(preparing&&(!legalActions.includes(normal)||normal.referenceTrainerCoinStart||!legalActions.some(a=>a!==normal&&['bench_basic','attach_energy','evolve','play_item','play_supporter','use_ability','retreat'].includes(a.type)&&!a.referenceTrainerCoinStart)))return normal;
   const opts={evaluateKnockout:true,publicEnergyMove:true};
   const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
   for(const action of direct){
@@ -666,7 +666,7 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
     // Compare only fully public, exact prize-taking continuations. A failed
     // baseline preview is uncertainty, not evidence for switching decisions.
     const control=root.children.find(c=>c.first===normal);
-    if(!control?.best||control.best.win||!Number.isFinite(control.best.score))return normal;
+    if(!control?.best||control.best.win||!Number.isFinite(control.best.score)||control.best.score<=0)return normal;
     const alternatives=root.children.filter(c=>c.first!==normal).map(c=>c.best).filter(x=>x&&x.proved&&x.score>Math.max(0,control.best.score)+35);
     alternatives.sort((a,b)=>b.score-a.score);
     return alternatives[0]?.first||normal;
