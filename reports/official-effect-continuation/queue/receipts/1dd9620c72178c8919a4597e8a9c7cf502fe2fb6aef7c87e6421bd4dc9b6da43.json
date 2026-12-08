@@ -1,13 +1,12 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_C4A777CCAC363603:54ad0807d4db67918408dcd956ff81f3018fbf0d2fe6af2e232afb0dc24b88f0",
   "taskFingerprint": "54ad0807d4db67918408dcd956ff81f3018fbf0d2fe6af2e232afb0dc24b88f0",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "c619009a-3570-497a-9327-8bfed9e404b8",
-  "status": "BLOCKED",
+  "executionFingerprint": "e21245f8081d87762a6a86290daac8c1311e71e923eb1cc458230a1c8ed5d53a",
+  "attemptId": "7e38c1cd-6f08-4400-86f3-adb0c142bf9a",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47174:supporter:ポケモンセンターのお姉さん:0",
@@ -16,9 +15,14 @@
           "HEAL",
           "STATUS_CONDITION"
         ],
-        "status": "BLOCKED",
-        "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
-        "details": []
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       },
       {
         "slot": "47732:supporter:ポケモンセンターのお姉さん:0",
@@ -27,11 +31,16 @@
           "HEAL",
           "STATUS_CONDITION"
         ],
-        "status": "BLOCKED",
-        "reason": "NO_LEGAL_VERIFICATION_FIXTURE",
-        "details": []
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "19d58b5d3b1828dcc7d40b6e51859d9a475ca575802d067d67782851aadd1cbc"
+  "checksum": "ac62a195d1f912b7ff9d8604e9b24f2e4af046275151cea06cc93549013928ef"
 }
