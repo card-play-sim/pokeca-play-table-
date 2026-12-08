@@ -34,3 +34,29 @@ assert.equal(select(make(),[attack,{...retreat,energyIds:['energy']},end]),attac
 g=make();g.players[1].hand=[{id:'secret'}];assert.equal(select(g),attack,'unprojected input rejected');
 assert.equal(select(make(),[attack,end]),attack,'do not invent a switch');
 console.log('PASS stop/go: wall protection and preservation of knockout, energy, fairness, legality');
+
+const {choosePrepareBenchBeforeWeakAttack}=require('../engine/pokeca_ai_strategy.cjs');
+const evolution=mon('evo','ドラパルトex',320,200,{basic:false,evolvesFrom:'ドロンチ',attacks:[{damage:200,cost:['炎','超']}]});
+const mid=mon('mid','ドロンチ',90,30,{basic:false});
+const psychic={id:'psychic',kind:'energy',energyType:'超'};
+const attach={type:'attach_energy',cardIndex:0,target:0};
+const activeAttach={type:'attach_energy',cardIndex:0,target:'active'};
+const benchFixture=()=>{
+ const g=make();
+ g.players[0]={...g.players[0],active:wall,bench:[{...mid,energyCards:[e]}],hand:[psychic,evolution]};
+ return g;
+};
+const benchRuntime={...runtime,previewAITransition:(g,actor,a)=>{
+ if(a.type!=='attach_energy')return null;
+ const p=g.players.find(s=>s.id===actor);
+ return {...g,players:g.players.map(s=>s.id===actor?{...p,normalEnergyAttached:true,
+  bench:p.bench.map((c,i)=>i===a.target?{...c,energyCards:[...c.energyCards,p.hand[a.cardIndex]]}:c),
+  hand:p.hand.filter((_,i)=>i!==a.cardIndex)}:s)};
+}};
+const benchSelect=(g=benchFixture(),rt=benchRuntime,legalActions=[attack,attach,activeAttach,end])=>choosePrepareBenchBeforeWeakAttack({observation:g,legalActions},attack,rt);
+assert.equal(benchSelect(),attach,'charge a known next-stage attacker before a small attack');
+g=benchFixture();g.players[0].hand=[psychic];assert.equal(benchSelect(g),attack,'do not invent an unseen evolution');
+g=benchFixture();g.players[0].normalEnergyAttached=true;assert.equal(benchSelect(g),attack);
+g=benchFixture();g.players[1].active={...other,hp:10};assert.equal(benchSelect(g),attack);
+assert.equal(benchSelect(benchFixture(),{...benchRuntime,previewAIOptions:()=>({moves:[]})}),attack,'preserve the current attack');
+console.log('PASS weak attack reserve preparation and no hidden evolution assumptions');

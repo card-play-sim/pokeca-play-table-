@@ -65,8 +65,8 @@ jobs:
           let s=fs.readFileSync(p,'utf8');
           const replace=(a,b)=>{assert.equal(s.split(a).length,2,a);s=s.replace(a,b);};
           replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:process.env.GITHUB_SHA,controlCommit:'67858cd10c208346d4722187e3351abc8f8ffce7'");
-          replace("Math.imul(250001+shard","Math.imul(2950001+shard");
-          replace("Math.imul(260001+shard","Math.imul(2960001+shard");
+          replace("Math.imul(250001+shard","Math.imul(3050001+shard");
+          replace("Math.imul(260001+shard","Math.imul(3060001+shard");
           replace("control:q=>control(legacyMenu(q))","control:q=>control(q)");
           replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes,errors:r.errors});");
           replace("d.split==='holdout'","d.split==='development'");

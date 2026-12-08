@@ -1086,6 +1086,43 @@ function chooseProtectDevelopment(input,normal,runtime){
   return best?.a||normal;
 }
 
+// A weak non-knockout attack can be delayed until a known reserve evolution
+// has received its energy. Keep the same legal attack available afterwards.
+function choosePrepareBenchBeforeWeakAttack(input,normal,runtime){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||normal?.type!=='attack_turn'||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.normalEnergyAttached||own.prizes<=2||enemy.prizes<=2)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const hit=runtime.previewAIAttack(g,actor,normal,opts);
+  if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage>50||hit.damage>=hp(enemy.active)||hit.win)return normal;
+  // Preserve stronger attacks, immediate knockouts, and opaque actions.
+  for(const a of input.legalActions.filter(x=>x.type==='attack_turn')){
+    const h=runtime.previewAIAttack(g,actor,a,opts);
+    if(!h.exact||!Number.isFinite(h.damage)||h.win||h.damage>=hp(enemy.active)||h.damage>50)return normal;
+  }
+  const power=c=>attackPotential(c,[],own.strategyDeckProfile?.energy||{},runtime.energyUnits(c));
+  const candidates=input.legalActions.filter(a=>a.type==='attach_energy').map(a=>{
+    const target=a.target==='active'?own.active:own.bench[a.target],energy=own.hand[a.cardIndex];
+    if(!target||energy?.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')return null;
+    const direct=power({...target,energyCards:[...(target.energyCards||[]),energy]})-power(target);
+    const evo=knownEvolutionAttachmentGain(own,target,energy,power);
+    return {a,target,rank:Math.max(direct,evo),evo};
+  }).filter(Boolean);
+  const bestActive=Math.max(0,...candidates.filter(x=>x.a.target==='active').map(x=>x.rank));
+  const ranked=candidates.filter(x=>x.a.target!=='active'&&x.evo>=20&&x.evo>=bestActive+12)
+    .sort((a,b)=>b.evo-a.evo).slice(0,5);
+  for(const {a} of ranked){
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)continue;
+    const moves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+    if(moves.some(move=>JSON.stringify(move)===JSON.stringify(normal)&&
+      (()=>{const after=runtime.previewAIAttack(state,actor,move,opts);return after.exact&&after.damage>=hit.damage;})()))return a;
+  }
+  return normal;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1123,9 +1160,10 @@ function chooseTacticalCandidate(input) {
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
     const chosen=development!==normal?development:chooseTreeCandidate(input,normal,runtime);
-    return chooseProtectDevelopment(input,chosen,runtime);
+    const protectedChoice=chooseProtectDevelopment(input,chosen,runtime);
+    return protectedChoice!==chosen?protectedChoice:choosePrepareBenchBeforeWeakAttack(input,chosen,runtime);
   }catch{return normal;}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, chooseProtectDevelopment, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, chooseProtectDevelopment, choosePrepareBenchBeforeWeakAttack, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
