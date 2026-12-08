@@ -1,4 +1,4 @@
-name: Public copy attack ranking failure diagnosis
+name: Public copy cycle repair full tournament regression
 on:
   push:
     branches: [ai/public-copy-evaluation-20261208]
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [1]
+        pair: [0,1,2,3,4,5]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -188,7 +188,6 @@ jobs:
           path: artifacts/combined-tree-holdout/
           if-no-files-found: error
   aggregate:
-    if: ${{ false }} # diagnostic run only; no 48-game release gate is claimed
     needs: match
     runs-on: ubuntu-latest
     steps:
@@ -233,5 +232,5 @@ jobs:
           assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
           assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
           assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
-          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'fresh 48 development seeds against the previous copy-ranking AI; dedicated redacted victory-condition boundary test; two authorized trainer print substitutions'}));
+          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'48-game regression with shared graph-based cycle avoidance for both policies; previously diagnosed seeds; dedicated redacted victory and cycle boundary tests; two authorized trainer print substitutions'}));
           NODE
