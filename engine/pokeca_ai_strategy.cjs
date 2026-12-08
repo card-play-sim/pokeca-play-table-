@@ -124,7 +124,13 @@ function afterDamage(g, actor, hit, promotes) {
       const prepared=projectAttackEnergy(side,hit.energyAfterAttack);
       return knockedOut?{...prepared,prizes:Math.max(0,side.prizes-(hit.prizes??prizes(defender.active)))}:prepared;
     }
-    return { ...side, active: target, bench: knockedOut ? side.bench.filter(card => card !== target) : side.bench };
+    const energyIds=hit.knockoutDiscardEnergyIds;
+    const attached=side.active?.energyCards||[];
+    const discarded=knockedOut&&Array.isArray(energyIds)&&new Set(energyIds).size===energyIds.length&&
+      energyIds.every(ident=>attached.some(e=>id(e)===ident))?
+      attached.filter(e=>energyIds.includes(id(e))):[];
+    return { ...side, active: target, bench: knockedOut ? side.bench.filter(card => card !== target) : side.bench,
+      ...(discarded.length?{discard:[...(side.discard||[]),...discarded]}:{}) };
   }) };
 }
 
