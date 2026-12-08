@@ -1027,6 +1027,35 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
+// Use cost-free, already legal draw abilities before committing a nonterminal
+// attack. The next decision sees only the actual drawn cards, never a preview
+// of the hidden deck. Do not spend the supporter or risk decking out.
+function chooseSafeDrawBeforeAttack(input,normal,runtime){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    normal?.type!=='attack_turn'||!legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||!Number.isInteger(own.deckCount)||own.hand.length>=7)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const hit=runtime.previewAIAttack(g,actor,normal,opts);
+  if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0||hit.win)return normal;
+  for(const a of legalActions.filter(a=>a.type==='attack_turn')){
+    const next=runtime.previewAIAttack(g,actor,a,opts);
+    if(next.win)return normal;
+  }
+  // Restrict to explicitly pure draw, excluding optional discard, movement,
+  // random and unlimited repeat effects. Legal menu enforces use limits.
+  const options=legalActions.filter(a=>a.type==='use_ability'&&!a.referenceTrainerCoinStart).map(a=>{
+    const plan=effectPlan(own,a,runtime);
+    if(!plan||plan.repeated||plan.commands?.length!==1||plan.commands[0]!=='DRAW')return null;
+    const amount=plan.mechanic==='DASH'?2:plan.mechanic==='ABILITY_DRAW_CARDS'?plan.amount:
+      plan.mechanic==='HAND_LIMIT_DRAW_ABILITY'?plan.limit-own.hand.length:0;
+    return Number.isInteger(amount)&&amount>0&&own.deckCount-amount>=3&&own.hand.length+amount<=9?{a,amount}:null;
+  }).filter(Boolean).sort((a,b)=>b.amount-a.amount);
+  return options[0]?.a||normal;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1052,6 +1081,8 @@ function chooseTacticalCandidate(input) {
         .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
       if(routes.length)return routes[0].a;
     }
+    const draw=chooseSafeDrawBeforeAttack(input,normal,runtime);
+    if(draw!==normal)return draw;
     const ordered=chooseSelfAttachDrawOrder(input,normal,runtime);
     if(ordered!==normal)return ordered;
     const retreat=chooseRetreatExchange(input,normal,runtime);
@@ -1067,5 +1098,5 @@ function chooseTacticalCandidate(input) {
   }catch{return normal;}
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { chooseSafeDrawBeforeAttack, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
