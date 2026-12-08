@@ -137,6 +137,12 @@ async def main():
      assert await panel.locator('.selection-attachments').count()==await buttons.count()
      if name=='アカマツ':assert await panel.locator('.selection-attachment-preview').is_visible()
      await buttons.first.tap()
+     if name=='アカマツ':
+      assert '装着先：バトル場・' in await page.locator('#selection-attachment-destination').inner_text()
+      await page.locator('#selection-hand-review-open').tap()
+      await page.locator('#selection-hand-review-back').tap()
+      assert '装着先：バトル場・' in await page.locator('#selection-attachment-destination').inner_text()
+      assert await buttons.first.get_attribute('aria-pressed')=='true'
     else:raise AssertionError(req)
     await page.locator('#selection-confirm').tap()
    await page.wait_for_function('!document.querySelector("#sheet").open')
@@ -146,7 +152,10 @@ async def main():
    assert any(c['id']==ident for c in you['discard']),name
    assert all(not any(c['id']==cid for c in you['deck']) for cid in selected),name
    destination=you['bench'] if name=='なかよしポフィン' else you['hand']
-   if name=='アカマツ':destination=you['hand']+you['active']['energyCards']
+   if name=='アカマツ':
+    destination=you['hand']+you['active']['energyCards']
+    attached=next(c for c in you['active']['energyCards'] if c['id'] in selected)
+    assert attached['name']+' → '+you['active']['name'] in await page.locator('#recent-actions').inner_text()
    assert all(any(c['id']==cid for c in destination) for cid in selected),name
    if card['cardType']=='SUPPORTER':assert you['turnLimits']['supporterUsed']
    await resume(after)
