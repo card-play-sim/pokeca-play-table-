@@ -7106,6 +7106,44 @@ function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,
  // actual attack preflight is required; nothing is dispatched or randomized.
 // A deliberately narrow preview: evaluate deterministic damage from visible
 // public-copy candidates only. Other effects retain the existing AI choice.
+// Find a finite exit from a public copy graph before choosing an attack.
+ // Infinity means every reachable branch is a closed public-copy cycle.
+ // null means the analysis could not be proven; never inspect hidden zones.
+function publicCopyAIDistance(observation,actor,action){
+ if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
+ try{
+  const own=player(observation,actor),mon=own.active,choice=observation.pendingReferenceChoice;
+  const isPublic=plan=>plan?.mechanic==='ATTACK_COPY_PUBLIC_MOVE'||plan?.mechanic==='ATTACK_DEFERRED_COPY'&&plan.scope==='publicCopy';
+  let initial;
+  if(choice){
+   if(choice.kind!=='ATTACK_DEFERRED_COPY_CHOICE'||choice.scope!=='publicCopy'||choice.stage!=='pick'||choice.playerId!==actor||action.type!=='resolve_reference_choice')return null;
+   const selected=lateCopyEntriesFor(observation,choice).find(e=>lateCopyKey(e)===action.copyChoice);
+   if(!selected)return null;
+   if(!lateCopyCondition(observation,actor,selected)||!isPublic(selected.move.plan))return 0;
+   initial=selected.move;
+  }else{
+   if(action.type!=='attack_turn'||observation.turnPlayer!==actor)return null;
+   initial=attackForAction(observation,mon,action);
+   if(!isPublic(initial?.plan))return null;
+  }
+  const queue=[{move:initial,depth:1}],seen=new Set();
+  for(let i=0;i<queue.length;i++){
+   const {move,depth}=queue[i],key=move.copySourceEffectId||move.effectId;
+   if(!key)return null;
+   if(seen.has(key))continue;
+   seen.add(key);
+   if(seen.size>64)return null;
+   const next=publicCopyMoves(observation,mon,move);
+   if(!next.length)return depth;
+   for(const e of next){
+    if(!e.move.plan)return null;
+    if(!lateCopyCondition(observation,actor,e)||!isPublic(e.move.plan))return depth;
+    queue.push({move:e.move,depth:depth+1});
+   }
+  }
+  return Infinity;
+ }catch(_){return null;}
+}
 function previewAIPublicCopy(observation,actor,action){
  const unknown={damage:null,exact:false};
  const choice=observation?.pendingReferenceChoice;
@@ -7389,4 +7427,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
