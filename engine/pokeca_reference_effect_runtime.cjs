@@ -7175,6 +7175,29 @@ function previewAIPublicCopy(observation,actor,action){
   return terminalOnly&&hit.win!==true?unknown:hit;
  }catch(_){return unknown;}
 }
+// A legal public-copy declaration may have a winning direct branch even
+// though its own printed damage is zero. Prove only deterministic wins.
+function previewAIPublicCopyWin(observation,actor,action){
+ if(!observation?.referenceEffectValidation||observation.pendingReferenceChoice||observation.pendingPrizeSelection||
+    observation.turnPlayer!==actor||action?.type!=='attack_turn'||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return false;
+ try{
+  const own=player(observation,actor),source=own.active;
+  if(!source||hasSpecialCondition(source,'CONFUSED')||source.referenceNextCoinGate)return false;
+  const declaration=attackForAction(observation,source,action);
+  if(declaration?.plan?.mechanic!=='ATTACK_DEFERRED_COPY'||declaration.plan.scope!=='publicCopy')return false;
+  const g=copy(observation);
+  const active=player(g,actor).active;
+  const printId=declaration.evolutionSourceOfficialCardId||record(active).officialCardId;
+  const moves=publicCopyMoves(g,active,declaration);
+  const base={kind:'ATTACK_DEFERRED_COPY_CHOICE',playerId:actor,sourceId:id(active),declarationId:declaration.effectId,declarationPrintId:printId,scope:'publicCopy',poolIds:[...new Set(moves.map(m=>id(m.holder)))],depth:1,copyPrintId:printId,copyEffectId:declaration.effectId};
+  g.pendingReferenceChoice=lateCopyPickChoice(g,base);
+  return g.pendingReferenceChoice.options.some(copyChoice=>{
+   const hit=previewAIPublicCopy(g,actor,{type:'resolve_reference_choice',copyChoice});
+   return hit.exact===true&&hit.win===true;
+  });
+ }catch(_){return false;}
+}
 function previewAIFollowup(observation,actor,action){
  const g=copy(observation),p=player(g,actor),source=p.active;
  if(!source)return null;
@@ -7427,4 +7450,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
