@@ -1,0 +1,78 @@
+name: AI parallel observable replay
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check strategy syntax
+        run: node --check engine/pokeca_ai_strategy.cjs
+      - name: Verify authorized search development and prior draw order
+        run: |
+          node tests/ai-self-attach-draw-order-20261208.cjs
+          node tests/ai-reserve-reply-20261208.cjs
+  match:
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [2]
+        mode: [candidate-cross,candidate-mirror,baseline-cross,baseline-mirror]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Compare development-aware search with prior trial AI on paired tournament decks
+        run: |
+          cp tests/ai-benchmark-observable-harness.cjs tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git show eefe3e70991f8b09f0b55e9f9c02025d52f1d9c4:tests/ai-combined-tree-holdout.cjs > tests/ai-combined-tree-holdout.cjs
+          git show 7bf6db2817b6d7cc63cff3966b84a0a09b7416ac:ui/engine.bundle.js > /tmp/combined-tree-control.bundle.js
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let s=fs.readFileSync(p,'utf8');
+          const replace=(a,b)=>{assert.equal(s.split(a).length,2,a);s=s.replace(a,b);};
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:process.env.GITHUB_SHA,controlCommit:'7bf6db2817b6d7cc63cff3966b84a0a09b7416ac'");
+          replace("Math.imul(250001+shard","Math.imul(2250001+shard");
+          replace("Math.imul(260001+shard","Math.imul(2260001+shard");
+          replace("control:q=>control(legacyMenu(q))","control:q=>control(q)");
+          replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes,errors:r.errors});");
+          replace("d.split==='holdout'","d.split==='development'");
+          replace("const mirrorIndex=[0,1,2,3,0,1][shard];","const mirrorIndex=[0,1,2,3,0,1][shard];");
+          // Preserve the original six cross-pairs and all mirror archetypes.
+          replace(" const cross=await compare(decks,crossSeed),mirror=await compare(Array.from({length:4},()=>decks[mirrorIndex]),mirrorSeed);", " const mode=process.env.REPLAY_MODE;assert(['candidate-cross','candidate-mirror','baseline-cross','baseline-mirror'].includes(mode));\n const mirrorMode=mode.endsWith('-mirror'),baseline=mode.startsWith('baseline-');\n const result=await runStrengthBenchmark({engine,decks:mirrorMode?Array.from({length:4},()=>decks[mirrorIndex]):decks,seeds:[mirrorMode?mirrorSeed:crossSeed],pairOffset:shard,candidate:baseline?control:q=>engine.chooseTacticalCandidate(q),control:q=>control(q),onGame:x=>console.log('GAME_RESULT '+JSON.stringify(x)),onStep:x=>console.log('GAME_PROGRESS '+JSON.stringify(x))});\n console.log('REPLAY_RESULT '+JSON.stringify({mode,result}));\n assert.equal(result.attempted,4);assert.equal(result.unfinished,0);assert.deepEqual(result.errors,[]);assert.equal(result.wins+result.losses,4);\n return;\n const cross=null,mirror=null;");
+          fs.writeFileSync(p,s);
+          NODE
+          node tests/ai-combined-tree-holdout.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
+          REPLAY_MODE: ${{ matrix.mode }}
