@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const src=fs.readFileSync('ui/mobile.js','utf8');
+const start=src.indexOf('          if(!showAITraining)return Pokeca.chooseTacticalCandidate(input);');
+const end=src.indexOf('\n        }\n      });',start);
+assert(start>=0&&end>start);
+const choose=new Function('showAITraining','Pokeca','aiTraining','port','input',src.slice(start,end));
+const input={legalActions:[{type:'end_turn'}],observation:{}},port={getSessionId:()=>'legacy'};
+let calls=[];
+const engine={chooseTacticalCandidate:x=>{assert.equal(x,input);calls.push('standard');return x.legalActions[0];},choosePreparationCandidate:()=>{calls.push('trial');return 'trial';}};
+const hidden={trialMatch:()=>{throw Error('public legacy profile must not be read');},matchProfile:()=>{throw Error('public legacy profile must not be read');}};
+assert.equal(choose(false,engine,hidden,port,input),input.legalActions[0]);assert.deepEqual(calls,['standard']);
+calls=[];assert.equal(choose(true,engine,{trialMatch:()=>true},port,input),'trial');assert.deepEqual(calls,['trial']);
+calls=[];assert.equal(choose(true,engine,{trialMatch:()=>false,matchProfile:()=>({evolution:0,bench:0,energy:0})},port,input),input.legalActions[0]);assert.deepEqual(calls,['standard']);
+const section=src.slice(src.indexOf('  function installTrainingControls(){'),src.indexOf('  async function openTraining(){'));
+assert.match(section,/if\(!showAITraining\)\{[\s\S]*?対戦AI：標準AI[\s\S]*?return;[\s\S]*?new Option/);
+assert.match(src,/if\(!showAITraining\)\{chooseReferenceOpening\(manifest,0,\{\},aiTraining.standard\(\)\);return;\}/);
+console.log('PASS standard-only routing and diagnostic preservation');

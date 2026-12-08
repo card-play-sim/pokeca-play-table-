@@ -104,7 +104,8 @@ async def main():
   used=page.locator('#self-played-card img:not([hidden])')
   assert await used.get_attribute('alt')=='ポケモンいれかえ'
   target=page.locator('#selection-cards button').first
-  art=target.locator('img:not([hidden])')
+  art=target.locator('.deck-selection-art img:not([hidden])')
+  assert 'ヒーローマント' in await target.locator('.selection-attachments').inner_text()
   assert await art.get_attribute('alt')=='マシマシラ'
   assert await art.evaluate('async img=>{await img.decode();return img.currentSrc.startsWith("https://www.pokemon-card.com/")&&getComputedStyle(img).objectFit==="contain"}')
   await target.tap();await page.locator('#selection-confirm').tap()

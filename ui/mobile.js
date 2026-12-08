@@ -3,6 +3,9 @@ window.PokecaMobileBuild='258';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;
+  // Public play uses the strengthened standard policy. Keep opt-in training
+  // diagnostics and stored profiles intact without exposing them in ordinary play.
+  const showAITraining=new URLSearchParams(location.search).get('aiTraining')==='1';
   const halfLabel=card=>({left:'左',right:'右'})[card?.validationReference?.combinedHalf]||'';
   const battleCardName=card=>card.name+(halfLabel(card)?'（'+halfLabel(card)+'）':'');
   const esc=x=>String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -298,6 +301,12 @@ window.PokecaMobileBuild='258';
   }
   function installTrainingControls(){
     const home=$('deck-home'),confirm=$('deck-home-confirm');if(!home||!confirm)return;
+    if(!showAITraining){
+      const label=document.createElement('div');label.className='match-ai-choice';
+      const title=document.createElement('strong');title.textContent='対戦AI：標準AI';
+      label.append(title);confirm.insertBefore(label,$('deck-home-match-status'));
+      return;
+    }
     const label=document.createElement('label');label.className='match-ai-choice';const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';label.append(title);
     const select=document.createElement('select');select.id='ai-training-mode';select.append(new Option('標準AI','standard'),new Option('育成AI','trained'),new Option('改善AI（試験版）','trial'));select.options[2].disabled=typeof Pokeca.choosePreparationCandidate!=='function';label.append(select);
     select.append(new Option('デッキ専用育成AI（未育成）','deck-trained'));select.options[3].disabled=true;select.append(new Option('共有・復元AI（未登録）','shared-trained'));select.options[4].disabled=true;
@@ -717,11 +726,11 @@ window.PokecaMobileBuild='258';
     const returnFromDetail=()=>{detail.hidden=true;detail.replaceChildren();grid.hidden=false;back.textContent='選択に戻る';};
     for(const card of cards){
       const item=button(card.name,()=>{
-        detail.innerHTML='<strong>'+esc(card.name)+'</strong><div class="review-detail-art">'+cardArt(card)+'</div>';
+        detail.innerHTML='<strong>'+esc(battleCardName(card))+'</strong><div class="review-detail-art">'+cardArt(card)+'</div>';
         grid.hidden=true;detail.hidden=false;back.textContent='手札一覧に戻る';
       });
-      item.className='review-hand-card';item.setAttribute('aria-label',card.name+'・拡大');
-      item.innerHTML='<span class="review-hand-art">'+cardArt(card)+'</span><span>'+esc(card.name)+'</span>';
+      item.className='review-hand-card';item.setAttribute('aria-label',battleCardName(card)+'・拡大');
+      item.innerHTML='<span class="review-hand-art">'+cardArt(card)+'</span><span>'+esc(battleCardName(card))+'</span>';
       grid.append(item);
     }
     if(!cards.length)grid.textContent='手札はありません。';
@@ -1690,7 +1699,7 @@ window.PokecaMobileBuild='258';
   }
   // Only callers with an already-authorized card list may open this gallery.
   function showCardGallery(title,cards,description='',attributes=card=>'data-gallery-card-id="'+esc(idOf(card))+'"'){
-    openSheet(title,`<div id="deck-selection-panel" class="card-gallery-panel"><div class="deck-selection-summary"><strong>${cards.length}枚</strong><small>${esc(description||'長押しで拡大')}</small></div><div id="card-gallery-grid" class="compact-card-grid">${cards.map(card=>`<div class="deck-selection-tile gallery-tile discard-card" ${attributes(card)} aria-label="${esc(card.name)}"><div class="deck-selection-art">${cardArt(card)}</div><span class="deck-selection-name">${esc(card.name)}</span></div>`).join('')||'<p class="gallery-empty">カードはありません</p>'}</div></div>`);
+    openSheet(title,`<div id="deck-selection-panel" class="card-gallery-panel"><div class="deck-selection-summary"><strong>${cards.length}枚</strong><small>${esc(description||'長押しで拡大')}</small></div><div id="card-gallery-grid" class="compact-card-grid">${cards.map(card=>`<div class="deck-selection-tile gallery-tile discard-card" ${attributes(card)} aria-label="${esc(battleCardName(card))}"><div class="deck-selection-art">${cardArt(card)}</div><span class="deck-selection-name">${esc(battleCardName(card))}</span></div>`).join('')||'<p class="gallery-empty">カードはありません</p>'}</div></div>`);
   }
   function zoneMenu(owner,zone){if(fixedImageBoard){showFixedImageZone(owner,zone);return;}const p=view().players.find(p=>p.id===owner);
     if(zone==='discard'){showCardGallery((owner==='you'?'自分':'相手')+'のトラッシュ',p.discard);refreshImageSheet=()=>zoneMenu(owner,zone);return;}
@@ -1952,6 +1961,7 @@ window.PokecaMobileBuild='258';
           if(port.getSessionId()!==session||game.status!=='active')throw Error('対戦が終了または切り替わりました');
           const candidates=legalActions.filter(action=>action.type!=='draw');
           const input={legalActions:candidates,observation};
+          if(!showAITraining)return Pokeca.chooseTacticalCandidate(input);
           if(aiTraining.trialMatch(port.getSessionId())&&typeof Pokeca.choosePreparationCandidate==='function')return Pokeca.choosePreparationCandidate(input);
           const profile=aiTraining.matchProfile(port.getSessionId());
           if(!profile.evolution&&!profile.bench&&!profile.energy)return Pokeca.chooseTacticalCandidate(input);
@@ -2380,7 +2390,7 @@ window.PokecaMobileBuild='258';
           if(dispatch('you',{type:'resolve_reference_choice',deckCardId:card.id}).ok){closeSheet();render();}
         },{disabled:!available});
         item.dataset.selectionId=card.id;item.setAttribute('aria-label',label);
-        appendCompactChoice(card,item,'revealed-opponent-top');if(picked)item.querySelector('.deck-selection-name').textContent=card.name+' ✓';
+        appendCompactChoice(card,item,'revealed-opponent-top');if(picked)item.querySelector('.deck-selection-name').textContent=selectionDisplayName(card)+' ✓';
       }
       if(choice.options.includes(null))$('reference-choice').append(button('選択を終了して山札を切る',()=>{
         if(dispatch('you',{type:'resolve_reference_choice',deckCardId:null}).ok){closeSheet();render();}
@@ -2840,6 +2850,7 @@ window.PokecaMobileBuild='258';
     await sessionReady;
     if(aiPracticeRunning)throw Error('AI操作が完了するまで待ってください');
     if(trainingBusy)throw Error('AI育成を停止してから開始してください');
+    if(!showAITraining){chooseReferenceOpening(manifest,0,{},aiTraining.standard());return;}
     const mode=$('ai-training-mode');let selected=mode?.value==='trial'&&typeof Pokeca.choosePreparationCandidate==='function'?'trial':mode?.value==='trained'?aiTraining.adopted()?.profile:aiTraining.standard();
     if(mode?.value==='deck-trained'){const trained=deckTraining(manifest.decks[1]).adopted();selected=trained?.profile;if(!selected)throw Error('このデッキ構成の専用AIは未育成です');const plans=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));manifest={...manifest,decks:[manifest.decks[0],applyTrainingHalves(manifest.decks[1],plans,trained.halves||[])]};}
     if(mode?.value==='shared-trained'){const shared=deckTransfer().lookup(manifest.decks[1]);selected=shared?.profile;if(!selected)throw Error('このデッキ構成の共有AIがありません');const plans=new Map(Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records.map(r=>[String(r.officialCardId),r]));manifest={...manifest,decks:[manifest.decks[0],applyTrainingHalves(manifest.decks[1],plans,shared.halves||[])]};}
