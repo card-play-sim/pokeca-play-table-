@@ -1,0 +1,19 @@
+name: AI tree rollout reuse regression
+on:
+  push:
+    branches: [ai/tree-rollout-reuse-20261208]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check AI strategy syntax
+        run: node --check engine/pokeca_ai_strategy.cjs
+      - name: Verify tree coverage, transition reuse and unchanged budget
+        run: node tests/ai-tree-rollout-reuse-20261208.cjs
