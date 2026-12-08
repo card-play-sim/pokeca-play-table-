@@ -29,7 +29,7 @@ async def main():
    if await switch.count():await switch.tap()
    else:await page.locator('#sheet-close').tap()
    return frame
-  async def choose(option,action=None):
+  async def choose(option,action=None,entry_confirmed=False):
    action=action or option['action']
    for req in option.get('requests',[]):
     if req['kind']=='COUNTERS':
@@ -43,7 +43,7 @@ async def main():
     else:ids=action.get('selections',{}).get(req['key'],[])
     for ident in ids:await page.locator(f'#selection-cards [data-selection-id="{ident}"]').tap()
     await page.locator('#selection-confirm').tap()
-   if option.get('kind') in ('ability','attack'):await page.locator('#confirm-ok').wait_for(state='visible');await page.locator('#confirm-ok').tap()
+   if option.get('kind') in ('ability','attack') and not entry_confirmed:await page.locator('#confirm-ok').wait_for(state='visible');await page.locator('#confirm-ok').tap()
    await page.wait_for_function('!document.getElementById("confirm-dialog").open&&(!document.getElementById("sheet").open||document.getElementById("reference-choice"))')
    if (await snapshot()).get('pendingReferenceChoice',{}).get('playerId')=='you':
     await page.locator('#reference-choice button').first.tap();await page.wait_for_function('!document.getElementById("sheet").open')
@@ -54,8 +54,12 @@ async def main():
    option=await page.evaluate('Control006.option(Pokeca,PokecaMobile.port,controlFrame)');before=await snapshot();assert option.get('ok',option.get('enabled'))
    if m in ('SKYLINE','FAIRY_ZONE'):
     await page.locator(f'#self-hand [data-card-id="{ident}"]').tap();await page.locator('#self-bench .bench-slot.empty').first.tap()
+   elif m=='MEOWTH_ENTRY':
+    await page.locator('#confirm-dialog[open]').wait_for()
+    assert 'おくのてキャッチ' in await page.locator('#confirm-dialog').inner_text()
+    await page.locator('#confirm-ok').tap();await choose(option,entry_confirmed=True)
    else:
-    await page.locator('#ability-button').tap();await page.locator('#quick-actions').get_by_role('button',name=('['+('手札' if m=='EXCITE_DIVE' else ('ベンチ'+str(next(i for i,c in enumerate(before['players'][0]['bench']) if c['id']==ident)+1) if m=='MEOWTH_ENTRY' else 'バトル場'))+'] ')+row['cardName']+' · '+option['label'],exact=True).tap();await choose(option)
+    await page.locator('#ability-button').tap();await page.locator('#quick-actions').get_by_role('button',name=('['+('手札' if m=='EXCITE_DIVE' else 'バトル場')+'] ')+row['cardName']+' · '+option['label'],exact=True).tap();await choose(option)
    await page.wait_for_function('()=>PokecaMobile.port.getSnapshot().history.length>0');after=await snapshot()
    checks=await page.evaluate('([before,action])=>Control006.verify(Pokeca,controlFrame,before,PokecaMobile.port.getSnapshot(),action)',[before,option['action']])
    if m in ('SKYLINE','FAIRY_ZONE'):
@@ -79,7 +83,7 @@ async def main():
     await page.locator('#card-zoom-close').tap()
     await page.wait_for_timeout(750)
    assert await page.locator(f'[data-card-id="{ident}"] [data-legal-mark="特性"]').count()==0
-   await restore(after,offline=m in ('EXCITE_DIVE','RECON'));results.append({'offlineAfterAbility':m in ('EXCITE_DIVE','RECON'),'effectId':row['effectId'],'name':row['cardName'],'referencePrint':row['officialCardId'],'status':'PASS','domQuickAbility':m not in ('SKYLINE','FAIRY_ZONE'),'passiveDetails':m in ('SKYLINE','FAIRY_ZONE'),'checks':checks,'saveReloadExact':True})
+   await restore(after,offline=m in ('EXCITE_DIVE','RECON'));results.append({'offlineAfterAbility':m in ('EXCITE_DIVE','RECON'),'effectId':row['effectId'],'name':row['cardName'],'referencePrint':row['officialCardId'],'status':'PASS','domQuickAbility':m not in ('SKYLINE','FAIRY_ZONE','MEOWTH_ENTRY'),'domEntryAbility':m=='MEOWTH_ENTRY','passiveDetails':m in ('SKYLINE','FAIRY_ZONE'),'checks':checks,'saveReloadExact':True})
   for mechanic in ('ENERGY_SWITCH','AKAMATSU','PHANTOM'):
    row=next(r for r in rows if r['plan']['mechanic']==mechanic);print('START shared choice',mechanic,flush=True);frame=await fixture(row);option=await page.evaluate('Control006.option(Pokeca,PokecaMobile.port,controlFrame)');before=await snapshot();ident=frame['sourceId']
    if mechanic=='PHANTOM':await page.locator('#attack-button').tap();await page.locator('#quick-actions').get_by_role('button',name=row['cardName']+' · '+option['label'],exact=True).tap()
