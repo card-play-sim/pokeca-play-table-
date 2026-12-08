@@ -1,6 +1,12 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {searchDevelopmentSelection}=require('../engine/pokeca_ai_port.cjs');
+// Unit-test the pure selector without loading the browser-only adapter.
+const fs=require('node:fs'),path=require('node:path'),{createRequire}=require('node:module');
+const file=path.resolve(__dirname,'../engine/pokeca_ai_port.cjs'),localRequire=createRequire(file);
+const exportsObject={exports:{}};
+new Function('require','module','exports',fs.readFileSync(file,'utf8'))(
+  name=>name==='./pokeca_mobile_adapter'?{}:localRequire(name),exportsObject,exportsObject.exports);
+const {searchDevelopmentSelection}=exportsObject.exports;
 const basic=(id,name)=>({id,name,kind:'pokemon',basic:true,stage:0,hp:60,attacks:[{cost:['草'],damage:20}]});
 const evolution=(id,name,from)=>({...basic(id,name),basic:false,stage:1,evolvesFrom:from,hp:130,attacks:[{cost:['草','草'],damage:100}]});
 const p=basic('p','サルノリ'),q=basic('q','チコリータ'),r=basic('r','フシギダネ');
