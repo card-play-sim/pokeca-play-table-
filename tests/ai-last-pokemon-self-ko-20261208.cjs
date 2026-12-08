@@ -7,7 +7,10 @@ vm.runInNewContext(source,{module:mod,exports:mod.exports,require:name=>{
  throw Error('Unexpected dependency '+name);
 }});
 const filter=mod.exports.avoidLastPokemonSelfKO;
-const records=JSON.parse(fs.readFileSync('data/reference-effects/plans.json','utf8')).records;
+const ctx={window:{},performance,console,setTimeout};
+vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+const engine=ctx.window.Pokeca;
+const records=engine.getReferenceEffectCatalog({includeExtensions:true}).records;
 const bombRecords=records.filter(r=>r.abilities?.some(a=>a.name==='カースドボム'&&a.plan?.selfKnockout===true));
 assert(bombRecords.some(r=>r.name==='サマヨール'));
 assert(bombRecords.some(r=>r.name==='ヨノワール'));
@@ -34,11 +37,25 @@ for(const print of bombRecords){
  assert.deepEqual(run(single,[end]),[end]);
 }
 console.log('LAST_POKEMON_SELF_KO_GUARD_PASS '+bombRecords.length+' official bomb prints');
+const avoidAttach=mod.exports.avoidSelfKOSupportAttachments;
+const midPrint=bombRecords.find(r=>r.name==='サマヨール');
+const rootPrint=records.find(r=>r.name==='ヨマワル'&&r.facts?.basic);
+const attachActive={type:'attach_energy',cardIndex:0,target:'active'};
+const attachBench={type:'attach_energy',cardIndex:0,target:0};
+const dark={id:'dark',kind:'energy',energyType:'悪'};
+const actor={id:'ai',active:{id:'root',referenceOfficialCardId:midPrint.officialCardId,hp:90},bench:[{id:'attacker',hp:100}],hand:[dark],strategyDeckProfile:{evolutionLines:{'ヨマワル':3}}};
+const board={referenceEffectValidation:true,turnPlayer:'ai',players:[actor,{id:'you',hand:[]}]};
+const ar={...runtime,fullCatalog:{records}};
+const check=(g=board,rt=ar)=>Array.from(avoidAttach(g,'ai',[attachActive,attachBench,end],rt));
+assert.deepEqual(check(),[attachBench,end],'do not waste Dark energy on evolved bomb support');
+const root={...board,players:[{...actor,active:{id:'root',referenceOfficialCardId:rootPrint.officialCardId,hp:60}},board.players[1]]};
+assert.deepEqual(check(root),[attachBench,end],'protect planned Duskull support line');
+const sole={...board,players:[{...actor,bench:[]},board.players[1]]};
+assert.deepEqual(Array.from(avoidAttach(sole,'ai',[attachActive,end],ar)),[end],'pass rather than waste manual attachment');
+assert.deepEqual(check(board,{...ar,previewAITransition:()=>({}),previewAIOptions:()=>({moves:[{}]}),previewAIAttack:()=>({exact:true,win:true})}),[attachActive,attachBench,end],'retain proved winning attack');
+console.log('BOMB_SUPPORT_ENERGY_ROLE_PASS');
 
 (async()=>{
- const ctx={window:{},performance,console,setTimeout};
- vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
- const engine=ctx.window.Pokeca;
  const mid=bombRecords.find(r=>r.name==='サマヨール');
  const base=records.find(r=>r.name==='ヨマワル'&&r.facts?.basic&&r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan));
  const byId=id=>records.find(r=>String(r.officialCardId)===id);

@@ -242,6 +242,44 @@ function avoidLastPokemonSelfKO(observation,playerId,actions,runtime){
  });
 }
 
+// Self-KO support lines are not normal energy sinks. Identify the actual
+// evolved print through record(), not the root card's display name.
+// For an unevolved Pokemon require evidence of its intended self-KO line
+// in the actor's own submitted deck profile or known hand.
+function avoidSelfKOSupportAttachments(observation,playerId,actions,runtime){
+ if(!observation?.referenceEffectValidation||observation.turnPlayer!==playerId||
+    observation.pendingReferenceChoice||observation.pendingPrizeSelection)return actions;
+ const own=observation.players.find(p=>p.id===playerId);
+ if(!own||!actions.some(a=>a.type==='end_turn'))return actions;
+ const bomb=r=>r?.abilities?.some(e=>e.plan?.selfKnockout===true);
+ const intended=r=>{
+  if(bomb(r))return true;
+  if(!r?.name)return false;
+  const line=own.strategyDeckProfile?.evolutionLines||{};
+  const known=(own.hand||[]).map(c=>runtime.record(c)).filter(Boolean);
+  const children=(runtime.fullCatalog?.records||[]).filter(c=>c.facts?.evolvesFrom===r.name&&bomb(c));
+  return known.some(c=>c.facts?.evolvesFrom===r.name&&bomb(c))||
+    Boolean(line[r.name]>0&&children.length&&children.every(c=>c.name===children[0].name));
+ };
+ return actions.filter(a=>{
+  if(a.type!=='attach_energy')return true;
+  const holder=a.target==='active'?own.active:own.bench?.[a.target];
+  if(!holder||!intended(runtime.record(holder)))return true;
+  // Keep an attachment only when its actual same-turn attack proves a win.
+  // No inferred draws or hypothetical future attack can override this rule.
+  if(a.target==='active'&&runtime.previewAITransition&&runtime.previewAIOptions&&runtime.previewAIAttack){
+   try{
+    const next=runtime.previewAITransition(observation,playerId,a,{tactical:true});
+    if(next&&runtime.previewAIOptions(next,playerId,{attacks:8,preparations:0,publicEnergyMove:true}).moves.some(move=>{
+     const hit=runtime.previewAIAttack(next,playerId,move,{evaluateKnockout:true,publicEnergyMove:true});
+     return hit.exact&&hit.win===true;
+    }))return true;
+   }catch(_){/* no proven win */}
+  }
+  return false;
+ });
+}
+
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
  const permitted=new Set();
@@ -262,7 +300,7 @@ function policyCandidates(game, playerId, observation, actions) {
  };
  const result=new Map();
  const runtime=require('./pokeca_reference_effect_runtime');
- const safe=avoidLastPokemonSelfKO(observation,playerId,actions,runtime);
+ const safe=avoidSelfKOSupportAttachments(observation,playerId,avoidLastPokemonSelfKO(observation,playerId,actions,runtime),runtime);
  for(const action of prioritizePublicCopyOptions(observation,playerId,avoidRepeatedEnergyCycles(observation,playerId,safe,game.history||[],runtime))){
   // The existence of a mandatory private evolution target is itself private.
   if(game.referenceEffectValidation&&action.type==='use_ability'){
@@ -305,4 +343,4 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles,avoidLastPokemonSelfKO};
+module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles,avoidLastPokemonSelfKO,avoidSelfKOSupportAttachments};
