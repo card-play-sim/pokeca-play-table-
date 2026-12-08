@@ -1,0 +1,74 @@
+name: AI loss replay diagnostic
+on:
+  push:
+    branches: [ai/loss-replay-diagnostic-20261208]
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - name: Validate and replay development deck losses
+        run: |
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          node --check tests/ai-loss-replay-diagnostic-20261208.cjs
+          node --check tests/ai-loss-replay-launch-20261208.cjs
+          node tests/ai-loss-replay-launch-20261208.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loss-replay-${{ matrix.pair }}
+          path: artifacts/loss-replay/
+          if-no-files-found: error
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: loss-replay-*
+          path: results
+          merge-multiple: true
+      - name: Verify complete loss replay evidence
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(f=>/^shard-[0-5]\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          assert.equal(rows.length,6);
+          assert.equal(new Set(rows.map(r=>r.shard)).size,6);
+          assert.equal(new Set(rows.map(r=>r.seed)).size,6);
+          const totals={losses:0,availablePositions:0,attempts:0,reversals:0},reversals=[];
+          for(const r of rows){
+            assert.equal(r.results.length,2);assert.equal(new Set(r.results.map(x=>x.firstPlayer)).size,2);
+            for(const x of r.results){
+              assert.notEqual(x.trial,x.baselineWinner);
+              totals.losses++;totals.availablePositions+=x.availablePositions;
+              for(const a of x.attempts){
+                assert.notDeepEqual(a.original,a.alternative);
+                assert.equal(a.reversed,a.winner===x.trial);
+                totals.attempts++;
+                if(a.reversed){totals.reversals++;reversals.push({seed:r.seed,shard:r.shard,firstPlayer:x.firstPlayer,trial:x.trial,...a});}
+              }
+            }
+          }
+          assert.equal(totals.losses,12);assert(totals.attempts>0);
+          console.log('LOSS_REPLAY_AGGREGATE '+JSON.stringify({totals,reversals}));
+          NODE
