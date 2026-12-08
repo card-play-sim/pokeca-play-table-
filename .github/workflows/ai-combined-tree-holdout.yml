@@ -39,7 +39,9 @@ jobs:
           merge-multiple: true
       - name: Build pinned candidate and control; compare held-out decks
         run: |
-          git diff --exit-code ec8143635683084a1d3c9a336377ed159b560fd5 HEAD -- . ':(exclude)tests/ai-combined-tree-holdout.cjs' ':(exclude).github/workflows/ai-combined-tree-holdout.yml'
+          # Pin the verified common AI gateway fix; only this workflow may differ.
+          git diff --exit-code f4e535d3c68df48d8a596afb9926360303c446c6 HEAD -- . ':(exclude).github/workflows/ai-combined-tree-holdout.yml'
+          git diff --exit-code 9ce67d3079c81cb95b9b514127dc9ca542aa29f6 HEAD -- engine ui tests/ai-combined-tree-holdout.cjs
           git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
           git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
           git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
@@ -47,6 +49,16 @@ jobs:
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
+          # Correct the candidate provenance without changing seeds or test assertions.
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          const src=fs.readFileSync(p,'utf8');
+          const before="candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5'";
+          const after="candidateCommit:'9ce67d3079c81cb95b9b514127dc9ca542aa29f6'";
+          assert.equal(src.split(before).length,2);
+          fs.writeFileSync(p,src.replace(before,after));
+          NODE
           node --check tests/ai-combined-tree-holdout.cjs
           node tests/ai-combined-tree-holdout.cjs
         env:
@@ -77,7 +89,7 @@ jobs:
           const cross=empty(),mirror=empty(),total=empty();
           let privacy=0;
           for(const r of rows){
-            assert.equal(r.candidateCommit,'ec8143635683084a1d3c9a336377ed159b560fd5');
+            assert.equal(r.candidateCommit,'9ce67d3079c81cb95b9b514127dc9ca542aa29f6');
             assert.equal(r.controlCommit,'8355a2e0ea0df861611c40409b5bce5d8c8890bc');
             assert.equal(r.readinessMatches,96);assert.equal(r.readinessWins,50);
             assert(Number.isInteger(r.shard)&&r.shard>=0&&r.shard<6&&!shards.has(r.shard));shards.add(r.shard);
@@ -101,5 +113,5 @@ jobs:
           assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
           assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
           assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
-          console.log('HOLDOUT_48 '+JSON.stringify({total,cross,mirror,privacy,decks,scope:'evaluation only; Zoroark uses two authorized trainer print substitutions'}));
+          console.log('HOLDOUT_48 '+JSON.stringify({total,cross,mirror,privacy,decks,scope:'48-game regression after shared copy-choice fix; previously diagnosed seeds are not independent holdout evidence; two authorized trainer print substitutions'}));
           NODE
