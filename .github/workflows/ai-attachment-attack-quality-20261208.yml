@@ -1,0 +1,19 @@
+name: AI attachment attack quality regression
+on:
+  push:
+    branches: [ai/attachment-attack-quality-20261208]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check strategy syntax
+        run: node --check engine/pokeca_ai_strategy.cjs
+      - name: Verify attachment quality and protection boundaries
+        run: node tests/ai-attachment-attack-quality-20261208.cjs
