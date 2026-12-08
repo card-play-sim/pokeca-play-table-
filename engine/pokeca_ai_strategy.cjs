@@ -909,10 +909,31 @@ function chooseFieldEnergyAttack(input,normal,runtime){
   if(ko.length)return ko.sort((a,b)=>Number(Boolean(b.h.win))-Number(Boolean(a.h.win))||a.h.energyAfterAttack.energyIds.length-b.h.energyAfterAttack.energyIds.length)[0].a;
   return normal;
 }
+// Compare only exact, visible copied attacks. Keep the canonical loop-safe
+// order when secondary effects cannot be evaluated, unless a win is proven.
+function choosePublicCopyCandidate(input,normal,runtime) {
+  const g=input.observation,choice=g?.pendingReferenceChoice;
+  if(choice?.kind!=='ATTACK_DEFERRED_COPY_CHOICE'||choice.scope!=='publicCopy'||choice.stage!=='pick')return normal;
+  if(Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==choice.playerId&&p.hand?.length))return normal;
+  const target=g.players.find(p=>p.id!==choice.playerId)?.active;
+  if(!target)return normal;
+  const rank=hit=>hit?.exact&&Number.isFinite(hit.damage)?[Number(hit.win===true),Number.isInteger(hit.prizes)?hit.prizes:0,Math.min(hit.damage,Math.max(0,target.hp-(target.damage||0)))]:null;
+  const better=(a,b)=>a[0]>b[0]||a[0]===b[0]&&(a[1]>b[1]||a[1]===b[1]&&a[2]>b[2]);
+  let best=normal,score=rank(runtime.previewAIPublicCopy(g,choice.playerId,normal));
+  for(const a of input.legalActions.slice(0,32)){
+    if(a===normal||a.type!=='resolve_reference_choice')continue;
+    const next=rank(runtime.previewAIPublicCopy(g,choice.playerId,a));
+    if(next&&(score?better(next,score):next[0]===1)){best=a;score=next;}
+  }
+  return best;
+}
 function chooseTacticalCandidate(input) {
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
+  if(input.observation?.pendingReferenceChoice){
+    try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
+  }
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
     // Choose among genuinely useful routing candidates instead of the first
@@ -935,4 +956,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
