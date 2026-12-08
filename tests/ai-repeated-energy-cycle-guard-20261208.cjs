@@ -1,6 +1,15 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {avoidRepeatedEnergyCycles:guard}=require('../engine/pokeca_ai_port.cjs');
+// The production bundler resolves the extensionless adapter module.
+ // Isolate the pure policy guard here; the exact-match job exercises the real bundle.
+const fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require.resolve('../engine/pokeca_ai_port.cjs'),'utf8');
+const mod={exports:{}};
+vm.runInNewContext(source,{module:mod,exports:mod.exports,require:name=>{
+ if(name==='./pokeca_mobile_adapter')return {};
+ throw Error('Unexpected unit-test dependency '+name);
+}},{filename:'pokeca_ai_port.cjs'});
+const guard=(...args)=>Array.from(mod.exports.avoidRepeatedEnergyCycles(...args));
 const plan={mechanic:'MASS_ATTACHED_ENERGY_MOVE',repeated:true,count:1,source:'ownField',target:'ownField',commands:['MOVE_ENERGY']};
 const runtime={record:c=>c?.id==='a'?{abilities:[{effectId:'move',plan}]}:null};
 const mon=(id,energyCards=[])=>({id,energyCards});
