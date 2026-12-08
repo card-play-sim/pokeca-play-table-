@@ -1,0 +1,45 @@
+name: Legendary stadium exact-print audit
+on:
+  push:
+    branches: [audit/legendary-stadium-20261208]
+    paths: ['.github/workflows/legendary-stadium-audit-20261208.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run all paired stadium real-engine scenarios
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const context={window:{},console,performance,Math,setTimeout};
+          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),context);
+          const E=context.window.Pokeca;
+          const W=require('./scripts/lib/shared-effect-engine-worker.cjs');
+          const required=['STADIUM_PAIRED_EVOLVED_SUPPRESSION','STADIUM_PAIRED_DOUBLE_HEAL','STADIUM_PAIRED_PRIZE_REDUCTION'];
+          const rows=E.getReferenceEffectCatalog({includeExtensions:true}).records.filter(r=>required.includes(r.mainPlan?.mechanic));
+          assert.deepEqual(Array.from(new Set(rows.map(r=>r.mainPlan.mechanic))).sort(),required.slice().sort());
+          const results=[];
+          for(const r of rows){
+            const e={name:r.name,text:r.text,plan:r.mainPlan,effectIndex:0};
+            let result;
+            try{result=W.verifyCase(W.prepare(r,e,'main'),e);}
+            catch(error){result={status:'FAILED',reason:String(error.stack||error)};}
+            results.push({officialCardId:r.officialCardId,name:r.name,mechanic:r.mainPlan.mechanic,...result});
+            console.log(JSON.stringify(results.at(-1)));
+          }
+          fs.mkdirSync('artifacts',{recursive:true});
+          fs.writeFileSync('artifacts/legendary-stadium-audit.json',JSON.stringify({sourceCommit:'48e743f31c05f0f330e9636854dcaf1288a65ee9',scope:'bundled-engine legal action and UI port, not physical Android or public Chromium',results},null,2));
+          assert(results.every(x=>x.status==='SUCCEEDED'),JSON.stringify(results));
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legendary-stadium-audit
+          path: artifacts/legendary-stadium-audit.json
