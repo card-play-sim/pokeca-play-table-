@@ -1916,13 +1916,8 @@ window.PokecaMobileBuild='258';
       const elapsedSeconds=((performance.now()-aiStartedAt)/1000).toFixed(1);
       const perf=result.phaseTotals;
       showAiPerformance('AI直近：'+elapsedSeconds+'秒 / '+result.actions+'手 / 最長'+result.slowestActionMs+'ms（'+(result.slowestActionType||'不明')+'）'+(perf?' / 探索'+Math.round(perf.searchMs)+'ms・選択'+Math.round(perf.decisionMs)+'ms・実行'+Math.round(perf.dispatchMs)+'ms・候補最大'+perf.maxCandidates+(perf.truncated?'（候補上限）':''):'')+(result.ok?'':' / 停止'));
-      if(result.ok){
-        const phase=result.phaseTotals;
-        const phaseLabel=phase?' / 探索'+Math.round(phase.searchMs)+'ms・実行'+Math.round(phase.dispatchMs)+'ms・候補最大'+phase.maxCandidates+(phase.truncated?'（上限到達）':''):'';
-        const recent=view().history.filter(e=>e.player==='ai'&&!['end_turn','draw'].includes(e.type)).slice(-1)[0];
-        toast((recent?'相手：'+eventText(recent):'AIの番が終了しました')+' · '+elapsedSeconds+'秒 / '+result.actions+'手 / 最長'+result.slowestActionMs+'ms'+phaseLabel);
-      }
-      else {if(result.stage==='unconnected_effect')referenceStop(result.errors,result.blockedEffects||[]);const reason=(result.errors||[result.stage]).join(' / ');toast('AI停止（'+elapsedSeconds+'秒）：'+reason+'。右下の「AIの番を再開」で再試行できます');}
+      // Successful turns already have board/replay feedback. Keep diagnostics opt-in.
+      if(!result.ok) {if(result.stage==='unconnected_effect')referenceStop(result.errors,result.blockedEffects||[]);const reason=(result.errors||[result.stage]).join(' / ');toast('AI停止（'+elapsedSeconds+'秒）：'+reason+'。右下の「AIの番を再開」で再試行できます');}
     }catch(error){
       if(port.getSessionId()!==session||game.history.at(-1)?.type==='concede')return;
       showAiPerformance('AI停止：'+((performance.now()-aiStartedAt)/1000).toFixed(1)+'秒 / '+String(error?.message||error));
