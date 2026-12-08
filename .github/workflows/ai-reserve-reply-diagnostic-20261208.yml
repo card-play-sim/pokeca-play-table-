@@ -1,0 +1,121 @@
+name: AI reserve reply gate diagnostics
+on:
+  push:
+    branches: [ai/reserve-reply-diagnostic-20261208]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check strategy syntax
+        run: node --check engine/pokeca_ai_strategy.cjs
+      - name: Verify authorized search development and prior draw order
+        run: |
+          node tests/ai-self-attach-draw-order-20261208.cjs
+          node tests/ai-reserve-reply-20261208.cjs
+  match:
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Compare development-aware search with prior trial AI on paired tournament decks
+        run: |
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git show eefe3e70991f8b09f0b55e9f9c02025d52f1d9c4:tests/ai-combined-tree-holdout.cjs > tests/ai-combined-tree-holdout.cjs
+          git show 7bf6db2817b6d7cc63cff3966b84a0a09b7416ac:ui/engine.bundle.js > /tmp/combined-tree-control.bundle.js
+          node <<'TRACE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='engine/pokeca_ai_strategy.cjs';let s=fs.readFileSync(p,'utf8');
+          const start=s.indexOf('function chooseReserveReply('),end=s.indexOf('function chooseTacticalCandidate(',start);let part=s.slice(start,end);
+          for(const [a,b] of [["  const {observation:g,legalActions}=input,actor=g?.turnPlayer;\n","  const {observation:g,legalActions}=input,actor=g?.turnPlayer;\n  const tick=k=>{const d=globalThis.__reserveGates||=(Object.create(null));d[k]=(d[k]||0)+1;};tick('entered');\n  if(normal?.type==='attach_energy')tick('normal_attachment');if(normal?.target==='active'&&normal?.type==='attach_energy')tick('normal_active_attachment');\n"],["p.id!==actor&&p.hand?.length))return normal;","p.id!==actor&&p.hand?.length)){tick('entry_rejected');return normal;}"],["enemy.prizes<=prizes(own.active))return normal;","enemy.prizes<=prizes(own.active)){tick('field_or_terminal_rejected');return normal;}"],["energy.cardType==='SPECIAL_ENERGY')return normal;","energy.cardType==='SPECIAL_ENERGY'){tick('energy_rejected');return normal;}"],["if(legalActions.some(a=>['attack_turn','evolve','retreat'].includes(a.type)))return normal;","if(legalActions.some(a=>['attack_turn','evolve','retreat'].includes(a.type))){for(const t of ['attack_turn','evolve','retreat'])if(legalActions.some(a=>a.type===t))tick('other_legal_'+t);tick('other_action_rejected');return normal;}"],["if(!base||runtime.previewAIOptions(base,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.length)return normal;","if(!base){tick('preview_rejected');return normal;}if(runtime.previewAIOptions(base,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.length){tick('attack_after_attachment');return normal;}"],["if(!threat)return normal;","if(!threat){tick('no_plain_lethal_reply');return normal;}tick('lethal_reply');"],["const initial=evaluate(base);if(initial!==0)return normal;","const initial=evaluate(base);if(initial!==0){tick(initial===null?'projection_rejected':'existing_reply_ready');return normal;}tick('eligible_for_reserve_comparison');"],["    const score=evaluate(state);","    const score=evaluate(state);tick(score===null?'alternative_rejected':score>0?'alternative_positive':'alternative_no_ko');"],["  return choice;\n}","  tick(choice===normal?'unchanged':'changed');return choice;\n}"]]){assert.equal(part.split(a).length,2,a);part=part.replace(a,b);}
+          fs.writeFileSync(p,s.slice(0,start)+part+s.slice(end));
+          TRACE
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let s=fs.readFileSync(p,'utf8');
+          const replace=(a,b)=>{assert.equal(s.split(a).length,2,a);s=s.replace(a,b);};
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:process.env.GITHUB_SHA,controlCommit:'7bf6db2817b6d7cc63cff3966b84a0a09b7416ac'");
+          replace("Math.imul(250001+shard","Math.imul(2150001+shard");
+          replace("Math.imul(260001+shard","Math.imul(2160001+shard");
+          replace("control:q=>control(legacyMenu(q))","control:q=>control(q)");
+          replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes,errors:r.errors});");
+          replace("d.split==='holdout'","d.split==='development'");
+          replace("const mirrorIndex=[0,1,2,3,0,1][shard];","const mirrorIndex=[0,1,2,3,0,1][shard];");
+          // Preserve the original six cross-pairs and all mirror archetypes.
+          replace("cross:summarize(cross),mirror:summarize(mirror)","gates:engineContext.__reserveGates||{},cross:summarize(cross),mirror:summarize(mirror)");
+          fs.writeFileSync(p,s);
+          NODE
+          node tests/ai-combined-tree-holdout.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reserve-reply-diagnostic-${{ matrix.pair }}
+          path: artifacts/combined-tree-holdout/
+          if-no-files-found: error
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reserve-reply-diagnostic-*
+          path: results
+          merge-multiple: true
+      - name: Verify 16 diagnostic games and fairness
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(f=>/^shard-[0-5]\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          assert.equal(rows.length,2);
+          const seeds=new Set(),shards=new Set(),totals={wins:0,losses:0,attempted:0,unfinished:0};
+          let privacy=0;const changes={},gates={};
+          for(const r of rows){
+            assert.equal(r.candidateCommit,process.env.GITHUB_SHA);assert(r.gates?.entered>0);for(const [k,v] of Object.entries(r.gates))gates[k]=(gates[k]||0)+v;
+            assert.equal(r.controlCommit,'7bf6db2817b6d7cc63cff3966b84a0a09b7416ac');
+            assert(!shards.has(r.shard));shards.add(r.shard);
+            for(const seed of [r.crossSeed,r.mirrorSeed]){assert(!seeds.has(seed));seeds.add(seed);}
+            assert.equal(r.privacy.length,2);assert(r.privacy.every(p=>p.passed===true));privacy+=2;
+            for(const m of [r.cross,r.mirror]){
+              assert.equal(m.attempted,4);assert.equal(m.unfinished,0);assert.equal(m.wins+m.losses,4);
+              for(const k of Object.keys(totals))totals[k]+=m[k];
+              for(const [key,value] of Object.entries(m.changes||{}))changes[key]=(changes[key]||0)+value;
+            }
+          }
+          assert.equal(totals.attempted,16);assert.equal(privacy,4);assert.equal(seeds.size,4);
+          console.log('RESERVE_REPLY_GATE_DIAGNOSTIC '+JSON.stringify({totals,privacy,changes,gates,baseline:'7bf6db2817b6d7cc63cff3966b84a0a09b7416ac'}));
+          NODE
