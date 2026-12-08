@@ -7,6 +7,8 @@ with sync_playwright() as p:
     browser=p.chromium.launch(args=["--no-sandbox"])
     page=browser.new_page(**p.devices["Pixel 5"])
     page.set_content('<dialog id="sheet"><h2 id="title"></h2><div id="content"></div></dialog>')
+    page.add_style_tag(content=pathlib.Path('ui/mobile.css').read_text())
+    page.add_style_tag(content='#sheet { box-sizing:border-box; }')
     page.evaluate("""() => {
       window.$=id=>document.getElementById(id);window.sheet=$('sheet');
       window.openSheet=(title,html)=>{$('title').textContent=title;$('content').innerHTML=html;sheet.showModal()};
@@ -45,5 +47,17 @@ with sync_playwright() as p:
     assert page.locator("#title").inner_text()=="ダメカン6個をのせる"
     page.get_by_role("button",name="キャンセル").click()
     assert page.evaluate("window.result") is None
+    page.evaluate("""() => {window.result='pending';selectReferenceCounters({...req,candidates:Array.from({length:6},(_,i)=>({id:String(i),name:'同名ポケモン'}))}).then(x=>window.result=x)}""")
+    tiles=page.locator('.counter-target')
+    assert tiles.count()==6
+    for width in (360,390,430,936):
+        page.set_viewport_size({'width':width,'height':850})
+        boxes=[tiles.nth(i).bounding_box() for i in range(6)]
+        assert len({round(b['x']) for b in boxes[:4]})==4,boxes
+        assert len({round(b['y']) for b in boxes[:4]})==1,boxes
+        assert boxes[4]['y']>boxes[0]['y'] and abs(boxes[4]['x']-boxes[0]['x'])<1,boxes
+        assert page.locator('#reference-counter-choices').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+        assert all(tiles.nth(i).locator('button').first.bounding_box()['width']>=44 for i in range(6))
+    page.get_by_role('button',name='キャンセル').click()
     browser.close()
     print("PASS repeated-target six choices, 20 damage preview, correction, exact limit, close/cancel and damage-counter compatibility")
