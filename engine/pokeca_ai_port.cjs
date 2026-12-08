@@ -152,22 +152,19 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
 // Both historical and candidate AI policies receive this common ordering.
 function prioritizePublicCopyOptions(observation,playerId,actions){
  const choice=observation?.pendingReferenceChoice;
- if(choice?.kind!=='ATTACK_DEFERRED_COPY_CHOICE'||choice.stage!=='pick'||choice.scope!=='publicCopy'||choice.playerId!==playerId)return actions;
  const runtime=require('./pokeca_reference_effect_runtime');
- const field=observation.players.flatMap(p=>[p.active,...p.bench]).filter(Boolean);
- const isRecursive=action=>{
-  if(action.type!=='resolve_reference_choice')return false;
-  const entry=choice.entries?.find(e=>e.key===action.copyChoice);
-  if(!entry)return false;
-  const holder=field.find(c=>idOf(c)===entry.id);
-  if(!holder)return false;
-  let key;try{key=JSON.parse(entry.key);}catch(_){return false;}
-  const plan=runtime.record(holder)?.attacks?.find(a=>a.effectId===key[1])?.plan;
-  // Only unchanged public menus are demoted; chance/zone-changing copy
-  // mechanics are not treated as loops.
-  return Boolean(plan&&((plan.mechanic==='ATTACK_DEFERRED_COPY'&&plan.scope==='publicCopy')||plan.mechanic==='ATTACK_COPY_PUBLIC_MOVE'));
- };
- return [...actions.filter(a=>!isRecursive(a)),...actions.filter(isRecursive)];
+ if(choice?.kind==='ATTACK_DEFERRED_COPY_CHOICE'&&choice.stage==='pick'&&choice.scope==='publicCopy'&&choice.playerId===playerId){
+  const rows=actions.map((a,i)=>({a,i,d:runtime.publicCopyAIDistance(observation,playerId,a)}));
+  const finite=rows.filter(r=>Number.isFinite(r.d));
+  // Preserve all human legal actions. Only the AI policy menu avoids closed
+  // cycles when a provably terminating choice exists.
+  if(!finite.length)return actions;
+  return rows.filter(r=>r.d!==Infinity).sort((a,b)=>(a.d??1e6)-(b.d??1e6)||a.i-b.i).map(r=>r.a);
+ }
+ if(choice||observation?.pendingPrizeSelection||observation?.turnPlayer!==playerId)return actions;
+ // Never begin a provably closed copy cycle when another legal move exists.
+ const safe=actions.filter(a=>a.type!=='attack_turn'||runtime.publicCopyAIDistance(observation,playerId,a)!==Infinity);
+ return safe.length?safe:actions;
 }
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
