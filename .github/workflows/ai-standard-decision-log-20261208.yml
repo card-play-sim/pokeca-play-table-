@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -225,5 +225,189 @@ jobs:
         with:
           name: standard-learning-mining-audit
           path: artifacts/standard-mining-audit
+          retention-days: 14
+          if-no-files-found: warn
+
+  tournament-expand:
+    if: contains(github.event.head_commit.message, '[expand-tournament]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standard-learning-mining-*
+          run-id: 48090101964
+          github-token: ${{ github.token }}
+          path: artifacts/mining-audit-input
+      - name: Compare previously untested decisions from the same 24 matches
+        env:
+          LEARNING_SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {mine}=require('./scripts/mine-standard-learning.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const root='artifacts/standard-learning/development',shard=Number(process.env.LEARNING_SHARD);
+          const out='artifacts/standard-expanded/shard-'+shard;
+          fs.mkdirSync(out,{recursive:true});
+          const manifest=read(root+'/manifest.json').sort((a,b)=>a.path.localeCompare(b.path)),coverage=read(root+'/coverage.json');
+          assert.equal(coverage.split,'development');assert.equal(coverage.finished,24);assert.equal(manifest.length,24);
+          const bundle=fs.readFileSync('ui/engine.bundle.js','utf8'),build=crypto.createHash('sha256').update(bundle).digest('hex');
+          const summary=[];
+          (async()=>{
+            for(const [i,m] of manifest.entries()){
+              if(i%8!==shard)continue;
+              assert.equal(m.split,'tuning');
+              assert(/^artifacts\/standard-learning\/development\/[a-f0-9]{64}\.json$/.test(m.path));
+              const log=read(m.path),id=log.matchId;
+              assert.equal(log.policyBundleSha256,build);
+              const previous=read('artifacts/mining-audit-input/standard-learning-mining-'+(i%4)+'/'+id+'.json');
+              assert.equal(previous.matchId,id);assert.equal(previous.bundleSha256,build);assert.equal(previous.errors,0);
+              const done=new Set(previous.cases.map(c=>c.decisionId));
+              const records=log.learning.records.filter(r=>{
+                const g=r.features.observation;
+                return !done.has(r.decisionId)&&g.turnPlayer==='ai'&&!g.pendingPrizeSelection&&!g.pendingReferenceChoice&&
+                  !g.players.some(p=>p.prizes===1)&&!r.features.legalActions.some(a=>['attack_turn','attack','effect_attack'].includes(a.type))&&
+                  ['strategic_choice_retained','tree_route'].includes(r.selectionReason)&&r.outcome.executionMatched&&
+                  r.features.legalActions.some(a=>a.type!==r.selected?.type)&&r.annotation.status==='unreviewed';
+              });
+              const families=[['attach_energy'],['retreat','end_turn','switch'],['bench_basic','evolve','play_supporter','play_item','use_ability','play_stadium','attach_tool','play_tool']];
+              const chosen=[],used=new Set();
+              const rank=r=>(r.outcome.selfLoss?1000:0)+20*Math.max(0,r.outcome.prizesLostByNextTurn||0)+(r.outcome.terminalReward===-1?5:0);
+              const ranked=records.slice().sort((a,b)=>rank(b)-rank(a)||a.decisionId.localeCompare(b.decisionId));
+              for(let k=0;k<families.length&&chosen.length<2;k++){
+                const family=families[(k+i)%families.length];
+                const found=ranked.find(r=>!used.has(r.decisionId)&&family.includes(r.selected.type));
+                if(found){chosen.push(found);used.add(found.decisionId);}
+              }
+              for(const r of ranked){if(chosen.length===2)break;if(!used.has(r.decisionId)){chosen.push(r);used.add(r.decisionId);}}
+              const subset={...log,learning:{...log.learning,records:chosen}};
+              const report=await mine(subset,bundle,{maxDecisions:2,maxAlternatives:2,maxActions:400});
+              assert(report.cases.every(c=>!done.has(c.decisionId)));
+              fs.writeFileSync(out+'/'+id+'.json',JSON.stringify({...report,deckGroup:m.deckGroup,split:m.split},null,2));
+              const row={matchId:id,deckGroup:m.deckGroup,eligible:records.length,examined:report.examined,tested:report.tested,candidates:report.candidates,errors:report.errors,completedPairs:report.cases.reduce((n,c)=>n+(c.evidence?.completedPairs||0),0),cases:report.cases.map(c=>({status:c.status,old:c.old.type,alternative:c.alternative.type,better:c.better,worse:c.worse,error:c.error}))};
+              summary.push(row);console.log('EXPANDED_MATCH',JSON.stringify(row));
+            }
+            const result={shard,matches:summary.length,verified:0,adoptionApproved:false,summary};
+            for(const k of ['eligible','examined','tested','candidates','errors','completedPairs'])result[k]=summary.reduce((n,r)=>n+r[k],0);
+            fs.writeFileSync(out+'/summary.json',JSON.stringify(result,null,2));console.log('EXPANDED_MINING',JSON.stringify(result));
+            assert.equal(result.errors,0);
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-learning-expanded-${{ matrix.shard }}
+          path: artifacts/standard-expanded/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+  tournament-hidden-order:
+    if: contains(github.event.head_commit.message, '[expand-tournament]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standard-learning-mining-*
+          run-id: 48090101964
+          github-token: ${{ github.token }}
+          path: artifacts/mining-audit-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-mining-audit
+          run-id: 48090588606
+          github-token: ${{ github.token }}
+          path: artifacts/mining-replication
+      - name: Check the replicated proposal against different unseen deck orders
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {reconstruct,trial}=require('./scripts/verify-standard-counterfactual.cjs');
+          const {assess}=require('./scripts/mine-standard-learning.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),clone=x=>JSON.parse(JSON.stringify(x)),key=x=>JSON.stringify(x);
+          const root='artifacts/standard-learning/development',out='artifacts/standard-hidden-order';
+          fs.mkdirSync(out,{recursive:true});
+          const bundle=fs.readFileSync('ui/engine.bundle.js','utf8'),build=crypto.createHash('sha256').update(bundle).digest('hex');
+          const manifest=read(root+'/manifest.json');
+          function shuffle(deck,seed){
+            const a=deck.slice();let state=seed>>>0;
+            for(let i=a.length-1;i>0;i--){state=(Math.imul(state,1664525)+1013904223)>>>0;const j=Math.floor(state/4294967296*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+            return a;
+          }
+          (async()=>{
+            const results=[];
+            for(const filename of fs.readdirSync('artifacts/mining-replication').filter(x=>/^replication-\d+\.json$/.test(x))){
+              const p=read('artifacts/mining-replication/'+filename);
+              if(p.status!=='candidate')continue;
+              const m=manifest.find(x=>x.path.endsWith('/'+p.evidence.matchId+'.json'));
+              assert(m&&m.split==='tuning');
+              const log=read(m.path);
+              assert.equal(log.policyBundleSha256,build);assert.equal(p.evidence.bundleSha256,build);
+              const {checkpoint,row,recorded}=reconstruct(log,p.decisionId);
+              assert.equal(key(row.selected),key(p.old));assert(row.features.legalActions.some(a=>key(a)===key(p.alternative)));
+              const pairs=[],seeds=[601,653,701,751,809,863,919,977],orders=new Set();
+              const own=row.features.observation.players.find(x=>x.id==='ai'),opp=row.features.observation.players.find(x=>x.id!=='ai');
+              function publicSlot(x){return x?{name:x.name||x.card?.name||null,hp:x.hp,damage:x.damage,energyCount:x.energyCards?.length||0}:null;}
+              const publicContext={turn:row.features.observation.turnNumber,old:p.old,alternative:p.alternative,ownActive:publicSlot(own.active),ownBench:(own.bench||[]).map(publicSlot),opponentActive:publicSlot(opp.active),opponentBench:(opp.bench||[]).map(publicSlot),ownPrizes:own.prizes,opponentPrizes:opp.prizes};
+              console.log('REPLICATED_PUBLIC_DECISION',JSON.stringify(publicContext));
+              for(const seed of seeds){
+                const s=clone(checkpoint),player=s.players.find(x=>x.id!=='ai');
+                assert(Array.isArray(player?.deck)&&player.deck.length>=2,'opponent deck unavailable');
+                const before=key(player.deck.map(key).sort());
+                player.deck=shuffle(player.deck,seed);
+                assert.equal(key(player.deck.map(key).sort()),before);
+                assert.notEqual(key(player.deck),key(checkpoint.players.find(x=>x.id!=='ai').deck),'unchanged deck order');
+                const order=crypto.createHash('sha256').update(key(player.deck)).digest('hex');
+                assert(!orders.has(order),'duplicate shuffled order');orders.add(order);
+                const old=await trial(bundle,s,{...row,recordedAction:recorded},p.old,seed,400);
+                const next=await trial(bundle,s,{...row,recordedAction:recorded},p.alternative,seed,400);
+                const comparable=old.rootExecuted&&next.rootExecuted&&old.rootActionMatchesRecorded&&!old.stopped&&!next.stopped&&old.terminalReward!==null&&next.terminalReward!==null;
+                pairs.push({seed,old,next,comparable,rewardDelta:comparable?next.terminalReward-old.terminalReward:null});
+              }
+              const result=assess({pairs},seeds);
+              const item={decisionId:p.decisionId,deckGroup:p.deckGroup,publicContext,...result,pairs,verified:false,adoptionApproved:false};
+              results.push(item);console.log('HIDDEN_ORDER_SENSITIVITY',JSON.stringify({decisionId:p.decisionId,status:result.status,better:result.better,worse:result.worse,complete:result.complete}));
+              fs.writeFileSync(out+'/'+p.evidence.matchId+'.json',JSON.stringify(item,null,2));
+            }
+            assert(results.length>0,'no replicated proposal available');
+            fs.writeFileSync(out+'/summary.json',JSON.stringify({results:results.map(({pairs,...r})=>r),verified:0,adoptionApproved:false,limitations:'Opponent deck permutations only; possible previously known deck order not modeled, no independent holdout labels.'},null,2));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-learning-hidden-order
+          path: artifacts/standard-hidden-order
           retention-days: 14
           if-no-files-found: warn
