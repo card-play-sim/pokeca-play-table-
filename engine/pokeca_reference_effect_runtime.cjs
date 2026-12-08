@@ -7095,6 +7095,17 @@ function previewAIAttackEffect(observation,actor,action,{evaluateKnockout=false,
    const denial=handCountPrizeDenial(g,o,target);
    estimate.prizes=denial?0:target.prizeCount??1;
    estimate.win=!o.bench.length||Number.isInteger(p.prizes)&&estimate.prizes>=p.prizes;
+   // Record only conservative, deterministic basic-energy discard evidence.
+   // Knockout routing/return/reaction effects are not simulated by afterDamage.
+   const original=player(observation,o.id).active;
+   const attached=target.energyCards||[],before=original?.energyCards||[];
+   const routingRisk=field(o).some(c=>record(c)?.abilities.some(a=>/KO|KNOCKOUT|RETALIATION/.test(a.plan?.mechanic||'')))||
+    field(p).some(c=>record(c)?.abilities.some(a=>/KO|KNOCKOUT|RETALIATION/.test(a.plan?.mechanic||'')))||
+    field(o).some(c=>(c.tools||[]).length>0)||field(p).some(c=>(c.tools||[]).length>0)||
+    /KO|KNOCKOUT/.test(stadium(g)||'');
+   if(!routingRisk&&attached.length&&attached.every(basicEnergy)&&before.length===attached.length&&
+      attached.every(e=>before.some(b=>id(b)===id(e)))&&new Set(attached.map(id)).size===attached.length)
+    estimate.knockoutDiscardEnergyIds=attached.map(id);
    return estimate;
   }catch(_){return {...estimate,exact:false};}
   finally{publicAIPreviewGames.delete(g);}
