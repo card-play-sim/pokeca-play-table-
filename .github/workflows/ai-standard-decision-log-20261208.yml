@@ -29,3 +29,29 @@ jobs:
           node tests/ai-standard-decision-log-20261208.cjs
           node tests/ai-decision-replay.test.cjs
           node tests/ai-standard-only.test.cjs
+
+  tournament-collection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        split: [development, holdout]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node tests/ai-tournament-learning-collection.cjs
+        env:
+          LEARNING_SPLIT: ${{ matrix.split }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-learning-${{ matrix.split }}
+          path: artifacts/standard-learning/${{ matrix.split }}
+          retention-days: 14
+          if-no-files-found: warn
