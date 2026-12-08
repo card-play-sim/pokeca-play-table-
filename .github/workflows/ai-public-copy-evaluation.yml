@@ -155,8 +155,8 @@ jobs:
           const p='tests/ai-combined-tree-holdout.cjs';
           let s=fs.readFileSync(p,'utf8');
           const a='assert.equal(result.attempted,4);assert.equal(result.unfinished,0);assert.deepEqual(result.errors,[]);';
-          assert.equal(s.split(a).length,2);
-          s=s.replace(a,"console.log('COPY_DIAGNOSTIC_OUTCOME '+JSON.stringify({attempted:result.attempted,wins:result.wins,losses:result.losses,unfinished:result.unfinished,errors:result.errors})); "+a);
+          assert.equal(s.split(a).length,3);
+          s=s.replaceAll(a,"console.log('COPY_DIAGNOSTIC_OUTCOME '+JSON.stringify({attempted:result.attempted,wins:result.wins,losses:result.losses,unfinished:result.unfinished,errors:result.errors})); "+a);
           fs.writeFileSync(p,s);
           const h='tests/ai-strength-benchmark-harness.cjs';
           let t=fs.readFileSync(h,'utf8');
