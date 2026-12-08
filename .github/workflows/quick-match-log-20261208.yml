@@ -1,4 +1,4 @@
-name: Verify quick match log download and regenerate PWA manifest
+name: Verify match log download, copy and share and regenerate PWA manifest
 on:
   push:
     branches: [ui/quick-match-log-20261208]
@@ -43,5 +43,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add sw.js
           git diff --cached --quiet && exit 1
-          git commit -m 'Refresh PWA manifest for verified direct log downloads'
+          git commit -m 'Refresh PWA manifest for verified direct log downloads and sharing'
           git push origin HEAD:ui/quick-match-log-20261208
