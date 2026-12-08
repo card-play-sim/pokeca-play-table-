@@ -1,4 +1,4 @@
-name: Cumulative tactical AI loss analysis
+name: Public retreat exchange paired comparison
 on:
   push:
     branches: [ai/public-copy-evaluation-20261208]
@@ -39,7 +39,7 @@ jobs:
           merge-multiple: true
       - name: Compare expanded copy evaluation against previous copy-ranking AI
         run: |
-          git diff --exit-code af806303fa11baa1f431a10e8e28a285f42822f9 HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
+          git diff --exit-code 9da5ff1b0ede5210f641e0e1dbf49ac29a7a073e HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
           node --check engine/pokeca_reference_effect_runtime.cjs
           node --check engine/pokeca_ai_strategy.cjs
           node <<'NODE'
@@ -57,11 +57,27 @@ jobs:
           assert.equal(JSON.stringify(input),snapshot);
           assert.equal(choose({...input,observation:{...observation,referenceRngState:1}},a,{previewAIPublicCopy:()=>{throw Error('private RNG accessed');}}),a);
           assert.equal(choose({...input,observation:{...observation,pendingReferenceChoice:{...observation.pendingReferenceChoice,stage:'resolve'}}},a,{previewAIPublicCopy:()=>{throw Error('wrong stage');}}),a);
+          const retreat=require('./engine/pokeca_ai_strategy.cjs').chooseRetreatExchange;
+          const aRet={type:'retreat',benchInstanceId:'a',energyIds:['e']},bRet={type:'retreat',benchInstanceId:'b',energyIds:['e']};
+          const side=(id)=>({id,active:{id:id+'-active',hp:100,damage:0},bench:[],hand:[],deck:[],prizeCards:[],prizes:1});
+          const board={referenceEffectValidation:true,turnPlayer:'you',players:[side('you'),side('ai')]};
+          const query={observation:board,legalActions:[aRet,bRet]};
+          const mock={previewAITransition:(g,actor,a)=>({...g,selected:a.benchInstanceId}),
+            previewAIOptions:()=>({moves:[{type:'attack_turn',attackIndex:0}]}),
+            previewAIAttack:(g,actor)=>({exact:true,damage:100,prizes:1,win:g.selected==='b'})};
+          const beforeRetreat=JSON.stringify(query);
+          // Base is already a terminal win: preserve it.
+          assert.equal(retreat(query,aRet,{...mock,previewAIAttack:()=>({exact:true,damage:100,prizes:1,win:true})}),aRet);
+          // Unknown base or hidden data must never be used to override.
+          assert.equal(retreat(query,aRet,{...mock,previewAIAttack:()=>({exact:false})}),aRet);
+          assert.equal(retreat({...query,observation:{...board,referenceRngState:1}},aRet,mock),aRet);
+          assert.equal(JSON.stringify(query),beforeRetreat);
+          console.log('RETREAT_EXCHANGE_POLICY_BOUNDARY_PASS');
           console.log('PUBLIC_COPY_RANKING_UNIT_PASS');
           NODE
           git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
           git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
-          git worktree add --detach /tmp/combined-tree-control 8355a2e0ea0df861611c40409b5bce5d8c8890bc
+          git worktree add --detach /tmp/combined-tree-control c377860fc44299429616c32f8ff1b1cd4a8c360b
           (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
           node scripts/sync-reference-effects.cjs
@@ -144,7 +160,7 @@ jobs:
           const p='tests/ai-combined-tree-holdout.cjs';
           let src=fs.readFileSync(p,'utf8');
           const replace=(before,after)=>{assert.equal(src.split(before).length,2,before);src=src.replace(before,after);};
-          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'af806303fa11baa1f431a10e8e28a285f42822f9',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'");
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'9da5ff1b0ede5210f641e0e1dbf49ac29a7a073e',controlCommit:'c377860fc44299429616c32f8ff1b1cd4a8c360b'");
           replace("Math.imul(250001+shard","Math.imul(550001+shard");
           replace("Math.imul(260001+shard","Math.imul(560001+shard");
           replace("const compare=(lists,seed)=>runStrengthBenchmark",`const copyProof={menus:0,exact:0,changed:0,mechanics:{},winning:0};
@@ -164,13 +180,13 @@ jobs:
                 copyProof.mechanics[plan.mechanic]=(copyProof.mechanics[plan.mechanic]||0)+1;
                 if(runtime.previewAIPublicCopy(q.observation,actor,a).win===true)copyProof.winning++;
               }
-              if(JSON.stringify(choice)!==JSON.stringify(control(legacyMenu(q))))copyProof.changed++;
+              if(JSON.stringify(choice)!==JSON.stringify(control(q)))copyProof.changed++;
             }
             assert.equal(JSON.stringify(q),before);
             return choice;
           };
           const compare=(lists,seed)=>runStrengthBenchmark`);
-          replace("candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(legacyMenu(q))","candidate:trace,control:q=>control(legacyMenu(q))");
+          replace("candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(legacyMenu(q))","candidate:trace,control:q=>control(q)");
           replace("readinessMatches:total,shard,privacy,","readinessMatches:total,shard,privacy,copyProof,");
           replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes,lossSamples:r.lossSamples});");
           fs.writeFileSync(p,src);
@@ -228,8 +244,8 @@ jobs:
           const cross=empty(),mirror=empty(),total=empty();
           let privacy=0,menus=0,exact=0,changed=0,winning=0;const mechanics={};
           for(const r of rows){
-            assert.equal(r.candidateCommit,'af806303fa11baa1f431a10e8e28a285f42822f9');
-            assert.equal(r.controlCommit,'8355a2e0ea0df861611c40409b5bce5d8c8890bc');
+            assert.equal(r.candidateCommit,'9da5ff1b0ede5210f641e0e1dbf49ac29a7a073e');
+            assert.equal(r.controlCommit,'c377860fc44299429616c32f8ff1b1cd4a8c360b');
             menus+=r.copyProof.menus;exact+=r.copyProof.exact;changed+=r.copyProof.changed;winning+=r.copyProof.winning;for(const [k,v] of Object.entries(r.copyProof.mechanics))mechanics[k]=(mechanics[k]||0)+v;
             assert.equal(r.readinessMatches,96);assert.equal(r.readinessWins,50);
             assert(Number.isInteger(r.shard)&&r.shard>=0&&r.shard<6&&!shards.has(r.shard));shards.add(r.shard);
@@ -256,5 +272,5 @@ jobs:
           for(const r of rows)for(const [mode,result] of [['cross',r.cross],['mirror',r.mirror]]){
             console.log('TACTICAL_LOSS_ANALYSIS '+JSON.stringify({shard:r.shard,mode,changes:result.changes,lossSamples:result.lossSamples.map(x=>({...x,decisions:x.decisions.slice(-4)}))}));
           }
-          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'48-game cumulative development comparison against pre-tree tactical control, shared cycle-safe gateway, fresh seeds and actor-visible loss samples; two authorized trainer print substitutions'}));
+          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'48-game paired comparison against the previous full tactical policy on the same development seeds; bounded public retreat exchange and actor-visible loss samples; two authorized trainer print substitutions'}));
           NODE
