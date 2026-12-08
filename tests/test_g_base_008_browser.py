@@ -64,6 +64,7 @@ async def main():
   for name,deck in [('ハイパーボール',0),('ポケパッド',1),('なかよしポフィン',1),('シアノ',0),('トウコ',0),('たけしのスカウト',0),('アカマツ',1)]:
    print('START search '+name,flush=True)
    opts={'firstDeck':deck,'active':['ドラメシヤ','ロケット団のニューラ'] if deck else ['ロケット団のニューラ','ドラメシヤ'],'hand':{'0':[name]+(['シアノ','トウコ'] if name=='ハイパーボール' else [])}}
+   if name=='アカマツ':opts.update({'bench':{'0':['マシマシラ','スボミー']},'energy':{'0':{'0':['基本炎エネルギー','基本炎エネルギー'],'1':['基本悪エネルギー']}}})
    initial=await page.evaluate(FIXTURE,opts);card=initial['players'][0]['hand'][0];ident=card['id']
    option=await page.evaluate('id=>PokecaMobile.port.getHandOptions("you",id).find(o=>o.ok)',ident)
    assert option, name
@@ -135,7 +136,28 @@ async def main():
      assert await panel.is_visible()
      assert await panel.locator('#selection-cards').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length')==5
      assert await panel.locator('.selection-attachments').count()==await buttons.count()
-     if name=='アカマツ':assert await panel.locator('.selection-attachment-preview').is_visible()
+     if name=='アカマツ':
+      assert await panel.locator('.selection-attachment-preview').is_visible()
+      original_viewport=page.viewport_size
+      await page.set_viewport_size({'width':320,'height':568})
+      for mon in [initial['players'][0]['active']]+initial['players'][0]['bench']:
+       tile=panel.locator('button[data-selection-id="'+mon['id']+'"]')
+       attachments=tile.locator('.selection-attachments')
+       assert await attachments.is_visible()
+       assert await attachments.locator('.selection-attachment-heading').inner_text()=='現在の装着'
+       if not mon['energyCards']:assert '装着なし' in await attachments.inner_text()
+       else:
+        first=mon['energyCards'][0]
+        icon=attachments.locator('.selection-existing-attachment')
+        assert await icon.count()==1
+        assert await icon.get_attribute('data-attached-id')==first['id']
+        assert int(await icon.get_attribute('data-attached-count'))==len(mon['energyCards'])
+        assert await icon.locator('.selection-existing-art b').inner_text()==str(len(mon['energyCards']))
+        assert await icon.locator('.selection-existing-art img:not([hidden])').first.evaluate('e=>{const r=e.getBoundingClientRect(),p=e.closest("button").getBoundingClientRect();return r.width>=20&&r.height>=25&&r.left>=p.left&&r.right<=p.right&&r.bottom<=p.bottom}')
+      await page.set_viewport_size(original_viewport)
+      await page.locator('#selection-hand-review-open').tap()
+      await page.locator('#selection-hand-review-back').tap()
+      assert await panel.locator('.selection-existing-attachment').count()==2
      await buttons.first.tap()
     else:raise AssertionError(req)
     await page.locator('#selection-confirm').tap()
