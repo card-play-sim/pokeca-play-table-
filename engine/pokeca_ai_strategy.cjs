@@ -1004,6 +1004,77 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
+// Do not retreat just for printed attack power on the first turn. Compare
+// next-turn payable attacks using only basic energy already in our hand.
+// Retain the established policy if the forecast is opaque or inconclusive.
+function chooseOpeningRetreatHold(input,normal,runtime){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.turnNumber!==1||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    normal?.type!=='retreat'||!Array.isArray(normal.energyIds)||normal.energyIds.length||
+    !legalActions.includes(normal)||legalActions.some(a=>a.type==='attack_turn')||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  const target=own?.bench?.find(c=>id(c)===normal.benchInstanceId);
+  if(!own?.active||!target||!enemy?.active||own.prizes<=2||enemy.prizes<=2)return normal;
+  if(own.hand.some(c=>c.kind==='pokemon'&&c.evolvesFrom&&[own.active.species||own.active.name,target.species||target.name].includes(c.evolvesFrom)))return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const reply=futureTurn(g,enemy.id,1);
+  for(const move of runtime.previewAIOptions(reply,enemy.id,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+    const hit=runtime.previewAIAttack(reply,enemy.id,move,opts);
+    if(!hit.exact||hit.win||hit.damage>=hp(own.active))return normal;
+  }
+  const basicChoices=state=>{
+    const p=state.players.find(p=>p.id===actor),seen=new Set(),out=[];
+    if(p.normalEnergyAttached)return out;
+    for(const [i,c] of p.hand.entries()){
+      if(c.kind!=='energy'||!c.energyType||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||seen.has(c.energyType))continue;
+      seen.add(c.energyType);out.push({type:'attach_energy',cardIndex:i,target:'active'});
+    }
+    return out.slice(0,3);
+  };
+  const future=state=>{
+    const next=futureTurn(state,actor,2);
+    return {...next,players:next.players.map(p=>p.id===actor?p:{...p,hand:[]})};
+  };
+  const transition=(state,a)=>runtime.previewAITransition(state,actor,a,{tactical:true});
+  const attackScore=state=>{
+    let best=0;
+    for(const move of runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+      const hit=runtime.previewAIAttack(state,actor,move,opts);
+      if(hit.exact&&Number.isFinite(hit.damage)&&hit.damage>0)best=Math.max(best,attackReward(hit,enemy.active,own.prizes));
+    }
+    return best;
+  };
+  const forecast=state=>{
+    const next=future(state);let score=attackScore(next);
+    for(const a of basicChoices(next)){
+      const after=transition(next,a);
+      if(after)score=Math.max(score,attackScore(after));
+    }
+    return score;
+  };
+  const compare=(state,actions)=>{
+    let best={score:forecast(state),first:null};
+    for(const a of actions){
+      const after=transition(state,a);
+      if(!after)continue;
+      const score=forecast(after);
+      if(score>best.score)best={score,first:a};
+    }
+    return best;
+  };
+  const retreat=transition(g,normal);
+  if(!retreat)return normal;
+  const activeChoices=basicChoices(g).map(a=>legalActions.find(x=>x.type===a.type&&x.cardIndex===a.cardIndex&&x.target==='active')).filter(Boolean);
+  const stay=compare(g,activeChoices),leave=compare(retreat,basicChoices(retreat));
+  if(stay.score<=0||stay.score<leave.score+20)return normal;
+  if(stay.first)return stay.first;
+  const alternatives=legalActions.filter(a=>a.type!=='retreat');
+  if(!alternatives.length)return normal;
+  const held=chooseStrategicCandidate({...input,legalActions:alternatives});
+  return alternatives.includes(held)?held:normal;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1031,6 +1102,8 @@ function chooseTacticalCandidate(input) {
     }
     const ordered=chooseSelfAttachDrawOrder(input,normal,runtime);
     if(ordered!==normal)return ordered;
+    const hold=chooseOpeningRetreatHold(input,normal,runtime);
+    if(hold!==normal)return hold;
     const retreat=chooseRetreatExchange(input,normal,runtime);
     if(retreat!==normal)return retreat;
     const payment=chooseFieldEnergyAttack(input,normal,runtime);
