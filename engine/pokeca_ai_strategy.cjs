@@ -928,6 +928,14 @@ function choosePublicCopyCandidate(input,normal,runtime) {
   return best;
 }
 function chooseTacticalCandidate(input) {
+  // Proven deterministic winning copy attacks outrank further preparation.
+  try{
+    const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
+    if(!g.pendingReferenceChoice&&!g.pendingPrizeSelection){
+      const win=input.legalActions.find(a=>a.type==='attack_turn'&&runtime.previewAIPublicCopyWin(g,g.turnPlayer,a));
+      if(win)return win;
+    }
+  }catch(_){/* preserve existing legal policy */}
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
