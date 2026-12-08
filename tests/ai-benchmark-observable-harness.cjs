@@ -52,8 +52,8 @@ async function runStrengthBenchmark({engine,decks,seeds,pairOffset=0,candidate=e
               }}
               lastAction=choice?.type||'unknown';return choice;
             });
-            tail.push({step,turn:lastTurn,actor,action:lastAction,pending:state.pendingReferenceChoice?.kind||null});if(tail.length>16)tail.shift();
-            if((step+1)%50===0)onStep({seed:seeds[n],pair:key,firstPlayer,trial,step:step+1,turn:lastTurn,tail:tail.slice(-4)});
+            tail.push({step,turn:lastTurn,actor,action:lastAction,pending:state.pendingReferenceChoice?.kind||null,field:state.players?.map(p=>({id:p.id,active:p.active?.name||p.active?.card?.name||null,benchCount:p.bench?.length,activeDamage:p.active?.damage,activeEnergyCount:p.active?.energyCards?.length,prizes:p.prizes,deckCount:p.deckCount??p.deck?.length,handCount:p.handCount??p.hand?.length}))});if(tail.length>16)tail.shift();
+            if((step+1)%10===0)onStep({seed:seeds[n],pair:key,firstPlayer,trial,step:step+1,turn:lastTurn,tail:tail.slice(-4)});
             if(!dispatched.ok||dispatched.aiDiagnostic?.truncated)throw Error('対戦処理失敗・探索上限');
             if(actor===trial&&Number.isFinite(dispatched.aiDiagnostic?.decisionMs))decisionTimes.push(dispatched.aiDiagnostic.decisionMs);
             await yieldNow();
