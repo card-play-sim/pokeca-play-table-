@@ -48,7 +48,18 @@
   const listHeading=document.createElement('div');listHeading.className='deck-home-list-heading';
   const listTitle=document.createElement('h2');listTitle.id='deck-home-list-title';listTitle.textContent='保存済みデッキ';
   const listCount=document.createElement('span');listCount.id='deck-home-list-count';listCount.setAttribute('aria-live','polite');
-  listHeading.append(listTitle,listCount);home.insertBefore(listHeading,grid);grid.setAttribute('aria-labelledby',listTitle.id);
+  let managingDecks=false;
+  const manageButton=document.createElement('button');
+  manageButton.type='button';manageButton.id='deck-home-manage';
+  manageButton.textContent='デッキ管理';
+  manageButton.setAttribute('aria-pressed','false');
+  manageButton.onclick=()=>{
+    managingDecks=!managingDecks;
+    manageButton.textContent=managingDecks?'管理を終了':'デッキ管理';
+    manageButton.setAttribute('aria-pressed',String(managingDecks));
+    render();
+  };
+  listHeading.append(listTitle,listCount,manageButton);home.insertBefore(listHeading,grid);grid.setAttribute('aria-labelledby',listTitle.id);
 
   async function json(path) {
     const response = await fetch(path);
@@ -61,7 +72,7 @@
   // Complete the existing one-time import migration first so a deleted official
   // deck cannot be restored by the next launch. Source recipes remain intact.
   async function deleteDeck(deck,button) {
-    if(button.disabled || !window.confirm('「'+deck.name+'」を削除しますか？\n削除すると元に戻せません。'))return;
+    if(!managingDecks || button.disabled || !window.confirm('「'+deck.name+'」を削除しますか？\n削除すると元に戻せません。'))return;
     button.disabled=true;
     try {
       const {cards:catalogCards}=await catalog;
@@ -126,12 +137,15 @@
       remove.textContent='削除する';
       remove.setAttribute('aria-label',deck.name+'を削除する');
       remove.onclick=()=>void deleteDeck(deck,remove);
-      actions.append(edit,play,remove);
+      if(managingDecks){
+        coverButton.disabled=true;
+        actions.append(remove);
+      }else actions.append(edit,play);
       tile.append(coverButton,title,count,actions);
       grid.append(tile);
     }
     listCount.textContent=query?grid.childElementCount+' / '+decks.length+'件':decks.length+'件';
-    status.textContent = grid.childElementCount ? '' :
+    status.textContent = grid.childElementCount ? (managingDecks?'削除するデッキを選んでください。':'') :
       (query ? '該当するデッキがありません。' : '＋からデッキを作成できます。');
   }
 
