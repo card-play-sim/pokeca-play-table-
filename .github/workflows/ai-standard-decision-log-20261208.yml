@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -409,5 +409,142 @@ jobs:
         with:
           name: standard-learning-hidden-order
           path: artifacts/standard-hidden-order
+          retention-days: 14
+          if-no-files-found: warn
+
+  tournament-retreat-experiment:
+    if: contains(github.event.head_commit.message, '[retreat-experiment]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-holdout
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/holdout
+      - name: Compare frozen experimental policy on untouched holdout games
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),clone=x=>JSON.parse(JSON.stringify(x)),key=x=>JSON.stringify(x),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const base=fs.readFileSync('ui/engine.bundle.js','utf8'),build=hash(base);
+          const start='function chooseTacticalCandidate(input) {';
+          const finish="return picked(tree!==normal?'tree_route':'strategic_choice_retained',tree);";
+          assert.equal(base.split(start).length,2,'strategy entry mismatch');
+          assert.equal(base.split(finish).length,2,'strategy final mismatch');
+          // A frozen, card-name-independent experimental policy. Not deployed.
+          function experimentalEndRetreat(input,normal,runtime){
+            const g=input.observation,actor=g?.turnPlayer;
+            if(normal?.type!=='end_turn'||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+              Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length)||
+              input.legalActions.some(a=>['attack_turn','attack','effect_attack'].includes(a.type)))return normal;
+            const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+            if(!own?.active||!enemy?.active||!own.bench?.length)return normal;
+            const zero={damage:0,exact:true,win:false};
+            const baseScore=publicExchange(g,actor,zero,runtime,{probes:4,terminalThreats:true});
+            if(!Number.isFinite(baseScore))return normal;
+            let best=normal,bestScore=baseScore+30;
+            const counts=new Map();
+            for(const a of input.legalActions){
+              if(a.type!=='retreat'||!Array.isArray(a.energyIds)||a.energyIds.length>2||!a.benchInstanceId)continue;
+              const count=counts.get(a.benchInstanceId)||0;
+              if(count>=2||(!count&&counts.size>=5))continue;
+              counts.set(a.benchInstanceId,count+1);
+              const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+              if(!next)continue;
+              const opts=runtime.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+              if(!opts?.moves)continue;
+              let score=publicExchange(next,actor,zero,runtime,{probes:4,terminalThreats:true});
+              for(const move of opts.moves){
+                const hit=runtime.previewAIAttack(next,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+                if(!hit.exact||!Number.isFinite(hit.damage))continue;
+                score=Math.max(score,hit.win?10000:publicExchange(next,actor,hit,runtime,{probes:4,terminalThreats:true}));
+              }
+              score-=24*a.energyIds.length;
+              if(Number.isFinite(score)&&score>bestScore){best=a;bestScore=score;}
+            }
+            return best;
+          }
+          const candidate=base.replace(start,experimentalEndRetreat.toString()+'\n'+start).replace(finish,"const experiment=experimentalEndRetreat(input,tree,runtime);return picked(experiment!==tree?'experimental_end_retreat':tree!==normal?'tree_route':'strategic_choice_retained',experiment);");
+          assert.notEqual(hash(candidate),build);
+          const root='artifacts/standard-learning/holdout',coverage=read(root+'/coverage.json'),manifest=read(root+'/manifest.json').sort((a,b)=>a.path.localeCompare(b.path));
+          assert.equal(coverage.split,'holdout');assert.equal(coverage.finished,manifest.length);assert.equal(coverage.errors.length,0);
+          const shard=Number(process.env.SHARD),out='artifacts/retreat-experiment/shard-'+shard;
+          fs.mkdirSync(out,{recursive:true});
+          function makeRuntime(bundle,seed){
+            let state=seed>>>0;
+            const rng=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+            const math=Object.create(Math);math.random=rng;
+            const ctx={window:{},Math:math,performance,console,setTimeout};vm.runInNewContext(bundle,ctx);
+            return {engine:ctx.window.Pokeca,math,rng};
+          }
+          async function match(initial,seed,experiment,seat){
+            const original=makeRuntime(base,seed),changed=experiment?makeRuntime(candidate,seed):original;
+            const engine=original.engine;let game=clone(initial);
+            if(game.referenceEffectValidation)game.referenceRngState=seed>>>0;
+            const port=engine.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
+            assert(port.loadGame(game).ok,'invalid initial match');
+            let changes=0,actions=0;
+            for(;actions<400&&game.status==='active';actions++){
+              const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
+              const selector=actor===seat?changed:original;
+              const result=await engine.chooseAndDispatch(port,actor,q=>{
+                const g=q.observation;
+                assert(!Object.hasOwn(g,'referenceRngState')&&!g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length),'private input');
+                const trace=[];
+                selector.math.random=()=>{throw Error('policy used execution randomness');};
+                try{
+                  const move=selector.engine.chooseTacticalCandidate({...q,decisionTrace:e=>trace.push(e)});
+                  assert(q.legalActions.some(a=>key(a)===key(move)),'illegal action');
+                  if(trace.some(e=>e.stage==='tactical_final'&&e.reason==='experimental_end_retreat'))changes++;
+                  return move;
+                }finally{selector.math.random=selector.rng;}
+              });
+              assert(result.ok&&!result.aiDiagnostic?.truncated,'failed dispatch or truncated menu');
+            }
+            assert.equal(game.status,'finished','unfinished game');
+            return {winner:game.winner??null,actions,changes,reward:game.winner===seat?1:game.winner==null?0:-1};
+          }
+          (async()=>{
+            const rows=[];
+            for(const [i,m] of manifest.entries()){
+              if(i%4!==shard)continue;
+              assert.equal(m.split,'holdout');assert(/^artifacts\/standard-learning\/holdout\/[a-f0-9]{64}\.json$/.test(m.path));
+              const log=read(m.path);
+              assert.equal(log.policyBundleSha256,build);
+              const initial=log.learning.offlineExecution.initialState;
+              assert(initial.status==='active');
+              const seed=(Math.imul(i+1201,2654435761)>>>0);
+              for(const seat of ['ai','you']){
+                const old=await match(initial,seed,false,seat);
+                const next=await match(initial,seed,true,seat);
+                const row={matchId:log.matchId,deckGroup:m.deckGroup,seed,seat,old,next,delta:next.reward-old.reward};
+                rows.push(row);console.log('RETREAT_EXPERIMENT_PAIR',JSON.stringify(row));
+                fs.writeFileSync(out+'/pairs.json',JSON.stringify(rows,null,2));
+              }
+            }
+            const result={shard,availableHoldout:manifest.length,plannedHoldout:24,pairs:rows.length,better:rows.filter(r=>r.delta>0).length,worse:rows.filter(r=>r.delta<0).length,unchanged:rows.filter(r=>r.delta===0).length,changedDecisions:rows.reduce((n,r)=>n+r.next.changes,0),baselineSha256:build,candidateSha256:hash(candidate),adoptionApproved:false,rows};
+            fs.writeFileSync(out+'/summary.json',JSON.stringify(result,null,2));console.log('RETREAT_EXPERIMENT',JSON.stringify(result));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-retreat-experiment-${{ matrix.shard }}
+          path: artifacts/retreat-experiment/shard-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: warn
