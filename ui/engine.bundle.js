@@ -578,6 +578,65 @@ function avoidRepeatedEnergyCycles(observation,playerId,actions,history,runtime)
  return filtered;
 }
 
+// AI-only terminal safety gate. Self-KO effects remain legal for human
+// play. Without a surviving Pokemon, never offer voluntary self-KO to AI.
+// This is deliberately conservative even for possible simultaneous KOs:
+// those require a separate exact terminal-outcome proof before enabling.
+function avoidLastPokemonSelfKO(observation,playerId,actions,runtime){
+ if(!observation?.referenceEffectValidation||observation.turnPlayer!==playerId||
+    observation.pendingReferenceChoice||observation.pendingPrizeSelection)return actions;
+ const own=observation.players.find(p=>p.id===playerId);
+ if(!own)return actions;
+ const field=[own.active,...(own.bench||[])].filter(Boolean);
+ const alive=field.filter(c=>Number.isFinite(c.hp)&&c.hp>(c.damage||0));
+ return actions.filter(a=>{
+  if(a.type!=='use_ability')return true;
+  const holder=field.find(c=>idOf(c)===a.sourceInstanceId);
+  if(!holder)return true;
+  const plan=runtime.record(holder)?.abilities?.find(e=>e.effectId===a.abilityId)?.plan;
+  if(plan?.selfKnockout!==true)return true;
+  return alive.some(c=>idOf(c)!==idOf(holder));
+ });
+}
+
+// Self-KO support lines are not normal energy sinks. Identify the actual
+// evolved print through record(), not the root card's display name.
+// For an unevolved Pokemon require evidence of its intended self-KO line
+// in the actor's own submitted deck profile or known hand.
+function avoidSelfKOSupportAttachments(observation,playerId,actions,runtime){
+ if(!observation?.referenceEffectValidation||observation.turnPlayer!==playerId||
+    observation.pendingReferenceChoice||observation.pendingPrizeSelection)return actions;
+ const own=observation.players.find(p=>p.id===playerId);
+ if(!own||!actions.some(a=>a.type==='end_turn'))return actions;
+ const bomb=r=>r?.abilities?.some(e=>e.plan?.selfKnockout===true);
+ const intended=r=>{
+  if(bomb(r))return true;
+  if(!r?.name)return false;
+  const line=own.strategyDeckProfile?.evolutionLines||{};
+  const known=(own.hand||[]).map(c=>runtime.record(c)).filter(Boolean);
+  const children=(runtime.fullCatalog?.records||[]).filter(c=>c.facts?.evolvesFrom===r.name&&bomb(c));
+  return known.some(c=>c.facts?.evolvesFrom===r.name&&bomb(c))||
+    Boolean(line[r.name]>0&&children.length&&children.every(c=>c.name===children[0].name));
+ };
+ return actions.filter(a=>{
+  if(a.type!=='attach_energy')return true;
+  const holder=a.target==='active'?own.active:own.bench?.[a.target];
+  if(!holder||!intended(runtime.record(holder)))return true;
+  // Keep an attachment only when its actual same-turn attack proves a win.
+  // No inferred draws or hypothetical future attack can override this rule.
+  if(a.target==='active'&&runtime.previewAITransition&&runtime.previewAIOptions&&runtime.previewAIAttack){
+   try{
+    const next=runtime.previewAITransition(observation,playerId,a,{tactical:true});
+    if(next&&runtime.previewAIOptions(next,playerId,{attacks:8,preparations:0,publicEnergyMove:true}).moves.some(move=>{
+     const hit=runtime.previewAIAttack(next,playerId,move,{evaluateKnockout:true,publicEnergyMove:true});
+     return hit.exact&&hit.win===true;
+    }))return true;
+   }catch(_){/* no proven win */}
+  }
+  return false;
+ });
+}
+
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
  const permitted=new Set();
@@ -597,7 +656,9 @@ function policyCandidates(game, playerId, observation, actions) {
   return Boolean(value&&typeof value==='object'&&Object.entries(value).some(([key,item])=>concealed.has(key)||leaks(item)));
  };
  const result=new Map();
- for(const action of prioritizePublicCopyOptions(observation,playerId,avoidRepeatedEnergyCycles(observation,playerId,actions,game.history||[],require('./pokeca_reference_effect_runtime')))){
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const safe=avoidSelfKOSupportAttachments(observation,playerId,avoidLastPokemonSelfKO(observation,playerId,actions,runtime),runtime);
+ for(const action of prioritizePublicCopyOptions(observation,playerId,avoidRepeatedEnergyCycles(observation,playerId,safe,game.history||[],runtime))){
   // The existence of a mandatory private evolution target is itself private.
   if(game.referenceEffectValidation&&action.type==='use_ability'){
    const owner=observation.players.find(p=>p.id===playerId);
@@ -639,7 +700,7 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
+module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles,avoidLastPokemonSelfKO,avoidSelfKOSupportAttachments};
 
 },"pokeca_ai_turn":function(require,module,exports){
 'use strict';
