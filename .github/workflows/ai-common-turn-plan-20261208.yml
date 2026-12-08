@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[development-replay]')"
+    if: "!contains(github.event.head_commit.message, '[development-replay]') && !contains(github.event.head_commit.message, '[paired-outcomes]')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -129,4 +129,95 @@ jobs:
         with:
           name: common-turn-plan-development-replay-${{ matrix.shard }}
           path: artifacts/common-turn-plan-replay/
+          if-no-files-found: error
+
+  paired-outcomes:
+    if: contains(github.event.head_commit.message, '[paired-outcomes]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - uses: actions/download-artifact@v4
+        with:
+          name: common-turn-plan-development-replay-${{ matrix.shard }}
+          run-id: 48189794119
+          github-token: ${{ github.token }}
+          path: artifacts/replay-input
+      - name: Compare changed roots from saved tournament positions
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # Freeze the original continuation policy to isolate each changed root.
+          git show cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1:scripts/verify-standard-counterfactual.cjs > /tmp/verify-standard-counterfactual.cjs
+          git show cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1:ui/engine.bundle.js > /tmp/recorded-engine.bundle.js
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {evaluate}=require('/tmp/verify-standard-counterfactual.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),key=JSON.stringify;
+          const shard=Number(process.env.SHARD),root='artifacts/standard-learning/development';
+          const manifest=read(root+'/manifest.json'),coverage=read(root+'/coverage.json');
+          assert.equal(coverage.split,'development');assert.equal(coverage.finished,24);
+          assert(manifest.every(m=>m.split==='tuning'&&/^artifacts\/standard-learning\/development\/[a-f0-9]{64}\.json$/.test(m.path)));
+          const input='artifacts/replay-input/shard-'+shard;
+          const summary=read(input+'/summary.json'),rows=read(input+'/rows.json');
+          assert.equal(summary.shard,shard);assert.equal(summary.errors,0);assert.equal(summary.illegal,0);assert.equal(summary.recordedDifferent,0);
+          assert.equal(summary.sourceRun,48089233641);
+          assert.equal(summary.split,'development');
+          assert.equal(rows.length,summary.examined);
+          const changed=rows.filter(r=>r.changed);assert.equal(changed.length,summary.changed);
+          const byId=new Map(manifest.map(m=>[m.path.split('/').at(-1).slice(0,-5),m.path]));
+          const bundle=fs.readFileSync('/tmp/recorded-engine.bundle.js','utf8'),sha=crypto.createHash('sha256').update(bundle).digest('hex');
+          const out='artifacts/common-turn-paired/shard-'+shard;fs.mkdirSync(out,{recursive:true});
+          const results=[],seen=new Set(),seeds=[17,29,43,71,101,137,179,223];
+          const totals={changed:changed.length,tested:0,complete:0,incomplete:0,errors:0,better:0,worse:0,equal:0,candidates:0};
+          (async()=>{
+            for(const row of changed){
+              const id=key([row.matchId,row.decisionId]);assert(!seen.has(id));seen.add(id);
+              assert(byId.has(row.matchId),'unknown development match');
+              const log=read(byId.get(row.matchId));
+              assert.equal(log.matchId,row.matchId);assert.equal(log.policyBundleSha256,sha,'recorded policy bundle mismatch');
+              const recorded=log.learning.records.find(r=>r.decisionId===row.decisionId);
+              assert(recorded&&key(recorded.selected)===key(row.old)&&key(row.recorded)===key(row.old));
+              assert(recorded.features.legalActions.some(a=>key(a)===key(row.next)));
+              let entry={matchId:row.matchId,decisionId:row.decisionId,deckGroup:row.deckGroup,old:row.old,next:row.next,reason:row.reason,oldReason:row.oldReason};
+              try{
+                const report=await evaluate(log,row.decisionId,row.next,bundle,{seeds,maxActions:400});
+                assert.equal(report.bundleSha256,sha);
+                assert.equal(report.pairs.length,seeds.length);
+                const complete=report.pairs.every((p,i)=>p.seed===seeds[i]&&p.comparable&&p.old.rootExecuted&&p.old.rootActionMatchesRecorded&&p.next.rootExecuted&&p.old.status==='finished'&&p.next.status==='finished'&&[-1,0,1].includes(p.old.terminalReward)&&[-1,0,1].includes(p.next.terminalReward)&&p.rewardDelta===p.next.terminalReward-p.old.terminalReward);
+                const better=report.pairs.filter(p=>p.comparable&&p.rewardDelta>0).length,worse=report.pairs.filter(p=>p.comparable&&p.rewardDelta<0).length,equal=report.pairs.filter(p=>p.comparable&&p.rewardDelta===0).length;
+                const candidate=complete&&better>=4&&worse===0;
+                entry={...entry,complete,better,worse,equal,candidate,report};
+                totals.tested++;totals[complete?'complete':'incomplete']++;totals.better+=better;totals.worse+=worse;totals.equal+=equal;totals.candidates+=Number(candidate);
+              }catch(e){totals.errors++;entry.error=String(e.message);}
+              results.push(entry);
+              fs.writeFileSync(out+'/rows.json',JSON.stringify(results,null,2));
+              fs.writeFileSync(out+'/summary.json',JSON.stringify({shard,sourceRun:48189794119,split:'development',...totals,adoptionApproved:false,limitations:'Same saved checkpoint and paired synthetic seeds; frozen recorded continuation policy; no independent hidden-state or holdout validation.'},null,2));
+              console.log('PAIRED_ROOT_PROGRESS',JSON.stringify({shard,...totals}));
+            }
+            assert.equal(results.length,changed.length);
+            assert.equal(totals.errors,0);
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: common-turn-paired-${{ matrix.shard }}
+          path: artifacts/common-turn-paired/
           if-no-files-found: error
