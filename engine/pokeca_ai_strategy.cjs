@@ -976,6 +976,42 @@ function chooseRetreatExchange(input,normal,runtime){
   }
   return choice;
 }
+// When setup is stalled, use a genuinely free draw before spending a trainer.
+// Never guess drawn identities, spend an extra supporter, or replace a known
+// winning/knockout attack. Only pure DRAW abilities qualify.
+function chooseFreeDrawBeforeSpend(input,normal,runtime){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    !['play_item','play_supporter','end_turn'].includes(normal?.type)||
+    !legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=1||enemy.prizes<=1)return normal;
+  const hand=own.hand.length,deck=own.deckCount;
+  if(hand>5||!Number.isInteger(deck)||deck<5||legalActions.some(a=>a.type==='attack_turn'))return normal;
+  // Don't displace a proven winning deterministic trainer continuation.
+  if(normal.type!=='end_turn'){
+    const after=runtime.previewAITransition(g,actor,normal,{tactical:true});
+    if(after){
+      for(const move of runtime.previewAIOptions(after,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+        const hit=runtime.previewAIAttack(after,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+        if(hit.exact&&(hit.win||hit.damage>=hp(enemy.active)))return normal;
+      }
+    }
+  }
+  let choice=normal,best=0;
+  for(const a of legalActions){
+    if(a.type!=='use_ability'||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)continue;
+    const plan=effectPlan(own,a,runtime);
+    if(!plan||!Array.isArray(plan.commands)||plan.commands.length!==1||plan.commands[0]!=='DRAW')continue;
+    const amount=plan.mechanic==='DASH'?2:plan.mechanic==='ABILITY_DRAW_CARDS'?plan.amount:
+      plan.mechanic==='HAND_LIMIT_DRAW_ABILITY'?plan.limit-hand:0;
+    if(!Number.isInteger(amount)||amount<1||deck-amount<3||hand+amount>8)continue;
+    if(amount>best){best=amount;choice=a;}
+  }
+  return choice;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1008,6 +1044,7 @@ function chooseTacticalCandidate(input) {
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     if(recovered!==normal)return recovered;
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
+    if(early===normal){const draw=chooseFreeDrawBeforeSpend(input,normal,runtime);if(draw!==normal)return draw;}
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
     return development!==normal?development:chooseTreeCandidate(input,normal,runtime);
