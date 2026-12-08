@@ -20,7 +20,8 @@ async def check_saved_deletion(browser,device):
   target=page.get_by_role('button',name='削除対象を削除する',exact=True)
   await page.get_by_role('button',name='対戦する',exact=True).first.wait_for()
   assert await target.count()==0
-  await page.get_by_role('button',name='デッキ管理',exact=True).tap()
+  assert await page.locator('.deck-home-nav #deck-home-manage').count()==1
+  await page.get_by_role('button',name='削除',exact=True).tap()
   await target.wait_for()
   assert await page.get_by_role('button',name='対戦する',exact=True).count()==0
   before=await page.evaluate("PokecaDeckStorage.read.getItem(PokecaSavedDecks.key)")
@@ -34,12 +35,12 @@ async def check_saved_deletion(browser,device):
   state=await page.evaluate("PokecaSavedDecks.read()")
   assert state['decks']==[{'id':'keep','name':'保持対象','cards':{}}] and state['fixture']=='preserve',state
   assert await page.evaluate("PokecaDeckStorage.read.getItem('pokeca.official-deck-imports.v1')")=='[]'
-  await page.get_by_role('button',name='管理を終了',exact=True).tap()
+  await page.get_by_role('button',name='削除終了',exact=True).tap()
   assert await page.get_by_role('button',name='保持対象を削除する',exact=True).count()==0
   await page.reload(wait_until='domcontentloaded')
   await page.get_by_role('button',name='対戦する',exact=True).first.wait_for()
   assert await page.get_by_role('button',name='保持対象を削除する',exact=True).count()==0
-  await page.get_by_role('button',name='デッキ管理',exact=True).tap()
+  await page.get_by_role('button',name='削除',exact=True).tap()
   await page.get_by_role('button',name='保持対象を削除する',exact=True).wait_for()
   assert await target.count()==0
  finally:
