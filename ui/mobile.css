@@ -796,3 +796,18 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .selection-existing-art img[hidden],.selection-existing-art [hidden]{display:none!important}
 .selection-existing-art b{position:absolute;bottom:0;right:0;background:#123d37;color:#fff;border:1px solid #fff;border-radius:8px;min-width:12px;line-height:12px;font-size:9px;text-align:center;padding:0 1px}
 .selection-existing-label{display:block;font-size:9px;line-height:1.2;overflow-wrap:anywhere;text-align:center;max-width:100%}
+
+/* Physical target identity and damage allocation, including same-name bench cards. */
+#reference-counter-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; align-items:start; }
+#reference-counter-choices .counter-target { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; min-width:0; padding:3px; border:1px solid #a6b4af; border-radius:6px; container-type:inline-size; }
+#reference-counter-choices .counter-target[data-selected="true"] { border:2px solid #32765d; padding:2px; }
+#reference-counter-choices .selection-card-art { display:block; position:relative; width:100%; height:auto; aspect-ratio:63/88; }
+#reference-counter-choices .selection-card-art img { object-fit:contain; width:100%; height:100%; }
+.counter-target-details { display:flex; flex-direction:column; gap:2px; min-width:0; overflow-wrap:anywhere; font-size:10px; line-height:1.25; }
+.counter-target-name { font-size:11px; }
+.counter-target-added { font-size:11px; color:#205e46; }
+.counter-target-controls { display:grid; grid-template-columns:1fr 1fr; gap:2px; }
+.counter-target-controls button { min-width:44px; min-height:44px; padding:0; }
+@container (max-width:89px) { .counter-target-controls { grid-template-columns:1fr; } }
+#sheet:has(#reference-counter-choices) { width:min(96vw,560px); max-width:min(96vw,560px); padding:8px; }
+#sheet:has(#reference-counter-choices) .sheet-head { top:-8px; }

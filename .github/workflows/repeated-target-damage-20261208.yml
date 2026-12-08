@@ -1,0 +1,38 @@
+name: Repeat target damage selection regression
+on:
+  push:
+    branches: [fix/repeated-target-damage-selection-20261208]
+    paths:
+      - 'ui/mobile.js'
+      - 'tests/repeated-target-damage-browser.py'
+      - 'tests/repeated-target-damage-engine.test.cjs'
+      - '.github/workflows/repeated-target-damage-20261208.yml'
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --check ui/mobile.js
+      - run: node tests/repeated-target-damage-engine.test.cjs
+      - run: pip install playwright==1.56.0
+      - run: bash scripts/install-ci-chromium.sh
+      - run: python tests/repeated-target-damage-browser.py
+      - run: node scripts/build-pwa-release.cjs && node scripts/build-pwa-release.cjs --check
+      - name: Save generated release to candidate
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sw.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Synchronize verified repeat-target damage release"
+            git push origin HEAD:fix/repeated-target-damage-selection-20261208
+          fi
