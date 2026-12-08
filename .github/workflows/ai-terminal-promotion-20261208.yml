@@ -1,0 +1,19 @@
+name: AI terminal promotion regression
+on:
+  push:
+    branches: [ai/terminal-promotion-20261208]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check strategy syntax
+        run: node --check engine/pokeca_ai_strategy.cjs
+      - name: Verify terminal promotion boundaries
+        run: node tests/ai-terminal-promotion-20261208.cjs
