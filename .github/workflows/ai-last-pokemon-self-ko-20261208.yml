@@ -1,0 +1,38 @@
+name: AI last Pokemon self-KO safety
+on:
+  push:
+    branches: [ai/prevent-last-pokemon-self-ko-20261208]
+permissions:
+  contents: read
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild and verify generated engine
+        run: |
+          node --check engine/pokeca_ai_port.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs
+      - name: Test all Cursed Bomb prints and real AI gateway
+        run: node tests/ai-last-pokemon-self-ko-20261208.cjs
+      - name: Preserve terminal attacks, existing policy and hidden information boundaries
+        run: |
+          node tests/ai-tree-terminal-priority-20261208.cjs
+          node tests/ai-repeated-energy-cycle-guard-20261208.cjs
+          node tests/ai-standard-only.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          AI_BENCHMARK_AUDIT_ONLY=1 node tests/ai-strength-benchmark-real.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: last-pokemon-self-ko-generated-release
+          path: |
+            ui/engine.bundle.js
+            data/reference-effects/plans.json
+            sw.js
+          if-no-files-found: error
