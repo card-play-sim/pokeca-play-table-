@@ -6,6 +6,10 @@ async options => {
   const row=manifest.decks[0].cards.find(card=>card.name==='ハイパーボール');
   Object.assign(row,{name:'ポケギア3.0',category:'item',referenceOfficialCardId:'46199'});
  }
+ if(options.stadiumHalves){
+  const rows=manifest.decks[0].cards,at=rows.findIndex(c=>c.name==='メガガルーラex');
+  rows.splice(at,1,...['left','right'].map(referenceCombinedHalf=>({name:'伝説の溶岩洞',category:'stadium',count:2,referenceOfficialCardId:'50411',referenceCombinedHalf})));
+ }
  let seed=2;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const g=E.createReferenceValidationMatch(manifest,{rng,firstDeck:options.firstDeck||0}).game;
  delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;g.turnNumber=3;g.turnPlayer='you';g.history=[];g.effectStates=[];
@@ -18,6 +22,15 @@ async options => {
   p.hand=(options.hand?.[i]||[]).map(n=>take(i,n));p.discard=[];p.prizes=6;p.turnLimits={supporterUsed:false,abilityUses:{}};p.normalEnergyAttached=false;
   for(const [which,names] of Object.entries(options.energy?.[i]||{})){
    const target=which==='active'?p.active:p.bench[Number(which)];target.energyCards=names.map(n=>take(i,n));target.energies=target.energyCards.map(c=>c.energyType).filter(Boolean);
+  }
+  for(const [which,names] of Object.entries(options.tools?.[i]||{})){
+   const target=which==='active'?p.active:p.bench[Number(which)];target.tools=names.map(n=>take(i,n));
+   // Match the engine's HERO_CAPE maximum-HP invariant in this controlled fixture.
+   target.hp+=target.tools.filter(c=>c.name==='ヒーローマント').length*100;
+  }
+  if(options.stadiumHalves&&i===0){
+   for(let n=0;n<options.stadiumHalves;n++){const at=pools[i].findIndex(c=>c.validationReference?.combinedHalf==='right');if(at<0)throw Error('RIGHT_HALF_MISSING');p.hand.push(pools[i].splice(at,1)[0]);}
+   pools[i].sort((a,b)=>Number(!!a.validationReference?.combinedHalf)-Number(!!b.validationReference?.combinedHalf));
   }
   p.prizes=options.prizes?.[i]??6;p.prizeCards=pools[i].splice(0,p.prizes);p.deck=pools[i];
  });

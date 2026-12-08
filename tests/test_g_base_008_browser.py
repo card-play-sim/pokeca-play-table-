@@ -22,7 +22,7 @@ async def main():
    for player in s['players']:
     for card in [player['active'],*player['bench'],*player['hand'],*player['deck'],*player['prizeCards'],*player['discard']]:
      if card:
-      result.append(card['id']);result.extend(c['id'] for c in card.get('energyCards',[]))
+      result.append(card['id']);result.extend(c['id'] for c in card.get('energyCards',[]));result.extend(c['id'] for c in card.get('tools',[]))
    return sorted(result)
   async def resume(expected):
    await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
@@ -60,6 +60,28 @@ async def main():
    await page.locator('#'+side+'-right .deck').tap()
    assert await page.locator('#card-gallery-grid:visible').count()==0
    await page.locator('#sheet-close').tap()
+  # Exact physical halves must be distinguishable in a private deck search and hand review.
+  for n in (1,2):
+   state=await page.evaluate(FIXTURE,{'stadiumHalves':n,'hand':{'0':['シアノ']}})
+   own=state['players'][0];halves=[c for c in own['hand'] if c.get('validationReference',{}).get('combinedHalf')]
+   assert len(halves)==n and all(c['validationReference']['combinedHalf']=='right' for c in halves)
+   for card in halves:
+    opts=await page.evaluate('id=>PokecaMobile.port.getHandOptions("you",id)',card['id'])
+    assert not any(o.get('ok') and o.get('action',{}).get('type')=='play_stadium' for o in opts)
+   ident=own['hand'][0]['id']
+   await page.locator(f'#self-hand [data-card-id="{ident}"]').tap();await page.locator('#hand-actions button:enabled').first.tap()
+   await page.locator('#selection-cards').wait_for()
+   deck_halves=[c for c in own['deck'] if c.get('validationReference',{}).get('combinedHalf')]
+   assert len(deck_halves)==4-n
+   for card in deck_halves:
+    tile=page.locator(f'#selection-cards [data-selection-id="{card["id"]}"]')
+    suffix={'left':'左','right':'右'}[card['validationReference']['combinedHalf']]
+    assert await tile.locator('.deck-selection-name').inner_text()=='伝説の溶岩洞（'+suffix+'）'
+    assert '伝説の溶岩洞（'+suffix+'）' in await tile.get_attribute('aria-label')
+   await page.locator('#selection-hand-review-open').tap()
+   assert await page.locator('#selection-hand-review-grid .review-hand-card').filter(has_text='伝説の溶岩洞（右）').count()==n
+   await page.locator('#selection-hand-review-back').tap();await page.locator('#sheet-close').tap()
+   assert await snapshot()==state
   # Cover all six fixed-deck search trainers (including the five requested families).
   for name,deck in [('ハイパーボール',0),('ポケパッド',1),('なかよしポフィン',1),('シアノ',0),('トウコ',0),('たけしのスカウト',0),('アカマツ',1)]:
    print('START search '+name,flush=True)
@@ -174,10 +196,15 @@ async def main():
    await resume(after)
    reports.append({'name':name,'family':'search','domSelect':True,'cancelUnchanged':True,'conserved':True,'stateUpdated':True,'reloadExact':True})
   for name,owner in [('ポケモンいれかえ',0),('ボスの指令',1)]:
-   initial=await page.evaluate(FIXTURE,{'hand':{'0':[name]},'bench':{'0':['マシマシラ'],'1':['ドロンチ']}})
+   initial=await page.evaluate(FIXTURE,{'hand':{'0':[name]},'bench':{'0':['マシマシラ'],'1':['ドロンチ']},'energy':{'0':{'0':['基本悪エネルギー','基本悪エネルギー']},'1':{'0':['基本超エネルギー']}},'tools':{'0':{'0':['ヒーローマント']}}})
    ident=initial['players'][0]['hand'][0]['id'];target=initial['players'][owner]['bench'][0]['id'];old=initial['players'][owner]['active']['id']
    await page.locator(f'#self-hand [data-card-id="{ident}"]').tap();await page.locator('#hand-actions button:enabled').first.tap()
-   await page.locator(f'#selection-cards [data-selection-id="{target}"]').tap();await page.locator('#selection-confirm').tap()
+   tile=page.locator(f'#selection-cards [data-selection-id="{target}"]')
+   attachments=tile.locator('.selection-attachments');assert await attachments.is_visible()
+   assert await attachments.locator('.selection-existing-attachment').count()==(2 if owner==0 else 1)
+   assert await attachments.locator('.selection-existing-attachment').first.get_attribute('data-attached-count')==('2' if owner==0 else '1')
+   if owner==0:assert 'ヒーローマント' in await attachments.inner_text()
+   await tile.tap();await page.locator('#selection-confirm').tap()
    await page.wait_for_function('!document.querySelector("#sheet").open')
    await page.wait_for_function('([owner,id])=>PokecaMobile.port.getSnapshot().players[owner].active.id===id',arg=[owner,target])
    after=await snapshot();assert after['players'][owner]['active']['id']==target
