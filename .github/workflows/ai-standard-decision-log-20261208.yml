@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -100,5 +100,130 @@ jobs:
         with:
           name: standard-learning-mining-${{ matrix.shard }}
           path: artifacts/standard-mining/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+  tournament-audit:
+    if: contains(github.event.head_commit.message, '[audit-tournament]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reuse completed mining run without rerunning collection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 360); do
+            status=$(gh api repos/${{ github.repository }}/actions/runs/48090101964 --jq '.status')
+            if [ "$status" = completed ]; then
+              gh api repos/${{ github.repository }}/actions/runs/48090101964 --jq '{status,conclusion}'
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standard-learning-mining-*
+          run-id: 48090101964
+          github-token: ${{ github.token }}
+          path: artifacts/mining-audit-input
+      - name: Audit all shard reports and retest proposals on fresh paired seeds
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          mkdir -p artifacts/standard-mining-audit
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {assess}=require('./scripts/mine-standard-learning.cjs');
+          const {evaluate}=require('./scripts/verify-standard-counterfactual.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+          const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const key=x=>JSON.stringify(x),out='artifacts/standard-mining-audit';
+          const root='artifacts/standard-learning/development';
+          const bundle=fs.readFileSync('ui/engine.bundle.js','utf8'),build=hash(bundle);
+          const coverage=read(root+'/coverage.json'),manifest=read(root+'/manifest.json').sort((a,b)=>a.path.localeCompare(b.path));
+          assert.equal(coverage.split,'development');
+          assert.equal(coverage.finished,24);
+          assert.equal(manifest.length,coverage.finished);
+          assert.equal(coverage.errors.length,0);
+          const ids=new Set(),proposals=[],rows=[];
+          const freshSeeds=[257,293,331,379,421,463,509,557];
+          for(const [i,m] of manifest.entries()){
+            assert.equal(m.split,'tuning');
+            assert(/^artifacts\/standard-learning\/development\/[a-f0-9]{64}\.json$/.test(m.path));
+            const log=read(m.path),id=log.matchId,shard=i%4;
+            assert(!ids.has(id));ids.add(id);
+            assert.equal(log.policyBundleSha256,build);
+            const report=read('artifacts/mining-audit-input/standard-learning-mining-'+shard+'/'+id+'.json');
+            assert.equal(report.matchId,id);assert.equal(report.bundleSha256,build);
+            assert.equal(report.deckGroup,m.deckGroup);assert.equal(report.split,'tuning');
+            assert.equal(report.annotationApproved,false);assert.equal(report.adoptionApproved,false);
+            assert.equal(report.tested,report.cases.length);
+            assert.equal(report.errors,0,'mining error requires repair');
+            assert.equal(report.candidates,report.cases.filter(c=>c.status==='candidate').length);
+            const decisions=new Map(log.learning.records.map(r=>[r.decisionId,r])),caseKeys=new Set();
+            for(const c of report.cases){
+              const d=decisions.get(c.decisionId);
+              assert(d&&d.outcome.executionMatched&&d.annotation.status==='unreviewed');
+              assert.equal(c.matchId,id);assert.equal(c.group,log.learning.group);
+              assert.equal(c.featuresSha256,hash(key(d.features)));
+              assert.equal(c.bundleSha256,build);assert.equal(c.approved,false);
+              assert.equal(key(c.old),key(d.selected));
+              assert(d.features.legalActions.some(a=>key(a)===key(c.alternative)));
+              const ck=key([c.decisionId,c.alternative]);assert(!caseKeys.has(ck));caseKeys.add(ck);
+              assert.equal(c.evidence.matchId,id);assert.equal(c.evidence.decisionId,c.decisionId);
+              assert.equal(c.evidence.bundleSha256,build);
+              assert(c.evidence.pairs.every(p=>key(p.old.root)===key(c.old)&&key(p.next.root)===key(c.alternative)));
+              const result=assess(c.evidence,report.seeds);
+              assert.equal(result.status,c.status);assert.equal(result.better,c.better);assert.equal(result.worse,c.worse);
+              if(c.status==='candidate')proposals.push({path:m.path,deckGroup:m.deckGroup,c});
+            }
+            rows.push({id,shard,deckGroup:m.deckGroup,tested:report.tested,candidates:report.candidates});
+          }
+          for(let shard=0;shard<4;shard++){
+            const dir='artifacts/mining-audit-input/standard-learning-mining-'+shard;
+            const expected=rows.filter(r=>r.shard===shard);
+            assert.deepEqual(fs.readdirSync(dir).filter(x=>/^[a-f0-9]{64}\.json$/.test(x)).sort(),expected.map(r=>r.id+'.json').sort());
+            const summary=read(dir+'/summary.json');
+            assert.equal(summary.shard,shard);assert.equal(summary.matches,expected.length);
+            assert.equal(summary.errors,0);assert.equal(summary.adoptionApproved,false);
+            for(const k of ['tested','candidates'])assert.equal(summary[k],expected.reduce((n,r)=>n+r[k],0));
+          }
+          const replication=[];
+          (async()=>{
+            // At most one proposal per deck pair in this first bounded replication.
+            const groups=new Set();
+            for(const p of proposals.sort((a,b)=>b.c.better-a.c.better||a.c.decisionId.localeCompare(b.c.decisionId))){
+              if(groups.has(p.deckGroup))continue;
+              groups.add(p.deckGroup);
+              assert(freshSeeds.every(s=>!p.c.evidence.pairs.some(x=>x.seed===s)));
+              const report=await evaluate(read(p.path),p.c.decisionId,p.c.alternative,bundle,{seeds:freshSeeds,maxActions:400});
+              const result=assess(report,freshSeeds);
+              const record={deckGroup:p.deckGroup,decisionId:p.c.decisionId,old:p.c.old,alternative:p.c.alternative,...result,evidence:report,verified:false};
+              replication.push(record);
+              fs.writeFileSync(out+'/replication-'+replication.length+'.json',JSON.stringify(record,null,2));
+              console.log('FRESH_SEED_REPLICATION',JSON.stringify({deckGroup:p.deckGroup,decisionId:p.c.decisionId,status:result.status,better:result.better,worse:result.worse}));
+            }
+            const result={matches:rows.length,tested:rows.reduce((n,r)=>n+r.tested,0),proposals:proposals.length,replicated:replication.length,replicatedCandidates:replication.filter(r=>r.status==='candidate').length,verified:0,adoptionApproved:false,limitations:'Fresh execution seeds only, same recorded hidden checkpoint. Independent hidden-state validation and full holdout required before labels or deployment.',rows};
+            fs.writeFileSync(out+'/summary.json',JSON.stringify(result,null,2));
+            console.log('STANDARD_MINING_AUDIT',JSON.stringify(result));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-learning-mining-audit
+          path: artifacts/standard-mining-audit
           retention-days: 14
           if-no-files-found: warn
