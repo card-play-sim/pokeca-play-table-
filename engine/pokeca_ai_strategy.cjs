@@ -607,38 +607,52 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
     if(original&&leaf.committed&&!leaf.win)return;
     if(leaf.first&&(!node.best||leaf.score>node.best.score))node.best={first:leaf.first,score:leaf.score,proved:leaf.proved,win:leaf.win};
   };
-  for(let iteration=0;iteration<iterations&&used<nodeBudget;iteration++){
+  // Keep every successful rollout edge in the tree. Failed previews are
+  // consumed once as well, so the same parent/action cannot use budget twice.
+  const expandable=node=>node.untried.length>0||node.children.some(expandable);
+  function expand(node){
+    while(node.untried.length&&used<nodeBudget){
+      const index=Math.floor(random()*Math.min(3,node.untried.length));
+      const action=node.untried.splice(index,1)[0],child=advance(node,action);
+      if(!child)continue;
+      node.children.push(child);
+      return child;
+    }
+    return null;
+  }
+  for(let iteration=0;iteration<iterations&&used<nodeBudget&&expandable(root);iteration++){
     let node=root;const path=[root];
-    // Select already-explored routes by their average result and uncertainty.
-    while(!node.untried.length&&node.children.length){
-      node=node.children.reduce((best,child)=>{
+    // Exhausted terminal routes no longer consume search iterations.
+    while(!node.untried.length){
+      const candidates=node.children.filter(expandable);
+      if(!candidates.length)break;
+      node=candidates.reduce((best,child)=>{
         const value=x=>x.visits?x.sum/x.visits+1.4*Math.sqrt(Math.log(Math.max(2,node.visits))/x.visits):Infinity;
         return !best||value(child)>value(best)?child:best;
       },null);
       path.push(node);
     }
-    // Expand one previously untested legal preparation.
-    while(node.untried.length&&used<nodeBudget){
-      const index=Math.floor(random()*Math.min(3,node.untried.length));
-      const action=node.untried.splice(index,1)[0],child=advance(node,action);
-      if(!child)continue;
-      node.children.push(child);node=child;path.push(node);break;
+    let child=expand(node);
+    if(child){node=child;path.push(node);}
+    // Explore root alternatives before investing in longer continuations.
+    // This keeps the existing branch, depth and transition budgets.
+    while(!root.untried.length&&node.depth<maxDepth&&!node.win&&used<nodeBudget){
+      child=expand(node);if(!child)break;
+      node=child;path.push(node);
     }
-    let leaf=node,bestLeaf=node;
-    // Sample a short continuation. Any unknown or random transition is
-    // rejected by the canonical preview boundary instead of guessed.
-    while(leaf.depth<maxDepth&&!leaf.win&&leaf.untried.length&&used<nodeBudget){
-      const choices=leaf.untried.slice(0,3);
-      const offset=Math.floor(random()*choices.length);
-      let child=null;
-      for(let i=0;i<choices.length&&!child&&used<nodeBudget;i++)child=advance(leaf,choices[(offset+i)%choices.length]);
-      if(!child)break;
-      leaf=child;if(leaf.score>bestLeaf.score)bestLeaf=leaf;
+    // Record each valid prefix separately. A high-scoring but disallowed
+    // supporter/retreat continuation must not hide a safe shorter route.
+    for(let i=0;i<path.length;i++){
+      let rewardNode=path[i];
+      for(let j=i;j<path.length;j++){
+        const leaf=path[j];
+        recordBest(path[i],leaf);
+        if((!original||!leaf.committed||leaf.win)&&leaf.score>rewardNode.score)rewardNode=leaf;
+      }
+      const reward=rewardNode.win?10:Math.max(-10,Math.min(10,rewardNode.score/100));
+      path[i].visits++;path[i].sum+=reward;
     }
-    const reward=bestLeaf.win?10:Math.max(-10,Math.min(10,bestLeaf.score/100));
-    for(const visited of path){visited.visits++;visited.sum+=reward;recordBest(visited,bestLeaf);}
     if(root.best?.win)return root.best.first;
-    if(!root.children.length&&!root.untried.length)break;
   }
   // First experiment: accept only a proven prize-taking route or an exact
   // new attack from a passing position, and require a meaningful advantage.
