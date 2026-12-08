@@ -1633,18 +1633,39 @@ window.PokecaMobileBuild='258';
     const target=targetName?' → '+targetName:'';
     return (Object.hasOwn(labels,c)?labels[c]:'カードの効果を処理した')+(d.name?' · '+d.name:'')+(d.cardName?' · '+d.cardName:'')+(d.cards?.length?' · '+d.cards.map(c=>c.name).join(' / '):'')+(amount?' · '+amount:'')+target+(d.prevented?'（防止）':'');
   }
+  function matchLogFile(){
+    const s=view(),context=receiptContext(s),matchId=String(port.getSessionId()||'match').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80);
+    if(!s.history.length)throw Error('まだ書き出せるログがありません');
+    const practice=s.mode==='practice'&&!s.referenceEffectValidation;
+    const kind=s.referenceEffectValidation?'reference-match':practice?'practice':'test-match';
+    const date=new Date().toISOString(),stamp=date.replace(/[:.]/g,'-');
+    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
+    return {text:JSON.stringify(log,null,2),filename:'pokeca-'+kind+'-log-'+stamp+'-'+matchId+'.json',practice};
+  }
   function downloadMatchLog(){
     try{
-      const s=view(),context=receiptContext(s),matchId=String(port.getSessionId()||'match').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80);
-      if(!s.history.length){toast('まだ書き出せるログがありません');return;}
-      const practice=s.mode==='practice'&&!s.referenceEffectValidation;
-      const kind=s.referenceEffectValidation?'reference-match':practice?'practice':'test-match';
-      const date=new Date().toISOString(),stamp=date.replace(/[:.]/g,'-');
-      const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
-      const blob=new Blob([JSON.stringify(log,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download='pokeca-'+kind+'-log-'+stamp+'-'+matchId+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      const {text,filename,practice}=matchLogFile();
+      const blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
       toast((practice?'操作練習':'対戦')+'ログのダウンロードを開始しました');
     }catch(error){toast('ログを書き出せません：'+error.message);}
+  }
+  async function copyMatchLog(){
+    try{
+      const {text}=matchLogFile();
+      if(!navigator.clipboard?.writeText)throw Error('コピー非対応');
+      await navigator.clipboard.writeText(text);
+      toast('ログをコピーしました。ChatGPTの入力欄に貼り付けてください');
+    }catch(error){toast('コピーできません。ダウンロードしたJSONをChatGPTに添付してください');}
+  }
+  async function shareMatchLog(){
+    try{
+      const {text,filename}=matchLogFile(),file=new File([text],filename,{type:'application/json'});
+      if(!navigator.share||!navigator.canShare?.({files:[file]})){
+        toast('ファイル共有非対応です。JSONをダウンロードしてChatGPTに添付してください');return;
+      }
+      await navigator.share({files:[file],title:'ポケカ対戦ログ'});
+    }catch(error){if(error?.name!=='AbortError')toast('共有できません。JSONをダウンロードしてChatGPTに添付してください');}
   }
   function history(){
     const s=view(),events=s.history.slice().reverse(),groups=[],context=receiptContext(s),indices=new Map(s.history.map((e,i)=>[e,i]));
@@ -1660,9 +1681,11 @@ window.PokecaMobileBuild='258';
     const logClass=e=>e.player==='ai'?'log-opponent':'log-self';
     const overview=highlights.length?highlights.map(e=>'<div class="log-highlight '+logClass(e)+'"><span class="log-player">'+(e.player==='ai'?'相手':'自分')+'</span><span class="log-description">'+esc(describe(e))+'</span></div>').join(''):'<p>まだ主な行動はありません。</p>';
     const rows=groups.map((g,i)=>'<details class="log-turn '+(g.player==='相手'?'log-turn-opponent':'log-turn-self')+'" '+(i<2?'open':'')+'><summary><strong>ターン '+esc(g.turn)+' · '+g.player+'</strong><span>'+g.events.length+'件</span></summary><ol class="log-events">'+g.events.map(e=>'<li class="'+(relevant(e)?'log-important':'log-minor')+' '+logClass(e)+'"><span class="log-event-label">'+(e.player==='ai'?'相手':'自分')+'</span><span>'+esc(describe(e))+'</span></li>').join('')+'</ol></details>').join('');
-    openSheet('対戦履歴',`<button type="button" class="primary" id="export-log" style="width:100%">↓ ログをダウンロード（JSON）</button><div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div>${validationUI?'<details class="log-export"><summary>研究用（開発者向け）</summary><div class="menu-list">':''}${validationUI?'<button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button>':''}${validationUI?'</div></details>':''}`);
+    openSheet('対戦履歴',`<button type="button" class="primary" id="export-log" style="width:100%">↓ ログをダウンロード（JSON）</button><div class="menu-list"><button type="button" id="copy-match-log">ログをコピー（ChatGPTに貼り付け）</button><button type="button" id="share-match-log">ログファイルを共有</button></div><p>ChatGPTには保存したJSONを添付、またはコピーしたログを貼り付けてください。</p><div class="log-overview"><strong>直近の主な行動</strong>${overview}</div><div class="log-heading">ターンごとの履歴 <small>タップで開閉</small></div><div class="log-turns">${rows}</div>${validationUI?'<details class="log-export"><summary>研究用（開発者向け）</summary><div class="menu-list">':''}${validationUI?'<button id="research-open">操作前後・研究履歴を確認</button><button id="export-research">研究ログJSONを書き出す（非公開情報を含む）</button>':''}${validationUI?'</div></details>':''}`);
     if(validationUI){$('research-open').onclick=researchHistory;$('export-research').onclick=()=>downloadJSON(port.getResearchLog(),'pokeca-research-'+port.getResearchLog().matchId+'.json');}
     $('export-log').onclick=downloadMatchLog;
+    $('copy-match-log').onclick=copyMatchLog;
+    $('share-match-log').onclick=shareMatchLog;
   }
   function researchHistory(){const log=port.getResearchLog();openSheet('操作前後・研究履歴',`<p>対戦ID：${esc(log.matchId)}。評価値は未設定です。</p><div id="research-steps" class="menu-list"></div>`);for(const step of log.steps){$('research-steps').append(button(`TURN ${step.turnNumber} · ${step.playerId} · ${step.action.type} · ${step.legality}`,()=>researchStep(step.sequence)));}}
   function researchStep(sequence){const step=port.getResearchStep(sequence);if(!step)return;
