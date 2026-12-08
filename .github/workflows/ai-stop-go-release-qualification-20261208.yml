@@ -1,0 +1,120 @@
+name: AI stop-go 144-game release qualification
+on:
+  push:
+    branches: [ai/stop-go-release-qualification-20261208]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check strategy syntax
+        run: node --check engine/pokeca_ai_strategy.cjs
+      - name: Verify self-attachment draw order and protection boundaries
+        run: |
+          node tests/ai-self-attach-draw-order-20261208.cjs
+          node tests/ai-stop-go-opening-retreat-20261208.cjs
+  match:
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+        group: [0,1,2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Compare self-attachment draw order with published AI on paired tournament decks
+        run: |
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git show eefe3e70991f8b09f0b55e9f9c02025d52f1d9c4:tests/ai-combined-tree-holdout.cjs > tests/ai-combined-tree-holdout.cjs
+          git show c3e59b670e834775108d563ae63a5832b39ce802:ui/engine.bundle.js > /tmp/combined-tree-control.bundle.js
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let s=fs.readFileSync(p,'utf8');
+          const replace=(a,b)=>{assert.equal(s.split(a).length,2,a);s=s.replace(a,b);};
+          const group=Number(process.env.EVAL_GROUP);assert([0,1,2].includes(group));
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:process.env.GITHUB_SHA,controlCommit:'c3e59b670e834775108d563ae63a5832b39ce802'");
+          replace("Math.imul(250001+shard",`Math.imul(${1650001+group*1000}+shard`);
+          replace("Math.imul(260001+shard",`Math.imul(${1660001+group*1000}+shard`);
+          replace("control:q=>control(legacyMenu(q))","control:q=>control(q)");
+          replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes});");
+          if(group!==2){
+          replace("d.split==='holdout'","d.split==='development'");
+          replace("const mirrorIndex=[0,1,2,3,0,1][shard];","const mirrorIndex=[1,2,1,2,1,2][shard];");
+          replace("const cross=await compare(decks,crossSeed),mirror=await compare(Array.from({length:4},()=>decks[mirrorIndex]),mirrorSeed);","assert(decks[2].cards.some(c=>c.name==='オーガポン みどりのめんex')); const cross=await compare([decks[2],decks[[0,1,3,0,1,3][shard]],decks[2],decks[[0,1,3,0,1,3][shard]]],crossSeed),mirror=await compare(Array.from({length:4},()=>decks[mirrorIndex]),mirrorSeed);");
+          }
+          replace("const output={candidateCommit:","const output={group:Number(process.env.EVAL_GROUP),candidateCommit:");
+          fs.writeFileSync(p,s);
+          NODE
+          node tests/ai-combined-tree-holdout.cjs
+          mv artifacts/combined-tree-holdout/shard-${TOURNAMENT_PAIR}.json artifacts/combined-tree-holdout/group-${EVAL_GROUP}-shard-${TOURNAMENT_PAIR}.json
+        env:
+          EVAL_GROUP: ${{ matrix.group }}
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stop-go-qualification-${{ matrix.group }}-${{ matrix.pair }}
+          path: artifacts/combined-tree-holdout/
+          if-no-files-found: error
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stop-go-qualification-*
+          path: results
+          merge-multiple: true
+      - name: Verify 144 completed games and fairness
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(f=>/^group-[0-2]-shard-[0-5]\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          assert.equal(rows.length,18);
+          const seeds=new Set(),shards=new Set(),totals={wins:0,losses:0,attempted:0,unfinished:0};
+          let privacy=0;const changes={},byGroup=[0,1,2].map(group=>({group,wins:0,losses:0,attempted:0,unfinished:0,changes:{}}));
+          for(const r of rows){
+            assert.equal(r.candidateCommit,process.env.GITHUB_SHA);
+            assert.equal(r.controlCommit,'c3e59b670e834775108d563ae63a5832b39ce802');
+            assert([0,1,2].includes(r.group));const key=r.group+':'+r.shard;assert(!shards.has(key));shards.add(key);
+            for(const seed of [r.crossSeed,r.mirrorSeed]){assert(!seeds.has(seed));seeds.add(seed);}
+            assert.equal(r.privacy.length,2);assert(r.privacy.every(p=>p.passed===true));privacy+=2;
+            for(const m of [r.cross,r.mirror]){
+              assert.equal(m.attempted,4);assert.equal(m.unfinished,0);assert.equal(m.wins+m.losses,4);
+              for(const k of Object.keys(totals)){totals[k]+=m[k];byGroup[r.group][k]+=m[k];}
+              for(const [key,value] of Object.entries(m.changes||{})){changes[key]=(changes[key]||0)+value;byGroup[r.group].changes[key]=(byGroup[r.group].changes[key]||0)+value;}
+            }
+          }
+          assert.equal(totals.attempted,144);assert.equal(privacy,36);assert.equal(seeds.size,36);assert.equal(shards.size,18);for(const g of byGroup)assert.equal(g.attempted,48);
+          console.log('STOP_GO_QUALIFICATION_COMPARISON '+JSON.stringify({totals,privacy,changes,byGroup,baseline:'c3e59b670e834775108d563ae63a5832b39ce802'}));
+          NODE
