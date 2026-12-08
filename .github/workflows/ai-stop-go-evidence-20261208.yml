@@ -1,0 +1,40 @@
+name: AI stop-go reversal evidence
+on:
+  push:
+    branches: [ai/stop-go-evidence-20261208]
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - name: Extract exact public positions for verified reversals
+        run: |
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          node --check tests/ai-loss-replay-diagnostic-20261208.cjs
+          node --check tests/ai-loss-replay-launch-20261208.cjs
+          node tests/ai-loss-replay-launch-20261208.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stop-go-evidence-${{ matrix.pair }}
+          path: artifacts/loss-replay/
+          if-no-files-found: error
