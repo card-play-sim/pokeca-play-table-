@@ -1,0 +1,44 @@
+name: Oil Machine Gun published battle audit
+on:
+  push:
+    branches: [audit/oil-machine-gun-public-20261208]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: bash scripts/install-ci-chromium.sh
+      - name: Require exact live release bytes
+        run: |
+          python - <<'PY'
+          import hashlib,pathlib,time,urllib.request
+          root='https://card-play-sim.github.io/pokeca-play-table-/'
+          paths=['sw.js','ui/mobile.js','ui/mobile.css','ui/engine.bundle.js']
+          expected={p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest() for p in paths}
+          for attempt in range(40):
+              try:
+                  actual={}
+                  for p in paths:
+                      req=urllib.request.Request(root+p+'?audit=67496826adae7382a968863d7696f69b565a3501&attempt='+str(attempt),headers={'Cache-Control':'no-cache'})
+                      with urllib.request.urlopen(req,timeout=15) as f: actual[p]=hashlib.sha256(f.read()).hexdigest()
+                  if actual==expected:
+                      print('PUBLIC_EXACT_BYTES',actual,flush=True)
+                      break
+              except OSError as e: print(str(e),flush=True)
+              time.sleep(15)
+          else: raise SystemExit('Expected public release not served')
+          PY
+      - name: Real published battle DOM audit
+        env:
+          POKECA_TEST_URL: https://card-play-sim.github.io/pokeca-play-table-/
+        run: python tests/audit-oil-machine-gun-dom.py
