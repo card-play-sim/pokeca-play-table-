@@ -7117,10 +7117,24 @@ function previewAIPublicCopy(observation,actor,action){
   const selected=lateCopyEntriesFor(g,choice).find(e=>lateCopyKey(e)===action.copyChoice);
   if(!selected||selected.trainer||!choice.entries?.some(e=>e.key===action.copyChoice&&e.id===id(selected.holder)))return unknown;
   const plan=selected.move.plan;
-  if(!plan||plan.mechanic!=='VANILLA_DAMAGE'||!Array.isArray(plan.commands)||plan.commands.some(c=>c!=='DAMAGE')||
-     !lateCopyCondition(g,actor,selected))return unknown;
+  if(!plan||!Array.isArray(plan.commands)||!lateCopyCondition(g,actor,selected))return unknown;
+  // Public prize-count win: e.g. N's Sigilyph. Do not assign a speculative
+  // value to the effect when the exact printed win condition is not met.
+  if(plan.mechanic==='ATTACK_PRIZE_COUNT_WIN'&&plan.commands.length===1&&plan.commands[0]==='ADD_STATE'){
+   const own=player(g,actor);
+   return Number.isInteger(plan.threshold)&&own.prizes===plan.threshold&&
+     !hasSpecialCondition(own.active,'CONFUSED')&&!own.active.referenceNextCoinGate?
+     {damage:0,exact:true,win:true}:unknown;
+  }
+  // The original attacker supplies damage counters and energy, not the
+  // benched Pokemon whose move is copied. The shared preview uses that attacker.
+  const damageOnly=new Set(['VANILLA_DAMAGE','SELF_COUNTER_DAMAGE','BENCH_COUNT_DAMAGE','MOON_RONDO','EX_COUNT_DAMAGE','ATTACK_TAKEN_PRIZES_DAMAGE','SCALED_ATTACK_DAMAGE','IGNORE_DEFENDER_EFFECTS','ATTACK_IGNORE_DAMAGE_RULES']);
+  const terminalOnly=plan.mechanic==='NO_NEXT_ATTACK'&&plan.commands.every(c=>['DAMAGE','ADD_STATE'].includes(c));
+  if(!terminalOnly&&(!damageOnly.has(plan.mechanic)||plan.commands.some(c=>c!=='DAMAGE')))return unknown;
   const x=lateCopyEffective(g,choice,selected);
-  return previewAIAttackEffect(g,actor,{type:'attack_turn'},{evaluateKnockout:true},x.effect);
+  const hit=previewAIAttackEffect(g,actor,{type:'attack_turn'},{evaluateKnockout:true},x.effect);
+  // Do not ignore the downside of an attack lock except when it ends the game.
+  return terminalOnly&&hit.win!==true?unknown:hit;
  }catch(_){return unknown;}
 }
 function previewAIFollowup(observation,actor,action){
