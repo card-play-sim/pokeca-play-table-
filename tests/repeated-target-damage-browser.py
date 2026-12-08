@@ -47,12 +47,18 @@ with sync_playwright() as p:
     assert page.locator("#title").inner_text()=="ダメカン6個をのせる"
     page.get_by_role("button",name="キャンセル").click()
     assert page.evaluate("window.result") is None
+    # A dialog close event is queued by Chromium. Drain it before reopening
+    # so the preceding test's close cannot cancel the new selection session.
+    page.evaluate("() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
     page.evaluate("""() => {window.result='pending';selectReferenceCounters({...req,candidates:Array.from({length:6},(_,i)=>({id:String(i),name:'同名ポケモン'}))}).then(x=>window.result=x)}""")
+    page.locator('#sheet[open] .counter-target').first.wait_for(state='visible')
     tiles=page.locator('.counter-target')
     assert tiles.count()==6
     for width in (360,390,430,936):
         page.set_viewport_size({'width':width,'height':850})
+        page.evaluate('() => new Promise(resolve=>requestAnimationFrame(resolve))')
         boxes=[tiles.nth(i).bounding_box() for i in range(6)]
+        assert all(b is not None for b in boxes), (width, boxes, page.locator('#sheet').evaluate('(e)=>e.open'))
         assert len({round(b['x']) for b in boxes[:4]})==4,boxes
         assert len({round(b['y']) for b in boxes[:4]})==1,boxes
         assert boxes[4]['y']>boxes[0]['y'] and abs(boxes[4]['x']-boxes[0]['x'])<1,boxes

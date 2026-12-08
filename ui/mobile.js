@@ -2463,9 +2463,11 @@ window.PokecaMobileBuild='258';
     const description=repeated?'同じポケモンを複数回選べます。1回につき'+unit+'ダメージ。弱点・抵抗力を計算せず、選択確定後にまとめてダメージを与えます。':'合計'+required+'個を指定してください。対象はエンジンが許可したポケモンだけです。';
     openSheet(title,'<p>'+description+'</p><small>配分後は効果適用前の予測です。実際のダメージやきぜつは防御効果などを反映して確定します。</small><p id="reference-counter-progress" role="status" aria-live="polite"></p><div id="reference-counter-choices"></div><div id="reference-counter-submit"></div>');
     let settled=false;
-    const finish=value=>{if(settled)return;settled=true;sheet.removeEventListener('close',cancel);closeSheet();resolve(value);};
+    const finish=value=>{if(settled)return;settled=true;sheet.removeEventListener('close',onClose);closeSheet();resolve(value);};
     const cancel=()=>finish(null);
-    sheet.addEventListener('close',cancel,{once:true});
+    // Ignore a queued close event from an earlier dialog session after reopening.
+    const onClose=()=>{if(!sheet.open)cancel();};
+    sheet.addEventListener('close',onClose);
     const paint=()=>{
       const total=Object.values(allocation).reduce((a,b)=>a+b,0);
       const suffix=repeated?'回':'個';
