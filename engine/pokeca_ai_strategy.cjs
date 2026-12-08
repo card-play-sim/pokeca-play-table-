@@ -183,6 +183,20 @@ function effectPlan(own, action, runtime) {
   return runtime.record(own.hand.find(card => id(card) === action.cardId))?.mainPlan;
 }
 
+// Only our known hand can establish an evolution route. Score marginal
+// attachment value, not the printed damage of an evolution we cannot pay.
+function knownEvolutionAttachmentGain(own,target,energy,power){
+  if(!target||!energy||!target.name&&!target.species)return 0;
+  const before=target.energyCards||[];
+  let gain=0;
+  for(const card of own.hand){
+    if(card.kind!=='pokemon'||!card.evolvesFrom||card.evolvesFrom!==(target.species||target.name))continue;
+    const evolved={...card,energyCards:before};
+    const prepared={...evolved,energyCards:[...before,energy]};
+    gain=Math.max(gain,power(prepared)-power(evolved));
+  }
+  return gain;
+}
 function preparationRank(g, own, opponent, action, strategy, runtime) {
   const { phase, deck, profile, behind } = strategy;
   const opening = phase === 'setup', finishing = phase === 'finish';
@@ -204,8 +218,12 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     if (energy?.kind !== 'energy' || !target) return 0;
     const prepared = { ...target, energyCards: [...(target.energyCards || []), energy] };
     const gain = power(prepared) - power(target);
-    return Math.min(85, gain * (active ? 2.2 : 1.65)) + (active && finishing ? 12 : 0) +
-      (!active && reservePower < 40 ? 22 : 0);
+    const evolutionGain=finishing?0:knownEvolutionAttachmentGain(own,target,energy,power);
+    const growth=Math.min(40,Math.max(0,evolutionGain-Math.max(0,gain))*(opening?1.35:0.9));
+    const useful=gain>0.001||evolutionGain>0.001;
+    return Math.min(85, gain * (active ? 2.2 : 1.65)) + growth +
+      (active && finishing ? 12 : 0) +
+      (!active && reservePower < 40 && useful ? 22 : 0);
   }
   if (action.type === 'evolve') {
     const evolved = own.hand.find(c => id(c) === action.cardId);
@@ -1049,5 +1067,5 @@ function chooseTacticalCandidate(input) {
   }catch{return normal;}
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
+module.exports = { deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
