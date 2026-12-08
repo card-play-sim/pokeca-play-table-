@@ -836,7 +836,22 @@ function visibleDevelopmentValue(state,actor,runtime){
 }
 // Compare a quiet preparation or pass against alternative visible setup.
 // Preserve opaque effects, terminal attacks and paid retreat decisions.
-function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
+function bestVisibleDevelopmentContinuation(state,first,initial,{rank,advance,evaluate,fee}){
+  if(!initial||initial.win||first.type==='end_turn')return initial;
+  let best=initial;
+  // Compare at most two distinct, legal, visible continuations for each
+  // root, including the ordinary policy's root. Never infer a hidden draw.
+  const ranked=rank(state).filter(row=>row.action.type!==first.type);
+  for(const action of diverseTreeBranches(ranked,2)){
+    const after=advance(state,action);
+    if(!after)continue;
+    const value=evaluate(after,fee(first)+fee(action));
+    if(value&&(value.win||value.immediate>=initial.immediate-8)&&value.score>best.score)best=value;
+    if(best.win)break;
+  }
+  return best;
+}
+function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=18}={}){
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
   const types=new Set(['bench_basic','evolve','attach_energy','end_turn']);
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
@@ -875,7 +890,16 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   const fee=a=>a.type==='end_turn'?0:a.type==='bench_basic'?8:5;
   const initial=advance(g,normal);
   if(!initial)return normal;
-  const baseline=evaluate(initial,fee(normal));
+  const strategy=strategyFor(g,own,enemy);
+  const continuationRank=state=>{
+    const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
+    const next=runtime.previewAIOptions(state,actor,{attacks:0,preparations:16,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true}).next;
+    return next.filter(a=>types.has(a.type)&&a.type!=='end_turn'&&!a.referenceTrainerCoinStart)
+      .map((action,index)=>({action,index,score:preparationRank(state,side,rival,action,strategy,runtime)}))
+      .sort((a,b)=>b.score-a.score||a.index-b.index);
+  };
+  const continuation={rank:continuationRank,advance,evaluate,fee};
+  const baseline=bestVisibleDevelopmentContinuation(initial,normal,evaluate(initial,fee(normal)),continuation);
   if(!baseline||baseline.win)return normal;
   // Keep the established attachment when it enables a currently usable
   // counter-transfer ability. A speculative weak attack is not enough to
@@ -883,7 +907,6 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   const holder=normal.type==='attach_energy'?(normal.target==='active'?own.active:own.bench[normal.target]):null;
   const counterSetup=Boolean(holder&&runtime.publicCounterTransferReady&&
     !runtime.publicCounterTransferReady(g,actor,id(holder))&&runtime.publicCounterTransferReady(initial,actor,id(holder)));
-  const strategy=strategyFor(g,own,enemy);
   const ranked=legalActions.filter(a=>types.has(a.type)&&a.type!=='end_turn'&&JSON.stringify(a)!==JSON.stringify(normal))
     .map((action,index)=>({action,index,score:preparationRank(g,own,enemy,action,strategy,runtime)}))
     .sort((a,b)=>b.score-a.score||a.index-b.index);
@@ -891,7 +914,7 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   for(const action of diverseTreeBranches(ranked,5)){
     const state=advance(g,action);
     if(!state)continue;
-    let value=evaluate(state,fee(action));
+    const value=bestVisibleDevelopmentContinuation(state,action,evaluate(state,fee(action)),continuation);
     if(!value)continue;
     // A quiet setup must not trade away an existing strong attack or walk
     // into a terminal public reply. No speculative supporter or coin action.
@@ -1050,4 +1073,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, bestVisibleDevelopmentContinuation, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
