@@ -58,6 +58,19 @@ async def main():
    await zoom('#self-active .card');await zoom('#self-hand .card:first-child')
    await page.screenshot(path=str(ROOT/f'artifacts/ui-control-008-{width}.png'),full_page=True)
    reports.append({'viewport':[width,height],'withinViewport':True,'legalMarksMatchPort':True,'zoneBacksAndCounts':True,'longPressNoMutation':True,'specialEnergyName':True})
+  # A real paired stadium uses its physical IDs and full official print without clipping.
+  pair=await page.evaluate(FIXTURE,{'stadiumHalves':1,'stadiumOnField':True})
+  for width,height in [(360,640),(390,844),(430,932),(851,393)]:
+   await page.set_viewport_size({'width':width,'height':height})
+   assert await page.locator('#stadium-name').inner_text()=='伝説の溶岩洞（左右）'
+   assert '進化ポケモン' in await page.locator('#stadium-effect-summary').inner_text()
+   assert await page.locator('#stadium-art [data-halves="left right"]').count()==1
+   assert await page.locator('#stadium').evaluate('el=>{const r=el.getBoundingClientRect(),a=el.querySelector(".stadium-art").getBoundingClientRect(),t=el.querySelector("#stadium-effect-summary");return a.top>=r.top&&a.bottom<=r.bottom&&t.scrollHeight<=t.clientHeight+1&&t.scrollWidth<=t.clientWidth+1}')
+   assert await snap()==pair
+  await page.locator('#stadium').tap();assert '進化ポケモン' in await page.locator('#stadium-current-detail').inner_text();await page.locator('#sheet-close').tap()
+  assert await snap()==pair
+  await page.set_viewport_size({'width':412,'height':915})
+  s=await page.evaluate(FIXTURE,{'active':['メガガルーラex','ドラメシヤ'],'bench':{'0':['マシマシラ'],'1':['ドロンチ']},'hand':{'0':['基本悪エネルギー','エネルギーつけかえ','ポケモンいれかえ','アカマツ','ファイアローex','ヒーローマント','シェイミ']},'energy':{'0':{'active':['基本悪エネルギー','基本悪エネルギー','イグニッションエネルギー']}}})
   cards={x['name']:x['id'] for x in s['players'][0]['hand']};active=s['players'][0]['active']['id'];bench=s['players'][0]['bench'][0]['id']
   # Short tap must select rather than zoom; physical basic attachment then shared move.
   await page.locator(f'#self-hand [data-card-id="{cards["基本悪エネルギー"]}"]').tap();assert not await page.locator('#card-zoom').evaluate('e=>e.open')
@@ -93,6 +106,11 @@ async def main():
   await page.locator('#stadium.legal-target').tap()
   await page.wait_for_function('PokecaMobile.port.getSnapshot().stadium?.name==="ロケット団の監視塔"')
   await zoom('#stadium','ロケット団の監視塔',background_close=True)
+  before=await snap();await page.locator('#stadium').tap()
+  assert await page.locator('#stadium-current-detail').is_visible()
+  assert 'ロケット団の監視塔' in await page.locator('#stadium-current-detail').inner_text()
+  assert await page.locator('#stadium-current-detail img:not([hidden])').count()==1
+  await page.locator('#sheet-close').tap();assert await snap()==before
   await hand('ヒーローマント').tap()
   await page.locator('#self-bench .card').first.tap()
   tool=page.locator('#self-bench .attached-tool-card img:not([hidden])')

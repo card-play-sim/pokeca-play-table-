@@ -28,6 +28,10 @@ async options => {
    // Match the engine's HERO_CAPE maximum-HP invariant in this controlled fixture.
    target.hp+=target.tools.filter(c=>c.name==='ヒーローマント').length*100;
   }
+  if(options.stadiumOnField&&i===0){
+   const pull=half=>{const at=pools[i].findIndex(c=>c.validationReference?.combinedHalf===half);if(at<0)throw Error('STADIUM_HALF_MISSING');return pools[i].splice(at,1)[0];};
+   g.stadium=pull('right');g.referenceStadiumPair=pull('left');g.stadiumOwner=p.id;
+  }
   if(options.stadiumHalves&&i===0){
    for(let n=0;n<options.stadiumHalves;n++){const at=pools[i].findIndex(c=>c.validationReference?.combinedHalf==='right');if(at<0)throw Error('RIGHT_HALF_MISSING');p.hand.push(pools[i].splice(at,1)[0]);}
    pools[i].sort((a,b)=>Number(!!a.validationReference?.combinedHalf)-Number(!!b.validationReference?.combinedHalf));
