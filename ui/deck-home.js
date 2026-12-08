@@ -51,15 +51,17 @@
   let managingDecks=false;
   const manageButton=document.createElement('button');
   manageButton.type='button';manageButton.id='deck-home-manage';
-  manageButton.textContent='デッキ管理';
+  manageButton.textContent='削除';
   manageButton.setAttribute('aria-pressed','false');
   manageButton.onclick=()=>{
     managingDecks=!managingDecks;
-    manageButton.textContent=managingDecks?'管理を終了':'デッキ管理';
+    manageButton.textContent=managingDecks?'削除終了':'削除';
     manageButton.setAttribute('aria-pressed',String(managingDecks));
     render();
   };
-  listHeading.append(listTitle,listCount,manageButton);home.insertBefore(listHeading,grid);grid.setAttribute('aria-labelledby',listTitle.id);
+  const nav=home.querySelector('.deck-home-nav');
+  nav.insertBefore(manageButton,nav.querySelector('.home-add'));
+  listHeading.append(listTitle,listCount);home.insertBefore(listHeading,grid);grid.setAttribute('aria-labelledby',listTitle.id);
 
   async function json(path) {
     const response = await fetch(path);
@@ -380,6 +382,7 @@
     const battle = location.hash === '#battle';
     const enteringBattle=battle&&(!$('app').dataset.battleVisible);
     $('app').dataset.battleVisible=battle?'1':'';
+    if(battle&&managingDecks){managingDecks=false;manageButton.textContent='削除';manageButton.setAttribute('aria-pressed','false');}
     home.hidden = battle;
     document.documentElement.classList.toggle("deck-home-active", !battle);
     $('app').hidden = !battle;
