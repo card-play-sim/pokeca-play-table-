@@ -397,6 +397,7 @@ function reserveBeforeAttack(g, actor, action, preparations, runtime) {
 
 function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
+  const trace=event=>{if(typeof input.decisionTrace==='function')input.decisionTrace({stage:'strategic',...event});};
   const baseline = require('./pokeca_ai_baseline_policy');
   const actor = g?.turnPlayer;
   if (g?.referenceEffectValidation && (Object.hasOwn(g, 'referenceRngState') || g.players.some(side =>
@@ -417,7 +418,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     const own = g.players.find(side => side.id === actor), opponent = g.players.find(side => side.id !== actor);
     if (!own?.active || !opponent?.active) return normal;
     const immediate = baseline.chooseStandardCandidate(input);
-    if (immediate !== normal) return immediate;
+    if (immediate !== normal) {trace({reason:'standard_candidate_override',action:immediate});return immediate;}
     const strategy = strategyFor(g, own, opponent);
     const estimate = { probes: 18 };
     const context = tactical && strategy.phase !== 'finish' ?
@@ -434,6 +435,7 @@ function chooseStrategicCandidate(input, tactical = false) {
       const hit = runtime.previewAIAttack(g, actor, action, { evaluateKnockout: true });
       return { action, score: publicExchange(g, actor, hit, runtime, exchangeBudget()) };
     });
+    trace({reason:'attack_and_preparation_ranks',attackScores,preparations:ranked});
     let best = (tactical && attackScores.find(row => row.action === normal)) || { action: normal, score: 24 };
     for (const row of attackScores) if (row.score > best.score) best = row;
     for (const { action, preparation } of preparations) {
@@ -455,7 +457,7 @@ function chooseStrategicCandidate(input, tactical = false) {
         const plans = [];
         for (const position of positions) for (const move of position.moves) {
           const hit = runtime.previewAIAttack(position.state, actor, move, { evaluateKnockout: true });
-          if (hit.win) return action;
+          if (hit.win) {trace({reason:'winning_preparation_route',action,hit});return action;}
           if (tactical) {
             const target = position.state.players.find(side => side.id !== actor).active;
             plans.push({ position, hit, value: attackReward(hit, target, own.prizes) - 14 * position.steps });
@@ -477,11 +479,13 @@ function chooseStrategicCandidate(input, tactical = false) {
         }
       }
       if (strategy.phase === 'finish' && !state && action.type !== 'bench_basic') score *= 0.8;
+      trace({reason:'preparation_evaluation',action,score});
       if (score > best.score + (strategy.phase === 'finish' ? 15 : 8)) best = { action, score };
     }
-    return tactical ? reserveBeforeAttack(g, actor, best.action, preparations, runtime) : best.action;
+    const selected=tactical ? reserveBeforeAttack(g, actor, best.action, preparations, runtime) : best.action;
+    trace({reason:'selected_ranked_route',action:selected,best});return selected;
   } catch {
-    return normal;
+    trace({reason:'strategic_preview_failed',action:normal});return normal;
   }
 }
 
@@ -660,12 +664,13 @@ function chooseTreeCandidate(input,normal,runtime,{iterations=32,nodeBudget=48,m
     }
     const reward=bestLeaf.win?10:Math.max(-10,Math.min(10,bestLeaf.score/100));
     for(const visited of path){visited.visits++;visited.sum+=reward;recordBest(visited,bestLeaf);}
-    if(root.best?.win)return root.best.first;
+    if(root.best?.win){if(typeof input.decisionTrace==='function')input.decisionTrace({stage:'tree',reason:'winning_route',best:root.best,nodes:used});return root.best.first;}
     if(!root.children.length&&!root.untried.length)break;
   }
   // First experiment: accept only a proven prize-taking route or an exact
   // new attack from a passing position, and require a meaningful advantage.
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
+  if(typeof input.decisionTrace==='function')input.decisionTrace({stage:'tree',reason:'bounded_tree_comparison',baseline,nodes:used,candidates:root.children.map(c=>({first:c.first,best:c.best,visits:c.visits})),selected:best?.first||normal});
   return best?.first||normal;
 }
 // Repeated voluntary own-field energy moves must have a concrete positive
@@ -1028,19 +1033,20 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
 }
 
 function chooseTacticalCandidate(input) {
+  const picked=(reason,action)=>{if(typeof input.decisionTrace==='function')input.decisionTrace({stage:'tactical_final',reason,action});return action;};
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
     const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
     if(!g.pendingReferenceChoice&&!g.pendingPrizeSelection){
       const win=input.legalActions.find(a=>a.type==='attack_turn'&&runtime.previewAIPublicCopyWin(g,g.turnPlayer,a));
-      if(win)return win;
+      if(win)return picked('public_copy_win',win);
     }
   }catch(_){/* preserve existing legal policy */}
-  try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
+  try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return picked('repeated_energy_lookahead',route);}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
   if(input.observation?.pendingReferenceChoice){
-    try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
+    try{return picked('pending_public_choice',choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime')));}catch(_){return picked('pending_choice_fallback',normal);}
   }
   try{
     const runtime=require('./pokeca_reference_effect_runtime');
@@ -1050,21 +1056,23 @@ function chooseTacticalCandidate(input) {
       const own=input.observation.players.find(p=>p.id===input.observation.turnPlayer);
       const routes=input.legalActions.map(a=>({a,gain:repeatedEnergyMoveGain(own,a,runtime)}))
         .filter(x=>x.gain>0.001).sort((a,b)=>b.gain-a.gain);
-      if(routes.length)return routes[0].a;
+      if(routes.length)return picked('positive_energy_routing',routes[0].a);
     }
     const ordered=chooseSelfAttachDrawOrder(input,normal,runtime);
-    if(ordered!==normal)return ordered;
+    if(ordered!==normal)return picked('self_attach_draw_order',ordered);
     const retreat=chooseRetreatExchange(input,normal,runtime);
-    if(retreat!==normal)return retreat;
+    if(retreat!==normal)return picked('retreat_exchange',retreat);
     const payment=chooseFieldEnergyAttack(input,normal,runtime);
-    if(payment!==normal)return payment;
+    if(payment!==normal)return picked('field_energy_attack',payment);
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
-    if(recovered!==normal)return recovered;
+    if(recovered!==normal)return picked('energy_move_retreat',recovered);
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
-    if(early!==normal)return early;
+    if(early!==normal)return picked('early_preparation',early);
     const development=chooseDevelopmentRoute(input,normal,runtime);
-    return development!==normal?development:chooseTreeCandidate(input,normal,runtime);
-  }catch{return normal;}
+    if(development!==normal)return picked('development_route',development);
+    const tree=chooseTreeCandidate(input,normal,runtime);
+    return picked(tree!==normal?'tree_route':'strategic_choice_retained',tree);
+  }catch{return picked('tactical_preview_failed',normal);}
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,

@@ -1,0 +1,24 @@
+name: Standard AI decision journal
+on:
+  push:
+    branches: [ai/standard-decision-log-20261208]
+permissions:
+  contents: read
+jobs:
+  diagnosis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check engine/pokeca_ai_baseline_policy.cjs
+          node --check engine/pokeca_ai_strategy.cjs
+          node --check ui/mobile.js
+          node scripts/sync-ai-policy.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/ai-standard-decision-log-20261208.cjs
+          node tests/ai-decision-replay.test.cjs
+          node tests/ai-standard-only.test.cjs

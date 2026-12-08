@@ -73,40 +73,42 @@ function preparationScore(g,p,a,legalActions){
  if(supporter&&(hand>3||amount<3||legalActions.some(x=>x.type==='play_supporter'&&x.cardId!==a.cardId)))return 0;
  return (ability?100:supporter?20:60)+amount;
 }
-function chooseBaseline({legalActions,observation:g,preAttackPreparation=false}){
+function chooseBaseline({legalActions,observation:g,preAttackPreparation=false,decisionTrace}){
  if(!Array.isArray(legalActions)||!legalActions.length)throw Error('No legal AI candidates: cannot invent PASS or end_turn');
+ const emit=(reason,action,metrics)=>{if(typeof decisionTrace==='function')decisionTrace({stage:'baseline',reason,action,metrics});return action;};
  const actor=g?.pendingPrizeSelection?.playerId||g?.pendingReferenceChoice?.playerId||g?.turnPlayer;
  const p=g?.players?.find(x=>x.id===actor),o=g?.players?.find(x=>x.id!==actor);
- if(!p||g.pendingPrizeSelection||g.pendingReferenceChoice)return legalActions[0];
+ if(!p||g.pendingPrizeSelection||g.pendingReferenceChoice)return emit('mandatory_or_missing_actor',legalActions[0]);
  const actions=t=>legalActions.filter(a=>a.type===t);
  const ranked=actions('attack_turn').map(a=>({a,...preview(g,p,o,a)})).sort((a,b)=>Number(b.win)-Number(a.win)||Number(b.ko)-Number(a.ko)||(b.damage??1)-(a.damage??1));
- const best=ranked[0];if(best?.win)return best.a;
+ const best=ranked[0];if(typeof decisionTrace==='function')decisionTrace({stage:'baseline_attack_rank',candidates:ranked});if(best?.win)return emit('immediate_win',best.a,best);
  const followup=a=>{if(!g.referenceEffectValidation)return null;try{return referenceRuntime().previewAIFollowup(g,p.id,a);}catch(_){return null;}};
  // An immediately available winning attachment or retreat outranks setup.
  if(g.referenceEffectValidation&&o?.active&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&(!o.bench?.length||o.active.prizeCount>=p.prizes)){
   const wins=[...actions('attach_energy').filter(a=>a.target==='active'),...actions('retreat')].map(a=>({a,result:followup(a)})).filter(x=>x.result?.exact&&x.result.damage>=hp(o.active));
-  if(wins.length)return wins.sort((a,b)=>(a.a.energyIds?.length||0)-(b.a.energyIds?.length||0))[0].a;
+  if(wins.length)return emit('winning_attachment_or_retreat',wins.sort((a,b)=>(a.a.energyIds?.length||0)-(b.a.energyIds?.length||0))[0].a,wins);
  }
  const activeEvolution=actions('evolve').find(a=>id(p.active)&&a.targetInstanceId===id(p.active));
- if(activeEvolution&&!best?.ko)return activeEvolution;
+ if(activeEvolution&&!best?.ko)return emit('active_evolution_before_non_ko',activeEvolution);
  const benchEvolution=actions('evolve').find(a=>p.bench?.some(c=>id(c)===a.targetInstanceId));
- if(benchEvolution)return benchEvolution;
+ if(benchEvolution)return emit('bench_evolution_priority',benchEvolution);
  const basics=actions('bench_basic'),reserve=basics.find(a=>p.hand?.find(c=>id(c)===a.cardId)?.attacks?.length);
- if(p.active&&(!p.bench?.length||(!p.bench.some(c=>readiness(c)<=1)&&reserve&&p.bench.length<2))&&basics.length)return reserve||basics[0];
+ if(p.active&&(!p.bench?.length||(!p.bench.some(c=>readiness(c)<=1)&&reserve&&p.bench.length<2))&&basics.length)return emit('reserve_bench_priority',reserve||basics[0]);
  if(preAttackPreparation){
   const prep=legalActions.map(a=>({a,score:preparationScore(g,p,a,legalActions)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
-  if(prep.length)return prep[0].a;
+  if(prep.length)return emit('preparation_score',prep[0].a,prep);
  }
  const attachments=actions('attach_energy').sort((a,b)=>attachmentScore(b,p)-attachmentScore(a,p));
- if(attachments[0]&&attachmentScore(attachments[0],p)>=80)return attachments[0];
+ if(typeof decisionTrace==='function')decisionTrace({stage:'baseline_attachment_rank',candidates:attachments.map(a=>({action:a,score:attachmentScore(a,p)}))});
+ if(attachments[0]&&attachmentScore(attachments[0],p)>=80)return emit('attachment_threshold',attachments[0]);
  const retreats=actions('retreat').map(a=>{const target=p.bench?.find(c=>id(c)===a.benchInstanceId);return {a,target,ready:target&&(g.referenceEffectValidation?(followup(a)?.damage??0)>0:readiness(target)===0),cost:a.energyIds?.length??Infinity};}).filter(x=>x.ready).sort((a,b)=>a.cost-b.cost||hp(b.target)-hp(a.target));
- if(retreats.length&&!best?.ko&&(!best||best.damage===0)&&retreats[0].cost<=2)return retreats[0].a;
- if(best&&best.damage!==0)return best.a;
- if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return best.a;}
+ if(retreats.length&&!best?.ko&&(!best||best.damage===0)&&retreats[0].cost<=2)return emit('retreat_to_ready_attacker',retreats[0].a,retreats);
+ if(best&&best.damage!==0)return emit('positive_or_unknown_damage',best.a,best);
+ if(best){const effect=p.active?.attacks?.[best.a.attackIndex];if(effect?.plan&&effect.plan.mechanic!=='VANILLA_DAMAGE')return emit('non_vanilla_zero_damage_effect',best.a,best);}
  for(const type of ['evolve','bench_basic','attach_energy','play_item','play_supporter','play_stadium','use_ability','end_turn']){
-  const candidates=type==='attach_energy'?attachments:actions(type);if(candidates.length)return candidates[0];
+  const candidates=type==='attach_energy'?attachments:actions(type);if(candidates.length)return emit('fallback_first_legal_type',candidates[0],{type,comparedWithPass:false});
  }
- return best?.a||legalActions[0];
+ return emit('last_legal_fallback',best?.a||legalActions[0]);
 }
 function choosePreparationCandidate(input){return chooseBaseline({...input,preAttackPreparation:true});}
 
