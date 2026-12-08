@@ -673,7 +673,7 @@ window.PokecaMobileBuild='258';
     }
   }
   const sheet=$('sheet');
-  const tableUI=window.PokecaTableUI,cardZoom=tableUI.installZoom(document);
+  const tableUI=window.PokecaTableUI,cardZoom=tableUI.installZoom(document,zoomFieldDetails);
   function japaneseError(value){
     const msg=String(value ?? '操作できません');
     const known=[
@@ -879,6 +879,20 @@ window.PokecaMobileBuild='258';
     const rows=[...groups.values(),...tools.map(card=>({card,count:1,label:card.name,tool:true}))];
     return '<span class="selection-attachment-heading">現在の装着</span>'+
       (rows.length?'<span class="selection-existing-attachments">'+rows.map(r=>'<span class="selection-existing-attachment" data-attached-id="'+esc(idOf(r.card))+'" data-attached-count="'+r.count+'" aria-label="'+esc(r.card.name+' '+r.count+'枚')+'"><span class="selection-existing-art">'+cardArt(r.card,{showProvisionalTitle:false})+'<b>'+r.count+'</b></span><span class="selection-existing-label">'+esc(r.label)+'</span></span>').join('')+'</span>':'<small>装着なし</small>');
+  }
+  // Read-only zoom uses only public field cards from the current observation.
+  function zoomFieldDetails(el){
+    const id=el.closest('[data-zoom-field-id]')?.dataset.zoomFieldId||el.closest('.card:not([data-hand])')?.dataset.cardId;
+    const f=fieldTarget(id);if(!f||f.mon.kind!=='pokemon')return null;
+    const energies=f.mon.energyCards||[],tools=f.mon.tools||[],groups=new Map();
+    for(const energy of energies){
+      const special=energy.isSpecial===true||energy.energyType==='特殊';
+      const key=JSON.stringify([special,energy.name,energy.energyType,imageURL(energy)]);
+      if(!groups.has(key))groups.set(key,{card:energy,count:0});
+      groups.get(key).count++;
+    }
+    const rows=[...groups.values(),...tools.map(card=>({card,count:1}))].map(({card,count})=>({name:card.name||card.energyType||'エネルギー',count,art:cardArt(card,{showProvisionalTitle:false})}));
+    return {name:f.mon.name,energyCount:energies.length,toolCount:tools.length,rows};
   }
   function isMeowthEntryOption(option){return option.kind==='ability'&&option.referenceEffect?.plan?.mechanic==='MEOWTH_ENTRY';}
   function legalMarks(card,snapshot,owner,hand){
@@ -1367,7 +1381,7 @@ window.PokecaMobileBuild='258';
         tile.dataset.cardName=label;
         const name=document.createElement('span');name.className='deck-selection-name';name.textContent=label;
         const check=document.createElement('span');check.className='deck-selection-check';check.setAttribute('aria-hidden','true');
-        if(boardTargets){const f=fieldTarget(id);if(f){tile.dataset.fieldOwner=f.owner.id;tile.dataset.fieldPosition=f.index<0?'active':'bench';const position=document.createElement('span');position.className='board-target-position';position.textContent=(f.owner.id==='you'?'自分':'相手')+' '+f.position;item.prepend(position);const damage=document.createElement('span');damage.className='board-target-damage';damage.textContent='ダメカン '+Number(f.mon.damage||0)/10+'個';const hp=document.createElement('span');hp.className='board-target-hp';hp.textContent='HP '+Math.max(0,Number(f.mon.hp||0)-Number(f.mon.damage||0))+'/'+(f.mon.hp??'—');item.append(damage,hp);if(attachmentGrid){const attachments=document.createElement('span');attachments.className='selection-attachments';attachments.innerHTML=selectionAttachmentHTML(f.mon);item.append(attachments);}name.textContent=f.mon.name;}}
+        if(boardTargets){const f=fieldTarget(id);if(f){tile.dataset.zoomFieldId=id;item.dataset.zoomFieldId=id;tile.dataset.fieldOwner=f.owner.id;tile.dataset.fieldPosition=f.index<0?'active':'bench';const position=document.createElement('span');position.className='board-target-position';position.textContent=(f.owner.id==='you'?'自分':'相手')+' '+f.position;item.prepend(position);const damage=document.createElement('span');damage.className='board-target-damage';damage.textContent='ダメカン '+Number(f.mon.damage||0)/10+'個';const hp=document.createElement('span');hp.className='board-target-hp';hp.textContent='HP '+Math.max(0,Number(f.mon.hp||0)-Number(f.mon.damage||0))+'/'+(f.mon.hp??'—');item.append(damage,hp);if(attachmentGrid){const attachments=document.createElement('span');attachments.className='selection-attachments';attachments.innerHTML=selectionAttachmentHTML(f.mon);item.append(attachments);}name.textContent=f.mon.name;}}
         if(attached){tile.dataset.holderId=idOf(attached.mon);tile.dataset.fieldOwner=attached.owner.id;const note=document.createElement('span');note.className='selection-target-context';note.textContent=attachmentOwnerLabel(attached);item.append(note);}
         item.append(name,check);tile.append(item);$('selection-cards').append(tile);
       }else $('selection-cards').append(item);
