@@ -17,3 +17,113 @@ jobs:
         run: node --check engine/pokeca_ai_strategy.cjs
       - name: Verify preparation search boundaries
         run: node tests/ai-tree-preparation-entry-20261208.cjs
+  match:
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Compare expanded preparation tree with published AI on paired tournament decks
+        run: |
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git show eefe3e70991f8b09f0b55e9f9c02025d52f1d9c4:tests/ai-combined-tree-holdout.cjs > tests/ai-combined-tree-holdout.cjs
+          git show c3e59b670e834775108d563ae63a5832b39ce802:ui/engine.bundle.js > /tmp/combined-tree-control.bundle.js
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='engine/pokeca_ai_strategy.cjs';
+          let s=fs.readFileSync(p,'utf8');
+          const start=s.indexOf('function chooseTreeCandidate('),end=s.indexOf('// Repeated voluntary own-field energy moves',start);
+          assert(start>=0&&end>start);
+          let tree=s.slice(start,end);
+          const replace=(a,b)=>{assert.equal(tree.split(a).length,2,a);tree=tree.replace(a,b);};
+          replace("  const actor=g?.turnPlayer;","  const actor=g?.turnPlayer;\n  prepTreeCount('entry');");
+          replace("  const root=make(g,null,0,0);","  const root=make(g,null,0,0);prepTreeCount('searched');if(preparing)prepTreeCount('preparation_searched');");
+          replace("    return alternatives[0]?.first||normal;","    prepTreeCount(alternatives[0]?'preparation_alternative':'preparation_retained');return alternatives[0]?.first||normal;");
+          const win="if(root.best?.win)return root.best.first;";
+          assert.equal(tree.split(win).length,3);tree=tree.replaceAll(win,"if(root.best?.win){prepTreeCount('winning_route');if(preparing&&root.best.first!==normal)prepTreeCount('preparation_win_change');return root.best.first;}");
+          s=s.slice(0,start)+"function prepTreeCount(key){const d=globalThis.__prepTreeStats||=(Object.create(null));d[key]=(d[key]||0)+1;}\n"+tree+s.slice(end);
+          const signature='function chooseTacticalCandidate(input) {';
+          assert.equal(s.split(signature).length,2);s=s.replace(signature,signature+"\n  prepTreeCount('policy_calls');");
+          fs.writeFileSync(p,s);
+          NODE
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let s=fs.readFileSync(p,'utf8');
+          const replace=(a,b)=>{assert.equal(s.split(a).length,2,a);s=s.replace(a,b);};
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:process.env.GITHUB_SHA,controlCommit:'c3e59b670e834775108d563ae63a5832b39ce802'");
+          replace("Math.imul(250001+shard","Math.imul(850001+shard");
+          replace("Math.imul(260001+shard","Math.imul(860001+shard");
+          replace("control:q=>control(legacyMenu(q))","control:q=>control(q)");
+          replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes});");
+          replace("readinessMatches:total,shard,privacy,","readinessMatches:total,shard,privacy,prepTreeStats:engineContext.__prepTreeStats,");
+          fs.writeFileSync(p,s);
+          NODE
+          node tests/ai-combined-tree-holdout.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tree-preparation-entry-${{ matrix.pair }}
+          path: artifacts/combined-tree-holdout/
+          if-no-files-found: error
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tree-preparation-entry-*
+          path: results
+          merge-multiple: true
+      - name: Verify 48 completed games and fairness
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(f=>/^shard-[0-5]\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          assert.equal(rows.length,6);
+          const seeds=new Set(),shards=new Set(),totals={wins:0,losses:0,attempted:0,unfinished:0};
+          let privacy=0;const changes={},treeStats={},timing={baseline:{decisions:0,totalMs:0},candidate:{decisions:0,totalMs:0}};
+          for(const r of rows){
+            assert.equal(r.candidateCommit,process.env.GITHUB_SHA);
+            assert.equal(r.controlCommit,'c3e59b670e834775108d563ae63a5832b39ce802');
+            assert(!shards.has(r.shard));shards.add(r.shard);
+            assert(r.prepTreeStats?.policy_calls>0);for(const [key,value] of Object.entries(r.prepTreeStats))treeStats[key]=(treeStats[key]||0)+value;
+            for(const seed of [r.crossSeed,r.mirrorSeed]){assert(!seeds.has(seed));seeds.add(seed);}
+            assert.equal(r.privacy.length,2);assert(r.privacy.every(p=>p.passed===true));privacy+=2;
+            for(const m of [r.cross,r.mirror]){
+              assert.equal(m.attempted,4);assert.equal(m.unfinished,0);assert.equal(m.wins+m.losses,4);
+              for(const k of Object.keys(totals))totals[k]+=m[k];
+              for(const [key,value] of Object.entries(m.changes||{}))changes[key]=(changes[key]||0)+value;
+              for(const k of ['baseline','candidate']){const t=m.policyTiming?.[k];assert(t?.decisions>0&&Number.isFinite(t.meanMs));timing[k].decisions+=t.decisions;timing[k].totalMs+=t.meanMs*t.decisions;}
+            }
+          }
+          assert.equal(totals.attempted,48);assert.equal(privacy,12);assert.equal(seeds.size,12);
+          console.log('PREPARATION_TREE_PAIRED_COMPARISON '+JSON.stringify({totals,privacy,changes,treeStats,timing,baseline:'c3e59b670e834775108d563ae63a5832b39ce802'}));
+          NODE
