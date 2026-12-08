@@ -75,6 +75,46 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
   if(!option.enabled)continue;
   if(game.referenceEffectValidation){
    add(option.action,option.requests);
+   if(option.action.type==='attack_turn'&&option.referenceEffect?.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC'){
+    for(const candidate of require('./pokeca_reference_effect_runtime').publicFieldEnergyPayments(game,playerId,option.action))add(candidate,option.requests);
+   }
+   // Enumerate visible single-energy moves instead of only the gateway's
+   // default selection. Every choice still passes canonical Adapter.accepts.
+   const plan=option.referenceEffect?.plan;
+   if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
+    const source=option.requests?.find(r=>r.key==='source'),target=option.requests?.find(r=>r.key==='target');
+    const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
+    let expanded=0;
+    if(source&&!source.hiddenUntilActivation&&target&&!target.hiddenUntilActivation&&source.candidates.every(c=>ownTargets.has(idOf(c)))&&target.candidates.every(c=>enemies.some(e=>idOf(e)===idOf(c)))){
+     for(const from of source.candidates)for(const to of target.candidates){
+      if(truncated||expanded>=12)break;
+      const count=Math.min(3,Math.floor((from.damage||0)/10)),victim=enemies.find(e=>idOf(e)===idOf(to));
+      if(count<1||!victim||(victim.damage||0)+10*count>=victim.hp)continue;
+      add({...option.action,selections:{source:[idOf(from)],target:[idOf(to)],count}},option.requests);
+      expanded++;
+     }
+    }
+   }
+   if(option.action.type==='use_ability'&&plan?.mechanic==='MASS_ATTACHED_ENERGY_MOVE'&&plan.repeated&&plan.count===1&&
+      ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.source)&&
+      ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.target)){
+    const req=option.requests?.find(r=>r.key==='energy');
+    const dest=option.requests?.find(r=>r.key==='moveTo0');
+    if(req&&!req.hiddenUntilActivation&&req.candidates.every(c=>ownEnergy.has(idOf(c)))&&
+       (!dest||!dest.hiddenUntilActivation&&dest.candidates.every(c=>ownTargets.has(idOf(c))))){
+     const destinations=dest?.candidates||[plan.target==='self'?pokemon:p.active];
+     let expanded=0;
+     for(const energy of req.candidates){
+      for(const target of destinations){
+       if(truncated||expanded>=48)break;
+       if(!target||energy.containerId===idOf(target))continue;
+       add({...option.action,selections:{...option.action.selections,energy:[idOf(energy)],...(dest?{moveTo0:[idOf(target)]}:{})}},option.requests);
+       expanded++;
+      }
+      if(truncated||expanded>=48)break;
+     }
+    }
+   }
    if(option.referenceEffect?.plan?.mechanic==='ABILITY_EVOLVE_MULTI_COUNTERS'&&option.referenceEffect.plan.count===1){
     const request=option.requests?.find(r=>r.key==='target'&&r.min===1&&r.max===1);
     for(const candidate of request?.candidates||[]){
@@ -107,6 +147,25 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
 }
 // Keep execution-only selection IDs inside the gateway. A search or
 // blind choice is ranked as its declaration, then resolved by the Rules Port.
+// Public copy choices must prefer a concrete move over a same-scope copy
+// which would reopen the identical menu. Keep all human/legal choices intact.
+// Both historical and candidate AI policies receive this common ordering.
+function prioritizePublicCopyOptions(observation,playerId,actions){
+ const choice=observation?.pendingReferenceChoice;
+ const runtime=require('./pokeca_reference_effect_runtime');
+ if(choice?.kind==='ATTACK_DEFERRED_COPY_CHOICE'&&choice.stage==='pick'&&choice.scope==='publicCopy'&&choice.playerId===playerId){
+  const rows=actions.map((a,i)=>({a,i,d:runtime.publicCopyAIDistance(observation,playerId,a)}));
+  const finite=rows.filter(r=>Number.isFinite(r.d));
+  // Preserve all human legal actions. Only the AI policy menu avoids closed
+  // cycles when a provably terminating choice exists.
+  if(!finite.length)return actions;
+  return rows.filter(r=>r.d!==Infinity).sort((a,b)=>(a.d??1e6)-(b.d??1e6)||a.i-b.i).map(r=>r.a);
+ }
+ if(choice||observation?.pendingPrizeSelection||observation?.turnPlayer!==playerId)return actions;
+ // Never begin a provably closed copy cycle when another legal move exists.
+ const safe=actions.filter(a=>a.type!=='attack_turn'||runtime.publicCopyAIDistance(observation,playerId,a)!==Infinity);
+ return safe.length?safe:actions;
+}
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
  const permitted=new Set();
@@ -126,7 +185,7 @@ function policyCandidates(game, playerId, observation, actions) {
   return Boolean(value&&typeof value==='object'&&Object.entries(value).some(([key,item])=>concealed.has(key)||leaks(item)));
  };
  const result=new Map();
- for(const action of actions){
+ for(const action of prioritizePublicCopyOptions(observation,playerId,actions)){
   // The existence of a mandatory private evolution target is itself private.
   if(game.referenceEffectValidation&&action.type==='use_ability'){
    const owner=observation.players.find(p=>p.id===playerId);
