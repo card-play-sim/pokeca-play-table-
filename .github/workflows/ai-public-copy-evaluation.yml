@@ -70,8 +70,15 @@ jobs:
           # Only a redacted test observation is varied; this is not a scored match.
           node <<'NODE'
           const assert=require('node:assert/strict');
-          const runtime=require('./engine/pokeca_reference_effect_runtime.cjs');
-          const {choosePublicCopyCandidate:choose}=require('./engine/pokeca_ai_strategy.cjs');
+          const fs=require('node:fs'),vm=require('node:vm');
+          const ctx={window:{},performance,console,setTimeout};
+          const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+          assert.equal(bundle.split('window.Pokeca={').length,2);
+          vm.runInNewContext(bundle.replace('window.Pokeca={',"window.__copyRuntime=req('pokeca_reference_effect_runtime');window.__copyPolicy=req('pokeca_ai_strategy');window.Pokeca={"),ctx);
+          const runtime=ctx.window.__copyRuntime;
+          const {choosePublicCopyCandidate:choose}=ctx.window.__copyPolicy;
+          assert.equal(typeof runtime.previewAIPublicCopy,'function');
+          assert.equal(typeof choose,'function');
           const card=(print,id)=>{
             const r=runtime.referenceRecord(print);
             assert(r);
