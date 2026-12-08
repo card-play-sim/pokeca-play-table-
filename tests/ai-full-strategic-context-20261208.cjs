@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const s=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8');
+const start=s.indexOf('function chooseTacticalCandidate('),end=s.indexOf('\nmodule.exports',start);
+assert(start>=0&&end>start);
+const factory=new Function('require','chooseRepeatedEnergyLookahead','filterRepeatedEnergyMoves','chooseStrategicCandidate','choosePublicCopyCandidate','repeatedEnergyMoveGain','chooseRetreatExchange','chooseFieldEnergyAttack','chooseEnergyMoveRetreat','chooseEarlyPreparationCandidate','chooseDevelopmentRoute','chooseTreeCandidate',s.slice(start,end)+'\nreturn chooseTacticalCandidate;');
+const normal={type:'end_turn'},input={observation:{turnPlayer:'you',players:[{id:'you'}]},legalActions:[normal]};
+const seen=[],preserve=(q,n)=>n;
+const choose=factory(()=>({previewAIPublicCopyWin:()=>false}),()=>null,q=>q,(q,tactical)=>{seen.push(tactical);return normal;},preserve,()=>0,preserve,preserve,preserve,preserve,preserve,preserve);
+assert.equal(choose(input),normal);assert.deepEqual(seen,[true]);
+console.log('FULL_STRATEGIC_CONTEXT_DISPATCH_PASS');
