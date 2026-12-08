@@ -1009,7 +1009,25 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
+// Only exact, publicly provable terminal attacks may bypass preparation.
+function chooseImmediatePublicWin(input,runtime) {
+  const {observation:g,legalActions}=input;
+  const actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
+  for(const action of legalActions.filter(a=>a.type==='attack_turn').slice(0,8)){
+    const hit=runtime.previewAIAttack(g,actor,action,{evaluateKnockout:true,publicEnergyMove:true});
+    if(hit?.exact===true&&hit.win===true)return action;
+  }
+  return null;
+}
+
 function chooseTacticalCandidate(input) {
+  try{
+    const win=chooseImmediatePublicWin(input,require('./pokeca_reference_effect_runtime'));
+    if(win)return win;
+  }catch(_){/* preserve existing legal policy */}
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
     const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
@@ -1050,4 +1068,4 @@ function chooseTacticalCandidate(input) {
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
-  chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+  chooseStrategicCandidate, chooseTacticalCandidate, chooseImmediatePublicWin, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
