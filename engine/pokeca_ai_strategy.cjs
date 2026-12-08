@@ -1004,6 +1004,48 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
+
+ // Compare the *remaining* hand, not just the first two physical cards.
+ // Only the acting player's own hand and public field enter this score.
+function handDiscardCost(own,sourceId,selected){
+  if(!own||!Array.isArray(own.hand)||!Array.isArray(selected)||selected.length!==2||new Set(selected).size!==2||selected.includes(sourceId))return Infinity;
+  const hand=own.hand.filter(c=>id(c)!==sourceId),picked=hand.filter(c=>selected.includes(id(c)));
+  if(picked.length!==2)return Infinity;
+  const remain=hand.filter(c=>!selected.includes(id(c))),board=field(own);
+  const name=c=>c?.species||c?.name;
+  const duplicates=c=>remain.some(x=>x.name===c.name&&x.kind===c.kind&&x.energyType===c.energyType);
+  const linked=c=>c.evolvesFrom&&[...board,...remain].some(x=>name(x)===c.evolvesFrom);
+  let score=0;
+  for(const c of picked){
+    if(c.kind==='pokemon'){
+      if(c.basic)score+=duplicates(c)?16:board.length<2?95:45;
+      else score+=duplicates(c)?12:linked(c)?105:35;
+    }else if(c.kind==='energy'){
+      const n=remain.filter(x=>x.kind==='energy'&&x.energyType===c.energyType).length;
+      score+=c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'?70:n>0?14:58;
+    }else if(c.cardType==='SUPPORTER'){
+      score+=duplicates(c)?12:remain.some(x=>x.cardType==='SUPPORTER')?40:85;
+    }else score+=duplicates(c)?8:32;
+    if(c.kind==='pokemon'&&remain.some(x=>x.evolvesFrom===name(c))&&!board.some(x=>name(x)===name(c))&&!duplicates(c))score+=45;
+  }
+  if(!remain.some(c=>c.kind==='energy')&&picked.some(c=>c.kind==='energy')&&!own.energyAttachedThisTurn)score+=35;
+  return score;
+}
+function chooseHandDiscardCandidate(input,normal,runtime){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(normal?.type!=='play_item'||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),source=own?.hand.find(c=>id(c)===normal.cardId);
+  if(!source||runtime.record(source)?.mainPlan?.mechanic!=='ULTRA_BALL')return normal;
+  let best=normal,cost=handDiscardCost(own,normal.cardId,normal.selections?.discard);
+  for(const a of input.legalActions){
+    if(a.type!==normal.type||a.cardId!==normal.cardId)continue;
+    const n=handDiscardCost(own,a.cardId,a.selections?.discard);
+    if(n<cost){best=a;cost=n;}
+  }
+  return best;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1016,6 +1058,7 @@ function chooseTacticalCandidate(input) {
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
   const normal=chooseStrategicCandidate(input);
+  try{const discard=chooseHandDiscardCandidate(input,normal,require('./pokeca_reference_effect_runtime'));if(discard!==normal)return discard;}catch(_){/* retain canonical policy */}
   if(input.observation?.pendingReferenceChoice){
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
   }
@@ -1044,5 +1087,5 @@ function chooseTacticalCandidate(input) {
   }catch{return normal;}
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
+module.exports = { handDiscardCost, chooseHandDiscardCandidate, deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
