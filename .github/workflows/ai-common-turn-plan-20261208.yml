@@ -48,8 +48,10 @@ jobs:
           node <<'NODE'
           'use strict';
           const fs=require('node:fs'),assert=require('node:assert/strict');
+          // Resolve extensionless CommonJS engine imports in this Node-only replay.
+          require.extensions['.cjs']=require.extensions['.js'];
           const {chooseLegacyTacticalCandidate,analyzeCommonTurnPlans}=require('./engine/pokeca_ai_strategy.cjs');
-          const runtime=require('./engine/pokeca_reference_effect_runtime');
+          const runtime=require('./engine/pokeca_reference_effect_runtime.cjs');
           const root='artifacts/standard-learning/development';
           const manifest=JSON.parse(fs.readFileSync(root+'/manifest.json','utf8')).sort((a,b)=>a.path.localeCompare(b.path));
           const coverage=JSON.parse(fs.readFileSync(root+'/coverage.json','utf8'));
