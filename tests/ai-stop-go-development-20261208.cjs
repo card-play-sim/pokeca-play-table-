@@ -33,6 +33,14 @@ g=make();g.players[0].bench=[{...wall,energyCards:[e]}];assert.equal(select(g),a
 assert.equal(select(make(),[attack,{...retreat,energyIds:['energy']},end]),attack,'no speculative paid retreat');
 g=make();g.players[1].hand=[{id:'secret'}];assert.equal(select(g),attack,'unprojected input rejected');
 assert.equal(select(make(),[attack,end]),attack,'do not invent a switch');
+assert.equal(chooseProtectDevelopment({observation:make(),legalActions:[retreat,end]},end,runtime),retreat,'protect a threatened evolution line even when no attack is possible');
+g=make();g.players[1].active={...other,attacks:[{damage:20,cost:[]}]};
+assert.equal(chooseProtectDevelopment({observation:g,legalActions:[retreat,end]},end,runtime),end,'do not retreat without a threat');
+g=make();g.players[1].prizes=1;
+assert.equal(chooseProtectDevelopment({observation:g,legalActions:[retreat,end]},end,runtime),end,'do not offer final prize');
+g=make();g.players[1].active={...other,hp:40};
+assert.equal(chooseProtectDevelopment({observation:g,legalActions:[attack,retreat,end]},end,runtime),end,'leave a legal knockout to existing attack policy');
+assert.equal(chooseProtectDevelopment({observation:make(),legalActions:[end]},end,runtime),end,'do not invent a retreat');
 console.log('PASS stop/go: wall protection and preservation of knockout, energy, fairness, legality');
 
 const {choosePrepareBenchBeforeWeakAttack}=require('../engine/pokeca_ai_strategy.cjs');

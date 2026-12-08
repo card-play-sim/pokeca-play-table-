@@ -1032,7 +1032,7 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
 // Never assume an unknown draw, hidden energy, or a hidden evolution.
 function chooseProtectDevelopment(input,normal,runtime){
   const g=input.observation,actor=g?.turnPlayer;
-  if(!g?.referenceEffectValidation||normal?.type!=='attack_turn'||g.pendingPrizeSelection||g.pendingReferenceChoice||
+  if(!g?.referenceEffectValidation||!['attack_turn','end_turn'].includes(normal?.type)||g.pendingPrizeSelection||g.pendingReferenceChoice||
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
   if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||!own.bench.length)return normal;
@@ -1040,8 +1040,9 @@ function chooseProtectDevelopment(input,normal,runtime){
     own.hand.some(c=>c.kind==='pokemon'&&c.evolvesFrom===(card.species||card.name))));
   if(!line(own.active))return normal;
   const opts={evaluateKnockout:true,publicEnergyMove:true};
-  const selected=runtime.previewAIAttack(g,actor,normal,opts);
-  if(!selected.exact||!Number.isFinite(selected.damage)||selected.damage>50)return normal;
+  const attacking=normal.type==='attack_turn';
+  const selected=attacking?runtime.previewAIAttack(g,actor,normal,opts):null;
+  if(attacking&&(!selected.exact||!Number.isFinite(selected.damage)||selected.damage>50))return normal;
   for(const a of input.legalActions.filter(a=>a.type==='attack_turn')){
     const hit=runtime.previewAIAttack(g,actor,a,opts);
     if(!hit.exact||hit.win||hit.damage>=hp(enemy.active)||hit.damage>50)return normal;
@@ -1060,7 +1061,7 @@ function chooseProtectDevelopment(input,normal,runtime){
     }
     return worst;
   };
-  const threatened=reply(afterDamage(g,actor,selected,null));
+  const threatened=reply(attacking?afterDamage(g,actor,selected,null):g);
   if(!threatened?.ko||threatened.win)return normal;
   let best=null;
   const power=c=>attackPotential(c,[],own.strategyDeckProfile?.energy||{},runtime.energyUnits(c));
