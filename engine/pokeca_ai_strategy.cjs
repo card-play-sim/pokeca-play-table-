@@ -1004,7 +1004,7 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
-function chooseTacticalCandidate(input) {
+function chooseTacticalCore(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
     const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
@@ -1042,6 +1042,15 @@ function chooseTacticalCandidate(input) {
     const development=chooseDevelopmentRoute(input,normal,runtime);
     return development!==normal?development:chooseTreeCandidate(input,normal,runtime);
   }catch{return normal;}
+}
+
+function chooseTacticalCandidate(input){
+  const variants=input.legalActions.filter(a=>a.aiSearchStrategy==='develop');
+  if(!variants.length)return chooseTacticalCore(input);
+  const ordinary=input.legalActions.filter(a=>!a.aiSearchStrategy);
+  const chosen=chooseTacticalCore({...input,legalActions:ordinary});
+  const key=JSON.stringify(chosen);
+  return variants.find(a=>{const {aiSearchStrategy,...plain}=a;return JSON.stringify(plain)===key;})||chosen;
 }
 
 module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
