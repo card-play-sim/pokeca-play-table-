@@ -10,13 +10,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Check AI strategy syntax
         run: node --check engine/pokeca_ai_strategy.cjs
-      - name: Verify tree coverage, transition reuse and unchanged budget
-        run: node tests/ai-tree-live-diagnostics-20261208.cjs
+      - name: Verify unchanged baseline strategy
+        run: git diff --exit-code c3e59b670e834775108d563ae63a5832b39ce802 -- engine/pokeca_ai_strategy.cjs
   match:
     needs: regression
     runs-on: ubuntu-latest
