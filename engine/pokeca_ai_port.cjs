@@ -3,6 +3,51 @@ const Adapter=require('./pokeca_mobile_adapter');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const idOf=c=>c?.id || c?.cardId;
 const unrevealedRequests=new WeakMap();
+// Rank only the acting player's known hand and field. Never inspect the
+// deck, face-down prizes, opposing hand, or the hidden search destination.
+function preferredUltraBallDiscard(own,action,requests){
+ const req=requests?.find(r=>r.key==='discard');
+ const current=action.selections?.discard;
+ if(!req||req.hiddenUntilActivation||req.min!==2||req.max!==2||
+    !Array.isArray(current)||current.length!==2||!Array.isArray(req.candidates))return null;
+ const hand=own.hand||[],field=[own.active,...(own.bench||[])].filter(Boolean);
+ const name=c=>c?.species||c?.name;
+ const pool=req.candidates.map(c=>hand.find(h=>idOf(h)===idOf(c)));
+ if(pool.some(c=>!c||idOf(c)===action.cardId)||!current.every(id=>pool.some(c=>idOf(c)===id)))return null;
+ const score=(card,remaining)=>{
+  const peers=remaining.filter(c=>c.kind===card.kind&&c.name===card.name&&idOf(c)!==idOf(card));
+  if(card.kind==='pokemon'){
+   const base=card.evolvesFrom;
+   const inField=field.some(c=>name(c)===base);
+   const inHand=remaining.some(c=>c.kind==='pokemon'&&name(c)===base&&idOf(c)!==idOf(card));
+   const child=remaining.some(c=>c.kind==='pokemon'&&c.evolvesFrom===name(card));
+   // Preserve a live evolution route, including a two-stage chain held
+   // in hand. Extra copies are less costly than the last useful copy.
+   if(peers.length)return base?18:12;
+   if(base&&(inField||inHand))return 120+(child?35:0);
+   if(base)return 75;
+   if(child)return 110;
+   return field.some(c=>name(c)===name(card))?25:55;
+  }
+  if(card.kind==='energy'){
+   const same=remaining.filter(c=>c.kind==='energy'&&c.energyType===card.energyType&&idOf(c)!==idOf(card));
+   return same.length?14:65;
+  }
+  return peers.length?8:42;
+ };
+ let best=null;
+ // Count each cost against the remaining hand, not the original hand:
+ // discarding both copies of the same evolution is not a cheap duplicate.
+ const rank=pair=>{const gone=new Set(pair.map(idOf));const rest=hand.filter(c=>!gone.has(idOf(c)));return pair.reduce((sum,c)=>sum+score(c,[...rest,c]),0);};
+ for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++){
+  const pair=[pool[i],pool[j]],cost=rank(pair);
+  if(!best||cost<best.cost)best={ids:pair.map(idOf),cost};
+ }
+ const original=pool.filter(c=>current.includes(idOf(c)));
+ if(!best||original.length!==2||best.cost>=rank(original))return null;
+ return {...action,selections:{...action.selections,discard:best.ids}};
+}
+
 function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
  const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
@@ -39,7 +84,14 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
  for(const card of p.hand){
   for(const option of Adapter.handOptions(game,playerId,idOf(card))){
    const action=option.action;
-   if(option.ok)add(action,option.requests);
+   if(option.ok){
+    const runtime=game.referenceEffectValidation&&action.type==='play_item'?require('./pokeca_reference_effect_runtime'):null;
+    const safer=runtime?.record(card)?.mainPlan?.mechanic==='ULTRA_BALL'?preferredUltraBallDiscard(p,action,option.requests):null;
+    // Preserve the normal rules gateway and every other selection. Do not
+    // change human choices or inspect the hidden search result when ranking.
+    if(safer&&Adapter.accepts(game,playerId,safer))add(safer,option.requests);
+    else add(action,option.requests);
+   }
    const [request]=option.requests||[];
    // Enumerate only directly visible targets. Leave the existing first action
    // and all private search/composite selections with the regular gateway.
@@ -282,4 +334,4 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
+module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles,preferredUltraBallDiscard};
