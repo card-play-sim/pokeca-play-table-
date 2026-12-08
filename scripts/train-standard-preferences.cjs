@@ -18,11 +18,100 @@ function publicFeatures(q,a){
  add('activeDamage',Math.min(3,Math.floor(4*(own.active?.damage||0)/Math.max(1,own.active?.hp||1))));
  add('activeEnergy',Math.min(3,own.active?.energyCards?.length||0));
  add('oppEnergy',Math.min(3,other.active?.energyCards?.length||0));
+
+ // All values below are derived from visible field cards and the actor's own hand.
+ // The energy summary is deliberately conservative: special-energy units or
+ // unknown costs are not guessed, and printed damage is not actual hit damage.
+ const basicTypes=new Set(['草','炎','水','雷','超','闘','悪','鋼']);
+ const colorless=t=>t==='無色'||t==='C';
+ const basicEnergy=e=>e&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&basicTypes.has(e.energyType);
+ const cardId=c=>c?.id||c?.cardId;
+ const health=c=>Math.max(0,(c?.hp||0)-(c?.damage||0));
+ const band=(n,step=40,max=5)=>Math.max(0,Math.min(max,Math.floor(n/step)));
+ function energySummary(mon,extra){
+  if(!mon||!Array.isArray(mon.attacks)||!mon.attacks.length)return null;
+  const cards=[...(mon.energyCards||[]),...(extra?[extra]:[])];
+  if(cards.some(c=>!basicEnergy(c)))return null;
+  const result=[];
+  for(const attack of mon.attacks){
+   if(!Array.isArray(attack.cost)||!attack.cost.every(t=>basicTypes.has(t)||colorless(t)))continue;
+   const pool=cards.map(c=>c.energyType);
+   let missing=0;
+   for(const t of attack.cost.filter(t=>!colorless(t))){
+    const index=pool.indexOf(t);
+    if(index<0)missing++;else pool.splice(index,1);
+   }
+   missing+=Math.max(0,attack.cost.filter(colorless).length-pool.length);
+   const printed=/^\d+$/.test(String(attack.damage))?Number(attack.damage):null;
+   result.push({missing,printed});
+  }
+  return result.length?result:null;
+ }
+ const minMissing=rows=>rows?Math.min(4,...rows.map(x=>x.missing)):'unknown';
+ const readyDamage=rows=>rows?Math.max(0,...rows.filter(x=>x.missing===0&&x.printed!==null).map(x=>x.printed)):null;
+ function slotFeatures(prefix,mon){
+  if(!mon){add(prefix+'Known',0);return;}
+  add(prefix+'Known',1);
+  add(prefix+'RemainingHp',band(health(mon)));
+  add(prefix+'DamageRatio',Math.min(4,Math.floor(4*(mon.damage||0)/Math.max(1,mon.hp||1))));
+  add(prefix+'Energy',Math.min(4,mon.energyCards?.length||0));
+  add(prefix+'PrizeCount',Number.isInteger(mon.prizeCount)?Math.min(3,mon.prizeCount):'unknown');
+  const s=energySummary(mon),damage=readyDamage(s);
+  add(prefix+'MissingEnergy',minMissing(s));
+  add(prefix+'ReadyPrintedDamage',damage===null?'unknown':band(damage,50,6));
+  add(prefix+'HasStatus',Number(Boolean(mon.statusCondition)));
+ }
+ slotFeatures('active',own.active);
+ slotFeatures('enemyActive',other.active);
+ const reserves=(own.bench||[]).map(c=>({card:c,summary:energySummary(c)}));
+ add('readyReserveCount',Math.min(3,reserves.filter(x=>x.summary?.some(r=>r.missing===0)).length));
+ add('reserveWithUnknownCost',Number(reserves.some(x=>!x.summary)));
  if(type==='attach_energy'){
   const target=a.target==='active'?own.active:Number.isInteger(a.target)?own.bench?.[a.target]:null;
   add('target',a.target==='active'?'active':target?'bench':'unknown');
-  if(target){add('targetEnergy',Math.min(3,target.energyCards?.length||0));add('targetDamaged',Number((target.damage||0)>0));}
+  if(target){
+   add('targetDamaged',Number((target.damage||0)>0));
+   slotFeatures('target',target);
+   const energy=own.hand?.[a.cardIndex],before=energySummary(target);
+   const after=basicEnergy(energy)?energySummary(target,energy):null;
+   add('attachmentKnownBasic',Number(Boolean(basicEnergy(energy))));
+   add('attachmentMakesReady',before&&after?Number(!before.some(r=>r.missing===0)&&after.some(r=>r.missing===0)):'unknown');
+   add('attachmentReducesCost',before&&after?Number(after.some((r,i)=>r.missing<before[i].missing)):'unknown');
+   const beforeDamage=readyDamage(before),afterDamage=readyDamage(after);
+   add('attachmentPrintedDamageGain',beforeDamage!==null&&afterDamage!==null?band(Math.max(0,afterDamage-beforeDamage),30,6):'unknown');
+   // A basic energy on an evolving Pokemon can be useful even if its current
+   // attacks cannot use it. Only consider evolution cards in our visible hand.
+   const evolutions=(own.hand||[]).filter(c=>c.evolvesFrom&&[target.species,target.name].filter(Boolean).includes(c.evolvesFrom));
+   const knownEvolution=basicEnergy(energy)?evolutions.map(c=>{
+    const mon={...c,energyCards:target.energyCards||[]};
+    const b=energySummary(mon),n=energySummary(mon,energy);
+    return b&&n?n.some((x,i)=>x.missing<b[i].missing):null;
+   }):[];
+   add('visibleEvolutionEnergyGain',knownEvolution.some(v=>v===true)?1:knownEvolution.some(v=>v===null)?'unknown':0);
+  }
  }
+ if(type==='retreat'){
+  const target=(own.bench||[]).find(c=>cardId(c)===a.benchInstanceId);
+  const cost=Array.isArray(a.energyIds)?a.energyIds.length:null;
+  add('retreatPayment',cost===null?'unknown':Math.min(4,cost));
+  slotFeatures('retreatTarget',target);
+  if(target&&own.active){
+   add('retreatHpChange',Math.sign(health(target)-health(own.active)));
+   const targetSummary=energySummary(target),oldSummary=energySummary(own.active);
+   add('retreatReadinessChange',targetSummary&&oldSummary?Math.sign(minMissing(oldSummary)-minMissing(targetSummary)):'unknown');
+   const after=cost!==null?{...own.active,energyCards:(own.active.energyCards||[]).filter(c=>!a.energyIds.includes(cardId(c)))}:null;
+   add('retreatFormerActiveCost',after?minMissing(energySummary(after)):'unknown');
+  }
+ }
+ if(type==='end_turn'){
+  add('canRetreat',Number(q.legalActions.some(x=>x.type==='retreat')));
+  add('canRetreatForFree',Number(q.legalActions.some(x=>x.type==='retreat'&&Array.isArray(x.energyIds)&&x.energyIds.length===0)));
+  add('canAttachEnergy',Number(q.legalActions.some(x=>x.type==='attach_energy')));
+  add('canEvolve',Number(q.legalActions.some(x=>x.type==='evolve')));
+  add('canBenchBasic',Number(q.legalActions.some(x=>x.type==='bench_basic')));
+  add('canUseSupporter',Number(q.legalActions.some(x=>x.type==='play_supporter')));
+ }
+
  return f;
 }
 function candidatePolicy(base,model){
@@ -108,6 +197,34 @@ function selfTest(){
  entries[4].log.learning.records[0].annotation.preferredAction=end;
  assert.equal(key(train(entries)),before,'holdout affected fitting');
  assert.throws(()=>train(entries.slice(0,2)),/insufficient/);
+ const fire={kind:'energy',energyType:'炎',id:'e1'},water={kind:'energy',energyType:'水',id:'e2'};
+ const active={id:'a',hp:100,damage:80,energyCards:[fire],attacks:[{cost:['炎','炎'],damage:'100'}]};
+ const wall={id:'b',hp:200,damage:0,energyCards:[],attacks:[{cost:['水'],damage:'30'}]};
+ const ready={id:'c',hp:80,damage:0,energyCards:[water],attacks:[{cost:['水'],damage:'80'}]};
+ const retreatA={type:'retreat',benchInstanceId:'b',energyIds:['e1']};
+ const retreatB={type:'retreat',benchInstanceId:'c',energyIds:['e1']};
+ const attachFire={type:'attach_energy',target:'active',cardIndex:0};
+ const attachWater={type:'attach_energy',target:'active',cardIndex:1};
+ const input={observation:{turnPlayer:'ai',turnNumber:4,players:[{id:'ai',active,bench:[wall,ready],hand:[fire,water],prizes:4},{id:'you',active:{hp:100,energyCards:[]},bench:[],hand:[],prizes:4}]},legalActions:[retreatA,retreatB,attachFire,attachWater,end]};
+ const fa=publicFeatures(input,retreatA),fb=publicFeatures(input,retreatB);
+ assert.equal(fa['action:retreat:retreatTargetRemainingHp:5'],1);
+ assert.equal(fb['action:retreat:retreatTargetMissingEnergy:0'],1);
+ assert.notEqual(key(fa),key(fb),'retreat targets must be distinguishable');
+ assert.notEqual(key(publicFeatures(input,attachFire)),key(publicFeatures(input,attachWater)),'energy colors must be distinguishable by their effect on readiness');
+ assert.equal(publicFeatures(input,attachFire)['action:attach_energy:attachmentMakesReady:1'],1);
+ assert.equal(publicFeatures(input,attachWater)['action:attach_energy:attachmentReducesCost:0'],1);
+ assert.equal(publicFeatures(input,end)['action:end_turn:canRetreat:1'],1);
+ const privateCopy=JSON.parse(key(input));
+ privateCopy.observation.players[1].deck=[{id:'secret1'}];
+ privateCopy.observation.players[1].hand=[{id:'secret2'}];
+ privateCopy.observation.players[1].prizeCards=[{id:'secret3'}];
+ privateCopy.observation.referenceRngState=123;
+ assert.deepEqual(publicFeatures(privateCopy,retreatA),fa,'hidden zones must not affect learned features');
+ assert(!key(fa).includes('secret'));
+ const renamed=JSON.parse(key(input));renamed.observation.players[0].bench[0].id='different';
+ assert.deepEqual(publicFeatures(renamed,{...retreatA,benchInstanceId:'different'}),fa,'instance identifiers must not become learned features');
+ const special=JSON.parse(key(input));special.observation.players[0].active.energyCards[0].isSpecial=true;
+ assert.equal(publicFeatures(special,attachFire)['action:attach_energy:attachmentReducesCost:unknown'],1);
  console.log('STANDARD_OFFLINE_PREFERENCE_LEARNING_PASS');
 }
 if(require.main===module){
