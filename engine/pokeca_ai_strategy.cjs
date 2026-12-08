@@ -255,6 +255,7 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
   const forecast = futureTurn({ ...g, pendingReferenceChoice: undefined, referenceAttackTurnPending: undefined }, actor, turns);
   const options = legalActions.filter(a => a.type === 'resolve_reference_choice' && a.benchInstanceId).slice(0, 8);
   let best = null;
+  const candidates=[];
   for (const action of options) {
     const candidate = own.bench.find(card => id(card) === action.benchInstanceId);
     if (!candidate) continue;
@@ -269,13 +270,16 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
       }
     }
     const power = attackPotential(candidate, [], own.strategyDeckProfile?.energy, runtime.energyUnits(candidate));
-    let reply = 0;
+    let reply = 0, terminalReply=false;
     if (opponent?.active && ready < 10000) {
       const response = futureTurn(next, opponent.id, 1);
       const { moves } = runtime.previewAIOptions(response, opponent.id, { attacks: 3, preparations: 0 });
       for (const move of moves) {
         const hit = runtime.previewAIAttack(response, opponent.id, move, { evaluateKnockout: true });
-        if (hit.exact && Number.isFinite(hit.damage)) reply = Math.max(reply, hit.damage);
+        if (hit.exact && Number.isFinite(hit.damage)) {
+          reply = Math.max(reply, hit.damage);
+          if(hit.win&&hit.damage>=hp(candidate)&&opponent.prizes<=prizes(candidate))terminalReply=true;
+        }
       }
     }
     const exposed = reply >= hp(candidate);
@@ -283,7 +287,15 @@ function choosePublicReplacement(g, actor, legalActions, runtime) {
     // Sort by public prize exposure, preserving selection order on a tie.
     const score = !ready ? -60 * prizes(candidate) - (exposed ? 15 : 0) :
       ready + 0.36 * power + 0.24 * hp(candidate) - (exposed ? 60 * prizes(candidate) : 0);
-    if (!best || score > best.score) best = { score, action };
+    const row={score,action,ready,terminalReply};candidates.push(row);
+    if (!best || score > best.score) best = row;
+  }
+  // With no currently forecast payable attack, avoid a public game-ending
+  // reply if a different legal promotion avoids that same immediate threat.
+  // Do not override a known attack or an unresolved switch-damage effect.
+  if(g.pendingReferenceChoice?.kind==='PROMOTE'&&best?.ready===0&&best.terminalReply){
+    const safer=candidates.filter(x=>x.ready===0&&!x.terminalReply).sort((a,b)=>b.score-a.score)[0];
+    if(safer)return safer.action;
   }
   return best?.action;
 }
