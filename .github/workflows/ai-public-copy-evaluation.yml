@@ -1,4 +1,4 @@
-name: Public copy attack ranking development comparison
+name: Public copy attack ranking failure diagnosis
 on:
   push:
     branches: [ai/public-copy-evaluation-20261208]
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [0,1,2,3,4,5]
+        pair: [1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -150,6 +150,22 @@ jobs:
           replace("readinessMatches:total,shard,privacy,","readinessMatches:total,shard,privacy,copyProof,");
           fs.writeFileSync(p,src);
           NODE
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let s=fs.readFileSync(p,'utf8');
+          const a='assert.equal(result.attempted,4);assert.equal(result.unfinished,0);assert.deepEqual(result.errors,[]);';
+          assert.equal(s.split(a).length,2);
+          s=s.replace(a,"console.log('COPY_DIAGNOSTIC_OUTCOME '+JSON.stringify({attempted:result.attempted,wins:result.wins,losses:result.losses,unfinished:result.unfinished,errors:result.errors})); "+a);
+          fs.writeFileSync(p,s);
+          const h='tests/ai-strength-benchmark-harness.cjs';
+          let t=fs.readFileSync(h,'utf8');
+          const replace=(a,b)=>{assert.equal(t.split(a).length,2,a);t=t.replace(a,b);};
+          replace("let outcome='unfinished',changes={},decisions=[];","let outcome='unfinished',changes={},decisions=[],tail=[];");
+          replace("const actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer;","const actor=state.pendingPrizeSelection?.playerId||state.pendingReferenceChoice?.playerId||state.turnPlayer; tail.push({step,turn:state.turnNumber,actor,pending:state.pendingReferenceChoice?.kind,stage:state.pendingReferenceChoice?.stage,depth:state.pendingReferenceChoice?.depth,prize:!!state.pendingPrizeSelection}); if(tail.length>24)tail.shift();");
+          replace("if(e.message==='AI_BENCHMARK_CANCELLED')throw e;","if(e.message==='AI_BENCHMARK_CANCELLED')throw e; console.log('COPY_DIAGNOSTIC_FAILURE '+JSON.stringify({seed:seeds[n],pair:key,firstPlayer,trial,message:String(e.message),tail}));");
+          fs.writeFileSync(h,t);
+          NODE
           node --check tests/ai-combined-tree-holdout.cjs
           node tests/ai-combined-tree-holdout.cjs
         env:
@@ -161,6 +177,7 @@ jobs:
           path: artifacts/combined-tree-holdout/
           if-no-files-found: error
   aggregate:
+    if: ${{ false }} # diagnostic run only; no 48-game release gate is claimed
     needs: match
     runs-on: ubuntu-latest
     steps:
