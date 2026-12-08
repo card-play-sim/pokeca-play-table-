@@ -1,0 +1,47 @@
+name: Verify match log download, copy and share and regenerate PWA manifest
+on:
+  push:
+    branches: [ui/quick-match-log-20261208]
+    paths: ['.github/workflows/quick-match-log-20261208.yml']
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ui/quick-match-log-20261208
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify syntax and generate verified PWA manifest
+        run: |
+          test "$(git rev-parse origin/main)" = 778f1161236fe48f8476e8a73d70836ba9451909
+          node --check ui/mobile.js
+          node tests/ai-standard-only.test.cjs
+          node tests/ai-training.test.cjs
+          node tests/ai-attachment-evolution-value-20261208.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- . ':!sw.js'
+      - name: Mobile Chromium regression
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -m http.server 8765 > /tmp/standard-ai-http.log 2>&1 &
+          python tests/ai_standard_only_browser.py
+          python tests/quick_match_log_browser.py
+      - name: Commit only generated manifest
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sw.js
+          git diff --cached --quiet && exit 1
+          git commit -m 'Refresh PWA manifest for verified direct log downloads and sharing'
+          git push origin HEAD:ui/quick-match-log-20261208

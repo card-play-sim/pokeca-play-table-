@@ -25,6 +25,8 @@ async options => {
   }
   for(const [which,names] of Object.entries(options.tools?.[i]||{})){
    const target=which==='active'?p.active:p.bench[Number(which)];target.tools=names.map(n=>take(i,n));
+   // Match the engine's HERO_CAPE maximum-HP invariant in this controlled fixture.
+   target.hp+=target.tools.filter(c=>c.name==='ヒーローマント').length*100;
   }
   if(options.stadiumHalves&&i===0){
    for(let n=0;n<options.stadiumHalves;n++){const at=pools[i].findIndex(c=>c.validationReference?.combinedHalf==='right');if(at<0)throw Error('RIGHT_HALF_MISSING');p.hand.push(pools[i].splice(at,1)[0]);}
