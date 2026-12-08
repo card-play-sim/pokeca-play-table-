@@ -9,16 +9,20 @@ async def check_saved_deletion(browser,device):
  context=await browser.new_context(**device,service_workers='block')
  page=await context.new_page()
  try:
-  await page.add_init_script("""() => {
+  await page.add_init_script("""(() => {
    if(sessionStorage.getItem('delete-fixture'))return;
    sessionStorage.setItem('delete-fixture','1');
    localStorage.setItem('pokeca.deck-builder.v1',JSON.stringify({decks:[{id:'official-test-delete',name:'削除対象',cards:{}},{id:'keep',name:'保持対象',cards:{}}],fixture:'preserve'}));
    localStorage.setItem('pokeca.import-to-deck-list.migration.v1','done');
    localStorage.setItem('pokeca.official-deck-imports.v1','[]');
-  }""")
+  })()""")
   await page.goto(os.environ.get('POKECA_TEST_URL','http://127.0.0.1:8765/'),wait_until='domcontentloaded')
   target=page.get_by_role('button',name='削除対象を削除する',exact=True)
+  await page.get_by_role('button',name='対戦する',exact=True).first.wait_for()
+  assert await target.count()==0
+  await page.get_by_role('button',name='デッキ管理',exact=True).tap()
   await target.wait_for()
+  assert await page.get_by_role('button',name='対戦する',exact=True).count()==0
   before=await page.evaluate("PokecaDeckStorage.read.getItem(PokecaSavedDecks.key)")
   page.once('dialog',lambda dialog:dialog.dismiss())
   await target.tap()
@@ -30,7 +34,12 @@ async def check_saved_deletion(browser,device):
   state=await page.evaluate("PokecaSavedDecks.read()")
   assert state['decks']==[{'id':'keep','name':'保持対象','cards':{}}] and state['fixture']=='preserve',state
   assert await page.evaluate("PokecaDeckStorage.read.getItem('pokeca.official-deck-imports.v1')")=='[]'
+  await page.get_by_role('button',name='管理を終了',exact=True).tap()
+  assert await page.get_by_role('button',name='保持対象を削除する',exact=True).count()==0
   await page.reload(wait_until='domcontentloaded')
+  await page.get_by_role('button',name='対戦する',exact=True).first.wait_for()
+  assert await page.get_by_role('button',name='保持対象を削除する',exact=True).count()==0
+  await page.get_by_role('button',name='デッキ管理',exact=True).tap()
   await page.get_by_role('button',name='保持対象を削除する',exact=True).wait_for()
   assert await target.count()==0
  finally:
