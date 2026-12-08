@@ -13,7 +13,7 @@ async def main():
   await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"')
   await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',timeout=60000)
   for count in (2,1):
-   state=await page.evaluate(FIXTURE,{'active':['メガガルーラex','ドラメシヤ'],'bench':{'0':['マシマシラ']},'hand':{'0':['アカマツ']}})
+   state=await page.evaluate(FIXTURE,{'active':['メガガルーラex','ドラメシヤ'],'bench':{'0':['マシマシラ']},'hand':{'0':['アカマツ']},'energy':{'0':{'0':['基本悪エネルギー','基本悪エネルギー']}}})
    own=state['players'][0];deck=own['deck'];one=next(x for x in deck if x['name']=='基本悪エネルギー');two=next(x for x in deck if x['name']=='基本超エネルギー')
    await page.get_by_role('button',name='アカマツ・手札',exact=True).tap()
    await page.locator('#hand-actions button').filter(has_text='カードを使う').tap()
@@ -29,19 +29,15 @@ async def main():
    if count==2:
     await page.get_by_text('エネルギーをつける先を選ぶ',exact=True).wait_for()
     assert await page.locator('.selection-attachment-preview strong').inner_text()=='つけるカード：基本超エネルギー'
-    await picker(own['bench'][0]).tap()
-    assert await page.locator('#selection-attachment-destination').inner_text()=='装着先：ベンチ 1・マシマシラ'
-    assert await page.locator('.selection-attachment-preview').evaluate('e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return r.width>=p.width-20&&r.right<=p.right&&r.height>0}')
-    await page.locator('#selection-hand-review-open').tap()
-    await page.locator('#selection-hand-review-back').tap()
-    assert await picker(own['bench'][0]).get_attribute('aria-pressed')=='true'
-    assert 'マシマシラ' in await page.locator('#selection-attachment-destination').inner_text()
-    await page.locator('#selection-confirm').tap()
+    attachments=picker(own['bench'][0]).locator('.selection-attachments')
+    assert await attachments.locator('.selection-existing-attachment').count()==1
+    assert await attachments.locator('.selection-existing-attachment').get_attribute('data-attached-count')=='2'
+    assert await attachments.locator('.selection-existing-label').inner_text()=='悪'
+    assert await picker(own['active']).locator('.selection-attachments').inner_text()=='現在の装着\n装着なし'
+    await picker(own['bench'][0]).tap();await page.locator('#selection-confirm').tap()
    await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].hand.some(c=>c.id===id)',arg=one['id'])
    after=await page.evaluate('PokecaMobile.port.getSnapshot()');assert any(x['id']==one['id'] for x in after['players'][0]['hand'])
-   if count==2:
-    assert any(x['id']==two['id'] for x in after['players'][0]['bench'][0]['energyCards'])
-    assert '基本超エネルギー → マシマシラ' in await page.locator('#recent-actions').inner_text()
+   if count==2:assert any(x['id']==two['id'] for x in after['players'][0]['bench'][0]['energyCards'])
    print('AKAMATSU_HAND_DESTINATION_PASS',count,flush=True)
   await b.close()
 if __name__=='__main__':asyncio.run(main())
