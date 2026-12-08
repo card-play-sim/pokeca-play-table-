@@ -976,6 +976,69 @@ function chooseRetreatExchange(input,normal,runtime){
   }
   return choice;
 }
+// Compare basic attachments using exact, legal attack previews rather than
+// merely the number of missing energy symbols. Keep the established choice
+// when an existing attack, uncertain effect, or reserve protection matters.
+function chooseAttachmentAttackQuality(input,normal,runtime,{nodeBudget=8}={}){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    normal?.type!=='attach_energy'||!legalActions.includes(normal)||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const basic=a=>{
+    const c=own.hand[a.cardIndex];
+    return a.type==='attach_energy'&&c?.kind==='energy'&&c.energyType&&!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY';
+  };
+  if(!basic(normal))return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const direct=legalActions.filter(a=>a.type==='attack_turn');
+  if(direct.length>8)return normal;
+  let current=0;
+  for(const move of direct){
+    const hit=runtime.previewAIAttack(g,actor,move,opts);
+    if(!hit.exact||!Number.isFinite(hit.damage)||hit.win||hit.damage>=hp(enemy.active))return normal;
+    current=Math.max(current,hit.damage);
+  }
+  // Compare only alternatives that actually enable an attack on this turn.
+  // Do not spend an energy on a weak attack at the expense of a reserve.
+  const seen=new Set(),choices=[normal];
+  const key=a=>JSON.stringify([a.target,own.hand[a.cardIndex]?.energyType]);
+  seen.add(key(normal));
+  for(const a of legalActions){
+    if(!basic(a)||a.target!=='active'||seen.has(key(a)))continue;
+    seen.add(key(a));choices.push(a);
+  }
+  if(choices.length<2||choices.length>nodeBudget)return normal;
+  function evaluate(a){
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)return null;
+    const moves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+    let best={damage:0,score:0,win:false,ko:false};
+    for(const move of moves){
+      const hit=runtime.previewAIAttack(state,actor,move,opts);
+      if(!hit.exact||!Number.isFinite(hit.damage))return null;
+      const value=hit.win?10000:publicExchange(state,actor,hit,runtime,{probes:4,terminalThreats:true});
+      if(value>best.score)best={damage:hit.damage,score:value,win:hit.win===true,ko:hit.damage>=hp(enemy.active)&&hit.prizes>0};
+    }
+    return best;
+  }
+  const base=evaluate(normal);
+  if(!base||base.win)return normal;
+  const holder=normal.target==='active'?own.active:own.bench[normal.target];
+  if(!holder)return normal;
+  let best=base,choice=normal;
+  for(const a of choices.slice(1)){
+    const value=evaluate(a);
+    if(!value)continue;
+    if(value.win)return a;
+    if(normal.target!=='active'&&(!value.ko||base.ko))continue;
+    if(value.damage<Math.max(current,base.damage)+40||value.score<best.score+25)continue;
+    best=value;choice=a;
+  }
+  return choice;
+}
+
 function chooseTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
@@ -1007,6 +1070,8 @@ function chooseTacticalCandidate(input) {
     if(payment!==normal)return payment;
     const recovered=chooseEnergyMoveRetreat(input,normal,runtime);
     if(recovered!==normal)return recovered;
+    const attachment=chooseAttachmentAttackQuality(input,normal,runtime);
+    if(attachment!==normal)return attachment;
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
@@ -1014,5 +1079,5 @@ function chooseTacticalCandidate(input) {
   }catch{return normal;}
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
+module.exports = { chooseAttachmentAttackQuality, deckProfile, strategyFor, attackPotential, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
