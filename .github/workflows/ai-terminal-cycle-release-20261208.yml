@@ -1,0 +1,39 @@
+name: Generate qualified terminal and cycle release assets
+on:
+  push:
+    branches: [ai/terminal-cycle-release-20261208]
+    paths: ['.github/workflows/ai-terminal-cycle-release-20261208.yml']
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai/terminal-cycle-release-20261208
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify qualified sources and regenerate assets
+        run: |
+          test "$(git rev-parse origin/main)" = 48e743f31c05f0f330e9636854dcaf1288a65ee9
+          git diff --exit-code f7fba0ec23bcade65a86c041a6611fab94857c36 -- engine tests data scripts ui index.html sw.js
+          node --check engine/pokeca_ai_port.cjs
+          node --check engine/pokeca_ai_strategy.cjs
+          node tests/ai-self-attach-draw-order-20261208.cjs
+          node tests/ai-tree-terminal-priority-20261208.cjs
+          node tests/ai-repeated-energy-cycle-guard-20261208.cjs
+          node tests/ai-benchmark-observable-harness.test.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          git diff --name-only
+          git diff --exit-code -- . ':!ui/engine.bundle.js' ':!sw.js'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js
+          git diff --cached --quiet && exit 1
+          git commit -m 'Generate qualified AI cycle guard and terminal attack browser assets'
+          git push origin HEAD:ai/terminal-cycle-release-20261208
