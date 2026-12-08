@@ -1,0 +1,21 @@
+name: AI knockout energy projection regression
+on:
+  push:
+    branches: [ai/ko-energy-projection-20261208]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check candidate engine syntax
+        run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
+      - name: Verify isolated knockout projection and input immutability
+        run: node tests/ai-ko-energy-projection-20261208.cjs
