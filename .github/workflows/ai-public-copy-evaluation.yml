@@ -1,0 +1,151 @@
+name: Public copy attack ranking development comparison
+on:
+  push:
+    branches: [ai/public-copy-evaluation-20261208]
+    paths: ['.github/workflows/ai-public-copy-evaluation.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-public-copy-evaluation-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Compare new public-copy ranking with repaired previous AI
+        run: |
+          git diff --exit-code 9caf5955541aca0b46968ea4ed91e2906ebcd8c9 HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node --check engine/pokeca_ai_strategy.cjs
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {choosePublicCopyCandidate:choose}=require('./engine/pokeca_ai_strategy.cjs');
+          const actions=['a','b','c'].map(copyChoice=>({type:'resolve_reference_choice',copyChoice}));
+          const observation={players:[{id:'you',deck:[],hand:[],prizeCards:[]},{id:'ai',deck:[],hand:[],prizeCards:[],active:{hp:120,damage:30}}],pendingReferenceChoice:{kind:'ATTACK_DEFERRED_COPY_CHOICE',scope:'publicCopy',stage:'pick',playerId:'you'}};
+          const input={observation,legalActions:actions},a=actions[0],b=actions[1],c=actions[2];
+          const snapshot=JSON.stringify(input);
+          const runtime=hits=>({previewAIPublicCopy:(g,actor,move)=>hits[move.copyChoice]});
+          assert.equal(choose(input,a,runtime({a:{exact:true,damage:40},b:{exact:true,damage:90,prizes:1},c:{exact:false,damage:999}})),b);
+          assert.equal(choose(input,a,runtime({a:{exact:false},b:{exact:true,damage:90,prizes:1}})),a);
+          assert.equal(choose(input,a,runtime({a:{exact:false},b:{exact:true,damage:90,prizes:1,win:true}})),b);
+          assert.equal(choose(input,a,runtime({a:{exact:true,damage:40},b:{exact:true,damage:40}})),a);
+          assert.equal(JSON.stringify(input),snapshot);
+          assert.equal(choose({...input,observation:{...observation,referenceRngState:1}},a,{previewAIPublicCopy:()=>{throw Error('private RNG accessed');}}),a);
+          assert.equal(choose({...input,observation:{...observation,pendingReferenceChoice:{...observation.pendingReferenceChoice,stage:'resolve'}}},a,{previewAIPublicCopy:()=>{throw Error('wrong stage');}}),a);
+          console.log('PUBLIC_COPY_RANKING_UNIT_PASS');
+          NODE
+          git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git worktree add --detach /tmp/combined-tree-control 45edb22233e41681261e47aa91edb745e5e534e3
+          (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
+          cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let src=fs.readFileSync(p,'utf8');
+          const replace=(before,after)=>{assert.equal(src.split(before).length,2,before);src=src.replace(before,after);};
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'9caf5955541aca0b46968ea4ed91e2906ebcd8c9',controlCommit:'45edb22233e41681261e47aa91edb745e5e534e3'");
+          replace("Math.imul(250001+shard","Math.imul(350001+shard");
+          replace("Math.imul(260001+shard","Math.imul(360001+shard");
+          replace("const compare=(lists,seed)=>runStrengthBenchmark",`const copyProof={menus:0,exact:0,changed:0};
+          const trace=q=>{
+            const before=JSON.stringify(q),choice=engine.chooseTacticalCandidate(q);
+            if(q.observation.pendingReferenceChoice?.kind==='ATTACK_DEFERRED_COPY_CHOICE'&&q.observation.pendingReferenceChoice.scope==='publicCopy'&&q.observation.pendingReferenceChoice.stage==='pick'){
+              copyProof.menus++;
+              const actor=q.observation.pendingReferenceChoice.playerId;
+              const exact=q.legalActions.filter(a=>runtime.previewAIPublicCopy(q.observation,actor,a).exact);
+              copyProof.exact+=exact.length;
+              if(JSON.stringify(choice)!==JSON.stringify(control(q)))copyProof.changed++;
+            }
+            assert.equal(JSON.stringify(q),before);
+            return choice;
+          };
+          const compare=(lists,seed)=>runStrengthBenchmark`);
+          replace("candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(legacyMenu(q))","candidate:trace,control:q=>control(q)");
+          replace("readinessMatches:total,shard,privacy,","readinessMatches:total,shard,privacy,copyProof,");
+          fs.writeFileSync(p,src);
+          NODE
+          node --check tests/ai-combined-tree-holdout.cjs
+          node tests/ai-combined-tree-holdout.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: combined-tree-holdout-${{ matrix.pair }}
+          path: artifacts/combined-tree-holdout/
+          if-no-files-found: error
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-holdout-*
+          path: results
+          merge-multiple: true
+      - name: Aggregate development comparison and live coverage
+        run: |
+          node <<'NODE'
+          const fs=require('fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(f=>/^shard-[0-5]\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          assert.equal(rows.length,6);
+          const shards=new Set(),seeds=new Set(),mirrorIndices=new Set(),decks={};
+          const empty=()=>({attempted:0,wins:0,losses:0,unfinished:0});
+          const cross=empty(),mirror=empty(),total=empty();
+          let privacy=0,menus=0,exact=0,changed=0;
+          for(const r of rows){
+            assert.equal(r.candidateCommit,'9caf5955541aca0b46968ea4ed91e2906ebcd8c9');
+            assert.equal(r.controlCommit,'45edb22233e41681261e47aa91edb745e5e534e3');
+            menus+=r.copyProof.menus;exact+=r.copyProof.exact;changed+=r.copyProof.changed;
+            assert.equal(r.readinessMatches,96);assert.equal(r.readinessWins,50);
+            assert(Number.isInteger(r.shard)&&r.shard>=0&&r.shard<6&&!shards.has(r.shard));shards.add(r.shard);
+            for(const seed of [r.crossSeed,r.mirrorSeed]){assert(!seeds.has(seed));seeds.add(seed);}
+            assert.equal(r.privacy.length,2);assert(r.privacy.every(p=>p.passed===true));privacy+=2;
+            assert.equal(r.decks.length,4);mirrorIndices.add(r.mirrorIndex);
+            for(const [a,b,isMirror] of [[cross,r.cross,false],[mirror,r.mirror,true]]){
+              assert.equal(b.attempted,4);assert.equal(b.unfinished,0);assert.equal(b.wins+b.losses,4);
+              for(const k of Object.keys(a)){a[k]+=b[k];total[k]+=b[k];}
+              for(const [key,d] of Object.entries(b.decks)){
+                const index=isMirror?r.mirrorIndex:Number(key);
+                assert(r.decks[index]);
+                const name=r.decks[index].name;
+                const t=decks[name]||={wins:0,losses:0,unfinished:0};
+                for(const k of Object.keys(t))t[k]+=d[k];
+              }
+            }
+          }
+          assert.equal(mirrorIndices.size,4);assert.equal(Object.keys(decks).length,4);
+          assert.equal(seeds.size,12);assert.equal(privacy,12);
+          assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
+          assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
+          assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
+          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed},scope:'fresh development seeds on previously evaluated tournament decks; two authorized trainer print substitutions'}));
+          NODE
