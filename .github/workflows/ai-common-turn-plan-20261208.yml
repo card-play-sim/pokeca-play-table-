@@ -4,8 +4,10 @@ on:
     branches: [ai/actual-misplay-replay-20261208]
 permissions:
   contents: read
+  actions: read
 jobs:
   diagnosis:
+    if: "!contains(github.event.head_commit.message, '[development-replay]')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -19,3 +21,95 @@ jobs:
           node --check engine/pokeca_ai_strategy.cjs
           node tests/ai-actual-misplay-source-diagnosis-20261208.cjs
           node tests/ai-common-turn-plan-20261208.cjs
+  development-replay:
+    if: contains(github.event.head_commit.message, '[development-replay]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - name: Compare existing public decision positions without new games
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const {chooseLegacyTacticalCandidate,analyzeCommonTurnPlans}=require('./engine/pokeca_ai_strategy.cjs');
+          const runtime=require('./engine/pokeca_reference_effect_runtime');
+          const root='artifacts/standard-learning/development';
+          const manifest=JSON.parse(fs.readFileSync(root+'/manifest.json','utf8')).sort((a,b)=>a.path.localeCompare(b.path));
+          const coverage=JSON.parse(fs.readFileSync(root+'/coverage.json','utf8'));
+          assert.equal(coverage.split,'development');
+          assert.equal(manifest.length,24);
+          const key=JSON.stringify,shard=Number(process.env.SHARD);
+          const families=['bench_basic','play_supporter','attach_energy','retreat'];
+          const rows=[],seen=new Set();
+          const totals={examined:0,changed:0,illegal:0,errors:0,recordedDifferent:0,byFamily:{}};
+          for(const type of families)totals.byFamily[type]={eligible:0,from:0,to:0};
+          const rng=Math.random;
+          Math.random=()=>{throw Error('policy attempted execution randomness');};
+          try{
+            for(const [i,m] of manifest.entries()){
+              if(i%4!==shard)continue;
+              assert.equal(m.split,'development');
+              assert(/^artifacts\/standard-learning\/development\/[a-f0-9]{64}\.json$/.test(m.path));
+              const log=JSON.parse(fs.readFileSync(m.path,'utf8'));
+              assert.equal(log.learning.status,'finished');
+              for(const row of log.learning.records){
+                const q=JSON.parse(key(row.features)),g=q.observation;
+                if(!g||g.pendingPrizeSelection||g.pendingReferenceChoice||!q.legalActions?.some(a=>a.type==='end_turn'))continue;
+                const relevant=families.filter(t=>q.legalActions.some(a=>a.type===t));
+                if(!relevant.length)continue;
+                assert(!Object.hasOwn(g,'referenceRngState'));
+                assert(!g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==g.turnPlayer&&p.hand?.length));
+                const id=key([log.matchId,row.decisionId]);assert(!seen.has(id));seen.add(id);
+                totals.examined++;
+                relevant.forEach(t=>totals.byFamily[t].eligible++);
+                try{
+                  const before=key(q),trace=[];
+                  const old=chooseLegacyTacticalCandidate({...q,decisionTrace:e=>trace.push(e)});
+                  const report=analyzeCommonTurnPlans(q,old,runtime);
+                  const next=report.choice,changed=key(old)!==key(next);
+                  assert.equal(key(q),before,'mutated observation');
+                  assert(q.legalActions.some(a=>key(a)===key(old)),'illegal legacy action');
+                  assert(q.legalActions.some(a=>key(a)===key(next)),'illegal proposed action');
+                  totals.changed+=Number(changed);
+                  totals.recordedDifferent+=Number(key(old)!==key(row.selected));
+                  if(changed){
+                    if(families.includes(old.type))totals.byFamily[old.type].from++;
+                    if(families.includes(next.type))totals.byFamily[next.type].to++;
+                  }
+                  rows.push({matchId:log.matchId,decisionId:row.decisionId,deckGroup:m.deckGroup,relevant,recorded:row.selected,recordedReason:row.selectionReason,old,next,changed,reason:report.reason,oldReason:trace.findLast(e=>key(e.action)===key(old))?.reason??null,plans:report.plans,unresolved:report.unresolved,nodes:report.nodes});
+                }catch(e){totals.errors++;if(String(e.message).includes('illegal'))totals.illegal++;rows.push({matchId:log.matchId,decisionId:row.decisionId,error:String(e.message)});}
+              }
+            }
+          }finally{Math.random=rng;}
+          const out='artifacts/common-turn-plan-replay/shard-'+shard;
+          fs.mkdirSync(out,{recursive:true});
+          const summary={shard,sourceRun:48089233641,split:'development',...totals,adoptionApproved:false,limitations:'Decision differences only; not proof of improved outcome. Compare changed positions under paired execution seeds before independent evaluation.'};
+          fs.writeFileSync(out+'/summary.json',JSON.stringify(summary,null,2));
+          fs.writeFileSync(out+'/rows.json',JSON.stringify(rows,null,2));
+          console.log('COMMON_TURN_PLAN_DEVELOPMENT_REPLAY '+JSON.stringify(summary));
+          assert.equal(totals.errors,0);
+          assert(totals.examined>0);
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: common-turn-plan-development-replay-${{ matrix.shard }}
+          path: artifacts/common-turn-plan-replay/
+          if-no-files-found: error
