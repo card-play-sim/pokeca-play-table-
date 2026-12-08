@@ -3,7 +3,7 @@ on:
   push:
     branches: [ai/prevent-last-pokemon-self-ko-20261208]
 permissions:
-  contents: read
+  contents: write
 jobs:
   safety:
     runs-on: ubuntu-latest
@@ -28,6 +28,18 @@ jobs:
           node tests/ai-standard-only.test.cjs
           node tests/ai-decision-replay.test.cjs
           AI_BENCHMARK_AUDIT_ONLY=1 node tests/ai-strength-benchmark-real.cjs
+      - name: Commit verified generated assets to safety branch
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = c0057512de0aa62c6c45cdb550ba06873e37ef25
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- . ':!ui/engine.bundle.js' ':!sw.js'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js
+          git diff --cached --quiet || git commit -m 'Generate verified self-KO safety browser assets'
+          git push origin HEAD:ai/prevent-last-pokemon-self-ko-20261208
       - uses: actions/upload-artifact@v4
         with:
           name: last-pokemon-self-ko-generated-release
