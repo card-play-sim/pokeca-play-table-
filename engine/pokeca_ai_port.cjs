@@ -41,6 +41,30 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
    const action=option.action;
    if(option.ok)add(action,option.requests);
    const [request]=option.requests||[];
+   // Add a bounded set of visible hand-cost alternatives without inspecting
+   // or reordering the private search result. The original action is first.
+   if(game.referenceEffectValidation&&option.ok&&action.type==='play_item'&&
+      require('./pokeca_reference_effect_runtime').record(card)?.mainPlan?.mechanic==='ULTRA_BALL'&&
+      option.requests?.length===2&&request.key==='discard'&&request.min===2&&request.max===2&&
+      !request.hiddenUntilActivation&&!request.dependencies?.length&&
+      option.requests[1].key==='cards'&&option.requests[1].hiddenUntilActivation&&
+      !option.requests[1].dependencies?.length&&request.candidates.every(c=>p.hand.some(h=>idOf(h)===idOf(c)))){
+     const own={...p,hand:p.hand.map(c=>{
+       const r=require('./pokeca_reference_effect_runtime').record(c);
+       return r?.category==='pokemon'?{...c,...r.facts}:c;
+     })};
+     const cost=require('./pokeca_ai_strategy').handDiscardCost;
+     const candidates=request.candidates.map(idOf),pairs=[];
+     for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+       const discard=[candidates[i],candidates[j]];
+       pairs.push({discard,cost:cost(own,idOf(card),discard)});
+     }
+     pairs.sort((a,b)=>a.cost-b.cost||JSON.stringify(a.discard).localeCompare(JSON.stringify(b.discard)));
+     for(const pair of pairs.slice(0,6)){
+       if(truncated)break;
+       add({...action,selections:{...action.selections,discard:pair.discard}},option.requests);
+     }
+   }
    // Enumerate only directly visible targets. Leave the existing first action
    // and all private search/composite selections with the regular gateway.
    if(game.referenceEffectValidation&&['play_supporter','play_item'].includes(action.type)&&
