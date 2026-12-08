@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {choosePublicReplacement}=require('../engine/pokeca_ai_strategy.cjs');
+const cheap={id:'cheap',name:'cheap',hp:60,damage:0,prizeCount:1,attacks:[]},safe={id:'safe',name:'safe',hp:220,damage:0,prizeCount:2,attacks:[]};
+const enemy={id:'enemy',name:'enemy',hp:180,damage:0,attacks:[]};
+const a={type:'resolve_reference_choice',benchInstanceId:'cheap'},b={type:'resolve_reference_choice',benchInstanceId:'safe'};
+const g={turnPlayer:'ai',turnNumber:6,attackUsed:true,pendingReferenceChoice:{kind:'PROMOTE',playerId:'you'},players:[{id:'you',active:null,bench:[cheap,safe],hand:[],prizes:4},{id:'ai',active:enemy,bench:[],hand:[],prizes:1}]};
+const rt={energyUnits:()=>[],previewAIOptions:(state,actor)=>({moves:actor==='ai'?[{type:'attack_turn',attackIndex:0}]:[]}),previewAIAttack:(state,actor)=>({exact:true,damage:100,win:state.players.find(p=>p.id==='you').active.hp<=100})};
+assert.equal(choosePublicReplacement(g,'you',[a,b],rt),b);
+assert.equal(choosePublicReplacement({...g,pendingReferenceChoice:{kind:'SWITCH',playerId:'you'}},'you',[a,b],rt),a);
+assert.equal(choosePublicReplacement(g,'you',[a],rt),a);
+assert.equal(choosePublicReplacement(g,'you',[a,b],{...rt,previewAIAttack:()=>({exact:false,damage:100,win:true})}),a);
+assert.equal(choosePublicReplacement(g,'you',[a,b],{...rt,previewAIAttack:()=>({exact:true,damage:250,win:true})}),a);
+const ownAttack={...rt,previewAIOptions:(state,actor)=>({moves:actor==='ai'||state.players[0].active.id==='cheap'?[{type:'attack_turn',attackIndex:0}]:[]}),previewAIAttack:(state,actor)=>actor==='you'?{exact:true,damage:180,win:true}:{exact:true,damage:100,win:state.players[0].active.hp<=100}};
+assert.equal(choosePublicReplacement(g,'you',[a,b],ownAttack),a);
+console.log('PROMOTION_TERMINAL_RISK_6_PASS');
