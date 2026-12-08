@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict');
+const assert=require('node:assert/strict'),crypto=require('node:crypto');
 async function runLossReplay({engine,decks,seed,shard}){
  const pairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],pair=pairs[shard].map(i=>decks[i]);
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -29,7 +29,7 @@ async function runLossReplay({engine,decks,seed,shard}){
     assert(legalActions.length);
     const normal=policy(q);
     assert(legalActions.some(a=>same(a,normal)));
-    const entry={actor,turn:q.observation.turnNumber,action:normal};
+    const entry={actor,turn:q.observation.turnNumber,action:normal,publicHash:crypto.createHash('sha256').update(JSON.stringify(q)).digest('hex')};
     if(override&&step<=override.step)assert(same(entry,expected[step]),'REPLAY_PREFIX_MISMATCH:'+step);
     if(override&&step===override.step){
      const action=legalActions.find(a=>same(a,override.action));
