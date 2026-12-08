@@ -37,9 +37,9 @@ jobs:
           github-token: ${{ github.token }}
           path: artifacts/readiness
           merge-multiple: true
-      - name: Compare new public-copy ranking with repaired previous AI
+      - name: Compare expanded copy evaluation against previous copy-ranking AI
         run: |
-          git diff --exit-code 9caf5955541aca0b46968ea4ed91e2906ebcd8c9 HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
+          git diff --exit-code 54400e64fbbe85ea48e04f6d8cb03ff38d8659e3 HEAD -- . ':(exclude).github/workflows/ai-public-copy-evaluation.yml'
           node --check engine/pokeca_reference_effect_runtime.cjs
           node --check engine/pokeca_ai_strategy.cjs
           node <<'NODE'
@@ -61,7 +61,7 @@ jobs:
           NODE
           git show 03bcc042145ba090e1b084a625cba78f1c2bd70c:tests/ai-strength-benchmark-harness.cjs > tests/ai-strength-benchmark-harness.cjs
           git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
-          git worktree add --detach /tmp/combined-tree-control 45edb22233e41681261e47aa91edb745e5e534e3
+          git worktree add --detach /tmp/combined-tree-control 24a7a51210e78fa74d44fefaaeb464c53fd8d4c9
           (cd /tmp/combined-tree-control && node scripts/sync-reference-effects.cjs && node scripts/build-pwa-release.cjs)
           cp /tmp/combined-tree-control/ui/engine.bundle.js /tmp/combined-tree-control.bundle.js
           node scripts/sync-reference-effects.cjs
@@ -71,10 +71,10 @@ jobs:
           const p='tests/ai-combined-tree-holdout.cjs';
           let src=fs.readFileSync(p,'utf8');
           const replace=(before,after)=>{assert.equal(src.split(before).length,2,before);src=src.replace(before,after);};
-          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'9caf5955541aca0b46968ea4ed91e2906ebcd8c9',controlCommit:'45edb22233e41681261e47aa91edb745e5e534e3'");
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:'54400e64fbbe85ea48e04f6d8cb03ff38d8659e3',controlCommit:'24a7a51210e78fa74d44fefaaeb464c53fd8d4c9'");
           replace("Math.imul(250001+shard","Math.imul(350001+shard");
           replace("Math.imul(260001+shard","Math.imul(360001+shard");
-          replace("const compare=(lists,seed)=>runStrengthBenchmark",`const copyProof={menus:0,exact:0,changed:0};
+          replace("const compare=(lists,seed)=>runStrengthBenchmark",`const copyProof={menus:0,exact:0,changed:0,mechanics:{},winning:0};
           const trace=q=>{
             const before=JSON.stringify(q),choice=engine.chooseTacticalCandidate(q);
             if(q.observation.pendingReferenceChoice?.kind==='ATTACK_DEFERRED_COPY_CHOICE'&&q.observation.pendingReferenceChoice.scope==='publicCopy'&&q.observation.pendingReferenceChoice.stage==='pick'){
@@ -82,6 +82,15 @@ jobs:
               const actor=q.observation.pendingReferenceChoice.playerId;
               const exact=q.legalActions.filter(a=>runtime.previewAIPublicCopy(q.observation,actor,a).exact);
               copyProof.exact+=exact.length;
+              const pending=q.observation.pendingReferenceChoice;
+              for(const a of exact){
+                const e=pending.entries.find(e=>e.key===a.copyChoice);
+                const effectId=JSON.parse(a.copyChoice)[1];
+                const plan=runtime.referenceRecord(e.officialCardId)?.attacks.find(x=>x.effectId===effectId)?.plan;
+                assert(plan);
+                copyProof.mechanics[plan.mechanic]=(copyProof.mechanics[plan.mechanic]||0)+1;
+                if(runtime.previewAIPublicCopy(q.observation,actor,a).win===true)copyProof.winning++;
+              }
               if(JSON.stringify(choice)!==JSON.stringify(control(q)))copyProof.changed++;
             }
             assert.equal(JSON.stringify(q),before);
@@ -120,11 +129,11 @@ jobs:
           const shards=new Set(),seeds=new Set(),mirrorIndices=new Set(),decks={};
           const empty=()=>({attempted:0,wins:0,losses:0,unfinished:0});
           const cross=empty(),mirror=empty(),total=empty();
-          let privacy=0,menus=0,exact=0,changed=0;
+          let privacy=0,menus=0,exact=0,changed=0,winning=0;const mechanics={};
           for(const r of rows){
-            assert.equal(r.candidateCommit,'9caf5955541aca0b46968ea4ed91e2906ebcd8c9');
-            assert.equal(r.controlCommit,'45edb22233e41681261e47aa91edb745e5e534e3');
-            menus+=r.copyProof.menus;exact+=r.copyProof.exact;changed+=r.copyProof.changed;
+            assert.equal(r.candidateCommit,'54400e64fbbe85ea48e04f6d8cb03ff38d8659e3');
+            assert.equal(r.controlCommit,'24a7a51210e78fa74d44fefaaeb464c53fd8d4c9');
+            menus+=r.copyProof.menus;exact+=r.copyProof.exact;changed+=r.copyProof.changed;winning+=r.copyProof.winning;for(const [k,v] of Object.entries(r.copyProof.mechanics))mechanics[k]=(mechanics[k]||0)+v;
             assert.equal(r.readinessMatches,96);assert.equal(r.readinessWins,50);
             assert(Number.isInteger(r.shard)&&r.shard>=0&&r.shard<6&&!shards.has(r.shard));shards.add(r.shard);
             for(const seed of [r.crossSeed,r.mirrorSeed]){assert(!seeds.has(seed));seeds.add(seed);}
@@ -147,5 +156,5 @@ jobs:
           assert.equal(cross.attempted,24);assert.equal(mirror.attempted,24);
           assert.equal(total.attempted,48);assert.equal(total.unfinished,0);
           assert.equal(Object.values(decks).reduce((n,d)=>n+d.wins+d.losses,0),48);
-          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed},scope:'fresh development seeds on previously evaluated tournament decks; two authorized trainer print substitutions'}));
+          console.log('PUBLIC_COPY_48 '+JSON.stringify({total,cross,mirror,privacy,decks,copyProof:{menus,exact,changed,winning,mechanics},scope:'paired regression on the same 48 development seeds against the previous copy-ranking AI; two authorized trainer print substitutions'}));
           NODE
