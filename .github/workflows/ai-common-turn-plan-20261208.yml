@@ -1,0 +1,21 @@
+name: AI common turn plan diagnosis
+on:
+  push:
+    branches: [ai/actual-misplay-replay-20261208]
+permissions:
+  contents: read
+jobs:
+  diagnosis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node tests/ai-actual-misplay-source-diagnosis-20261208.cjs
+          node tests/ai-common-turn-plan-20261208.cjs

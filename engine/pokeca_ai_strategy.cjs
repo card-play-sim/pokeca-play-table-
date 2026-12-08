@@ -1027,7 +1027,162 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
-function chooseTacticalCandidate(input) {
+
+// Experimental common turn comparison (#414). Only deterministic public
+// transitions are scored; unknown draw, random and unmodeled effects remain
+// unresolved rather than being assigned a fabricated result. This is a
+// bounded public-board estimate, not a prediction of the opponent's hand.
+function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2}={}){
+ const g=input.observation, actor=g?.turnPlayer, legal=input.legalActions||[];
+ const key=a=>JSON.stringify(a);
+ const fail=reason=>({choice:normal,reason,plans:[],unresolved:[],nodes:0});
+ if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return fail('not a public free-action position');
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||!legal.some(a=>a.type==='end_turn'))return fail('no legal voluntary pass');
+ const opts={evaluateKnockout:true,publicEnergyMove:true};
+ const allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability','play_stadium','attach_tool']);
+ const compare=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i];}return 0;};
+ const simple=(state,who,action)=>{
+  const p=state.players.find(x=>x.id===who);
+  if(action.toolAttackId||action.evolutionAttackId)return false;
+  const move=runtime.record(p.active)?.attacks?.[action.attackIndex];
+  return move?.plan?.mechanic==='VANILLA_DAMAGE';
+ };
+ const clean=(state,who)=>({...state,players:state.players.map(p=>p.id===who?p:{...p,hand:[]})});
+ const direct=(state,who,move)=>runtime.previewAIAttack(clean(state,who),who,move,opts);
+ const power=(p,c)=>attackPotential(c,[],p.strategyDeckProfile?.energy||{},runtime.energyUnits(c));
+ const prepValue=p=>Math.max(0,...field(p).map(c=>{
+   const ev=p.hand.filter(x=>x.kind==='pokemon'&&x.evolvesFrom===(c.species||c.name))
+      .map(x=>power(p,{...x,energyCards:c.energyCards||[]}));
+   return Math.max(power(p,c),...ev);
+ }));
+ const results=[],unresolved=[];let nodes=0;
+ const uncertain=(path,why)=>{unresolved.push({path:path.map(a=>a.type),first:path[0],why});};
+ const end=legal.find(a=>a.type==='end_turn');
+ // An exact terminal attack outranks every preparation or pass, even if its
+ // nonterminal effects are not modeled by this experimental comparator.
+ for(const a of legal.filter(a=>a.type==='attack_turn')){
+  const hit=direct(g,actor,a);
+  if(hit.exact&&hit.win===true)return {choice:a,reason:'proven immediate win',plans:[{first:a,path:[a.type],win:true}],unresolved,nodes};
+ }
+ function nextReady(state){
+  const side=state.players.find(p=>p.id===actor);
+  if(!side.active)return {ready:0,damage:0,development:0};
+  const future=clean(futureTurn(state,actor,1),actor);
+  const moves=runtime.previewAIOptions(future,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+  let damage=0,ready=0;
+  for(const a of moves){
+   const hit=direct(future,actor,a);
+   if(hit.exact&&Number.isFinite(hit.damage)&&hit.damage>0){ready=1;damage=Math.max(damage,hit.damage);}
+  }
+  return {ready,damage,development:prepValue(side)};
+ }
+ function assess(state,path,attack){
+  const p=state.players.find(x=>x.id===actor),o=state.players.find(x=>x.id!==actor);
+  if(!p?.active||!o?.active){uncertain(path,'unresolved terminal or promotion');return;}
+  const hit=attack?direct(state,actor,attack):{damage:0,exact:true};
+  if(hit.exact&&hit.win===true){results.push({first:path[0],path:path.map(a=>a.type),win:true,vector:[1,0,0,0,0,0,0,0,0],metrics:{win:true}});return;}
+  if(attack&&(!hit.exact||!Number.isFinite(hit.damage)||!simple(state,actor,attack))){uncertain(path,'attack has unmodeled effects');return;}
+  const ko=hit.damage>=hp(o.active);
+  const gained=ko?(hit.prizes??prizes(o.active)):0;
+  const promotions=ko?o.bench:[null];
+  if(!promotions.length){uncertain(path,'terminal outcome not proved');return;}
+  const usedHand=Math.max(0,own.hand.length-p.hand.length);
+  const usedBench=Math.max(0,p.bench.length-own.bench.length);
+  const paidRetreat=path.reduce((n,a)=>n+(a.type==='retreat'?(a.energyIds?.length||0):0),0);
+  const spentSupporter=path.some(a=>a.type==='play_supporter')?1:0;
+  const cost=usedHand+usedBench+paidRetreat+spentSupporter;
+  let worst=null;
+  for(const promotion of promotions){
+   const after=afterDamage(state,actor,hit,promotion);
+   const reply=clean(futureTurn(after,o.id,1),o.id);
+   const attackOptions=runtime.previewAIOptions(reply,o.id,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+   // A public pass is a possible reply. Compare it with all visible attacks.
+   const replies=[{damage:0,exact:true}];
+   for(const a of attackOptions){
+    const h=direct(reply,o.id,a);
+    if(!h.exact||!Number.isFinite(h.damage)||(!h.win&&!simple(reply,o.id,a))){uncertain(path,'opponent reply has unmodeled effects');return;}
+    replies.push(h);
+   }
+   for(const h of replies){
+    const target=after.players.find(x=>x.id===actor).active;
+    const lost=h.damage>=hp(target);
+    const lostPrizes=lost?(h.prizes??prizes(target)):0;
+    const terminal=h.win===true||(lost&&(!p.bench.length||lostPrizes>=o.prizes));
+    const lostEnergy=lost?(target.energyCards||[]).length:0;
+    const lostDevelopment=lost?power(p,target):0;
+    const reserves=lost?p.bench:[null];
+    let recovery={ready:0,damage:0,development:0};
+    if(!terminal){
+     for(const reserve of reserves){
+      const following=afterDamage(reply,o.id,h,reserve);
+      // Restore only the actor's own previously known hand. Opponent
+      // placeholders and all private future draws remain unavailable.
+      const known={...following,players:following.players.map(x=>x.id===actor?{...x,hand:p.hand,handCount:p.hand.length}: {...x,hand:[]})};
+      const value=nextReady(known);
+      if(compare([value.ready,value.damage,value.development],[recovery.ready,recovery.damage,recovery.development])>0)recovery=value;
+     }
+    }
+    const vector=[0,terminal?-1:0,gained-lostPrizes,-lostPrizes,-lostEnergy,-lostDevelopment,
+     recovery.ready,recovery.damage,recovery.development,Math.min(hp(o.active),hit.damage),-cost];
+    const metrics={win:false,publicReplyLoss:terminal,prizesGained:gained,prizesLost:lostPrizes,lostEnergy,lostDevelopment,
+     nextReady:recovery.ready,nextDamage:recovery.damage,development:recovery.development,damage:hit.damage,usedHand,usedBench,paidRetreat,spentSupporter};
+    if(!worst||compare(vector,worst.vector)<0)worst={vector,metrics};
+   }
+  }
+  if(worst)results.push({first:path[0],path:path.map(a=>a.type),win:false,...worst});
+ }
+ function explore(state,actions,path,depth){
+  const root=depth===0;
+  assess(state,[...path,end],null);
+  const optsHere=root?{moves:actions.filter(a=>a.type==='attack_turn'),next:actions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:16,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true});
+  for(const a of optsHere.moves)assess(state,[...path,a],a);
+  if(depth>=maxDepth||nodes>=nodeBudget||results.some(x=>x.win))return;
+  const p=state.players.find(x=>x.id===actor),o=state.players.find(x=>x.id!==actor),strat=strategyFor(state,p,o);
+  const ranked=optsHere.next.filter(a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart)
+   .map((action,index)=>({action,index,score:preparationRank(state,p,o,action,strat,runtime)}))
+   .sort((a,b)=>b.score-a.score||a.index-b.index);
+  const unique=new Map();
+  for(const x of ranked){
+   const a=x.action,e=a.type==='attach_energy'?p.hand[a.cardIndex]:null;
+   const k=e&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'?JSON.stringify([a.type,a.target,e.energyType]):key(a);
+   if(!unique.has(k))unique.set(k,x);
+  }
+  const first=diverseTreeBranches([...unique.values()],root?8:4);
+  if(root&&allowed.has(normal?.type)&&!first.some(a=>key(a)===key(normal)))first.unshift(normal);
+  // Probe each selected root before deeper routes, so an early branch cannot
+  // consume the whole search budget before pass/attack/preparation compete.
+  const children=[];
+  for(const a of first){
+   if(nodes>=nodeBudget)break;
+   nodes++;
+   const next=runtime.previewAITransition(state,actor,a,{tactical:true});
+   if(!next){uncertain([...path,a],'transition unavailable or private');continue;}
+   children.push({next,a});
+   assess(next,[...path,a,end],null);
+   const options=runtime.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+   for(const m of options.moves)assess(next,[...path,a,m],m);
+  }
+  for(const {next,a} of children){
+   if(nodes>=nodeBudget||results.some(x=>x.win))break;
+   if(depth+1<maxDepth)explore(next,[],[...path,a],depth+1);
+  }
+ }
+ explore(g,legal,[],0);
+ const best=results.slice().sort((a,b)=>compare(b.vector,a.vector))[0];
+ const old=results.filter(x=>key(x.first)===key(normal)).sort((a,b)=>compare(b.vector,a.vector))[0];
+ const unresolvedOld=unresolved.some(x=>key(x.first)===key(normal));
+ if(best?.win)return {choice:best.first,reason:'proven winning route',plans:results,unresolved,nodes};
+ // Do not replace an old opaque effect or a partly evaluated route by
+ // pretending that its known lower bound is its complete value.
+ if(!old||unresolvedOld)return {choice:normal,reason:'old route unresolved',plans:results,unresolved,nodes};
+ const changed=best&&compare(best.vector,old.vector)>0;
+ return {choice:changed?best.first:normal,reason:changed?'better public reply / continuation / resource route':'no proved public-route improvement',plans:results,unresolved,nodes};
+}
+
+function chooseLegacyTacticalCandidate(input) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
     const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
@@ -1067,5 +1222,12 @@ function chooseTacticalCandidate(input) {
   }catch{return normal;}
 }
 
-module.exports = { deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+// Candidate branch only. Keep the previous full policy as a fallback and
+// expose the comparison report for tests; do not change mandatory choices.
+function chooseTacticalCandidate(input){
+ const normal=chooseLegacyTacticalCandidate(input);
+ try{return analyzeCommonTurnPlans(input,normal,require('./pokeca_reference_effect_runtime')).choice;}
+ catch(_){return normal;}
+}
+module.exports = { analyzeCommonTurnPlans, chooseLegacyTacticalCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
