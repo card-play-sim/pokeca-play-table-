@@ -1,0 +1,32 @@
+name: Forest chain and Meowth entry regression
+on:
+  push:
+    branches: [fix/forest-chain-meowth-entry-20261208]
+    paths:
+      - 'ui/mobile.js'
+      - 'tests/forest-meowth-entry-ui.test.cjs'
+      - '.github/workflows/forest-meowth-entry-20261208.yml'
+permissions:
+  contents: write
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check ui/mobile.js
+      - run: node tests/forest-meowth-entry-ui.test.cjs
+      - run: node tests/parallel04-stadium-evolution.test.cjs
+      - run: node scripts/build-pwa-release.cjs && node scripts/build-pwa-release.cjs --check
+      - name: Save generated release
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sw.js
+          if ! git diff --cached --quiet; then
+            git commit -m "Synchronize forest and entry UI release"
+            git push origin HEAD:fix/forest-chain-meowth-entry-20261208
+          fi

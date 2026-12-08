@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync('ui/mobile.js','utf8');
+const start=src.indexOf('  async function offerImmediateHandPlacement(action)'),end=src.indexOf('  function dispatch(playerId,action)',start);
+assert(start>=0&&end>start);
+const m={id:'m',name:'ニャースex'},base={id:'b',name:'フシギダネ'},stage1={id:'s1',name:'フシギソウ'},stage2={id:'s2',name:'メガフシギバナex'};
+const entry={kind:'ability',enabled:true,referenceEffect:{plan:{mechanic:'MEOWTH_ENTRY'}},action:{type:'use_ability'}};
+let state,options,confirm,selected,used,actions,prompts,pick;
+const sandbox={view:()=>state,idOf:c=>c?.id,opponentReplay:false,sheet:{open:false},$:()=>({open:false}),Pokeca:{getReferenceEffectRecord:c=>c?.record},isMeowthEntryOption:o=>o.referenceEffect?.plan?.mechanic==='MEOWTH_ENTRY',port:{getPokemonActions:()=>options,getHandActions:(actor,id)=>actions.filter(a=>a.action.cardId===id)},confirmAction:async msg=>{prompts.push(msg);return confirm},resolveOption:async(o,s)=>used.push([o,s]),selectCards:async req=>{pick=req;return selected},dispatch:(actor,action)=>used.push([actor,action])};
+vm.createContext(sandbox);vm.runInContext(src.slice(start,end),sandbox);
+const setup=(mon,stadium=null)=>{state={status:'active',turnPlayer:'you',players:[{id:'you',active:null,bench:[mon],hand:[stage1,stage2]}],stadium};options=[];confirm=false;selected=[];used=[];actions=[];prompts=[];pick=null;};
+(async()=>{
+ setup(m);options=[entry];confirm=true;await sandbox.offerImmediateHandPlacement({type:'bench_basic',cardId:'m'});assert.equal(prompts.length,1);assert.equal(used.length,1);assert.equal(used[0][1].entryConfirmed,true);
+ setup(m);options=[entry];await sandbox.offerImmediateHandPlacement({type:'bench_basic',cardId:'m'});assert.equal(prompts.length,1);assert.equal(used.length,0);
+ setup(m);options=[{...entry,enabled:false}];await sandbox.offerImmediateHandPlacement({type:'bench_basic',cardId:'m'});assert.equal(prompts.length,0);
+ const forest={record:{mainPlan:{mechanic:'STADIUM_GRASS_EVOLUTION'}}};
+ setup(base,forest);actions=[{action:{type:'evolve',cardId:'s1',targetInstanceId:'b'}}];selected=['s1'];await sandbox.offerImmediateHandPlacement({type:'bench_basic',cardId:'b'});assert.equal(pick.candidates.length,1);assert.equal(used[0][1].cardId,'s1');
+ setup({...stage1,id:'b'},forest);actions=[{action:{type:'evolve',cardId:'s2',targetInstanceId:'b'}}];selected=['s2'];await sandbox.offerImmediateHandPlacement({type:'evolve',targetInstanceId:'b'});assert.equal(used[0][1].cardId,'s2');
+ setup(base,forest);await sandbox.offerImmediateHandPlacement({type:'bench_basic',cardId:'b'});assert.equal(pick,null);assert.equal(used.length,0);
+ setup(base);actions=[{action:{type:'evolve',cardId:'s1',targetInstanceId:'b'}}];await sandbox.offerImmediateHandPlacement({type:'bench_basic',cardId:'b'});assert.equal(pick,null);
+ console.log('FOREST_MEOWTH_ENTRY_UI_PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});

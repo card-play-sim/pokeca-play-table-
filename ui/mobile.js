@@ -871,10 +871,11 @@ window.PokecaMobileBuild='258';
     return '<span class="selection-attachment-heading">現在の装着</span>'+
       (rows.length?'<span class="selection-existing-attachments">'+rows.map(r=>'<span class="selection-existing-attachment" data-attached-id="'+esc(idOf(r.card))+'" data-attached-count="'+r.count+'" aria-label="'+esc(r.card.name+' '+r.count+'枚')+'"><span class="selection-existing-art">'+cardArt(r.card,{showProvisionalTitle:false})+'<b>'+r.count+'</b></span><span class="selection-existing-label">'+esc(r.label)+'</span></span>').join('')+'</span>':'<small>装着なし</small>');
   }
+  function isMeowthEntryOption(option){return option.kind==='ability'&&option.referenceEffect?.plan?.mechanic==='MEOWTH_ENTRY';}
   function legalMarks(card,snapshot,owner,hand){
     if(owner.id!=='you'||snapshot.status!=='active'||snapshot.turnPlayer!=='you'||referenceStopped())return '';
     const options=hand?port.getHandOptions('you',idOf(card)):port.getPokemonActions('you',idOf(card));
-    return tableUI.marks(options).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
+    return tableUI.marks(options.filter(o=>!isMeowthEntryOption(o))).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
   }
   function cardHTML(card,snapshot,owner,hand=false){return `<button class="card${selected===idOf(card)?' selected':''}" data-card-id="${esc(idOf(card))}" data-owner="${esc(owner.id)}" data-card-name="${esc(card.name)}" ${hand?'data-hand="true"':''} aria-label="${esc(battleCardName(card))}${hand?'・手札':'・HP '+Math.max(0,card.hp-(card.damage || 0))}" title="長押しで拡大">${cardArt(card)}<span class="available-marks">${legalMarks(card,snapshot,owner,hand)}</span>${hand?(halfLabel(card)?'<span class="badge effect">'+esc(halfLabel(card))+'</span>':''):attachedEnergyHTML(card)+(card.kind==='pokemon'?`<span class="field-hp" aria-label="残りHP ${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}"><b>HP</b> <strong>${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}</strong><span class="hp-total"> / ${esc(card.hp ?? '—')}</span></span>`:'')+badges(card,snapshot,owner)}</button>`;}
   function zoneHTML(player,zone,label,icon){
@@ -885,7 +886,7 @@ window.PokecaMobileBuild='258';
     return `<button class="zone ${zone}${count===0?' zone-empty':''}" data-zone="${zone}" data-zone-owner="${player.id}" aria-label="${player.id==='you'?'自分':'相手'}の${esc(label)} ${count}枚">${art}<span>${label}</span><strong>${count}</strong></button>`;
   }
   function abilityChoices(me){
-    const field=[me.active,...me.bench].filter(Boolean).flatMap(mon=>port.getPokemonActions('you',idOf(mon)).filter(o=>o.kind==='ability').map(option=>({mon,position:mon===me.active?'バトル場':'ベンチ'+(me.bench.indexOf(mon)+1),option})));
+    const field=[me.active,...me.bench].filter(Boolean).flatMap(mon=>port.getPokemonActions('you',idOf(mon)).filter(o=>o.kind==='ability'&&!isMeowthEntryOption(o)).map(option=>({mon,position:mon===me.active?'バトル場':'ベンチ'+(me.bench.indexOf(mon)+1),option})));
     const hand=me.hand.flatMap(mon=>port.getHandOptions('you',idOf(mon)).filter(o=>o.action?.type==='use_ability').map(o=>({mon,position:'手札',option:{...o,enabled:o.ok,disabledReasons:o.errors}})));
     return [...field,...hand];
   }
@@ -1110,7 +1111,7 @@ window.PokecaMobileBuild='258';
   function pokemonMenu(id,owner){if(owner!=='you')return;if(view().turnPlayer!=='you'){toast('今は相手の番です');return;}
     const options=port.getPokemonActions('you',id),entry=getCard(id);
     openSheet(entry.card.name,'<div class="menu-list" id="pokemon-actions"></div>');const container=$('pokemon-actions');
-    for(const option of options.filter(o=>o.kind==='ability'||o.kind==='fossil_discard').sort((a,b)=>Number(b.enabled)-Number(a.enabled))){const b=button((option.kind==='ability'?'特性 · ':option.kind==='attack'?'ワザ · ':'')+option.label+(option.kind==='attack'?attackCostLabel(entry.card,option.action.attackIndex??0):'')+(option.used?' · 使用済':''),()=>resolveOption(option),{disabled:!option.enabled});b.dataset.actionKind='ability';container.append(b);}
+    for(const option of options.filter(o=>o.kind==='ability'&&!isMeowthEntryOption(o)||o.kind==='fossil_discard').sort((a,b)=>Number(b.enabled)-Number(a.enabled))){const b=button((option.kind==='ability'?'特性 · ':option.kind==='attack'?'ワザ · ':'')+option.label+(option.kind==='attack'?attackCostLabel(entry.card,option.action.attackIndex??0):'')+(option.used?' · 使用済':''),()=>resolveOption(option),{disabled:!option.enabled});b.dataset.actionKind='ability';container.append(b);}
     // If the action adapter omits a declared ability, expose a guarded
     // engine-validated action instead of silently showing only card info.
     // This does not authorize an ability or bypass Rule Engine legality.
@@ -1142,13 +1143,13 @@ window.PokecaMobileBuild='258';
     // Short taps show actions. Long presses show the card art.
     if(!container.children.length)container.append(document.createTextNode('現在使える操作はありません'));
   }
-  async function resolveOption(option){
+  async function resolveOption(option,settings={}){
     const source=playedCardSource('you',option.action);
     const preview=source?showPlayedCard('you',source):null;
-    try{return await resolveAction(option);}
+    try{return await resolveAction(option,settings);}
     finally{if(preview)clearPlayedCard('you',preview);}
   }
-  async function resolveAction(option){let action=clone(option.action);
+  async function resolveAction(option,{entryConfirmed=false}={}){let action=clone(option.action);
     if(option.energyRequest){const ids=await selectCards({title:'にげるためのエネルギーを選ぶ',...option.energyRequest});if(!ids)return;action.energyIds=ids;}
     if(option.targets){const id=await selectCards({title:'特性の対象を選ぶ',min:1,max:1,candidates:option.targets.map(id=>{const state=view();const owner=state.players.find(p=>idOf(p.active)===id||p.bench.some(b=>idOf(b)===id));const index=owner?.bench.findIndex(b=>idOf(b)===id)??-1;const mon=owner?.active&&idOf(owner.active)===id?owner.active:owner?.bench[index];return {id,name:(owner?.id==='you'?'自分':'相手')+' '+(index>=0?'ベンチ'+(index+1):'バトル場')+' · '+(mon?.name||getCard(id)?.card.name||id)+(mon?.hp!=null?' · 残りHP '+Math.max(0,Number(mon.hp)-Number(mon.damage||0)):'')};})});if(!id)return;action.targetIds=id;}
     const counterMove=(option.requests||[]).some(r=>r.kind==='COUNT'&&r.key==='count')&&['source','target'].every(key=>(option.requests||[]).some(r=>r.key===key));
@@ -1185,7 +1186,7 @@ window.PokecaMobileBuild='258';
     if(option.kind==='retreat'&&!await confirmAction(`エネルギー${action.energyIds.length}枚をトラッシュして、選んだベンチへにげます。実行しますか？`)){closeSheet();return;}
     if(option.kind==='attack'&&!await confirmAction('「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
     if(option.kind==='fossil_discard'&&!await confirmAction('この化石とついているカードをトラッシュしますか？')){closeSheet();return;}
-    if(option.kind==='ability'&&!await confirmAction('特性「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
+    if(option.kind==='ability'&&!entryConfirmed&&!await confirmAction('特性「'+option.label+'」を使います。よろしいですか？')){closeSheet();return;}
     const previousHistoryLength=view().history.length;
     closeSheet();const used=dispatch('you',action);
     if(used.ok&&action.type==='use_ability'){
@@ -1430,6 +1431,32 @@ window.PokecaMobileBuild='258';
     if(cards.length!==ids.length)return;
     showCardGallery('相手の手札を確認',cards,'効果によって公開されたカード・長押しで拡大');
   }
+  // These optional prompts are opened only after a successful own-turn hand
+  // placement/evolution. All candidates and the final dispatch remain engine validated.
+  async function offerImmediateHandPlacement(action){
+    const state=view();
+    if(state.status!=='active'||state.turnPlayer!=='you'||state.pendingPrizeSelection||state.pendingReferenceChoice||opponentReplay||sheet.open||$('confirm-dialog').open)return;
+    const targetId=action.type==='evolve'?action.targetInstanceId:action.cardId;
+    const own=state.players.find(p=>p.id==='you'),mon=[own.active,...own.bench].find(c=>idOf(c)===targetId);
+    if(!mon)return;
+    if(action.type==='bench_basic'&&own.bench.some(c=>idOf(c)===targetId)){
+      const entry=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isMeowthEntryOption(o));
+      if(entry){
+        if(await confirmAction('ニャースexを手札からベンチに出しました。特性「おくのてキャッチ」を使いますか？')){
+          const current=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isMeowthEntryOption(o));
+          if(current)await resolveOption(current,{entryConfirmed:true});
+        }
+        return;
+      }
+    }
+    if(Pokeca.getReferenceEffectRecord(state.stadium)?.mainPlan?.mechanic!=='STADIUM_GRASS_EVOLUTION')return;
+    const next=own.hand.filter(c=>port.getHandActions('you',idOf(c)).some(o=>o.action.type==='evolve'&&o.action.targetInstanceId===targetId));
+    if(!next.length)return;
+    const selectedEvolution=await selectCards({title:'活力の森：'+mon.name+'を続けて進化する（任意）',min:0,max:1,candidates:next,selectionHint:'手札から次の進化カードを選べます。進化しない場合はキャンセルしてください。'});
+    if(!selectedEvolution?.length)return;
+    const legal=port.getHandActions('you',selectedEvolution[0]).find(o=>o.action.type==='evolve'&&o.action.targetInstanceId===targetId);
+    if(legal)dispatch('you',legal.action);
+  }
   function dispatch(playerId,action){if(opponentReplay)return {ok:false,errors:['相手の行動を表示中です']};if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません');return {ok:false,errors:['相手の番です']};}const result=dispatchWithPlayedCard(playerId,action);
     if(!result.ok){referenceStop(result.errors);toast((result.errors || ['操作できません']).map(e=>e==='Action player is not the current turn player'?'今は相手の番です':e).join(' / '));return result;}
     selected=null;highlight();$('interaction-hint').textContent='カードをタップで操作・長押しで拡大';
@@ -1437,6 +1464,7 @@ window.PokecaMobileBuild='258';
     if(result.viewError)toast('処理は確定しました。表示を再読み込みしてください');
     try{animateEvents(before,view());}catch(_){metrics.animationErrors++;}
     showVerifiedOpponentHandReveal(playerId,previousHistoryLength);
+    if(playerId==='you'&&['bench_basic','evolve'].includes(action.type))queueMicrotask(()=>{void offerImmediateHandPlacement(action).catch(error=>toast('登場時・進化時の確認：'+error.message));});
     resumeReferenceAI();
     return result;
   }
