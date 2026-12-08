@@ -15,7 +15,7 @@ window.PokecaMobileBuild='258';
   // Never pass this journal, raw game state or execution RNG into a policy.
   let standardDecisionJournal=null;
   function journalFor(matchId){
-    if(standardDecisionJournal?.matchId!==matchId)standardDecisionJournal={version:1,matchId,records:[],incomplete:false};
+    if(standardDecisionJournal?.matchId!==matchId)standardDecisionJournal={version:2,matchId,records:[],incomplete:false};
     return standardDecisionJournal;
   }
   function resumeWithDecisionJournal(){
@@ -29,11 +29,19 @@ window.PokecaMobileBuild='258';
     // boundary changes. No opponent hand, hidden decks/prizes or RNG in input.
     if(actor!=='ai'||Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return Pokeca.chooseTacticalCandidate(input);
     const journal=journalFor(matchId),trace=[];
-    const receipt={build:window.PokecaMobileBuild,policy:'standard-tactical-trace-v1',turn:observation.turnNumber,historyIndex:game.history.length,
+    const receipt={decisionId:matchId+':'+(journal.records.length+1),build:window.PokecaMobileBuild,policy:'standard-tactical-trace-v2',turn:observation.turnNumber,historyIndex:game.history.length,
       observation:clone(observation),legalActions:clone(input.legalActions),trace,
       executionRngBefore:game.referenceRngState??null,result:null};
     const choice=Pokeca.chooseTacticalCandidate({...input,decisionTrace:event=>trace.push(clone(event))});
-    receipt.selected=clone(choice);journal.records.push(receipt);
+    receipt.selected=clone(choice);
+    const selectedKey=JSON.stringify(receipt.selected);
+    const terminal=trace.findLast(e=>e.stage==='tactical_final'&&JSON.stringify(e.action)===selectedKey);
+    receipt.selectionReason=terminal?.reason??null;
+    receipt.reasonStatus=terminal?'recorded-branch':'missing-final-reason';
+    receipt.selectedCandidateIndex=receipt.legalActions.findIndex(a=>JSON.stringify(a)===selectedKey);
+    // A missing explanation or invalid selection is evidence, not a training target.
+    receipt.annotation={status:'unreviewed',preferredAction:null,reason:null};
+    journal.records.push(receipt);
     return choice;
   }
   function recordStandardOutcome(matchId,result){
@@ -47,7 +55,64 @@ window.PokecaMobileBuild='258';
   }
   function restoreDecisionJournal(snapshot){
     const j=snapshot.standardDecisionJournal;
-    standardDecisionJournal=j?.version===1&&j.matchId===snapshot.matchId&&Array.isArray(j.records)?clone(j):null;
+    standardDecisionJournal=[1,2].includes(j?.version)&&j.matchId===snapshot.matchId&&Array.isArray(j.records)?clone(j):null;
+  }
+
+  // Offline research export. Include full state only AFTER the match ends.
+  // Never pass this object to the AI or store a future outcome as a feature.
+  // Research already maintains canonical before/after snapshots; export an
+  // initial checkpoint plus forward diffs instead of duplicating every board.
+  function buildStandardLearningExport(state,research,journal){
+    if(state.status!=='finished'||!journal||!research||research.matchId!==journal.matchId)return null;
+    const steps=research.steps||[],id=c=>c?.id||c?.cardId;
+    const metrics=g=>Object.fromEntries(g.players.map(p=>[p.id,{
+      prizes:p.prizes,fieldCount:Number(Boolean(p.active))+(p.bench||[]).length,
+      benchCount:(p.bench||[]).length,handCount:p.hand.length,deckCount:p.deck.length,
+      activeId:id(p.active)??null,activeDamage:p.active?.damage??null,
+      attachedEnergy:[p.active,...(p.bench||[])].filter(Boolean).reduce((n,c)=>n+(c.energyCards||[]).length,0)
+    }]));
+    const deckFingerprint=p=>{
+      const cards=[p.active,...(p.bench||[]),...(p.hand||[]),...(p.deck||[]),...(p.prizeCards||[]),...(p.discard||[])].filter(Boolean);
+      return cards.map(c=>String(c.validationReference?.officialCardId||c.referenceOfficialCardId||c.officialCardId||c.catalogCardId||c.name||'?')).sort().join(',');
+    };
+    const group=research.initialState.players.map(deckFingerprint).sort().join('|');
+    const used=new Set();
+    const records=journal.records.map((row,i)=>{
+      const step=steps.find(s=>!used.has(s.sequence)&&s.playerId==='ai'&&s.origin==='AI'&&
+        s.beforeState?.history?.length===row.historyIndex&&s.beforeState?.turnNumber===row.turn&&
+        s.afterState?.history?.length===row.result?.historyIndex&&s.result?.ok===row.result?.ok);
+      if(step)used.add(step.sequence);
+      const nextOwn=step&&steps.find(s=>s.sequence>step.sequence&&s.beforeState?.turnNumber>row.turn&&s.beforeState?.turnPlayer==='ai'&&s.playerId==='ai');
+      const before=step?metrics(step.beforeState):null,after=step?metrics(step.afterState):null;
+      const next=nextOwn?metrics(nextOwn.beforeState):null;
+      const terminal=state.winner==='ai'?1:state.winner==='you'?-1:null;
+      const reason=row.selectionReason??row.trace?.findLast(e=>e.stage==='tactical_final'&&JSON.stringify(e.action)===JSON.stringify(row.selected))?.reason??null;
+      return {decisionId:row.decisionId||journal.matchId+':'+(i+1),matchId:journal.matchId,group,
+        policy:row.policy,build:row.build,
+        // Features are exactly the redacted policy input, not execution data.
+        features:{observation:row.observation,legalActions:row.legalActions},
+        selected:row.selected,selectionReason:reason,reasonStatus:reason?'recorded-branch':'missing-final-reason',
+        trace:row.trace,
+        outcome:{executionSequence:step?.sequence??null,executionMatched:Boolean(step),before,after,nextOwnTurn:next,
+          immediatePrizesTaken:before&&after?before.ai.prizes-after.ai.prizes:null,
+          immediatePrizesLost:before&&after?before.you.prizes-after.you.prizes:null,
+          prizesLostByNextTurn:before&&next?before.you.prizes-next.you.prizes:null,
+          terminalReward:terminal,terminalCause:state.history.at(-1)?.type??null,
+          selfLoss:step?.afterState?.status==='finished'&&step.afterState.winner==='you'},
+        annotation:row.annotation||{status:'unreviewed',preferredAction:null,reason:null}
+      };
+    });
+    return {version:1,matchId:journal.matchId,group,split:'unassigned',status:'finished',
+      winner:state.winner??null,records,
+      coverage:{total:records.length,linked:records.filter(r=>r.outcome.executionMatched).length,
+        reasons:records.filter(r=>r.selectionReason!==null).length,reviewed:0,
+        exactFutureRandomReplay:false},
+      // Live coin flips may use external entropy. Diffs/events preserve
+      // what actually happened, but cannot supply counterfactual outcomes.
+      offlineExecution:{access:'post-match-only-not-policy-input',randomReplay:'observed-events-only',
+        initialState:research.initialState,steps:steps.map(s=>({sequence:s.sequence,actor:s.playerId,origin:s.origin,
+          action:s.action,changes:s.changes,events:s.events,result:s.result}))}
+    };
   }
   // STANDARD_DECISION_LOG_END
   function saveSession(force=false){
@@ -1695,7 +1760,9 @@ window.PokecaMobileBuild='258';
     const date=new Date().toISOString(),stamp=date.replace(/[:.]/g,'-');
     const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
     if(s.status==='finished'&&standardDecisionJournal?.matchId===port.getSessionId()){
-      log.schemaVersion=3;log.standardDecisionJournal=clone(standardDecisionJournal);
+      log.schemaVersion=4;
+      log.standardDecisionJournal=clone(standardDecisionJournal);
+      log.learning=buildStandardLearningExport(game,port.getResearchLog(),standardDecisionJournal);
     }
     return {text:JSON.stringify(log,null,2),filename:'pokeca-'+kind+'-log-'+stamp+'-'+matchId+'.json',practice};
   }

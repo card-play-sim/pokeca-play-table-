@@ -20,6 +20,7 @@ jobs:
           node scripts/sync-ai-policy.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
+          node --check scripts/replay-standard-learning.cjs
           node tests/ai-standard-decision-log-20261208.cjs
           node tests/ai-decision-replay.test.cjs
           node tests/ai-standard-only.test.cjs
