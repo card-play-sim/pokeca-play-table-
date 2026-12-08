@@ -1,0 +1,116 @@
+name: AI terminal attack priority evaluation
+on:
+  push:
+    branches: [ai/tree-terminal-priority-20261208]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check strategy syntax
+        run: node --check engine/pokeca_ai_strategy.cjs
+      - name: Verify terminal attack priority and prior draw order
+        run: |
+          node tests/ai-self-attach-draw-order-20261208.cjs
+          node tests/ai-tree-terminal-priority-20261208.cjs
+          node tests/ai-benchmark-observable-harness.test.cjs
+  match:
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tournament-exact-print-intake
+          run-id: 47835896691
+          github-token: ${{ github.token }}
+          path: artifacts/tournament
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: combined-tree-pilot-*
+          run-id: 47860946342
+          github-token: ${{ github.token }}
+          path: artifacts/readiness
+          merge-multiple: true
+      - name: Compare terminal attack priority with published trial AI
+        run: |
+          cp tests/ai-benchmark-observable-harness.cjs tests/ai-strength-benchmark-harness.cjs
+          git show 4b3fbccc803be82d7738f0335ef9cb17d3f1f566:tests/fixtures/ai-tournament-deck-sources-20261207.json > tests/fixtures/ai-tournament-deck-sources-20261207.json
+          git show eefe3e70991f8b09f0b55e9f9c02025d52f1d9c4:tests/ai-combined-tree-holdout.cjs > tests/ai-combined-tree-holdout.cjs
+          git show 48e743f31c05f0f330e9636854dcaf1288a65ee9:ui/engine.bundle.js > /tmp/combined-tree-control.bundle.js
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const p='tests/ai-combined-tree-holdout.cjs';
+          let s=fs.readFileSync(p,'utf8');
+          const replace=(a,b)=>{assert.equal(s.split(a).length,2,a);s=s.replace(a,b);};
+          replace("candidateCommit:'ec8143635683084a1d3c9a336377ed159b560fd5',controlCommit:'8355a2e0ea0df861611c40409b5bce5d8c8890bc'","candidateCommit:process.env.GITHUB_SHA,controlCommit:'48e743f31c05f0f330e9636854dcaf1288a65ee9'");
+          replace("Math.imul(250001+shard","Math.imul(2350001+shard");
+          replace("Math.imul(260001+shard","Math.imul(2360001+shard");
+          replace("control:q=>control(legacyMenu(q))","control:q=>control(q)");
+          replace("policyTiming:r.policyTiming});","policyTiming:r.policyTiming,changes:r.changes,errors:r.errors});");
+          replace("d.split==='holdout'","d.split==='development'");
+          replace("const mirrorIndex=[0,1,2,3,0,1][shard];","const mirrorIndex=[0,1,2,3,0,1][shard];");
+          replace("candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(q)","candidate:q=>engine.chooseTacticalCandidate(q),control:q=>control(q),onGame:x=>console.log('GAME_RESULT '+JSON.stringify(x)),onStep:x=>console.log('GAME_PROGRESS '+JSON.stringify(x))");
+          // Preserve the original six cross-pairs and all mirror archetypes.
+          replace(" for(const result of [cross,mirror]){"," console.log('PAIR_DETAILS '+JSON.stringify({cross,mirror}));\n for(const result of [cross,mirror]){");
+          fs.writeFileSync(p,s);
+          NODE
+          node tests/ai-combined-tree-holdout.cjs
+        env:
+          TOURNAMENT_PAIR: ${{ matrix.pair }}
+          READINESS_RESULTS: artifacts/readiness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tree-terminal-priority-${{ matrix.pair }}
+          path: artifacts/combined-tree-holdout/
+          if-no-files-found: error
+  aggregate:
+    needs: match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tree-terminal-priority-*
+          path: results
+          merge-multiple: true
+      - name: Verify 48 completed games and fairness
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const rows=fs.readdirSync('results').filter(f=>/^shard-[0-5]\.json$/.test(f)).map(f=>JSON.parse(fs.readFileSync('results/'+f)));
+          assert.equal(rows.length,6);
+          const seeds=new Set(),shards=new Set(),totals={wins:0,losses:0,attempted:0,unfinished:0};
+          let privacy=0;const changes={};
+          for(const r of rows){
+            assert.equal(r.candidateCommit,process.env.GITHUB_SHA);
+            assert.equal(r.controlCommit,'48e743f31c05f0f330e9636854dcaf1288a65ee9');
+            assert(!shards.has(r.shard));shards.add(r.shard);
+            for(const seed of [r.crossSeed,r.mirrorSeed]){assert(!seeds.has(seed));seeds.add(seed);}
+            assert.equal(r.privacy.length,2);assert(r.privacy.every(p=>p.passed===true));privacy+=2;
+            for(const m of [r.cross,r.mirror]){
+              assert.equal(m.attempted,4);assert.equal(m.unfinished,0);assert.equal(m.wins+m.losses,4);
+              for(const k of Object.keys(totals))totals[k]+=m[k];
+              for(const [key,value] of Object.entries(m.changes||{}))changes[key]=(changes[key]||0)+value;
+            }
+          }
+          assert.equal(totals.attempted,48);assert.equal(privacy,12);assert.equal(seeds.size,12);
+          console.log('TREE_TERMINAL_COMPARISON '+JSON.stringify({totals,privacy,changes,baseline:'48e743f31c05f0f330e9636854dcaf1288a65ee9'}));
+          NODE

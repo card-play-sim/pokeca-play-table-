@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chooseTreeCandidate}=require('../engine/pokeca_ai_strategy.cjs');
+const pass={type:'end_turn'},a={type:'attack_turn',attackIndex:0},b={type:'attack_turn',attackIndex:1};
+const own={id:'you',active:{id:'own',hp:120},bench:[],hand:[],prizes:1},enemy={id:'ai',active:{id:'enemy',hp:100,damage:0},bench:[],hand:[],prizes:4};
+const input={observation:{referenceEffectValidation:true,turnPlayer:'you',turnNumber:5,players:[own,enemy]},legalActions:[a,b,pass]};
+const runtime=(first,second)=>({previewAIAttack:(_g,_p,action)=>action===a?first:second});
+const ko={exact:true,damage:100,prizes:0,win:false},win={exact:true,damage:100,prizes:1,win:true},unknown={exact:false,damage:100,win:true};
+assert.equal(chooseTreeCandidate(input,a,runtime(ko,win)),b);
+assert.equal(chooseTreeCandidate(input,pass,runtime(ko,win)),b);
+assert.equal(chooseTreeCandidate(input,a,runtime(win,ko)),a);
+assert.equal(chooseTreeCandidate(input,a,runtime(ko,unknown)),a);
+assert.equal(chooseTreeCandidate(input,pass,runtime(ko,ko)),pass);
+const hidden={...input,observation:{...input.observation,referenceRngState:12}};
+assert.equal(chooseTreeCandidate(hidden,a,{previewAIAttack:()=>{throw Error('private state passed to preview');}}),a);
+const pending={...input,observation:{...input.observation,pendingReferenceChoice:{kind:'PROMOTE'}}};
+assert.equal(chooseTreeCandidate(pending,a,{previewAIAttack:()=>{throw Error('pending choice previewed');}}),a);
+console.log('TREE_TERMINAL_PRIORITY_7_PASS');

@@ -166,6 +166,61 @@ function prioritizePublicCopyOptions(observation,playerId,actions){
  const safe=actions.filter(a=>a.type!=='attack_turn'||runtime.publicCopyAIDistance(observation,playerId,a)!==Infinity);
  return safe.length?safe:actions;
 }
+// Public-only energy allocation cycle guard. Reset at any other action or
+// effect. Do not constrain the rules engine or the human's legal moves.
+function repeatedOwnMove(plan){
+ return plan?.mechanic==='MASS_ATTACHED_ENERGY_MOVE'&&plan.repeated&&plan.count===1&&!plan.switchBeforeMove&&
+  ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.source)&&
+  ['self','ownBench','ownField','ownOther','ownActive'].includes(plan.target)&&
+  Array.isArray(plan.commands)&&plan.commands.length>0&&plan.commands.every(c=>c==='MOVE_ENERGY');
+}
+function avoidRepeatedEnergyCycles(observation,playerId,actions,history,runtime){
+ if(!observation?.referenceEffectValidation||observation.turnPlayer!==playerId||observation.pendingReferenceChoice||observation.pendingPrizeSelection||
+    Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==playerId&&p.hand?.length)||
+    !actions.some(a=>a.type==='end_turn'))return actions;
+ const own=observation.players.find(p=>p.id===playerId);
+ const field=[own?.active,...(own?.bench||[])].filter(Boolean);
+ const effects=new Map(),allocation=new Map(),cards=new Set(field.map(idOf));
+ for(const c of field){
+  for(const a of runtime.record(c)?.abilities||[])if(repeatedOwnMove(a.plan))effects.set(a.effectId,a.plan);
+  for(const e of c.energyCards||[])allocation.set(idOf(e),idOf(c));
+ }
+ if(!effects.size)return actions;
+ const signature=m=>JSON.stringify([...m].sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+ const prior=new Set([signature(allocation)]),reversed=new Map(allocation);
+ // Only inspect the consecutive, fully public move receipts immediately
+ // before this decision. Any non-move operation resets the cycle window.
+ let i=history.length-1,groups=0;
+ while(i>=0&&groups<64){
+  const end=history[i];
+  if(end.turnNumber!==observation.turnNumber||end.player!==playerId||end.type!=='ability_used'||!effects.has(end.details?.effectId))break;
+  let j=i-1,move=null,valid=true;
+  while(j>=0&&history[j].turnNumber===observation.turnNumber&&history[j].player===playerId&&history[j].type==='effect_command'){
+   const d=history[j].details;
+   if(d?.command!=='MOVE_ENERGY')break;
+   if(!d.reference){if(move){valid=false;break;}move=d;}
+   j--;
+  }
+  if(!valid||!move||!cards.has(move.sourceInstanceId)||!cards.has(move.targetInstanceId)||reversed.get(move.energyId)!==move.targetInstanceId)break;
+  reversed.set(move.energyId,move.sourceInstanceId);prior.add(signature(reversed));i=j;groups++;
+ }
+ const filtered=actions.filter(a=>{
+  if(a.type!=='use_ability')return true;
+  const holder=field.find(c=>idOf(c)===a.sourceInstanceId);
+  const plan=runtime.record(holder)?.abilities?.find(x=>x.effectId===a.abilityId)?.plan;
+  if(!repeatedOwnMove(plan))return true;
+  const energy=a.selections?.energy;
+  if(!Array.isArray(energy))return true;
+  if(!energy.length)return false;
+  if(energy.length!==1||!allocation.has(energy[0]))return true;
+  const dest=plan.target==='self'?idOf(holder):plan.target==='ownActive'?idOf(own.active):a.selections?.moveTo0?.[0];
+  if(!cards.has(dest))return true;
+  const moved=new Map(allocation);moved.set(energy[0],dest);
+  return !prior.has(signature(moved));
+ });
+ return filtered;
+}
+
 function policyCandidates(game, playerId, observation, actions) {
  const concealed=new Set();
  const permitted=new Set();
@@ -185,7 +240,7 @@ function policyCandidates(game, playerId, observation, actions) {
   return Boolean(value&&typeof value==='object'&&Object.entries(value).some(([key,item])=>concealed.has(key)||leaks(item)));
  };
  const result=new Map();
- for(const action of prioritizePublicCopyOptions(observation,playerId,actions)){
+ for(const action of prioritizePublicCopyOptions(observation,playerId,avoidRepeatedEnergyCycles(observation,playerId,actions,game.history||[],require('./pokeca_reference_effect_runtime')))){
   // The existence of a mandatory private evolution target is itself private.
   if(game.referenceEffectValidation&&action.type==='use_ability'){
    const owner=observation.players.find(p=>p.id===playerId);
@@ -227,4 +282,4 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch};
+module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
