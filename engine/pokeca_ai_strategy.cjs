@@ -128,6 +128,32 @@ function afterDamage(g, actor, hit, promotes) {
   }) };
 }
 
+// Forecast one legal basic attachment from our currently visible hand after
+// promotion. No unknown future draws or opponent hand identities are used.
+function publicRecoveryWithAttachment(state,actor,runtime,budget){
+  const own=state.players.find(p=>p.id===actor),enemy=state.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||!budget.recoveryAttachments||
+    Object.hasOwn(state,'referenceRngState')||state.players.some(p=>p.deck?.length||p.prizeCards?.length))return 0;
+  const projected={...state,players:state.players.map(p=>p.id===actor?p:{...p,hand:[]})};
+  const choices=[],seen=new Set();
+  for(const [i,c] of own.hand.entries()){
+    if(c?.kind!=='energy'||!c.energyType||c.isSpecial||c.special||c.cardType==='SPECIAL_ENERGY'||seen.has(c.energyType))continue;
+    seen.add(c.energyType);choices.push({type:'attach_energy',cardIndex:i,target:'active'});
+  }
+  let best=0;
+  for(const a of choices.slice(0,2)){
+    if(budget.recoveryAttachments<=0)break;
+    budget.recoveryAttachments--;
+    const next=runtime.previewAITransition(projected,actor,a,{tactical:true});
+    if(!next)continue;
+    for(const move of runtime.previewAIOptions(next,actor,{attacks:3,preparations:0,publicEnergyMove:true}).moves){
+      const hit=runtime.previewAIAttack(next,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+      if(hit.exact&&Number.isFinite(hit.damage))best=Math.max(best,Math.min(235,attackReward(hit,enemy.active,own.prizes))-12);
+    }
+  }
+  return best;
+}
+
 function publicExchange(g, actor, hit, runtime, budget) {
   const own = g.players.find(side => side.id === actor);
   const opponent = g.players.find(side => side.id !== actor);
@@ -166,6 +192,9 @@ function publicExchange(g, actor, hit, runtime, budget) {
       for (const move of moves) {
         const result = runtime.previewAIAttack(following, actor, move, { evaluateKnockout: true });
         recovery = Math.max(recovery, Math.min(235, attackReward(result, other.active, own.prizes)));
+      }
+      if(lost&&reserve&&hit.exact&&predicted.exact&&recovery<40&&budget.recoveryAttachments>0){
+        recovery=Math.max(recovery,publicRecoveryWithAttachment(following,actor,runtime,budget));
       }
     }
     const threat = Math.min(425, attackReward(predicted, own.active, other.prizes));
@@ -401,7 +430,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
     const strategy = strategyFor(g, own, opponent);
-    const estimate = { probes: 18 };
+    const estimate = { probes: 18, recoveryAttachments: 4 };
     const context = tactical && strategy.phase !== 'finish' ?
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
     const preparation = (state, side, rival, action) => preparationRank(state, side, rival, action, strategy, runtime) +
