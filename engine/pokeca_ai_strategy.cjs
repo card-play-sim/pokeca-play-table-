@@ -1092,33 +1092,41 @@ function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2,d
  }
  function nextReady(state){
   const side=state.players.find(p=>p.id===actor);
-  if(!side.active)return {ready:0,damage:0,development:0};
+  if(!side.active)return {ready:0,damage:0,development:0,returnCost:0,rawDamage:0};
   const future=clean(futureTurn(state,actor,1),actor);
-  let damage=0,ready=0;
-  const examine=s=>{
+  let best={ready:0,damage:0,development:developmentValue(side),returnCost:0,rawDamage:0};
+  const examine=(s,payment=0)=>{
+   const developed=s.players.find(p=>p.id===actor);
    for(const a of runtime.previewAIOptions(s,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
     const hit=direct(s,actor,a);
-    if(hit.exact&&Number.isFinite(hit.damage)&&hit.damage>0){ready=1;damage=Math.max(damage,hit.damage);}
+    if(!hit.exact||!Number.isFinite(hit.damage)||hit.damage<=0)continue;
+    // Experimental opportunity cost, expressed in damage-equivalent units.
+    // Do not value a paid return as if it were free.
+    const damage=Math.max(0,hit.damage-30*payment);
+    const value={ready:Number(damage>0),damage,development:developmentValue(developed),returnCost:payment,rawDamage:hit.damage};
+    if(compare([value.ready,value.damage,value.development,-payment],[best.ready,best.damage,best.development,-best.returnCost])>0)best=value;
    }
   };
   examine(future);
-  // On the next own turn, a surviving wall need not remain active.
-  // Count only a canonical, deterministic, free retreat. Paid routes and
-  // unknown switching effects are not assumed to be available for free.
+  // Consider next-turn return routes only after a canonical legal preview.
   if(developmentRevision&&typeof runtime.pokemonActions==='function'){
    const reset={...future,retreatUsed:false};
    const actions=runtime.pokemonActions(reset,actor,id(side.active))
-    .filter(x=>x.kind==='retreat'&&x.action?.type==='retreat'&&Array.isArray(x.action.energyIds)&&x.action.energyIds.length===0)
+    .filter(x=>x.kind==='retreat'&&x.action?.type==='retreat'&&Array.isArray(x.action.energyIds))
     .slice(0,5);
    for(const option of actions){
-    const switched=runtime.previewAITransition(reset,actor,option.action,{tactical:true});
+    const a=option.action,paid=a.energyIds,available=side.active.energyCards||[];
+    if(new Set(paid).size!==paid.length||paid.some(e=>!available.some(c=>id(c)===e)))continue;
+    const switched=runtime.previewAITransition(reset,actor,a,{tactical:true});
     if(!switched)continue;
-    const active=switched.players.find(p=>p.id===actor)?.active;
-    if(id(active)!==option.action.benchInstanceId)continue;
-    examine(switched);
+    const p=switched.players.find(x=>x.id===actor);
+    if(id(p?.active)!==a.benchInstanceId)continue;
+    // Confirm all payment cards left the field before crediting the attack.
+    if(paid.some(e=>field(p).some(c=>(c.energyCards||[]).some(x=>id(x)===e))))continue;
+    examine(switched,paid.length);
    }
   }
-  return {ready,damage,development:developmentValue(side)};
+  return best;
  }
  function assess(state,path,attack){
   const p=state.players.find(x=>x.id===actor),o=state.players.find(x=>x.id!==actor);
@@ -1169,7 +1177,7 @@ function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2,d
     const vector=[0,terminal?-1:0,gained-lostPrizes,-lostPrizes,-lostEnergy,-lostDevelopment,
      recovery.ready,recovery.damage,recovery.development,Math.min(hp(o.active),hit.damage),-cost];
     const metrics={win:false,publicReplyLoss:terminal,prizesGained:gained,prizesLost:lostPrizes,lostEnergy,lostDevelopment,
-     nextReady:recovery.ready,nextDamage:recovery.damage,development:recovery.development,damage:hit.damage,usedHand,usedBench,paidRetreat,spentSupporter};
+     nextReady:recovery.ready,nextDamage:recovery.damage,nextRawDamage:recovery.rawDamage??recovery.damage,nextReturnCost:recovery.returnCost??0,development:recovery.development,damage:hit.damage,usedHand,usedBench,paidRetreat,spentSupporter};
     if(!worst||compare(vector,worst.vector)<0)worst={vector,metrics};
    }
   }
