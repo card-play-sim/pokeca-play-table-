@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]') && !contains(github.event.head_commit.message, '[resource-order]') && !contains(github.event.head_commit.message, '[replicate-expanded]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]') && !contains(github.event.head_commit.message, '[resource-order]') && !contains(github.event.head_commit.message, '[replicate-expanded]') && !contains(github.event.head_commit.message, '[pass-screen]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1016,5 +1016,138 @@ jobs:
         with:
           name: standard-expanded-replication-${{ matrix.shard }}
           path: artifacts/expanded-replication/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+
+  tournament-pass-screen:
+    if: contains(github.event.head_commit.message, '[pass-screen]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - name: Screen deliberate pass against the actual recorded preparation choices
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),key=x=>JSON.stringify(x),clone=x=>JSON.parse(key(x)),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const base=fs.readFileSync('ui/engine.bundle.js','utf8'),build=hash(base),start='function chooseTacticalCandidate(input) {';
+          assert.equal(base.split(start).length,2,'strategy entry mismatch');
+          // Candidate only. Test the opportunity cost of a low-value fallback
+          // rather than promote a card because its action is legal.
+          function experimentalDeliberatePass(q,normal,trace,runtime){
+            const g=q.observation,actor=g?.turnPlayer;
+            if(!g?.referenceEffectValidation||!['attach_energy','bench_basic'].includes(normal?.type)||
+              g.pendingPrizeSelection||g.pendingReferenceChoice||Object.hasOwn(g,'referenceRngState')||
+              g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length||p.prizes<=2)||
+              q.legalActions.some(a=>['attack_turn','attack','effect_attack'].includes(a.type)))return {action:normal,reason:'protected_context'};
+            const pass=q.legalActions.find(a=>a.type==='end_turn');
+            const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+            if(!pass||!own?.active||!enemy?.active||!own.bench?.length||!own.strategyDeckProfile?.evolutionLines)return {action:normal,reason:'missing_context'};
+            const final=trace.findLast(e=>e.stage==='tactical_final');
+            if(!['strategic_choice_retained','tree_route'].includes(final?.reason))return {action:normal,reason:'protected_route'};
+            const ranked=trace.findLast(e=>e.stage==='strategic'&&e.reason==='attack_and_preparation_ranks');
+            const rank=ranked?.preparations?.find(x=>JSON.stringify(x.action)===JSON.stringify(normal))?.preparation;
+            const fallback=trace.some(e=>e.stage==='baseline'&&e.reason==='fallback_first_legal_type'&&JSON.stringify(e.action)===JSON.stringify(normal));
+            if(!fallback&&!(Number.isFinite(rank)&&rank<=12))return {action:normal,reason:'positive_or_unknown_rank'};
+            const ident=c=>c?.id||c?.cardId;
+            const card=normal.type==='attach_energy'?own.hand[normal.cardIndex]:own.hand.find(c=>ident(c)===normal.cardId);
+            const target=normal.type==='attach_energy'?(normal.target==='active'?own.active:own.bench[normal.target]):card;
+            if(!card||!target)return {action:normal,reason:'missing_target'};
+            const species=target.species||target.name,rec=runtime.record(target);
+            if(!species||!rec||rec.abilities?.length||target.abilities?.length||own.strategyDeckProfile.evolutionLines[species]||own.hand.some(c=>c.evolvesFrom===species))return {action:normal,reason:'protected_development'};
+            if(normal.type==='attach_energy'&&(card.kind!=='energy'||card.isSpecial||card.special||target.tools?.length))return {action:normal,reason:'unknown_energy'};
+            if(normal.type==='bench_basic'&&(own.bench.length<3||!own.bench.some(c=>(c.species||c.name)===species)))return {action:normal,reason:'reserve_value'};
+            const state=runtime.previewAITransition(g,actor,normal,{tactical:true});
+            if(!state)return {action:normal,reason:'opaque_transition'};
+            const side=state.players.find(p=>p.id===actor);
+            const post=normal.type==='attach_energy'?(normal.target==='active'?side.active:side.bench[normal.target]):side.bench.find(c=>ident(c)===ident(card));
+            if(!post)return {action:normal,reason:'missing_post_target'};
+            if(normal.type==='attach_energy'&&attackPotential(post,[],own.strategyDeckProfile.energy,runtime.energyUnits(post))>attackPotential(target,[],own.strategyDeckProfile.energy,runtime.energyUnits(target))+0.001)return {action:normal,reason:'attachment_progress'};
+            const beforeMoves=runtime.previewAIOptions(g,actor,{attacks:8,preparations:0,publicEnergyMove:true}),afterMoves=runtime.previewAIOptions(state,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+            if(!beforeMoves?.moves||!afterMoves?.moves||beforeMoves.moves.length||afterMoves.moves.length)return {action:normal,reason:'attack_route'};
+            // An attachment may enable a retreat or later tactical effect.
+            if(normal.type==='attach_energy'){
+              const opts=runtime.previewAIOptions(state,actor,{attacks:0,preparations:12,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true});
+              if(!opts?.next||opts.next.some(a=>a.type==='retreat'||a.type==='use_ability'))return {action:normal,reason:'future_route'};
+            }
+            const zero={damage:0,exact:true};
+            const before=publicExchange(g,actor,zero,runtime,{probes:5,terminalThreats:true}),after=publicExchange(state,actor,zero,runtime,{probes:5,terminalThreats:true});
+            const growth=visibleDevelopmentValue(state,actor,runtime)-visibleDevelopmentValue(g,actor,runtime);
+            if(!Number.isFinite(before)||!Number.isFinite(after)||!Number.isFinite(growth)||after< -600||before< -600)return {action:normal,reason:'unknown_or_terminal_reply'};
+            const gain=after-before+growth;
+            if(gain<=0.001)return {action:pass,reason:'no_visible_progress',gain,rank:rank??null,fallback};
+            return {action:normal,reason:'visible_progress',gain,rank:rank??null,fallback};
+          }
+          const wrapper=`function chooseTacticalCandidate(input) {
+            const trace=[];
+            const normal=chooseTacticalCandidateOriginal({...input,decisionTrace:e=>{trace.push(e);input.decisionTrace?.(e);}});
+            try{
+              const result=experimentalDeliberatePass(input,normal,trace,require('./pokeca_reference_effect_runtime'));
+              input.decisionTrace?.({stage:'pass_screen',...result});
+              if(result.action!==normal&&input.legalActions.includes(result.action)){
+                input.decisionTrace?.({stage:'tactical_final',reason:'experimental_deliberate_pass',action:result.action});return result.action;
+              }
+            }catch(e){input.decisionTrace?.({stage:'pass_screen',action:normal,reason:'preview_error',error:String(e.message)});}
+            return normal;
+          }`;
+          const candidate=base.replace(start,experimentalDeliberatePass.toString()+'\n'+wrapper+'\nfunction chooseTacticalCandidateOriginal(input) {');
+          assert.notEqual(hash(candidate),build);
+          function load(bundle){const ctx={window:{},console,performance,setTimeout,Math:Object.create(Math)};ctx.Math.random=()=>{throw Error('policy consumed RNG');};vm.runInNewContext(bundle,ctx);return ctx.window.Pokeca.chooseTacticalCandidate;}
+          const oldPolicy=load(base),nextPolicy=load(candidate),root='artifacts/standard-learning/development',manifest=read(root+'/manifest.json').sort((a,b)=>a.path.localeCompare(b.path));
+          const shard=Number(process.env.SHARD),out='artifacts/pass-screen/shard-'+shard;fs.mkdirSync(out,{recursive:true});
+          assert.equal(manifest.length,24);
+          const rows=[],reasons={};let decisions=0,eligible=0,fallbacks=0,changes=0,errors=0,disagreements=0;
+          for(const [i,m] of manifest.entries()){
+            if(i%4!==shard)continue;
+            assert.equal(m.split,'tuning');const log=read(m.path);assert.equal(log.policyBundleSha256,build);
+            for(const row of log.learning.records){
+              decisions++;
+              if(!['attach_energy','bench_basic','play_supporter','play_item','play_stadium','use_ability','end_turn'].includes(row.selected?.type))continue;
+              const q=clone(row.features),g=q.observation,actor=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
+              assert.equal(actor,'ai');assert(!Object.hasOwn(g,'referenceRngState')&&!g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length));
+              const saved=key(q),oldTrace=[],nextTrace=[];
+              const old=oldPolicy({...q,decisionTrace:e=>oldTrace.push(e)});
+              assert.equal(key(q),saved,'old policy mutated input');
+              if(key(old)!==key(row.selected)){disagreements++;continue;}
+              if(oldTrace.some(e=>e.stage==='baseline'&&e.reason==='fallback_first_legal_type'&&key(e.action)===key(old)))fallbacks++;
+              if(!['attach_energy','bench_basic'].includes(old.type))continue;
+              eligible++;
+              const next=nextPolicy({...q,decisionTrace:e=>nextTrace.push(e)});assert.equal(key(q),saved,'candidate mutated input');
+              assert(q.legalActions.some(a=>key(a)===key(next)),'illegal candidate');
+              const diagnostic=nextTrace.findLast(e=>e.stage==='pass_screen');
+              assert(diagnostic,'candidate did not execute');
+              reasons[diagnostic.reason]=(reasons[diagnostic.reason]||0)+1;
+              if(diagnostic.reason==='preview_error')errors++;
+              if(key(old)!==key(next)){changes++;rows.push({decisionId:row.decisionId,matchId:log.matchId,deckGroup:m.deckGroup,old,next,reason:diagnostic.reason,gain:diagnostic.gain,rank:diagnostic.rank,fallback:diagnostic.fallback});}
+            }
+          }
+          const result={shard,decisions,eligible,fallbacks,changes,errors,disagreements,reasons,rows,baselineSha256:build,candidateSha256:hash(candidate),adoptionApproved:false};
+          fs.writeFileSync(out+'/summary.json',JSON.stringify(result,null,2));console.log('PASS_SCREEN',JSON.stringify(result));
+          assert.equal(disagreements,0,'baseline replay disagreed');assert.equal(errors,0,'candidate preview failed');
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-pass-screen-${{ matrix.shard }}
+          path: artifacts/pass-screen/shard-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: warn
