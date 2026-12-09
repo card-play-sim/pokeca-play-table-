@@ -25,7 +25,11 @@ jobs:
           const olive=find(r=>r.officialCardId==='47405'),middle=find(r=>r.name===olive.facts.evolvesFrom&&r.facts.stage===1),base=find(r=>r.name===middle.facts.evolvesFrom&&r.facts.basic);
           const bird=find(r=>r.officialCardId==='47773'),forest=find(r=>r.mainPlan?.mechanic==='STADIUM_GRASS_EVOLUTION');
           assert.equal(olive.facts.hp,310);assert.equal(Number(bird.attacks[1].damage),110);
-          function fixture(mode){
+          const mobile=fs.readFileSync('ui/mobile.js','utf8');
+          const receiptStart=mobile.indexOf('function receiptIndex('),receiptEnd=mobile.indexOf('function publicHistoryReceipt(',receiptStart);
+          assert(receiptStart>=0&&receiptEnd>receiptStart);
+          const makeReceipts=new Function('idOf','game',mobile.slice(receiptStart,receiptEnd)+';return {receiptContext,publicEffectReceipt};');
+          function fixture(mode,lethal=false){
             const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
             function add(side,r,count=1){
               const deck=manifest.decks[side],donor=deck.cards.find(c=>['item','supporter'].includes(c.category)&&c.count>=count&&c.referenceOfficialCardId===undefined);
@@ -75,16 +79,35 @@ jobs:
             assert.equal(evolved.name,olive.name);assert.equal(evolved.hp,310);assert.equal(record(evolved).officialCardId,olive.officialCardId);assert.equal(evolved.prizeCount,2);
             assert.equal(p.getView('you').players[0].active.hp,310);
             assert(p.restoreSession(p.getResumeSnapshot()).ok,'restore');assert.equal(p.getSnapshot().players[0].active.hp,310);
+            if(lethal){
+              const damaged=p.getSnapshot();damaged.players[0].active.damage=200;
+              assert(p.loadGame(damaged).ok,'legal damaged evolved fixture');
+            }
             run('you',{type:'end_turn'});
-            const before=p.getSnapshot(),history=before.history.length;
+            const before=p.getSnapshot(),beforeView=p.getView('you'),history=before.history.length;
             run('ai',{type:'attack_turn',attackIndex:1});
-            const after=p.getSnapshot(),live=after.players[0].active;
-            assert.equal(live?.id,target.id,'evolved Pokemon must survive');
-            assert.equal(live.name,olive.name);assert.equal(live.hp,310);assert.equal(live.damage,110);assert.equal(live.prizeCount,2);
-            assert.equal(after.players[1].prizes,before.players[1].prizes);
-            assert(!after.history.slice(history).some(e=>e.type==='knockout'));
-            assert.equal(p.getView('you').players[0].active.hp,310);
-            console.log(JSON.stringify({mode,defender:olive.officialCardId,attacker:bird.officialCardId,damage:live.damage,remaining:live.hp-live.damage,prizesTaken:0,status:'PASS'}));
+            const after=p.getSnapshot(),live=after.players[0].active,events=after.history.slice(history);
+            const {receiptContext,publicEffectReceipt}=makeReceipts(c=>c?.id||c?.cardId,after);
+            const context=receiptContext(p.getView('you'),beforeView);
+            const receipts=events.map((e,i)=>publicEffectReceipt(e,context.visible,()=>{throw Error('public attack must not consult hidden cards');},events[i-1],context.fieldIdentity));
+            assert(receipts.some(r=>r.text===olive.name+'に110ダメージ'),JSON.stringify(receipts));
+            assert(!receipts.some(r=>r.text===base.name+'に110ダメージ'||r.text===base.name+'がきぜつ'));
+            if(lethal){
+              assert(![after.players[0].active,...after.players[0].bench].some(c=>c?.id===target.id),'evolved Pokemon must be removed on lethal damage');
+              assert.equal(before.players[1].prizes-after.players[1].prizes,2);
+              assert(receipts.some(r=>r.text===olive.name+'がきぜつ'),JSON.stringify(receipts));
+              assert(after.players[0].discard.some(c=>c.id===target.id&&c.name===base.name),'physical Basic must remain in discard');
+              assert(after.players[0].discard.some(c=>c.id===last.id&&c.name===olive.name),'physical evolution must remain in discard');
+            }else{
+              assert.equal(live?.id,target.id,'evolved Pokemon must survive');
+              assert.equal(live.name,olive.name);assert.equal(live.hp,310);assert.equal(live.damage,110);assert.equal(live.prizeCount,2);
+              assert.equal(after.players[1].prizes,before.players[1].prizes);
+              assert(!events.some(e=>e.type==='knockout'));
+              assert.equal(p.getView('you').players[0].active.hp,310);
+            }
+            console.log(JSON.stringify({mode,lethal,defender:olive.officialCardId,attacker:bird.officialCardId,damage:110,remaining:lethal?0:200,prizesTaken:lethal?2:0,receiptTexts:receipts.map(r=>r.text).filter(Boolean),status:'PASS'}));
           }
-          for(const mode of ['normal','forest'])fixture(mode);
+          for(const mode of ['normal','forest'])for(const lethal of [false,true])fixture(mode,lethal);
           NODE
+      - name: Check release integrity
+        run: node --check ui/mobile.js && node scripts/build-pwa-release.cjs --check
