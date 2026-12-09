@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "baseline": "cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1",
+  "candidate": "b8fbcaaf79937db76bf9f8d381171ff08ea83f65",
+  "stage": "development",
+  "paused": false,
+  "history": [],
+  "jobs": [
+    {
+      "runId": 48223747920,
+      "status": "completed"
+    }
+  ],
+  "blocker": "Experimental development replay workflow update was rejected by safety check; no workaround or unauthorized execution.",
+  "evidence": {
+    "unit": {
+      "baseline": "cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1",
+      "candidate": "b8fbcaaf79937db76bf9f8d381171ff08ea83f65",
+      "verified": true,
+      "runId": 48223747920,
+      "result": "pass",
+      "testsPassed": true
+    }
+  },
+  "notes": {
+    "baselineRole": "Frozen experimental comparison baseline, not a current published-release assertion.",
+    "candidateRole": "Opt-in developmentRevision experimental source, not a released policy.",
+    "previousDevelopment": {
+      "runId": 48215744162,
+      "positions": 104,
+      "pairs": 832,
+      "better": 67,
+      "worse": 74,
+      "equal": 691,
+      "acceptedRules": 0
+    },
+    "collection": {
+      "matches": 36,
+      "development": 24,
+      "holdoutCollected": 12,
+      "holdoutPlanned": 24,
+      "decisions": 1129
+    },
+    "coordinatorTests": {
+      "passed": 30,
+      "total": 30,
+      "localNode": "22.16.0",
+      "sourceBlob": "d04f6d228606ad9e398750076d4af74cbf513a6c",
+      "testBlob": "02e286af7e5f421103cbf5c4a10bed1dd0b63d11",
+      "testCommit": "0937450eddc8150767a3a69d9bc1828a6472e1f3"
+    }
+  }
+}
