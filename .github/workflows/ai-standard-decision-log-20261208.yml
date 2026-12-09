@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]') && !contains(github.event.head_commit.message, '[resource-order]') && !contains(github.event.head_commit.message, '[replicate-expanded]') && !contains(github.event.head_commit.message, '[pass-screen]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]') && !contains(github.event.head_commit.message, '[resource-order]') && !contains(github.event.head_commit.message, '[replicate-expanded]') && !contains(github.event.head_commit.message, '[pass-screen]') && !contains(github.event.head_commit.message, '[discard-order]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1149,5 +1149,138 @@ jobs:
         with:
           name: standard-pass-screen-${{ matrix.shard }}
           path: artifacts/pass-screen/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+
+  tournament-discard-order-screen:
+    if: contains(github.event.head_commit.message, '[discard-order]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-pass-screen-${{ matrix.shard }}
+          run-id: 48225246787
+          github-token: ${{ github.token }}
+          path: artifacts/pass-screen-input
+      - name: Reproduce shared resource conflict and evaluate changed bench decisions
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {evaluate}=require('./scripts/verify-standard-counterfactual.cjs');
+          const {assess}=require('./scripts/mine-standard-learning.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),key=x=>JSON.stringify(x),clone=x=>JSON.parse(key(x)),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const base=fs.readFileSync('ui/engine.bundle.js','utf8'),build=hash(base),start='function chooseTacticalCandidate(input) {';
+          assert.equal(base.split(start).length,2,'strategy entry mismatch');
+          // Generic shared-resource conflict: a legally available self-attach
+          // and draw may preserve value otherwise discarded by a trainer.
+          function experimentalDiscardOrder(input,normal,trace,runtime){
+            const g=input.observation,actor=g?.turnPlayer;
+            if(!['play_item','play_supporter'].includes(normal?.type)||!g?.referenceEffectValidation||
+              g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+              g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length||p.prizes<=1)||
+              input.legalActions.some(a=>['attack_turn','attack','effect_attack'].includes(a.type)))return normal;
+            if(!['strategic_choice_retained','tree_route'].includes(trace.findLast(e=>e.stage==='tactical_final')?.reason))return normal;
+            const own=g.players.find(p=>p.id===actor);
+            if(!own?.active||own.deckCount<3||normal.referenceTrainerCoinStart||!Array.isArray(normal.selections?.discard)||!normal.selections.discard.length)return normal;
+            const ident=c=>c?.id||c?.cardId;
+            const card=own.hand.find(c=>ident(c)===normal.cardId),plan=card&&runtime.record(card)?.mainPlan;
+            if(!plan?.commands?.includes('DISCARD')||!plan.commands.includes('SEARCH_DECK'))return normal;
+            const discarded=new Set(normal.selections.discard);
+            const hand=new Map(own.hand.map(c=>[ident(c),c])),targets=[own.active,...own.bench].filter(Boolean);
+            for(const a of input.legalActions){
+              if(a.type!=='use_ability'||a.referenceTrainerCoinStart||a.selections?.energy?.length!==1||!discarded.has(a.selections.energy[0]))continue;
+              const energy=hand.get(a.selections.energy[0]),holder=targets.find(c=>ident(c)===a.sourceInstanceId);
+              if(!holder||!energy||energy.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')continue;
+              const p=runtime.record(holder)?.abilities?.find(x=>x.effectId===a.abilityId)?.plan;
+              if(p?.mechanic==='ABILITY_ATTACH_SELF_DRAW'&&p.type===energy.energyType&&p.amount===1&&p.commands?.length===2&&p.commands.includes('ATTACH_ENERGY')&&p.commands.includes('DRAW'))return a;
+            }
+            return normal;
+          }
+          const wrapper=`function chooseTacticalCandidate(input) {
+            const trace=[];
+            const normal=chooseTacticalCandidateOriginal({...input,decisionTrace:e=>{trace.push(e);input.decisionTrace?.(e);}});
+            try{
+              const next=experimentalDiscardOrder(input,normal,trace,require('./pokeca_reference_effect_runtime'));
+              if(next!==normal&&input.legalActions.includes(next)){
+                input.decisionTrace?.({stage:'tactical_final',reason:'experimental_discard_order',action:next});return next;
+              }
+            }catch(e){input.decisionTrace?.({stage:'discard_order_error',error:String(e.message)});}
+            return normal;
+          }`;
+          const candidate=base.replace(start,experimentalDiscardOrder.toString()+'\n'+wrapper+'\nfunction chooseTacticalCandidateOriginal(input) {');
+          assert.notEqual(hash(candidate),build);
+          function load(bundle){const ctx={window:{},console,performance,setTimeout,Math:Object.create(Math)};ctx.Math.random=()=>{throw Error('policy consumed RNG');};vm.runInNewContext(bundle,ctx);return ctx.window.Pokeca.chooseTacticalCandidate;}
+          const oldPolicy=load(base),nextPolicy=load(candidate),root='artifacts/standard-learning/development',manifest=read(root+'/manifest.json').sort((a,b)=>a.path.localeCompare(b.path));
+          const shard=Number(process.env.SHARD),out='artifacts/discard-order-screen/shard-'+shard;
+          fs.mkdirSync(out,{recursive:true});assert.equal(manifest.length,24);
+          const pass=read('artifacts/pass-screen-input/summary.json');assert.equal(pass.shard,shard);assert.equal(pass.baselineSha256,build);assert.equal(pass.errors,0);assert.equal(pass.disagreements,0);
+          const seeds=[1801,1861,1901,1951,2003,2053,2111,2179],known='f3d99a226341924b592dca2e1a1359a695fc059155cd6196d6e37bd027a90f22:33';
+          (async()=>{
+            const changes=[],benchResults=[];let checked=0,knownRecovered=false,knownPresent=false;
+            for(const [i,m] of manifest.entries()){
+              if(i%4!==shard)continue;
+              assert.equal(m.split,'tuning');const log=read(m.path);assert.equal(log.policyBundleSha256,build);
+              for(const row of log.learning.records){
+                if(!['play_item','play_supporter'].includes(row.selected?.type))continue;
+                checked++;
+                const q=clone(row.features),g=q.observation,actor=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
+                assert.equal(actor,'ai');assert(!Object.hasOwn(g,'referenceRngState')&&!g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length));
+                const before=key(q),old=oldPolicy(q);assert.equal(key(old),key(row.selected),'old decision mismatch');
+                const trace=[],next=nextPolicy({...q,decisionTrace:e=>trace.push(e)});
+                assert.equal(key(q),before,'policy mutated input');assert(q.legalActions.some(a=>key(a)===key(next)),'illegal candidate');assert(!trace.some(e=>e.stage==='discard_order_error'),'preview failed');
+                if(row.decisionId===known){
+                  knownPresent=true;
+                  knownRecovered=next.type==='use_ability'&&next.selections?.energy?.[0]==='reference-1-114'&&next.sourceInstanceId==='reference-1-62';
+                }
+                if(key(old)!==key(next)){
+                  const item={decisionId:row.decisionId,deckGroup:m.deckGroup,old,next,knownRoot:row.decisionId===known};
+                  // Known root was already evaluated 24 times. Do not repeat it.
+                  if(row.decisionId!==known&&changes.filter(x=>x.test).length<3){
+                    const evidence=await evaluate(log,row.decisionId,next,base,{seeds,maxActions:400});
+                    item.test=assess(evidence,seeds);fs.writeFileSync(out+'/'+hash(row.decisionId)+'.json',JSON.stringify(evidence,null,2));
+                  }
+                  changes.push(item);
+                }
+              }
+              for(const p of pass.rows.filter(x=>x.matchId===log.matchId)){
+                const row=log.learning.records.find(r=>r.decisionId===p.decisionId);
+                assert(row&&key(row.selected)===key(p.old)&&p.next.type==='end_turn');
+                const evidence=await evaluate(log,p.decisionId,p.next,base,{seeds,maxActions:400});
+                const item={decisionId:p.decisionId,deckGroup:m.deckGroup,old:p.old,next:p.next,...assess(evidence,seeds)};
+                benchResults.push(item);fs.writeFileSync(out+'/'+hash(p.decisionId)+'.json',JSON.stringify(evidence,null,2));
+                console.log('BENCH_PASS_REPLAY',JSON.stringify(item));
+              }
+            }
+            assert.equal(benchResults.length,pass.rows.length,'bench cases missing');
+            const summary={shard,checked,changes,knownPresent,knownRecovered,benchResults,baselineSha256:build,candidateSha256:hash(candidate),verified:0,adoptionApproved:false};
+            fs.writeFileSync(out+'/summary.json',JSON.stringify(summary,null,2));console.log('DISCARD_ORDER_SCREEN',JSON.stringify(summary));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-discard-order-screen-${{ matrix.shard }}
+          path: artifacts/discard-order-screen/shard-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: warn
