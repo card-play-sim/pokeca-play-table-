@@ -230,9 +230,11 @@ jobs:
     needs: paired-outcomes
     if: always() && ((contains(github.event.head_commit.message, '[paired-outcomes]') && needs.paired-outcomes.result == 'success') || contains(github.event.head_commit.message, '[aggregate-outcomes]'))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -272,12 +274,39 @@ jobs:
         run: |
           node scripts/diagnose-common-turn-outcomes.cjs artifacts/evidence-ledger/ledger.json artifacts/public-search-evidence artifacts/evidence-ledger/diagnosis.json
       - name: Generate experimental candidate from development evidence
+        id: generate
         run: |
           node scripts/generate-common-turn-candidate.cjs --self-test
           node scripts/generate-common-turn-candidate.cjs artifacts/evidence-ledger/diagnosis.json engine/pokeca_ai_strategy.cjs artifacts/evidence-ledger/candidate
           if [ -f artifacts/evidence-ledger/candidate/candidate-strategy.cjs ]; then
             node --check artifacts/evidence-ledger/candidate/candidate-strategy.cjs
+            echo 'has_candidate=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'has_candidate=false' >> "$GITHUB_OUTPUT"
           fi
+      - name: Download development decisions for candidate screening
+        if: steps.generate.outputs.has_candidate == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - name: Rebuild frozen baseline and generated candidate in isolated runner
+        if: steps.generate.outputs.has_candidate == 'true'
+        run: |
+          git worktree add --detach /tmp/screen-baseline cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1
+          (cd /tmp/screen-baseline && node scripts/sync-ai-policy.cjs && node scripts/sync-reference-effects.cjs)
+          echo '0a71b2c50ef2e496db25441004e763411cb686776443208e431297dbf45150e7  /tmp/screen-baseline/ui/engine.bundle.js' | sha256sum -c -
+          node --check scripts/screen-common-turn-candidate.cjs
+          cp artifacts/evidence-ledger/candidate/candidate-strategy.cjs engine/pokeca_ai_strategy.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/sync-reference-effects.cjs --check
+          cp ui/engine.bundle.js artifacts/evidence-ledger/candidate/candidate-engine.bundle.js
+      - name: Screen generated engine on saved public development decisions
+        if: steps.generate.outputs.has_candidate == 'true'
+        run: |
+          node scripts/screen-common-turn-candidate.cjs /tmp/screen-baseline/ui/engine.bundle.js artifacts/evidence-ledger/candidate/candidate-engine.bundle.js artifacts/evidence-ledger artifacts/public-search-evidence artifacts/evidence-ledger/candidate-screen.json
       - uses: actions/upload-artifact@v4
         with:
           name: common-turn-evidence-ledger
