@@ -1549,7 +1549,7 @@ window.PokecaMobileBuild='258';
     for(const p of state.players||[]){for(const card of [p.active,...(p.bench||[]),...(p.discard||[]),...(p.id==='you'||includeHidden?p.hand||[]:[]),...(includeHidden?p.deck||[]:[]),...(includeHidden?p.prizeCards||[]:[])])add(card);}
     add(state.stadium);return map;
   }
-  function publicEffectReceipt(event,visible,resolveRevealed,previous=null){
+  function publicEffectReceipt(event,visible,resolveRevealed,previous=null,fieldIdentity=null){
     const d=event.details||{},c=d.command||event.type,owner=event.player==='ai'?'相手':'自分';
     const none={text:'',cards:[],kind:c};
     const row=(text,cards=[])=>({text,cards,kind:c});
@@ -1594,7 +1594,8 @@ window.PokecaMobileBuild='258';
     if(c==='SHUFFLE_DECK'||c==='shuffle')return row(owner+'が山札を切った');
     // All remaining names must come from a public zone or a public action receipt.
     if(concealed&&c!=='DISCARD'&&c!=='discard')return none;
-    const target=name(d.targetInstanceId),source=name(d.sourceInstanceId);
+    const fieldName=id=>fieldIdentity?.get(id)?.name||name(id);
+    const target=fieldName(d.targetInstanceId),source=fieldName(d.sourceInstanceId);
     if(c==='DISCARD'||c==='discard'){
       const cards=ids.map(id=>visible.get(id)).filter(Boolean);
       return row((source?source+'から ':owner+'が ')+(cards.length?named(cards)+(count!==null&&count>cards.length?' ほか'+(count-cards.length)+'枚':''):(count===null?'カード':count+'枚'))+'をトラッシュ',cards);
@@ -1608,7 +1609,7 @@ window.PokecaMobileBuild='258';
     if(c==='PLACE_DAMAGE_COUNTERS'&&Number.isFinite(d.counterCount)&&target)return row(target+'にダメカン'+d.counterCount+'個');
     if(c==='MOVE_DAMAGE_COUNTERS'&&Number.isFinite(d.counterCount)&&target)return row((source?source+'から ':'')+target+'へダメカン'+d.counterCount+'個');
     if(c==='knockout'){
-      const card=visible.get(d.cardId);return row((card?.name||'ポケモン')+'がきぜつ');
+      const card=fieldIdentity?.get(d.cardId)||visible.get(d.cardId);return row((card?.name||'ポケモン')+'がきぜつ');
     }
     if(c==='take_prizes'||c==='TAKE_PRIZES')return row(owner+'がサイドを'+(count===null?'取得':count+'枚取った'));
     if(['COIN_FLIP','CHECKUP_COIN_FLIP'].includes(c)&&typeof d.heads==='boolean')return row('コイン：'+(d.heads?'オモテ':'ウラ'));
@@ -1618,8 +1619,13 @@ window.PokecaMobileBuild='258';
   }
   function receiptContext(state,prior=null){
     const visible=receiptIndex(state,false,prior?receiptIndex(prior):new Map());
+    // A field instance keeps the Basic card ID across evolution. Once knocked
+    // out, the physical Basic in discard has the same ID but a different name.
+    // Keep public field identities separate from physical-card lookups.
+    const fieldIdentity=prior?new Map():null;
+    if(fieldIdentity)for(const snapshot of [prior,state])for(const p of snapshot.players||[])for(const card of [p.active,...(p.bench||[])])if(card&&idOf(card))fieldIdentity.set(idOf(card),card);
     // Lazy identity lookup is called solely for explicitly disclosed card IDs.
-    let index=null;return {visible,resolveRevealed:id=>(index||=receiptIndex(game,true)).get(id)};
+    let index=null;return {visible,fieldIdentity,resolveRevealed:id=>(index||=receiptIndex(game,true)).get(id)};
   }
   function publicHistoryReceipt(event,index,context){
     const raw=Number.isInteger(index)?game.history[index]:null;
@@ -1854,7 +1860,7 @@ window.PokecaMobileBuild='258';
   function publicBoardDelta(before,after){
     const changes=[],targets=new Set(),cards=new Map(),groups=new Map(),context=receiptContext(after,before);
     const events=game.history.slice(before.history.length);
-    const receipts=events.map((event,i)=>publicEffectReceipt(event,context.visible,context.resolveRevealed,i?events[i-1]:null));
+    const receipts=events.map((event,i)=>publicEffectReceipt(event,context.visible,context.resolveRevealed,i?events[i-1]:null,context.fieldIdentity));
     const kinds=new Set(receipts.filter(r=>r.text).map(r=>r.kind));
     for(const receipt of receipts){
       if(!receipt.text||receipt.kind==='SEARCH_DECK'&&kinds.has('ADD_TO_HAND')||['SHUFFLE_DECK','shuffle','REVEAL'].includes(receipt.kind)&&receipt.text.endsWith('非公開）'))continue;
