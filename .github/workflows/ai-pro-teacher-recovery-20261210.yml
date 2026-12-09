@@ -1,0 +1,37 @@
+name: Teacher AI recovery verification
+on:
+  push:
+    branches: [ai/pro-teacher-recovery-20261210]
+    paths:
+      - '.github/workflows/ai-pro-teacher-recovery-20261210.yml'
+      - 'research/teacher-ai/**'
+permissions:
+  contents: read
+concurrency:
+  group: teacher-ai-recovery-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and recovered fixture tests
+        run: |
+          for file in research/teacher-ai/*.cjs; do node --check "$file"; done
+          node --test research/teacher-ai/*.test.cjs
+      - name: Check canonical engine interface with current bundle
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+          const {createEngineBridge}=require('./research/teacher-ai/teacher-engine-bridge.cjs');
+          const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+          const sha=crypto.createHash('sha256').update(bundle).digest('hex');
+          const bridge=createEngineBridge(bundle,{expectedSha256:sha,teacherId:'ai'});
+          assert.equal(bridge.bundleSha256,sha);
+          console.log('TEACHER_INTERFACE_OK',sha);
+          console.log('Fixture tests and interface only; real match and browser integration not established.');
+          NODE
