@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[development-replay]') && !contains(github.event.head_commit.message, '[paired-outcomes]') && !contains(github.event.head_commit.message, '[aggregate-outcomes]') && !contains(github.event.head_commit.message, '[candidate-self-test]')"
+    if: "!contains(github.event.head_commit.message, '[development-replay]') && !contains(github.event.head_commit.message, '[paired-outcomes]') && !contains(github.event.head_commit.message, '[aggregate-outcomes]') && !contains(github.event.head_commit.message, '[candidate-self-test]') && !contains(github.event.head_commit.message, '[resume-paired]')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -132,13 +132,13 @@ jobs:
           if-no-files-found: error
 
   paired-outcomes:
-    if: contains(github.event.head_commit.message, '[paired-outcomes]')
+    if: contains(github.event.head_commit.message, '[paired-outcomes]') || contains(github.event.head_commit.message, '[resume-paired]')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: ${{ fromJSON(contains(github.event.head_commit.message, '[resume-paired]') && '[1,2]' || '[0,1,2,3]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -158,9 +158,18 @@ jobs:
           run-id: 48189794119
           github-token: ${{ github.token }}
           path: artifacts/replay-input
+      - name: Restore partial completed comparisons
+        if: contains(github.event.head_commit.message, '[resume-paired]')
+        uses: actions/download-artifact@v4
+        with:
+          name: common-turn-paired-${{ matrix.shard }}
+          run-id: 48190232991
+          github-token: ${{ github.token }}
+          path: artifacts/prior-paired
       - name: Compare changed roots from saved tournament positions
         env:
           SHARD: ${{ matrix.shard }}
+          RESUME: ${{ contains(github.event.head_commit.message, '[resume-paired]') }}
         run: |
           # Freeze the original continuation policy to isolate each changed root.
           git show cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1:scripts/verify-standard-counterfactual.cjs > /tmp/verify-standard-counterfactual.cjs
@@ -190,8 +199,30 @@ jobs:
           const out='artifacts/common-turn-paired/shard-'+shard;fs.mkdirSync(out,{recursive:true});
           const results=[],seen=new Set(),seeds=[17,29,43,71,101,137,179,223];
           const totals={changed:changed.length,tested:0,complete:0,incomplete:0,errors:0,better:0,worse:0,equal:0,candidates:0};
+          const prior='artifacts/prior-paired/shard-'+shard;
+          if(fs.existsSync(prior)){
+            const saved=read(prior+'/rows.json'),s=read(prior+'/summary.json');
+            assert.equal(s.shard,shard);assert.equal(s.sourceRun,48189794119);assert.equal(s.split,'development');assert.equal(s.adoptionApproved,false);
+            assert.equal(s.changed,changed.length);assert.equal(s.tested,saved.length);assert.equal(s.complete,saved.length);assert.equal(s.incomplete,0);assert.equal(s.errors,0);
+            assert.equal(saved.length,{1:22,2:24}[shard],'unexpected partial coverage');
+            for(const [i,p] of saved.entries()){
+              const row=changed[i],r=p.report,id=key([row.matchId,row.decisionId]);
+              assert(!seen.has(id));seen.add(id);
+              assert.equal(p.matchId,row.matchId);assert.equal(p.decisionId,row.decisionId);
+              assert.equal(key(p.old),key(row.old));assert.equal(key(p.next),key(row.next));assert.equal(r.bundleSha256,sha);
+              assert.equal(r.matchId,p.matchId);assert.equal(r.decisionId,p.decisionId);assert.equal(r.adoptionApproved,false);
+              assert.equal(r.completedPairs,seeds.length);assert.equal(r.pairs.length,seeds.length);
+              assert(r.pairs.every((x,k)=>x.seed===seeds[k]&&x.comparable&&x.old.rootExecuted&&x.old.rootActionMatchesRecorded&&x.next.rootExecuted&&!x.old.stopped&&!x.next.stopped&&x.old.status==='finished'&&x.next.status==='finished'&&key(x.old.root)===key(p.old)&&key(x.next.root)===key(p.next)&&[-1,0,1].includes(x.old.terminalReward)&&[-1,0,1].includes(x.next.terminalReward)&&x.rewardDelta===x.next.terminalReward-x.old.terminalReward));
+              const better=r.pairs.filter(x=>x.rewardDelta>0).length,worse=r.pairs.filter(x=>x.rewardDelta<0).length,equal=r.pairs.filter(x=>x.rewardDelta===0).length;
+              assert.equal(p.complete,true);assert.equal(p.better,better);assert.equal(p.worse,worse);assert.equal(p.equal,equal);assert.equal(p.candidate,better>=4&&worse===0);
+              totals.tested++;totals.complete++;totals.better+=better;totals.worse+=worse;totals.equal+=equal;totals.candidates+=Number(p.candidate);
+              results.push(p);
+            }
+            for(const [k,v] of Object.entries(totals))assert.equal(s[k],v,'partial summary mismatch '+k);
+            console.log('RESUMED_COMPLETED_POSITIONS '+saved.length);
+          }else if(process.env.RESUME==='true')throw Error('missing partial artifact');
           (async()=>{
-            for(const row of changed){
+            for(const row of changed.slice(results.length)){
               const id=key([row.matchId,row.decisionId]);assert(!seen.has(id));seen.add(id);
               assert(byId.has(row.matchId),'unknown development match');
               const log=read(byId.get(row.matchId));
@@ -228,7 +259,7 @@ jobs:
 
   evidence-ledger:
     needs: paired-outcomes
-    if: always() && ((contains(github.event.head_commit.message, '[paired-outcomes]') && needs.paired-outcomes.result == 'success') || contains(github.event.head_commit.message, '[aggregate-outcomes]'))
+    if: always() && (((contains(github.event.head_commit.message, '[paired-outcomes]') || contains(github.event.head_commit.message, '[resume-paired]')) && needs.paired-outcomes.result == 'success') || contains(github.event.head_commit.message, '[aggregate-outcomes]'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -243,7 +274,7 @@ jobs:
           node tests/ai-common-turn-paired-ledger.test.cjs
           node tests/ai-common-turn-cause-diagnostics.test.cjs
       - name: Download paired evidence from current successful job
-        if: contains(github.event.head_commit.message, '[paired-outcomes]')
+        if: contains(github.event.head_commit.message, '[paired-outcomes]') || contains(github.event.head_commit.message, '[resume-paired]')
         uses: actions/download-artifact@v4
         with:
           pattern: common-turn-paired-*
@@ -258,6 +289,22 @@ jobs:
           github-token: ${{ github.token }}
           path: artifacts/paired-evidence
           merge-multiple: true
+      - name: Restore completed shard 0
+        if: contains(github.event.head_commit.message, '[resume-paired]')
+        uses: actions/download-artifact@v4
+        with:
+          name: common-turn-paired-0
+          run-id: 48190232991
+          github-token: ${{ github.token }}
+          path: artifacts/paired-evidence
+      - name: Restore completed shard 3
+        if: contains(github.event.head_commit.message, '[resume-paired]')
+        uses: actions/download-artifact@v4
+        with:
+          name: common-turn-paired-3
+          run-id: 48190232991
+          github-token: ${{ github.token }}
+          path: artifacts/paired-evidence
       - name: Classify completed positions and save next-stage ledger
         # Strict completeness check; cancelled shards may contain partial artifacts.
         run: |
