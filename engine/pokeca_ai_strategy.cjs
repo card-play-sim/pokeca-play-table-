@@ -1094,11 +1094,29 @@ function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2,d
   const side=state.players.find(p=>p.id===actor);
   if(!side.active)return {ready:0,damage:0,development:0};
   const future=clean(futureTurn(state,actor,1),actor);
-  const moves=runtime.previewAIOptions(future,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
   let damage=0,ready=0;
-  for(const a of moves){
-   const hit=direct(future,actor,a);
-   if(hit.exact&&Number.isFinite(hit.damage)&&hit.damage>0){ready=1;damage=Math.max(damage,hit.damage);}
+  const examine=s=>{
+   for(const a of runtime.previewAIOptions(s,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+    const hit=direct(s,actor,a);
+    if(hit.exact&&Number.isFinite(hit.damage)&&hit.damage>0){ready=1;damage=Math.max(damage,hit.damage);}
+   }
+  };
+  examine(future);
+  // On the next own turn, a surviving wall need not remain active.
+  // Count only a canonical, deterministic, free retreat. Paid routes and
+  // unknown switching effects are not assumed to be available for free.
+  if(developmentRevision&&typeof runtime.pokemonActions==='function'){
+   const reset={...future,retreatUsed:false};
+   const actions=runtime.pokemonActions(reset,actor,id(side.active))
+    .filter(x=>x.kind==='retreat'&&x.action?.type==='retreat'&&Array.isArray(x.action.energyIds)&&x.action.energyIds.length===0)
+    .slice(0,5);
+   for(const option of actions){
+    const switched=runtime.previewAITransition(reset,actor,option.action,{tactical:true});
+    if(!switched)continue;
+    const active=switched.players.find(p=>p.id===actor)?.active;
+    if(id(active)!==option.action.benchInstanceId)continue;
+    examine(switched);
+   }
   }
   return {ready,damage,development:developmentValue(side)};
  }
