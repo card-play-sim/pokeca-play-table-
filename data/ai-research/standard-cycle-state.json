@@ -57,6 +57,30 @@
       "testBlob": "6e763364a710b3079b2583b37ee04351cb42fd76",
       "testCommit": "6265d385178bde41d3ecd06db399f38b0d71adb5",
       "liveEvidenceIngestionVerified": false
+    },
+    "unitReceipt": {
+      "candidate": "b8fbcaaf79937db76bf9f8d381171ff08ea83f65",
+      "baseline": "cb28ccde7fd3920dc61c094fb8a7e0c7def6bee1",
+      "runId": 48223747920,
+      "workflowId": 445638636,
+      "jobId": 148030174800,
+      "markers": [
+        "COMMON_TURN_PLAN_SYNTHETIC_PASS",
+        "COMMON_TURN_DEVELOPMENT_REVISION_PASS",
+        "COMMON_TURN_RETURN_ROUTE_PASS",
+        "COMMON_TURN_PAID_RETURN_PASS"
+      ],
+      "scope": "unit-tests-only",
+      "liveApiVerified": true,
+      "rejectionTests": {
+        "passed": 11,
+        "total": 11,
+        "execution": "JavaScript function using live API response and modified test copies"
+      },
+      "sourceCommit": "ba48046fa00b0fa383a43ece5f2e16f45ffcc5df",
+      "sourceBlob": "4f7d9a25c04db3acd0c90e1369800c99edd30e70",
+      "automaticScheduledIngestionVerified": false,
+      "publicationAuthorized": false
     }
   }
 }
