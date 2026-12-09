@@ -1,0 +1,90 @@
+name: Arboliva evolved identity damage regression
+on:
+  push:
+    branches: [fix/evolution-current-identity-20261209]
+    paths: ['.github/workflows/arboliva-evolution-damage-20261209.yml']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real engine evolution and Dark Feather, including restore
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,records=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const find=(f)=>{const r=records.find(f);assert(r,'required official record absent');return r};
+          const record=c=>E.getReferenceEffectRecord(c);
+          const olive=find(r=>r.officialCardId==='47405'),middle=find(r=>r.name===olive.facts.evolvesFrom&&r.facts.stage===1),base=find(r=>r.name===middle.facts.evolvesFrom&&r.facts.basic);
+          const bird=find(r=>r.officialCardId==='47773'),forest=find(r=>r.mainPlan?.mechanic==='STADIUM_GRASS_EVOLUTION');
+          assert.equal(olive.facts.hp,310);assert.equal(Number(bird.attacks[1].damage),110);
+          function fixture(mode){
+            const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+            function add(side,r,count=1){
+              const deck=manifest.decks[side],donor=deck.cards.find(c=>['item','supporter'].includes(c.category)&&c.count>=count&&c.referenceOfficialCardId===undefined);
+              assert(donor,'no fixture donor');donor.count-=count;
+              deck.cards.push({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId});
+            }
+            for(const r of [base,middle,olive])add(0,r);
+            if(mode==='forest')add(0,forest);
+            add(1,bird);
+            const cost=bird.attacks[1].cost;
+            for(const type of cost){const energy=find(r=>r.category==='energy'&&r.mainPlan?.mechanic==='BASIC_ENERGY'&&(type==='無色'||r.mainPlan.type===type||r.facts?.energyType===type||r.name==='基本'+type+'エネルギー'));add(1,energy);}
+            // Coalesce repeated fixture additions into one exact print entry.
+            for(const d of manifest.decks){d.cards=d.cards.filter(c=>c.count>0);const seen=new Map();d.cards=d.cards.filter(c=>{if(!c.referenceOfficialCardId)return true;const prev=seen.get(c.referenceOfficialCardId);if(prev){prev.count+=c.count;return false;}seen.set(c.referenceOfficialCardId,c);return true;});}
+            let seed=42;const m=E.createReferenceValidationMatch(manifest,{rng:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},startingBench:{you:[],ai:[]}});
+            assert(m.ok,JSON.stringify(m));const g=m.game;delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;g.turnNumber=8;g.turnPlayer='you';g.referenceTurnOwner='you';g.manualPrizeSelection=false;
+            const [you,ai]=g.players;
+            function toHand(p,pred){
+              for(const zone of [p.hand,p.deck,p.prizeCards]){
+                const i=zone.findIndex(pred);if(i<0)continue;const c=zone[i];
+                if(zone===p.deck)p.hand.push(zone.splice(i,1)[0]);
+                if(zone===p.prizeCards){const j=p.hand.findIndex(x=>!pred(x)&&x.kind!=='pokemon');assert(j>=0,'prize replacement');const old=p.hand[j];[zone[i],p.hand[j]]=[old,c];const slot=p.prizeSlots?.indexOf(c.id);if(slot>=0)p.prizeSlots[slot]=old.id;}
+                return c;
+              }throw Error('fixture card not found');
+            }
+            const by=r=>c=>record(c)?.officialCardId===r.officialCardId;
+            function activate(p,r){
+              if(by(r)(p.active))return p.active;
+              const next=toHand(p,by(r)),old=p.active;
+              assert(old.basic&&!old.energyCards?.length&&!old.tools?.length);
+              for(const k of ['cardId','damage','enteredTurn','statusCondition','energyCards','energies','tools','evolutionCards'])delete old[k];
+              p.hand[p.hand.indexOf(next)]=old;
+              return p.active={...next,cardId:next.id,enteredTurn:0,damage:0,statusCondition:null,energyCards:[],energies:[],tools:[]};
+            }
+            const target=activate(you,base),attacker=activate(ai,bird);target.enteredTurn=0;
+            const first=toHand(you,by(middle)),last=toHand(you,by(olive));
+            for(const type of cost){const c=toHand(ai,c=>c.kind==='energy'&&!c.isSpecial&&(type==='無色'||c.energyType===type));ai.hand.splice(ai.hand.indexOf(c),1);attacker.energyCards.push(c);}
+            attacker.energies=attacker.energyCards.map(c=>c.energyType);
+            const stadium=mode==='forest'?toHand(you,by(forest)):null;
+            let state=g;const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});
+            function run(actor,a){const r=p.dispatch(actor,a);assert(r.ok,actor+' '+JSON.stringify(a)+' '+JSON.stringify(r.errors||r));}
+            assert(p.loadGame(g).ok,'fixture load');
+            if(stadium)run('you',{type:'play_stadium',cardId:stadium.id});
+            run('you',{type:'evolve',cardId:first.id,targetInstanceId:target.id});
+            if(!stadium){run('you',{type:'end_turn'});run('ai',{type:'end_turn'});}
+            run('you',{type:'evolve',cardId:last.id,targetInstanceId:target.id});
+            let evolved=p.getSnapshot().players[0].active;
+            assert.equal(evolved.name,olive.name);assert.equal(evolved.hp,310);assert.equal(record(evolved).officialCardId,olive.officialCardId);assert.equal(evolved.prizeCount,2);
+            assert.equal(p.getView('you').players[0].active.hp,310);
+            assert(p.restoreSession(p.getResumeSnapshot()).ok,'restore');assert.equal(p.getSnapshot().players[0].active.hp,310);
+            run('you',{type:'end_turn'});
+            const before=p.getSnapshot(),history=before.history.length;
+            run('ai',{type:'attack_turn',attackIndex:1});
+            const after=p.getSnapshot(),live=after.players[0].active;
+            assert.equal(live?.id,target.id,'evolved Pokemon must survive');
+            assert.equal(live.name,olive.name);assert.equal(live.hp,310);assert.equal(live.damage,110);assert.equal(live.prizeCount,2);
+            assert.equal(after.players[1].prizes,before.players[1].prizes);
+            assert(!after.history.slice(history).some(e=>e.type==='knockout'));
+            assert.equal(p.getView('you').players[0].active.hp,310);
+            console.log(JSON.stringify({mode,defender:olive.officialCardId,attacker:bird.officialCardId,damage:live.damage,remaining:live.hp-live.damage,prizesTaken:0,status:'PASS'}));
+          }
+          for(const mode of ['normal','forest'])fixture(mode);
+          NODE
