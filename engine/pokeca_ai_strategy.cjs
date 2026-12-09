@@ -1032,7 +1032,7 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
 // transitions are scored; unknown draw, random and unmodeled effects remain
 // unresolved rather than being assigned a fabricated result. This is a
 // bounded public-board estimate, not a prediction of the opponent's hand.
-function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2}={}){
+function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2,developmentRevision=false}={}){
  const g=input.observation, actor=g?.turnPlayer, legal=input.legalActions||[];
  const key=a=>JSON.stringify(a);
  const fail=reason=>({choice:normal,reason,plans:[],unresolved:[],nodes:0});
@@ -1058,6 +1058,29 @@ function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2}=
       .map(x=>power(p,{...x,energyCards:c.energyCards||[]}));
    return Math.max(power(p,c),...ev);
  }));
+ // Experimental revision: value independent reserves and completed evolution
+ // stages rather than treating every card below the strongest attacker as waste.
+ // Own visible hand and field only; no future draws or opponent private data.
+ const developmentValue=p=>{
+  if(!developmentRevision)return prepValue(p);
+  const roster=field(p),lines=new Map();
+  const values=roster.map(c=>{
+   const line=c.species||c.name||'unknown',known=p.hand.filter(x=>x.kind==='pokemon'&&x.evolvesFrom===line);
+   const ready=Math.max(0,power(p,c),...known.map(x=>power(p,{...x,energyCards:c.energyCards||[]})));
+   const survival=Math.max(0,Math.min(1,hp(c)/Math.max(1,c.hp||1)));
+   const advanced=c.evolvesFrom?8+Math.min(8,hp(c)/40):0;
+   const route=known.length?Math.min(10,ready*0.12):0;
+   return {line,value:ready*(0.6+0.4*survival)+advanced+route};
+  }).sort((a,b)=>b.value-a.value);
+  let score=0;
+  for(const [i,x] of values.slice(0,3).entries()){
+   const duplicates=lines.get(x.line)||0;
+   lines.set(x.line,duplicates+1);
+   score+=x.value*[1,0.35,0.12][i]*(duplicates?0.5:1);
+  }
+  // A crowded bench has a real opportunity cost. Do not reward every basic.
+  return Math.max(0,score-8*Math.max(0,p.bench.length-3));
+ };
  const results=[],unresolved=[];let nodes=0;
  const uncertain=(path,why)=>{unresolved.push({path:path.map(a=>a.type),first:path[0],why});};
  const end=legal.find(a=>a.type==='end_turn');
@@ -1077,7 +1100,7 @@ function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2}=
    const hit=direct(future,actor,a);
    if(hit.exact&&Number.isFinite(hit.damage)&&hit.damage>0){ready=1;damage=Math.max(damage,hit.damage);}
   }
-  return {ready,damage,development:prepValue(side)};
+  return {ready,damage,development:developmentValue(side)};
  }
  function assess(state,path,attack){
   const p=state.players.find(x=>x.id===actor),o=state.players.find(x=>x.id!==actor);
@@ -1178,6 +1201,12 @@ function analyzeCommonTurnPlans(input,normal,runtime,{nodeBudget=16,maxDepth=2}=
  // Do not replace an old opaque effect or a partly evaluated route by
  // pretending that its known lower bound is its complete value.
  if(!old||unresolvedOld)return {choice:normal,reason:'old route unresolved',plans:results,unresolved,nodes};
+ // A supporter can trade its once-per-turn use for future resources that
+ // deterministic public previews cannot fully price. A resource-cost tie
+ // alone is insufficient evidence for skipping a supporter or evolution.
+ if(developmentRevision&&best&&['evolve','play_supporter'].includes(normal?.type)&&
+    best.vector.slice(0,-1).every((v,i)=>v===old.vector[i])&&compare(best.vector,old.vector)>0)
+  return {choice:normal,reason:'future preparation value unresolved at resource-only tie',plans:results,unresolved,nodes};
  const changed=best&&compare(best.vector,old.vector)>0;
  return {choice:changed?best.first:normal,reason:changed?'better public reply / continuation / resource route':'no proved public-route improvement',plans:results,unresolved,nodes};
 }
