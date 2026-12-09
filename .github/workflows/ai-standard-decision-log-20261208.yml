@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -546,5 +546,190 @@ jobs:
         with:
           name: standard-retreat-experiment-${{ matrix.shard }}
           path: artifacts/retreat-experiment/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+  tournament-energy-restraint:
+    if: contains(github.event.head_commit.message, '[energy-restraint]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-holdout
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/holdout
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standard-retreat-experiment-*
+          run-id: 48183117398
+          github-token: ${{ github.token }}
+          path: artifacts/energy-restraint-control
+      - name: Compare energy restraint candidate with saved baseline on holdout games
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),clone=x=>JSON.parse(JSON.stringify(x)),key=x=>JSON.stringify(x),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const base=fs.readFileSync('ui/engine.bundle.js','utf8'),build=hash(base);
+          const start='function chooseTacticalCandidate(input) {';
+          const finish="return picked(tree!==normal?'tree_route':'strategic_choice_retained',tree);";
+          assert.equal(base.split(start).length,2,'strategy entry mismatch');
+          assert.equal(base.split(finish).length,2,'strategy final mismatch');
+          // Frozen candidate: suppress only a known non-progressing ordinary attachment.
+          // Uncertain card effects, special energy, visible evolution routes and
+          // unknown future evolution lines are intentionally retained.
+          function experimentalWasteAttachment(q,a,runtime){
+            if(a?.type!=='attach_energy')return false;
+            const g=q.observation,actor=g?.turnPlayer;
+            if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+              Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length)||
+              !q.legalActions.some(x=>x.type==='end_turn')||q.legalActions.some(x=>['attack_turn','attack','effect_attack'].includes(x.type)))return false;
+            const own=g.players.find(p=>p.id===actor),target=a.target==='active'?own?.active:own?.bench?.[a.target],energy=own?.hand?.[a.cardIndex];
+            if(!target||!own?.strategyDeckProfile?.evolutionLines||!own.bench?.length||own.prizes===1||g.players.some(p=>p.prizes===1))return false;
+            const types=new Set(['草','炎','水','雷','超','闘','悪','鋼']),colorless=t=>t==='C'||t==='無色';
+            const basic=e=>e?.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&types.has(e.energyType);
+            if(!basic(energy)||(target.energyCards||[]).some(e=>!basic(e))||target.referenceDoubleBasicEnergyTypes?.length||target.tools?.length)return false;
+            const species=target.species||target.name;
+            if(!species||own.strategyDeckProfile.evolutionLines[species]||own.hand.some(c=>c.evolvesFrom===species))return false;
+            const record=runtime.record(target),attacks=record?.attacks;
+            if(!Array.isArray(attacks)||!attacks.length||record.abilities?.length||target.abilities?.length)return false;
+            const fixed=new Set(['VANILLA_DAMAGE','ATTACK_DRAW','HAND_LIMIT_DRAW_ATTACK','ATTACK_APPLY_STATUS','ATTACK_HEAL_TEAM','HEAL_SELF_ATTACK','ATTACK_DAMAGE_REDUCTION','ITEM_LOCK','RETREAT_LOCK_ATTACK','NO_NEXT_ATTACK','IGNORE_DEFENDER_EFFECTS']);
+            if(attacks.some(m=>!fixed.has(m.plan?.mechanic)||!Array.isArray(m.cost)||!m.cost.every(t=>types.has(t)||colorless(t))))return false;
+            const knownCost=(mon,move,add)=>{
+              const pool=(mon.energyCards||[]).map(e=>e.energyType);if(add)pool.push(add);
+              let miss=0;
+              for(const t of move.cost.filter(t=>!colorless(t))){const i=pool.indexOf(t);if(i<0)miss++;else pool.splice(i,1);}
+              return miss+Math.max(0,move.cost.filter(colorless).length-pool.length);
+            };
+            if(attacks.some(m=>knownCost(target,m,energy.energyType)<knownCost(target,m)))return false;
+            // Preserve attachments which may pay for an immediate retreat, and
+            // positions with unknown attack costs or field-wide energy mechanics.
+            if(a.target==='active'&&q.legalActions.some(x=>x.type==='retreat'))return false;
+            const retreatCost=Array.isArray(record.facts?.retreatCost)?record.facts.retreatCost.length:record.facts?.retreatCost;
+            if(!Number.isInteger(retreatCost)||(target.energyCards||[]).length<retreatCost)return false;
+            for(const mon of [own.active,...own.bench].filter(Boolean)){
+              const row=runtime.record(mon);
+              if(!row)return false;
+              if((row.abilities||[]).some(x=>x.plan?.commands?.some(c=>['ATTACH_ENERGY','MOVE_ENERGY','DISCARD_ENERGY','RETURN_ENERGY'].includes(c))))return false;
+              if(mon!==target&&(row.attacks||[]).some(x=>!fixed.has(x.plan?.mechanic)))return false;
+            }
+            return true;
+          }
+          // Targeted unit checks for the frozen rule; these are not training games.
+          {
+            const energy={kind:'energy',energyType:'悪'},target={name:'fixture',energyCards:[],abilities:[],tools:[]};
+            const record={attacks:[{cost:['草'],plan:{mechanic:'VANILLA_DAMAGE'}}],abilities:[],facts:{retreatCost:0}};
+            const mock={record:()=>record};
+            const attach={type:'attach_energy',target:'active',cardIndex:0},end={type:'end_turn'};
+            const q={observation:{referenceEffectValidation:true,turnPlayer:'ai',players:[{id:'ai',active:target,bench:[{...target,name:'reserve'}],hand:[energy],prizes:4,strategyDeckProfile:{evolutionLines:{}}},{id:'you',hand:[],prizes:4}]},legalActions:[attach,end]};
+            assert(experimentalWasteAttachment(q,attach,mock),'unproductive attachment should be skipped');
+            q.observation.players[0].hand[0]={...energy,energyType:'草'};
+            assert(!experimentalWasteAttachment(q,attach,mock),'productive attachment must be retained');
+            q.observation.players[0].hand[0]=energy;
+            q.observation.players[0].strategyDeckProfile.evolutionLines.fixture=1;
+            assert(!experimentalWasteAttachment(q,attach,mock),'evolution route must be retained');
+            q.observation.players[0].strategyDeckProfile.evolutionLines={};
+            q.observation.players[0].hand[0]={...energy,isSpecial:true};
+            assert(!experimentalWasteAttachment(q,attach,mock),'unknown special energy must be retained');
+            console.log('ENERGY_RESTRAINT_RULE_PASS');
+          }
+          const wrapper=`function chooseTacticalCandidate(input) {
+            const normal=chooseTacticalCandidateOriginal(input);
+            if(normal?.type!=='attach_energy')return normal;
+            try{
+              const runtime=require('./pokeca_reference_effect_runtime');
+              if(!experimentalWasteAttachment(input,normal,runtime))return normal;
+              const legalActions=input.legalActions.filter(a=>!experimentalWasteAttachment(input,a,runtime));
+              const next=chooseTacticalCandidateOriginal({...input,legalActions});
+              const replacement=legalActions.find(a=>JSON.stringify(a)===JSON.stringify(next))||legalActions.find(a=>a.type==='end_turn');
+              if(replacement){input.decisionTrace?.({stage:'tactical_final',reason:'experimental_energy_restraint',action:replacement});return replacement;}
+            }catch(_){}
+            return normal;
+          }`;
+          const candidate=base.replace(start,experimentalWasteAttachment.toString()+'\n'+wrapper+'\nfunction chooseTacticalCandidateOriginal(input) {');
+          assert.notEqual(hash(candidate),build);
+          const root='artifacts/standard-learning/holdout',coverage=read(root+'/coverage.json'),manifest=read(root+'/manifest.json').sort((a,b)=>a.path.localeCompare(b.path));
+          assert.equal(coverage.split,'holdout');assert.equal(coverage.finished,manifest.length);assert.equal(coverage.errors.length,0);
+          const shard=Number(process.env.SHARD),out='artifacts/energy-restraint/shard-'+shard;
+          fs.mkdirSync(out,{recursive:true});
+          function makeRuntime(bundle,seed){
+            let state=seed>>>0;
+            const rng=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+            const math=Object.create(Math);math.random=rng;
+            const ctx={window:{},Math:math,performance,console,setTimeout};vm.runInNewContext(bundle,ctx);
+            return {engine:ctx.window.Pokeca,math,rng};
+          }
+          async function match(initial,seed,experiment,seat){
+            const original=makeRuntime(base,seed),changed=experiment?makeRuntime(candidate,seed):original;
+            const engine=original.engine;let game=clone(initial);
+            if(game.referenceEffectValidation)game.referenceRngState=seed>>>0;
+            const port=engine.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
+            assert(port.loadGame(game).ok,'invalid initial match');
+            let changes=0,actions=0;
+            for(;actions<400&&game.status==='active';actions++){
+              const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
+              const selector=actor===seat?changed:original;
+              const result=await engine.chooseAndDispatch(port,actor,q=>{
+                const g=q.observation;
+                assert(!Object.hasOwn(g,'referenceRngState')&&!g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length),'private input');
+                const trace=[];
+                selector.math.random=()=>{throw Error('policy used execution randomness');};
+                try{
+                  const move=selector.engine.chooseTacticalCandidate({...q,decisionTrace:e=>trace.push(e)});
+                  assert(q.legalActions.some(a=>key(a)===key(move)),'illegal action');
+                  if(trace.some(e=>e.stage==='tactical_final'&&e.reason==='experimental_energy_restraint'))changes++;
+                  return move;
+                }finally{selector.math.random=selector.rng;}
+              });
+              assert(result.ok&&!result.aiDiagnostic?.truncated,'failed dispatch or truncated menu');
+            }
+            assert.equal(game.status,'finished','unfinished game');
+            return {winner:game.winner??null,actions,changes,reward:game.winner===seat?1:game.winner==null?0:-1};
+          }
+          (async()=>{
+            const rows=[];
+            const control=read('artifacts/energy-restraint-control/standard-retreat-experiment-'+shard+'/summary.json');
+            assert.equal(control.baselineSha256,build);assert.equal(control.pairs,6);assert.equal(control.rows.length,6);
+            for(const [i,m] of manifest.entries()){
+              if(i%4!==shard)continue;
+              assert.equal(m.split,'holdout');assert(/^artifacts\/standard-learning\/holdout\/[a-f0-9]{64}\.json$/.test(m.path));
+              const log=read(m.path);
+              assert.equal(log.policyBundleSha256,build);
+              const initial=log.learning.offlineExecution.initialState;
+              assert(initial.status==='active');
+              const seed=(Math.imul(i+1201,2654435761)>>>0);
+              for(const seat of ['ai','you']){
+                const prior=control.rows.find(r=>r.matchId===log.matchId&&r.seed===seed&&r.seat===seat);
+                assert(prior&&prior.old.changes===0,'saved control mismatch');
+                const old=prior.old;
+                const next=await match(initial,seed,true,seat);
+                const row={matchId:log.matchId,deckGroup:m.deckGroup,seed,seat,old,next,delta:next.reward-old.reward};
+                rows.push(row);console.log('ENERGY_RESTRAINT_PAIR',JSON.stringify(row));
+                fs.writeFileSync(out+'/pairs.json',JSON.stringify(rows,null,2));
+              }
+            }
+            const result={shard,availableHoldout:manifest.length,plannedHoldout:24,pairs:rows.length,better:rows.filter(r=>r.delta>0).length,worse:rows.filter(r=>r.delta<0).length,unchanged:rows.filter(r=>r.delta===0).length,changedDecisions:rows.reduce((n,r)=>n+r.next.changes,0),baselineSha256:build,candidateSha256:hash(candidate),adoptionApproved:false,rows};
+            fs.writeFileSync(out+'/summary.json',JSON.stringify(result,null,2));console.log('ENERGY_RESTRAINT',JSON.stringify(result));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-energy-restraint-${{ matrix.shard }}
+          path: artifacts/energy-restraint/shard-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: warn
