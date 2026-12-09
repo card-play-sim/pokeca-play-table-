@@ -70,3 +70,25 @@ console.log('COMMON_TURN_PLAN_SYNTHETIC_PASS');
  assert.equal(analyzeCommonTurnPlans(q,supporterAction,quietRuntime).choice,end,'legacy cost-only preference');
  assert.equal(analyzeCommonTurnPlans(q,supporterAction,quietRuntime,{developmentRevision:true}).choice,supporterAction,'unknown future benefit is not proved waste');
  console.log('COMMON_TURN_DEVELOPMENT_REVISION_PASS');
+
+
+ // A surviving wall can retreat back to a prepared attacker next turn.
+ // Verify both the successful route and rejection of assumed free access.
+ const wallPosition=make(),wallBefore=JSON.stringify(wallPosition);
+ const returnMove={type:'retreat',benchInstanceId:'reserve',energyIds:[]};
+ const returnRuntime={...runtime,
+  pokemonActions:(s,actor,activeId)=>actor==='ai'&&activeId==='wall'&&!s.retreatUsed?[{kind:'retreat',action:returnMove}]:[],
+  previewAITransition:(s,actor,a)=>{
+   const result=runtime.previewAITransition(s,actor,a);
+   return result&&a.type==='retreat'?{...result,retreatUsed:true}:result;
+  }};
+ const wallInput={observation:wallPosition,legalActions:[atk,retreat,end]};
+ const wallMetrics=r=>r.plans.find(p=>p.first===retreat&&p.path.join(',')==='retreat,end_turn').metrics;
+ assert.equal(wallMetrics(analyzeCommonTurnPlans(wallInput,atk,returnRuntime)).nextDamage,0);
+ assert.equal(wallMetrics(analyzeCommonTurnPlans(wallInput,atk,returnRuntime,{developmentRevision:true})).nextDamage,100);
+ const paidReturn={...returnRuntime,pokemonActions:()=>[{kind:'retreat',action:{...returnMove,energyIds:['cost']}}]};
+ assert.equal(wallMetrics(analyzeCommonTurnPlans(wallInput,atk,paidReturn,{developmentRevision:true})).nextDamage,0);
+ const unavailableReturn={...returnRuntime,previewAITransition:(s,actor,a)=>a.benchInstanceId==='reserve'?null:returnRuntime.previewAITransition(s,actor,a)};
+ assert.equal(wallMetrics(analyzeCommonTurnPlans(wallInput,atk,unavailableReturn,{developmentRevision:true})).nextDamage,0);
+ assert.equal(JSON.stringify(wallPosition),wallBefore);
+ console.log('COMMON_TURN_RETURN_ROUTE_PASS');
