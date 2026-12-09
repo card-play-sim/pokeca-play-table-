@@ -40,3 +40,33 @@ report=analyzeCommonTurnPlans({observation:g,legalActions:[attach,end]},attach,{
 assert.equal(report.choice,attach,'unknown effect must not be misrepresented as a proved waste');
 assert.equal(report.reason,'old route unresolved');
 console.log('COMMON_TURN_PLAN_SYNTHETIC_PASS');
+
+
+ // Revision fixtures: distinguish useful backup development from bench clutter.
+ // These are unit fixtures, not tournament-strength evidence.
+ const benchAction={type:'bench_basic',cardId:'new-reserve'};
+ const supporterAction={type:'play_supporter',cardId:'support'};
+ const quiet=make();
+ quiet.players[0].active=mon('lead',200,100);
+ quiet.players[0].bench=[mon('backup',120,20)];
+ quiet.players[0].hand=[mon('new-reserve',120,80)];
+ quiet.players[1].active=mon('enemy',200,0);
+ const quietRuntime={...runtime,previewAIOptions:()=>({moves:[],next:[]}),
+ previewAITransition:(state,actor,action)=>{
+   const p=state.players.find(x=>x.id===actor);
+   const card=p.hand.find(c=>c.id===action.cardId);
+   if(!card)return null;
+   const q={...p,hand:p.hand.filter(c=>c!==card),bench:action.type==='bench_basic'?[...p.bench,card]:p.bench};
+   return {...state,players:state.players.map(x=>x===p?q:x)};
+ }};
+ let q={observation:quiet,legalActions:[benchAction,end]};
+ assert.equal(analyzeCommonTurnPlans(q,benchAction,quietRuntime).choice,end,'legacy maximum ignores useful second attacker');
+ assert.equal(analyzeCommonTurnPlans(q,benchAction,quietRuntime,{developmentRevision:true}).choice,benchAction,'retain useful reserve');
+ const weak=JSON.parse(JSON.stringify(quiet));weak.players[0].hand[0].attacks=[{cost:[],damage:0}];
+ q={observation:weak,legalActions:[benchAction,end]};
+ assert.equal(analyzeCommonTurnPlans(q,benchAction,quietRuntime,{developmentRevision:true}).choice,end,'do not fill bench with zero-value reserve');
+ const support=JSON.parse(JSON.stringify(quiet));support.players[0].hand=[{id:'support',kind:'trainer'}];
+ q={observation:support,legalActions:[supporterAction,end]};
+ assert.equal(analyzeCommonTurnPlans(q,supporterAction,quietRuntime).choice,end,'legacy cost-only preference');
+ assert.equal(analyzeCommonTurnPlans(q,supporterAction,quietRuntime,{developmentRevision:true}).choice,supporterAction,'unknown future benefit is not proved waste');
+ console.log('COMMON_TURN_DEVELOPMENT_REVISION_PASS');
