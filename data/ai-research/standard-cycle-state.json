@@ -133,6 +133,22 @@
       },
       "adoptionApproved": false,
       "publicationAuthorized": false
+    },
+    "developmentCheckPlan": {
+      "sourceCommit": "4e158e3a2be6bbd0ebee948f080c141d3edd1285",
+      "sourceBlob": "eca47b84633d128626c28104913a06c0a9fc2bca",
+      "scope": "development_root_only",
+      "priorComparisonRun": 48215744162,
+      "priorPositions": 104,
+      "expectedReplayPositions": 584,
+      "tests": {
+        "passed": 14,
+        "total": 14,
+        "execution": "JavaScript synthetic fixtures; not real match validation"
+      },
+      "realReplayAvailable": false,
+      "executionAuthorized": false,
+      "independentEvaluationRequired": true
     }
   }
 }
