@@ -48,6 +48,15 @@
       "sourceBlob": "d04f6d228606ad9e398750076d4af74cbf513a6c",
       "testBlob": "02e286af7e5f421103cbf5c4a10bed1dd0b63d11",
       "testCommit": "0937450eddc8150767a3a69d9bc1828a6472e1f3"
+    },
+    "recorderTests": {
+      "passed": 13,
+      "total": 13,
+      "localNode": "22.16.0",
+      "sourceBlob": "76a4e399f43080202b9c01841b79113502914732",
+      "testBlob": "6e763364a710b3079b2583b37ee04351cb42fd76",
+      "testCommit": "6265d385178bde41d3ecd06db399f38b0d71adb5",
+      "liveEvidenceIngestionVerified": false
     }
   }
 }
