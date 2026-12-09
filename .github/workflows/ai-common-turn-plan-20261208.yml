@@ -271,6 +271,13 @@ jobs:
       - name: Join outcome evidence with search criteria
         run: |
           node scripts/diagnose-common-turn-outcomes.cjs artifacts/evidence-ledger/ledger.json artifacts/public-search-evidence artifacts/evidence-ledger/diagnosis.json
+      - name: Generate experimental candidate from development evidence
+        run: |
+          node scripts/generate-common-turn-candidate.cjs --self-test
+          node scripts/generate-common-turn-candidate.cjs artifacts/evidence-ledger/diagnosis.json engine/pokeca_ai_strategy.cjs artifacts/evidence-ledger/candidate
+          if [ -f artifacts/evidence-ledger/candidate/candidate-strategy.cjs ]; then
+            node --check artifacts/evidence-ledger/candidate/candidate-strategy.cjs
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: common-turn-evidence-ledger
