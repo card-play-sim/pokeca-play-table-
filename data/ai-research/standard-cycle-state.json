@@ -149,6 +149,81 @@
       "realReplayAvailable": false,
       "executionAuthorized": false,
       "independentEvaluationRequired": true
+    },
+    "parallelDevelopmentEvidence": {
+      "sourceBranch": "ai/standard-decision-log-20261208",
+      "sourceCommit": "b4c3064594322f86140795735b37624f84767774",
+      "runId": 48235974664,
+      "workflowId": 445647896,
+      "jobIds": [
+        148071045994,
+        148071046318,
+        148071046404,
+        148071046435
+      ],
+      "baselineSha256": "0a71b2c50ef2e496db25441004e763411cb686776443208e431297dbf45150e7",
+      "candidateSha256": "276d970891c2b57c1c5bf43db05d1125ca63e5c35d2face752fc29a0180dcfca",
+      "checked": 158,
+      "changedDecisions": 3,
+      "recoveredKnownRoot": 1,
+      "newRootTests": [
+        {
+          "decisionId": "84f8c1099245b94fdf3c1e1da0f13f26cde8fd9707c0f40e8ded33fd2009edc4:42",
+          "better": 0,
+          "worse": 0,
+          "pairedTrials": 8,
+          "status": "insufficient_advantage"
+        },
+        {
+          "decisionId": "4f0da9df504942ba5346d6853cac98402b3c1eb6bb5fe56237f481d0dc6aedee:6",
+          "better": 3,
+          "worse": 0,
+          "pairedTrials": 8,
+          "status": "insufficient_advantage"
+        }
+      ],
+      "benchPassTests": [
+        {
+          "decisionId": "01e85411c69f0f487dc5c656558feea3a59c8f2808d0bf81d3a1653895359423:6",
+          "better": 0,
+          "worse": 0,
+          "pairedTrials": 8,
+          "status": "insufficient_advantage"
+        },
+        {
+          "decisionId": "f326d21743915ce22d8deb7e83abc801b01addb1721c840a58051d056885cfd0:25",
+          "better": 0,
+          "worse": 0,
+          "pairedTrials": 8,
+          "status": "insufficient_advantage"
+        },
+        {
+          "decisionId": "f3d99a226341924b592dca2e1a1359a695fc059155cd6196d6e37bd027a90f22:5",
+          "better": 0,
+          "worse": 0,
+          "pairedTrials": 8,
+          "status": "insufficient_advantage"
+        }
+      ],
+      "verified": 0,
+      "adoptionApproved": false,
+      "scope": "separate_candidate_development_only",
+      "limitations": "Existing decision records may overlap with earlier development tests. No addition to unique match count. Known-root recovery is not independent strength proof. Do not use to qualify current candidate."
+    },
+    "independentReadiness": {
+      "existingCollectionRun": 48089233641,
+      "planned": 24,
+      "finished": 12,
+      "blockedDecks": 1,
+      "unresolvedOfficialIds": [
+        "50967",
+        "50973"
+      ],
+      "dependencyPR": 400,
+      "dependencyStatus": "open_unmerged",
+      "freshIndependentEvaluationRequired": true,
+      "qualificationReady": false,
+      "reason": "Incomplete old holdout and no full fresh evaluation of the current candidate."
     }
   }
 }
