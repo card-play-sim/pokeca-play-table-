@@ -881,10 +881,19 @@ window.PokecaMobileBuild='258';
       (rows.length?'<span class="selection-existing-attachments">'+rows.map(r=>'<span class="selection-existing-attachment" data-attached-id="'+esc(idOf(r.card))+'" data-attached-count="'+r.count+'" aria-label="'+esc(r.card.name+' '+r.count+'枚')+'"><span class="selection-existing-art">'+cardArt(r.card,{showProvisionalTitle:false})+'<b>'+r.count+'</b></span><span class="selection-existing-label">'+esc(r.label)+'</span></span>').join('')+'</span>':'<small>装着なし</small>');
   }
   function isHandBenchEntryOption(option){const plan=option.referenceEffect?.plan;return option.kind==='ability'&&(plan?.origin==='bench'||plan?.mechanic==='MEOWTH_ENTRY');}
+  function isHandEvolutionEntryOption(option){return option.kind==='ability'&&option.referenceEffect?.plan?.origin==='evolve';}
+  function isImmediateHandEntryOption(option){return isHandBenchEntryOption(option)||isHandEvolutionEntryOption(option);}
+  function handEvolutionPlacement(before,after,action){
+    if(action.type==='evolve')return action;
+    const prior=before.players.find(p=>p.id==='you');
+    if(!prior)return null;
+    const event=after.history.slice(before.history.length).find(e=>e.player==='you'&&e.details?.command==='EVOLVE'&&e.details.fromZone==='hand'&&prior.hand.some(c=>idOf(c)===e.details.cardId));
+    return event?{type:'evolve',targetInstanceId:event.details.targetInstanceId,cardId:event.details.cardId}:null;
+  }
   function legalMarks(card,snapshot,owner,hand){
     if(owner.id!=='you'||snapshot.status!=='active'||snapshot.turnPlayer!=='you'||referenceStopped())return '';
     const options=hand?port.getHandOptions('you',idOf(card)):port.getPokemonActions('you',idOf(card));
-    return tableUI.marks(options.filter(o=>!isHandBenchEntryOption(o))).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
+    return tableUI.marks(options.filter(o=>!isImmediateHandEntryOption(o))).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
   }
   function cardHTML(card,snapshot,owner,hand=false){return `<button class="card${selected===idOf(card)?' selected':''}" data-card-id="${esc(idOf(card))}" data-owner="${esc(owner.id)}" data-card-name="${esc(card.name)}" ${hand?'data-hand="true"':''} aria-label="${esc(battleCardName(card))}${hand?'・手札':'・HP '+Math.max(0,card.hp-(card.damage || 0))}" title="長押しで拡大">${cardArt(card)}<span class="available-marks">${legalMarks(card,snapshot,owner,hand)}</span>${hand?(halfLabel(card)?'<span class="badge effect">'+esc(halfLabel(card))+'</span>':''):attachedEnergyHTML(card)+(card.kind==='pokemon'?`<span class="field-hp" aria-label="残りHP ${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}"><b>HP</b> <strong>${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}</strong><span class="hp-total"> / ${esc(card.hp ?? '—')}</span></span>`:'')+badges(card,snapshot,owner)}</button>`;}
   function zoneHTML(player,zone,label,icon){
@@ -895,7 +904,7 @@ window.PokecaMobileBuild='258';
     return `<button class="zone ${zone}${count===0?' zone-empty':''}" data-zone="${zone}" data-zone-owner="${player.id}" aria-label="${player.id==='you'?'自分':'相手'}の${esc(label)} ${count}枚">${art}<span>${label}</span><strong>${count}</strong></button>`;
   }
   function abilityChoices(me){
-    const field=[me.active,...me.bench].filter(Boolean).flatMap(mon=>port.getPokemonActions('you',idOf(mon)).filter(o=>o.kind==='ability'&&!isHandBenchEntryOption(o)).map(option=>({mon,position:mon===me.active?'バトル場':'ベンチ'+(me.bench.indexOf(mon)+1),option})));
+    const field=[me.active,...me.bench].filter(Boolean).flatMap(mon=>port.getPokemonActions('you',idOf(mon)).filter(o=>o.kind==='ability'&&!isImmediateHandEntryOption(o)).map(option=>({mon,position:mon===me.active?'バトル場':'ベンチ'+(me.bench.indexOf(mon)+1),option})));
     const hand=me.hand.flatMap(mon=>port.getHandOptions('you',idOf(mon)).filter(o=>o.action?.type==='use_ability').map(o=>({mon,position:'手札',option:{...o,enabled:o.ok,disabledReasons:o.errors}})));
     return [...field,...hand];
   }
@@ -1133,7 +1142,7 @@ window.PokecaMobileBuild='258';
   function pokemonMenu(id,owner){if(owner!=='you')return;if(view().turnPlayer!=='you'){toast('今は相手の番です');return;}
     const options=port.getPokemonActions('you',id),entry=getCard(id);
     openSheet(entry.card.name,'<div class="menu-list" id="pokemon-actions"></div>');const container=$('pokemon-actions');
-    for(const option of options.filter(o=>o.kind==='ability'&&!isHandBenchEntryOption(o)||o.kind==='fossil_discard').sort((a,b)=>Number(b.enabled)-Number(a.enabled))){const b=button((option.kind==='ability'?'特性 · ':option.kind==='attack'?'ワザ · ':'')+option.label+(option.kind==='attack'?attackCostLabel(entry.card,option.action.attackIndex??0):'')+(option.used?' · 使用済':''),()=>resolveOption(option),{disabled:!option.enabled});b.dataset.actionKind='ability';container.append(b);}
+    for(const option of options.filter(o=>o.kind==='ability'&&!isImmediateHandEntryOption(o)||o.kind==='fossil_discard').sort((a,b)=>Number(b.enabled)-Number(a.enabled))){const b=button((option.kind==='ability'?'特性 · ':option.kind==='attack'?'ワザ · ':'')+option.label+(option.kind==='attack'?attackCostLabel(entry.card,option.action.attackIndex??0):'')+(option.used?' · 使用済':''),()=>resolveOption(option),{disabled:!option.enabled});b.dataset.actionKind='ability';container.append(b);}
     // If the action adapter omits a declared ability, expose a guarded
     // engine-validated action instead of silently showing only card info.
     // This does not authorize an ability or bypass Rule Engine legality.
@@ -1461,10 +1470,11 @@ window.PokecaMobileBuild='258';
   // These optional prompts are opened only after a successful own-turn hand
   // placement/evolution. All candidates and the final dispatch remain engine validated.
   async function offerImmediateHandPlacement(action){
-    const state=view();
-    if(state.status!=='active'||state.turnPlayer!=='you'||state.pendingPrizeSelection||state.pendingReferenceChoice||opponentReplay||sheet.open||$('confirm-dialog').open)return;
+    let state=view();
+    const ready=()=>state.status==='active'&&state.turnPlayer==='you'&&!state.pendingPrizeSelection&&!state.pendingReferenceChoice&&!opponentReplay&&!sheet.open&&!$('confirm-dialog').open;
+    if(!ready())return;
     const targetId=action.type==='evolve'?action.targetInstanceId:action.cardId;
-    const own=state.players.find(p=>p.id==='you'),mon=[own.active,...own.bench].find(c=>idOf(c)===targetId);
+    let own=state.players.find(p=>p.id==='you'),mon=[own.active,...own.bench].filter(Boolean).find(c=>idOf(c)===targetId);
     if(!mon)return;
     if(action.type==='bench_basic'&&own.bench.some(c=>idOf(c)===targetId)){
       const entry=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isHandBenchEntryOption(o));
@@ -1475,6 +1485,16 @@ window.PokecaMobileBuild='258';
         }
         return;
       }
+    }
+    if(action.type==='evolve'){
+      const entry=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isHandEvolutionEntryOption(o));
+      if(entry&&await confirmAction(mon.name+'に進化しました。特性「'+entry.label+'」を使いますか？')){
+        const current=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isHandEvolutionEntryOption(o)&&o.action?.abilityId===entry.action?.abilityId);
+        if(current)await resolveOption(current,{entryConfirmed:true});
+      }
+      state=view();if(!ready())return;
+      own=state.players.find(p=>p.id==='you');mon=[own.active,...own.bench].filter(Boolean).find(c=>idOf(c)===targetId);
+      if(!mon)return;
     }
     if(Pokeca.getReferenceEffectRecord(state.stadium)?.mainPlan?.mechanic!=='STADIUM_GRASS_EVOLUTION')return;
     const next=own.hand.filter(c=>port.getHandActions('you',idOf(c)).some(o=>o.action.type==='evolve'&&o.action.targetInstanceId===targetId));
@@ -1491,7 +1511,10 @@ window.PokecaMobileBuild='258';
     if(result.viewError)toast('処理は確定しました。表示を再読み込みしてください');
     try{animateEvents(before,view());}catch(_){metrics.animationErrors++;}
     showVerifiedOpponentHandReveal(playerId,previousHistoryLength);
-    if(playerId==='you'&&['bench_basic','evolve'].includes(action.type))queueMicrotask(()=>{void offerImmediateHandPlacement(action).catch(error=>toast('登場時・進化時の確認：'+error.message));});
+    if(playerId==='you'){
+      const placement=action.type==='bench_basic'?action:handEvolutionPlacement(before,view(),action);
+      if(placement)queueMicrotask(()=>{void offerImmediateHandPlacement(placement).catch(error=>toast('登場時・進化時の確認：'+error.message));});
+    }
     resumeReferenceAI();
     return result;
   }

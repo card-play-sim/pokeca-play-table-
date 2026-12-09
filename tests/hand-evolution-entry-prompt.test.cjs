@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const source=fs.readFileSync('ui/mobile.js','utf8');
+const fn=(a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start);assert(start>=0&&end>start);return source.slice(start,end);};
+const build=new Function('view','port','idOf','confirmAction','resolveOption','sheet','$','opponentReplay','Pokeca','selectCards','dispatch',fn('function isHandBenchEntryOption(','function legalMarks(')+fn('async function offerImmediateHandPlacement(','function dispatch(playerId,action)')+';return {isImmediateHandEntryOption,handEvolutionPlacement,offerImmediateHandPlacement};');
+const ctx={window:{},console,performance};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+const records=ctx.window.Pokeca.getReferenceEffectCatalog({includeExtensions:true}).records;
+const psychic=records.filter(r=>r.abilities?.some(a=>a.name==='サイコドロー'));
+assert(psychic.some(r=>r.name==='ユンゲラー'));assert(psychic.some(r=>r.name==='フーディン'));
+for(const r of psychic)assert.equal(r.abilities.find(a=>a.name==='サイコドロー').plan.origin,'evolve',r.officialCardId);
+const evolutionRecords=records.filter(r=>r.abilities?.some(a=>a.plan?.origin==='evolve'));
+assert(evolutionRecords.length>0);
+async function test({accept,active=false,forest=false,stale=false,origin='evolve'}){
+ const mon={id:'holder',name:'フーディン'},hand=[{id:'next'}],player={id:'you',active:active?mon:{id:'active'},bench:active?[]:[mon],hand};
+ const state={status:'active',turnPlayer:'you',players:[player],history:[],stadium:forest?{}:null};
+ const calls=[];let legal=true;
+ const option={kind:'ability',enabled:true,label:'サイコドロー',action:{abilityId:'psycho'},referenceEffect:{plan:{origin}}};
+ const port={getPokemonActions:(p,id)=>{assert.equal(id,'holder');return legal?[option]:[]},getHandActions:()=>forest?[{action:{type:'evolve',targetInstanceId:'holder'}}]:[]};
+ const ui=build(()=>state,port,c=>c?.id,async msg=>{calls.push('prompt');assert(msg.includes('進化')&&msg.includes('サイコドロー'));if(stale)legal=false;return accept},async(o,x)=>{assert.equal(o,option);assert(x.entryConfirmed);calls.push('use');legal=false},{open:false},()=>({open:false}),null,{getReferenceEffectRecord:()=>forest?{mainPlan:{mechanic:'STADIUM_GRASS_EVOLUTION'}}:null},async()=>{calls.push('forest');return []},()=>assert.fail('unexpected dispatch'));
+ assert.equal(ui.isImmediateHandEntryOption(option),origin==='evolve');
+ assert(ui.isImmediateHandEntryOption({kind:'ability',referenceEffect:{plan:{origin:'bench'}}}));
+ assert(!ui.isImmediateHandEntryOption({kind:'ability',referenceEffect:{plan:{origin:'activeEntry'}}}));
+ const before={players:[player],history:[]};
+ const event={player:'you',details:{command:'EVOLVE',fromZone:'hand',targetInstanceId:'holder',cardId:'next'}};
+ assert.deepEqual(ui.handEvolutionPlacement(before,{history:[event]},{type:'play_item'}),{type:'evolve',targetInstanceId:'holder',cardId:'next'});
+ assert.equal(ui.handEvolutionPlacement(before,{history:[{...event,details:{...event.details,fromZone:'deck'}}]},{type:'play_item'}),null);
+ await ui.offerImmediateHandPlacement({type:'evolve',targetInstanceId:'holder',cardId:'next'});
+ const expected=origin==='evolve'?['prompt',...(accept&&!stale?['use']:[])]:[];
+ if(forest)expected.push('forest');assert.deepEqual(calls,expected);
+}
+(async()=>{for(const active of [false,true])for(const accept of [false,true])await test({active,accept,forest:true});await test({accept:true,stale:true});await test({accept:true,origin:'activeEntry'});console.log('EVOLUTION_ENTRY_UI_PASS',JSON.stringify({psychic:psychic.map(r=>r.officialCardId),evolutionPrints:evolutionRecords.length,cases:6}));})().catch(e=>{console.error(e);process.exitCode=1;});
