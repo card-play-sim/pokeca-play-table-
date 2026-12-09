@@ -258,6 +258,17 @@ jobs:
         run: |
           mkdir -p artifacts/evidence-ledger
           node scripts/aggregate-common-turn-paired.cjs artifacts/paired-evidence artifacts/evidence-ledger/ledger.json
+      - name: Reuse public decision-search evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: common-turn-plan-development-replay-*
+          run-id: 48189794119
+          github-token: ${{ github.token }}
+          path: artifacts/public-search-evidence
+          merge-multiple: true
+      - name: Join outcome evidence with search criteria
+        run: |
+          node scripts/diagnose-common-turn-outcomes.cjs artifacts/evidence-ledger/ledger.json artifacts/public-search-evidence artifacts/evidence-ledger/diagnosis.json
       - uses: actions/upload-artifact@v4
         with:
           name: common-turn-evidence-ledger
