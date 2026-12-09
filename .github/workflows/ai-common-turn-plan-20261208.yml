@@ -259,6 +259,7 @@ jobs:
           path: artifacts/paired-evidence
           merge-multiple: true
       - name: Classify completed positions and save next-stage ledger
+        # Strict completeness check; cancelled shards may contain partial artifacts.
         run: |
           mkdir -p artifacts/evidence-ledger
           node scripts/aggregate-common-turn-paired.cjs artifacts/paired-evidence artifacts/evidence-ledger/ledger.json
