@@ -40,7 +40,7 @@ function analyze(ledger,replayRows){
   g.insufficient+=Number(outcome.status==='insufficient_advantage');
   if(!g.matchIds.includes(r.matchId))g.matchIds.push(r.matchId);
   if(r.deckGroup&&!g.deckGroups.includes(r.deckGroup))g.deckGroups.push(r.deckGroup);
-  rows.push({matchId:r.matchId,decisionId:r.decisionId,old:r.old,next:r.next,dimension,index,oldValue,newValue,oldPath:old?.path??null,newPath:next?.path??null,searchReason:r.reason,unresolvedReasons:[...new Set((r.unresolved||[]).map(u=>u.why))],outcome:outcome.status,better:outcome.better,worse:outcome.worse,equal:outcome.equal});
+  rows.push({matchId:r.matchId,decisionId:r.decisionId,deckGroup:r.deckGroup,old:r.old,next:r.next,dimension,index,oldValue,newValue,oldPath:old?.path??null,newPath:next?.path??null,searchReason:r.reason,unresolvedReasons:[...new Set((r.unresolved||[]).map(u=>u.why))],outcome:outcome.status,better:outcome.better,worse:outcome.worse,equal:outcome.equal});
  }
  const hypotheses=Object.entries(groups).map(([family,g])=>({family,...g,review:g.incomplete?'repair_or_complete_evidence':g.regressions?'investigate_tradeoffs_before_policy_change':g.candidates?'test_general_rule_on_independent_states':'insufficient_evidence'}));
  return {version:1,sourceRun:ledger.sourceRun,split:'development',positions:rows.length,rows,hypotheses,adoptionApproved:false,publicationApproved:false,limitations:'First decisive public heuristic dimension is a diagnostic, not a proven causal explanation. Correlated positions and fixed hidden checkpoints do not establish independent strength. No policy updates from this report alone.'};
