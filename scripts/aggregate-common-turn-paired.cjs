@@ -28,8 +28,14 @@ function aggregate(shards){
    assert.equal(r.matchId,row.matchId);assert.equal(r.decisionId,row.decisionId);
    assert.equal(r.bundleSha256,BASE);assert.equal(r.adoptionApproved,false);
    assert.equal(r.pairs.length,SEEDS.length);
+   assert.equal(r.completedPairs,r.pairs.filter(p=>p.comparable===true).length,'completed pair count mismatch');
    assert(r.pairs.every((p,j)=>p.seed===SEEDS[j]&&key(p.old.root)===key(row.old)&&key(p.next.root)===key(row.next)),'paired root or seed mismatch');
-   const complete=r.pairs.every(p=>p.comparable===true&&p.old.rootExecuted&&p.old.rootActionMatchesRecorded&&p.next.rootExecuted&&p.old.status==='finished'&&p.next.status==='finished'&&[-1,0,1].includes(p.old.terminalReward)&&[-1,0,1].includes(p.next.terminalReward)&&p.rewardDelta===p.next.terminalReward-p.old.terminalReward);
+   for(const p of r.pairs){
+    const valid=p.old.rootExecuted===true&&p.old.rootActionMatchesRecorded===true&&p.next.rootExecuted===true&&!p.old.stopped&&!p.next.stopped&&p.old.status==='finished'&&p.next.status==='finished'&&[-1,0,1].includes(p.old.terminalReward)&&[-1,0,1].includes(p.next.terminalReward);
+    assert.equal(p.comparable,valid,'comparable flag inconsistent with execution');
+    assert.equal(p.rewardDelta,valid?p.next.terminalReward-p.old.terminalReward:null,'reward delta mismatch');
+   }
+   const complete=r.pairs.every(p=>p.comparable===true);
    const better=r.pairs.filter(p=>p.comparable&&p.rewardDelta>0).length;
    const worse=r.pairs.filter(p=>p.comparable&&p.rewardDelta<0).length;
    const equal=r.pairs.filter(p=>p.comparable&&p.rewardDelta===0).length;
