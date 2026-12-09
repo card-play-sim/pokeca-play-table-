@@ -1,0 +1,128 @@
+name: Issue 417 additional evolution paths
+on:
+  push:
+    branches: [audit/evolution-paths-417-20261209]
+    paths: ['.github/workflows/evolution-paths-417-20261209.yml']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real engine evolution and Dark Feather, including restore
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const ctx={window:{},console,performance,Math,setTimeout};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,records=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const find=(f)=>{const r=records.find(f);assert(r,'required official record absent');return r};
+          const record=c=>E.getReferenceEffectRecord(c);
+          const olive=find(r=>r.officialCardId==='47405'),middle=find(r=>r.name===olive.facts.evolvesFrom&&r.facts.stage===1),base=find(r=>r.name===middle.facts.evolvesFrom&&r.facts.basic);
+          const bird=find(r=>r.officialCardId==='47773'),forest=find(r=>r.mainPlan?.mechanic==='STADIUM_GRASS_EVOLUTION');
+          const candy=find(r=>r.name==='ふしぎなアメ'&&r.mainPlan?.mechanic==='TRAINER_STAGE_CHANGE'&&r.mainPlan.mode==='skip');
+          const swap=find(r=>r.name==='ポケモンいれかえ');
+          assert.equal(olive.facts.hp,310);assert.equal(Number(bird.attacks[1].damage),110);
+          const mobile=fs.readFileSync('ui/mobile.js','utf8');
+          const receiptStart=mobile.indexOf('function receiptIndex('),receiptEnd=mobile.indexOf('function publicHistoryReceipt(',receiptStart);
+          assert(receiptStart>=0&&receiptEnd>receiptStart);
+          const makeReceipts=new Function('idOf','game',mobile.slice(receiptStart,receiptEnd)+';return {receiptContext,publicEffectReceipt};');
+          function fixture(mode,lethal=false){
+            const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+            function add(side,r,count=1){
+              const deck=manifest.decks[side],donor=deck.cards.find(c=>['item','supporter'].includes(c.category)&&c.count>=count&&c.referenceOfficialCardId===undefined);
+              assert(donor,'no fixture donor');donor.count-=count;
+              deck.cards.push({name:r.name,category:r.category,count,referenceOfficialCardId:r.officialCardId});
+            }
+            for(const r of [base,middle,olive])add(0,r);
+            add(0,candy);
+            if(mode==='bench-candy')add(0,swap);
+            add(1,bird);
+            const cost=bird.attacks[1].cost;
+            for(const type of cost){const energy=find(r=>r.category==='energy'&&r.mainPlan?.mechanic==='BASIC_ENERGY'&&(type==='無色'||r.mainPlan.type===type||r.facts?.energyType===type||r.name==='基本'+type+'エネルギー'));add(1,energy);}
+            // Coalesce repeated fixture additions into one exact print entry.
+            for(const d of manifest.decks){d.cards=d.cards.filter(c=>c.count>0);const seen=new Map();d.cards=d.cards.filter(c=>{if(!c.referenceOfficialCardId)return true;const prev=seen.get(c.referenceOfficialCardId);if(prev){prev.count+=c.count;return false;}seen.set(c.referenceOfficialCardId,c);return true;});}
+            let seed=42;const m=E.createReferenceValidationMatch(manifest,{rng:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},startingBench:{you:[],ai:[]}});
+            assert(m.ok,JSON.stringify(m));const g=m.game;delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;g.turnNumber=8;g.turnPlayer='you';g.referenceTurnOwner='you';g.manualPrizeSelection=false;
+            const [you,ai]=g.players;
+            function toHand(p,pred){
+              for(const zone of [p.hand,p.deck,p.prizeCards]){
+                const i=zone.findIndex(pred);if(i<0)continue;const c=zone[i];
+                if(zone===p.deck)p.hand.push(zone.splice(i,1)[0]);
+                if(zone===p.prizeCards){const j=p.hand.findIndex(x=>!pred(x)&&x.kind!=='pokemon');assert(j>=0,'prize replacement');const old=p.hand[j];[zone[i],p.hand[j]]=[old,c];const slot=p.prizeSlots?.indexOf(c.id);if(slot>=0)p.prizeSlots[slot]=old.id;}
+                return c;
+              }throw Error('fixture card not found');
+            }
+            const by=r=>c=>record(c)?.officialCardId===r.officialCardId;
+            function activate(p,r){
+              if(by(r)(p.active))return p.active;
+              const next=toHand(p,by(r)),old=p.active;
+              assert(old.basic&&!old.energyCards?.length&&!old.tools?.length);
+              for(const k of ['cardId','damage','enteredTurn','statusCondition','energyCards','energies','tools','evolutionCards'])delete old[k];
+              p.hand[p.hand.indexOf(next)]=old;
+              return p.active={...next,cardId:next.id,enteredTurn:0,damage:0,statusCondition:null,energyCards:[],energies:[],tools:[]};
+            }
+            const attacker=activate(ai,bird);let target;
+            if(mode==='bench-candy'){
+              if(by(base)(you.active)){const spare=you.deck.find(c=>c.kind==='pokemon'&&c.basic&&!by(base)(c));assert(spare);activate(you,record(spare));}
+              const next=toHand(you,by(base));you.hand.splice(you.hand.indexOf(next),1);target={...next,cardId:next.id,enteredTurn:0,damage:0,statusCondition:null,energyCards:[],energies:[],tools:[]};you.bench.push(target);
+            }else target=activate(you,base);
+            target.enteredTurn=0;target.damage=40;
+            const first=toHand(you,by(middle)),last=toHand(you,by(olive));
+            for(const type of cost){const c=toHand(ai,c=>c.kind==='energy'&&!c.isSpecial&&(type==='無色'||c.energyType===type));ai.hand.splice(ai.hand.indexOf(c),1);attacker.energyCards.push(c);}
+            attacker.energies=attacker.energyCards.map(c=>c.energyType);
+            const rare=toHand(you,by(candy)),switchCard=mode==='bench-candy'?toHand(you,by(swap)):null;
+            let state=g;const p=E.createUIPort({getGame:()=>state,setGame:x=>state=x});
+            function run(actor,a){const r=p.dispatch(actor,a);assert(r.ok,actor+' '+JSON.stringify(a)+' '+JSON.stringify(r.errors||r));}
+            assert(p.loadGame(g).ok,'fixture load');
+            const eligible=p.getHandOptions('you',rare.id).find(o=>o.action?.type==='play_item'&&(o.ok===true||o.enabled===true));
+            assert(eligible,'Rare Candy legal option missing');
+            run('you',{...eligible.action,selections:{stageTarget:[target.id],stageCard0:[last.id]}});
+            if(switchCard){
+              const bench=p.getSnapshot().players[0].bench.find(c=>c.id===target.id);
+              assert.equal(bench.name,olive.name);assert.equal(bench.hp,310);assert.equal(bench.damage,40);
+              const options=p.getHandOptions('you',switchCard.id),option=options.find(o=>o.action?.type==='play_item'&&(o.ok===true||o.enabled===true));
+              assert(option,'Switch option missing');
+              run('you',{...option.action,targetIds:[target.id],selections:{cards:[target.id]}});
+            }
+            let evolved=p.getSnapshot().players[0].active;
+            assert.equal(evolved.name,olive.name);assert.equal(evolved.hp,310);assert.equal(record(evolved).officialCardId,olive.officialCardId);assert.equal(evolved.prizeCount,2);
+            assert.equal(evolved.damage,40,'pre-evolution damage preserved');
+            assert.equal(p.getView('you').players[0].active.hp,310);
+            assert(p.restoreSession(p.getResumeSnapshot()).ok,'restore');assert.equal(p.getSnapshot().players[0].active.hp,310);
+            if(lethal){
+              const damaged=p.getSnapshot();damaged.players[0].active.damage=200;
+              assert(p.loadGame(damaged).ok,'legal damaged evolved fixture');
+            }
+            run('you',{type:'end_turn'});
+            const before=p.getSnapshot(),beforeView=p.getView('you'),history=before.history.length;
+            run('ai',{type:'attack_turn',attackIndex:1});
+            const after=p.getSnapshot(),live=after.players[0].active,events=after.history.slice(history);
+            const {receiptContext,publicEffectReceipt}=makeReceipts(c=>c?.id||c?.cardId,after);
+            const context=receiptContext(p.getView('you'),beforeView);
+            const receipts=events.map((e,i)=>publicEffectReceipt(e,context.visible,()=>{throw Error('public attack must not consult hidden cards');},events[i-1],context.fieldIdentity));
+            assert(receipts.some(r=>r.text===olive.name+'に110ダメージ'),JSON.stringify(receipts));
+            assert(!receipts.some(r=>r.text===base.name+'に110ダメージ'||r.text===base.name+'がきぜつ'));
+            if(lethal){
+              assert(![after.players[0].active,...after.players[0].bench].some(c=>c?.id===target.id),'evolved Pokemon must be removed on lethal damage');
+              assert.equal(before.players[1].prizes-after.players[1].prizes,2);
+              assert(receipts.some(r=>r.text===olive.name+'がきぜつ'),JSON.stringify(receipts));
+              assert(after.players[0].discard.some(c=>c.id===target.id&&c.name===base.name),'physical Basic must remain in discard');
+              assert(after.players[0].discard.some(c=>c.id===last.id&&c.name===olive.name),'physical evolution must remain in discard');
+            }else{
+              assert.equal(live?.id,target.id,'evolved Pokemon must survive');
+              assert.equal(live.name,olive.name);assert.equal(live.hp,310);assert.equal(live.damage,150);assert.equal(live.prizeCount,2);
+              assert.equal(after.players[1].prizes,before.players[1].prizes);
+              assert(!events.some(e=>e.type==='knockout'));
+              assert.equal(p.getView('you').players[0].active.hp,310);
+            }
+            console.log(JSON.stringify({mode,lethal,defender:olive.officialCardId,attacker:bird.officialCardId,damage:110,remaining:lethal?0:160,prizesTaken:lethal?2:0,receiptTexts:receipts.map(r=>r.text).filter(Boolean),status:'PASS'}));
+          }
+          for(const mode of ['active-candy','bench-candy'])for(const lethal of [false,true])fixture(mode,lethal);
+          NODE
+      - name: Check release integrity
+        run: node --check ui/mobile.js && node scripts/build-pwa-release.cjs --check
