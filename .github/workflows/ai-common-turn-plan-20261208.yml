@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[development-replay]') && !contains(github.event.head_commit.message, '[paired-outcomes]') && !contains(github.event.head_commit.message, '[aggregate-outcomes]') && !contains(github.event.head_commit.message, '[candidate-self-test]') && !contains(github.event.head_commit.message, '[resume-paired]')"
+    if: "!contains(github.event.head_commit.message, '[development-replay]') && !contains(github.event.head_commit.message, '[paired-outcomes]') && !contains(github.event.head_commit.message, '[aggregate-outcomes]') && !contains(github.event.head_commit.message, '[candidate-self-test]') && !contains(github.event.head_commit.message, '[resume-paired]') && !contains(github.event.head_commit.message, '[review-outcomes]')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -378,3 +378,60 @@ jobs:
           node --check scripts/screen-common-turn-candidate.cjs
           node scripts/generate-common-turn-candidate.cjs --self-test
           node tests/ai-common-turn-candidate-screen.test.cjs
+
+  review-outcomes:
+    if: contains(github.event.head_commit.message, '[review-outcomes]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: common-turn-evidence-ledger
+          run-id: 48215744162
+          github-token: ${{ github.token }}
+          path: artifacts/prior-ledger
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: common-turn-plan-development-replay-*
+          run-id: 48189794119
+          github-token: ${{ github.token }}
+          path: artifacts/public-search-evidence
+          merge-multiple: true
+      - name: Review failed and promising decision families using saved results
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),key=JSON.stringify;
+          const root='artifacts/prior-ledger',d=read(root+'/diagnosis.json'),l=read(root+'/ledger.json'),m=read(root+'/candidate/candidate-model.json');
+          assert.equal(d.positions,104);assert.equal(l.positions,104);assert.equal(l.complete,104);assert.equal(d.split,'development');assert.equal(m.sourceDiagnosisSha256,crypto.createHash('sha256').update(key(d)).digest('hex'));
+          assert.equal(m.rules.length,0);assert.equal(m.adoptionApproved,false);assert.equal(d.adoptionApproved,false);
+          const search=[0,1,2,3].flatMap(i=>read('artifacts/public-search-evidence/shard-'+i+'/rows.json'));
+          const index=new Map(search.map(r=>[key([r.matchId,r.decisionId]),r]));assert.equal(index.size,584);
+          const groups=new Map(),rows=[];
+          for(const r of d.rows){
+            const p=index.get(key([r.matchId,r.decisionId]));assert(p?.changed);assert.equal(key(p.old),key(r.old));assert.equal(key(p.next),key(r.next));
+            const k=key([r.old.type,r.next.type,r.dimension]),g=groups.get(k)||{family:JSON.parse(k),positions:0,better:0,worse:0,equal:0,candidates:0,matches:new Set(),decks:new Set()};
+            g.positions++;g.better+=r.better;g.worse+=r.worse;g.equal+=r.equal;g.candidates+=Number(r.outcome==='candidate_for_independent_validation');g.matches.add(r.matchId);g.decks.add(r.deckGroup);groups.set(k,g);
+            if(r.worse||r.outcome==='candidate_for_independent_validation'){
+              const best=a=>p.plans.filter(x=>key(x.first)===key(a)&&Array.isArray(x.vector)).sort((a,b)=>{for(let i=0;i<Math.min(a.vector.length,b.vector.length);i++)if(a.vector[i]!==b.vector[i])return b.vector[i]-a.vector[i];return b.vector.length-a.vector.length;})[0];
+              const old=best(p.old),next=best(p.next);
+              rows.push({matchId:r.matchId,decisionId:r.decisionId,deckGroup:r.deckGroup,oldType:r.old.type,nextType:r.next.type,dimension:r.dimension,oldVector:old?.vector,newVector:next?.vector,oldPath:old?.path,newPath:next?.path,better:r.better,worse:r.worse,equal:r.equal,outcome:r.outcome});
+            }
+          }
+          const summary=[...groups.values()].map(g=>({...g,matches:g.matches.size,decks:g.decks.size})).sort((a,b)=>b.worse-a.worse);
+          const totals=summary.reduce((a,g)=>({positions:a.positions+g.positions,better:a.better+g.better,worse:a.worse+g.worse,equal:a.equal+g.equal,candidates:a.candidates+g.candidates}),{positions:0,better:0,worse:0,equal:0,candidates:0});
+          assert.deepEqual(totals,{positions:104,better:67,worse:74,equal:691,candidates:3});
+          for(const g of summary)console.log('DECISION_FAMILY '+key(g));
+          for(const r of rows.filter(r=>r.outcome==='candidate_for_independent_validation'))console.log('PROMISING_POSITION '+key(r));
+          for(const r of rows.filter(r=>r.worse>0).sort((a,b)=>b.worse-a.worse).slice(0,12))console.log('REGRESSION_POSITION '+key(r));
+          fs.mkdirSync('artifacts/review',{recursive:true});fs.writeFileSync('artifacts/review/report.json',JSON.stringify({sourceRun:48215744162,split:'development',totals,groups:summary,rows,adoptionApproved:false},null,2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: common-turn-regression-review
+          path: artifacts/review/
+          if-no-files-found: error
