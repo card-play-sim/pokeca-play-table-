@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]') && !contains(github.event.head_commit.message, '[resource-order]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]') && !contains(github.event.head_commit.message, '[resource-order]') && !contains(github.event.head_commit.message, '[replicate-expanded]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -913,5 +913,108 @@ jobs:
         with:
           name: standard-resource-order-${{ matrix.shard }}
           path: artifacts/resource-order/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+
+  tournament-expanded-replication:
+    if: contains(github.event.head_commit.message, '[replicate-expanded]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [2, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-development
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/development
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-expanded-${{ matrix.shard }}
+          run-id: 48181337323
+          github-token: ${{ github.token }}
+          path: artifacts/expanded-replication-input
+      - name: Reproduce the discovered decisions with fresh random execution and changed opponent deck order
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const {reconstruct,trial}=require('./scripts/verify-standard-counterfactual.cjs');
+          const {assess}=require('./scripts/mine-standard-learning.cjs');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),clone=x=>JSON.parse(JSON.stringify(x)),key=x=>JSON.stringify(x),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const root='artifacts/standard-learning/development',src='artifacts/expanded-replication-input',shard=Number(process.env.SHARD),out='artifacts/expanded-replication/shard-'+shard;
+          fs.mkdirSync(out,{recursive:true});
+          const bundle=fs.readFileSync('ui/engine.bundle.js','utf8'),build=hash(bundle),manifest=read(root+'/manifest.json');
+          const summary=read(src+'/summary.json');
+          assert.equal(summary.shard,shard);assert.equal(summary.errors,0);
+          function shuffled(deck,seed){
+            const a=deck.slice();let state=seed>>>0;
+            for(let i=a.length-1;i>0;i--){state=(Math.imul(state,1664525)+1013904223)>>>0;const j=Math.floor(state/4294967296*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+            return a;
+          }
+          (async()=>{
+            const results=[];
+            for(const file of fs.readdirSync(src).filter(x=>/^[a-f0-9]{64}\.json$/.test(x))){
+              const report=read(src+'/'+file);
+              assert.equal(report.bundleSha256,build);assert.equal(report.errors,0);
+              const m=manifest.find(x=>x.path.endsWith('/'+file));assert(m&&m.split==='tuning');
+              const log=read(m.path);assert.equal(log.policyBundleSha256,build);
+              for(const p of report.cases.filter(x=>x.status==='candidate')){
+                assert.equal(p.evidence.bundleSha256,build);
+                const {checkpoint,row,recorded}=reconstruct(log,p.decisionId);
+                assert.equal(key(row.selected),key(p.old));assert(row.features.legalActions.some(a=>key(a)===key(p.alternative)));
+                const own=row.features.observation.players.find(x=>x.id==='ai'),enemy=row.features.observation.players.find(x=>x.id!=='ai');
+                const slot=x=>x?{name:x.name,hp:x.hp,damage:x.damage,energyCount:x.energyCards?.length||0}:null;
+                const context={decisionId:p.decisionId,deckGroup:m.deckGroup,turn:row.features.observation.turnNumber,old:p.old,alternative:p.alternative,ownActive:slot(own.active),ownBench:own.bench.map(slot),enemyActive:slot(enemy.active),handCount:own.hand.length,ownPrizes:own.prizes,enemyPrizes:enemy.prizes,oldCard:own.hand.find(c=>(c.id||c.cardId)===p.old.cardId)?.name||own.hand[p.old.cardIndex]?.name||null,abilitySource:[own.active,...own.bench].find(c=>(c.id||c.cardId)===p.alternative.sourceInstanceId)?.name||null};
+                console.log('EXPANDED_REPLICATED_CONTEXT',JSON.stringify(context));
+                const modes=[{name:'fresh_execution',seeds:[1009,1051,1093,1151,1201,1259,1301,1361]},{name:'opponent_deck_order',seeds:[1409,1453,1499,1543,1601,1657,1709,1753]}],tests=[];
+                for(const mode of modes){
+                  const pairs=[],orders=new Set();
+                  for(const seed of mode.seeds){
+                    const s=clone(checkpoint);
+                    if(mode.name==='opponent_deck_order'){
+                      const player=s.players.find(x=>x.id!=='ai');
+                      assert(Array.isArray(player.deck)&&player.deck.length>=2,'insufficient unknown deck cards');
+                      const oldOrder=key(player.deck),oldMultiset=key(player.deck.map(key).sort());
+                      player.deck=shuffled(player.deck,seed);
+                      assert.equal(key(player.deck.map(key).sort()),oldMultiset);
+                      assert.notEqual(key(player.deck),oldOrder);
+                      const digest=hash(key(player.deck));assert(!orders.has(digest));orders.add(digest);
+                    }
+                    const old=await trial(bundle,s,{...row,recordedAction:recorded},p.old,seed,400);
+                    const next=await trial(bundle,s,{...row,recordedAction:recorded},p.alternative,seed,400);
+                    const comparable=old.rootExecuted&&next.rootExecuted&&old.rootActionMatchesRecorded&&!old.stopped&&!next.stopped&&old.terminalReward!==null&&next.terminalReward!==null;
+                    pairs.push({seed,old,next,comparable,rewardDelta:comparable?next.terminalReward-old.terminalReward:null});
+                  }
+                  const result=assess({pairs},mode.seeds);
+                  tests.push({mode:mode.name,...result,pairs});
+                  console.log('EXPANDED_REPLICATION',JSON.stringify({decisionId:p.decisionId,mode:mode.name,status:result.status,better:result.better,worse:result.worse,complete:result.complete}));
+                }
+                const item={context,tests,verified:false,adoptionApproved:false};
+                results.push({context,tests:tests.map(({pairs,...r})=>r)});
+                fs.writeFileSync(out+'/'+hash(p.decisionId)+'.json',JSON.stringify(item,null,2));
+              }
+            }
+            assert.equal(results.length,summary.candidates,'candidate coverage mismatch');assert(results.length>0);
+            fs.writeFileSync(out+'/summary.json',JSON.stringify({shard,results,verified:0,adoptionApproved:false,limitations:'Same saved public position; altered opponent deck order is a sensitivity test, not independent legal information-set sampling.'},null,2));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-expanded-replication-${{ matrix.shard }}
+          path: artifacts/expanded-replication/shard-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: warn
