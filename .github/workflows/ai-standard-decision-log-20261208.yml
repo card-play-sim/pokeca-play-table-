@@ -7,7 +7,7 @@ permissions:
   actions: read
 jobs:
   diagnosis:
-    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]')"
+    if: "!contains(github.event.head_commit.message, '[mine-tournament]') && !contains(github.event.head_commit.message, '[audit-tournament]') && !contains(github.event.head_commit.message, '[expand-tournament]') && !contains(github.event.head_commit.message, '[retreat-experiment]') && !contains(github.event.head_commit.message, '[energy-restraint]') && !contains(github.event.head_commit.message, '[resource-order]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -731,5 +731,187 @@ jobs:
         with:
           name: standard-energy-restraint-${{ matrix.shard }}
           path: artifacts/energy-restraint/shard-${{ matrix.shard }}
+          retention-days: 14
+          if-no-files-found: warn
+
+  tournament-resource-order:
+    if: contains(github.event.head_commit.message, '[resource-order]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: standard-learning-holdout
+          run-id: 48089233641
+          github-token: ${{ github.token }}
+          path: artifacts/standard-learning/holdout
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standard-retreat-experiment-*
+          run-id: 48183117398
+          github-token: ${{ github.token }}
+          path: artifacts/resource-order-control
+      - name: Screen resource ordering on previously used comparison games
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          node scripts/sync-ai-policy.cjs
+          node scripts/sync-reference-effects.cjs
+          node <<'NODE'
+          'use strict';
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+          const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),clone=x=>JSON.parse(JSON.stringify(x)),key=x=>JSON.stringify(x),hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const base=fs.readFileSync('ui/engine.bundle.js','utf8'),build=hash(base);
+          const start='function chooseTacticalCandidate(input) {';
+          const finish="return picked(tree!==normal?'tree_route':'strategic_choice_retained',tree);";
+          assert.equal(base.split(start).length,2,'strategy entry mismatch');
+          assert.equal(base.split(finish).length,2,'strategy final mismatch');
+          // Experimental, conservative resource ordering, not a production change.
+          function experimentalResourceOrder(q,normal,runtime){
+            const g=q.observation,actor=g?.turnPlayer;
+            if(!['bench_basic','play_item','play_supporter'].includes(normal?.type)||!g?.referenceEffectValidation||
+              g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+              g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length||p.prizes<=2)||
+              q.legalActions.some(x=>['attack_turn','attack','effect_attack'].includes(x.type)))return normal;
+            const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+            if(!own?.active||!enemy?.active||!own.bench?.length)return normal;
+            const ident=c=>c?.id||c?.cardId||c?.instanceId;
+            if(normal.type==='bench_basic'){
+              const card=own.hand.find(c=>ident(c)===normal.cardId),pass=q.legalActions.find(a=>a.type==='end_turn');
+              if(!pass||!card||own.bench.length!==4||!own.strategyDeckProfile?.evolutionLines)return normal;
+              const species=card.species||card.name,copy=own.bench.find(c=>(c.species||c.name)===species&&c.name===card.name);
+              if(!copy||!species||own.strategyDeckProfile.evolutionLines[species]||own.hand.some(c=>c.evolvesFrom===species))return normal;
+              const row=runtime.record(card);
+              if(!row||row.abilities?.length||card.abilities?.length)return normal;
+              // Do not withhold a body if any field effect depends on bench size.
+              const fixed=new Set(['VANILLA_DAMAGE','ATTACK_DRAW','ATTACK_APPLY_STATUS','HEAL_SELF_ATTACK','ATTACK_DAMAGE_REDUCTION']);
+              for(const mon of [own.active,...own.bench,card,enemy.active,...enemy.bench]){
+                const rec=runtime.record(mon);
+                if(!rec||rec.abilities?.length||!rec.attacks?.length||rec.attacks.some(m=>!fixed.has(m.plan?.mechanic)))return normal;
+              }
+              const next=runtime.previewAITransition(g,actor,normal,{tactical:true});
+              if(!next)return normal;
+              const score=state=>publicExchange(state,actor,{damage:0,exact:true},runtime,{probes:4,terminalThreats:true})+visibleDevelopmentValue(state,actor,runtime);
+              if(score(next)<score(g)-5)return pass;
+              return normal;
+            }
+            if(own.hand.length>4||own.deckCount<6)return normal;
+            const card=own.hand.find(c=>ident(c)===normal.cardId),plan=card&&runtime.record(card)?.mainPlan;
+            // Preserve urgent disruption, damage, switching and energy acceleration.
+            if(!plan||!Array.isArray(plan.commands)||!plan.commands.includes('DRAW')&&!plan.commands.includes('SEARCH_DECK')||
+              plan.commands.some(c=>!['DRAW','SEARCH_DECK','REVEAL','MOVE_TO_HAND','SHUFFLE_DECK','SHUFFLE','DISCARD'].includes(c)))return normal;
+            if(normal.referenceTrainerCoinStart||plan.commands.includes('DISCARD'))return normal;
+            for(const action of q.legalActions){
+              if(action.type!=='use_ability'||action.referenceTrainerCoinStart)continue;
+              const source=[own.active,...own.bench].find(c=>ident(c)===action.sourceInstanceId);
+              const p=source&&runtime.record(source)?.abilities?.find(x=>x.effectId===action.abilityId)?.plan;
+              // Restrict to ordinary, unconditional draw. No guessed outcomes.
+              if(!p||!['ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(p.mechanic)||
+                p.commands?.length!==1||p.commands[0]!=='DRAW')continue;
+              const amount=p.mechanic==='HAND_LIMIT_DRAW_ABILITY'?p.limit-own.hand.length:p.amount;
+              if(Number.isInteger(amount)&&amount>0&&own.deckCount-amount>=3)return action;
+            }
+            return normal;
+          }
+          {
+            const g={referenceEffectValidation:true,turnPlayer:'ai',players:[{id:'ai',prizes:4,active:{id:'a'},bench:[{id:'b'}],hand:[{id:'i'}],deckCount:20},{id:'you',prizes:4,active:{id:'x'},bench:[],hand:[]}]};
+            const item={type:'play_item',cardId:'i'},ability={type:'use_ability',sourceInstanceId:'b',abilityId:'draw'};
+            const mock={record:c=>c.id==='i'?{mainPlan:{commands:['DRAW']}}:{abilities:[{effectId:'draw',plan:{mechanic:'ABILITY_DRAW_CARDS',commands:['DRAW'],amount:2}}]}};
+            const q={observation:g,legalActions:[item,ability,{type:'end_turn'}]};
+            assert.equal(experimentalResourceOrder(q,item,mock),ability);
+            assert.equal(experimentalResourceOrder({...q,legalActions:[...q.legalActions,{type:'attack_turn'}]},item,mock),item);
+            assert.equal(experimentalResourceOrder({...q,observation:{...g,referenceRngState:1}},item,mock),item);
+            g.players[0].deckCount=2;assert.equal(experimentalResourceOrder(q,item,mock),item);
+            console.log('RESOURCE_ORDER_RULE_PASS');
+          }
+          const wrapper=`function chooseTacticalCandidate(input) {
+            const normal=chooseTacticalCandidateOriginal(input);
+            try{
+              const replacement=experimentalResourceOrder(input,normal,require('./pokeca_reference_effect_runtime'));
+              if(replacement!==normal&&input.legalActions.includes(replacement)){
+                input.decisionTrace?.({stage:'tactical_final',reason:'experimental_resource_order',action:replacement});return replacement;
+              }
+            }catch(_){}
+            return normal;
+          }`;
+          const candidate=base.replace(start,experimentalResourceOrder.toString()+'\n'+wrapper+'\nfunction chooseTacticalCandidateOriginal(input) {');
+          assert.notEqual(hash(candidate),build);
+          const root='artifacts/standard-learning/holdout',coverage=read(root+'/coverage.json'),manifest=read(root+'/manifest.json').sort((a,b)=>a.path.localeCompare(b.path));
+          assert.equal(coverage.split,'holdout');assert.equal(coverage.finished,manifest.length);assert.equal(coverage.errors.length,0);
+          const shard=Number(process.env.SHARD),out='artifacts/resource-order/shard-'+shard;
+          fs.mkdirSync(out,{recursive:true});
+          function makeRuntime(bundle,seed){
+            let state=seed>>>0;
+            const rng=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+            const math=Object.create(Math);math.random=rng;
+            const ctx={window:{},Math:math,performance,console,setTimeout};vm.runInNewContext(bundle,ctx);
+            return {engine:ctx.window.Pokeca,math,rng};
+          }
+          async function match(initial,seed,experiment,seat){
+            const original=makeRuntime(base,seed),changed=experiment?makeRuntime(candidate,seed):original;
+            const engine=original.engine;let game=clone(initial);
+            if(game.referenceEffectValidation)game.referenceRngState=seed>>>0;
+            const port=engine.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
+            assert(port.loadGame(game).ok,'invalid initial match');
+            let changes=0,actions=0;
+            for(;actions<400&&game.status==='active';actions++){
+              const actor=game.pendingPrizeSelection?.playerId||game.pendingReferenceChoice?.playerId||game.turnPlayer;
+              const selector=actor===seat?changed:original;
+              const result=await engine.chooseAndDispatch(port,actor,q=>{
+                const g=q.observation;
+                assert(!Object.hasOwn(g,'referenceRngState')&&!g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length),'private input');
+                const trace=[];
+                selector.math.random=()=>{throw Error('policy used execution randomness');};
+                try{
+                  const move=selector.engine.chooseTacticalCandidate({...q,decisionTrace:e=>trace.push(e)});
+                  assert(q.legalActions.some(a=>key(a)===key(move)),'illegal action');
+                  if(trace.some(e=>e.stage==='tactical_final'&&e.reason==='experimental_resource_order'))changes++;
+                  return move;
+                }finally{selector.math.random=selector.rng;}
+              });
+              assert(result.ok&&!result.aiDiagnostic?.truncated,'failed dispatch or truncated menu');
+            }
+            assert.equal(game.status,'finished','unfinished game');
+            return {winner:game.winner??null,actions,changes,reward:game.winner===seat?1:game.winner==null?0:-1};
+          }
+          (async()=>{
+            const rows=[];
+            const control=read('artifacts/resource-order-control/standard-retreat-experiment-'+shard+'/summary.json');
+            assert.equal(control.baselineSha256,build);assert.equal(control.pairs,6);assert.equal(control.rows.length,6);
+            for(const [i,m] of manifest.entries()){
+              if(i%4!==shard)continue;
+              assert.equal(m.split,'holdout');assert(/^artifacts\/standard-learning\/holdout\/[a-f0-9]{64}\.json$/.test(m.path));
+              const log=read(m.path);
+              assert.equal(log.policyBundleSha256,build);
+              const initial=log.learning.offlineExecution.initialState;
+              assert(initial.status==='active');
+              const seed=(Math.imul(i+1201,2654435761)>>>0);
+              for(const seat of ['ai','you']){
+                const prior=control.rows.find(r=>r.matchId===log.matchId&&r.seed===seed&&r.seat===seat);
+                assert(prior&&prior.old.changes===0,'saved control mismatch');
+                const old=prior.old;
+                const next=await match(initial,seed,true,seat);
+                const row={matchId:log.matchId,deckGroup:m.deckGroup,seed,seat,old,next,delta:next.reward-old.reward};
+                rows.push(row);console.log('RESOURCE_ORDER_PAIR',JSON.stringify(row));
+                fs.writeFileSync(out+'/pairs.json',JSON.stringify(rows,null,2));
+              }
+            }
+            const result={shard,availableHoldout:manifest.length,plannedHoldout:24,pairs:rows.length,better:rows.filter(r=>r.delta>0).length,worse:rows.filter(r=>r.delta<0).length,unchanged:rows.filter(r=>r.delta===0).length,changedDecisions:rows.reduce((n,r)=>n+r.next.changes,0),baselineSha256:build,candidateSha256:hash(candidate),adoptionApproved:false,rows};
+            fs.writeFileSync(out+'/summary.json',JSON.stringify(result,null,2));console.log('RESOURCE_ORDER',JSON.stringify(result));
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-resource-order-${{ matrix.shard }}
+          path: artifacts/resource-order/shard-${{ matrix.shard }}
           retention-days: 14
           if-no-files-found: warn
