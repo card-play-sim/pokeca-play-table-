@@ -1,0 +1,20 @@
+name: Hand evolution entry prompt regression
+on:
+  push:
+    branches: [fix/hand-evolution-entry-prompt-20261210]
+    paths: ['.github/workflows/hand-evolution-entry-prompt-20261210.yml', 'ui/mobile.js', 'tests/hand-evolution-entry-prompt.test.cjs']
+permissions:
+  contents: read
+jobs:
+  evolution-entry-prompt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Evolution UI timing and official plans
+        run: node tests/hand-evolution-entry-prompt.test.cjs
+      - name: Release integrity
+        run: node --check ui/mobile.js && node scripts/build-pwa-release.cjs --check
