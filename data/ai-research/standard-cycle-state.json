@@ -81,6 +81,58 @@
       "sourceBlob": "4f7d9a25c04db3acd0c90e1369800c99edd30e70",
       "automaticScheduledIngestionVerified": false,
       "publicationAuthorized": false
+    },
+    "revisionPlan": {
+      "sourceRun": 48218726054,
+      "sourceJob": 148013118804,
+      "sourceComparisonRun": 48215744162,
+      "sourceCommit": "b8e5208eaf8a5d7aa58b4399e05a353eee592da7",
+      "sourceBlob": "aa8c8fdc8d8362bd5550f10f8ff6a6452c2f3c41",
+      "scope": "development_only",
+      "positions": 104,
+      "better": 67,
+      "worse": 74,
+      "equal": 691,
+      "promisingPositions": 3,
+      "distinctPromisingMatches": 1,
+      "priority": [
+        {
+          "id": "development-before-resource-cost",
+          "positions": 64,
+          "better": 51,
+          "worse": 56,
+          "equal": 405
+        },
+        {
+          "id": "supporter-opportunity-value",
+          "positions": 9,
+          "better": 3,
+          "worse": 9,
+          "equal": 60
+        },
+        {
+          "id": "attachment-and-readiness",
+          "positions": 23,
+          "better": 13,
+          "worse": 8,
+          "equal": 163
+        },
+        {
+          "id": "other-public-plan",
+          "positions": 5,
+          "better": 0,
+          "worse": 1,
+          "equal": 39
+        }
+      ],
+      "status": "hypotheses_only; pending development validation of current candidate",
+      "tests": {
+        "passed": 6,
+        "total": 6,
+        "execution": "JavaScript function with actual review logs and modified copies"
+      },
+      "adoptionApproved": false,
+      "publicationAuthorized": false
     }
   }
 }
