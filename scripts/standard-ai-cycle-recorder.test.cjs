@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {record,register}=require('./standard-ai-cycle-recorder.cjs');
+const base='a'.repeat(40),candidate='b'.repeat(40),replacement='c'.repeat(40);
+const e={baseline:base,candidate,verified:true,runId:1,result:'pass',testsPassed:true};
+const make=()=>({version:1,baseline:base,candidate,stage:'unit',history:[],jobs:[{runId:1,status:'completed'}],evidence:{}});
+const event=(s,proof=e)=>({baseline:s.baseline,candidate:s.candidate,stage:s.stage,evidence:proof});
+let count=0;
+function test(name,fn){fn();count++;console.log('PASS '+name);}
+test('unit advances with verified evidence',()=>{const s=make(),before=JSON.stringify(s),r=record(s,event(s));assert.equal(r.state.stage,'development');assert.equal(r.state.history.length,1);assert.equal(r.state.baseline,base);assert.equal(r.publicationAuthorized,false);assert.equal(JSON.stringify(s),before);});
+test('failed unit archives evidence and revises',()=>{const s=make(),r=record(s,event(s,{...e,result:'fail'}));assert.equal(r.state.stage,'revise');assert.equal(r.state.history[0].result,'fail');const n=register(r.state,replacement);assert.equal(n.stage,'unit');assert.equal(n.candidate,replacement);assert.equal(n.baseline,base);assert.deepEqual(n.evidence,{});assert.equal(n.archivedEvidence[0].evidence.unit.result,'fail');assert.equal(n.jobs.length,0);});
+test('stale event rejected',()=>{const s=make();assert.throws(()=>record(s,{...event(s),candidate:replacement}),/stale/);});
+test('unverified rejected',()=>{const s=make();assert.throws(()=>record(s,event(s,{...e,verified:false})),/unverified/);});
+test('job still active rejected',()=>{const s=make();s.jobs[0].status='in_progress';assert.throws(()=>record(s,event(s)));});
+test('untracked run rejected',()=>{const s=make();assert.throws(()=>record(s,event(s,{...e,runId:2})),/untracked/);});
+test('blocker preserved',()=>{const s=make();s.blocker='workflow blocked';assert.throws(()=>record(s,event(s)));});
+test('missing prerequisite rejected',()=>{const s=make();s.stage='development';assert.throws(()=>record(s,event(s)),/checkpoint/);});
+test('incomplete unit evidence rejected without mutation',()=>{const s=make(),before=JSON.stringify(s);assert.throws(()=>record(s,event(s,{...e,testsPassed:false})),/incomplete/);assert.equal(JSON.stringify(s),before);});
+test('duplicate stage rejected',()=>{const s=make();s.evidence.unit=e;assert.throws(()=>record(s,event(s)));});
+test('failed candidate cannot register again',()=>{const s=record(make(),event(make(),{...e,result:'fail'})).state;assert.throws(()=>register(s,candidate));assert.throws(()=>register(s,base));});
+test('blocked revision cannot register',()=>{const s=record(make(),event(make(),{...e,result:'fail'})).state;s.blocker='blocked';assert.throws(()=>register(s,replacement));});
+test('development failure retains baseline',()=>{const s=record(make(),event(make())).state;s.jobs.push({runId:2,status:'completed'});const r=record(s,event(s,{...e,runId:2,changedDecisions:0,legal:true,privacy:true,regression:true,improvement:false,fullCoverage:true}));assert.equal(r.state.stage,'revise');assert.equal(r.state.baseline,base);assert.equal(r.state.history.at(-1).result,'fail');});
+console.log('TOTAL '+count);
