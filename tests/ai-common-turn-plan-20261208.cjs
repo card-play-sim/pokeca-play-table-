@@ -92,3 +92,27 @@ console.log('COMMON_TURN_PLAN_SYNTHETIC_PASS');
  assert.equal(wallMetrics(analyzeCommonTurnPlans(wallInput,atk,unavailableReturn,{developmentRevision:true})).nextDamage,0);
  assert.equal(JSON.stringify(wallPosition),wallBefore);
  console.log('COMMON_TURN_RETURN_ROUTE_PASS');
+
+
+ // Paid return: only credit an attack after the actual payment leaves the field.
+ const paidPosition=make();
+ paidPosition.players[0].bench.find(c=>c.id==='wall').energyCards=[{...e,id:'return-cost'}];
+ const paidMove={...returnMove,energyIds:['return-cost']};
+ const paidRuntime={...returnRuntime,
+  pokemonActions:(s,actor,activeId)=>actor==='ai'&&activeId==='wall'&&!s.retreatUsed?[{kind:'retreat',action:paidMove}]:[],
+  previewAITransition:(s,actor,a)=>{
+   if(a.benchInstanceId!=='reserve')return returnRuntime.previewAITransition(s,actor,a);
+   const result=returnRuntime.previewAITransition(s,actor,a);
+   if(!result)return null;
+   const p=result.players.find(x=>x.id===actor);
+   return {...result,players:result.players.map(x=>x===p?{...p,bench:p.bench.map(c=>({...c,energyCards:(c.energyCards||[]).filter(e=>!a.energyIds.includes(e.id))}))}:x)};
+  }};
+ const paidInput={observation:paidPosition,legalActions:[atk,retreat,end]};
+ const paidMetrics=wallMetrics(analyzeCommonTurnPlans(paidInput,atk,paidRuntime,{developmentRevision:true}));
+ assert.equal(paidMetrics.nextRawDamage,100);
+ assert.equal(paidMetrics.nextReturnCost,1);
+ assert.equal(paidMetrics.nextDamage,70,'payment must reduce the value of the return route');
+ const unpaidRuntime={...paidRuntime,previewAITransition:returnRuntime.previewAITransition};
+ assert.equal(wallMetrics(analyzeCommonTurnPlans(paidInput,atk,unpaidRuntime,{developmentRevision:true})).nextDamage,0,'payment left on field must not receive credit');
+ assert.equal(wallMetrics(analyzeCommonTurnPlans(paidInput,atk,paidRuntime)).nextDamage,0,'default policy remains unchanged');
+ console.log('COMMON_TURN_PAID_RETURN_PASS');
