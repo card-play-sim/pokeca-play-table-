@@ -73,3 +73,38 @@ async function noFalseEvolution(){
  console.log('DEVOLUTION_UI_NO_FALSE_PROMPT_PASS');
 }
 noFalseEvolution().catch(e=>{console.error(e);process.exitCode=1;});
+
+function liveDevolution(){
+ const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+ const abra=records.find(r=>r.name==='ケーシィ'&&r.facts.basic),kadabra=psychic.find(r=>r.name==='ユンゲラー'),alakazams=psychic.filter(r=>r.name==='フーディン'),clock=records.find(r=>r.name==='あやしい時計'&&r.mainPlan?.mode==='devolve');
+ assert(abra&&kadabra&&alakazams.length>=2&&clock);
+ for(const r of [abra,kadabra,...alakazams.slice(0,2),clock]){
+  const deck=manifest.decks[0],donor=deck.cards.find(c=>c.category==='item'&&c.count>1);assert(donor);donor.count--;deck.cards.push({name:r.name,category:r.category,count:1,referenceOfficialCardId:r.officialCardId});
+ }
+ let seed=52;const m=E.createReferenceValidationMatch(manifest,{rng:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},startingBench:{you:[],ai:[]}});
+ assert(m.ok,JSON.stringify(m.errors));let g=m.game;delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;g.turnNumber=8;g.turnPlayer='you';g.referenceTurnOwner='you';
+ const pools=g.players.map(p=>[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].filter(Boolean));
+ function take(r){const n=pools[0].findIndex(c=>E.getReferenceEffectRecord(c)?.officialCardId===r.officialCardId);assert(n>=0,r.name);return pools[0].splice(n,1)[0];}
+ function basic(i){const n=pools[i].findIndex(c=>c.kind==='pokemon'&&c.basic);assert(n>=0);return pools[i].splice(n,1)[0];}
+ const mon=c=>Object.assign(c,{cardId:c.id,damage:0,enteredTurn:1,energies:[],energyCards:[],tools:[]});
+ const holder=mon(take(abra)),mid=take(kadabra),old=take(alakazams[0]),next=take(alakazams[1]),item=take(clock);
+ for(let i=0;i<2;i++){const p=g.players[i];p.active=mon(basic(i));p.bench=i===0?[holder]:[];p.hand=i===0?[mid,old,next,item]:[];p.discard=[];p.prizes=6;p.prizeCards=pools[i].splice(0,6);p.prizeSlots=p.prizeCards.map(c=>c.id);p.deck=pools[i];p.turnLimits={supporterUsed:false,abilityUses:{}};p.normalEnergyAttached=false;}
+ const port=E.createUIPort({getGame:()=>g,setGame:x=>g=x});assert(port.loadGame(g).ok);
+ const act=(a,actor='you')=>{const r=port.dispatch(actor,a);assert(r.ok,JSON.stringify({a,errors:r.errors}));};
+ const turn=()=>{act({type:'end_turn'});act({type:'end_turn'},'ai');};
+ const evolve=c=>({type:'evolve',cardId:c.id,targetInstanceId:holder.id});
+ const option=()=>port.getPokemonActions('you',holder.id).find(o=>o.kind==='ability'&&o.enabled&&o.label==='サイコドロー');
+ const draw=n=>{const o=option();assert(o);const before=g.players[0].hand.length;act(o.action);assert.equal(g.players[0].hand.length,before+n);assert(!option());};
+ const current=()=>g.players[0].bench.find(c=>c.id===holder.id);
+ act(evolve(mid));draw(2);turn();act(evolve(old));draw(3);
+ assert.equal(E.getReferenceEffectRecord(current()).officialCardId,alakazams[0].officialCardId);
+ const opts=port.getHandOptions('you',item.id),use=opts.find(o=>o.action.type==='play_item'&&o.ok);assert(use,JSON.stringify(opts));
+ const stage=use.requests.find(r=>r.key==='stageTarget');assert(stage);const idx=stage.candidates.findIndex(c=>(c.instanceId||c.id)===holder.id);assert(idx>=0);
+ act({...use.action,selections:{stageTarget:[holder.id],['stageCard'+idx]:[old.id]}});
+ assert.equal(current().name,'ユンゲラー');assert(g.players[0].hand.some(c=>c.id===old.id));assert(!option(),'devolution must not trigger Psychic Draw');
+ const before=JSON.stringify(port.getSnapshot());assert(!port.dispatch('you',evolve(next)).ok,'same turn ordinary re-evolution forbidden');assert.equal(JSON.stringify(port.getSnapshot()),before);
+ turn();act(evolve(next));assert.equal(E.getReferenceEffectRecord(current()).officialCardId,alakazams[1].officialCardId);draw(3);
+ assert(g.players[0].hand.some(c=>c.id===old.id));assert(current().evolutionCards.some(c=>c.id===next.id));assert(!current().evolutionCards.some(c=>c.id===old.id));
+ console.log('CLOCK_DIFFERENT_ALAKAZAM_REAL_MATCH_PASS',alakazams.slice(0,2).map(r=>r.officialCardId).join(','));
+}
+liveDevolution();
