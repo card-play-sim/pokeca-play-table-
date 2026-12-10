@@ -1,13 +1,14 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync('ui/mobile.js','utf8');
+const helpersStart=src.indexOf('  function isHandBenchEntryOption('),helpersEnd=src.indexOf('  function legalMarks(',helpersStart);assert(helpersStart>=0&&helpersEnd>helpersStart);
 const start=src.indexOf('  async function offerImmediateHandPlacement(action)'),end=src.indexOf('  function dispatch(playerId,action)',start);
 assert(start>=0&&end>start);
 const m={id:'m',name:'ニャースex'},base={id:'b',name:'フシギダネ'},stage1={id:'s1',name:'フシギソウ'},stage2={id:'s2',name:'メガフシギバナex'};
 const entry={kind:'ability',enabled:true,referenceEffect:{plan:{mechanic:'MEOWTH_ENTRY'}},action:{type:'use_ability'}};
 let state,options,confirm,selected,used,actions,prompts,pick;
-const sandbox={view:()=>state,idOf:c=>c?.id,opponentReplay:false,sheet:{open:false},$:()=>({open:false}),Pokeca:{getReferenceEffectRecord:c=>c?.record},isMeowthEntryOption:o=>o.referenceEffect?.plan?.mechanic==='MEOWTH_ENTRY',port:{getPokemonActions:()=>options,getHandActions:(actor,id)=>actions.filter(a=>a.action.cardId===id)},confirmAction:async msg=>{prompts.push(msg);return confirm},resolveOption:async(o,s)=>used.push([o,s]),selectCards:async req=>{pick=req;return selected},dispatch:(actor,action)=>used.push([actor,action])};
-vm.createContext(sandbox);vm.runInContext(src.slice(start,end),sandbox);
+const sandbox={view:()=>state,idOf:c=>c?.id,opponentReplay:false,sheet:{open:false},$:()=>({open:false}),Pokeca:{getReferenceEffectRecord:c=>c?.record},port:{getPokemonActions:()=>options,getHandActions:(actor,id)=>actions.filter(a=>a.action.cardId===id)},confirmAction:async msg=>{prompts.push(msg);return confirm},resolveOption:async(o,s)=>used.push([o,s]),selectCards:async req=>{pick=req;return selected},dispatch:(actor,action)=>used.push([actor,action])};
+vm.createContext(sandbox);vm.runInContext(src.slice(helpersStart,helpersEnd)+src.slice(start,end),sandbox);
 const setup=(mon,stadium=null)=>{state={status:'active',turnPlayer:'you',players:[{id:'you',active:null,bench:[mon],hand:[stage1,stage2]}],stadium};options=[];confirm=false;selected=[];used=[];actions=[];prompts=[];pick=null;};
 (async()=>{
  setup(m);options=[entry];confirm=true;await sandbox.offerImmediateHandPlacement({type:'bench_basic',cardId:'m'});assert.equal(prompts.length,1);assert.equal(used.length,1);assert.equal(used[0][1].entryConfirmed,true);
