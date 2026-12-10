@@ -1,6 +1,7 @@
 'use strict';
 // The worker commits only a complete, byte-verified release. No game storage is touched.
 const fs=require('node:fs'),crypto=require('node:crypto');
+require('node:child_process').execFileSync(process.execPath,['scripts/build-teacher-browser.cjs','--check'],{stdio:'inherit'});
 const html=fs.readFileSync('index.html','utf8'),build=html.match(/name="pokeca-build" content="(\d+)"/)[1];
 const mobile=fs.readFileSync('ui/mobile.js','utf8');
 const mobileBuild=mobile.match(/window\.PokecaMobileBuild=['"](\d+)['"]/);
