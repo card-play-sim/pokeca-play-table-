@@ -263,13 +263,33 @@ async def main():
   await page.locator('#end-turn').tap()
   await page.locator('#confirm-ok').tap()
   await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-20261210-v1'&&r.transitions>0);}""",timeout=120000)
+  # The exact real Pro state that used to clip the turnbar: after the first
+  # teacher turn, every control and the recent-action strip must be visible.
+  await page.locator('#ai-performance').wait_for(state='visible',timeout=180000)
+  assert 'AIプロ' in await page.locator('#turn-label').inner_text()
+  for width,height in [(320,568),(360,640),(393,851),(412,915),(851,393)]:
+   await page.set_viewport_size({'width':width,'height':height})
+   geometry=await page.evaluate("""()=>{
+    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width,h:r.height,scrollHeight:e.scrollHeight,clientHeight:e.clientHeight}};
+    const bar=rect(document.querySelector('.turnbar')),top=rect(document.querySelector('.topbar')),table=rect(document.querySelector('.table'));
+    const controls=['#turn-label','#ai-performance','#match-log-download','#concede-match','#recent-actions'].map(s=>{const e=document.querySelector(s);return {s,...rect(e)}});
+    const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.x,b.x)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)>1;
+    return {bar,top,table,controls,overlaps:controls.flatMap((a,i)=>controls.slice(i+1).filter(b=>overlap(a,b)).map(b=>[a.s,b.s])),viewport:[innerWidth,innerHeight]};
+   }""")
+   assert geometry['bar']['y']>=geometry['top']['bottom']-1,geometry
+   assert geometry['bar']['bottom']<=geometry['table']['y']+1,geometry
+   assert not geometry['overlaps'],geometry
+   assert all(r['w']>0 and r['h']>0 and r['y']>=geometry['bar']['y']-1 and r['bottom']<=geometry['bar']['bottom']+1 and r['x']>=geometry['bar']['x']-1 and r['right']<=geometry['bar']['right']+1 for r in geometry['controls']),geometry
+   assert geometry['controls'][0]['scrollHeight']<=geometry['controls'][0]['clientHeight']+1,geometry
+   assert geometry['table']['h']>100,geometry
+   await page.screenshot(path=str(ROOT/f'artifacts/ai-pro-turnbar-{width}.png'))
   assert not errors,errors
   report={'savedDeckOptions':3,'explicitChoiceRequired':True,
           'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,'fiveColumnOpponentGrid':True,'randomEligibleOnly':True,'blindRandomDrawAtConfirmation':True,
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
           'openedRealMatch':True,'savedSessionExactAfterReload':True,
-          'savedDecksUnchanged':True,'aiProActualWorkerAndRestore':True,'javascriptErrors':errors,
+          'savedDecksUnchanged':True,'aiProActualWorkerAndRestore':True,'aiProTurnbarNoClipping':True,'javascriptErrors':errors,
           'physicalAndroidVerified':False}
   (ROOT/'artifacts').mkdir(exist_ok=True)
   (ROOT/'artifacts/saved-opponent-selection-browser.json').write_text(
