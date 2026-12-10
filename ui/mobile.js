@@ -880,11 +880,11 @@ window.PokecaMobileBuild='258';
     return '<span class="selection-attachment-heading">現在の装着</span>'+
       (rows.length?'<span class="selection-existing-attachments">'+rows.map(r=>'<span class="selection-existing-attachment" data-attached-id="'+esc(idOf(r.card))+'" data-attached-count="'+r.count+'" aria-label="'+esc(r.card.name+' '+r.count+'枚')+'"><span class="selection-existing-art">'+cardArt(r.card,{showProvisionalTitle:false})+'<b>'+r.count+'</b></span><span class="selection-existing-label">'+esc(r.label)+'</span></span>').join('')+'</span>':'<small>装着なし</small>');
   }
-  function isMeowthEntryOption(option){return option.kind==='ability'&&option.referenceEffect?.plan?.mechanic==='MEOWTH_ENTRY';}
+  function isHandBenchEntryOption(option){const plan=option.referenceEffect?.plan;return option.kind==='ability'&&(plan?.origin==='bench'||plan?.mechanic==='MEOWTH_ENTRY');}
   function legalMarks(card,snapshot,owner,hand){
     if(owner.id!=='you'||snapshot.status!=='active'||snapshot.turnPlayer!=='you'||referenceStopped())return '';
     const options=hand?port.getHandOptions('you',idOf(card)):port.getPokemonActions('you',idOf(card));
-    return tableUI.marks(options.filter(o=>!isMeowthEntryOption(o))).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
+    return tableUI.marks(options.filter(o=>!isHandBenchEntryOption(o))).map(label=>`<span class="available-mark" data-legal-mark="${esc(label)}">${esc(label)}</span>`).join('');
   }
   function cardHTML(card,snapshot,owner,hand=false){return `<button class="card${selected===idOf(card)?' selected':''}" data-card-id="${esc(idOf(card))}" data-owner="${esc(owner.id)}" data-card-name="${esc(card.name)}" ${hand?'data-hand="true"':''} aria-label="${esc(battleCardName(card))}${hand?'・手札':'・HP '+Math.max(0,card.hp-(card.damage || 0))}" title="長押しで拡大">${cardArt(card)}<span class="available-marks">${legalMarks(card,snapshot,owner,hand)}</span>${hand?(halfLabel(card)?'<span class="badge effect">'+esc(halfLabel(card))+'</span>':''):attachedEnergyHTML(card)+(card.kind==='pokemon'?`<span class="field-hp" aria-label="残りHP ${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}"><b>HP</b> <strong>${esc(Math.max(0,Number(card.hp||0)-Number(card.damage||0)))}</strong><span class="hp-total"> / ${esc(card.hp ?? '—')}</span></span>`:'')+badges(card,snapshot,owner)}</button>`;}
   function zoneHTML(player,zone,label,icon){
@@ -895,7 +895,7 @@ window.PokecaMobileBuild='258';
     return `<button class="zone ${zone}${count===0?' zone-empty':''}" data-zone="${zone}" data-zone-owner="${player.id}" aria-label="${player.id==='you'?'自分':'相手'}の${esc(label)} ${count}枚">${art}<span>${label}</span><strong>${count}</strong></button>`;
   }
   function abilityChoices(me){
-    const field=[me.active,...me.bench].filter(Boolean).flatMap(mon=>port.getPokemonActions('you',idOf(mon)).filter(o=>o.kind==='ability'&&!isMeowthEntryOption(o)).map(option=>({mon,position:mon===me.active?'バトル場':'ベンチ'+(me.bench.indexOf(mon)+1),option})));
+    const field=[me.active,...me.bench].filter(Boolean).flatMap(mon=>port.getPokemonActions('you',idOf(mon)).filter(o=>o.kind==='ability'&&!isHandBenchEntryOption(o)).map(option=>({mon,position:mon===me.active?'バトル場':'ベンチ'+(me.bench.indexOf(mon)+1),option})));
     const hand=me.hand.flatMap(mon=>port.getHandOptions('you',idOf(mon)).filter(o=>o.action?.type==='use_ability').map(o=>({mon,position:'手札',option:{...o,enabled:o.ok,disabledReasons:o.errors}})));
     return [...field,...hand];
   }
@@ -1133,7 +1133,7 @@ window.PokecaMobileBuild='258';
   function pokemonMenu(id,owner){if(owner!=='you')return;if(view().turnPlayer!=='you'){toast('今は相手の番です');return;}
     const options=port.getPokemonActions('you',id),entry=getCard(id);
     openSheet(entry.card.name,'<div class="menu-list" id="pokemon-actions"></div>');const container=$('pokemon-actions');
-    for(const option of options.filter(o=>o.kind==='ability'&&!isMeowthEntryOption(o)||o.kind==='fossil_discard').sort((a,b)=>Number(b.enabled)-Number(a.enabled))){const b=button((option.kind==='ability'?'特性 · ':option.kind==='attack'?'ワザ · ':'')+option.label+(option.kind==='attack'?attackCostLabel(entry.card,option.action.attackIndex??0):'')+(option.used?' · 使用済':''),()=>resolveOption(option),{disabled:!option.enabled});b.dataset.actionKind='ability';container.append(b);}
+    for(const option of options.filter(o=>o.kind==='ability'&&!isHandBenchEntryOption(o)||o.kind==='fossil_discard').sort((a,b)=>Number(b.enabled)-Number(a.enabled))){const b=button((option.kind==='ability'?'特性 · ':option.kind==='attack'?'ワザ · ':'')+option.label+(option.kind==='attack'?attackCostLabel(entry.card,option.action.attackIndex??0):'')+(option.used?' · 使用済':''),()=>resolveOption(option),{disabled:!option.enabled});b.dataset.actionKind='ability';container.append(b);}
     // If the action adapter omits a declared ability, expose a guarded
     // engine-validated action instead of silently showing only card info.
     // This does not authorize an ability or bypass Rule Engine legality.
@@ -1467,10 +1467,10 @@ window.PokecaMobileBuild='258';
     const own=state.players.find(p=>p.id==='you'),mon=[own.active,...own.bench].find(c=>idOf(c)===targetId);
     if(!mon)return;
     if(action.type==='bench_basic'&&own.bench.some(c=>idOf(c)===targetId)){
-      const entry=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isMeowthEntryOption(o));
+      const entry=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isHandBenchEntryOption(o));
       if(entry){
-        if(await confirmAction('ニャースexを手札からベンチに出しました。特性「おくのてキャッチ」を使いますか？')){
-          const current=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isMeowthEntryOption(o));
+        if(await confirmAction(mon.name+'を手札からベンチに出しました。特性「'+entry.label+'」を使いますか？')){
+          const current=port.getPokemonActions('you',targetId).find(o=>o.enabled&&isHandBenchEntryOption(o));
           if(current)await resolveOption(current,{entryConfirmed:true});
         }
         return;

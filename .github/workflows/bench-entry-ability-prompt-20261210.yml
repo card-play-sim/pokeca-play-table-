@@ -1,0 +1,63 @@
+name: Hand-to-bench entry prompt regression
+on:
+  push:
+    branches: [fix/bench-entry-ability-prompt-20261210]
+    paths: ['.github/workflows/bench-entry-ability-prompt-20261210.yml']
+permissions:
+  contents: read
+jobs:
+  entry-prompt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact official plan and live engine option through UI prompt
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+          const ctx={window:{},console,performance};vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const E=ctx.window.Pokeca,records=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const ray=records.find(r=>r.officialCardId==='50551');assert(ray);
+          const ability=ray.abilities.find(a=>a.name==='はしゃのほうこう');assert.equal(ability.plan.origin,'bench');assert.equal(ability.plan.topWindow,4);
+          const mobile=fs.readFileSync('ui/mobile.js','utf8');
+          const fn=(a,b)=>mobile.slice(mobile.indexOf(a),mobile.indexOf(b,mobile.indexOf(a)));
+          const build=new Function('view','port','idOf','confirmAction','resolveOption','sheet','$','opponentReplay','Pokeca',fn('function isHandBenchEntryOption(','function legalMarks(')+fn('async function offerImmediateHandPlacement(','function dispatch(playerId,action)')+';return {isHandBenchEntryOption,offerImmediateHandPlacement};');
+          function fixture(){
+            const manifest=JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8'));
+            const deck=manifest.decks[0],donor=deck.cards.find(c=>c.category==='item'&&c.count>1);donor.count--;
+            deck.cards.push({name:ray.name,category:ray.category,count:1,referenceOfficialCardId:ray.officialCardId});
+            let seed=42;const m=E.createReferenceValidationMatch(manifest,{rng:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},startingBench:{you:[],ai:[]}});
+            assert(m.ok,JSON.stringify(m));const g=m.game;delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;g.turnNumber=8;g.turnPlayer='you';g.referenceTurnOwner='you';
+            const p=g.players[0],by=c=>E.getReferenceEffectRecord(c)?.officialCardId===ray.officialCardId;
+            let card=p.hand.find(by);
+            if(!card){const i=p.deck.findIndex(by);if(i>=0)p.hand.push(card=p.deck.splice(i,1)[0]);}
+            if(!card){const i=p.prizeCards.findIndex(by),j=p.hand.findIndex(c=>c.kind!=='pokemon');assert(i>=0&&j>=0);card=p.prizeCards[i];const old=p.hand[j];[p.prizeCards[i],p.hand[j]]=[old,card];const slot=p.prizeSlots?.indexOf(card.id);if(slot>=0)p.prizeSlots[slot]=old.id;}
+            assert(card&&p.bench.length<5);
+            const energyIndex=p.deck.findIndex(c=>c.kind==='energy'&&!c.isSpecial);assert(energyIndex>=0);p.deck.unshift(p.deck.splice(energyIndex,1)[0]);
+            let state=g;const port=E.createUIPort({getGame:()=>state,setGame:x=>state=x});assert(port.loadGame(g).ok);
+            const dispatch=a=>{const r=port.dispatch('you',a);assert(r.ok,JSON.stringify(r.errors||r));};
+            return {port,dispatch,card};
+          }
+          async function test(accept){
+            const {port,dispatch,card}=fixture(),view=()=>port.getView('you');
+            const placement={type:'bench_basic',cardId:card.id};
+            dispatch(placement);
+            let prompts=0,uses=0;
+            const ui=build(view,port,c=>c?.id||c?.cardId,async msg=>{prompts++;assert(msg.includes('メガレックウザex')&&msg.includes('はしゃのほうこう'),msg);return accept;},async (o,settings)=>{uses++;assert(settings.entryConfirmed);const req=o.requests.find(r=>r.key==='energy');assert(req&&req.candidates.length>0);assert.equal(req.inspection.cards.length,4);const id=req.candidates[0].id||req.candidates[0].instanceId;dispatch({...o.action,selections:{energy:[id]}});},{open:false},()=>({open:false}),null,E);
+            const option=port.getPokemonActions('you',card.id).find(o=>o.kind==='ability'&&o.enabled);assert(option);assert(ui.isHandBenchEntryOption(option));
+            assert(ui.isHandBenchEntryOption({kind:'ability',referenceEffect:{plan:{mechanic:'MEOWTH_ENTRY'}}}));
+            assert(!ui.isHandBenchEntryOption({kind:'ability',referenceEffect:{plan:{origin:'benchReturn'}}}));
+            assert(!ui.isHandBenchEntryOption({kind:'ability',referenceEffect:{plan:{mechanic:'DRAW'}}}));
+            await ui.offerImmediateHandPlacement(placement);assert.equal(prompts,1);assert.equal(uses,accept?1:0);
+            const mon=port.getSnapshot().players[0].bench.find(c=>c.id===card.id);assert.equal(mon.energyCards.length,accept?1:0);
+            if(accept){assert(!port.getPokemonActions('you',card.id).some(o=>ui.isHandBenchEntryOption(o)&&o.enabled));}
+            else{dispatch({type:'end_turn'});assert(!port.getPokemonActions('you',card.id).some(o=>ui.isHandBenchEntryOption(o)&&o.enabled));}
+            console.log(JSON.stringify({card:ray.officialCardId,accept,prompts,uses,energyAttached:mon.energyCards.length,status:'PASS'}));
+          }
+          (async()=>{await test(true);await test(false);})().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+      - name: Release integrity
+        run: node --check ui/mobile.js && node scripts/build-pwa-release.cjs --check
