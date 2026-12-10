@@ -71,7 +71,8 @@ const {runStrengthBenchmark:run}=require('./ai-strength-benchmark-harness.cjs');
    const hidden=new Set([...game.players.flatMap(p=>[...p.deck,...p.prizeCards,...(p.id===actor?[]:p.hand)])].map(c=>c.id||c.cardId));
    const containsHidden=value=>typeof value==='string'?hidden.has(value):Boolean(value&&typeof value==='object'&&Object.values(value).some(containsHidden));
    if(policyA.legalActions.some(containsHidden))failures.push({seed,firstPlayer,stage:'undeclared-choice-identity'});
-   for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate,engine.chooseStandardCandidate,engine.chooseStrategicCandidate]){
+   for(const policy of [engine.chooseBaseline,engine.choosePreparationCandidate,engine.chooseStandardCandidate,engine.chooseStrategicCandidate,engine.chooseTacticalCandidate,
+       q=>engine.chooseTeacherProCandidate(q,{expired:()=>false,evaluate:()=>0,onProgress:()=>{}})]){
     if(JSON.stringify(policy(policyA))!==JSON.stringify(policy(policyB)))failures.push({seed,firstPlayer,stage:'decision-invariance'});
    }
   }

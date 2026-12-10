@@ -110,7 +110,7 @@ async def main():
    assert await page.locator('#ai-pro-disclosure').is_hidden()
    await page.locator('#ai-training-mode').select_option('pro')
    assert await page.locator('#ai-pro-disclosure').is_visible()
-   assert '裏サイド' in await page.locator('#ai-pro-disclosure').inner_text()
+   assert '見えている盤面' in await page.locator('#ai-pro-disclosure').inner_text()
    await page.locator('#ai-training-mode').select_option('standard')
    await random_picker.tap()
    assert await page.evaluate('window.__randomCalls')==0
@@ -255,14 +255,14 @@ async def main():
   await page.wait_for_function('document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   read_pro="""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro||null;}"""
   initial=await page.evaluate(read_pro)
-  assert initial and initial['version']=='teacher-pro-20261210-v1'
-  assert all(len(p['entries'])==60 for p in initial['profiles'])
+  assert initial and initial['version']=='teacher-pro-public-v2'
+  assert 'profiles' not in initial
   await page.reload(wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaMobile&&document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   assert (await page.evaluate(read_pro))['version']==initial['version']
   await page.locator('#end-turn').tap()
   await page.locator('#confirm-ok').tap()
-  await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-20261210-v1'&&r.transitions>0);}""",timeout=120000)
+  await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-public-v2'&&['public_strategy','teacher_tree'].includes(r.reason));}""",timeout=120000)
   # The exact real Pro state that used to clip the turnbar: after the first
   # teacher turn, every control and the recent-action strip must be visible.
   await page.locator('#ai-performance').wait_for(state='visible',timeout=180000)

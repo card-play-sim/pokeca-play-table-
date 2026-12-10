@@ -1,0 +1,31 @@
+let loadedBuild;
+self.onmessage=({data:{observation,legalActions,build,budgetMs}})=>{
+ try{
+  const actor=observation.pendingPrizeSelection?.playerId||observation.pendingReferenceChoice?.playerId||observation.turnPlayer;
+  if(!/^\d+$/.test(build)||observation.status!=='active'||actor!=='ai'||
+     Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>
+      p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile))){
+   throw Error('Invalid AI Pro observation');
+  }
+  const deadline=performance.now()+budgetMs;
+  if(!loadedBuild){
+   importScripts('./engine.bundle.js?build='+build);
+   loadedBuild=build;
+  }
+  if(build!==loadedBuild)throw Error('AI Pro build changed');
+  let best=null;
+  const onProgress=(action,receipt)=>{
+   if(!legalActions.includes(action))return;
+   best={action,receipt};
+   self.postMessage(best);
+  };
+  const action=Pokeca.chooseTeacherProCandidate({observation,legalActions},{
+   expired:()=>performance.now()>=deadline,
+   evaluate:(state,id)=>{
+    try{return evaluateTeacherBoard(state,id).value;}catch{return 0;}
+   },
+   onProgress
+  });
+  self.postMessage({done:true,...(best?.action===action?best:{action,receipt:{reason:'public_tree_choice'}})});
+ }catch(error){self.postMessage({done:true,error:String(error?.message||error)});}
+};
