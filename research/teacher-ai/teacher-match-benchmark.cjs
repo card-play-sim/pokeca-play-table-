@@ -37,13 +37,18 @@ async function runMatch({bundle,expectedSha256,decks,teacherId,seed,analysisSeed
  assert(typeof e.createReferenceValidationMatch==='function'&&typeof e.chooseTacticalCandidate==='function','canonical match/baseline unavailable');
  const actualDecks=decks.map(({id,name,cards})=>({id,name,cards:copy(cards)}));
  const built=e.createReferenceValidationMatch({decks:actualDecks},{rng:executionRng,firstPlayer,firstDeck:0});
- assert(built.ok,'deck validation rejected');let game=built.game;
+ assert(built.ok,'deck validation rejected: '+JSON.stringify(built));let game=built.game;
  const port=e.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});assert(port.loadGame(game).ok,'initial game rejected');
- // Existing collection contract uses firstDeck=0 for ai. Explicitly require the
- // caller to verify engine version's seat mapping before treating this as a benchmark.
- const profiles=decks.map((d,i)=>({id:i===0?'ai':'you',entries:copy(d.entries.map(({card,count})=>({card,count})))}));
+ // Canonical reference adapter maps deck[0] to you, deck[1] to ai for firstDeck=0.
+ // Verify the exact physical composition on every match, not just the smoke preflight.
+ for(const [i,d] of decks.entries()){
+  const p=game.players.find(p=>p.id===(i===0?'you':'ai'));assert(p,'seat missing');
+  const counts=new Map();for(const c of [p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards,...p.discard].filter(Boolean)){const id=String(c.validationReference?.officialCardId??'');counts.set(id,(counts.get(id)||0)+1);}
+  assert(counts.size===d.cards.length&&d.cards.every(c=>counts.get(c.referenceOfficialCardId)===c.count),'actual seat print mismatch');
+ }
+ const profiles=decks.map((d,i)=>({id:i===0?'you':'ai',entries:copy(d.entries.map(({card,count})=>({card,count})))}));
  const profileById=new Map(decks.flatMap(d=>d.entries.map(x=>[x.referenceOfficialCardId,x.record||null])));
- const resolveRecord=c=>profileById.get(String(c.referenceOfficialCardId??c.officialCardId??''))||null;
+ const resolveRecord=c=>profileById.get(String(c.validationReference?.officialCardId??c.referenceOfficialCardId??c.officialCardId??''))||null;
  let actions=0,teacherTurns=0,changed=0,explored=0,budgetFallback=0,tieFallback=0,searchNodes=0;const decisions=[];
  let failure=null;
  while(game.status==='active'&&actions<maxActions){

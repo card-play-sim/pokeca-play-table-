@@ -32,10 +32,11 @@ async function main(){
   const cards=matched.cards.map(c=>{const r=effects.get(String(c.officialCardId));return {name:r.deckName,category:r.category,count:c.count,referenceOfficialCardId:String(c.officialCardId)};});
   decks.push({...d,source:'tournament',cards,htmlSha256:crypto.createHash('sha256').update(html).digest('hex')});
  }
- const init=E.createReferenceValidationMatch({decks},{rng:()=>.41234567,firstPlayer,firstDeck:0});assert(init.ok,'canonical deck validation: '+JSON.stringify(init.errors));
+ let seed=730011;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ const init=E.createReferenceValidationMatch({decks},{rng,firstPlayer,firstDeck:0});assert(init.ok,'canonical deck validation: '+JSON.stringify(init));
  // Compare entire physical initial deck composition; no assumed seat mapping.
  for(let i=0;i<2;i++){
-  const d=decks[i],p=init.game.players.find(p=>p.id===(i===0?'ai':'you'));assert(p);
+  const d=decks[i],p=init.game.players.find(p=>p.id===(i===0?'you':'ai'));assert(p);
   const physical=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards,...p.discard].filter(Boolean);
   assert.equal(physical.length,60,'initial deck zone count');
   const expected=d.cards.map(c=>[c.referenceOfficialCardId,c.count]).sort();assert.deepEqual(counts(physical),expected,'seat/print mismatch');
