@@ -965,7 +965,16 @@ function assert(ok,message){if(!ok)throw Error(message);}
 function fossilBridgeReady(){return typeof module.exports.fossilCandidate==='function'&&typeof module.exports.putFossilFromZone==='function';}
 function connected(plan){return !!plan&&!unresolved.has(plan.mechanic)&&(plan.mechanic!=='STADIUM_ACTIVE'||plan.mode!=='fossilBench'||fossilBridgeReady());}
 function event(g,a,command,details={}){
-  g.history.push({turnNumber:g.turnNumber,player:a,type:'effect_command',details:{command,...copy(details)}});
+  // Snapshot only publicly in-play names at the moment of the committed event.
+  // A physical root ID is retained across evolution and is not a historical name.
+  const publicNames={};
+  if(!details.privateTo&&!details.redacted&&!details.reference&&['ATTACH_ENERGY','MOVE_ENERGY','DISCARD','DAMAGE','HEAL','PLACE_DAMAGE_COUNTERS','MOVE_DAMAGE_COUNTERS','SWITCH','FORCE_SWITCH'].includes(command)){
+   for(const [key,nameKey] of [['sourceInstanceId','publicSourceName'],['targetInstanceId','publicTargetName'],['activeInstanceId','publicActiveName']]){
+    const mon=details[key]&&find(g,details[key])?.card;
+    if(mon?.name)publicNames[nameKey]=mon.name;
+   }
+  }
+  g.history.push({turnNumber:g.turnNumber,player:a,type:'effect_command',details:{command,...copy(details),...publicNames}});
   const actor=deckDiscardEffectAction.get(g);
   if(command!=='DISCARD'||details.fromZone!=='deck'||actor!==g.turnPlayer||a!==actor||!Array.isArray(details.cardIds)||details.mechanic==='PASSIVE_DECK_DISCARD_REACTION')return;
   const other=opponent(g,actor),owner=player(g,actor);
@@ -7139,7 +7148,10 @@ const deckDiscardEffectAction=new WeakMap();
    event(g,actor,'ADD_STATE',{mechanic:'PASSIVE_RETREAT_COIN',effectId:guard.effectId,retreatFailed:true,targetInstanceId:id(p.active)});
    return {referenceEffect:true,adoptedPrint:false};
   }
-  for(const ident of action.energyIds||[]){const i=p.active.energyCards.findIndex(c=>id(c)===ident);p.discard.push(p.active.energyCards.splice(i,1)[0]);}const placedCounters=switchMon(g,p,action.benchInstanceId);g.retreatUsed=true;
+  const paid=[];
+  for(const ident of action.energyIds||[]){const i=p.active.energyCards.findIndex(c=>id(c)===ident);const card=p.active.energyCards.splice(i,1)[0];p.discard.push(card);paid.push(card);}
+  if(paid.length)event(g,actor,'DISCARD',{reason:'retreat',fromZone:'attached',sourceInstanceId:id(p.active),cardIds:paid.map(id),publicDiscardNames:paid.map(c=>c.name)});
+  const placedCounters=switchMon(g,p,action.benchInstanceId);g.retreatUsed=true;
   if(placedCounters)referenceCoreStep(g,opponent(g,actor).id,'resolveKnockouts');
  }else if(action.type==='attack_turn'){
   const card=p.active,effect=attackForAction(g,card,action);beginRetryAttack(g,actor,card,effect,action);
