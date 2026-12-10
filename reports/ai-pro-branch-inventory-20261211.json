@@ -1,0 +1,1318 @@
+{
+  "main": "8d724c3a6d1b60413f4352701a37dfc968d88804",
+  "scope": "Commit ancestry and changed research/runtime/test paths. A branch-only commit can contain code already incorporated through a different commit.",
+  "branches": [
+    {
+      "branch": "ai/actual-misplay-replay-20261208",
+      "commit": "13916effeef4468e2afd8f707ff39b04d79b77ef",
+      "date": "2026-12-09T14:55:21+09:00",
+      "subject": "[skip ci] Register separately verified parallel development evidence and independent evaluation blockers",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 41,
+      "branchOnlyCommits": 47,
+      "researchSourceAndTestPaths": [
+        "data/ai-research/standard-cycle-state.json",
+        "engine/pokeca_ai_strategy.cjs",
+        "scripts/aggregate-common-turn-paired.cjs",
+        "scripts/diagnose-common-turn-outcomes.cjs",
+        "scripts/generate-common-turn-candidate.cjs",
+        "scripts/screen-common-turn-candidate.cjs",
+        "scripts/standard-ai-cycle-coordinator.cjs",
+        "scripts/standard-ai-cycle-coordinator.test.cjs",
+        "scripts/standard-ai-cycle-recorder.cjs",
+        "scripts/standard-ai-cycle-recorder.test.cjs",
+        "scripts/standard-ai-development-check-plan.cjs",
+        "scripts/standard-ai-revision-planner.cjs",
+        "scripts/standard-ai-unit-receipt.cjs",
+        "tests/ai-actual-misplay-source-diagnosis-20261208.cjs",
+        "tests/ai-common-turn-candidate-screen.test.cjs",
+        "tests/ai-common-turn-cause-diagnostics.test.cjs",
+        "tests/ai-common-turn-paired-ledger.test.cjs",
+        "tests/ai-common-turn-plan-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/attachment-attack-quality-20261208",
+      "commit": "fd547a403d71b1af30970d474425adfbd4e50a6f",
+      "date": "2026-12-08T15:11:48+09:00",
+      "subject": "Compare exact attachment attack quality in 48 paired tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-attachment-attack-quality-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/attachment-evolution-release-20261208",
+      "commit": "7ea6a0a4026a21b7e84469684a3fc792e0bb7d93",
+      "date": "2026-12-08T12:10:03Z",
+      "subject": "Generate qualified evolution-aware attachment browser assets",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 58,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/attachment-evolution-value-20261208",
+      "commit": "a783838e59678966f7d71c92a9eb70e2404643dd",
+      "date": "2026-12-08T21:06:04+09:00",
+      "subject": "Compare evolution-aware attachment ranking on 48 tournament games",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 60,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/attachment-prize-guard-20261207",
+      "commit": "40874e1c05e5ef680ddfc7f67f5e5dea154b201c",
+      "date": "2026-12-07T21:48:02+09:00",
+      "subject": "Consolidate all 32 changed-decision losses for reproducible diagnosis",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 26,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-attachment-allocation.test.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/fixtures/ai-attachment-allocation-pilot-final-20261207.json",
+        "tests/fixtures/ai-attachment-allocation-pilot-shard-02-20261207.json",
+        "tests/fixtures/ai-attachment-allocation-pilot-shards-00-01-03-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-final-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-loss-index-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-shard-02-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-shard-12-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-shards-00-03-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-shards-01-04-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-shards-05-07-08-09-13-14-15-16-19-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-full-shards-06-10-11-17-18-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-interim-loss-index-20261207.json",
+        "tests/fixtures/ai-attachment-prize-guard-pilot-final-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/benchmark-parallel-diagnostics-20261208",
+      "commit": "6c4d5ebdfd6c2327a00d8cb09abf7e2ceb7a855a",
+      "date": "2026-12-08T19:12:51+09:00",
+      "subject": "Regression tests for strict step cap, per-game logging, privacy and cancellation",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 11,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-benchmark-observable-harness.cjs",
+        "tests/ai-benchmark-observable-harness.test.cjs",
+        "tests/ai-reserve-reply-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/combined-preparation-tree-20261207",
+      "commit": "45edb22233e41681261e47aa91edb745e5e534e3",
+      "date": "2026-12-08T09:03:41+09:00",
+      "subject": "Re-run all 48 tournament regression games with verified shared copy-choice fix",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 103,
+      "branchOnlyCommits": 51,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "tests/ai-combined-tree-holdout.cjs",
+        "tests/ai-combined-tree-tournament-pilot.cjs",
+        "tests/ai-diverse-tree-branches.cjs",
+        "tests/ai-early-preparation-tree.cjs",
+        "tests/ai-energy-route-lookahead.cjs",
+        "tests/ai-energy-route-tournament-pilot.cjs",
+        "tests/ai-field-energy-payment.cjs",
+        "tests/ai-post-attack-energy.cjs",
+        "tests/ai-public-reply-energy-threat.cjs",
+        "tests/ai-repeated-ability-stop.cjs",
+        "tests/ai-visible-development-route.cjs"
+      ]
+    },
+    {
+      "branch": "ai/context-development-only-20261208",
+      "commit": "cffdda3e155ab050315a5a69471fee228ff80b14",
+      "date": "2026-12-08T15:41:40+09:00",
+      "subject": "Compare isolated development evaluation in 48 games with fresh seeds",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-context-development-only-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/decision-quality-20261204",
+      "commit": "07bda58d6f003c48a2cfac7bbc240b5548c9b62a",
+      "date": "2026-12-04T11:43:31Z",
+      "subject": "Integrate current main into verified AI trial candidate",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 488,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/decision-quality-generated-20261204-47232071572",
+      "commit": "614e456b8e9d7bfa172bec33d114cc24d7e0b1df",
+      "date": "2026-12-03T23:58:35Z",
+      "subject": "Synchronize AI candidate generated assets after replay tests",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 535,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/decision-quality-generated-20261204-47291550728",
+      "commit": "c3131e47ab1bbdc1ff9c5fd9fb0c800e4ae5fd65",
+      "date": "2026-12-04T07:46:03Z",
+      "subject": "Synchronize AI candidate generated assets after replay tests",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 507,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/decision-sync-20261204",
+      "commit": "a8c2f75107e0cf7023df7ee1de14b290b6b5bf68",
+      "date": "2026-12-04T20:42:58+09:00",
+      "subject": "Preserve latest compact deck UI and validate trial selector in mobile Chromium before PR update",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 536,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/deck-ai-duel-20261205",
+      "commit": "038263adb461db0f0c15b84a4d010cb13c1e1aad",
+      "date": "2026-12-05T23:41:26Z",
+      "subject": "Integrate latest main and rebuild AI duel release",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 279,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/deck-backup-20261205",
+      "commit": "2ad312fb077abb59a0765cdf1f27ce29e2c6a29e",
+      "date": "2026-12-05T04:19:08Z",
+      "subject": "Regenerate verified deck AI backup PWA manifest",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 437,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/deck-specialist-20261205",
+      "commit": "3dd4100d3aa8585c9127aa44588f97d52bec8cdf",
+      "date": "2026-12-05T03:14:38Z",
+      "subject": "Regenerate specialist release",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 444,
+      "branchOnlyCommits": 1,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/early-terminal-win-20261208",
+      "commit": "52028dfcb7034fe16789a0adaa1313a2b31dce90",
+      "date": "2026-12-08T20:48:22+09:00",
+      "subject": "Compare early winning-attack policy against published AI in 48 tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 63,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-early-terminal-win-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/energy-route-lookahead-20261207",
+      "commit": "8355a2e0ea0df861611c40409b5bce5d8c8890bc",
+      "date": "2026-12-07T23:45:10+09:00",
+      "subject": "Run 96 paired real tournament development games against fixed loop-safe control",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 103,
+      "branchOnlyCommits": 16,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "tests/ai-energy-route-lookahead.cjs",
+        "tests/ai-energy-route-tournament-pilot.cjs",
+        "tests/ai-repeated-ability-stop.cjs"
+      ]
+    },
+    {
+      "branch": "ai/free-draw-before-spend-20261208",
+      "commit": "1dad9e89a83d9d6854f1c6f7023d6eb2e485f369",
+      "date": "2026-12-08T15:52:04+09:00",
+      "subject": "Validate free draw before resource spending in 48 paired tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-free-draw-before-spend-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/full-strategic-context-20261208",
+      "commit": "e6dceaa77ad6ff7d4953b67ca8492518e55c84db",
+      "date": "2026-12-08T15:30:45+09:00",
+      "subject": "Validate strategic context activation with 48 paired tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-full-strategic-context-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/ko-energy-projection-20261208",
+      "commit": "6b6585c872b9b2f2e99e920766f9778392acb03f",
+      "date": "2026-12-08T13:45:43+09:00",
+      "subject": "Compare isolated KO energy prediction against published AI in 48 paired tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 84,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "tests/ai-ko-energy-projection-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/loss-replay-diagnostic-20261208",
+      "commit": "a61b2818f565975ad720b2f2482bfe07e6eb6acf",
+      "date": "2026-12-08T16:07:51+09:00",
+      "subject": "Run paired development deck loss replays and aggregate verified single-action reversals",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "tests/ai-loss-replay-diagnostic-20261208.cjs",
+        "tests/ai-loss-replay-launch-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/next-attachment-allocation-20261207",
+      "commit": "4ee54d203bfccca6feaa00e9154f258b39c233e9",
+      "date": "2026-12-07T20:43:54+09:00",
+      "subject": "Archive final ten loss replays and complete 67-case summary",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 17,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-attachment-counterfactual-replay.cjs",
+        "tests/ai-attachment-replay-batch.cjs",
+        "tests/ai-next-attachment-allocation.test.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/fixtures/ai-attachment-allocation-full-final-20261207.json",
+        "tests/fixtures/ai-attachment-allocation-pilot-final-20261207.json",
+        "tests/fixtures/ai-attachment-allocation-pilot-shard-02-20261207.json",
+        "tests/fixtures/ai-attachment-allocation-pilot-shards-00-01-03-20261207.json",
+        "tests/fixtures/ai-attachment-replay-final-20261207.json",
+        "tests/fixtures/ai-attachment-replay-shards-00-02-05-06-20261207.json",
+        "tests/fixtures/ai-attachment-replay-shards-01-04-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/next-reserve-forecast-20261207",
+      "commit": "09990298d5fa5fee80d67a89c2b238d8dda97879",
+      "date": "2026-12-07T19:33:08+09:00",
+      "subject": "Archive final reserve forecast comparison and reject unchanged policy",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 20,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/ai-next-reserve-forecast.test.cjs",
+        "tests/ai-reserve-forecast-report.cjs",
+        "tests/fixtures/ai-reserve-forecast-final-summary-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-first-40-summary-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-01-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-02-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-04-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-05-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-06-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-09-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-12-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-13-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shard-18-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shards-00-03-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shards-08-17-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shards-10-11-14-16-20261207.json",
+        "tests/fixtures/ai-reserve-forecast-shards-15-19-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/next-retreat-guard-20261207",
+      "commit": "dd2b5b5a97e79d33c5804c1c461c11206b7251d2",
+      "date": "2026-12-07T18:59:59+09:00",
+      "subject": "Archive completed 1000 game experiment and reject non-improving candidate",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 19,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/ai-next-retreat-guard.test.cjs",
+        "tests/fixtures/ai-next-champion-final-summary-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-03-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-04-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-08-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-10-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-11-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-12-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-13-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-15-20261207.json",
+        "tests/fixtures/ai-next-champion-shard-16-20261207.json",
+        "tests/fixtures/ai-next-champion-shards-00-05-17-20261207.json",
+        "tests/fixtures/ai-next-champion-shards-01-02-20261207.json",
+        "tests/fixtures/ai-next-champion-shards-06-09-18-20261207.json",
+        "tests/fixtures/ai-next-champion-shards-07-14-19-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/next-turn-action-selection-20261207",
+      "commit": "4773a7485c92642c8b4965c0c8bba489543fd792",
+      "date": "2026-12-07T22:24:54+09:00",
+      "subject": "Preserve all eleven verified exact-state loss replays and reversal outcomes",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 36,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/ai-next-turn-action-counterfactual-replay.cjs",
+        "tests/ai-next-turn-action-selection.test.cjs",
+        "tests/ai-next-turn-board-recovery.test.cjs",
+        "tests/fixtures/ai-next-turn-action-replay-final-20261207.json",
+        "tests/fixtures/ai-next-turn-action-replay-partial-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-final-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shard-02-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shard-05-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shard-14-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shard-19-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-00-01-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-03-04-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-06-07-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-08-11-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-09-16-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-10-13-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-12-17-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-full-shards-15-18-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-loss-index-940-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-loss-index-final-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-pilot-final-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-pilot-shard-01-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-pilot-shard-02-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-pilot-shard-04-20261207.json",
+        "tests/fixtures/ai-next-turn-action-selection-pilot-shards-00-03-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/next-turn-board-recovery-20261207",
+      "commit": "99edf7248880a65fa937fdc77728ea9b3dca3826",
+      "date": "2026-12-07T21:49:24+09:00",
+      "subject": "Archive completed board recovery pilot and no-decision-change rejection",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 6,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/ai-next-turn-board-recovery.test.cjs",
+        "tests/fixtures/ai-next-turn-board-recovery-pilot-final-20261207.json",
+        "tests/fixtures/ai-next-turn-board-recovery-pilot-shards-00-01-02-03-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/next-turn-known-energy-20261208",
+      "commit": "9c8ddd49e1e1e8c91b3059e7f082ce80db35b43e",
+      "date": "2026-12-08T15:59:54+09:00",
+      "subject": "Validate next-turn attachment forecast in 48 paired tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-turn-known-energy-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/pre-attack-reserve-priority-20261208",
+      "commit": "4539ec635e6f79d2609c9d783e578eb673848699",
+      "date": "2026-12-08T15:23:11+09:00",
+      "subject": "Run reserve priority boundary tests and 48 paired tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-pre-attack-reserve-priority-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/prevent-last-pokemon-self-ko-20261208",
+      "commit": "ba705561dd01c1a3ad4ba6b192ecd909bfbdccc8",
+      "date": "2026-12-08T14:31:44Z",
+      "subject": "Generate verified self-KO safety browser assets",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 41,
+      "branchOnlyCommits": 8,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "tests/ai-last-pokemon-self-ko-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/preview-release-20261208",
+      "commit": "7bf6db2817b6d7cc63cff3966b84a0a09b7416ac",
+      "date": "2026-12-08T08:49:46Z",
+      "subject": "Generate verified trial AI bundle and PWA manifest",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 75,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/privacy-rng-boundary-20261206",
+      "commit": "c0ab5472d0e39ce0096a74aca748cc2c9570903e",
+      "date": "2026-12-06T10:39:59Z",
+      "subject": "Generate verified AI privacy release assets",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 262,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "tests/ai-decision-replay.test.cjs"
+      ]
+    },
+    {
+      "branch": "ai/pro-teacher-recovery-20261210",
+      "commit": "6241a35c0be6efc372d9aed5964b4fecc6b23f33",
+      "date": "2026-12-10T09:32:54+09:00",
+      "subject": "AI Pro: preserve session invariants and extend regression sw.js",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 6,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/promotion-next-turn-20261207",
+      "commit": "30356c2ac06d3bba717ba5d95949f120cfc53748",
+      "date": "2026-12-07T22:36:17+09:00",
+      "subject": "Archive both exact-state promotion loss replays and board diagnostics",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 12,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/ai-prepared-promotion-replay.cjs",
+        "tests/ai-prepared-promotion.test.cjs",
+        "tests/fixtures/ai-prepared-promotion-loss-index-20261207.json",
+        "tests/fixtures/ai-prepared-promotion-pilot-final-20261207.json",
+        "tests/fixtures/ai-prepared-promotion-pilot-shard-03-20261207.json",
+        "tests/fixtures/ai-prepared-promotion-pilot-shards-00-02-20261207.json",
+        "tests/fixtures/ai-prepared-promotion-pilot-shards-01-04-20261207.json",
+        "tests/fixtures/ai-prepared-promotion-replay-final-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/promotion-sustained-pressure-20261207",
+      "commit": "6869a81a1b0efaa6080dd3fc949e2182b37d8ee2",
+      "date": "2026-12-07T22:38:48+09:00",
+      "subject": "Gate fresh 100-game comparison on both exact recorded loss regressions",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 109,
+      "branchOnlyCommits": 10,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-next-champion-benchmark.cjs",
+        "tests/ai-prepared-promotion.test.cjs",
+        "tests/ai-promotion-sustained-regression.cjs",
+        "tests/fixtures/ai-prepared-promotion-loss-index-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/promotion-terminal-risk-20261208",
+      "commit": "ddc5afeff734583dedf2d99b392b5bb3bf16f7bf",
+      "date": "2026-12-08T19:14:35+09:00",
+      "subject": "Cover forced promotion terminal threat and preserve known winning attack",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 2,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-promotion-terminal-risk-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/protect-evolution-discard-20261208",
+      "commit": "4e0bf609fbeaceb046ed8e6a2a0a694d30c4d374",
+      "date": "2026-12-08T22:49:11+09:00",
+      "subject": "Start targeted discard regressions and fair 48-game comparison using separate old and new AI gateways",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 50,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "tests/ai-protect-evolution-discard-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/public-copy-evaluation-20261208",
+      "commit": "eefe3e70991f8b09f0b55e9f9c02025d52f1d9c4",
+      "date": "2026-12-08T12:00:05+09:00",
+      "subject": "Apply proven knockout energy discard to the isolated future-board projection without touching live game state",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 103,
+      "branchOnlyCommits": 72,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "tests/ai-combined-tree-holdout.cjs",
+        "tests/ai-combined-tree-tournament-pilot.cjs",
+        "tests/ai-diverse-tree-branches.cjs",
+        "tests/ai-early-preparation-tree.cjs",
+        "tests/ai-energy-route-lookahead.cjs",
+        "tests/ai-energy-route-tournament-pilot.cjs",
+        "tests/ai-field-energy-payment.cjs",
+        "tests/ai-post-attack-energy.cjs",
+        "tests/ai-public-reply-energy-threat.cjs",
+        "tests/ai-repeated-ability-stop.cjs",
+        "tests/ai-visible-development-route.cjs"
+      ]
+    },
+    {
+      "branch": "ai/qualified-tree-532-20261207",
+      "commit": "03bcc042145ba090e1b084a625cba78f1c2bd70c",
+      "date": "2026-12-07T15:22:30+09:00",
+      "subject": "Qualify guarded tree policy in 1000 paired games without relaxing promotion gate",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 12,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-card-order-loss-replay.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs",
+        "tests/ai-tree-commitment.test.cjs"
+      ]
+    },
+    {
+      "branch": "ai/repeated-ability-stop-20261207",
+      "commit": "cfed0bb789169c57979cfd757a0d531ec9ffa72d",
+      "date": "2026-12-07T23:41:10+09:00",
+      "subject": "Validate expanded energy route tree against original 24-game tournament regression",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 103,
+      "branchOnlyCommits": 10,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "tests/ai-repeated-ability-stop.cjs"
+      ]
+    },
+    {
+      "branch": "ai/repeated-energy-cycle-guard-20261208",
+      "commit": "42308c2d23a7ebab828e5d48173c0839d9810039",
+      "date": "2026-12-08T20:22:53+09:00",
+      "subject": "Run pure cycle guard unit test without resolving browser-only adapter; preserve real bundled match test",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 6,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "tests/ai-benchmark-observable-harness.cjs",
+        "tests/ai-benchmark-observable-harness.test.cjs",
+        "tests/ai-repeated-energy-cycle-guard-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/reserve-reply-20261208",
+      "commit": "953d863cc1d291956fe88a9b7b41332fa0e829ed",
+      "date": "2026-12-08T18:29:03+09:00",
+      "subject": "Evaluate reserve reply candidate against current published AI on 48 fresh-seed games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-reserve-reply-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/reserve-reply-diagnostic-20261208",
+      "commit": "569741939c53be1f297160deb287e0f0aa8057a1",
+      "date": "2026-12-08T18:33:21+09:00",
+      "subject": "Instrument unchanged reserve policy gates in 16 targeted replay games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-reserve-reply-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/reserve-reply-routes-20261208",
+      "commit": "5604a65c9f0f0a8b2f788dbe75d3ccc911c68cd5",
+      "date": "2026-12-08T18:44:49+09:00",
+      "subject": "Evaluate expanded reserve routes against published AI on 48 fresh-seed games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 6,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-reserve-reply-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/reserve-reply-routes-failure-20261208",
+      "commit": "3554651b884c23311e7d605a77b79152e805e292",
+      "date": "2026-12-08T19:00:31+09:00",
+      "subject": "Diagnose only failed tournament shard with matched baseline replay and original strict completion assertions",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 7,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-reserve-reply-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/resource-discard-choice-20261208",
+      "commit": "43ce4e1bdfa2a83457da2f9b8e24fa9e28086c7c",
+      "date": "2026-12-08T17:56:30+09:00",
+      "subject": "Validate resource-aware discard with 48 fresh-seed tournament games and privacy gates",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 75,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-resource-discard-choice-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/safe-draw-before-attack-20261208",
+      "commit": "cca084ecef815fd02cff2bdb60aa71526e850381",
+      "date": "2026-12-08T21:53:01+09:00",
+      "subject": "Compare standard AI safe draw candidate against current published AI in 48 matched games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 51,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-safe-draw-before-attack-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/search-attack-continuation-20261208",
+      "commit": "282878aa68dd5cfd0595e05ec79f38c992d5a2f7",
+      "date": "2026-12-08T18:21:50+09:00",
+      "subject": "Compare search-to-attack candidate in 48 fresh-seed development games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 75,
+      "branchOnlyCommits": 8,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-search-attack-continuation-20261208.cjs",
+        "tests/ai-search-development-choice-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/search-development-choice-20261208",
+      "commit": "8597386628a68db329c3f92f8ef92db2ca14718e",
+      "date": "2026-12-08T18:09:50+09:00",
+      "subject": "Load pure search selector in isolated Node test without browser adapter",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 75,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-search-development-choice-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/search-development-holdout-20261208",
+      "commit": "1759490f9e227e05e615fbc473d915071e6d8550",
+      "date": "2026-12-08T18:14:09+09:00",
+      "subject": "Evaluate unchanged search selector on four held-out tournament decks with fresh seeds",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 75,
+      "branchOnlyCommits": 6,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_port.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-search-development-choice-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/selective-commitments-20261208",
+      "commit": "d75a39bc4cece19b0d369f7c8f9ef2cc3d9318f9",
+      "date": "2026-12-08T23:20:07+09:00",
+      "subject": "Test selective resource commitment and compare with current standard AI over matched tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 41,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-selective-commitments-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/self-attach-draw-development-20261208",
+      "commit": "c7189284d22a6511354ab0d1cec502282c6a3096",
+      "date": "2026-12-08T16:24:42+09:00",
+      "subject": "Evaluate self-attachment ordering with Ogerpon tournament deck in every fresh-seed comparison",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 77,
+      "branchOnlyCommits": 1,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/self-attach-draw-order-20261208",
+      "commit": "81a86a4dfb0657f5b87861dc879abe097cb8e501",
+      "date": "2026-12-08T16:19:11+09:00",
+      "subject": "Compare evidence-guided self-attachment ordering on separate holdout decks",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 77,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/standard-decision-log-20261208",
+      "commit": "b4c3064594322f86140795735b37624f84767774",
+      "date": "2026-12-09T14:26:01+09:00",
+      "subject": "[discard-order] Recover replicated resource conflict and compare three deliberate bench passes on real recorded positions",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 41,
+      "branchOnlyCommits": 19,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_baseline_policy.cjs",
+        "engine/pokeca_ai_strategy.cjs",
+        "scripts/collect-standard-learning.cjs",
+        "scripts/mine-standard-learning.cjs",
+        "scripts/replay-standard-learning.cjs",
+        "scripts/screen-standard-learning.cjs",
+        "scripts/train-standard-preferences.cjs",
+        "scripts/verify-standard-counterfactual.cjs",
+        "tests/ai-standard-decision-log-20261208.cjs",
+        "tests/ai-standard-only.test.cjs",
+        "tests/ai-tournament-learning-collection.cjs",
+        "tests/ai-tournament-learning-mining.cjs",
+        "tests/fixtures/ai-tournament-deck-sources-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/stop-go-development-20261208",
+      "commit": "f36be22c2e302f20227d9d23283815465d866f4a",
+      "date": "2026-12-08T23:31:31+09:00",
+      "subject": "Protect threatened evolution lines before passing without an attack; test stop-go boundaries",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 43,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-stop-go-development-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/stop-go-evidence-20261208",
+      "commit": "8657f3e4fc6a802dda9ac2ff1261c90ea0e58891",
+      "date": "2026-12-08T16:16:14+09:00",
+      "subject": "Recover public evidence at verified stop-go reversal positions",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 6,
+      "researchSourceAndTestPaths": [
+        "tests/ai-loss-replay-diagnostic-20261208.cjs",
+        "tests/ai-loss-replay-launch-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/stop-go-opening-retreat-20261208",
+      "commit": "8748ac45dd85723aabdb399897353ba027fa7aea",
+      "date": "2026-12-08T16:31:48+09:00",
+      "subject": "Test combined stop-go and self-attachment ordering on fresh development seeds",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 77,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-stop-go-opening-retreat-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/stop-go-release-qualification-20261208",
+      "commit": "15a08f4460f8b62cdb3d700e17934f444689872d",
+      "date": "2026-12-08T16:38:54+09:00",
+      "subject": "Qualify unchanged combined AI with 96 targeted and 48 broader fresh-seed games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 77,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-stop-go-opening-retreat-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/stop-go-tree-20261207",
+      "commit": "45a4cad2363ed996d93ac3d8cdba564add11956e",
+      "date": "2026-12-07T23:23:44+09:00",
+      "subject": "Qualify STOP GO tree against published champion on 1000 independent paired games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 103,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-stop-go-tree.test.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-card-order-20261207",
+      "commit": "e0bc5a7b9f27a3baa196105b2f61ffe9a2713379",
+      "date": "2026-12-07T11:53:48+09:00",
+      "subject": "Isolate bench-search timing near a public damage threshold",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-development-20261207",
+      "commit": "d49a75b6f05cc42716d28887b4ea617b8cf8bb01",
+      "date": "2026-12-07T10:18:31+09:00",
+      "subject": "Isolate early development scoring for direct strategic-control comparison",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-multimove-20261207",
+      "commit": "aaa14167013bfb6d6c2001c0040590089500b200",
+      "date": "2026-12-07T13:39:11+09:00",
+      "subject": "Evaluate bounded three-step legal attack routes from visible positions",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 9,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-card-order-loss-replay.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-next-20261207",
+      "commit": "343d62133e6d1894d1c78f3a580f28cbb785781e",
+      "date": "2026-12-07T08:37:59+09:00",
+      "subject": "Benchmark public terminal-threat avoidance against the accepted strategic AI",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 1,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-order-replay-20261207",
+      "commit": "71af5ffd72818304aa16e81172001cb3cc2cdc72",
+      "date": "2026-12-07T13:25:32+09:00",
+      "subject": "Run full paired strategic benchmark for verified energy-moving attack retreat candidate",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 8,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-card-order-loss-replay.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-planning-20261207",
+      "commit": "b914628c6039c58adb434a6a0a9d3063f07f6d44",
+      "date": "2026-12-07T01:54:44+09:00",
+      "subject": "Preserve unready reserves when promotion cannot improve the prize exchange",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/strategic-release-20261207",
+      "commit": "7038f061dddd20f5c2db654cece30a8afed55d0c",
+      "date": "2026-12-07T04:21:17Z",
+      "subject": "Synchronize verified merged AI and retreat-rule runtime",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 134,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/strategic-release-sync-20261207",
+      "commit": "7038f061dddd20f5c2db654cece30a8afed55d0c",
+      "date": "2026-12-07T04:21:17Z",
+      "subject": "Synchronize verified merged AI and retreat-rule runtime",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 134,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/strategic-retreat-20261207",
+      "commit": "02d7220de9bece5046cd066d1be569ab713ef6ac",
+      "date": "2026-12-07T10:24:31+09:00",
+      "subject": "Require a proven prize exchange to retreat instead of attacking",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 6,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-retreat-loss-replay.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-tactics-20261207",
+      "commit": "18cd748ac52d906b6cbf9c0f93d4aa14b6728b79",
+      "date": "2026-12-07T09:32:03+09:00",
+      "subject": "Avoid public last-prize counterattacks before scoring ordinary damage",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strategic-tree-20261207",
+      "commit": "9b684032156f0ee3842729d626df2aa237a9e25f",
+      "date": "2026-12-07T18:40:09+09:00",
+      "subject": "Allow optional redacted decision inspection during exact loss replay without changing existing policy",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 28,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-card-order-loss-replay.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs",
+        "tests/ai-tree-commitment.test.cjs",
+        "tests/ai-tree-counterfactual-replay.cjs",
+        "tests/ai-tree-strength-report.cjs",
+        "tests/fixtures/ai-tree-champion-replay-action-breakdown-20261207.json",
+        "tests/fixtures/ai-tree-champion-replay-shard-04-20261207.json",
+        "tests/fixtures/ai-tree-champion-replay-shard-06-20261207.json",
+        "tests/fixtures/ai-tree-champion-replay-shards-00-01-02-07-20261207.json",
+        "tests/fixtures/ai-tree-champion-replay-shards-03-05-20261207.json",
+        "tests/fixtures/ai-tree-first-100-20261207.json",
+        "tests/fixtures/ai-tree-qualified-summary-20261207.json",
+        "tests/fixtures/ai-tree-shards-06-18-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/strategic-tree-loss-replay-20261207",
+      "commit": "e755a2db15aaa7cd03942feef0979433e5ca3339",
+      "date": "2026-12-07T13:47:05+09:00",
+      "subject": "Replay a tree-search supporter divergence from identical saved state and RNG",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 171,
+      "branchOnlyCommits": 10,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "engine/pokeca_reference_effect_runtime.cjs",
+        "scripts/sync-reference-effects.cjs",
+        "tests/ai-card-order-loss-replay.cjs",
+        "tests/ai-decision-quality.test.cjs",
+        "tests/ai-decision-replay.test.cjs",
+        "tests/ai-strength-benchmark-harness.cjs",
+        "tests/ai-strength-benchmark-real.cjs",
+        "tests/ai-tree-loss-replay.cjs"
+      ]
+    },
+    {
+      "branch": "ai/strength-benchmark-20261205",
+      "commit": "5587389ede4c45d3af760b1b067984165e53e341",
+      "date": "2026-12-07T01:25:04+09:00",
+      "subject": "Restore verified AI privacy gateway during bundle generation after main integration",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 177,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/terminal-cycle-qualification-20261208",
+      "commit": "f7fba0ec23bcade65a86c041a6611fab94857c36",
+      "date": "2026-12-08T20:25:52+09:00",
+      "subject": "Qualify combined fixes on 48 independent tournament games; preserve privacy and strict completion gates",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 66,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/terminal-cycle-release-20261208",
+      "commit": "8d9cfce77294924713e048e2e48ebb9654694fcc",
+      "date": "2026-12-08T11:31:16Z",
+      "subject": "Generate qualified AI cycle guard and terminal attack browser assets",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 64,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/terminal-promotion-20261208",
+      "commit": "19c5380639fda777b8d7af86a530ff51002b91c0",
+      "date": "2026-12-08T14:14:01+09:00",
+      "subject": "Compare terminal promotion with published AI across 48 paired tournament games and record changed decisions",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-terminal-promotion-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/tournament-benchmark-fixtures-20261207",
+      "commit": "223571dbc9eb3ca50fa021a9fc123dda58c42b6d",
+      "date": "2026-12-07T23:26:59+09:00",
+      "subject": "Identify precise repeated ability, energy routing and visible state in stalled tournament replay",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 103,
+      "branchOnlyCommits": 10,
+      "researchSourceAndTestPaths": [
+        "tests/ai-tournament-development-smoke.cjs",
+        "tests/ai-tournament-intake.cjs",
+        "tests/ai-tournament-opening-gate.cjs",
+        "tests/fixtures/ai-tournament-deck-sources-20261207.json"
+      ]
+    },
+    {
+      "branch": "ai/trace-baseline-mirror-20261208",
+      "commit": "c6a64afa9f5a9d29a4127b0bb8b9009b25512211",
+      "date": "2026-12-08T19:53:55+09:00",
+      "subject": "Run only failed baseline mirror pair with strict cap and public-state trace",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 74,
+      "branchOnlyCommits": 14,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-benchmark-observable-harness.cjs",
+        "tests/ai-benchmark-observable-harness.test.cjs",
+        "tests/ai-reserve-reply-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/training-growth-20261205",
+      "commit": "81997a4db7ca11e0d7b046a89fe5c50fdcca4000",
+      "date": "2026-12-05T02:46:35Z",
+      "subject": "Regenerate growth release",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 451,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/tree-live-diagnostics-20261208",
+      "commit": "bce955c2e175f6916cd03a6c37c5a94c21823934",
+      "date": "2026-12-08T14:29:23+09:00",
+      "subject": "Fix diagnostic preflight file reference and verify baseline source identity",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 2,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/tree-preparation-entry-20261208",
+      "commit": "6ece5b64254c194ea0fa9b50c9856aabee3ec55f",
+      "date": "2026-12-08T14:58:06+09:00",
+      "subject": "Measure expanded preparation tree usage, policy changes and speed on identical 48 tournament games",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 5,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-tree-preparation-entry-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/tree-release-integration-20261207",
+      "commit": "13d0e9c572a5f46c5a8cab369ca7f1ea6fcf8ef8",
+      "date": "2026-12-07T09:11:32Z",
+      "subject": "Regenerate qualified AI runtime and PWA cache manifest",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 110,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/tree-rollout-reuse-20261208",
+      "commit": "09490af85f55d94f14cd1d97a53fefa26524fa09",
+      "date": "2026-12-08T14:21:12+09:00",
+      "subject": "Compare tree rollout reuse across 48 paired tournament matches",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 80,
+      "branchOnlyCommits": 4,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-tree-rollout-reuse-20261208.cjs"
+      ]
+    },
+    {
+      "branch": "ai/tree-terminal-priority-20261208",
+      "commit": "b8ae6bd1326d3c47613f7ff62df4daf241764491",
+      "date": "2026-12-08T20:00:18+09:00",
+      "subject": "Evaluate isolated terminal attack change on all six tournament pairings with observable strict benchmark",
+      "headReachableFromMain": true,
+      "mainOnlyCommits": 69,
+      "branchOnlyCommits": 0,
+      "researchSourceAndTestPaths": []
+    },
+    {
+      "branch": "ai/two-step-development-20261208",
+      "commit": "c47cf6cd5102ff362d495470dac0306ed46438ba",
+      "date": "2026-12-08T20:59:54+09:00",
+      "subject": "Evaluate two-step development on 48 balanced tournament games against current public AI",
+      "headReachableFromMain": false,
+      "mainOnlyCommits": 63,
+      "branchOnlyCommits": 3,
+      "researchSourceAndTestPaths": [
+        "engine/pokeca_ai_strategy.cjs",
+        "tests/ai-two-step-development-20261208.cjs"
+      ]
+    }
+  ],
+  "reviewedFeatures": [
+    {
+      "feature": "Original Teacher recovery",
+      "evidence": [
+        "1b91b098",
+        "14de7c28"
+      ],
+      "status": "main and normal old Pro connected; recovered unit suite 29/29; no verified mapping to 293"
+    },
+    {
+      "feature": "Public same-turn Monte Carlo tree search",
+      "evidence": [
+        "cd56804e",
+        "engine/pokeca_ai_strategy.cjs"
+      ],
+      "status": "already in standard tactical strategy; reused with recovered Teacher evaluation in new AI Pro"
+    },
+    {
+      "feature": "Observation and RNG boundary, cycle guard",
+      "evidence": [
+        "c0ab5472",
+        "PR #381",
+        "PR #407"
+      ],
+      "status": "standard path in main; new Pro shares the observable menu and RNG boundary"
+    },
+    {
+      "feature": "Pre-spend free information and last surviving Pokémon self-KO",
+      "evidence": [
+        "c54e55ec",
+        "a9c3f75d",
+        "3194c713",
+        "104a5b00"
+      ],
+      "status": "historical research branches retained; targeted changes connected to new Pro and exercised with paired real-deck play and actual engine regression cases"
+    },
+    {
+      "feature": "Stop/go, energy transfer and development variants",
+      "evidence": [
+        "f36be22c",
+        "a783838e",
+        "cdcd788e",
+        "bce955c2"
+      ],
+      "status": "bounded corresponding tactical features exist in main; newer research heads have separate evidence and are not imported wholesale"
+    },
+    {
+      "feature": "Independent standard-policy decision study",
+      "evidence": [
+        "13916eff",
+        "a62f1d5d"
+      ],
+      "status": "standard logging integration and separate research evidence; historical experimental workflow update remained blocked"
+    },
+    {
+      "feature": "Teacher consensus, explicit opponent threat, target priority and prize route modules",
+      "evidence": [
+        "research/teacher-ai"
+      ],
+      "status": "recovered source; modules outside the current browser worker dependency set"
+    },
+    {
+      "feature": "Probability rollouts for hidden card worlds and chance effects",
+      "evidence": [
+        "research/teacher-ai/teacher-engine-bridge.cjs"
+      ],
+      "status": "old research sampled engine used full information; public-only probabilistic world model pending"
+    }
+  ]
+}
