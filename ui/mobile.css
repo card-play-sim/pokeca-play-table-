@@ -857,3 +857,28 @@ html,body{height:100%;max-height:100%;overflow:hidden}
   .turnbar #game-note{display:none}
   .turnbar #match-log-download,.turnbar #concede-match{min-height:24px;height:24px;line-height:18px}
 }
+
+/* Read-only field zoom: full artwork plus a scrollable four-column attachment list. */
+#card-zoom-art.zoom-with-attachments{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;padding:6px 4px 16px;box-sizing:border-box;touch-action:pan-y}
+#card-zoom-art.zoom-with-attachments>img{flex:none;max-height:53dvh;max-width:100%;object-fit:contain}
+#card-zoom-art.zoom-with-attachments>.card-fallback{flex:none;min-height:0;max-height:53dvh}
+#card-zoom .zoom-attachments{width:100%;flex:none;background:#fff;color:#172d32;border-radius:10px;padding:10px;box-sizing:border-box;margin-top:8px}
+#card-zoom .zoom-attachments h3{font-size:15px;margin:0 0 4px}
+#card-zoom .zoom-attachments p{font-size:12px;margin:0 0 8px}
+#card-zoom .zoom-attachment-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#card-zoom .zoom-attachment-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;border:1px solid #cbd9d0;border-radius:5px;background:#fff;color:#172d32;padding:3px;touch-action:pan-y}
+#card-zoom .zoom-attachment-art{display:block;width:100%;aspect-ratio:63/88;min-width:0}
+#card-zoom .zoom-attachment-art img{width:100%;height:100%;max-height:none;object-fit:contain}
+#card-zoom .zoom-attachment-art img[hidden]{display:none!important}
+#card-zoom .zoom-attachment-name{font-size:11px;line-height:1.3;overflow-wrap:anywhere;max-width:100%}
+
+/* Long-press the visible Pokémon artwork in a scrollable target grid.
+   In landscape, reserve enough vertical room for the image above the footer. */
+@media(orientation:landscape) and (max-height:520px){
+ #deck-selection-panel.attachment-grid-panel .deck-selection-art{max-height:72px}
+ #sheet:has(#deck-selection-panel.attachment-grid-panel)[open]{height:94dvh;max-height:94dvh;padding:8px}
+ #deck-selection-panel.attachment-grid-panel .deck-selection-summary{padding:3px 5px;gap:1px 5px}
+ #deck-selection-panel.attachment-grid-panel .selection-footer{padding:2px 0}
+}
+#card-zoom-art.zoom-with-attachments>img,#card-zoom .zoom-attachment-art img{touch-action:pan-y}
+#card-zoom-art.zoom-with-attachments{overscroll-behavior:contain}
