@@ -1135,6 +1135,21 @@ function chooseFreeDrawBeforeSpend(input,normal,runtime){
   return choice;
 }
 
+// Preserve a legal alternative when a voluntary self-knockout would remove
+// the final surviving Pokémon. Mandatory choices stay with the engine.
+function avoidLastPokemonSelfKO(input,runtime){
+  const {observation:g,legalActions}=input;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    !legalActions.some(a=>a.type==='end_turn'))return input;
+  const own=g.players.find(p=>p.id===g.turnPlayer);
+  const alive=own?field(own).filter(c=>hp(c)>0):[];
+  if(alive.length!==1)return input;
+  const holder=alive[0];
+  const filtered=legalActions.filter(a=>a.type!=='use_ability'||a.sourceInstanceId!==id(holder)||
+    runtime.record(holder)?.abilities?.find(e=>e.effectId===a.abilityId)?.plan?.selfKnockout!==true);
+  return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
+}
+
 // With little time left before deck-out, conserve a bench slot and the next
 // draw when a search-only entry has no visible development role.
 function conserveSearchBench(input,runtime){
@@ -1158,7 +1173,7 @@ function conserveSearchBench(input,runtime){
 
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
-  input=conserveSearchBench(input,runtime);
+  input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
