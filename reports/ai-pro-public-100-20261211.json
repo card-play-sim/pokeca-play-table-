@@ -1,0 +1,1286 @@
+{
+  "bundleSha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+  "decks": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "name": "ドラパルトex／ヨノワール",
+      "sourceRef": "https://hashimu.com/official-events/2927",
+      "htmlSha256": "9a0c0397b3386a4e281f91dedeafa30c4165b39b48c6378fb35eed117f492aa1"
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "name": "タケルライコex／ファイアローex",
+      "sourceRef": "https://hashimu.com/official-events/2910",
+      "htmlSha256": "12949de5207951b716196e6a5f5ff1c6e29eaacea01b5cafb924c997e874b585"
+    }
+  ],
+  "offset": 24,
+  "requested": 100,
+  "attempted": 100,
+  "result": {
+    "wins": 54,
+    "losses": 46,
+    "draws": 0,
+    "unfinished": 0
+  },
+  "deckResults": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "wins": 39,
+      "losses": 11,
+      "draws": 0,
+      "unfinished": 0
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "wins": 15,
+      "losses": 35,
+      "draws": 0,
+      "unfinished": 0
+    }
+  ],
+  "timing": {
+    "pro": {
+      "count": 1210,
+      "mean": 741.7998325619931,
+      "median": 452.35519899986684,
+      "p95": 2322.4089099995326,
+      "max": 7933.492026999826,
+      "over10Sec": 0
+    },
+    "standard": {
+      "count": 1240,
+      "mean": 537.9213616354775,
+      "median": 361.88455899999826,
+      "p95": 1686.2761610003654,
+      "max": 8330.234648999874,
+      "over10Sec": 0
+    }
+  },
+  "privacy": [
+    {
+      "gameSeed": 1361165137,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1361165137,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    }
+  ],
+  "matches": [
+    {
+      "i": 24,
+      "seed": 1361165137,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 25,
+      "seed": 1361165137,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 26,
+      "seed": 1361165137,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 27,
+      "seed": 1361165137,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 28,
+      "seed": 4015600898,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 29,
+      "seed": 4015600898,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 30,
+      "seed": 4015600898,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 31,
+      "seed": 4015600898,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 32,
+      "seed": 2375069363,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 33,
+      "seed": 2375069363,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 34,
+      "seed": 2375069363,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 35,
+      "seed": 2375069363,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 36,
+      "seed": 734537828,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 37,
+      "seed": 734537828,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 38,
+      "seed": 734537828,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 39,
+      "seed": 734537828,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 40,
+      "seed": 3388973589,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 41,
+      "seed": 3388973589,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 42,
+      "seed": 3388973589,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 43,
+      "seed": 3388973589,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 44,
+      "seed": 1748442054,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 45,
+      "seed": 1748442054,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 46,
+      "seed": 1748442054,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 47,
+      "seed": 1748442054,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 48,
+      "seed": 107910519,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 49,
+      "seed": 107910519,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 50,
+      "seed": 107910519,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 51,
+      "seed": 107910519,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 52,
+      "seed": 2762346280,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 53,
+      "seed": 2762346280,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 54,
+      "seed": 2762346280,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 55,
+      "seed": 2762346280,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 56,
+      "seed": 1121814745,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 57,
+      "seed": 1121814745,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 58,
+      "seed": 1121814745,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 59,
+      "seed": 1121814745,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 60,
+      "seed": 3776250506,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 61,
+      "seed": 3776250506,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 62,
+      "seed": 3776250506,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 63,
+      "seed": 3776250506,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 64,
+      "seed": 2135718971,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 65,
+      "seed": 2135718971,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 66,
+      "seed": 2135718971,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 67,
+      "seed": 2135718971,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 68,
+      "seed": 495187436,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 69,
+      "seed": 495187436,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 70,
+      "seed": 495187436,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 71,
+      "seed": 495187436,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 72,
+      "seed": 3149623197,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 73,
+      "seed": 3149623197,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 74,
+      "seed": 3149623197,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 75,
+      "seed": 3149623197,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 76,
+      "seed": 1509091662,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 77,
+      "seed": 1509091662,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 78,
+      "seed": 1509091662,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 79,
+      "seed": 1509091662,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 80,
+      "seed": 4163527423,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 81,
+      "seed": 4163527423,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 82,
+      "seed": 4163527423,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 83,
+      "seed": 4163527423,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 84,
+      "seed": 2522995888,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 85,
+      "seed": 2522995888,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 86,
+      "seed": 2522995888,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 87,
+      "seed": 2522995888,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 88,
+      "seed": 882464353,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 89,
+      "seed": 882464353,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 90,
+      "seed": 882464353,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 91,
+      "seed": 882464353,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 92,
+      "seed": 3536900114,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 93,
+      "seed": 3536900114,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 94,
+      "seed": 3536900114,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 95,
+      "seed": 3536900114,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 96,
+      "seed": 1896368579,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 97,
+      "seed": 1896368579,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 98,
+      "seed": 1896368579,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 99,
+      "seed": 1896368579,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 100,
+      "seed": 255837044,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 101,
+      "seed": 255837044,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 102,
+      "seed": 255837044,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 103,
+      "seed": 255837044,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 104,
+      "seed": 2910272805,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 105,
+      "seed": 2910272805,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 106,
+      "seed": 2910272805,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 107,
+      "seed": 2910272805,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 108,
+      "seed": 1269741270,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 109,
+      "seed": 1269741270,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 110,
+      "seed": 1269741270,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 111,
+      "seed": 1269741270,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 112,
+      "seed": 3924177031,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 113,
+      "seed": 3924177031,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 114,
+      "seed": 3924177031,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 115,
+      "seed": 3924177031,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 116,
+      "seed": 2283645496,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 117,
+      "seed": 2283645496,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 118,
+      "seed": 2283645496,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 119,
+      "seed": 2283645496,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 120,
+      "seed": 643113961,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 121,
+      "seed": 643113961,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 122,
+      "seed": 643113961,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 123,
+      "seed": 643113961,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    }
+  ],
+  "candidateCommit": "104a5b00a48bb769d0488668cf3f02f816481b6c",
+  "baselineCommit": "8d724c3a6d1b60413f4352701a37dfc968d88804",
+  "legalDispatches": 7373,
+  "behaviorAudit": {
+    "definition": "Optional last-living-Pokémon self-KO and exact repeated public observation with the same voluntary ability on the same turn. Amounts are counts across all logged decisions, not rates for all classes of misplay.",
+    "policies": {
+      "pro": {
+        "decisions": 3826,
+        "lastPokemonSelfKO": 0,
+        "sameStateRepeatedAbility": 0
+      },
+      "standard": {
+        "decisions": 3547,
+        "lastPokemonSelfKO": 1,
+        "sameStateRepeatedAbility": 0
+      }
+    }
+  },
+  "seatResults": {
+    "first": {
+      "games": 50,
+      "proWins": 22
+    },
+    "second": {
+      "games": 50,
+      "proWins": 32
+    }
+  },
+  "receiptHashes": {
+    "24.json.gz": "1b75d0861e5b01be0a4740e1c73e2151c37aaea04667632d5378e3c958f7a7e1",
+    "25.json.gz": "e521bef06868470256a42b5bee0aabe0a7107f8a58933720e0259b735f0b1af0",
+    "26.json.gz": "fa7c9c97e185e9d84503c2ec390026d9deca3691e447eeddb0cde1f444f3649a",
+    "27.json.gz": "823fbf1cd097ae16857c0dfac3ca7e74b8712514a254ccb9b4ee2d75eb72457a",
+    "28.json.gz": "e1341ff6dc21dce1c8313d05fb867e4efab8ac659b8d0fd50ae8879ec6f8b3ff",
+    "29.json.gz": "5703e8e49c3df4ecd2805a41f9c3b68e32e75e31c4a710377a7268b62ae9b68c",
+    "30.json.gz": "1e384bb7283a32689a178b7c0977afeb94bfe933c0df1bfc64477dae26a1fcb9",
+    "31.json.gz": "e2cb8eb1edce0ab5cfbb3a45120f18abebd649a27312f1ceec8bda36b67c96b2",
+    "32.json.gz": "be06636f118efee29e6e7b54cfd26c91ee869e7f22808c05019605c946e8c7e8",
+    "33.json.gz": "e41223e84c2963d72d84c2558c6704f388c408171e5827626bb7e02aa12b1b95",
+    "34.json.gz": "83f9620af725cf2dca77a098929e6a0473a32db3f62ea7e12ace934b4a2160be",
+    "35.json.gz": "097fe4f559a0287bacac297bedb3eb859c6044430110bcfae7f40d84240ea973",
+    "36.json.gz": "8476a29e1120ff3b8f012b2bb7247f82ebe573526fc476f515d0c8bb5ab5daf3",
+    "37.json.gz": "01b968dda97add6a2a777cbf7e02f2823d98664085278b05c614357f7b1cea93",
+    "38.json.gz": "d5a9bf81cf9b456eab46c2f4d4aeb5d0edbb12886f53fe1bde8be2e34b931fad",
+    "39.json.gz": "01123e89c5b037fa9e59416345dc4def6c418096cbaa3563b64c0e3d04c67468",
+    "40.json.gz": "7e83a647d5681213207216dd129c83cf2c92870ec67ce102b857ab2adc2fde7c",
+    "41.json.gz": "8a490cc9c4e0b1512eb0c164bab09c312e37b10c941826c9eae4e5dbe15438a0",
+    "42.json.gz": "d7f7f324e4481f4d4a33be524a515fe85d6e4d0c807d173807460315339f4b7f",
+    "43.json.gz": "389e5863004853483d57daf9e1cba7fdec04779adf012c305c9804b69ebdd90c",
+    "44.json.gz": "3b1e4f1c3ce35c73cfcf247d4d2d1a4701dcb4de79f4f620b9c30d46a6531833",
+    "45.json.gz": "5c3a95abe998f467cdae1060c4b942bb1be641aa115645dffc5b01d12a14d39d",
+    "46.json.gz": "c3e695a1768a78da2c659542e95e5a2a8d372bf39bb15d268c8733c560bc2829",
+    "47.json.gz": "aaca5df118f09d8f771915ba1f4abb8c402ab5de577d253365a04dc8559882c6",
+    "48.json.gz": "05a4ce97d3845410290dc594085624862495289bab394fe018323eab49c25097",
+    "49.json.gz": "a3d447138e08b52ff50845eea487322e1677339a104a6f777f1cf491989da9f2",
+    "50.json.gz": "8d83d231eb82ea490f767b9fcafe84b2d47b7ab66d52c01266e1699ab4eda887",
+    "51.json.gz": "28023d9cc42ed471ba41139ed1faae7e27af0cbd7302ac0e7a6135b1cf20b9fa",
+    "52.json.gz": "5c25be156f26268eb371216377d4bc9ddb268c1f7284078d7245146ad4890f6f",
+    "53.json.gz": "c51d82cd04aa50750840f9fd242c209c61d9de863e9e84bb58a974232af76e90",
+    "54.json.gz": "9422f099ae4572811f97f1cd8f6832326380a6c8ec8382acaa012af8a8936ca2",
+    "55.json.gz": "6ac495171c6bf1a422333ddc08f4b1f749b91966f088aa762f66611baea4eb87",
+    "56.json.gz": "4166528a965000df00e62dff73b1adfa2d89d23f539f23ff232d6de853a3cf7e",
+    "57.json.gz": "4cd0ead00ba9bb230054834e814fb12253b2995bf958729f10d449e2c80c9073",
+    "58.json.gz": "b89992a8f9d49d8e36804c6d0cecd10ca59116d820fa7ea9b1ce16d2e0dea894",
+    "59.json.gz": "2adf9a533d84bb22e834e8b0e7487cc936992c5b2552968557c9c8858bac201c",
+    "60.json.gz": "98f4e58ab6b55342d49f1c5891f0e6860c9cefdb62d37f844f99c188052404e7",
+    "61.json.gz": "654566ac391ba47502ca8c27b5e2928e5b4900086acf878c43aa9f6a0bb66cd0",
+    "62.json.gz": "3fcabe1b5b324877ba32465839c00a69356e316177525fa98dcd8fc0bcd2b939",
+    "63.json.gz": "e2cddd830c8bb5efdbf89e5d9c65022e45afc3b37d28c504f2fccf987c1706e9",
+    "64.json.gz": "c85673fbec060d0e894dbbfa32b7e37be2daff6e3c798b1b66da72c6d5fd9dab",
+    "65.json.gz": "f4646f602006bd1a489971d68989143b6c195c6a7e7915364c3ad0a3376551da",
+    "66.json.gz": "9e76059bab3a4f7237e2f4b4f90b02cd01280eb10c2a612f8708f0e626b13d1d",
+    "67.json.gz": "7203793bf4ea6c8985ce82b940e05c20193d33a4cda6593c46a70817b61e1762",
+    "68.json.gz": "dd2b84774b4df4a85261d3fa7719f33e4da275a2ba08a61c18ffae49aa6bea48",
+    "69.json.gz": "0e0662e82a8e0363484cbdee0d55d75de2c7a9a2ed9c44a4017ca5d7c4b1190d",
+    "70.json.gz": "7a099e63ec6a46cf67aaf85462c466c7b61a1d07303f45fb73465026a5984d8c",
+    "71.json.gz": "040c881ea1119059bcf44d5d4800865a1bfac6426e0e3f32c05e28fcc4baea8c",
+    "72.json.gz": "f734c923bab62ce1dae657be805d2127a4de7bb26d206e450e2a4e92520b74d6",
+    "73.json.gz": "4a37d9ecf65fde7a9f883a747ab26c40c9b9c4e274c828010a785d1e4e3ab360",
+    "74.json.gz": "7746ab4faeead5435b0421f1aa7b099cd6fc7ef81b573e206c48ddca70d54001",
+    "75.json.gz": "2a89dee776a9a834b049384a613ed43b14b398a0727c8b26382ab6b7da0f6f9d",
+    "76.json.gz": "fb6cb9be900eb73722b6825d0e85236c1aa8de48fe4976989d17f5f4cd66eba5",
+    "77.json.gz": "a90b37be79cf82f661e61df6def3099fe279600173ce964b44267f2d2513c037",
+    "78.json.gz": "1f20168d0ef57c48bc77493284d9fce6c07853c4617b09e5eb9d8c1195d0503d",
+    "79.json.gz": "d341caa698fd959efb16f9569f01524285a819277d43ca6ffebef223d0dbde60",
+    "80.json.gz": "466b4d7efd4d64f3a8bc31c3247af9de54204bb8002c669ca772b14a1fe1a19d",
+    "81.json.gz": "8f633e4688711a9b404b302f6b4ac931817613c983754263325565711ac0c398",
+    "82.json.gz": "c880ea397d1ddbaf409660e393b0da0044c6c3659b6d5c5e57aa4c0baee00f9c",
+    "83.json.gz": "255eea166fd2691026e496b41ef12d1319142738cc1551084fec3ba5ee97e5c8",
+    "84.json.gz": "62429e76c88ef50eb0c0c2efff54a42968024525ae958723ef5f96f7fb02815e",
+    "85.json.gz": "164d82bb51cb2e48d326b60270ebb67fba8f4e9a155d0cecdd688df314dea940",
+    "86.json.gz": "3b6ba3288bf6880bb301627434eebaf0d436b9eb5acb9517f64432a6537f4b81",
+    "87.json.gz": "78c803f1601b55d56a6f5d8db6ca6962099044a10ba672cdb5cdf463a1f39073",
+    "88.json.gz": "bd5219d2742ce76ec82c80f4f41e811b6e8bb070d2b4ffc65bf2b74abe8377b1",
+    "89.json.gz": "ef1ece392f1c82f2b65df13ace4daacaf35cd477e076a9594e7b141dcc9d3e74",
+    "90.json.gz": "bf9210015f1b2b08396d10ce7cc226f43046cce9543b4b8bcd78f4551feb8c0b",
+    "91.json.gz": "6e6392e2382ca8a2b38458f11742da4605f0afe27f0731b9dfbb128e854f7399",
+    "92.json.gz": "4e74a33e2c4c926bb7eacad60d36577869f2b06030104b75f12c0990bfdf74f0",
+    "93.json.gz": "3fc45d77a73c3cd3043f10b0761290b3ed9f176eb36214140de3321035326dc2",
+    "94.json.gz": "38594ea6f12504d1d917184174b0128fde42974a77858e0fd156857f1e18bff7",
+    "95.json.gz": "ed40f55adda6b7c2f96a9ab1453117d7e4e9578e24470eee76f08c7755839a6b",
+    "96.json.gz": "d5c788b71f3a8099fa859f38b90d2ebb22e2e5326f77776a8f732bc44cc7a0f9",
+    "97.json.gz": "0faed724bf35a6494e0604755efd693cd646d83172aae468ec7f3c2f98c49a9b",
+    "98.json.gz": "78de729eb8c44cfb39d4c3a452d793ea7c9154cf0a60ed49d7a4566b0563c5b1",
+    "99.json.gz": "e6b5f71a547828ec29d31f84b6ce6f4324f1bca6301b071a3b54db022d92b068",
+    "100.json.gz": "fd52ea885b37ca51eafa07b8660d1902be04c686d857477826f9ca12d6997152",
+    "101.json.gz": "51fe9d223e89a5c113e00f2eef9254959fd8b4dad24ec4be5430e03ae582ad7f",
+    "102.json.gz": "c517bac1e11a9318284b09032005d0d4272cd284a2c1c1069fdba244829229b5",
+    "103.json.gz": "eb5177b80c0213a53876ac27c098f0bca0cd6db0558d1eca6b61c8f29670e880",
+    "104.json.gz": "c6d041bad0bf4de62dede7d5d5d1322e7be7635dbfb452950e1af873acff46e3",
+    "105.json.gz": "f74c4e6d259bd9118c614246026b4f383bf3ac2184d2c1ffd670c8d5930c1e46",
+    "106.json.gz": "4fc8eb8afe3ee1cc1b64a29f6260702fcc0c4d4c21b93fa1200359ca9a1574fc",
+    "107.json.gz": "de742df9ab343b59a7806a978ddf0c15eb19789cb713992e77d16be5d0716fd6",
+    "108.json.gz": "e253d52948140227abc34a4438a8c307407996c1e29b151eef89ee5246dde479",
+    "109.json.gz": "66090fe8fd24ed9da26dd86bc4d67af3810404dc097971bf9aa3c0b68a65963c",
+    "110.json.gz": "a22afe5677cd5df1c9e0ff88581937313f9968b61d89fb28c219a5c554842d6b",
+    "111.json.gz": "b05b0fc3fc1781825febabebfae5979f42985c14c24e2d0567dabc62a5839b1d",
+    "112.json.gz": "26ac818cbe6022d94f208180037f0db2324a82cbe9f35febda543d05cc1fab67",
+    "113.json.gz": "6b510c8deb397ccf6f43b361bf05f90a918d251a7f4b58f46166352d308259a1",
+    "114.json.gz": "27367976628b194bc590f0d1333c3af70ced86e0a017948beca02d8f7462b2c3",
+    "115.json.gz": "068d496a6625b0565e7a42b680e1caaafc06d94b949fabc352de8f1a418317f7",
+    "116.json.gz": "f515080dfda8386e2a72c4d73f68c6597450aac6c9e46ad8d8abd93b2b76d79e",
+    "117.json.gz": "82df2d2876920256ca33861e04e4a3531f3e8cb1e6cbc089034aff7b218f64e8",
+    "118.json.gz": "ec828008dfb3eff3edf4fb0b5f84c9c96bba4fabe96fede046209ad3b80f1f9e",
+    "119.json.gz": "0c139225a42a2c754955e633b6cc74942630c7420ef36eed2bceefeca94a6aec",
+    "120.json.gz": "7a4e3705bd0e6969a10df0a7f14bb209e3c52fc22c1724539298d27cf45f93ec",
+    "121.json.gz": "8bbe075aa074919bb2bf6cdc9c9ab89f5712d37b4276f20443f00b1e973b6231",
+    "122.json.gz": "0e46c643805f55b7585984529279a2c54e095ce5ee3cfecdffdc60035b94392e",
+    "123.json.gz": "062e901776ed2e30658f1e129f02e5871026f38e65045524f593756d7fc23b17"
+  }
+}
