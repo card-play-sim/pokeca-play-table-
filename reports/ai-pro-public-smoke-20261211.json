@@ -1,0 +1,319 @@
+{
+  "bundleSha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+  "decks": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "name": "ドラパルトex／ヨノワール",
+      "sourceRef": "https://hashimu.com/official-events/2927",
+      "htmlSha256": "9a0c0397b3386a4e281f91dedeafa30c4165b39b48c6378fb35eed117f492aa1"
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "name": "タケルライコex／ファイアローex",
+      "sourceRef": "https://hashimu.com/official-events/2910",
+      "htmlSha256": "12949de5207951b716196e6a5f5ff1c6e29eaacea01b5cafb924c997e874b585"
+    }
+  ],
+  "offset": 20,
+  "requested": 4,
+  "attempted": 4,
+  "result": {
+    "wins": 3,
+    "losses": 1,
+    "draws": 0,
+    "unfinished": 0
+  },
+  "deckResults": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "wins": 2,
+      "losses": 0,
+      "draws": 0,
+      "unfinished": 0
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "wins": 1,
+      "losses": 1,
+      "draws": 0,
+      "unfinished": 0
+    }
+  ],
+  "timing": {
+    "pro": {
+      "count": 43,
+      "mean": 1704.5352527209304,
+      "median": 876.0797630000052,
+      "p95": 5584.43675500001,
+      "max": 8788.668622000005,
+      "over10Sec": 0
+    },
+    "standard": {
+      "count": 44,
+      "mean": 828.1823300454532,
+      "median": 486.1703759999946,
+      "p95": 2885.7371329999733,
+      "max": 4624.4405469999765,
+      "over10Sec": 0
+    }
+  },
+  "privacy": [
+    {
+      "gameSeed": 3001696672,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 3001696672,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    }
+  ],
+  "matches": [
+    {
+      "i": 20,
+      "seed": 3001696672,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 21,
+      "seed": 3001696672,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 22,
+      "seed": 3001696672,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "you",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 23,
+      "seed": 3001696672,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    }
+  ],
+  "baselineCommit": "8d724c3a6d1b60413f4352701a37dfc968d88804",
+  "candidateCommit": "104a5b00a48bb769d0488668cf3f02f816481b6c",
+  "sourceFixtureCounts": {
+    "teacherRecovered": 29,
+    "relatedTestsPassed": 49,
+    "energyCycleCasesPassed": 9,
+    "openingHiddenVariationsPassed": 8
+  },
+  "browser": {
+    "savedDeckOptions": 3,
+    "explicitChoiceRequired": true,
+    "unplayableOpponentRejected": true,
+    "mirrorMatchSelectable": true,
+    "fiveColumnOpponentGrid": true,
+    "randomEligibleOnly": true,
+    "blindRandomDrawAtConfirmation": true,
+    "humanDeck": "opponent-selection-A",
+    "opponentDeck": "opponent-selection-B",
+    "bothDecks60VerifiedOfficialPrints": true,
+    "opponentNotFixedDeck": true,
+    "openedRealMatch": true,
+    "savedSessionExactAfterReload": true,
+    "savedDecksUnchanged": true,
+    "aiProActualWorkerAndRestore": true,
+    "aiProTurnbarNoClipping": true,
+    "javascriptErrors": [],
+    "physicalAndroidVerified": false
+  },
+  "receiptHashes": {
+    "20.json.gz": "3213cfc58969f6dc83d23b940a48010efb0f8ab0d1c8dc5fed5d5b28829b3dbf",
+    "21.json.gz": "dd39e60d2b891b68558a3fcb34dcb75bf07ba2690e62f6b489a9b9352b353d2e",
+    "22.json.gz": "9323584173ff2f8c5c61c7ad221968542de698ddcde6e2ce9647688b6d373817",
+    "23.json.gz": "0c8a547c111cd1acb35d105cd2ea6d55cd2b01da7456b2cc8560fae12fe3b6fc"
+  },
+  "legalDispatches": 292
+}
