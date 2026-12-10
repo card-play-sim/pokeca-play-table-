@@ -108,3 +108,30 @@ function liveDevolution(){
  console.log('CLOCK_DIFFERENT_ALAKAZAM_REAL_MATCH_PASS',alakazams.slice(0,2).map(r=>r.officialCardId).join(','));
 }
 liveDevolution();
+
+async function auditEveryEntryPrint(){
+ const groups={bench:[],evolve:[]};let cases=0;
+ for(const r of records){
+  for(const a of r.abilities||[]){
+   const group=a.plan?.origin==='evolve'?'evolve':a.plan?.origin==='bench'||a.plan?.mechanic==='MEOWTH_ENTRY'?'bench':null;
+   if(!group)continue;
+   groups[group].push({id:r.officialCardId,name:r.name,ability:a.name,mechanic:a.plan.mechanic});
+   for(const enabled of [false,true]){
+    const mon={id:'holder',name:r.name},player={id:'you',active:{id:'other'},bench:[mon],hand:[]},state={status:'active',turnPlayer:'you',players:[player],history:[]};
+    let prompts=0,uses=0;
+    const option={kind:'ability',enabled,label:a.name,action:{type:'use_ability',abilityId:a.effectId},referenceEffect:{plan:a.plan}};
+    const ui=build(()=>state,{getPokemonActions:()=>[option]},c=>c?.id,async msg=>{assert(msg.includes(r.name)&&msg.includes(a.name));prompts++;return true;},async(o,s)=>{assert.equal(o,option);assert(s.entryConfirmed);uses++;},{open:false},()=>({open:false}),null,{getReferenceEffectRecord:()=>null},async()=>[],()=>assert.fail('unexpected dispatch'));
+    assert(ui.isImmediateHandEntryOption(option),r.officialCardId);
+    await ui.offerImmediateHandPlacement(group==='evolve'?{type:'evolve',targetInstanceId:'holder'}:{type:'bench_basic',cardId:'holder'});
+    assert.equal(prompts,Number(enabled),r.officialCardId);assert.equal(uses,Number(enabled),r.officialCardId);
+    // Trigger must not be presented by the other placement path.
+    await ui.offerImmediateHandPlacement(group==='evolve'?{type:'bench_basic',cardId:'holder'}:{type:'evolve',targetInstanceId:'holder'});
+    assert.equal(prompts,Number(enabled),r.officialCardId);assert.equal(uses,Number(enabled),r.officialCardId);cases+=2;
+   }
+  }
+ }
+ assert.equal(new Set(groups.evolve.map(x=>x.id)).size,71);
+ assert.equal(new Set(groups.bench.map(x=>x.id)).size,31);
+ console.log('ENTRY_ALL_PRINT_UI_PASS',JSON.stringify({benchPrints:31,evolutionPrints:71,cases,groups}));
+}
+auditEveryEntryPrint().catch(e=>{console.error(e);process.exitCode=1;});
