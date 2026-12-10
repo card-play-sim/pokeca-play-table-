@@ -9596,11 +9596,55 @@ function chooseTacticalCandidate(input) {
 }
 
 
+// Preserve the attachment or trainer until a no-cost hand improvement has
+// resolved. Only effects with a known net gain and no payment qualify.
+function chooseFreeDrawBeforeSpend(input,normal,runtime){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    !['attach_energy','play_item','play_supporter','end_turn'].includes(normal?.type)||
+    !legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=1||enemy.prizes<=1)return normal;
+  const hand=own.hand.length,deck=own.deckCount;
+  const attachment=normal.type==='attach_energy';
+  if(hand>(attachment?8:5)||!Number.isInteger(deck)||deck<5||legalActions.some(a=>a.type==='attack_turn'))return normal;
+  // Don't displace a proven winning deterministic trainer continuation.
+  if(normal.type!=='end_turn'){
+    const after=runtime.previewAITransition(g,actor,normal,{tactical:true});
+    if(after){
+      for(const move of runtime.previewAIOptions(after,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+        const hit=runtime.previewAIAttack(after,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+        if(hit.exact&&(hit.win||hit.damage>=hp(enemy.active)))return normal;
+      }
+    }
+  }
+  let choice=normal,best=0;
+  for(const a of legalActions){
+    if(a.type!=='use_ability'||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)continue;
+    const plan=effectPlan(own,a,runtime);
+    const commands=plan?.commands;
+    const draw=commands?.length===1&&commands[0]==='DRAW';
+    const selectTop=attachment&&plan?.mechanic==='RECON'&&
+      commands?.join(',')==='SEARCH_DECK,ADD_TO_HAND,RETURN_TO_DECK';
+    const amount=selectTop?1:!draw?0:plan.mechanic==='DASH'?2:plan.mechanic==='ABILITY_DRAW_CARDS'?plan.amount:
+      plan.mechanic==='HAND_LIMIT_DRAW_ABILITY'?plan.limit-hand:0;
+    if(!Number.isInteger(amount)||amount<1||deck-amount<3||hand+amount>(attachment?9:8))continue;
+    if(amount>best){best=amount;choice=a;}
+  }
+  return choice;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
+  const information=chooseFreeDrawBeforeSpend(input,normal,runtime);
+  if(information!==normal){
+    onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
+    return information;
+  }
   return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});
 }
 

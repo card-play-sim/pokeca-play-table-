@@ -119,10 +119,11 @@ async function main(){
  for(let i=offset;i<offset+requested;i++){
   const seed=Math.imul(730011+Math.floor(i/4),2654435761)>>>0;
   const firstPlayer=i%4<2?'you':'ai',proSeat=i%2?'ai':'you';
-  const {log,...match}=await play({decks,seed,firstPlayer,proSeat,audit:i<4});
+  const {log,...match}=await play({decks,seed,firstPlayer,proSeat,audit:i<offset+4});
   fs.writeFileSync(out+'/'+i+'.json.gz',gzipSync(JSON.stringify({seed,firstPlayer,proSeat,...match,log})));
   matches.push({i,seed,firstPlayer,proSeat,...match});
   console.log(JSON.stringify({i,seed,firstPlayer,proSeat,winner:match.winner,finished:match.finished,failure:match.failure,actions:log.length}));
+  if(!match.finished||match.privacy.some(p=>!p.observation||!p.menu||!p.standard||!p.pro))break;
  }
  const tally=rows=>({
   wins:rows.filter(m=>m.finished&&m.winner===m.proSeat).length,
@@ -132,13 +133,14 @@ async function main(){
  });
  const allTurns=matches.flatMap(m=>m.turns);
  const report={bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
-  decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,
+  decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
   timing:{pro:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),standard:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
   privacy:matches.flatMap(m=>m.privacy),matches:matches.map(({turns,privacy,...m})=>m)};
  fs.writeFileSync(out+'/summary-'+offset+'-'+requested+'.json',JSON.stringify(report,null,2));
  console.log(JSON.stringify({...report,matches:undefined,privacy:report.privacy.length}));
  assert.equal(report.result.unfinished,0,'unfinished games');
+ assert.equal(report.attempted,report.requested,'comparison stage did not complete');
  assert(report.privacy.every(p=>p.observation&&p.menu&&p.standard&&p.pro),'privacy variance');
 }
 if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1;});
