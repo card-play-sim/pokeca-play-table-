@@ -105,8 +105,13 @@ async def main():
    assert await page.locator('#deck-home-opponent-current').inner_text()=='相手：ランダム（対戦まで非公開）'
    assert '相手の60枚デッキ' not in await modal.inner_text()
    assert 'たねポケモンなし' not in await modal.inner_text()
-   assert await page.locator('#ai-training-mode').count()==0
-   assert await modal.locator('.match-ai-choice').inner_text()=='対戦AI：標準AI'
+   assert await page.locator('#ai-training-mode').input_value()=='standard'
+   assert await page.locator('#ai-training-mode option').evaluate_all('es=>es.map(e=>e.value)')==['standard','pro']
+   assert await page.locator('#ai-pro-disclosure').is_hidden()
+   await page.locator('#ai-training-mode').select_option('pro')
+   assert await page.locator('#ai-pro-disclosure').is_visible()
+   assert '裏サイド' in await page.locator('#ai-pro-disclosure').inner_text()
+   await page.locator('#ai-training-mode').select_option('standard')
    await random_picker.tap()
    assert await page.evaluate('window.__randomCalls')==0
    assert await random_picker.get_attribute('aria-pressed')=='false'
@@ -235,12 +240,36 @@ async def main():
   assert restored==game,'Opponent decks or the game state changed across reload'
   assert await page.evaluate('localStorage.getItem(PokecaSavedDecks.key)')==original
   assert not errors,errors
+  # Verify actual public selector -> isolated teacher decision -> persistence.
+  await page.locator('#battle-home').tap()
+  await page.locator('#deck-home-grid .deck-home-card').first.wait_for()
+  await page.get_by_role('button',name='対戦する',exact=True).first.tap()
+  await page.locator('#deck-home-confirm').wait_for(state='visible')
+  assert await page.locator('#ai-training-mode').input_value()=='standard'
+  await choose(fixture['ai']['id'])
+  await page.locator('#ai-training-mode').select_option('pro')
+  await start.tap()
+  await page.locator('#opening-compact').wait_for()
+  await page.locator('[data-opening-order="you"]').tap()
+  await finish_opening(page,bench=False)
+  await page.wait_for_function('document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
+  read_pro="""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro||null;}"""
+  initial=await page.evaluate(read_pro)
+  assert initial and initial['version']=='teacher-pro-20261210-v1'
+  assert all(len(p['entries'])==60 for p in initial['profiles'])
+  await page.reload(wait_until='domcontentloaded')
+  await page.wait_for_function('window.PokecaMobile&&document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
+  assert (await page.evaluate(read_pro))['version']==initial['version']
+  await page.locator('#end-turn').tap()
+  await page.locator('#confirm-ok').tap()
+  await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-20261210-v1'&&r.transitions>0);}""",timeout=120000)
+  assert not errors,errors
   report={'savedDeckOptions':3,'explicitChoiceRequired':True,
           'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,'fiveColumnOpponentGrid':True,'randomEligibleOnly':True,'blindRandomDrawAtConfirmation':True,
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
           'openedRealMatch':True,'savedSessionExactAfterReload':True,
-          'savedDecksUnchanged':True,'javascriptErrors':errors,
+          'savedDecksUnchanged':True,'aiProActualWorkerAndRestore':True,'javascriptErrors':errors,
           'physicalAndroidVerified':False}
   (ROOT/'artifacts').mkdir(exist_ok=True)
   (ROOT/'artifacts/saved-opponent-selection-browser.json').write_text(
