@@ -1,10 +1,11 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const src=fs.readFileSync('ui/mobile.js','utf8');
-const start=src.indexOf('          if(!showAITraining)return Pokeca.chooseTacticalCandidate(input);');
+const start=src.indexOf('          if(isProMatch())return chooseProAction(candidates,session);');
 const end=src.indexOf('\n        }\n      });',start);
 assert(start>=0&&end>start);
-const choose=new Function('showAITraining','Pokeca','aiTraining','port','input',src.slice(start,end));
+const route=new Function('showAITraining','Pokeca','aiTraining','port','input','isProMatch','chooseProAction','candidates','session',src.slice(start,end));
+const choose=(show,engine,training,port,input,pro=false,proPolicy=()=>{throw Error('standard must not enter private teacher policy');})=>route(show,engine,training,port,input,()=>pro,proPolicy,input.legalActions,port.getSessionId());
 const input={legalActions:[{type:'end_turn'}],observation:{}},port={getSessionId:()=>'legacy'};
 let calls=[];
 const engine={chooseTacticalCandidate:x=>{assert.equal(x,input);calls.push('standard');return x.legalActions[0];},choosePreparationCandidate:()=>{calls.push('trial');return 'trial';}};
@@ -13,6 +14,10 @@ assert.equal(choose(false,engine,hidden,port,input),input.legalActions[0]);asser
 calls=[];assert.equal(choose(true,engine,{trialMatch:()=>true},port,input),'trial');assert.deepEqual(calls,['trial']);
 calls=[];assert.equal(choose(true,engine,{trialMatch:()=>false,matchProfile:()=>({evolution:0,bench:0,energy:0})},port,input),input.legalActions[0]);assert.deepEqual(calls,['standard']);
 const section=src.slice(src.indexOf('  function installTrainingControls(){'),src.indexOf('  async function openTraining(){'));
-assert.match(section,/if\(!showAITraining\)\{[\s\S]*?対戦AI：標準AI[\s\S]*?return;[\s\S]*?new Option/);
-assert.match(src,/if\(!showAITraining\)\{chooseReferenceOpening\(manifest,0,\{\},aiTraining.standard\(\)\);return;\}/);
-console.log('PASS standard-only routing and diagnostic preservation');
+const ordinary=section.slice(section.indexOf('if(!showAITraining){'),section.indexOf('      return;'));
+assert.deepEqual([...ordinary.matchAll(/new Option\('[^']+','([^']+)'\)/g)].map(m=>m[1]),['standard','pro']);
+assert.match(ordinary,/相手の手札・山札・裏サイド/);
+assert.doesNotMatch(ordinary,/ai-training-open|ai-deck-training-open|aiTraining.adopted/);
+assert.match(src,/if\(!showAITraining\)\{const select=\$\('ai-training-mode'\),profile=select\?\.value==='pro'\?'pro':aiTraining.standard\(\);if\(select\)\{select.value='standard';select.onchange\?\.\(\);\}chooseReferenceOpening\(manifest,0,\{\},profile\);return;\}/);
+calls=[];const answer=choose(false,engine,hidden,port,input,true,(actions,session)=>{assert.equal(actions,input.legalActions);assert.equal(session,'legacy');calls.push('pro');return 'teacher';});assert.equal(answer,'teacher');assert.deepEqual(calls,['pro']);
+console.log('PASS default standard routing, explicit private teacher routing and diagnostic preservation');

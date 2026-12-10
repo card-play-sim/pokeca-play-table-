@@ -32,6 +32,12 @@ test('save and restore use the existing session contract', () => {
   assert.match(source, /port\.getResumeSnapshot\(\)/);
   assert.match(source, /store\.save\(snapshot\)/);
   assert.match(source, /restoreLiveGame\(await store\.read\(item\.matchId\)\)/);
-  assert.match(source, /function restoreLiveGame\(snapshot\)\{\s*const result=port\.restoreSession\(snapshot\);\s*if\(result\.ok\)Pokeca\.markLiveCoinGame\(game\);\s*return result;/);
+  const restore = source.slice(source.indexOf('  function restoreLiveGame(snapshot){'), source.indexOf('  port=Pokeca.createUIPort'));
+  assert.match(restore, /const result=port\.restoreSession\(snapshot\);\s*if\(result\.ok\)Pokeca\.markLiveCoinGame\(game\);/);
+  assert.match(restore, /if\(config&&!validProConfig\(config\)\)return \{ok:false/);
+  assert.match(restore, /if\(result\.ok\)\{if\(config\)proSession=port\.getSessionId\(\);render\(\);\}/);
+  assert.match(restore, /else\{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;\}/);
+  assert.match(restore, /return result;/);
+  assert.match(source,/function proResumeSnapshot\(\)\{const snapshot=port\.getResumeSnapshot\(\);if\(isProMatch\(\)\)snapshot.uiAIPro=/);
   assert.match(source, /if\(!result\.ok\)throw Error/);
 });

@@ -1,0 +1,2 @@
+# Teacher AI recovery (#418)
+Recovered source text from project Library; raw-byte materialization unavailable, original hash not verified. Research only. No live policy/UI changes. Some auxiliary modules are not wired into teacher-integrated.cjs. Tests use fixtures, not proof of real match strength. Before exposure, run recovered tests, real-engine benchmark and browser integration with explicit mode/knowledge disclosure, bounded isolated chance sampling and session persistence. Do not merge or publish solely on this recovery.
