@@ -16,7 +16,7 @@ async def main():
   await page.reload();await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"')
   async def snap():return await page.evaluate('PokecaMobile.port.getSnapshot()')
   async def saved():await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
-  async def zoom(selector,expected_name=None,background_close=False):
+  async def zoom(selector,expected_name=None,background_close=False,keep_open=False):
    before=await snap();el=page.locator(selector);await el.scroll_into_view_if_needed();box=await el.evaluate('e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);if(!r.width||!r.height||!e.contains(hit))throw Error("ZOOM_TARGET_NOT_HITTABLE:"+hit?.outerHTML);return r.toJSON();}');cdp=await c.new_cdp_session(page)
    await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]});await page.wait_for_timeout(600)
    await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
@@ -26,6 +26,8 @@ async def main():
    if expected_name:
     assert await images.first.get_attribute('alt')==expected_name
     assert await images.first.evaluate('async img=>{await img.decode();return img.naturalWidth>0&&img.currentSrc.startsWith("https://www.pokemon-card.com/")}')
+   if keep_open:
+    await page.wait_for_timeout(750);return
    if background_close:
     box=await page.locator('#card-zoom-art').bounding_box()
     await page.touchscreen.tap(box['x']+4,box['y']+box['height']/2)
@@ -55,7 +57,22 @@ async def main():
     const energy=strip.getBoundingClientRect(),card=strip.parentElement.getBoundingClientRect();
     return energy.bottom<=card.bottom;
    }''')
-   await zoom('#self-active .card');await zoom('#self-hand .card:first-child')
+   await zoom('#self-active .card',keep_open=True)
+   assert await page.locator('.zoom-attachment-card').count()==2
+   assert await page.locator('.zoom-attachment-grid').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===4&&e.scrollWidth<=e.clientWidth+1')
+   assert 'エネルギー 3枚・どうぐ 0枚' in await page.locator('.zoom-attachments').inner_text()
+   assert '基本悪エネルギー ×2' in await page.locator('.zoom-attachments').inner_text()
+   await page.locator('.zoom-attachment-card').first.tap()
+   assert await page.locator('#card-zoom-art.zoom-attachment-detail').count()==1
+   await page.get_by_role('button',name='ポケモンの拡大に戻る').tap()
+   assert await page.locator('.zoom-attachment-card').count()==2
+   await page.locator('#card-zoom-close').tap()
+   assert await snap()==s
+   await page.wait_for_timeout(750)
+   await zoom('#opponent-active .card',keep_open=True)
+   assert '装着なし' in await page.locator('.zoom-attachments').inner_text()
+   await page.locator('#card-zoom-close').tap();await page.wait_for_timeout(750)
+   await zoom('#self-hand .card:first-child')
    await page.screenshot(path=str(ROOT/f'artifacts/ui-control-008-{width}.png'),full_page=True)
    reports.append({'viewport':[width,height],'withinViewport':True,'legalMarksMatchPort':True,'zoneBacksAndCounts':True,'longPressNoMutation':True,'specialEnergyName':True})
   # A real paired stadium uses its physical IDs and full official print without clipping.
@@ -126,6 +143,17 @@ async def main():
   assert 'ヒーローマント' in await target.locator('.selection-attachments').inner_text()
   assert await art.get_attribute('alt')=='マシマシラ'
   assert await art.evaluate('async img=>{await img.decode();return img.currentSrc.startsWith("https://www.pokemon-card.com/")&&getComputedStyle(img).objectFit==="contain"}')
+  before=await snap()
+  target_id=await target.get_attribute('data-selection-id')
+  # The target tile can exceed the scroller height in landscape; press
+  # the artwork itself, which is the actual visible long-press surface.
+  await zoom(f'#selection-cards button[data-selection-id="{target_id}"] .deck-selection-art',keep_open=True)
+  assert 'ヒーローマント ×1' in await page.locator('.zoom-attachments').inner_text()
+  await page.get_by_role('button',name='ヒーローマント 1枚を拡大').tap()
+  assert await page.locator('#card-zoom-art img').first.get_attribute('alt')=='ヒーローマント'
+  await page.get_by_role('button',name='ポケモンの拡大に戻る').tap()
+  await page.locator('#card-zoom-close').tap();await page.wait_for_timeout(750)
+  assert await snap()==before
   await target.tap();await page.locator('#selection-confirm').tap()
   await page.locator('#self-active .attached-tool-card').wait_for()
   assert await page.locator('#self-bench .attached-tool-card').count()==0
