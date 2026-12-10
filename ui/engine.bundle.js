@@ -9635,8 +9635,30 @@ function chooseFreeDrawBeforeSpend(input,normal,runtime){
   return choice;
 }
 
+// With little time left before deck-out, conserve a bench slot and the next
+// draw when a search-only entry has no visible development role.
+function conserveSearchBench(input,runtime){
+  const {observation:g,legalActions}=input;
+  if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    !legalActions.some(a=>a.type==='end_turn'))return input;
+  const own=g.players.find(p=>p.id===g.turnPlayer);
+  if(!own||own.deckCount>2||!own.hand.length||own.bench.filter(c=>hp(c)>0).length<2)return input;
+  const filtered=legalActions.filter(a=>{
+    if(a.type!=='bench_basic')return true;
+    const card=own.hand.find(c=>id(c)===a.cardId);
+    if(!card||card.attacks?.some(move=>move.cost?.length===0)||
+      own.hand.some(c=>c.evolvesFrom===(card.species||card.name)))return true;
+    const abilities=runtime.record(card)?.abilities||[];
+    return !abilities.length||!abilities.every(({plan})=>plan?.commands?.includes('SEARCH_DECK')&&
+      plan.commands.includes('ADD_TO_HAND')&&plan.commands.every(c=>
+        ['SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK','RETURN_TO_DECK'].includes(c)));
+  });
+  return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
+  input=conserveSearchBench(input,runtime);
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
