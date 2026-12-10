@@ -16,9 +16,15 @@ class MobileHeaderLayoutTest(unittest.TestCase):
         cls.css = (ROOT / "ui/mobile.css").read_text(encoding="utf-8")
         cls.js = (ROOT / "ui/mobile.js").read_text(encoding="utf-8")
 
-    def test_turnbar_is_fixed_height(self):
+    def test_turnbar_reserves_intrinsic_height(self):
+        import re
         self.assertIn('class="turnbar"', self.html)
-        self.assertIn('grid-template-rows:58px 28px', self.css)
+        tracks = re.findall(r"grid-template-rows:\s*(?:58px|48px|50px|46px|42px|32px)\s+(\S+)\s+minmax\(0,\s*1fr\)", self.css)
+        self.assertGreaterEqual(len(tracks), 8)
+        self.assertTrue(all(track == "auto" for track in tracks), tracks)
+        self.assertIn("grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto", self.css)
+        self.assertIn(".turnbar #turn-label{grid-row:1;grid-column:1/3", self.css)
+        self.assertIn(".turnbar #recent-actions{grid-row:2;grid-column:1", self.css)
 
     def test_diagnostics_do_not_append_multiline_report(self):
         start = self.js.index("function showAiPerformance(message)")
