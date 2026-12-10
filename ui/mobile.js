@@ -1633,9 +1633,12 @@ window.PokecaMobileBuild='258';
     // All remaining names must come from a public zone or a public action receipt.
     if(concealed&&c!=='DISCARD'&&c!=='discard')return none;
     const fieldName=id=>fieldIdentity?.get(id)?.name||name(id);
-    const target=fieldName(d.targetInstanceId),source=fieldName(d.sourceInstanceId);
+    const target=d.publicTargetName||fieldName(d.targetInstanceId),source=d.publicSourceName||fieldName(d.sourceInstanceId);
     if(c==='DISCARD'||c==='discard'){
       const cards=ids.map(id=>visible.get(id)).filter(Boolean);
+      if(!concealed&&d.reason==='retreat'&&Array.isArray(d.publicDiscardNames)&&d.publicDiscardNames.length===ids.length&&ids.length){
+        return row((source||'ポケモン')+'がにげる：'+d.publicDiscardNames.join('、')+'（'+ids.length+'枚）をトラッシュ',cards);
+      }
       return row((source?source+'から ':owner+'が ')+(cards.length?named(cards)+(count!==null&&count>cards.length?' ほか'+(count-cards.length)+'枚':''):(count===null?'カード':count+'枚'))+'をトラッシュ',cards);
     }
     if(c==='ATTACH_ENERGY'||c==='MOVE_ENERGY'||c==='attach_energy'){
@@ -1651,7 +1654,7 @@ window.PokecaMobileBuild='258';
     }
     if(c==='take_prizes'||c==='TAKE_PRIZES')return row(owner+'がサイドを'+(count===null?'取得':count+'枚取った'));
     if(['COIN_FLIP','CHECKUP_COIN_FLIP'].includes(c)&&typeof d.heads==='boolean')return row('コイン：'+(d.heads?'オモテ':'ウラ'));
-    if(['SWITCH','FORCE_SWITCH'].includes(c)&&name(d.activeInstanceId))return row(name(d.activeInstanceId)+'がバトル場へ');
+    if(['SWITCH','FORCE_SWITCH'].includes(c)&&(d.publicActiveName||fieldName(d.activeInstanceId)))return row((d.publicActiveName||fieldName(d.activeInstanceId))+'がバトル場へ');
     if(c==='APPLY_STATUS'&&target){const status={POISONED:'どく',BURNED:'やけど',ASLEEP:'ねむり',PARALYZED:'マヒ',CONFUSED:'こんらん'}[d.status||d.statusCondition];if(status)return row(target+'が'+status);}
     return none;
   }

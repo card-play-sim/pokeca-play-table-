@@ -389,3 +389,25 @@ console.log('Reference effect scenarios',cases);
  const next=await E.runAITurn(t.port,'ai',{maxActions:80});assert(next.ok,JSON.stringify(next));assert(!t.g.pendingReferenceChoice);
  console.log('PASS reference AI takes pending prizes before yielding to replacement Active choice, including restore');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+
+test('retreat payment records exact publicly discarded energy and evolved identity',()=>{
+ for(const pay of ['基本超エネルギー','基本悪エネルギー']){
+  const t=setup({firstDeck:1,active:['ドラメシヤ','ロケット団のニューラ'],bench:{0:['スボミー']},hand:{0:['ドロンチ','基本悪エネルギー']},energy:{0:{active:['基本超エネルギー']}}});
+  const id=t.g.players[0].active.id,evo=t.g.players[0].hand[0].id;
+  t.do('you',{type:'evolve',cardId:evo,targetInstanceId:id});
+  t.do('you',{type:'attach_energy',cardIndex:0,target:'active'});
+  const p=t.g.players[0],energy=p.active.energyCards.find(c=>c.name===pay),keep=p.active.energyCards.find(c=>c.name!==pay);
+  assert.equal(p.active.name,'ドロンチ');assert.equal(p.active.retreatCost,1);
+  assert(t.g.history.some(e=>e.details?.command==='ATTACH_ENERGY'&&e.details.publicTargetName==='ドロンチ'));
+  t.do('you',{type:'retreat',benchInstanceId:p.bench[0].id,energyIds:[energy.id]});
+  const after=t.g.players[0],mon=after.bench.find(c=>c.id===id);
+  assert.equal(mon.energyCards.length,1);assert.equal(mon.energyCards[0].id,keep.id);assert(after.discard.some(c=>c.id===energy.id));
+  const receipt=t.g.history.find(e=>e.details?.reason==='retreat');assert(receipt);assert.equal(receipt.details.publicSourceName,'ドロンチ');assert.equal(JSON.stringify(receipt.details.cardIds),JSON.stringify([energy.id]));assert.equal(JSON.stringify(receipt.details.publicDiscardNames),JSON.stringify([pay]));
+  const src=fs.readFileSync('ui/mobile.js','utf8'),start=src.indexOf('function publicEffectReceipt('),end=src.indexOf('function receiptContext(',start);assert(start>=0&&end>start);
+  const render=new Function('idOf',src.slice(start,end)+';return publicEffectReceipt;')(c=>c?.id);
+  const visible=new Map([[id,{id,name:'ドラメシヤ'}],[energy.id,energy]]);
+  const text=render(receipt,visible,()=>{throw Error('hidden lookup')}).text;
+  assert(text.includes('ドロンチがにげる')&&text.includes(pay)&&!text.includes('ドラメシヤ'),text);
+ }
+});
