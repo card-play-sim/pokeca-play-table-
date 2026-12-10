@@ -35,3 +35,30 @@ jobs:
           console.log('TEACHER_INTERFACE_OK',sha);
           console.log('Fixture tests and interface only; real match and browser integration not established.');
           NODE
+
+  real-match:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        teacher: [ai, you]
+        first: [ai, you]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Real tournament deck teacher versus standard
+        run: node research/teacher-ai/teacher-real-match-smoke.cjs
+        env:
+          TEACHER_SEAT: ${{ matrix.teacher }}
+          FIRST_PLAYER: ${{ matrix.first }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: teacher-real-match-${{ matrix.teacher }}-${{ matrix.first }}
+          path: artifacts/teacher-pro/
+          if-no-files-found: warn
+          retention-days: 14
