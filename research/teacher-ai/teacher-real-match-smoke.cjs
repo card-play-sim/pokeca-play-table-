@@ -39,7 +39,7 @@ async function main(){
   const d=decks[i],p=init.game.players.find(p=>p.id===(i===0?'you':'ai'));assert(p);
   const physical=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards,...p.discard].filter(Boolean);
   assert.equal(physical.length,60,'initial deck zone count');
-  const expected=d.cards.map(c=>[c.referenceOfficialCardId,c.count]).sort();assert.deepEqual(counts(physical),expected,'seat/print mismatch');
+  const expected=Array.from(d.cards,c=>[c.referenceOfficialCardId,c.count]).sort();const actual=counts(physical);assert.deepEqual(actual,expected,'seat/print mismatch: '+JSON.stringify({seat:p.id,actual,expected}));
   d.entries=d.cards.map(c=>{const card=physical.find(x=>String(x.validationReference?.officialCardId)===c.referenceOfficialCardId);assert(card);return {referenceOfficialCardId:c.referenceOfficialCardId,count:c.count,card,record:effects.get(c.referenceOfficialCardId)};});
  }
  const report=await runMatch({bundle,expectedSha256,decks,teacherId,firstPlayer,seed:730011,analysisSeed:71337,depth:1,maxNodes:64,sampleCount:2,maxActions:500});
