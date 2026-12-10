@@ -21,9 +21,9 @@ function fields(html){
  return result;
 }
 function counts(cards){const m={};for(const c of cards){const k=String(c.validationReference?.officialCardId??'');assert(/^\d+$/.test(k),'unresolved physical card');m[k]=(m[k]||0)+1;}return Object.entries(m).sort();}
-async function loadTournamentDecks(){
+async function loadTournamentDecks(deckSources=sources){
  const decks=[];
- for(const d of sources){
+ for(const d of deckSources){
   const res=await fetch('https://www.pokemon-card.com/deck/deck.html?deckID='+encodeURIComponent(d.id),{signal:AbortSignal.timeout(30000),redirect:'error'});assert(res.ok,'official deck HTTP '+res.status);
   const html=await res.text();assert(html.length<=3000000);
   const matched=api.matchCatalog(api.parseFields(fields(html),d.id),catalog);

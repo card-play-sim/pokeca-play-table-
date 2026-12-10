@@ -4,6 +4,11 @@ const {gzipSync}=require('node:zlib');
 const assert=require('node:assert/strict');
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {loadTournamentDecks}=require('./teacher-real-match-smoke.cjs');
+// Prespecified holdout sources from ai/tournament-benchmark-fixtures-20261207.
+const holdoutSources=[
+ {id:'XRSpyM-EaOki6-XRypyR',name:'シロナのガブリアスex',sourceRef:'https://hashimu.com/official-events/2927'},
+ {id:'FVFVFv-5ipW9F-bdkvfk',name:'メガドリュウズex／メガエアームドex',sourceRef:'https://hashimu.com/official-events/2910'}
+];
 const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
 const context={window:{},performance,setTimeout};
 vm.runInNewContext(bundle,context);
@@ -110,14 +115,18 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
  return {winner:game.winner??null,finished:game.status==='finished'&&!failure,failure,privacy,turns:[...turns.values()],log};
 }
 async function main(){
- const requested=Number(process.argv[2]||4),offset=Number(process.argv[3]||0);
+ const args=process.argv.slice(2);
+ const holdout=args.includes('--holdout');
+ const [count='4',start='0']=args.filter(a=>a!=='--holdout');
+ const requested=Number(count),offset=Number(start);
  assert(Number.isSafeInteger(requested)&&requested>0&&requested%4===0);
  assert(Number.isSafeInteger(offset)&&offset>=0&&offset%4===0);
- const decks=await loadTournamentDecks(),out='artifacts/teacher-public';
+ const decks=await loadTournamentDecks(holdout?holdoutSources:undefined);
+ const out='artifacts/teacher-public'+(holdout?'-holdout':'');
  fs.mkdirSync(out,{recursive:true});
  const matches=[];
  for(let i=offset;i<offset+requested;i++){
-  const seed=Math.imul(730011+Math.floor(i/4),2654435761)>>>0;
+  const seed=Math.imul((holdout?1337021:730011)+Math.floor(i/4),2654435761)>>>0;
   const firstPlayer=i%4<2?'you':'ai',proSeat=i%2?'ai':'you';
   const {log,...match}=await play({decks,seed,firstPlayer,proSeat,audit:i<offset+4});
   fs.writeFileSync(out+'/'+i+'.json.gz',gzipSync(JSON.stringify({seed,firstPlayer,proSeat,...match,log})));
