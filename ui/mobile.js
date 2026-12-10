@@ -2914,7 +2914,8 @@ window.PokecaMobileBuild='258';
     const previous={config:proConfig,session:proSession,receipts:proReceipts};
     proConfig=config?{version:config.version,profiles:clone(config.profiles)}:null;proSession=config?snapshot.matchId:null;proReceipts=config&&Array.isArray(config.receipts)?clone(config.receipts):[];
     const result=port.restoreSession(snapshot);
-    if(result.ok){if(config)proSession=port.getSessionId();Pokeca.markLiveCoinGame(game);render();}
+    if(result.ok)Pokeca.markLiveCoinGame(game);
+    if(result.ok){if(config)proSession=port.getSessionId();render();}
     else{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;}
     return result;
   }
