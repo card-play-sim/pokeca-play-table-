@@ -1,0 +1,167 @@
+diff --git a/engine/pokeca_ai_port.cjs b/engine/pokeca_ai_port.cjs
+index b949fed0..9cc0ec49 100644
+--- a/engine/pokeca_ai_port.cjs
++++ b/engine/pokeca_ai_port.cjs
+@@ -3,13 +3,17 @@ const Adapter=require('./pokeca_mobile_adapter');
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const idOf=c=>c?.id || c?.cardId;
+ const unrevealedRequests=new WeakMap();
+-function getLegalActions(game,playerId,{maxCandidates=2000}={}){
++const menuDeadlineReached=Symbol('AI menu deadline');
++const endTurn=Object.freeze({type:'end_turn'});
++function getLegalActions(game,playerId,{maxCandidates=2000,stopAt=Infinity}={}){
+  if(!Number.isInteger(maxCandidates)||maxCandidates<1)throw Error('maxCandidates must be positive');
+  const p=game.players.find(p=>p.id===playerId),actions=[],seen=new Set();let truncated=false;
+  if(!p)return {actions,complete:false,truncated:false,coverage:'implemented actions only'};
+  // No actions may be proposed for a player whose turn has not started or a finished game.
+  if(game.status!=='active'||(game.turnPlayer!==playerId&&game.pendingPrizeSelection?.playerId!==playerId&&game.pendingReferenceChoice?.playerId!==playerId))return {actions,complete:false,truncated:false,coverage:'implemented actions only',playerId};
++ const checkDeadline=()=>{if(stopAt!==Infinity&&performance.now()>=stopAt)throw menuDeadlineReached;};
+  const add=(action,requests=[],alreadyAccepted=false)=>{
++  checkDeadline();
+   const serialized=JSON.stringify(action);
+   if(seen.has(serialized))return;
+   seen.add(serialized);
+@@ -37,6 +41,7 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+  const ownEnergy=new Set(ownField.flatMap(card=>(card.energyCards||[]).map(idOf)));
+ 
+  for(const card of p.hand){
++  checkDeadline();
+   for(const option of Adapter.handOptions(game,playerId,idOf(card))){
+    const action=option.action;
+    if(option.ok)add(action,option.requests,true);
+@@ -71,7 +76,11 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+   }
+   if(card.cardType==='SUPPORTER')add({type:'play_supporter',cardId:idOf(card)});
+  }
+- for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of Adapter.pokemonActions(game,playerId,idOf(pokemon))){
++ const pokemonOptions=pokemon=>{
++  checkDeadline();
++  return Adapter.pokemonActions(game,playerId,idOf(pokemon));
++ };
++ for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of pokemonOptions(pokemon)){
+   if(!option.enabled)continue;
+   if(game.referenceEffectValidation){
+    add(option.action,option.requests,true);
+@@ -140,7 +149,7 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+    for(const candidate of candidates)add(candidate);
+   }else add(option.action);
+  }
+- add({type:'end_turn'});
++ add(endTurn);
+  // Manual draw is a practice control, not an AI strategy's free extra draw in a match.
+  if(game.mode==='practice')add({type:'draw',count:1});
+  return {actions,complete:false,truncated,coverage:'implemented actions only; no claim of complete official rules',playerId};
+@@ -268,11 +277,23 @@ function getAIPolicyOptions(game,playerId,options){
+   coverage:legal.coverage,truncated:legal.truncated};
+ }
+ async function chooseAndDispatch(port,playerId,policy,options){
+- const start=performance.now();
+- const before=port.getSnapshot(),legal=getLegalActions(before,playerId,options);
++ const start=options?.actionStarted??performance.now();
++ const before=port.getSnapshot(),observation=port.getView(playerId);
++ let stopAt=Infinity;
++ if(Number.isFinite(options?.menuDeadline)&&before.referenceEffectValidation&&
++    !before.pendingReferenceChoice&&!before.pendingPrizeSelection&&Adapter.accepts(before,playerId,endTurn)){
++  const outcome=require('./pokeca_reference_effect_runtime').previewAITerminal(observation,playerId,endTurn);
++  if(outcome==='continue'||outcome==='win')stopAt=options.menuDeadline;
++ }
++ let legal;
++ try{legal=getLegalActions(before,playerId,{...options,stopAt});}
++ catch(error){
++  if(error!==menuDeadlineReached)throw error;
++  legal={actions:[endTurn],coverage:'validated end_turn after menu deadline',budgetLimited:true,truncated:false};
++ }
+  const searchMs=performance.now()-start;
+- const observation=port.getView(playerId),choices=policyCandidates(before,playerId,observation,legal.actions);
+- const chosen=await policy({observation,legalActions:[...choices.values()].map(x=>x.shown),coverage:legal.coverage,menuMs:performance.now()-start});
++ const choices=policyCandidates(before,playerId,observation,legal.actions);
++ const chosen=await policy({observation,legalActions:[...choices.values()].map(x=>x.shown),coverage:legal.coverage,budgetLimited:legal.budgetLimited===true,menuMs:performance.now()-start});
+  if(JSON.stringify(port.getSnapshot())!==JSON.stringify(before))return {ok:false,stage:'stale',errors:['AI選択中に状態が更新されました']};
+  // Serialize the chosen action once, not once for every candidate.
+  // Preserve exact JSON equality and the existing invalid-selection gateway.
+@@ -280,6 +301,6 @@ async function chooseAndDispatch(port,playerId,policy,options){
+  const legalChoice=choices.get(chosenKey)?.action;
+  const decisionMs=performance.now()-start-searchMs;
+  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
+- return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
++ return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,budgetLimited:legal.budgetLimited===true,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
+ }
+ module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
+diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
+index 06dc2600..b819de26 100644
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -7313,6 +7313,7 @@ function previewAITerminal(observation,actor,action){
+    afterAction(next,before,recipient.id,{type:'take_prizes',slots});
+   }
+   if(next.status==='finished')return next.winner===null?'draw':next.winner===actor?'win':'loss';
++  if(type==='end_turn'&&next.turnPlayer!==actor&&!next.pendingPrizeSelection&&!next.pendingReferenceChoice)return 'continue';
+  }catch(_){/* The public projection could not resolve this action. */}
+  finally{publicAIPreviewGames.delete(next);}
+  return null;
+diff --git a/scripts/sync-reference-effects.cjs b/scripts/sync-reference-effects.cjs
+index 26d11462..0cd7a685 100644
+--- a/scripts/sync-reference-effects.cjs
++++ b/scripts/sync-reference-effects.cjs
+@@ -103,6 +103,18 @@ replaceOnceOrPresent(
+ put('pokeca_ai_port',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'));
+ replaceOnceOrPresent("getLegalActions:req('pokeca_ai_port').getLegalActions,","getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,");
+ replaceOnceOrPresent("chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,","chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,prioritizeTerminalActions:req('pokeca_ai_strategy').prioritizeTerminalActions,");
++replaceOnceOrPresent(
++ "async function runAITurn(port, playerId='ai', {policy=chooseBaseline,maxActions=20}={})",
++ "async function runAITurn(port, playerId='ai', {policy=chooseBaseline,maxActions=20,menuDeadline}={})");
++replaceOnceOrPresent(
++ "    const snapshot=port.getSnapshot();\n    if(snapshot.status",
++ "    const actionStarted=performance.now();\n    const snapshot=port.getSnapshot();\n    if(snapshot.status");
++replaceOnceOrPresent(
++ "    let result;\n    const actionStarted=performance.now();\n    try {result=await chooseAndDispatch",
++ "    let result;\n    try {result=await chooseAndDispatch");
++replaceOnceOrPresent(
++ "try {result=await chooseAndDispatch(port,playerId,policy);}",
++ "try {result=await chooseAndDispatch(port,playerId,policy,menuDeadline?{actionStarted,menuDeadline:menuDeadline(snapshot.turnNumber,actionStarted)}:undefined);}");
+ if(process.argv.includes('--check')){
+  if(bundle!==fs.readFileSync('ui/engine.bundle.js','utf8')||plans!==fs.readFileSync('data/reference-effects/plans.json','utf8'))throw Error('REFERENCE_BUNDLE_STALE');
+ }else{fs.writeFileSync('ui/engine.bundle.js',bundle);fs.writeFileSync('data/reference-effects/plans.json',plans);}
+diff --git a/ui/mobile.js b/ui/mobile.js
+index eea91b9f..cfd20720 100644
+--- a/ui/mobile.js
++++ b/ui/mobile.js
+@@ -16,7 +16,7 @@ window.PokecaMobileBuild='258';
+   function proResumeSnapshot(){const snapshot=port.getResumeSnapshot();if(isProMatch())snapshot.uiAIPro={...clone(proConfig),receipts:clone(proReceipts)};return snapshot;}
+   function validProConfig(config){return [proVersion,'teacher-pro-20261210-v1'].includes(config?.version);}
+   function stopProWorker(){proWorker?.terminate();proWorker=null;}
+-  async function chooseProAction(observation,candidates,session,menuMs){
++  async function chooseProAction(observation,candidates,session,menuMs,budgetLimited=false){
+     if(!isProMatch()||session!==proSession)throw Error('AIプロ設定が見つかりません');
+     if(!candidates.length)throw Error('AIプロ：合法候補なし');
+     const started=performance.now();
+@@ -26,7 +26,7 @@ window.PokecaMobileBuild='258';
+     proConfig.thinkMs+=menuMs;
+     const budgetMs=Math.min(950,Math.max(0,10000-proConfig.thinkMs-(performance.now()-started)));
+     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
+-    let receipt={reason:'safe_legal_action',transitions:0,depth:0};
++    let receipt={reason:budgetLimited?'legal_menu_deadline':'safe_legal_action',transitions:0,depth:0};
+     const byKey=new Map(candidates.map(candidate=>[JSON.stringify(candidate),candidate]));
+     if(budgetMs>0&&candidates.length>1){
+       try{
+@@ -2066,14 +2066,17 @@ window.PokecaMobileBuild='258';
+     await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+     try{
+       const result=await Pokeca.runAITurn({...port,dispatch:(playerId,action,options)=>dispatchOpponentWithReplay(playerId,action,options,session)},'ai',{
+-        ...(isProMatch()?{maxActions:200}:{}),
+-        policy:async({legalActions,observation,menuMs})=>{
++        ...(isProMatch()?{maxActions:200,menuDeadline:(turn,started)=>{
++          const alreadySpent=turn===proConfig.turnNumber?proConfig.thinkMs:0;
++          return started+Math.max(0,9000-alreadySpent);
++        }}:{}),
++        policy:async({legalActions,observation,menuMs,budgetLimited})=>{
+           await opponentReplay?.done;
+           if(port.getSessionId()!==session||game.status!=='active')throw Error('対戦が終了または切り替わりました');
+           const withoutDraw=legalActions.filter(action=>action.type!=='draw');
+           const candidates=isProMatch()&&!withoutDraw.length?legalActions:withoutDraw;
+           const input={legalActions:candidates,observation};
+-          if(isProMatch())return chooseProAction(observation,candidates,session,menuMs);
++          if(isProMatch())return chooseProAction(observation,candidates,session,menuMs,budgetLimited);
+           if(!showAITraining)return Pokeca.chooseTacticalCandidate(input);
+           if(aiTraining.trialMatch(port.getSessionId())&&typeof Pokeca.choosePreparationCandidate==='function')return Pokeca.choosePreparationCandidate(input);
+           const profile=aiTraining.matchProfile(port.getSessionId());
