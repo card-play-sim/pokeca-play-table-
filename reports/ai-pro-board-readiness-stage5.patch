@@ -1,0 +1,108 @@
+diff --git a/research/teacher-ai/teacher-board-value.cjs b/research/teacher-ai/teacher-board-value.cjs
+index 06e10b91..a702ff28 100644
+--- a/research/teacher-ai/teacher-board-value.cjs
++++ b/research/teacher-ai/teacher-board-value.cjs
+@@ -9,15 +9,23 @@ const number=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi;
+ function readiness(c){
+  if(!Array.isArray(c.attacks)||!c.attacks.length||!Array.isArray(c.energyCards))return null;
+  if(c.energyCards.some(e=>!e||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'||!types.has(e.energyType)))return null;
+- let best=0;
++ let best=null,complete=true;
+  for(const a of c.attacks){
+-  if(!Array.isArray(a.cost)||!a.cost.every(t=>types.has(t)||colorless.has(t))||!/^\d+$/.test(String(a.damage)))return null;
++  const damage=String(a.damage).match(/^(\d+)([+＋x×−-])?$/);
++  if(!Array.isArray(a.cost)||!a.cost.every(t=>types.has(t)||colorless.has(t))||!damage){
++   complete=false;
++   continue;
++  }
+   const pool=c.energyCards.map(e=>e.energyType);let missing=0;
+   for(const t of a.cost.filter(t=>!colorless.has(t))){const i=pool.indexOf(t);if(i<0)missing++;else pool.splice(i,1);}
+   missing+=Math.max(0,a.cost.filter(t=>colorless.has(t)).length-pool.length);
+-  best=Math.max(best,clamp(Number(a.damage)/300,0,1)/(1+missing)**2);
++  // Variable attacks retain their energy requirements. Readiness is a
++  // development estimate, so it never predicts the resolved damage.
++  if(damage[2])complete=false;
++  const potential=damage[2]&&damage[2]!=='+'&&damage[2]!=='＋'?0.25:clamp(Number(damage[1])/300,0,1);
++  best=Math.max(best??0,potential/(1+missing)**2);
+  }
+- return best;
++ return best===null?null:{value:best,complete};
+ }
+ function side(p){
+  assert(number(p.prizes,0,6)&&Array.isArray(p.bench)&&Array.isArray(p.hand),'invalid player snapshot');
+@@ -29,16 +37,16 @@ function side(p){
+   const routes=p.hand.filter(e=>e.kind==='pokemon'&&e.evolvesFrom&&e.evolvesFrom===(c.species||c.name));
+   if(!routes.length)return 0;
+   const values=routes.map(e=>readiness({...e,energyCards:c.energyCards}));
+-  if(values.some(v=>v===null)||ready[i]===null)return null;
++  if(ready[i]===null||values.every(v=>v===null))return null;
+   // Potential only; does not claim legal or immediate evolution.
+-  return Math.max(0,...values.map(v=>v-ready[i]))*.5;
++  return Math.max(0,...values.filter(Boolean).map(v=>v.value-ready[i].value))*.5;
+  });
+- const complete=ready.every(v=>v!==null)&&evolved.every(v=>v!==null);
+- const reserves=live.filter(c=>c!==p.active).map(c=>ready[live.indexOf(c)]).sort((a,b)=>(b??0)-(a??0));
++ const complete=ready.every(v=>v?.complete)&&evolved.every(v=>v!==null);
++ const reserves=live.filter(c=>c!==p.active).map(c=>ready[live.indexOf(c)]?.value??0).sort((a,b)=>b-a);
+  return {prizes:p.prizes,survival:Math.min(1,live.length/3),hp:live.length?live.reduce((sum,c)=>sum+(c.hp-c.damage)/c.hp,0)/live.length:0,
+-  active:live.includes(p.active)?ready[live.indexOf(p.active)]:0,
+-  reserves:complete?Math.min(1,(reserves[0]||0)+.35*(reserves[1]||0)):null,
+-  evolution:complete?Math.max(0,...evolved):null,complete};
++  active:live.includes(p.active)?ready[live.indexOf(p.active)]?.value??null:0,
++  reserves:Math.min(1,(reserves[0]||0)+.35*(reserves[1]||0)),
++  evolution:Math.max(0,...evolved),complete};
+ }
+ function evaluateTeacherBoard(state,teacherId){
+  assert(state?.status==='active'&&!state.pendingPrizeSelection&&!state.pendingReferenceChoice,'unresolved or nonactive position');
+@@ -46,8 +54,9 @@ function evaluateTeacherBoard(state,teacherId){
+  const a=state.players.find(p=>p.id===teacherId),b=state.players.find(p=>p.id!==teacherId);assert(a&&b,'teacher perspective missing');
+  const own=side(a),opp=side(b),complete=own.complete&&opp.complete;
+  const terms={prize:.45*(opp.prizes-own.prizes)/6,survival:.15*(own.survival-opp.survival),hp:.08*(own.hp-opp.hp),active:0,reserves:0,evolution:0};
+- // If either side has unmodeled attack costs, omit readiness for BOTH sides.
+- if(complete){terms.active=.14*(own.active-opp.active);terms.reserves=.14*(own.reserves-opp.reserves);terms.evolution=.04*(own.evolution-opp.evolution);}
++ if(own.active!==null&&opp.active!==null)terms.active=.14*(own.active-opp.active);
++ terms.reserves=.14*(own.reserves-opp.reserves);
++ terms.evolution=.04*(own.evolution-opp.evolution);
+  return {value:clamp(Object.values(terms).reduce((a,b)=>a+b,0),-.95,.95),terms,readinessComplete:complete,annotationApproved:false,adoptionApproved:false};
+ }
+ module.exports={evaluateTeacherBoard};
+diff --git a/research/teacher-ai/teacher-public-benchmark.cjs b/research/teacher-ai/teacher-public-benchmark.cjs
+index de609ab8..9b8ea1ab 100644
+--- a/research/teacher-ai/teacher-public-benchmark.cjs
++++ b/research/teacher-ai/teacher-public-benchmark.cjs
+@@ -63,7 +63,7 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
+   const turn=turns.get(turnKey)||{actor,pro,ms:0,actions:0};
+   const result=await E.chooseAndDispatch(port,actor,input=>{
+    const withoutDraw=input.legalActions.filter(a=>a.type!=='draw');
+-   const candidates=withoutDraw.length?withoutDraw:input.legalActions;
++   const candidates=E.prioritizeTerminalActions(input.observation,withoutDraw.length?withoutDraw:input.legalActions);
+    const q={...input,legalActions:candidates};
+    const start=performance.now(),allowance=Math.min(950,Math.max(0,10000-turn.ms-input.menuMs));
+    let action,receipt={reason:'standard_tactical'},evaluated=[];
+@@ -117,12 +117,15 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
+ async function main(){
+  const args=process.argv.slice(2);
+  const holdout=args.includes('--holdout');
+- const [count='4',start='0']=args.filter(a=>a!=='--holdout');
++ const mirror=args.find(arg=>arg.startsWith('--mirror='))?.slice(9);
++ assert(mirror===undefined||['0','1'].includes(mirror),'Choose mirror deck 0 or 1');
++ const [count='4',start='0']=args.filter(a=>a!=='--holdout'&&!a.startsWith('--mirror='));
+  const requested=Number(count),offset=Number(start);
+  assert(Number.isSafeInteger(requested)&&requested>0&&requested%4===0);
+  assert(Number.isSafeInteger(offset)&&offset>=0&&offset%4===0);
+- const decks=await loadTournamentDecks(holdout?holdoutSources:undefined);
+- const out='artifacts/teacher-public'+(holdout?'-holdout':'');
++ const sourced=await loadTournamentDecks(holdout?holdoutSources:undefined);
++ const decks=mirror===undefined?sourced:[sourced[Number(mirror)],sourced[Number(mirror)]];
++ const out='artifacts/teacher-public'+(holdout?'-holdout':'')+(mirror===undefined?'':'-mirror-'+mirror);
+  fs.mkdirSync(out,{recursive:true});
+  const matches=[];
+  for(let i=offset;i<offset+requested;i++){
+@@ -144,6 +147,7 @@ async function main(){
+  const report={bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
+   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
+   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
++  seatResults:['first','second'].map(seat=>({seat,...tally(matches.filter(m=>(m.proSeat===m.firstPlayer)===(seat==='first')))})),
+   timing:{pro:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),standard:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
+   privacy:matches.flatMap(m=>m.privacy),matches:matches.map(({turns,privacy,...m})=>m)};
+  fs.writeFileSync(out+'/summary-'+offset+'-'+requested+'.json',JSON.stringify(report,null,2));
