@@ -1,0 +1,14 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {estimate,evaluatePartial}=require('./command10-partial-board.cjs');
+const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
+const energy=energyType=>({kind:'energy',energyType});
+const c=(id,attacks,energyCards=[],extra={})=>({id,name:id,kind:'pokemon',hp:100,damage:0,attacks,energyCards,...extra});
+const fixed=(cost,damage)=>({cost,damage});
+const dynamic=fixed(['超'],'20+');
+const p={status:'active',players:[{id:'ai',prizes:5,active:c('a',[dynamic,fixed(['超'],100)],[energy('超')]),bench:[c('b',[fixed(['炎'],180)])],hand:[energy('炎')]},{id:'you',prizes:5,active:c('x',[fixed(['超'],60)]),bench:[c('y',[fixed(['超'],90)])],hand:[]}]};
+test('unsupported attack does not erase another supported attack',()=>assert.equal(estimate(p.players[0].active),1/3));
+test('unknown special unit is not guessed; known payable attack remains',()=>{assert.equal(estimate(c('q',[fixed(['炎'],90)],[{energyType:'炎',isSpecial:true}])),null);assert.equal(estimate(c('q',[fixed(['炎'],90)],[energy('炎'),{isSpecial:true}])),.3);});
+test('partial coverage restores active and reserve evaluation',()=>{const old=evaluateTeacherBoard(p,'ai'),next=evaluatePartial(p,'ai');assert.equal(old.readinessComplete,false);assert.equal(old.terms.active,0);assert(next.terms.active>0);assert(next.coverage.reserves);});
+test('known reserve preparation gains value without hidden cards',()=>{const q=structuredClone(p);q.players[0].bench[0].energyCards=[energy('炎')];assert(evaluatePartial(q,'ai').value>evaluatePartial(p,'ai').value);q.players[1].hand=[c('hidden',[fixed([],300)],[],{evolvesFrom:'x'})];const result=evaluatePartial(q,'ai');q.players[1].hand=[];assert.deepEqual(evaluatePartial(q,'ai'),result);});
+test('unknown opponent active does not become zero strength',()=>{const q=structuredClone(p);q.players[1].active.attacks=[dynamic];assert.equal(evaluatePartial(q,'ai').terms.active,0);});

@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {config,evaluateVariant,instrumentBundle,roleDiagnostics}=require('./command10-variants.cjs');
 const variant=process.env.COMMAND10_VARIANT||'A';
-assert(['A','B','C','D','E'].includes(variant),'candidate required');
+assert(['A','B','C','D','E','F'].includes(variant),'candidate required');
 const {loadTournamentDecks}=require('./teacher-real-match-smoke.cjs');
 // Prespecified holdout sources from ai/tournament-benchmark-fixtures-20261207.
 const holdoutSources=[

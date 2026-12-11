@@ -2,16 +2,19 @@
 // Isolated experiment; never loaded by the public Worker.
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {routeRankBonus}=require('./command10-route-rank.cjs');
+const {evaluatePartial}=require('./command10-partial-board.cjs');
 const configs=Object.freeze({
  baseline:{weights:{},tree:{}},
  A:{weights:{active:.9,reserves:1.5,evolution:1.5,survival:1.2},tree:{}},
  B:{weights:{prize:1.3,survival:1.4,hp:1.3,reserves:.9},tree:{}},
  C:{weights:{},tree:{iterations:48,nodeBudget:72,maxDepth:4}},
  E:{weights:{},tree:{rankMode:true}},
+ F:{weights:{},tree:{}},
  D:{weights:{prize:1.3,survival:1.4,hp:1.3,active:.9,reserves:1.5,evolution:1.5},tree:{iterations:48,nodeBudget:72,maxDepth:4}}
 });
 function config(name){if(!Object.hasOwn(configs,name))throw Error('unknown variant');return configs[name];}
 function evaluateVariant(state,id,name){
+ if(name==='F')return evaluatePartial(state,id).value;
  const b=evaluateTeacherBoard(state,id);
  if(name==='baseline'||name==='C'||name==='E')return b.value;
  const w=config(name).weights;
