@@ -60,7 +60,7 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
  const start=E.createReferenceValidationMatch({decks},{rng:rng(seed),firstPlayer,firstDeck:0});
  assert(start.ok,'Tournament setup failed: '+start.stage);
  let game=start.game;
- for(let i=0;i<2;i++){const p=game.players.find(p=>p.id===['you','ai'][i]);const physical=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards,...p.discard].filter(Boolean);const actual={};for(const c of physical){const k=String(c.validationReference?.officialCardId||'');assert(/^\\d+$/.test(k),'missing physical print');actual[k]=(actual[k]||0)+1;}const expected=Object.fromEntries(decks[i].cards.map(c=>[String(c.referenceOfficialCardId),c.count]));assert.equal(physical.length,60);assert.equal(JSON.stringify(Object.entries(actual).sort()),JSON.stringify(Object.entries(expected).sort()),'initial physical prints mismatch');}
+ for(let i=0;i<2;i++){const p=game.players.find(p=>p.id===['you','ai'][i]);const physical=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards,...p.discard].filter(Boolean);const actual={};for(const c of physical){const k=String(c.validationReference?.officialCardId||'');assert(/^\d+$/.test(k),'missing physical print');actual[k]=(actual[k]||0)+1;}const expected=Object.fromEntries(decks[i].cards.map(c=>[String(c.referenceOfficialCardId),c.count]));assert.equal(physical.length,60);assert.equal(JSON.stringify(Object.entries(actual).sort()),JSON.stringify(Object.entries(expected).sort()),'initial physical prints mismatch');}
  const port=E.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
  assert(port.loadGame(game).ok);
  const log=[],privacy=[],turns=new Map();
@@ -89,6 +89,7 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
      }});
     }
    }
+   if(evaluated.length&&!same(evaluated[evaluated.length-1].candidate,action))receipt={reason:'final_action_differs_from_last_progress'};
    const thinkMs=input.menuMs+performance.now()-start;
    turn.ms+=thinkMs;turn.actions++;turns.set(turnKey,turn);
    row={step,turnNumber:input.observation.turnNumber,actor,pro,observation:input.observation,
@@ -153,7 +154,7 @@ async function main(){
  const report={variant,baseline:'v259',split:holdout?'holdout':'development',config:config(variant),experimentalSha256:crypto.createHash('sha256').update(experimental).digest('hex'),bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
-  timing:{pro:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),standard:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
+  timing:{candidate:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),baselineV259:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
   privacy:matches.flatMap(m=>m.privacy),matches:matches.map(({turns,privacy,...m})=>m)};
  fs.writeFileSync(out+'/summary-'+offset+'-'+requested+'.json',JSON.stringify(report,null,2));
  console.log(JSON.stringify({...report,matches:undefined,privacy:report.privacy.length}));
