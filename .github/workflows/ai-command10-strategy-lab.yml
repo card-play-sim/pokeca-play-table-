@@ -22,14 +22,14 @@ jobs:
       - run: |
           node --check research/teacher-ai/command10-benchmark.cjs
           node --check research/teacher-ai/command10-audit.cjs
-          node --test research/teacher-ai/command10-variants.test.cjs research/teacher-ai/command10-route-rank.test.cjs research/teacher-ai/command10-partial-board.test.cjs
+          node --test research/teacher-ai/command10-variants.test.cjs research/teacher-ai/command10-route-rank.test.cjs research/teacher-ai/command10-partial-board.test.cjs research/teacher-ai/command10-purpose.test.cjs
           node --test tests/ai-pro-turn-budget.test.cjs
   compare:
     needs: unit
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      COMMAND10_VARIANT: F
+      COMMAND10_VARIANT: G
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,11 +38,11 @@ jobs:
       - name: 12 paired development matches against v259
         run: node research/teacher-ai/command10-benchmark.cjs 12 12
       - name: Candidate action divergence on same public positions
-        run: node research/teacher-ai/command10-audit.cjs F artifacts/command10/
+        run: node research/teacher-ai/command10-audit.cjs G artifacts/command10/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: command10-development-F
+          name: command10-development-G
           path: artifacts/command10*
           if-no-files-found: warn
           retention-days: 14

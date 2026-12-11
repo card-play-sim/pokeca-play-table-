@@ -3,6 +3,7 @@
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {routeRankBonus}=require('./command10-route-rank.cjs');
 const {evaluatePartial}=require('./command10-partial-board.cjs');
+const {planRoleContext,disruptionValue,choosePurposefulAttack}=require('./command10-purpose.cjs');
 const configs=Object.freeze({
  baseline:{weights:{},tree:{}},
  A:{weights:{active:.9,reserves:1.5,evolution:1.5,survival:1.2},tree:{}},
@@ -10,13 +11,14 @@ const configs=Object.freeze({
  C:{weights:{},tree:{iterations:48,nodeBudget:72,maxDepth:4}},
  E:{weights:{},tree:{rankMode:true}},
  F:{weights:{},tree:{}},
+ G:{weights:{},tree:{purposeMode:true}},
  D:{weights:{prize:1.3,survival:1.4,hp:1.3,active:.9,reserves:1.5,evolution:1.5},tree:{iterations:48,nodeBudget:72,maxDepth:4}}
 });
 function config(name){if(!Object.hasOwn(configs,name))throw Error('unknown variant');return configs[name];}
 function evaluateVariant(state,id,name){
  if(name==='F')return evaluatePartial(state,id).value;
  const b=evaluateTeacherBoard(state,id);
- if(name==='baseline'||name==='C'||name==='E')return b.value;
+ if(name==='baseline'||name==='C'||name==='E'||name==='G')return b.value;
  const w=config(name).weights;
  return Math.max(-.95,Math.min(.95,Object.entries(b.terms).reduce((sum,[k,v])=>sum+v*(w[k]??1),0)));
 }
@@ -24,13 +26,14 @@ function evaluateVariant(state,id,name){
 function instrumentBundle(source){
  const changes=[
  ["function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate})","function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate,treeOptions={}})"],
- ["return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});","return chooseTreeCandidate(input,normal,runtime,{...treeOptions,expired,evaluate,onProgress,onEvaluate});"],
- ["function chooseStrategicCandidate(input, tactical = false) {",routeRankBonus.toString()+"\nfunction chooseStrategicCandidate(input, tactical = false, rankMode=false) {"],
+ ["return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});","const purposeful=treeOptions.purposeMode===true?choosePurposefulAttack(input,normal,runtime,expired,publicExchange,onProgress,planRoleContext,disruptionValue):normal;\n  return chooseTreeCandidate(input,purposeful,runtime,{...treeOptions,expired,evaluate,onProgress,onEvaluate});"],
+ ["function chooseStrategicCandidate(input, tactical = false) {",[routeRankBonus,planRoleContext,disruptionValue,choosePurposefulAttack].map(f=>f.toString()).join("\n")+"\nfunction chooseStrategicCandidate(input, tactical = false, rankMode=false) {"],
  ["const normal=chooseStrategicCandidate(input,true);","const normal=chooseStrategicCandidate(input,true,treeOptions.rankMode===true);"],
  ["(context && state === g ? developmentBonus(action, context, runtime) : 0);","(context && state === g ? developmentBonus(action, context, runtime) : 0)+(rankMode?routeRankBonus(state,side,rival,action):0);"],
  ["score: preparationRank(state, current, rival, action, strategy, runtime)","score: preparationRank(state, current, rival, action, strategy, runtime)+(rankMode?routeRankBonus(state,current,rival,action):0)"],
  ["iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,onProgress=()=>{},onEvaluate=null","iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,onProgress=()=>{},onEvaluate=null,rankMode=false"],
- ["score:preparationRank(state,side,rival,action,strategy,runtime)","score:preparationRank(state,side,rival,action,strategy,runtime)+(rankMode?routeRankBonus(state,side,rival,action):0)"]
+ ["score:preparationRank(state,side,rival,action,strategy,runtime)","score:preparationRank(state,side,rival,action,strategy,runtime)+(rankMode?routeRankBonus(state,side,rival,action):0)"],
+ ["const estimate={damage:value,exact,...(exact&&energyAfterAttack?{energyAfterAttack}:{})};","const estimate={damage:value,exact,strategicMechanic:m,...(exact&&energyAfterAttack?{energyAfterAttack}:{})};"]
  ];
  for(const [old,next] of changes){
   if(source.split(old).length!==2)throw Error('unexpected baseline bundle boundary: '+old);

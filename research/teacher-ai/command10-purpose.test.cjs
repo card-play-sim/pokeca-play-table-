@@ -1,0 +1,18 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {planRoleContext,disruptionValue,choosePurposefulAttack}=require('./command10-purpose.cjs');
+const {instrumentBundle}=require('./command10-variants.cjs');
+const card=(id,role,stage=0)=>({id,hp:70,damage:0,stage,role,kind:'pokemon',name:id});
+const active=card('a','plain'),lock=card('b','lock'),reserve=card('c','support');
+const own={id:'ai',active,bench:[lock,reserve],hand:[{kind:'pokemon',evolvesFrom:'c'}],prizes:6},enemy={id:'you',active:card('d','plain'),bench:[card('e','plain')],hand:[],handCount:5,prizes:6};
+const g={referenceEffectValidation:true,turnPlayer:'ai',players:[own,enemy]};
+const attack={type:'attack_turn',attackIndex:0},retreat={type:'retreat',benchInstanceId:'b',energyIds:[]};
+const runtime={record:c=>({facts:{stage:c.stage},attacks:[{damage:'10',plan:{mechanic:c.role==='lock'?'ITEM_LOCK':'VANILLA_DAMAGE'}}],abilities:c.role==='support'?[{plan:{commands:['DRAW','SEARCH_DECK']}}]:[]}),previewAIAttack:s=>({damage:10,exact:true,strategicMechanic:s.players[0].active.role==='lock'?'ITEM_LOCK':'VANILLA_DAMAGE'}),previewAITransition:s=>({...s,players:[{...s.players[0],active:lock,bench:[active,reserve]},s.players[1]]}),previewAIOptions:()=>({moves:[attack]})};
+const choose=(state=g,r=runtime,legal=[attack,retreat],expired=()=>false,receipt=()=>{})=>choosePurposefulAttack({observation:state,legalActions:legal},attack,r,expired,(_s,_a,h)=>h.win?10000:10,receipt,planRoleContext,disruptionValue);
+test('roles derive from effects and multiple roles are retained',()=>{const ctx=planRoleContext(g,'ai',runtime);assert(ctx.profiles[1].roles.includes('disruption'));assert(ctx.profiles[2].roles.includes('hand_support'));assert(ctx.profiles[2].roles.includes('evolution_route'));assert.equal(ctx.goal,'protect_development');});
+test('equal damage lock through free legal retreat can beat vanilla',()=>{let receipt;assert.equal(choose(g,runtime,[attack,retreat],()=>false,(_a,r)=>receipt=r),retreat);assert(receipt.compared.some(r=>r.disruption&&r.disruptionBonus>0));assert(receipt.compared.some(r=>!r.disruption));});
+test('certain direct victory takes priority',()=>{const r={...runtime,previewAIAttack:s=>({...runtime.previewAIAttack(s),win:s.players[0].active===active})};assert.equal(choose(g,r),attack);});
+test('illegal or unpreviewable retreat is not selected',()=>{assert.equal(choose(g,runtime,[attack]),attack);assert.equal(choose(g,{...runtime,previewAITransition:()=>null}),attack);});
+test('private state or expired budget does not enter purpose choice',()=>{assert.equal(choose({...g,referenceRngState:1}),attack);assert.equal(choose(g,runtime,[attack,retreat],()=>true),attack);});
+test('late prizes reduce lock value',()=>{const early=planRoleContext(g,'ai',runtime),late=planRoleContext({...g,players:[{...own,prizes:1},enemy]},'ai',runtime);assert(disruptionValue(early)>disruptionValue(late));});
+test('v259 canonical bundle accepts instrumented purpose path',()=>{const c={window:{},performance,setTimeout};vm.runInNewContext(instrumentBundle(fs.readFileSync('ui/engine.bundle.js','utf8')),c);assert.equal(typeof c.window.Pokeca.chooseTeacherProCandidate,'function');});

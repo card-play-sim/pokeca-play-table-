@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{gun
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {evaluatePartial}=require('./command10-partial-board.cjs');
 const {config,evaluateVariant,instrumentBundle}=require('./command10-variants.cjs');
-const variant=process.argv[2], root=process.argv[3];assert(['A','B','C','D','E','F'].includes(variant)&&root);
+const variant=process.argv[2], root=process.argv[3];assert(['A','B','C','D','E','F','G'].includes(variant)&&root);
 const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
 function engine(source){const c={window:{},performance,setTimeout};vm.runInNewContext(source,c);return c.window.Pokeca;}
 const base=engine(bundle),next=engine(instrumentBundle(bundle));
