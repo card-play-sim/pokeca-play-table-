@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
-const {gzipSync}=require('node:zlib');
+const {gzipSync,gunzipSync}=require('node:zlib');
 const assert=require('node:assert/strict');
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {config,evaluateVariant,instrumentBundle,roleDiagnostics}=require('./command10-variants.cjs');
@@ -149,10 +149,21 @@ async function main(){
  for(let i=offset;i<offset+requested;i++){
   const seed=Math.imul((holdout?281200001:holdoutStandard?381200001:181200001)+Math.floor(i/4),2654435761)>>>0;
   const firstPlayer=i%4<2?'you':'ai',proSeat=i%2?'ai':'you';
+  const output=out+'/'+i+'.json.gz';
+  if(process.env.COMMAND10_RESUME==='1'&&fs.existsSync(output)){
+   const row=JSON.parse(gunzipSync(fs.readFileSync(output)));
+   assert(row.seed===seed&&row.firstPlayer===firstPlayer&&row.proSeat===proSeat&&row.finished);
+   assert(row.log.every(d=>d.policy===variant||d.policy==='v259'));
+   const {log,...match}=row;
+   matches.push({i,...match});
+   global.gc?.();
+   continue;
+  }
   const {log,...match}=await play({decks,seed,firstPlayer,proSeat,audit:i<offset+4});
-  fs.writeFileSync(out+'/'+i+'.json.gz',gzipSync(JSON.stringify({seed,firstPlayer,proSeat,...match,log})));
+  fs.writeFileSync(output,gzipSync(JSON.stringify({seed,firstPlayer,proSeat,...match,log})));
   matches.push({i,seed,firstPlayer,proSeat,...match});
   console.log(JSON.stringify({i,seed,firstPlayer,proSeat,winner:match.winner,finished:match.finished,failure:match.failure,actions:log.length}));
+  global.gc?.();
   if(!match.finished||match.privacy.some(p=>!p.observation||!p.menu||!p.standard||!p.pro||!p.candidate))break;
  }
  const tally=rows=>({
