@@ -12,6 +12,7 @@ const configs=Object.freeze({
  E:{weights:{},tree:{rankMode:true}},
  F:{weights:{},tree:{}},
  G:{weights:{},tree:{purposeMode:true}},
+ M:{weights:{},tree:{purposeMode:true,horizonMode:true}},
  D:{weights:{prize:1.3,survival:1.4,hp:1.3,active:.9,reserves:1.5,evolution:1.5},tree:{iterations:48,nodeBudget:72,maxDepth:4}}
 });
 function config(name){if(!Object.hasOwn(configs,name))throw Error('unknown variant');return configs[name];}
@@ -24,9 +25,10 @@ function evaluateVariant(state,id,name){
 }
 // Instrument only the in-memory research bundle; the v259 file is untouched.
 function instrumentBundle(source){
+ const projection=require('node:fs').readFileSync(require('node:path').join(__dirname,'command10-horizon.insert.cjs'),'utf8');
  const changes=[
  ["function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate})","function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate,treeOptions={}})"],
- ["return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});","const purposeful=treeOptions.purposeMode===true?choosePurposefulAttack(input,normal,runtime,expired,publicExchange,onProgress,planRoleContext,disruptionValue):normal;\n  return chooseTreeCandidate(input,purposeful,runtime,{...treeOptions,expired,evaluate,onProgress,onEvaluate});"],
+ ["return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});","const plan=treeOptions.horizonMode===true?command10Plan(input,normal,runtime,evaluate,expired,undefined,null,planRoleContext):null;\n  if(plan&&!expired()){onProgress(plan.action,{reason:'purpose_horizon',goal:plan.goal,roles:plan.roles,depth:plan.depth,transitions:plan.transitions,compared:plan.compared});return plan.action;}\n  const purposeful=treeOptions.purposeMode===true?choosePurposefulAttack(input,normal,runtime,expired,publicExchange,onProgress,planRoleContext,disruptionValue):normal;\n  return chooseTreeCandidate(input,purposeful,runtime,{...treeOptions,expired,evaluate,onProgress,onEvaluate});"],
  ["function chooseStrategicCandidate(input, tactical = false) {",[routeRankBonus,planRoleContext,disruptionValue,choosePurposefulAttack].map(f=>f.toString()).join("\n")+"\nfunction chooseStrategicCandidate(input, tactical = false, rankMode=false) {"],
  ["const normal=chooseStrategicCandidate(input,true);","const normal=chooseStrategicCandidate(input,true,treeOptions.rankMode===true);"],
  ["(context && state === g ? developmentBonus(action, context, runtime) : 0);","(context && state === g ? developmentBonus(action, context, runtime) : 0)+(rankMode?routeRankBonus(state,side,rival,action):0);"],
@@ -39,7 +41,9 @@ function instrumentBundle(source){
   if(source.split(old).length!==2)throw Error('unexpected baseline bundle boundary: '+old);
   source=source.replace(old,next);
  }
- return source;
+ const anchor='function chooseTeacherProCandidate(';
+ if(source.split(anchor).length!==2)throw Error('unexpected policy insertion boundary');
+ return source.replace(anchor,()=>projection+'\n'+anchor);
 }
 function roleDiagnostics(state,id){
  const p=state.players.find(p=>p.id===id);if(!p)return [];
