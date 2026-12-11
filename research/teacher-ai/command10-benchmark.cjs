@@ -136,16 +136,18 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
 async function main(){
  const args=process.argv.slice(2);
  const holdout=args.includes('--holdout');
- const [count='4',start='0']=args.filter(a=>!['--holdout','--closing-reserve'].includes(a));
+ const holdoutStandard=args.includes('--holdout-standard');
+ assert(!(holdout&&holdoutStandard),'select exactly one independent lane');
+ const [count='4',start='0']=args.filter(a=>!['--holdout','--holdout-standard','--closing-reserve'].includes(a));
  const requested=Number(count),offset=Number(start);
  assert(Number.isSafeInteger(requested)&&requested>0&&requested%4===0);
  assert(Number.isSafeInteger(offset)&&offset>=0&&offset%4===0);
  const decks=await loadTournamentDecks(holdout?holdoutSources:undefined);
- const out='artifacts/command10/'+variant+(holdout?'-holdout':'-development')+(reserveClosingTime?'-reserve':'');
+ const out='artifacts/command10/'+variant+(holdout?'-holdout':holdoutStandard?'-holdout-standard':'-development')+(reserveClosingTime?'-reserve':'');
  fs.mkdirSync(out,{recursive:true});
  const matches=[];
  for(let i=offset;i<offset+requested;i++){
-  const seed=Math.imul((holdout?281200001:181200001)+Math.floor(i/4),2654435761)>>>0;
+  const seed=Math.imul((holdout?281200001:holdoutStandard?381200001:181200001)+Math.floor(i/4),2654435761)>>>0;
   const firstPlayer=i%4<2?'you':'ai',proSeat=i%2?'ai':'you';
   const {log,...match}=await play({decks,seed,firstPlayer,proSeat,audit:i<offset+4});
   fs.writeFileSync(out+'/'+i+'.json.gz',gzipSync(JSON.stringify({seed,firstPlayer,proSeat,...match,log})));
@@ -160,7 +162,7 @@ async function main(){
   unfinished:rows.filter(m=>!m.finished).length
  });
  const allTurns=matches.flatMap(m=>m.turns);
- const report={variant,baseline:'v259',reserveClosingTime,split:holdout?'holdout':'development',config:config(variant),experimentalSha256:crypto.createHash('sha256').update(experimental).digest('hex'),bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
+ const report={variant,baseline:'v259',reserveClosingTime,split:holdout||holdoutStandard?'holdout':'development',lane:holdout?'alternate':holdoutStandard?'standard':'development',config:config(variant),experimentalSha256:crypto.createHash('sha256').update(experimental).digest('hex'),bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
   timing:{candidate:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),baselineV259:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},

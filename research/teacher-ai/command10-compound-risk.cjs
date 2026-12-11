@@ -41,4 +41,39 @@ function visibleCompoundRisk(state,actor,runtime,expired=()=>false){
  }
  return results;
 }
-module.exports={visibleCompoundRisk};
+// A composable public hypothesis. Self-knockout and its prize cost are
+// explicit; full canonical replay must decide whether the attack still follows.
+function visibleSacrificeCounterRoutes(state,actor,runtime,expired=()=>false){
+ if(state.turnPlayer!==actor||state.pendingReferenceChoice||state.pendingPrizeSelection||
+    Object.hasOwn(state,'referenceRngState')||state.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return [];
+ const side=state.players.find(p=>p.id===actor),enemy=state.players.find(p=>p.id!==actor);
+ if(!side?.active||!enemy?.active||enemy.prizes<=1)return [];
+ const id=c=>c.id||c.cardId,cases=[];
+ for(const mon of side.bench){
+  if(expired())break;
+  for(const row of runtime.pokemonActions(state,actor,id(mon)).filter(x=>x.kind==='ability')){
+   const plan=row.referenceEffect?.plan;
+   if(plan?.selfKnockout!==true||plan.mechanic!=='MASS_PLACE_COUNTERS'||!Number.isInteger(plan.amount)||plan.amount<=0)continue;
+   const targets=row.requests.find(x=>x.key==='target');
+   if(row.requests.length!==1||targets?.min!==1||targets.max!==1)continue;
+   const conceded=runtime.record(mon)?.facts?.prizeCount??1;
+   if(enemy.prizes<=conceded)continue;
+   for(const target of enemy.bench.filter(x=>targets.candidates.some(k=>k.id===id(x)))){
+    if(expired())break;
+    const damage=(target.damage||0)+10*plan.amount;
+    if(damage>=target.hp)continue;
+    const action={...row.action,selections:{target:[id(target)]}};
+    const check=runtime.preflight(state,actor,action);
+    if(!check.handled||check.errors.length)continue;
+    const projected={...state,players:state.players.map(p=>p.id===actor?
+     {...p,bench:p.bench.filter(x=>x!==mon)}:{...p,prizes:p.prizes-conceded,
+      bench:p.bench.map(x=>x===target?{...x,damage}:x)})};
+    for(const followup of visibleCompoundRisk(projected,actor,runtime,expired)){
+     if(followup.benchAtRisk.includes(id(target)))cases.push({action,followup,conceded,kind:'sacrifice_plus_bench_counter_hypothesis'});
+    }
+   }
+  }
+ }
+ return cases;
+}
+module.exports={visibleCompoundRisk,visibleSacrificeCounterRoutes};
