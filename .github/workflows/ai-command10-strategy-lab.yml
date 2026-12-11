@@ -7,6 +7,7 @@ on:
       - '.github/workflows/ai-command10-strategy-lab.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: command10-strategy-lab
   cancel-in-progress: false
@@ -20,18 +21,41 @@ jobs:
           node-version: '24'
       - run: |
           node --check research/teacher-ai/command10-benchmark.cjs
-          node --test research/teacher-ai/command10-variants.test.cjs
+          node --check research/teacher-ai/command10-audit.cjs
+          node --test research/teacher-ai/command10-variants.test.cjs research/teacher-ai/command10-route-rank.test.cjs
           node --test tests/ai-pro-turn-budget.test.cjs
-  compare:
+  audit:
     needs: unit
     strategy:
       fail-fast: false
       matrix:
         candidate: [A, B, C, D]
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-development-${{ matrix.candidate }}
+          run-id: 48888312090
+          github-token: ${{ github.token }}
+          path: old-receipts
+      - run: node research/teacher-ai/command10-audit.cjs ${{ matrix.candidate }} old-receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-audit-${{ matrix.candidate }}
+          path: artifacts/command10-audit/
+          if-no-files-found: warn
+  compare:
+    needs: unit
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      COMMAND10_VARIANT: ${{ matrix.candidate }}
+      COMMAND10_VARIANT: E
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,10 +63,12 @@ jobs:
           node-version: '24'
       - name: 12 paired development matches against v259
         run: node research/teacher-ai/command10-benchmark.cjs 12
+      - name: Candidate action divergence on same public positions
+        run: node research/teacher-ai/command10-audit.cjs E artifacts/command10/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: command10-development-${{ matrix.candidate }}
-          path: artifacts/command10/
+          name: command10-development-E
+          path: artifacts/command10*
           if-no-files-found: warn
           retention-days: 14

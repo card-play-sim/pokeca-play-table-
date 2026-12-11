@@ -1,0 +1,14 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {routeRankBonus}=require('./command10-route-rank.cjs');
+const {instrumentBundle,config}=require('./command10-variants.cjs');
+const energy=t=>({kind:'energy',energyType:t});
+const card=(id,name,cost,damage,extra={})=>({id,name,kind:'pokemon',hp:100,damage:0,energyCards:[],attacks:[{cost,damage}],...extra});
+const active=card('a','a',['超'],'100',{energyCards:[energy('超')]}), reserve=card('b','b',['超','炎'],'160'), evo=card('c','c',['超','炎'],'250',{evolvesFrom:'b'});
+const own={active,bench:[reserve],hand:[energy('炎'),energy('悪'),evo],prizes:5},rival={active:card('d','d',['超'],'150')},g={};
+const attach=(cardIndex,target)=>({type:'attach_energy',cardIndex,target});
+test('known future evolution and useful attachment outrank unrelated energy',()=>{assert(routeRankBonus(g,own,rival,attach(0,0))>routeRankBonus(g,own,rival,attach(1,0)));});
+test('ready active with no marginal benefit is not rewarded',()=>assert.equal(routeRankBonus(g,own,rival,attach(1,'active')),0));
+test('unknown special energy is neutral',()=>{const p={...own,hand:[{...energy('炎'),isSpecial:true}]};assert.equal(routeRankBonus(g,p,rival,attach(0,0)),0);});
+test('no private hand or deck is used, no mutation',()=>{const before=JSON.stringify(own);const a=routeRankBonus(g,own,rival,attach(0,0));assert.equal(a,routeRankBonus(g,own,{...rival,hand:[evo],deck:[evo]},attach(0,0)));assert.equal(JSON.stringify(own),before);});
+test('real v259 bundle instruments with guarded boundaries',()=>{const source=fs.readFileSync('ui/engine.bundle.js','utf8'),context={window:{},performance,setTimeout};vm.runInNewContext(instrumentBundle(source),context);assert.equal(typeof context.window.Pokeca.chooseTeacherProCandidate,'function');assert.equal(config('E').tree.rankMode,true);});

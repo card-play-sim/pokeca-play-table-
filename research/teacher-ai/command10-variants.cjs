@@ -1,17 +1,19 @@
 'use strict';
 // Isolated experiment; never loaded by the public Worker.
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
+const {routeRankBonus}=require('./command10-route-rank.cjs');
 const configs=Object.freeze({
  baseline:{weights:{},tree:{}},
  A:{weights:{active:.9,reserves:1.5,evolution:1.5,survival:1.2},tree:{}},
  B:{weights:{prize:1.3,survival:1.4,hp:1.3,reserves:.9},tree:{}},
  C:{weights:{},tree:{iterations:48,nodeBudget:72,maxDepth:4}},
+ E:{weights:{},tree:{rankMode:true}},
  D:{weights:{prize:1.3,survival:1.4,hp:1.3,active:.9,reserves:1.5,evolution:1.5},tree:{iterations:48,nodeBudget:72,maxDepth:4}}
 });
 function config(name){if(!Object.hasOwn(configs,name))throw Error('unknown variant');return configs[name];}
 function evaluateVariant(state,id,name){
  const b=evaluateTeacherBoard(state,id);
- if(name==='baseline'||name==='C')return b.value;
+ if(name==='baseline'||name==='C'||name==='E')return b.value;
  const w=config(name).weights;
  return Math.max(-.95,Math.min(.95,Object.entries(b.terms).reduce((sum,[k,v])=>sum+v*(w[k]??1),0)));
 }
@@ -19,7 +21,13 @@ function evaluateVariant(state,id,name){
 function instrumentBundle(source){
  const changes=[
  ["function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate})","function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate,treeOptions={}})"],
- ["return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});","return chooseTreeCandidate(input,normal,runtime,{...treeOptions,expired,evaluate,onProgress,onEvaluate});"]
+ ["return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});","return chooseTreeCandidate(input,normal,runtime,{...treeOptions,expired,evaluate,onProgress,onEvaluate});"],
+ ["function chooseStrategicCandidate(input, tactical = false) {",routeRankBonus.toString()+"\nfunction chooseStrategicCandidate(input, tactical = false, rankMode=false) {"],
+ ["const normal=chooseStrategicCandidate(input,true);","const normal=chooseStrategicCandidate(input,true,treeOptions.rankMode===true);"],
+ ["(context && state === g ? developmentBonus(action, context, runtime) : 0);","(context && state === g ? developmentBonus(action, context, runtime) : 0)+(rankMode?routeRankBonus(state,side,rival,action):0);"],
+ ["score: preparationRank(state, current, rival, action, strategy, runtime)","score: preparationRank(state, current, rival, action, strategy, runtime)+(rankMode?routeRankBonus(state,current,rival,action):0)"],
+ ["iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,onProgress=()=>{},onEvaluate=null","iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,onProgress=()=>{},onEvaluate=null,rankMode=false"],
+ ["score:preparationRank(state,side,rival,action,strategy,runtime)","score:preparationRank(state,side,rival,action,strategy,runtime)+(rankMode?routeRankBonus(state,side,rival,action):0)"]
  ];
  for(const [old,next] of changes){
   if(source.split(old).length!==2)throw Error('unexpected baseline bundle boundary: '+old);
