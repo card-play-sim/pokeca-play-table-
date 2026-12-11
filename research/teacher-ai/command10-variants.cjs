@@ -1,0 +1,56 @@
+'use strict';
+// Isolated experiment; never loaded by the public Worker.
+const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
+const configs=Object.freeze({
+ baseline:{weights:{},tree:{}},
+ A:{weights:{active:.9,reserves:1.5,evolution:1.5,survival:1.2},tree:{}},
+ B:{weights:{prize:1.3,survival:1.4,hp:1.3,reserves:.9},tree:{}},
+ C:{weights:{},tree:{iterations:48,nodeBudget:72,maxDepth:4}},
+ D:{weights:{prize:1.3,survival:1.4,hp:1.3,active:.9,reserves:1.5,evolution:1.5},tree:{iterations:48,nodeBudget:72,maxDepth:4}}
+});
+function config(name){if(!Object.hasOwn(configs,name))throw Error('unknown variant');return configs[name];}
+function evaluateVariant(state,id,name){
+ const b=evaluateTeacherBoard(state,id);
+ if(name==='baseline'||name==='C')return b.value;
+ const w=config(name).weights;
+ return Math.max(-.95,Math.min(.95,Object.entries(b.terms).reduce((sum,[k,v])=>sum+v*(w[k]??1),0)));
+}
+// Instrument only the in-memory research bundle; the v259 file is untouched.
+function instrumentBundle(source){
+ const changes=[
+ ["function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate})","function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate,treeOptions={}})"],
+ ["return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});","return chooseTreeCandidate(input,normal,runtime,{...treeOptions,expired,evaluate,onProgress,onEvaluate});"]
+ ];
+ for(const [old,next] of changes){
+  if(source.split(old).length!==2)throw Error('unexpected baseline bundle boundary: '+old);
+  source=source.replace(old,next);
+ }
+ return source;
+}
+function roleDiagnostics(state,id){
+ const p=state.players.find(p=>p.id===id);if(!p)return [];
+ const roster=[p.active,...(p.bench||[])].filter(c=>c&&c.damage<c.hp);
+ const basic=new Set(['草','炎','水','雷','超','闘','悪','鋼']);
+ const readiness=c=>{
+  const e=c.energyCards;if(!Array.isArray(e)||e.some(x=>x.isSpecial||x.special||x.cardType==='SPECIAL_ENERGY'||!basic.has(x.energyType)))return null;
+  const scores=(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.every(t=>basic.has(t)||t==='無色'||t==='C')&&/^\d+$/.test(String(a.damage))).map(a=>{
+   const pool=e.map(x=>x.energyType);let missing=0;
+   for(const t of a.cost.filter(t=>basic.has(t))){const i=pool.indexOf(t);if(i<0)missing++;else pool.splice(i,1);}
+   missing+=Math.max(0,a.cost.filter(t=>t==='無色'||t==='C').length-pool.length);
+   return Number(a.damage)/(1+missing)**2;
+  });
+  return scores.length?Math.max(...scores):null;
+ };
+ const rank=roster.map(c=>({c,power:readiness(c)})).filter(x=>x.power!==null&&x.power>0).sort((a,b)=>b.power-a.power);
+ return roster.map(c=>{
+  const roles=[],power=readiness(c),evolution=(p.hand||[]).some(x=>x.evolvesFrom&&(x.evolvesFrom===(c.species||c.name)));
+  if(rank[0]?.c===c)roles.push('primary_candidate');
+  else if(power>0)roles.push('reserve_candidate');
+  if(evolution)roles.push('visible_evolution_candidate');
+  if(c===p.active&&rank[0]?.c!==c&&rank[0])roles.push('wall_candidate');
+  if(c.abilities?.length)roles.push('support_possible');
+  if(!roles.length)roles.push('unclassified_preserve');
+  return {id:c.id,roles,power,evolution};
+ });
+}
+module.exports={config,evaluateVariant,instrumentBundle,roleDiagnostics};

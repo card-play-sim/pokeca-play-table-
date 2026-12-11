@@ -1,0 +1,48 @@
+name: Command 10 isolated strategy comparison
+on:
+  push:
+    branches: [ai/command10-strategy-lab-20261212]
+    paths:
+      - 'research/teacher-ai/command10-*.cjs'
+      - '.github/workflows/ai-command10-strategy-lab.yml'
+permissions:
+  contents: read
+concurrency:
+  group: command10-strategy-lab
+  cancel-in-progress: false
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --check research/teacher-ai/command10-benchmark.cjs
+          node --test research/teacher-ai/command10-variants.test.cjs
+          node --test tests/ai-pro-turn-budget.test.cjs
+  compare:
+    needs: unit
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: [A, B, C, D]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMMAND10_VARIANT: ${{ matrix.candidate }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 12 paired development matches against v259
+        run: node research/teacher-ai/command10-benchmark.cjs 12
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-development-${{ matrix.candidate }}
+          path: artifacts/command10/
+          if-no-files-found: warn
+          retention-days: 14

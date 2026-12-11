@@ -1,0 +1,6 @@
+# Command 10 research checkpoint
+Base: 70d73c24a6cc3e8acc441c50eff51a4f056068ae (v259). Public Worker, generated bundle, standard AI, and deployment untouched.
+A/B change board term weights, C increases same-turn tree depth/budget, D combines them. These are hypotheses, not proven improvements. Role classification is a diagnostic for visible readiness and is not yet a full two-to-three-turn role planner. No hidden cards, guessed draws, or actual future RNG are fed into policy. The existing exact preview and legal fallback remain in use.
+Run: node --test research/teacher-ai/command10-variants.test.cjs
+COMMAND10_VARIANT=A node research/teacher-ai/command10-benchmark.cjs 12
+Repeat B/C/D. Use 12 rather than 10 to preserve balanced groups of four. 100/500/1000 stages must only run after review; use fresh holdout seeds and untouched tournament decks with --holdout. Do not tune on holdout receipts. Timing in Node is not Android or browser Worker end-to-end timing. No auto adoption or release. The runner preserves per-decision public observation, legal candidates, scores where available, selection reason, action result, next turn link and win/loss. Unsearched candidates remain unscored. The learning-v6 fit and canonical counterfactual replay are not yet integrated.

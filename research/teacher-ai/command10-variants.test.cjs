@@ -1,0 +1,12 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {config,evaluateVariant,instrumentBundle,roleDiagnostics}=require('./command10-variants.cjs');
+const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
+const c=(id,damage=0,energyCards=[])=>({id,hp:100,damage,energyCards,attacks:[{cost:['超'],damage:'100'}]});
+const state={status:'active',players:[{id:'ai',prizes:3,active:c('a'),bench:[c('b',0,[{energyType:'超'}])],hand:[]},{id:'you',prizes:4,active:c('c'),bench:[],hand:[]}]};
+test('baseline and C preserve the original board value',()=>{for(const name of ['baseline','C'])assert.equal(evaluateVariant(state,'ai',name),evaluateTeacherBoard(state,'ai').value);});
+test('A values reserves more, B values prize lead more',()=>{assert(evaluateVariant(state,'ai','A')>evaluateVariant(state,'ai','baseline'));assert(evaluateVariant(state,'ai','B')>evaluateVariant(state,'ai','baseline'));});
+test('C and D have bounded deeper search, invalid names rejected',()=>{assert.equal(config('C').tree.maxDepth,4);assert.deepEqual(config('C').tree,config('D').tree);assert.throws(()=>config('bad'));});
+test('role diagnostics change with visible readiness',()=>{const rows=roleDiagnostics(state,'ai');assert(rows[0].roles.includes('wall_candidate'));assert(rows[1].roles.includes('primary_candidate'));const changed=structuredClone(state);changed.players[0].active.energyCards=[{energyType:'超'}];changed.players[0].bench[0].energyCards=[];assert(roleDiagnostics(changed,'ai')[0].roles.includes('primary_candidate'));});
+test('unsupported special energy is not treated as proven readiness',()=>{const changed=structuredClone(state);changed.players[0].bench[0].energyCards=[{energyType:'超',isSpecial:true}];assert.equal(roleDiagnostics(changed,'ai')[1].power,null);});
+test('instrumentation checks unique boundaries and does not change original string',()=>{const a='function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate})',b='return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});';const original=a+'{'+b+'}';const changed=instrumentBundle(original);assert(changed.includes('...treeOptions'));assert(!original.includes('treeOptions'));assert.throws(()=>instrumentBundle(a));assert.throws(()=>instrumentBundle(original+original));});
