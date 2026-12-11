@@ -1,0 +1,194 @@
+diff --git a/engine/pokeca_ai_port.cjs b/engine/pokeca_ai_port.cjs
+index 74cd7598..b949fed0 100644
+--- a/engine/pokeca_ai_port.cjs
++++ b/engine/pokeca_ai_port.cjs
+@@ -9,12 +9,12 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+  if(!p)return {actions,complete:false,truncated:false,coverage:'implemented actions only'};
+  // No actions may be proposed for a player whose turn has not started or a finished game.
+  if(game.status!=='active'||(game.turnPlayer!==playerId&&game.pendingPrizeSelection?.playerId!==playerId&&game.pendingReferenceChoice?.playerId!==playerId))return {actions,complete:false,truncated:false,coverage:'implemented actions only',playerId};
+- const add=(action,requests=[])=>{
++ const add=(action,requests=[],alreadyAccepted=false)=>{
+   const serialized=JSON.stringify(action);
+   if(seen.has(serialized))return;
+   seen.add(serialized);
+   if(actions.length>=maxCandidates){truncated=true;return;}
+-  if(!Adapter.accepts(game,playerId,action))return;
++  if(!alreadyAccepted&&!Adapter.accepts(game,playerId,action))return;
+   const selection=clone(action),hidden=new Set();
+   for(const request of requests)if(request.hiddenUntilActivation||
+     request.dependencies?.some(dep=>hidden.has(dep.key)))hidden.add(request.key);
+@@ -39,7 +39,7 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+  for(const card of p.hand){
+   for(const option of Adapter.handOptions(game,playerId,idOf(card))){
+    const action=option.action;
+-   if(option.ok)add(action,option.requests);
++   if(option.ok)add(action,option.requests,true);
+    const [request]=option.requests||[];
+    // Enumerate only directly visible targets. Leave the existing first action
+    // and all private search/composite selections with the regular gateway.
+@@ -74,7 +74,7 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
+  for(const pokemon of [p.active,...p.bench].filter(Boolean))for(const option of Adapter.pokemonActions(game,playerId,idOf(pokemon))){
+   if(!option.enabled)continue;
+   if(game.referenceEffectValidation){
+-   add(option.action,option.requests);
++   add(option.action,option.requests,true);
+    if(option.action.type==='attack_turn'&&option.referenceEffect?.plan?.mechanic==='ATTACK_DISCARD_FIELD_BASIC'){
+     for(const candidate of require('./pokeca_reference_effect_runtime').publicFieldEnergyPayments(game,playerId,option.action))add(candidate,option.requests);
+    }
+diff --git a/engine/pokeca_ai_strategy.cjs b/engine/pokeca_ai_strategy.cjs
+index b8dd13b5..e1fc9a06 100644
+--- a/engine/pokeca_ai_strategy.cjs
++++ b/engine/pokeca_ai_strategy.cjs
+@@ -1055,7 +1055,28 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
+   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
+ }
+ 
++const terminalOutcomes=new WeakMap();
++function prioritizeTerminalActions(observation,legalActions){
++ const actor=observation?.pendingPrizeSelection?.playerId||observation?.pendingReferenceChoice?.playerId||observation?.turnPlayer;
++ if(!observation?.referenceEffectValidation||!actor||legalActions.length<2)return legalActions;
++ let outcomes=terminalOutcomes.get(observation);
++ if(!outcomes){outcomes=new Map();terminalOutcomes.set(observation,outcomes);}
++ const runtime=require('./pokeca_reference_effect_runtime');
++ const rows=legalActions.map(action=>{
++  const key=JSON.stringify(action);
++  if(!outcomes.has(key))outcomes.set(key,runtime.previewAITerminal(observation,actor,action));
++  return {action,outcome:outcomes.get(key)};
++ });
++ const wins=rows.filter(row=>row.outcome==='win');
++ if(wins.length)return wins.map(row=>row.action);
++ const safe=rows.filter(row=>row.outcome!=='loss');
++ return safe.length&&safe.length!==rows.length?safe.map(row=>row.action):legalActions;
++}
++
+ function chooseTacticalCandidate(input) {
++  const guarded=prioritizeTerminalActions(input.observation,input.legalActions);
++  if(guarded.length===1)return guarded[0];
++  input={...input,legalActions:guarded};
+   // Proven deterministic winning copy attacks outrank further preparation.
+   try{
+     const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
+@@ -1173,7 +1194,8 @@ function conserveSearchBench(input,runtime){
+ 
+ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
+   const runtime=require('./pokeca_reference_effect_runtime');
+-  input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
++  const guarded=prioritizeTerminalActions(input.observation,input.legalActions);
++  input=conserveSearchBench(avoidLastPokemonSelfKO({...input,legalActions:guarded},runtime),runtime);
+   const normal=chooseStrategicCandidate(input,true);
+   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
+   if(expired())return normal;
+@@ -1185,5 +1207,5 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
+   return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});
+ }
+ 
+-module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
++module.exports = { prioritizeTerminalActions, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
+diff --git a/engine/pokeca_reference_effect_runtime.cjs b/engine/pokeca_reference_effect_runtime.cjs
+index d1a2b90e..06dc2600 100644
+--- a/engine/pokeca_reference_effect_runtime.cjs
++++ b/engine/pokeca_reference_effect_runtime.cjs
+@@ -7271,6 +7271,52 @@ function publicAcceleration(plan,action){
+   !plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&Array.isArray(action.selections?.energy)&&
+   action.selections.energy.length>0;
+ }
++// Resolve public terminal outcomes using the live rules. Hidden zones contain
++// only anonymous count tokens. No card identity or live RNG is available.
++function previewAITerminal(observation,actor,action){
++ if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
++    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
++ const own=player(observation,actor);
++ const type=action.type;
++ const ability=type==='use_ability'&&record(field(own).find(mon=>id(mon)===action.sourceInstanceId))
++   ?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
++ const attack=type==='attack_turn'&&attackForAction(observation,own.active,action)?.plan;
++ // Effects needing hidden identities or chance cannot prove an outcome.
++ const publicCommands=['ADD_STATE','PLACE_DAMAGE_COUNTERS','DAMAGE','DISCARD','ATTACH_ENERGY','SWITCH'];
++ const eligible=type==='end_turn'||type==='discard_fossil'||
++   ability?.selfKnockout&&ability.commands.every(command=>publicCommands.includes(command))||
++   attack&&previewAIAttack(observation,actor,action).exact;
++ if(!eligible)return null;
++ const next=copy(observation);
++ const opaque=(side,zone,count)=>Array.from({length:count},(_,i)=>({id:'ai-preview:'+side.id+':'+zone+':'+i,kind:'unknown'}));
++ for(const side of next.players){
++  if(!Number.isSafeInteger(side.deckCount)||side.deckCount<0||!Number.isSafeInteger(side.handCount)||side.handCount<0)return null;
++  side.deck=opaque(side,'deck',side.deckCount);
++  side.prizeCards=opaque(side,'prize',side.prizes);
++  if(side.id!==actor)side.hand=opaque(side,'hand',side.handCount);
++  if(side.prizeSlots){
++   let index=0;
++   side.prizeSlots=side.prizeSlots.map(slot=>slot?side.prizeCards[index++]?.id:null);
++  }
++ }
++ publicAIPreviewGames.add(next);
++ try{
++  execute(next,actor,action);
++  afterAction(next,observation,actor,action);
++  // Taking the entire remaining prize pile has no discretionary outcome.
++  const pending=next.pendingPrizeSelection;
++  if(pending&&pending.count===player(next,pending.playerId).prizes){
++   const recipient=player(next,pending.playerId);
++   const slots=recipient.prizeSlots.flatMap((slot,i)=>slot?[i]:[]);
++   const before=copy(next);
++   functions().Core.takeSelectedPrizes(next,recipient.id,slots);
++   afterAction(next,before,recipient.id,{type:'take_prizes',slots});
++  }
++  if(next.status==='finished')return next.winner===null?'draw':next.winner===actor?'win':'loss';
++ }catch(_){/* The public projection could not resolve this action. */}
++ finally{publicAIPreviewGames.delete(next);}
++ return null;
++}
+ function previewAITransition(observation,actor,action,{tactical=false}={}){
+  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
+     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
+@@ -7450,4 +7496,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
+  }
+  return {next,moves};
+ }
+-module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
++module.exports={previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+diff --git a/scripts/sync-reference-effects.cjs b/scripts/sync-reference-effects.cjs
+index 4f9db1af..26d11462 100644
+--- a/scripts/sync-reference-effects.cjs
++++ b/scripts/sync-reference-effects.cjs
+@@ -102,6 +102,7 @@ replaceOnceOrPresent(
+ // Restore the previously verified AI gateway on every regeneration, including after main updates.
+ put('pokeca_ai_port',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'));
+ replaceOnceOrPresent("getLegalActions:req('pokeca_ai_port').getLegalActions,","getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,");
++replaceOnceOrPresent("chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,","chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,prioritizeTerminalActions:req('pokeca_ai_strategy').prioritizeTerminalActions,");
+ if(process.argv.includes('--check')){
+  if(bundle!==fs.readFileSync('ui/engine.bundle.js','utf8')||plans!==fs.readFileSync('data/reference-effects/plans.json','utf8'))throw Error('REFERENCE_BUNDLE_STALE');
+ }else{fs.writeFileSync('ui/engine.bundle.js',bundle);fs.writeFileSync('data/reference-effects/plans.json',plans);}
+diff --git a/tests/ai-pro-turn-budget.test.cjs b/tests/ai-pro-turn-budget.test.cjs
+index f2979c90..627175a3 100644
+--- a/tests/ai-pro-turn-budget.test.cjs
++++ b/tests/ai-pro-turn-budget.test.cjs
+@@ -15,7 +15,7 @@ class Worker {
+  terminate(){terminated++;}
+ }
+ const context=vm.createContext({
+- performance:{now:()=>now},Worker,window:{PokecaMobileBuild:'258'},
++ performance:{now:()=>now},Pokeca:{prioritizeTerminalActions:(_observation,actions)=>actions},Worker,window:{PokecaMobileBuild:'258'},
+  game:{status:'active'},port:{getSessionId:()=>1},
+  setTimeout(fn,budget){queueMicrotask(()=>{now+=budget;fn();});return budget;},
+  clearTimeout(){}
+diff --git a/ui/mobile.js b/ui/mobile.js
+index a2512a00..eea91b9f 100644
+--- a/ui/mobile.js
++++ b/ui/mobile.js
+@@ -19,11 +19,12 @@ window.PokecaMobileBuild='258';
+   async function chooseProAction(observation,candidates,session,menuMs){
+     if(!isProMatch()||session!==proSession)throw Error('AIプロ設定が見つかりません');
+     if(!candidates.length)throw Error('AIプロ：合法候補なし');
++    const started=performance.now();
++    candidates=Pokeca.prioritizeTerminalActions(observation,candidates);
+     const turnNumber=observation.turnNumber;
+     if(proConfig.turnNumber!==turnNumber){proConfig.turnNumber=turnNumber;proConfig.thinkMs=0;}
+     proConfig.thinkMs+=menuMs;
+-    const budgetMs=Math.min(950,Math.max(0,10000-proConfig.thinkMs));
+-    const started=performance.now();
++    const budgetMs=Math.min(950,Math.max(0,10000-proConfig.thinkMs-(performance.now()-started)));
+     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
+     let receipt={reason:'safe_legal_action',transitions:0,depth:0};
+     const byKey=new Map(candidates.map(candidate=>[JSON.stringify(candidate),candidate]));
