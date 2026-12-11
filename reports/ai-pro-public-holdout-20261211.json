@@ -1,0 +1,301 @@
+{
+  "bundleSha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+  "decks": [
+    {
+      "id": "XRSpyM-EaOki6-XRypyR",
+      "name": "シロナのガブリアスex",
+      "sourceRef": "https://hashimu.com/official-events/2927",
+      "htmlSha256": "8e7ddf94d063ea63ae24f2d607ea0c3ade2e98b9e8fd117f7b0d5f1ccc93d569"
+    },
+    {
+      "id": "FVFVFv-5ipW9F-bdkvfk",
+      "name": "メガドリュウズex／メガエアームドex",
+      "sourceRef": "https://hashimu.com/official-events/2910",
+      "htmlSha256": "fd3e6f17508cb7e4edbdaaaa7e00a5e168c1201931280153c2046690e7dd72a7"
+    }
+  ],
+  "offset": 0,
+  "requested": 4,
+  "attempted": 4,
+  "result": {
+    "wins": 2,
+    "losses": 2,
+    "draws": 0,
+    "unfinished": 0
+  },
+  "deckResults": [
+    {
+      "id": "XRSpyM-EaOki6-XRypyR",
+      "wins": 0,
+      "losses": 2,
+      "draws": 0,
+      "unfinished": 0
+    },
+    {
+      "id": "FVFVFv-5ipW9F-bdkvfk",
+      "wins": 2,
+      "losses": 0,
+      "draws": 0,
+      "unfinished": 0
+    }
+  ],
+  "timing": {
+    "pro": {
+      "count": 40,
+      "mean": 864.1152129749996,
+      "median": 522.7357740000007,
+      "p95": 2259.4984060000024,
+      "max": 4185.986267999935,
+      "over10Sec": 0
+    },
+    "standard": {
+      "count": 41,
+      "mean": 636.7528321951228,
+      "median": 498.48495699999694,
+      "p95": 1370.1240770000368,
+      "max": 2474.125258999993,
+      "over10Sec": 0
+    }
+  },
+  "privacy": [
+    {
+      "gameSeed": 1799708077,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 54,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 54,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 0,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 9,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 18,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 27,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 36,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    },
+    {
+      "gameSeed": 1799708077,
+      "step": 45,
+      "observation": true,
+      "menu": true,
+      "standard": true,
+      "pro": true
+    }
+  ],
+  "matches": [
+    {
+      "i": 0,
+      "seed": 1799708077,
+      "firstPlayer": "you",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 1,
+      "seed": 1799708077,
+      "firstPlayer": "you",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 2,
+      "seed": 1799708077,
+      "firstPlayer": "ai",
+      "proSeat": "you",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    },
+    {
+      "i": 3,
+      "seed": 1799708077,
+      "firstPlayer": "ai",
+      "proSeat": "ai",
+      "winner": "ai",
+      "finished": true,
+      "failure": null
+    }
+  ],
+  "candidateCommit": "104a5b00a48bb769d0488668cf3f02f816481b6c",
+  "runnerCommit": "159a2e78",
+  "legalDispatches": 282,
+  "receiptHashes": {
+    "0.json.gz": "bd1e5b385612d45eca25539b97bc3c4faa0c79d9d8d36d11c9cb8dceca912a0d",
+    "1.json.gz": "e1f09b27ecae31cc1d59c4576a3bbe9f7272a9b6c10ccdcd38d4539f0665e5c7",
+    "2.json.gz": "fe1a610ce3a5bf333498be921c9b5a4a26afb2341b60d1bb2867f63c6749eb49",
+    "3.json.gz": "24c6459248654879c230fb36ccb692630d8212e279f856dd28c351c05e6551a5"
+  }
+}

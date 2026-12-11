@@ -1,0 +1,65 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('ui/mobile.js','utf8');
+const start=source.indexOf('  let proConfig='),end=source.indexOf('  let store=',start);
+assert(start>=0&&end>start);
+let now=0,constructed=0,terminated=0,posted=[];
+let workerBehavior, startupMs=0;
+const attack={type:'attack_turn',attackIndex:0},endTurn={type:'end_turn'},ability={type:'use_ability',abilityId:'public'};
+class Worker {
+ constructor(){constructed++;now+=startupMs;}
+ postMessage(data){
+  posted.push(data);
+  if(workerBehavior==='complete'){
+   this.onmessage({data:{requestId:data.requestId,action:ability,done:true}});
+   return;
+  }
+  if(workerBehavior==='late'){
+   now+=data.budgetMs;
+   this.onmessage({data:{requestId:data.requestId,action:ability,done:true}});
+   return;
+  }
+  if(posted.length===1){
+   this.onmessage({data:{requestId:data.requestId-1,action:endTurn,receipt:{reason:'stale'}}});
+   this.onmessage({data:{requestId:data.requestId,action:ability,receipt:{reason:'teacher_tree',transitions:3}}});
+  }
+ }
+ terminate(){terminated++;}
+}
+const context=vm.createContext({performance:{now:()=>now},Worker,window:{PokecaMobileBuild:'258'},game:{status:'active'},port:{getSessionId:()=>1},setTimeout(fn,budget){
+ const timer={cancelled:false};
+ queueMicrotask(()=>{if(!timer.cancelled){now+=budget;fn();}});
+ return timer;
+},clearTimeout(timer){if(timer)timer.cancelled=true;}});
+vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNumber:3,thinkMs:9860};proSession=1;',context);
+(async()=>{
+ const view={status:'active',turnPlayer:'ai',turnNumber:3,players:[{id:'ai',hand:[],deck:[],prizeCards:[]},{id:'you',hand:[],deck:[],prizeCards:[]}]};
+ const choice=(menu,ms)=>context.chooseProAction(view,menu,1,ms);
+ assert.equal(await choice([ability,attack,endTurn],20),ability);
+ assert.equal(posted[0].budgetMs,120);
+ assert.deepEqual(Object.keys(posted[0]).sort(),['budgetMs','build','legalActions','observation','requestId']);
+ assert.equal(terminated,1);
+ assert.equal(await choice([attack,endTurn],0),attack);
+ assert.equal(constructed,1,'same turn cannot start another worker after deadline');
+ view.turnNumber++;
+ assert.equal(await choice([ability,endTurn],1),endTurn);
+ assert.equal(constructed,2,'new turn receives a new budget');
+ assert.equal(await choice([ability],0),ability,'required single legal action is kept');
+ view.players[1].hand=[{id:'secret'}];
+ await assert.rejects(choice([ability,attack],0),/非公開情報/);
+ assert.equal(posted.length,2,'rejected observation must never be sent');
+ view.players[1].hand=[];
+ view.turnNumber++;
+ workerBehavior='complete';
+ startupMs=220;
+ const coldConstructed=constructed;
+ assert.equal(await choice([ability,attack,endTurn],15),ability);
+ assert.equal(posted.at(-1).budgetMs,730,'Worker construction time counts against deadline');
+ assert.equal(await choice([ability,attack,endTurn],15),ability);
+ assert.equal(constructed,coldConstructed+1,'completed Worker reused for the next decision');
+ assert.equal(posted.at(-1).budgetMs,950);
+ workerBehavior='late';
+ assert.equal(await choice([ability,attack,endTurn],15),attack,'dispatch after the deadline uses the legal fallback');
+ assert.equal(terminated,3,'late Worker was discarded');
+ console.log('PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

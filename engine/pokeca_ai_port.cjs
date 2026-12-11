@@ -272,7 +272,7 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const before=port.getSnapshot(),legal=getLegalActions(before,playerId,options);
  const searchMs=performance.now()-start;
  const observation=port.getView(playerId),choices=policyCandidates(before,playerId,observation,legal.actions);
- const chosen=await policy({observation,legalActions:[...choices.values()].map(x=>x.shown),coverage:legal.coverage});
+ const chosen=await policy({observation,legalActions:[...choices.values()].map(x=>x.shown),coverage:legal.coverage,menuMs:performance.now()-start});
  if(JSON.stringify(port.getSnapshot())!==JSON.stringify(before))return {ok:false,stage:'stale',errors:['AI選択中に状態が更新されました']};
  // Serialize the chosen action once, not once for every candidate.
  // Preserve exact JSON equality and the existing invalid-selection gateway.

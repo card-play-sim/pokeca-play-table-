@@ -48,5 +48,7 @@ const crypto=require('node:crypto');
 const hash=path=>crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
 assert.equal(hashes['./data/effect-extensions/compiled.json'],hash('data/effect-extensions/compiled.json'),
  'offline PWA must cache the official 42945 BASIC_ENERGY plan');
-assert.equal(hashes['./ui/saved-decks.js?build=258'],hash('ui/saved-decks.js'),
+const build=fs.readFileSync('index.html','utf8').match(/name="pokeca-build" content="(\d+)"/)?.[1];
+assert(build,'PWA build metadata must exist');
+assert.equal(hashes[`./ui/saved-decks.js?build=${build}`],hash('ui/saved-decks.js'),
  'offline PWA must cache the corresponding saved-deck readiness logic');

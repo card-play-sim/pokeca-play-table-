@@ -4,9 +4,9 @@ const source=fs.readFileSync('ui/mobile.js','utf8'),start=source.indexOf('  func
 const node={textContent:'',title:'',classList:{add(){},remove(){}}};
 let counter=0;const pending=[],written=[];
 const context={persistenceReady:true,storageUnavailable:false,saveQueue:Promise.resolve(),saveSequence:0,$:()=>node,port:{getResumeSnapshot:()=>({sequence:++counter})},store:{save:snapshot=>new Promise((resolve,reject)=>pending.push({snapshot,resolve:()=>{written.push(snapshot.sequence);resolve();},reject}))}};
-const helperStart=source.indexOf('  function proResumeSnapshot(){'),helperEnd=source.indexOf('  function proProfiles(',helperStart);
+const helperStart=source.indexOf('  function proResumeSnapshot(){'),helperEnd=source.indexOf('  function validProConfig(',helperStart);
 assert(helperStart>=0&&helperEnd>helperStart);
-Object.assign(context,{isProMatch:()=>false,clone:x=>JSON.parse(JSON.stringify(x)),proConfig:{version:'teacher-pro-20261210-v1'},proReceipts:[]});
+Object.assign(context,{isProMatch:()=>false,clone:x=>JSON.parse(JSON.stringify(x)),proConfig:{version:'teacher-pro-public-v2'},proReceipts:[]});
 vm.createContext(context);vm.runInContext(source.slice(helperStart,helperEnd)+source.slice(start,end),context);
 (async()=>{
  const first=context.saveSession(),last=context.saveSession();
@@ -17,7 +17,7 @@ vm.createContext(context);vm.runInContext(source.slice(helperStart,helperEnd)+so
  pending[2].reject(Error('disk'));await assert.rejects(rejected,/disk/);await new Promise(setImmediate);
  assert.equal(node.textContent,'保存中');pending[3].resolve();await recovery;assert.equal(node.textContent,'自動保存済');assert.equal(context.storageUnavailable,false);
  const failure=context.saveSession();failure.catch(()=>{});await new Promise(setImmediate);pending[4].reject(Error('last disk failure'));await assert.rejects(failure,/last disk/);assert.equal(node.textContent,'端末保存不可・JSON書出し');assert.equal(context.storageUnavailable,true);
- context.isProMatch=()=>true;context.proReceipts=[{policy:'teacher-pro-20261210-v1',actionType:'end_turn'}];
+ context.isProMatch=()=>true;context.proReceipts=[{policy:'teacher-pro-public-v2',actionType:'end_turn'}];
  const pro=context.saveSession(true);await new Promise(setImmediate);
  assert.equal(pending[5].snapshot.uiAIPro.version,context.proConfig.version);assert.equal(pending[5].snapshot.uiAIPro.receipts[0].actionType,'end_turn');pending[5].resolve();await pro;
  context.isProMatch=()=>false;const standard=context.saveSession(true);await new Promise(setImmediate);assert.equal(pending[6].snapshot.uiAIPro,undefined);pending[6].resolve();await standard;

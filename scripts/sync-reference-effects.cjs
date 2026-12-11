@@ -95,6 +95,10 @@ replaceOnceOrPresent("chooseBaseline:req('pokeca_ai_baseline_policy').chooseBase
 replaceOnceOrPresent("choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,","choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,");
 replaceOnceOrPresent("chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,","chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,");
 replaceOnceOrPresent("chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,","chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,");
+replaceOnceOrPresent("chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,","chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,");
+replaceOnceOrPresent(
+ "blocked=R.blockers(snapshot,playerId),legal=require('./pokeca_ai_port').getLegalActions(snapshot,playerId);if(blocked.length&&legal.actions.every(a=>a.type==='end_turn'))",
+ "blocked=R.blockers(snapshot,playerId);if(blocked.length&&require('./pokeca_ai_port').getLegalActions(snapshot,playerId).actions.every(a=>a.type==='end_turn'))");
 // Restore the previously verified AI gateway on every regeneration, including after main updates.
 put('pokeca_ai_port',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'));
 replaceOnceOrPresent("getLegalActions:req('pokeca_ai_port').getLegalActions,","getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,");

@@ -21,10 +21,9 @@ function fields(html){
  return result;
 }
 function counts(cards){const m={};for(const c of cards){const k=String(c.validationReference?.officialCardId??'');assert(/^\d+$/.test(k),'unresolved physical card');m[k]=(m[k]||0)+1;}return Object.entries(m).sort();}
-async function main(){
- const teacherId=process.env.TEACHER_SEAT,firstPlayer=process.env.FIRST_PLAYER;assert(['ai','you'].includes(teacherId)&&['ai','you'].includes(firstPlayer));
+async function loadTournamentDecks(deckSources=sources){
  const decks=[];
- for(const d of sources){
+ for(const d of deckSources){
   const res=await fetch('https://www.pokemon-card.com/deck/deck.html?deckID='+encodeURIComponent(d.id),{signal:AbortSignal.timeout(30000),redirect:'error'});assert(res.ok,'official deck HTTP '+res.status);
   const html=await res.text();assert(html.length<=3000000);
   const matched=api.matchCatalog(api.parseFields(fields(html),d.id),catalog);
@@ -32,6 +31,11 @@ async function main(){
   const cards=matched.cards.map(c=>{const r=effects.get(String(c.officialCardId));return {name:r.deckName,category:r.category,count:c.count,referenceOfficialCardId:String(c.officialCardId)};});
   decks.push({...d,source:'tournament',cards,htmlSha256:crypto.createHash('sha256').update(html).digest('hex')});
  }
+ return decks;
+}
+async function main(){
+ const teacherId=process.env.TEACHER_SEAT,firstPlayer=process.env.FIRST_PLAYER;assert(['ai','you'].includes(teacherId)&&['ai','you'].includes(firstPlayer));
+ const decks=await loadTournamentDecks();
  let seed=730011;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const init=E.createReferenceValidationMatch({decks},{rng,firstPlayer,firstDeck:0});assert(init.ok,'canonical deck validation: '+JSON.stringify(init));
  // Compare entire physical initial deck composition; no assumed seat mapping.
@@ -48,4 +52,5 @@ async function main(){
  assert.equal(report.failure,null,'unfinished match: '+report.failure);
  assert(report.teacherTurns>0&&report.explored>0,'teacher never evaluated a complete root');
 }
-main().catch(e=>{console.error(e);process.exitCode=1;});
+module.exports={loadTournamentDecks};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
