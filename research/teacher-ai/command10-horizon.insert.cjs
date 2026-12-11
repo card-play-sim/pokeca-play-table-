@@ -1,7 +1,7 @@
 // The search operates on already filtered observations. A missing projection
 // leaves the fallback intact, including actions that draw from an unknown zone.
 const command10DefaultWeights = Object.freeze({
-  immediate: 1, counter: 0.85, continuation: 0.65, survival: 0.65, resources: 0.7, position: 0.8, disruption: 1
+  immediate: 1, counter: 0.85, continuation: 0.65, survival: 0.65, resources: 0.7, position: 0.8, disruption: 1, secondOwn: 0.22
 });
 
 function command10VisibleTurn(state, side, offset, owner) {
@@ -30,9 +30,39 @@ function command10Promotions(side, hit) {
   return side.bench.slice().sort((a,b)=>attackPotential(b)-attackPotential(a)).slice(0,2);
 }
 
+// Carry only a plain, public damage transition into the second own turn.
+function command10SecondOwnTurn(state, actor, runtime, expired) {
+  const enemy=state.players.find(p=>p.id!==actor);
+  const attacks=command10PublicAttack(state,actor,runtime,expired,2);
+  const plain=attacks.filter(hit=>hit.strategicMechanic==='VANILLA_DAMAGE'&&hit.damage<hp(enemy.active));
+  let best=0;
+  for(const hit of plain){
+    if(expired())break;
+    const next=afterDamage(state,actor,hit,null);
+    const reply=command10VisibleTurn(next,enemy.id,1,actor);
+    const ours=reply.players.find(p=>p.id===actor);
+    const replies=command10PublicAttack(reply,enemy.id,runtime,expired,2);
+    if(replies.some(move=>move.strategicMechanic!=='VANILLA_DAMAGE'||move.damage>=hp(ours.active)))continue;
+    const hardest=replies.sort((a,b)=>b.damage-a.damage)[0]??{damage:0,exact:true};
+    let floorAcrossReplies=Infinity;
+    for(const counter of [hardest,{damage:0,exact:true}]){
+      if(expired())return best;
+      const changed=afterDamage(reply,enemy.id,counter,null);
+      const players=changed.players.map(p=>p.id===actor?{...p,hand:state.players.find(q=>q.id===actor).hand}:p);
+      const following=command10VisibleTurn({...changed,players},actor,1,actor);
+      const attainable=command10PublicAttack(following,actor,runtime,expired,2);
+      const target=following.players.find(p=>p.id===enemy.id).active;
+      const floor=Math.max(0,...attainable.map(move=>attackReward({...move,win:false},target,ours.prizes)));
+      floorAcrossReplies=Math.min(floorAcrossReplies,floor);
+    }
+    best=Math.max(best,floorAcrossReplies);
+  }
+  return best;
+}
+
 // Worst visible reply after a pass or attack. The rival's hidden hand is
 // empty throughout the projection. Unknown opponent options remain unscored.
-function command10Forecast(state, actor, hit, runtime, expired) {
+function command10Forecast(state, actor, hit, runtime, expired, compoundRisk, deeper) {
   const other=state.players.find(side=>side.id!==actor);
   const promotions=command10Promotions(other,hit);
   let worst=null;
@@ -45,6 +75,8 @@ function command10Forecast(state, actor, hit, runtime, expired) {
     const own=reply.players.find(side=>side.id===actor);
     const rival=reply.players.find(side=>side.id===other.id);
     const replies=command10PublicAttack(reply,other.id,runtime,expired);
+    const visibleRisks=compoundRisk?compoundRisk(reply,other.id,runtime,expired):[];
+    const extraBenchRisk=Math.max(0,...visibleRisks.map(risk=>risk.benchAtRisk.length));
     const strongest=replies.reduce((best,next)=>
       attackReward({...next,win:false},own.active,rival.prizes)>
         attackReward({...best,win:false},own.active,rival.prizes)?next:best,{damage:0,exact:true});
@@ -52,13 +84,14 @@ function command10Forecast(state, actor, hit, runtime, expired) {
     for(const threat of threats){
     const retakes=command10Promotions(own,threat);
     const counter=attackReward({...threat,win:false},own.active,rival.prizes);
-    let continuation=0,converted=0;
+    let continuation=0,converted=0,secondOwn=0;
     for(const reserve of retakes){
       if(expired())return null;
       const changed=afterDamage(reply,other.id,threat,reserve);
       const withHand={...changed,players:changed.players.map(side=>side.id===actor?
         {...side,hand:post.players.find(p=>p.id===actor).hand}:side)};
       const following=command10VisibleTurn(withHand,actor,1,actor);
+      if(deeper)secondOwn=Math.max(secondOwn,command10SecondOwnTurn(following,actor,runtime,expired));
       const enemy=following.players.find(side=>side.id===other.id);
       const attacks=command10PublicAttack(following,actor,runtime,expired,2);
       const futureReward=move=>attackReward({...move,win:false},enemy.active,own.prizes);
@@ -81,17 +114,17 @@ function command10Forecast(state, actor, hit, runtime, expired) {
       }
     }
     const survival=retakes.length ? -35*Math.min(1,threat.damage/Math.max(1,hp(own.active))) : -260;
-    const metrics={counter:-Math.min(330,counter),continuation:Math.min(220,continuation),survival,
+    const metrics={counter:-Math.min(330,counter+28*extraBenchRisk),continuation:Math.min(220,continuation),survival,secondOwn:Math.min(160,secondOwn),
       disruption:hit.strategicMechanic==='ITEM_LOCK'&&converted>0?
         Math.min(disruptionValue(planRoleContext(state,actor,runtime)),converted*.3):0};
-    if(!worst || metrics.counter+metrics.continuation+metrics.survival+metrics.disruption <
-      worst.counter+worst.continuation+worst.survival+worst.disruption)worst=metrics;
+    if(!worst || metrics.counter+metrics.continuation+metrics.survival+metrics.disruption+.22*metrics.secondOwn <
+      worst.counter+worst.continuation+worst.survival+worst.disruption+.22*worst.secondOwn)worst=metrics;
     }
   }
   return worst || {counter:0,continuation:0,survival:0,disruption:0};
 }
 
-function command10Plan(input, normal, runtime, evaluate, expired, weights=command10DefaultWeights, onPublicPlan, rolesFor) {
+function command10Plan(input, normal, runtime, evaluate, expired, weights=command10DefaultWeights, onPublicPlan, rolesFor, compoundRisk, deeper) {
   const {observation,legalActions}=input;
   const actor=observation.turnPlayer;
   if(expired() || !observation.referenceEffectValidation || observation.phase!=='main' ||
@@ -100,7 +133,7 @@ function command10Plan(input, normal, runtime, evaluate, expired, weights=comman
       p.prizeCards?.length || p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)) ||
     !legalActions.some(a=>a.type==='end_turn')) return null;
   const context=rolesFor(observation,actor,runtime);
-  if(!context.profiles.some(profile=>profile.roles.includes('disruption')))return null;
+  if(!compoundRisk&&!deeper&&!context.profiles.some(profile=>profile.roles.includes('disruption')))return null;
   const own=observation.players.find(side=>side.id===actor);
   const other=observation.players.find(side=>side.id!==actor);
   if(!own?.active || !other?.active) return null;
@@ -112,7 +145,7 @@ function command10Plan(input, normal, runtime, evaluate, expired, weights=comman
   const score=features=>Object.entries(features).reduce((sum,[key,value])=>sum+(weights[key]??0)*value,0);
   const quiet={damage:0,exact:true};
   function measure(state, hit) {
-    const next=command10Forecast(state,actor,hit,runtime,expired);
+    const next=command10Forecast(state,actor,hit,runtime,expired,compoundRisk,deeper);
     if(!next||expired())return null;
     const side=state.players.find(player=>player.id===actor);
     const rival=state.players.find(player=>player.id!==actor);

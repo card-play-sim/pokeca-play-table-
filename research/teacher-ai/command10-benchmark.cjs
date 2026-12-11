@@ -5,7 +5,8 @@ const assert=require('node:assert/strict');
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {config,evaluateVariant,instrumentBundle,roleDiagnostics}=require('./command10-variants.cjs');
 const variant=process.env.COMMAND10_VARIANT||'A';
-assert(['A','B','C','D','E','F','G','M'].includes(variant),'candidate required');
+const reserveClosingTime=process.argv.includes('--closing-reserve');
+assert(['A','B','C','D','E','F','G','M','L','J'].includes(variant),'candidate required');
 const {loadTournamentDecks}=require('./teacher-real-match-smoke.cjs');
 // Prespecified holdout sources from ai/tournament-benchmark-fixtures-20261207.
 const holdoutSources=[
@@ -74,7 +75,9 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
    const withoutDraw=input.legalActions.filter(a=>a.type!=='draw');
    const candidates=withoutDraw.length?withoutDraw:input.legalActions;
    const q={...input,legalActions:candidates};
-   const start=performance.now(),allowance=Math.min(950,Math.max(0,10000-turn.ms-input.menuMs));
+   const pass=candidates.find(a=>a.type==='end_turn');
+   const softCap=reserveClosingTime&&pass?9000:10000;
+   const start=performance.now(),allowance=Math.min(950,Math.max(0,softCap-turn.ms-input.menuMs));
    let action,receipt={reason:'standard_tactical'},evaluated=[];
    const branches=new Map();
    {
@@ -90,6 +93,12 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
     }
    }
    if(evaluated.length&&!same(evaluated[evaluated.length-1].candidate,action))receipt={reason:'final_action_differs_from_last_progress'};
+   if(reserveClosingTime&&pass&&turn.ms+input.menuMs+performance.now()-start>=9000&&
+      (receipt.reason==='safe_legal_action'||!['end_turn','attack_turn'].includes(action.type))){
+    const evaluatedClose=evaluated.filter(entry=>['attack_turn','end_turn'].includes(entry.candidate.type)).at(-1);
+    action=evaluatedClose?.candidate??pass;
+    receipt={reason:'turn_budget_closure',transitions:0,depth:0};
+   }
    const thinkMs=input.menuMs+performance.now()-start;
    turn.ms+=thinkMs;turn.actions++;turns.set(turnKey,turn);
    row={step,turnNumber:input.observation.turnNumber,actor,pro,observation:input.observation,
@@ -127,12 +136,12 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
 async function main(){
  const args=process.argv.slice(2);
  const holdout=args.includes('--holdout');
- const [count='4',start='0']=args.filter(a=>a!=='--holdout');
+ const [count='4',start='0']=args.filter(a=>!['--holdout','--closing-reserve'].includes(a));
  const requested=Number(count),offset=Number(start);
  assert(Number.isSafeInteger(requested)&&requested>0&&requested%4===0);
  assert(Number.isSafeInteger(offset)&&offset>=0&&offset%4===0);
  const decks=await loadTournamentDecks(holdout?holdoutSources:undefined);
- const out='artifacts/command10/'+variant+(holdout?'-holdout':'-development');
+ const out='artifacts/command10/'+variant+(holdout?'-holdout':'-development')+(reserveClosingTime?'-reserve':'');
  fs.mkdirSync(out,{recursive:true});
  const matches=[];
  for(let i=offset;i<offset+requested;i++){
@@ -151,7 +160,7 @@ async function main(){
   unfinished:rows.filter(m=>!m.finished).length
  });
  const allTurns=matches.flatMap(m=>m.turns);
- const report={variant,baseline:'v259',split:holdout?'holdout':'development',config:config(variant),experimentalSha256:crypto.createHash('sha256').update(experimental).digest('hex'),bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
+ const report={variant,baseline:'v259',reserveClosingTime,split:holdout?'holdout':'development',config:config(variant),experimentalSha256:crypto.createHash('sha256').update(experimental).digest('hex'),bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
   timing:{candidate:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),baselineV259:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
