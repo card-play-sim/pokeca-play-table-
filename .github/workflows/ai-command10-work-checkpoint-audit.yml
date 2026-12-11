@@ -1,0 +1,48 @@
+name: Command 10 independent WORK checkpoint evaluation
+on:
+  push:
+    branches: [ai/command10-evidence-audit-20261212]
+    paths:
+      - 'research/teacher-ai/command10-work-checkpoint-audit.cjs'
+      - '.github/workflows/ai-command10-work-checkpoint-audit.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: command10-independent-evidence
+  cancel-in-progress: false
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 67c5870f6ac3b9ac2d01804640bdac3df0eb09ef
+          path: work-checkpoint
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-independent-lock-evidence
+          run-id: 48897251889
+          github-token: ${{ github.token }}
+          path: evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-lock-replay
+          run-id: 48897679849
+          github-token: ${{ github.token }}
+          path: previous
+      - run: |
+          node --check research/teacher-ai/command10-work-checkpoint-audit.cjs
+          node research/teacher-ai/command10-work-checkpoint-audit.cjs evidence previous work-checkpoint
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-work-checkpoint-public-replay
+          path: artifacts/command10-work-checkpoint/
+          if-no-files-found: warn
+          retention-days: 30
