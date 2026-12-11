@@ -1,5 +1,5 @@
 'use strict';
-window.PokecaMobileBuild='258';
+window.PokecaMobileBuild='259';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;
@@ -15,45 +15,64 @@ window.PokecaMobileBuild='258';
   const isProMatch=()=>proConfig?.version===proVersion&&proSession===port?.getSessionId();
   function proResumeSnapshot(){const snapshot=port.getResumeSnapshot();if(isProMatch())snapshot.uiAIPro={...clone(proConfig),receipts:clone(proReceipts)};return snapshot;}
   function validProConfig(config){return [proVersion,'teacher-pro-20261210-v1'].includes(config?.version);}
+  let proRequestId=0;
   function stopProWorker(){proWorker?.terminate();proWorker=null;}
+  function assertProPublicObservation(observation){
+    const actor=observation?.pendingPrizeSelection?.playerId||observation?.pendingReferenceChoice?.playerId||observation?.turnPlayer;
+    if(actor!=='ai'||observation?.status!=='active'||!Array.isArray(observation.players)||
+       observation.players.length!==2||new Set(observation.players.map(p=>p.id)).size!==2||
+       !observation.players.every(p=>['ai','you'].includes(p.id))||
+       Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>
+        p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))throw Error('AIプロ：非公開情報を含む観測を拒否');
+  }
   async function chooseProAction(observation,candidates,session,menuMs){
+    const started=performance.now();
     if(!isProMatch()||session!==proSession)throw Error('AIプロ設定が見つかりません');
     if(!candidates.length)throw Error('AIプロ：合法候補なし');
-    const turnNumber=observation.turnNumber;
-    if(proConfig.turnNumber!==turnNumber){proConfig.turnNumber=turnNumber;proConfig.thinkMs=0;}
-    proConfig.thinkMs+=menuMs;
-    const budgetMs=Math.min(950,Math.max(0,10000-proConfig.thinkMs));
-    const started=performance.now();
+    if(!Number.isFinite(menuMs)||menuMs<0)throw Error('AIプロ：候補生成時間が不正');
+    assertProPublicObservation(observation);
+    const turnNumber=observation.turnNumber, config=proConfig;
+    if(config.turnNumber!==turnNumber){config.turnNumber=turnNumber;config.thinkMs=0;}
+    if(!Number.isFinite(config.thinkMs)||config.thinkMs<0)throw Error('AIプロ：累積時間が不正');
+    config.thinkMs+=menuMs;
+    const deadline=started+Math.min(950,Math.max(0,10000-config.thinkMs));
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     let receipt={reason:'safe_legal_action',transitions:0,depth:0};
     const byKey=new Map(candidates.map(candidate=>[JSON.stringify(candidate),candidate]));
-    if(budgetMs>0&&candidates.length>1){
+    if(performance.now()<deadline&&candidates.length>1){
       try{
         proWorker??=new Worker('ui/teacher-pro-worker.js?build='+window.PokecaMobileBuild);
-        const worker=proWorker;
-        await new Promise(resolve=>{
+        const worker=proWorker,requestId=++proRequestId;
+        if(performance.now()>=deadline)stopProWorker();
+        else await new Promise(resolve=>{
+          let settled=false,timer;
           const finish=(terminate=false)=>{
-            clearTimeout(timer);
+            if(settled)return;
+            settled=true;clearTimeout(timer);
             worker.onmessage=worker.onerror=null;
-            if(terminate)stopProWorker();
+            if(terminate&&proWorker===worker)stopProWorker();
             resolve();
           };
-          const timer=setTimeout(()=>finish(true),budgetMs);
           worker.onmessage=({data})=>{
+            if(settled||data?.requestId!==requestId)return;
+            if(performance.now()>=deadline||session!==port.getSessionId()||config!==proConfig||game.status!=='active'){finish(true);return;}
             const candidate=byKey.get(JSON.stringify(data?.action));
-            if(candidate){action=candidate;receipt=data.receipt||receipt;}
+            if(candidate&&!data.error){action=candidate;receipt=data.receipt||receipt;}
             if(data?.done)finish(Boolean(data.error));
           };
           worker.onerror=()=>finish(true);
-          try{worker.postMessage({observation,legalActions:candidates,build:window.PokecaMobileBuild,budgetMs});}
+          const remaining=deadline-performance.now();
+          if(remaining<=0){finish(true);return;}
+          timer=setTimeout(()=>finish(true),remaining);
+          try{worker.postMessage({requestId,observation,legalActions:candidates,build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
           catch{finish(true);}
         });
       }catch{stopProWorker();}
     }
-    if(session!==port.getSessionId()||game.status!=='active')throw Error('対戦が終了または切り替わりました');
+    if(session!==port.getSessionId()||config!==proConfig||game.status!=='active')throw Error('対戦が終了または切り替わりました');
     const thinkMs=menuMs+performance.now()-started;
-    proConfig.thinkMs+=thinkMs-menuMs;
-    proReceipts.push({turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:proConfig.thinkMs});
+    config.thinkMs+=thinkMs-menuMs;
+    proReceipts.push({turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs});
     return action;
   }
   let store=null,persistenceReady=false,storageUnavailable=false,saveQueue=Promise.resolve(),saveSequence=0;
