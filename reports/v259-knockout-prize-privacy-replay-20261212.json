@@ -1,0 +1,126 @@
+{
+  "baselineCommit": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "candidateSourceCommit": "7486583e123028e73ff9995766d2f713deec4027",
+  "fixtureCommit": "095180d2",
+  "fixture": "research/ai-verification/fixtures/v259-knockout-privacy.json",
+  "method": "Loaded baseline ui/engine.bundle.js and candidate bundle rebuilt in memory by exact replacement of its reference runtime module with candidate source. Replayed recorded actions through real createReferenceValidationMatch, createUIPort and chooseAndDispatch for both versions; checked actor, legal action existence, dispatch success, no truncation, exact live-state equality at each step, equal menus, public KO facts, own KO facts; compared unique old exposure keys to fixture.",
+  "rows": [
+    {
+      "game": 0,
+      "steps": 64,
+      "baselineLeaks": 5,
+      "candidateLeaks": 0,
+      "equalMenus": 64,
+      "equalPublicKnockouts": 64,
+      "equalOwnKnockoutDetails": 64,
+      "equalLiveState": 64,
+      "finalStatus": "finished",
+      "winner": "you"
+    },
+    {
+      "game": 1,
+      "steps": 48,
+      "baselineLeaks": 5,
+      "candidateLeaks": 0,
+      "equalMenus": 48,
+      "equalPublicKnockouts": 48,
+      "equalOwnKnockoutDetails": 48,
+      "equalLiveState": 48,
+      "finalStatus": "finished",
+      "winner": "ai"
+    },
+    {
+      "game": 2,
+      "steps": 39,
+      "baselineLeaks": 4,
+      "candidateLeaks": 0,
+      "equalMenus": 39,
+      "equalPublicKnockouts": 39,
+      "equalOwnKnockoutDetails": 39,
+      "equalLiveState": 39,
+      "finalStatus": "finished",
+      "winner": "ai"
+    },
+    {
+      "game": 3,
+      "steps": 34,
+      "baselineLeaks": 0,
+      "candidateLeaks": 0,
+      "equalMenus": 34,
+      "equalPublicKnockouts": 34,
+      "equalOwnKnockoutDetails": 34,
+      "equalLiveState": 34,
+      "finalStatus": "finished",
+      "winner": "ai"
+    },
+    {
+      "game": 4,
+      "steps": 52,
+      "baselineLeaks": 3,
+      "candidateLeaks": 0,
+      "equalMenus": 52,
+      "equalPublicKnockouts": 52,
+      "equalOwnKnockoutDetails": 52,
+      "equalLiveState": 52,
+      "finalStatus": "finished",
+      "winner": "ai"
+    },
+    {
+      "game": 5,
+      "steps": 76,
+      "baselineLeaks": 2,
+      "candidateLeaks": 0,
+      "equalMenus": 76,
+      "equalPublicKnockouts": 76,
+      "equalOwnKnockoutDetails": 76,
+      "equalLiveState": 76,
+      "finalStatus": "finished",
+      "winner": "you"
+    },
+    {
+      "game": 6,
+      "steps": 69,
+      "baselineLeaks": 4,
+      "candidateLeaks": 0,
+      "equalMenus": 69,
+      "equalPublicKnockouts": 69,
+      "equalOwnKnockoutDetails": 69,
+      "equalLiveState": 69,
+      "finalStatus": "finished",
+      "winner": "ai"
+    },
+    {
+      "game": 7,
+      "steps": 38,
+      "baselineLeaks": 3,
+      "candidateLeaks": 0,
+      "equalMenus": 38,
+      "equalPublicKnockouts": 38,
+      "equalOwnKnockoutDetails": 38,
+      "equalLiveState": 38,
+      "finalStatus": "finished",
+      "winner": "ai"
+    }
+  ],
+  "totals": {
+    "games": 8,
+    "stepsPerVersion": 420,
+    "baselineLeaks": 26,
+    "candidateLeaks": 0,
+    "equalMenus": 420,
+    "equalPublicKnockouts": 420,
+    "equalOwnKnockoutDetails": 420,
+    "equalLiveState": 420
+  },
+  "limitations": [
+    "Recorded replay only; no new independent AI policy comparisons or hidden-state mutation tests.",
+    "Candidate distribution bundle not committed: connector returned HTTP/2 body read error for full 8.5MB file; branch head verified unchanged after error.",
+    "Official regeneration and PWA manifest/hash update, CI, independent qualification, Chromium/Android, main integration and publication pending."
+  ],
+  "resume": [
+    "Use candidate source commit on isolated branch.",
+    "Run official scripts/sync-reference-effects.cjs regeneration and appropriate PWA hash generator; verify bundle source consistency.",
+    "From independent verification checkout 095180d2 run node research/ai-verification/replay.cjs --candidate /path/to/candidate-checkout; require all fairness gates.",
+    "Do not publish until normal CI, independent audit and public verification are satisfied."
+  ]
+}
