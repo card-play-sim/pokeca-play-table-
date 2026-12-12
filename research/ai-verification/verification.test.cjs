@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const test=require('node:test');
 const {pairedPlan}=require('./decks.cjs');
-const {inspectDecision,hiddenVariants,auditHistoricalIdentifiers}=require('./audit.cjs');
+const {inspectDecision,classifyWinConversion,hiddenVariants,auditHistoricalIdentifiers}=require('./audit.cjs');
 const {observationForPolicy}=require('./match.cjs');
 const id=(id,hp=100)=>({id,hp,damage:0,attacks:[],energyCards:[]});
 function observation(){
@@ -69,4 +69,11 @@ test('hidden board variants retain the original state and separate variation sou
  assert.deepEqual(hiddenVariants(g,'ai').map(([name])=>name),
   ['own_deck_order','opponent_hand_and_deck','face_down_prizes','live_rng']);
  assert.equal(JSON.stringify(g),before);
+});
+
+test('a winning action converted later in the same turn is counted as deferral',()=>{
+ const missed={actor:'ai',observation:{turnNumber:5},findings:[{type:'missed_immediate_win'}]};
+ const converted={actor:'ai',observation:{turnNumber:5},after:{status:'finished',winner:'ai'},findings:[]};
+ classifyWinConversion([missed,converted],true);
+ assert.equal(missed.findings[0].type,'immediate_win_deferred_and_converted');
 });

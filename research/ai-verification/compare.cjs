@@ -9,7 +9,7 @@ const {gzipSync,gunzipSync}=require('node:zlib');
 const {roster,pairedPlan,sha}=require('./decks.cjs');
 const {loadPolicy,trustedEngineSha}=require('./policy.cjs');
 const {play}=require('./match.cjs');
-const {inspectDecision}=require('./audit.cjs');
+const {inspectDecision,classifyWinConversion}=require('./audit.cjs');
 const schemaVersion=1;
 const modules=['compare.cjs','match.cjs','policy.cjs','decks.cjs','audit.cjs'];
 const harnessSha256=sha(JSON.stringify(modules.map(file=>[file,sha(fs.readFileSync(path.join(__dirname,file)))])));
@@ -165,9 +165,11 @@ async function main(){
    const bytes=fs.readFileSync(path.join(v['replay-dir'],file));
    assert.equal(sha(bytes),expected,'Historical receipt checksum mismatch: '+file);
    const match=JSON.parse(gunzipSync(bytes));
+   for(const r of match.log)r.findings=inspectDecision(r,runtime);
+   classifyWinConversion(match.log,match.finished);
    for(const r of match.log){
     decisions++;
-    for(const f of inspectDecision(r,runtime)){
+    for(const f of r.findings){
      count(counts,f.type);
      if(counts[f.type]<=20)witnesses.push({file,step:r.step,role:r.role||(r.pro?'pro':'standard'),finding:f});
     }

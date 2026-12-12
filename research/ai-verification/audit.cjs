@@ -86,6 +86,23 @@ function inspectDecision({observation,action,candidates,after,result},runtime){
  return output;
 }
 
+function classifyWinConversion(log,finished){
+ const wonOnTurn=new Set();
+ for(const row of log){
+  if(row.after?.status==='finished'&&row.after.winner===row.actor){
+   wonOnTurn.add(row.actor+':'+row.observation.turnNumber);
+  }
+ }
+ for(const row of log){
+  for(const finding of row.findings||[]){
+   if(finding.type!=='missed_immediate_win')continue;
+   if(wonOnTurn.has(row.actor+':'+row.observation.turnNumber)){
+    finding.type='immediate_win_deferred_and_converted';
+   }else if(!finished)finding.type='immediate_win_conversion_unresolved';
+  }
+ }
+}
+
 function hiddenVariants(state,who){
  if(state.pendingReferenceChoice||state.pendingPrizeSelection||state.referenceLateCopyWindow||
     state.players.some(p=>Object.keys(p.referenceFaceUpPrizes||{}).length))return [];
@@ -130,4 +147,4 @@ function auditHistoricalIdentifiers(observation,who=actor(observation)){
  }
  return paths;
 }
-module.exports={inspectDecision,privacyAudit,hiddenVariants,auditHistoricalIdentifiers};
+module.exports={inspectDecision,classifyWinConversion,privacyAudit,hiddenVariants,auditHistoricalIdentifiers};

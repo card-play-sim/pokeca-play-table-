@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {actor}=require('./policy.cjs');
-const {inspectDecision,privacyAudit,auditHistoricalIdentifiers}=require('./audit.cjs');
+const {inspectDecision,classifyWinConversion,privacyAudit,auditHistoricalIdentifiers}=require('./audit.cjs');
 const random=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const seats=['you','ai'];
@@ -90,7 +90,9 @@ async function play({engine,runtime,deckRoster,control,candidate,spec,privacyEna
   }:null;
   next.set(row.actor,row);
  }
- return {spec,deckIds:decks.map(d=>d.id),winner:game.winner??null,finished:game.status==='finished'&&!failure,
+ const finished=game.status==='finished'&&!failure;
+ classifyWinConversion(log,finished);
+ return {spec,deckIds:decks.map(d=>d.id),winner:game.winner??null,finished,
   failure,elapsedMs:performance.now()-start,turns:[...turns.values()],privacy,
   exposedPrizeIdentifiers:[...exposed],log};
 }
