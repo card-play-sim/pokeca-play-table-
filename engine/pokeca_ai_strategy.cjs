@@ -647,6 +647,7 @@ function chooseTreeCandidate(input,normal,runtime,{
     if(pro)cached.set(key,child);
     return child;
   }
+  const exhaustedTree=node=>!node.untried.length&&node.children.every(exhaustedTree);
   const root=make(g,null,0,0);
   metrics.rootCandidates=root.untried.length;
   const recordBest=(node,leaf)=>{
@@ -699,6 +700,9 @@ function chooseTreeCandidate(input,normal,runtime,{
     }
     if(root.best?.win){metrics.bestScore=root.best.score;return finish(root.best.first,'tree_win');}
     if(!root.children.length&&!root.untried.length)break;
+    // With no remaining untried branch, further visits cannot improve the best
+    // deterministic route. Preserve the standard policy and all safety gates.
+    if(pro&&exhaustedTree(root))break;
   }
   // First experiment: accept only a proven prize-taking route or an exact
   // new attack from a passing position, and require a meaningful advantage.

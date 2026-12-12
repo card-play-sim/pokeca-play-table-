@@ -1,0 +1,473 @@
+{
+  "base": "ecb167520cd58ecfe64f8865d0dd8a2aa272ed52",
+  "privacy": "7486583e123028e73ff9995766d2f713deec4027",
+  "terminalPatch": "ai/pro-terminal-deadline-20261211:reports/ai-pro-terminal-outcomes-stage5.patch",
+  "method": "actual in-memory bundle with instrumented source, saved terminal transformer and privacy runtime; compare same saved public tournament positions; no dispatch",
+  "results": [
+    {
+      "fixture": 0,
+      "budget": 150,
+      "version": "before",
+      "ms": 18,
+      "actionIndex": 4,
+      "chosen": "use_ability",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 17
+        },
+        {
+          "phase": "information",
+          "reason": "free_information_selected",
+          "elapsedMs": 1
+        }
+      ],
+      "progress": [
+        "public_strategy",
+        "free_information_before_spending"
+      ]
+    },
+    {
+      "fixture": 0,
+      "budget": 150,
+      "version": "after",
+      "ms": 16,
+      "actionIndex": 4,
+      "chosen": "use_ability",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 15
+        },
+        {
+          "phase": "information",
+          "reason": "free_information_selected",
+          "elapsedMs": 1
+        }
+      ],
+      "progress": [
+        "public_strategy",
+        "free_information_before_spending"
+      ]
+    },
+    {
+      "fixture": 0,
+      "budget": 950,
+      "version": "before",
+      "ms": 9,
+      "actionIndex": 4,
+      "chosen": "use_ability",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 8
+        },
+        {
+          "phase": "information",
+          "reason": "free_information_selected",
+          "elapsedMs": 1
+        }
+      ],
+      "progress": [
+        "public_strategy",
+        "free_information_before_spending"
+      ]
+    },
+    {
+      "fixture": 0,
+      "budget": 950,
+      "version": "after",
+      "ms": 9,
+      "actionIndex": 4,
+      "chosen": "use_ability",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 7
+        },
+        {
+          "phase": "information",
+          "reason": "free_information_selected",
+          "elapsedMs": 2
+        }
+      ],
+      "progress": [
+        "public_strategy",
+        "free_information_before_spending"
+      ]
+    },
+    {
+      "fixture": 1,
+      "budget": 150,
+      "version": "before",
+      "ms": 15,
+      "actionIndex": 0,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 2
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 13,
+          "rootCandidates": 1,
+          "attempted": 1,
+          "accepted": 1,
+          "rejected": 0,
+          "completedIterations": 32,
+          "maxDepth": 1,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.9222222222222225,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    },
+    {
+      "fixture": 1,
+      "budget": 150,
+      "version": "after",
+      "ms": 12,
+      "actionIndex": 0,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 2
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 10,
+          "rootCandidates": 1,
+          "attempted": 1,
+          "accepted": 1,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 1,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.9222222222222225,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    },
+    {
+      "fixture": 1,
+      "budget": 950,
+      "version": "before",
+      "ms": 13,
+      "actionIndex": 0,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 2
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 11,
+          "rootCandidates": 1,
+          "attempted": 1,
+          "accepted": 1,
+          "rejected": 0,
+          "completedIterations": 32,
+          "maxDepth": 1,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.9222222222222225,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    },
+    {
+      "fixture": 1,
+      "budget": 950,
+      "version": "after",
+      "ms": 12,
+      "actionIndex": 0,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 1,
+          "strategyMs": 1
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 1
+        },
+        {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 9,
+          "rootCandidates": 1,
+          "attempted": 1,
+          "accepted": 1,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 1,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.9222222222222225,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    },
+    {
+      "fixture": 2,
+      "budget": 150,
+      "version": "before",
+      "ms": 166,
+      "actionIndex": 3,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 67
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "expired_search",
+          "elapsedMs": 99,
+          "rootCandidates": 8,
+          "attempted": 8,
+          "accepted": 5,
+          "rejected": 3,
+          "completedIterations": 2,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.728205128205132,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    },
+    {
+      "fixture": 2,
+      "budget": 150,
+      "version": "after",
+      "ms": 153,
+      "actionIndex": 3,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 41
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "expired_search",
+          "elapsedMs": 112,
+          "rootCandidates": 8,
+          "attempted": 10,
+          "accepted": 7,
+          "rejected": 3,
+          "completedIterations": 3,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.728205128205132,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    },
+    {
+      "fixture": 2,
+      "budget": 950,
+      "version": "before",
+      "ms": 296,
+      "actionIndex": 3,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 44
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 252,
+          "rootCandidates": 8,
+          "attempted": 17,
+          "accepted": 14,
+          "rejected": 3,
+          "completedIterations": 32,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.728205128205132,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    },
+    {
+      "fixture": 2,
+      "budget": 950,
+      "version": "after",
+      "ms": 292,
+      "actionIndex": 3,
+      "chosen": "bench_basic",
+      "legal": true,
+      "guarded": true,
+      "unchanged": true,
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 48
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 244,
+          "rootCandidates": 8,
+          "attempted": 17,
+          "accepted": 14,
+          "rejected": 3,
+          "completedIterations": 15,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -7.728205128205132,
+          "changed": false
+        }
+      ],
+      "progress": [
+        "public_strategy"
+      ]
+    }
+  ],
+  "parity950": true,
+  "safe": true,
+  "limits": [
+    "Only three recorded positions, not a complete game",
+    "Wall-clock in JS isolate, not Worker/Android speed",
+    "No formal CI or release bundle synchronization",
+    "No strength or win-rate claim",
+    "No repeated whole-match test"
+  ]
+}
