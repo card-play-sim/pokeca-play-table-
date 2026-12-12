@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-13",
+  "base": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "smoke": "f42e95b35b0676f4a4be18b663df53f7ce741e90",
+  "scope": "Read-only source and saved-log analysis; no engine execution or production change",
+  "log": {
+    "proDecisions": 49,
+    "onlyProgressReason": "public_strategy",
+    "improvedRoutes": 0,
+    "over150ms": 38,
+    "medianMs": 251,
+    "meanMs": 345.42857142857144,
+    "maxMs": 1259,
+    "diagnosticBudgetMs": 150,
+    "matchCompleted": false
+  },
+  "findings": [
+    {
+      "id": "telemetry",
+      "source": "engine/pokeca_ai_strategy.cjs:643-695,1174-1185",
+      "evidence": "onProgress reports baseline and improved routes, not every expansion; baseline computation precedes expiry check. Whole-decision elapsed time is not isolated baseline cost.",
+      "status": "confirmed source/log; actual expansion count unknown"
+    },
+    {
+      "id": "stadium",
+      "source": "engine/pokeca_ai_strategy.cjs:598; engine/pokeca_reference_effect_runtime.cjs:7223-7262,7360-7399",
+      "evidence": "Tree allow-list excludes play_stadium and use_stadium; public preparation rejects both; diverse enumeration excludes stadium hand options and never enumerates stadiumActions.",
+      "status": "confirmed static exclusion; no runtime replay"
+    },
+    {
+      "id": "counterTransfer",
+      "source": "engine/pokeca_reference_effect_runtime.cjs:7245-7250,7342-7358",
+      "evidence": "ADRENA_BRAIN public preparation and enumeration reject transfers reaching target HP; existing terminal candidate can handle certain direct terminal outcomes but nonterminal prize/promotion transitions require separate verified public boundary.",
+      "status": "confirmed static restriction; do not remove blindly"
+    },
+    {
+      "id": "committed",
+      "source": "engine/pokeca_ai_strategy.cjs:638,644-649",
+      "evidence": "If original attack exists, any route containing supporter or retreat is rejected unless terminal win. Can block superior nonterminal routes; exact impact unverified.",
+      "status": "confirmed rule; impact hypothesis"
+    }
+  ],
+  "next": [
+    "Add per-decision phase timing and counters for root candidates, expansions, accepted/rejected transitions, expiry phase, score thresholds and improved routes; retain privacy gates.",
+    "Replay same seed at 150ms and normal budget, using same legal candidate inputs; compare end-to-end times separately from search time.",
+    "Extend stadium search with public deterministic effects or deferred information goals; never inspect hidden deck order or fabricate search results.",
+    "Test public counter-transfer knockout with actual prize/promotion boundaries and canonical outcomes; retain immediate-loss exclusions.",
+    "Use actual saved tournament deck replay and independent speed/fairness checks before release."
+  ],
+  "limits": [
+    "No full repository execution in current environment; network clone unavailable.",
+    "No win-rate claims, no new matches, no code change."
+  ]
+}
