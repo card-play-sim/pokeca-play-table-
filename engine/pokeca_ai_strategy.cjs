@@ -239,7 +239,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
       (action.energyIds?.length || 0) * 24 : 0;
   }
   if (!['play_item', 'play_supporter', 'use_ability', 'use_stadium'].includes(action.type) || action.referenceTrainerCoinStart) return 0;
-  const plan = effectPlan(own, action, runtime);
+  const plan = action.type==='use_stadium'?runtime.record(g.stadium)?.mainPlan:effectPlan(own, action, runtime);
   const repeatedGain = repeatedEnergyMoveGain(own,action,runtime);
   if (repeatedGain !== null) return Math.max(0, Math.min(100,repeatedGain*2));
   if (plan?.mechanic === 'ENERGY_SWITCH') {
@@ -602,6 +602,7 @@ function chooseTreeCandidate(input,normal,runtime,{
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return finish(normal,'unknown_attack');
   const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
   const strategy=strategyFor(g,own,enemy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+   if(pro){allowed.add('play_stadium');allowed.add('use_stadium');}
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   const transitions=new WeakMap();

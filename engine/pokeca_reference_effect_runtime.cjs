@@ -7220,10 +7220,21 @@ function previewAIFollowup(observation,actor,action){
 }
 // Bounded search uses public observations only. Only deterministic actions
 // whose entire transition is visible are replayed on an isolated copy.
+// Only same-turn stadium modes whose complete effect is determined by public state.
+const publicAIStadiumModes=new Set(['nonRuleHeal','supporterHeal','waterSwitch']);
 function publicAIPreparation(g,actor,action,tactical=false){
  const p=player(g,actor),other=opponent(g,actor);
  const abilities=side=>field(side).flatMap(c=>enabledAbilities(g,c)).map(a=>a.plan.mechanic);
  if(g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||!p.active)return false;
+ if(action.type==='play_stadium'){
+  const plan=record(p.hand.find(c=>id(c)===action.cardId))?.mainPlan;
+  return tactical&&!action.referenceTrainerCoinStart&&plan?.mechanic==='STADIUM_ACTIVE'&&!plan.paired&&!plan.endTurn&&publicAIStadiumModes.has(plan.mode);
+ }
+ if(action.type==='use_stadium'){
+  const plan=stadiumActivePlan(g);
+  return tactical&&Boolean(plan&&!plan.endTurn&&publicAIStadiumModes.has(plan.mode)&&
+   (plan.mode!=='waterSwitch'||!abilities(other).includes('PASSIVE_OPPONENT_SWITCH_REACTION')));
+ }
  if(action.type==='attach_energy'){
   const card=p.hand[action.cardIndex],target=action.target==='active'?p.active:p.bench[action.target];
   return Boolean(target&&basicEnergy(card)&&!target.referenceHandEnergyTrap&&!target.referenceHandEnergyEndTurn&&
@@ -7380,9 +7391,13 @@ function previewAIDiversePreparations(g,actor,limit=16){
    for(const target of field(p))add({type:'evolve',cardId:id(card),targetInstanceId:id(target)});
   }
   for(const option of handOptions(g,actor,id(card))){
-   if(!['play_item','play_supporter'].includes(option.action.type)||option.requests?.some(r=>r.hiddenUntilActivation))continue;
+   if(!['play_item','play_supporter','play_stadium'].includes(option.action.type)||option.requests?.some(r=>r.hiddenUntilActivation))continue;
    add(completeAction(g,actor,option));
   }
+ }
+ for(const option of stadiumActions(g,actor)){
+  if(option.requests?.some(r=>r.hiddenUntilActivation))continue;
+  add(completeAction(g,actor,option));
  }
  for(const action of previewAICounterTransferMoves(g,actor,8))add(action);
  for(const source of field(p))for(const option of pokemonActions(g,actor,id(source))){

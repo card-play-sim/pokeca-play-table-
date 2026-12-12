@@ -1,0 +1,562 @@
+{
+  "base": "d19854e1c39c31a4bb2a65c42eb3d8fcee4e8e37",
+  "method": "Bundled canonical engine modules + candidate source + small controlled catalog from existing stadium test; deterministic public observations. Tree probe uses intentionally exaggerated evaluation to demonstrate reachability, not actual teacher heuristic improvement.",
+  "checks": [
+    {
+      "label": "nonRuleHeal you placement listed",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you placement boundary",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you unchanged",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you placement state",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you followup listed",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you effect applied",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you effect result",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you no repeat",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you intermediate unchanged",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you no private RNG",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you tree selects placement in instrumented probe",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you tree reaches depth two",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal you tree original unchanged",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai placement listed",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai placement boundary",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai unchanged",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai placement state",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai followup listed",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai effect applied",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai effect result",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai no repeat",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai intermediate unchanged",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai no private RNG",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai tree selects placement in instrumented probe",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai tree reaches depth two",
+      "ok": true
+    },
+    {
+      "label": "nonRuleHeal ai tree original unchanged",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you placement listed",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you placement boundary",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you unchanged",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you placement state",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you followup listed",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you effect applied",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you effect result",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you no repeat",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you intermediate unchanged",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you no private RNG",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you tree selects placement in instrumented probe",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you tree reaches depth two",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal you tree original unchanged",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai placement listed",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai placement boundary",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai unchanged",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai placement state",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai followup listed",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai effect applied",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai effect result",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai no repeat",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai intermediate unchanged",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai no private RNG",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai tree selects placement in instrumented probe",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai tree reaches depth two",
+      "ok": true
+    },
+    {
+      "label": "supporterHeal ai tree original unchanged",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you placement listed",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you placement boundary",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you unchanged",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you placement state",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you followup listed",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you effect applied",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you effect result",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you no repeat",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you intermediate unchanged",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you no private RNG",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you tree selects placement in instrumented probe",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you tree reaches depth two",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch you tree original unchanged",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai placement listed",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai placement boundary",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai unchanged",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai placement state",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai followup listed",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai effect applied",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai effect result",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai no repeat",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai intermediate unchanged",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai no private RNG",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai tree selects placement in instrumented probe",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai tree reaches depth two",
+      "ok": true
+    },
+    {
+      "label": "waterSwitch ai tree original unchanged",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch you placement listed",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch you placement boundary",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch you unchanged",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch you use denied",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch ai placement listed",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch ai placement boundary",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch ai unchanged",
+      "ok": true
+    },
+    {
+      "label": "marnieSearch ai use denied",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw you placement listed",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw you placement boundary",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw you unchanged",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw you use denied",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw ai placement listed",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw ai placement boundary",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw ai unchanged",
+      "ok": true
+    },
+    {
+      "label": "psychicDraw ai use denied",
+      "ok": true
+    },
+    {
+      "label": "healEnd you placement listed",
+      "ok": true
+    },
+    {
+      "label": "healEnd you placement boundary",
+      "ok": true
+    },
+    {
+      "label": "healEnd you unchanged",
+      "ok": true
+    },
+    {
+      "label": "healEnd you use denied",
+      "ok": true
+    },
+    {
+      "label": "healEnd ai placement listed",
+      "ok": true
+    },
+    {
+      "label": "healEnd ai placement boundary",
+      "ok": true
+    },
+    {
+      "label": "healEnd ai unchanged",
+      "ok": true
+    },
+    {
+      "label": "healEnd ai use denied",
+      "ok": true
+    }
+  ],
+  "tree": [
+    {
+      "mode": "nonRuleHeal",
+      "actor": "you",
+      "chosen": "play_stadium",
+      "diagnostics": [
+        {
+          "phase": "tree",
+          "reason": "completed",
+          "elapsedMs": 13,
+          "rootCandidates": 1,
+          "attempted": 17,
+          "accepted": 17,
+          "rejected": 0,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 3,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 312,
+          "changed": true
+        }
+      ]
+    },
+    {
+      "mode": "nonRuleHeal",
+      "actor": "ai",
+      "chosen": "play_stadium",
+      "diagnostics": [
+        {
+          "phase": "tree",
+          "reason": "completed",
+          "elapsedMs": 11,
+          "rootCandidates": 1,
+          "attempted": 17,
+          "accepted": 17,
+          "rejected": 0,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 3,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 312,
+          "changed": true
+        }
+      ]
+    },
+    {
+      "mode": "supporterHeal",
+      "actor": "you",
+      "chosen": "play_stadium",
+      "diagnostics": [
+        {
+          "phase": "tree",
+          "reason": "completed",
+          "elapsedMs": 10,
+          "rootCandidates": 1,
+          "attempted": 17,
+          "accepted": 17,
+          "rejected": 0,
+          "completedIterations": 23,
+          "maxDepth": 3,
+          "improvements": 3,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 312,
+          "changed": true
+        }
+      ]
+    },
+    {
+      "mode": "supporterHeal",
+      "actor": "ai",
+      "chosen": "play_stadium",
+      "diagnostics": [
+        {
+          "phase": "tree",
+          "reason": "completed",
+          "elapsedMs": 12,
+          "rootCandidates": 1,
+          "attempted": 17,
+          "accepted": 17,
+          "rejected": 0,
+          "completedIterations": 23,
+          "maxDepth": 3,
+          "improvements": 3,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 312,
+          "changed": true
+        }
+      ]
+    },
+    {
+      "mode": "waterSwitch",
+      "actor": "you",
+      "chosen": "play_stadium",
+      "diagnostics": [
+        {
+          "phase": "tree",
+          "reason": "completed",
+          "elapsedMs": 12,
+          "rootCandidates": 1,
+          "attempted": 16,
+          "accepted": 16,
+          "rejected": 0,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 2,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 224,
+          "changed": true
+        }
+      ]
+    },
+    {
+      "mode": "waterSwitch",
+      "actor": "ai",
+      "chosen": "play_stadium",
+      "diagnostics": [
+        {
+          "phase": "tree",
+          "reason": "completed",
+          "elapsedMs": 11,
+          "rootCandidates": 1,
+          "attempted": 16,
+          "accepted": 16,
+          "rejected": 0,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 2,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 224,
+          "changed": true
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "No actual tournament full match",
+    "No production teacher scoring test",
+    "No synchronized release bundle or formal CI",
+    "No hidden deck search simulation",
+    "No terminal/privacy patch overlay revalidation in this run",
+    "No physical Android or Pages deployment"
+  ]
+}
