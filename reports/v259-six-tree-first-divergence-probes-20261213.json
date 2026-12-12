@@ -1,0 +1,125 @@
+{
+  "scope": "Canonical replay of saved common prefixes; 4 positions, public-only preview, not full counterfactual execution. Original recorded action dispatched locally. Static next-own-turn projection clears hands and does not execute enemy turn. No device timing.",
+  "candidateRef": "5f3e085e36048b3258d2c7c1c132efdae7605ba1",
+  "runnerRef": "f8caa0b3d94dc7cd4910b7fc4dd09c19f7dc7d0b",
+  "checks": {
+    "positions": 4,
+    "legalChoices": 8,
+    "privateZonesClear": 4,
+    "unchanged": 4,
+    "recordedDispatch": 4,
+    "recordedChoicesReproduced": 8
+  },
+  "rows": [
+    {
+      "seed": 6121310,
+      "step": 46,
+      "turn": 12,
+      "actor": "ai",
+      "control": "end_turn",
+      "candidate": "retreat",
+      "active": "ラティアスex",
+      "remainingHp": 20,
+      "replacement": "タケルライコex",
+      "replacementHp": 240,
+      "retreatEnergy": 0,
+      "replyDamage": 70,
+      "stayPrizeLoss": 2,
+      "retreatPrizeLoss": null,
+      "controlThreshold": 18,
+      "candidateThreshold": -89.52,
+      "candidateBest": -30.68,
+      "boardDelta": 0,
+      "assessment": "visible immediate KO avoidance; attack damage unknown, not zero"
+    },
+    {
+      "seed": 6121311,
+      "step": 43,
+      "turn": 11,
+      "actor": "ai",
+      "control": "end_turn",
+      "candidate": "retreat",
+      "active": "テツノイサハex",
+      "remainingHp": 210,
+      "activeEnergy": [
+        "草",
+        "草",
+        "草"
+      ],
+      "replacement": "ラティアスex",
+      "replacementHp": 80,
+      "replacementEnergy": [
+        "超",
+        "闘",
+        "雷"
+      ],
+      "retreatEnergy": 0,
+      "replyDamage": 10,
+      "stayNextOwnAttack": 180,
+      "stayNextOwnPrizes": 1,
+      "retreatNextOwnAttack": null,
+      "controlThreshold": 18,
+      "candidateThreshold": 8.76,
+      "candidateBest": 52.76,
+      "boardDelta": 0,
+      "assessment": "possible harmful retreat; static next-own projection conflicts with candidate score; trace known-next-reserve and future-turn legality, not a proven match loss"
+    },
+    {
+      "seed": 6121312,
+      "step": 25,
+      "turn": 8,
+      "actor": "ai",
+      "control": "end_turn",
+      "candidate": "retreat",
+      "active": "ラティアスex",
+      "remainingHp": 70,
+      "replacement": "ガチグマ アカツキex",
+      "replacementHp": 260,
+      "retreatEnergy": 0,
+      "replyDamage": 70,
+      "stayPrizeLoss": 2,
+      "controlThreshold": 18,
+      "candidateThreshold": -105.72,
+      "candidateBest": -30.68,
+      "boardDelta": 0,
+      "assessment": "visible immediate KO avoidance"
+    },
+    {
+      "seed": 6121314,
+      "step": 49,
+      "turn": 14,
+      "actor": "ai",
+      "control": "attach_energy",
+      "candidate": "retreat",
+      "active": "タケルライコex",
+      "remainingHp": 190,
+      "replacement": "オーガポン みどりのめんex",
+      "replacementHp": 210,
+      "retreatEnergy": 3,
+      "discardedTypes": [
+        "雷",
+        "草",
+        "雷"
+      ],
+      "enemy": "キチキギスex",
+      "enemyRemainingHp": 150,
+      "retreatImmediateDamage": 180,
+      "retreatImmediatePrizes": 2,
+      "controlImmediateDamage": null,
+      "controlBest": 199.39333333333332,
+      "candidateBest": 143.26,
+      "boardDelta": 0,
+      "assessment": "exact immediate 2-prize route with costly retreat; control attack unknown, do not infer zero"
+    }
+  ],
+  "limitations": [
+    "First diagnostic attempt failed due to missing onProgress callback; corrected rerun produced all 4 outputs.",
+    "Full diagnostic output was returned but saving in same invocation exceeded tool call limit. This compact checkpoint records observed values, not raw output.",
+    "Opponent's unseen draws, bench threats and future actual responses not simulated. All four evaluation board deltas zero or floating noise. No new complete match."
+  ],
+  "next": [
+    "Trace score 52.76 in seed 6121311 through known-next-reserve; compare same-turn attack legality and future-turn state flags, including cannot attack on next turn restrictions.",
+    "Test a bounded guard against retreat that loses an exact next-turn KO without a visible safety benefit; preserve exact wins and KO avoidance, do not treat unknown attacks as zero.",
+    "Replay four positions and fresh paired seeds before promotion."
+  ]
+}
