@@ -1,0 +1,1503 @@
+{
+  "scope": "Recorded actions replay; probes only on public observations; first 40 preparation actions; no new match",
+  "source": {
+    "i": 2,
+    "seed": 6121311,
+    "firstPlayer": "ai",
+    "candidateSeat": "you"
+  },
+  "records": [
+    {
+      "step": 15,
+      "turn": 4,
+      "chosen": {
+        "type": "evolve",
+        "cardId": "reference-0-13",
+        "targetInstanceId": "reference-0-15"
+      },
+      "own": {
+        "active": {
+          "name": "マシマシラ",
+          "hp": 110,
+          "damage": 0,
+          "energy": [],
+          "attacks": [
+            {
+              "name": "サイコトリップ",
+              "cost": [
+                "超",
+                "無色"
+              ],
+              "damage": "60"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "ドラメシヤ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [
+              "超"
+            ],
+            "attacks": [
+              {
+                "name": "ちょっとうらむ",
+                "cost": [
+                  "超"
+                ],
+                "damage": "10"
+              },
+              {
+                "name": "かみつく",
+                "cost": [
+                  "炎",
+                  "超"
+                ],
+                "damage": "40"
+              }
+            ]
+          },
+          {
+            "name": "ヨマワル",
+            "hp": 60,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むかえにいく",
+                "cost": [
+                  "超"
+                ],
+                "damage": "0"
+              },
+              {
+                "name": "つぶやく",
+                "cost": [
+                  "超",
+                  "超"
+                ],
+                "damage": "30"
+              }
+            ]
+          }
+        ],
+        "hand": [
+          {
+            "name": "基本炎エネルギー",
+            "kind": "energy",
+            "energy": "炎"
+          },
+          {
+            "name": "ボスの指令",
+            "kind": "trainer"
+          },
+          {
+            "name": "基本悪エネルギー",
+            "kind": "energy",
+            "energy": "悪"
+          },
+          {
+            "name": "サマヨール",
+            "kind": "pokemon"
+          },
+          {
+            "name": "キチキギスex",
+            "kind": "pokemon"
+          }
+        ]
+      },
+      "enemy": {
+        "active": {
+          "name": "テツノイサハex",
+          "hp": 220,
+          "damage": 0,
+          "energy": [
+            "草"
+          ],
+          "attacks": [
+            {
+              "name": "プリズムエッジ",
+              "cost": [
+                "草",
+                "草",
+                "無色"
+              ],
+              "damage": "180"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ニャースex",
+            "hp": 170,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "しっぽをまく",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "60"
+              }
+            ]
+          },
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          }
+        ]
+      },
+      "menuCount": 13,
+      "roots": [
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "play_supporter",
+            "cardId": "reference-0-45",
+            "selections": {
+              "bench": [
+                "reference-1-72"
+              ]
+            }
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "play_supporter",
+            "cardId": "reference-0-45",
+            "selections": {
+              "bench": [
+                "reference-1-71"
+              ]
+            }
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "play_supporter",
+            "cardId": "reference-0-45",
+            "selections": {
+              "bench": [
+                "reference-1-74"
+              ]
+            }
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "play_supporter",
+            "cardId": "reference-0-45",
+            "selections": {
+              "bench": [
+                "reference-1-73"
+              ]
+            }
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 0
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 1
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "valid": true,
+          "delta": 0
+        }
+      ],
+      "attacks": []
+    },
+    {
+      "step": 24,
+      "turn": 6,
+      "chosen": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": "active"
+      },
+      "own": {
+        "active": {
+          "name": "マシマシラ",
+          "hp": 110,
+          "damage": 0,
+          "energy": [],
+          "attacks": [
+            {
+              "name": "サイコトリップ",
+              "cost": [
+                "超",
+                "無色"
+              ],
+              "damage": "60"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "ドラメシヤ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [
+              "超",
+              "炎"
+            ],
+            "attacks": [
+              {
+                "name": "ちょっとうらむ",
+                "cost": [
+                  "超"
+                ],
+                "damage": "10"
+              },
+              {
+                "name": "かみつく",
+                "cost": [
+                  "炎",
+                  "超"
+                ],
+                "damage": "40"
+              }
+            ]
+          },
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          }
+        ],
+        "hand": [
+          {
+            "name": "基本悪エネルギー",
+            "kind": "energy",
+            "energy": "悪"
+          },
+          {
+            "name": "ハイパーボール",
+            "kind": "trainer"
+          }
+        ]
+      },
+      "enemy": {
+        "active": {
+          "name": "ラティアスex",
+          "hp": 210,
+          "damage": 50,
+          "energy": [
+            "超",
+            "闘"
+          ],
+          "attacks": [
+            {
+              "name": "むげんのやいば",
+              "cost": [
+                "超",
+                "超",
+                "無色"
+              ],
+              "damage": "200"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "テツノイサハex",
+            "hp": 220,
+            "damage": 0,
+            "energy": [
+              "草"
+            ],
+            "attacks": [
+              {
+                "name": "プリズムエッジ",
+                "cost": [
+                  "草",
+                  "草",
+                  "無色"
+                ],
+                "damage": "180"
+              }
+            ]
+          },
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ニャースex",
+            "hp": 170,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "しっぽをまく",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "60"
+              }
+            ]
+          },
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          }
+        ]
+      },
+      "menuCount": 4,
+      "roots": [
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "valid": true,
+          "delta": 0
+        }
+      ],
+      "attacks": []
+    },
+    {
+      "step": 44,
+      "turn": 12,
+      "chosen": {
+        "type": "attach_energy",
+        "cardIndex": 1,
+        "target": 2
+      },
+      "own": {
+        "active": {
+          "name": "スボミー",
+          "hp": 30,
+          "damage": 0,
+          "energy": [],
+          "attacks": [
+            {
+              "name": "むずむずかふん",
+              "cost": [],
+              "damage": "10"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          },
+          {
+            "name": "マシマシラ",
+            "hp": 110,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "サイコトリップ",
+                "cost": [
+                  "超",
+                  "無色"
+                ],
+                "damage": "60"
+              }
+            ]
+          },
+          {
+            "name": "ドラメシヤ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "ちょっとうらむ",
+                "cost": [
+                  "超"
+                ],
+                "damage": "10"
+              },
+              {
+                "name": "かみつく",
+                "cost": [
+                  "炎",
+                  "超"
+                ],
+                "damage": "40"
+              }
+            ]
+          }
+        ],
+        "hand": [
+          {
+            "name": "ドロンチ",
+            "kind": "pokemon"
+          },
+          {
+            "name": "基本炎エネルギー",
+            "kind": "energy",
+            "energy": "炎"
+          },
+          {
+            "name": "夜のタンカ",
+            "kind": "trainer"
+          },
+          {
+            "name": "ドラパルトex",
+            "kind": "pokemon"
+          },
+          {
+            "name": "ロケット団の監視塔",
+            "kind": "stadium"
+          },
+          {
+            "name": "夜のタンカ",
+            "kind": "trainer"
+          }
+        ]
+      },
+      "enemy": {
+        "active": {
+          "name": "テツノイサハex",
+          "hp": 220,
+          "damage": 10,
+          "energy": [
+            "草",
+            "草",
+            "草"
+          ],
+          "attacks": [
+            {
+              "name": "プリズムエッジ",
+              "cost": [
+                "草",
+                "草",
+                "無色"
+              ],
+              "damage": "180"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 130,
+            "energy": [
+              "超",
+              "闘",
+              "雷"
+            ],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ニャースex",
+            "hp": 170,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "しっぽをまく",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "60"
+              }
+            ]
+          },
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          },
+          {
+            "name": "ガチグマ アカツキex",
+            "hp": 260,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "ブラッドムーン",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "240"
+              }
+            ]
+          }
+        ]
+      },
+      "menuCount": 13,
+      "roots": [
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-6",
+            "targetInstanceId": "reference-0-7"
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 1
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 2
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "play_item",
+            "cardId": "reference-0-35",
+            "selections": {
+              "cards": [
+                "reference-0-13"
+              ]
+            }
+          },
+          "valid": false,
+          "delta": null
+        },
+        {
+          "a": {
+            "type": "play_stadium",
+            "cardId": "reference-0-51"
+          },
+          "valid": false,
+          "delta": null
+        },
+        {
+          "a": {
+            "type": "play_item",
+            "cardId": "reference-0-34",
+            "selections": {
+              "cards": [
+                "reference-0-13"
+              ]
+            }
+          },
+          "valid": false,
+          "delta": null
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-18",
+            "energyIds": []
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-16",
+            "energyIds": []
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-7",
+            "energyIds": []
+          },
+          "valid": true,
+          "delta": 0
+        }
+      ],
+      "attacks": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0
+        }
+      ]
+    },
+    {
+      "step": 56,
+      "turn": 14,
+      "chosen": {
+        "type": "evolve",
+        "cardId": "reference-0-13",
+        "targetInstanceId": "reference-0-15"
+      },
+      "own": {
+        "active": {
+          "name": "スボミー",
+          "hp": 30,
+          "damage": 0,
+          "energy": [],
+          "attacks": [
+            {
+              "name": "むずむずかふん",
+              "cost": [],
+              "damage": "10"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          },
+          {
+            "name": "マシマシラ",
+            "hp": 110,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "サイコトリップ",
+                "cost": [
+                  "超",
+                  "無色"
+                ],
+                "damage": "60"
+              }
+            ]
+          },
+          {
+            "name": "ドラメシヤ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "ちょっとうらむ",
+                "cost": [
+                  "超"
+                ],
+                "damage": "10"
+              },
+              {
+                "name": "かみつく",
+                "cost": [
+                  "炎",
+                  "超"
+                ],
+                "damage": "40"
+              }
+            ]
+          },
+          {
+            "name": "ヨマワル",
+            "hp": 60,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むかえにいく",
+                "cost": [
+                  "超"
+                ],
+                "damage": "0"
+              },
+              {
+                "name": "つぶやく",
+                "cost": [
+                  "超",
+                  "超"
+                ],
+                "damage": "30"
+              }
+            ]
+          }
+        ],
+        "hand": [
+          {
+            "name": "ドラパルトex",
+            "kind": "pokemon"
+          },
+          {
+            "name": "サマヨール",
+            "kind": "pokemon"
+          },
+          {
+            "name": "なかよしポフィン",
+            "kind": "trainer"
+          }
+        ]
+      },
+      "enemy": {
+        "active": {
+          "name": "テツノイサハex",
+          "hp": 220,
+          "damage": 10,
+          "energy": [
+            "草",
+            "草",
+            "草"
+          ],
+          "attacks": [
+            {
+              "name": "プリズムエッジ",
+              "cost": [
+                "草",
+                "草",
+                "無色"
+              ],
+              "damage": "180"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 130,
+            "energy": [
+              "超",
+              "闘",
+              "雷"
+            ],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ニャースex",
+            "hp": 170,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "しっぽをまく",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "60"
+              }
+            ]
+          },
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          },
+          {
+            "name": "ガチグマ アカツキex",
+            "hp": 260,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "ブラッドムーン",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "240"
+              }
+            ]
+          }
+        ]
+      },
+      "menuCount": 9,
+      "roots": [
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "play_item",
+            "cardId": "reference-0-20"
+          },
+          "valid": false,
+          "delta": null
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-18",
+            "energyIds": []
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-16",
+            "energyIds": []
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": []
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-15",
+            "energyIds": []
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          },
+          "valid": false,
+          "delta": null
+        }
+      ],
+      "attacks": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0
+        }
+      ]
+    },
+    {
+      "step": 62,
+      "turn": 14,
+      "chosen": {
+        "type": "attach_energy",
+        "cardIndex": 3,
+        "target": "active"
+      },
+      "own": {
+        "active": {
+          "name": "マシマシラ",
+          "hp": 110,
+          "damage": 0,
+          "energy": [],
+          "attacks": [
+            {
+              "name": "サイコトリップ",
+              "cost": [
+                "超",
+                "無色"
+              ],
+              "damage": "60"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          },
+          {
+            "name": "スボミー",
+            "hp": 30,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むずむずかふん",
+                "cost": [],
+                "damage": "10"
+              }
+            ]
+          },
+          {
+            "name": "ドラメシヤ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "ちょっとうらむ",
+                "cost": [
+                  "超"
+                ],
+                "damage": "10"
+              },
+              {
+                "name": "かみつく",
+                "cost": [
+                  "炎",
+                  "超"
+                ],
+                "damage": "40"
+              }
+            ]
+          },
+          {
+            "name": "ドラメシヤ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "ちょっとうらむ",
+                "cost": [
+                  "超"
+                ],
+                "damage": "10"
+              },
+              {
+                "name": "かみつく",
+                "cost": [
+                  "炎",
+                  "超"
+                ],
+                "damage": "40"
+              }
+            ]
+          }
+        ],
+        "hand": [
+          {
+            "name": "ドラパルトex",
+            "kind": "pokemon"
+          },
+          {
+            "name": "ふしぎなアメ",
+            "kind": "trainer"
+          },
+          {
+            "name": "ハイパーボール",
+            "kind": "trainer"
+          },
+          {
+            "name": "基本悪エネルギー",
+            "kind": "energy",
+            "energy": "悪"
+          }
+        ]
+      },
+      "enemy": {
+        "active": {
+          "name": "テツノイサハex",
+          "hp": 220,
+          "damage": 60,
+          "energy": [
+            "草",
+            "草",
+            "草"
+          ],
+          "attacks": [
+            {
+              "name": "プリズムエッジ",
+              "cost": [
+                "草",
+                "草",
+                "無色"
+              ],
+              "damage": "180"
+            }
+          ]
+        },
+        "bench": [
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 130,
+            "energy": [
+              "超",
+              "闘",
+              "雷"
+            ],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ラティアスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "むげんのやいば",
+                "cost": [
+                  "超",
+                  "超",
+                  "無色"
+                ],
+                "damage": "200"
+              }
+            ]
+          },
+          {
+            "name": "ニャースex",
+            "hp": 170,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "しっぽをまく",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "60"
+              }
+            ]
+          },
+          {
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "クルーエルアロー",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": null
+              }
+            ]
+          },
+          {
+            "name": "ガチグマ アカツキex",
+            "hp": 260,
+            "damage": 0,
+            "energy": [],
+            "attacks": [
+              {
+                "name": "ブラッドムーン",
+                "cost": [
+                  "無色",
+                  "無色",
+                  "無色",
+                  "無色",
+                  "無色"
+                ],
+                "damage": "240"
+              }
+            ]
+          }
+        ]
+      },
+      "menuCount": 8,
+      "roots": [
+        {
+          "a": {
+            "type": "play_item",
+            "cardId": "reference-0-33",
+            "selections": {
+              "stageTarget": [
+                "reference-0-9"
+              ],
+              "stageCard0": [
+                "reference-0-0"
+              ]
+            }
+          },
+          "valid": false,
+          "delta": null
+        },
+        {
+          "a": {
+            "type": "play_item",
+            "cardId": "reference-0-28",
+            "selections": {
+              "discard": [
+                "reference-0-0",
+                "reference-0-33"
+              ]
+            }
+          },
+          "valid": false,
+          "delta": null
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": "active"
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 0
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 1
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 2
+          },
+          "valid": true,
+          "delta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 3
+          },
+          "valid": true,
+          "delta": 0
+        }
+      ],
+      "attacks": []
+    }
+  ],
+  "end": {
+    "status": "finished",
+    "winner": "ai",
+    "reason": null,
+    "keys": [
+      "winner"
+    ]
+  }
+}
