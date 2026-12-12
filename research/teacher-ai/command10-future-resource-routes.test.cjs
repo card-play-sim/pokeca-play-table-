@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {knownRoutes}=require('./command10-future-resource-routes.cjs');
+const basic={id:'b',kind:'pokemon',name:'base',energyCards:[]};
+const e1={id:'e1',kind:'pokemon',name:'stage1',evolvesFrom:'base',print:'11'},e2={id:'e2',kind:'pokemon',name:'stage2',evolvesFrom:'stage1',print:'22'};
+const fire={id:'f',kind:'energy',energyType:'炎'},fire2={...fire,id:'f2'};
+const services={record:c=>({officialCardId:c.print}),basic:c=>c.kind==='energy',power:c=>c.energyCards.some(e=>e.energyType==='炎')?10:0};
+const input=hand=>({active:basic,bench:[],hand,normalEnergyAttached:true});
+test('future evolution and attachment independent of current turn limits',()=>{const r=knownRoutes(input([e1,e2,fire]),services).routes;assert(r.includes('evolution:b:11>22'));assert(r.includes('energy:b:11>22:炎'));});
+test('discard final energy removes typed route; redundant copy does not',()=>{assert.deepEqual(knownRoutes(input([fire,fire2]),services).routes,knownRoutes(input([fire]),services).routes);assert.equal(knownRoutes(input([]),services).routes.length,0);});
+test('missing intermediate evolution is not guessed',()=>assert(!knownRoutes(input([e2]),services).routes.some(x=>x.startsWith('evolution:'))));
+test('unknown print not guessed',()=>assert.equal(knownRoutes(input([{...e1,print:undefined}]),services).unknown.length,1));
