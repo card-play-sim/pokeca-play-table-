@@ -279,6 +279,35 @@ async def main():
    cdp=await context.new_cdp_session(page)
    await cdp.send('Emulation.setCPUThrottlingRate',{'rate':throttle_rate})
    await page.locator('#opponent-speed-quick').select_option('fastest')
+  async def prepare_human_turn():
+   # A real deck can produce a mulligan bonus, promotion, or another
+   # mandatory human choice. Resolve it through the canonical legal gateway.
+   for _ in range(12):
+    await page.wait_for_function("""()=>{
+     const s=PokecaMobile.port.getView('you');
+     return s.status==='finished'||s.pendingReferenceChoice?.playerId==='you'||
+      s.pendingPrizeSelection?.playerId==='you'||
+      s.turnPlayer==='you'&&(!document.getElementById('draw-button').disabled||
+       !document.getElementById('end-turn').disabled);
+    }""",timeout=30000)
+    state=await page.evaluate("PokecaMobile.port.getView('you')")
+    if state['status']=='finished':
+     return False
+    if any(state.get(k,{}).get('playerId')=='you' for k in ('pendingPrizeSelection','pendingReferenceChoice') if state.get(k)):
+     pending=await page.evaluate("""()=>{
+      const p=PokecaMobile.port,s=p.getSnapshot();
+      const legal=Pokeca.getLegalActions(s,'you');
+      const a=legal.actions.find(x=>x.drawCount===0)||legal.actions[0];
+      return a&&!legal.truncated?p.dispatch('you',a,{origin:'HUMAN'}):null;
+     }""")
+     assert pending and pending['ok'],pending
+    elif await page.locator('#end-turn').is_enabled():
+     return True
+    else:
+     await page.locator('#draw-button').tap()
+   raise AssertionError('Mandatory human opening/turn actions did not resolve')
+  if pro_deck_ids:
+   assert await prepare_human_turn()
   await page.locator('#end-turn').tap()
   await page.locator('#confirm-ok').tap()
   await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-public-v2'&&['public_strategy','teacher_tree'].includes(r.reason));}""",timeout=120000)
@@ -289,11 +318,9 @@ async def main():
   throttle_report=None
   if cdp:
    for _ in range(2):
-    await page.wait_for_function("""()=>{const s=PokecaMobile.port.getView('you');return s.status==='finished'||
-      s.turnPlayer==='you'&&!s.pendingReferenceChoice&&!s.pendingPrizeSelection;}""")
-    before=await page.evaluate("PokecaMobile.port.getView('you')")
-    if before['status']=='finished':
+    if not await prepare_human_turn():
      break
+    before=await page.evaluate("PokecaMobile.port.getView('you')")
     await page.locator('#end-turn').tap()
     await page.locator('#confirm-ok').tap()
     await page.wait_for_function("""async turn=>{
