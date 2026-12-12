@@ -124,7 +124,7 @@ function command10Forecast(state, actor, hit, runtime, expired, compoundRisk, de
   return worst || {counter:0,continuation:0,survival:0,disruption:0};
 }
 
-function command10Plan(input, normal, runtime, evaluate, expired, weights=command10DefaultWeights, onPublicPlan, rolesFor, compoundRisk, deeper) {
+function command10Plan(input, normal, runtime, evaluate, expired, weights=command10DefaultWeights, onPublicPlan, rolesFor, compoundRisk, deeper, tracePreparations=false) {
   const {observation,legalActions}=input;
   const actor=observation.turnPlayer;
   if(expired() || !observation.referenceEffectValidation || observation.phase!=='main' ||
@@ -133,7 +133,7 @@ function command10Plan(input, normal, runtime, evaluate, expired, weights=comman
       p.prizeCards?.length || p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)) ||
     !legalActions.some(a=>a.type==='end_turn')) return null;
   const context=rolesFor(observation,actor,runtime);
-  if(!compoundRisk&&!deeper&&!context.profiles.some(profile=>profile.roles.includes('disruption')))return null;
+  if(!tracePreparations&&!compoundRisk&&!deeper&&!context.profiles.some(profile=>profile.roles.includes('disruption')))return null;
   const own=observation.players.find(side=>side.id===actor);
   const other=observation.players.find(side=>side.id!==actor);
   if(!own?.active || !other?.active) return null;
@@ -226,7 +226,7 @@ function command10Plan(input, normal, runtime, evaluate, expired, weights=comman
     if(action===normal)baseline=value;
     if(value>best.value)best=option;
   }
-  const rootCandidates=[normal,...shortlist(observation,legalActions,4)];
+  const rootCandidates=[normal,...shortlist(observation,legalActions,tracePreparations?2:4)];
   for(const action of new Set(rootCandidates)){
     if(expired())return null;
     if(!choices.has(action.type))continue;

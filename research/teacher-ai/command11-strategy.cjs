@@ -1,5 +1,9 @@
 'use strict';
 const {routeRankBonus} = require('./command10-route-rank.cjs');
+const {modelKey} = require('./command11-learn.cjs');
+const {planRoleContext,disruptionValue} = require('./command10-purpose.cjs');
+const {learnedPreparation} = require('./command12-learned.cjs');
+const {purposeOfPlan,counterPreparation} = require('./command12-combination.cjs');
 
 function developAttacker(input, selected, runtime, expired, margin, rankRoute = routeRankBonus) {
   const {observation, legalActions} = input;
@@ -68,7 +72,10 @@ function instrumentStrategy(source) {
     source = source.replace(before, () => after);
   }
   const choose = 'function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate})';
-  replace(choose, routeRankBonus.toString() + '\n' + developAttacker.toString() + '\n' + predecessorInformation.toString() + '\n' +
+  const horizon = require('node:fs').readFileSync(require('node:path').join(__dirname,'command10-horizon.insert.cjs'),'utf8');
+  const learner = "const features=['continuation','immediate','counter','survival','position','resources'];\n" +
+    [modelKey,planRoleContext,disruptionValue,learnedPreparation,purposeOfPlan,counterPreparation].map(fn=>fn.toString()).join('\n');
+  replace(choose, horizon + '\n' + learner + '\n' + routeRankBonus.toString() + '\n' + developAttacker.toString() + '\n' + predecessorInformation.toString() + '\n' +
     'function chooseTeacherProV259(input,{expired,evaluate,onProgress,onEvaluate,onSearch})');
 
   // Keep search execution separate from whether its result was selected.
@@ -101,13 +108,31 @@ function instrumentStrategy(source) {
 }
 
 function chooseTeacherProCandidate(input,options){
-  const {onSearch=()=>{},onProgress,expired,order=false,developmentMargin=0}=options;
+  const {onSearch=()=>{},onProgress,expired,order=false,developmentMargin=0,learning=null,combo=false,step}=options;
   let lastReason;
   const selected=chooseTeacherProV259(input,{...options,onSearch,onProgress:(action,receipt)=>{
     lastReason=receipt.reason;
     onProgress(action,receipt);
   }});
-  if(!order)return selected;
+  if(combo&&lastReason==='public_strategy'){
+    const runtime=require('./pokeca_reference_effect_runtime');
+    const match=counterPreparation(input,selected,runtime,expired,routeRankBonus);
+    if(match){
+      onProgress(match.action,{reason:'visible_counter_transfer_route',depth:match.depth,
+        counters:match.counters,followup:match.followup});
+      return match.action;
+    }
+  }
+  if(learning&&lastReason==='public_strategy'){
+    const runtime=require('./pokeca_reference_effect_runtime');
+    const match=learnedPreparation(input,selected,runtime,options.evaluate,expired,learning,step);
+    if(match){
+      onProgress(match.route.action,{reason:'contextual_preparation',depth:match.route.depth,context:match.context,
+        before:match.base.features,after:match.route.features});
+      return match.route.action;
+    }
+  }
+  if(!order&&!developmentMargin)return selected;
   if(developmentMargin&&lastReason==='public_strategy'){
     const runtime=require('./pokeca_reference_effect_runtime');
     const action=developAttacker(input,selected,runtime,expired,developmentMargin);
@@ -116,7 +141,7 @@ function chooseTeacherProCandidate(input,options){
       return action;
     }
   }
-  if(developmentMargin&&lastReason!=='public_strategy')return selected;
+  if(!order||developmentMargin&&lastReason!=='public_strategy')return selected;
   const runtime=require('./pokeca_reference_effect_runtime');
   const action=predecessorInformation(input,selected,runtime,expired);
   if(action!==selected)onProgress(action,{reason:'predecessor_information',transitions:0,depth:0});

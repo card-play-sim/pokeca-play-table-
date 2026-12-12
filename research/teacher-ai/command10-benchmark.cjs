@@ -6,7 +6,19 @@ const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {config,evaluateVariant,instrumentBundle,roleDiagnostics}=require('./command10-variants.cjs');
 const variant=process.env.COMMAND10_VARIANT||'A';
 const command11=['W','X','Y'].includes(variant);
-const candidateConfig=command11?{tree:{},order:true,developmentMargin:{W:0,X:16,Y:6}[variant]}:config(variant);
+const flags=process.env.COMMAND12_FEATURES;
+const enabled=new Set(flags?.split(',')??[]);
+const trainingPath=process.env.COMMAND12_MODEL;
+assert(flags===undefined||variant==='Y'&&[...enabled].every(flag=>['none','order','develop','learn','combo'].includes(flag))&&
+ (!enabled.has('none')||enabled.size===1),'invalid Command 12 feature selection');
+assert(!enabled.has('learn')||trainingPath,'learning requires a frozen model');
+const modelBytes=enabled.has('learn')?fs.readFileSync(trainingPath):null;
+const learning=modelBytes?JSON.parse(modelBytes).hypotheses:null;
+assert(!modelBytes||learning&&typeof learning==='object','invalid frozen hypotheses');
+const modelSha256=modelBytes?crypto.createHash('sha256').update(modelBytes).digest('hex'):null;
+const candidateConfig=command11?{tree:{},order:flags===undefined||enabled.has('order'),
+ developmentMargin:flags!==undefined&&!enabled.has('develop')?0:{W:0,X:16,Y:6}[variant],
+ ...(flags!==undefined?{combo:enabled.has('combo'),modelSha256}:{} )}:config(variant);
 const reserveClosingTime=process.argv.includes('--closing-reserve');
 assert(['A','B','C','D','E','F','G','M','L','J','W','X','Y'].includes(variant),'candidate required');
 
@@ -56,7 +68,8 @@ function inspectPrivacy(state,actor,input,gameSeed,step){
  const base=E.getAIPolicyOptions(state,actor),changed=E.getAIPolicyOptions(other,actor);
  const fullPro=q=>E.chooseTeacherProCandidate(q,{expired:()=>false,evaluate,onProgress:()=>{}});
  const fullCandidate=q=>Candidate.chooseTeacherProCandidate(q,{expired:()=>false,evaluate:candidateEvaluate,
-  treeOptions:candidateConfig.tree,order:command11,developmentMargin:candidateConfig.developmentMargin,onProgress:()=>{}});
+  treeOptions:candidateConfig.tree,order:command11&&candidateConfig.order,developmentMargin:candidateConfig.developmentMargin,
+  learning,combo:candidateConfig.combo,step,onProgress:()=>{}});
  return {gameSeed,step,observation:same(base.observation,changed.observation),
   menu:same(input.legalActions,changed.legalActions),
   standard:same(E.chooseTacticalCandidate(base),E.chooseTacticalCandidate(changed)),
@@ -90,7 +103,8 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
     action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     receipt={reason:'safe_legal_action'};
     if(allowance>0&&candidates.length>1){
-     action=(command11||pro?Candidate:E).chooseTeacherProCandidate(q,{expired:()=>performance.now()-start>=allowance,evaluate:pro?candidateEvaluate:evaluate,treeOptions:pro?candidateConfig.tree:{},order:command11&&pro,developmentMargin:pro?candidateConfig.developmentMargin:0,
+     action=(command11||pro?Candidate:E).chooseTeacherProCandidate(q,{expired:()=>performance.now()-start>=allowance,evaluate:pro?candidateEvaluate:evaluate,treeOptions:pro?candidateConfig.tree:{},order:command11&&pro&&candidateConfig.order,developmentMargin:pro?candidateConfig.developmentMargin:0,
+      learning:pro?learning:null,combo:pro&&candidateConfig.combo,step,
       onSearch:reason=>{search[reason]=(search[reason]||0)+1;},onProgress:(candidate,why)=>{
       evaluated.push({candidate, ...why});receipt=why;
      },onEvaluate:(candidate,score,state,depth)=>{
@@ -212,8 +226,9 @@ async function main(){
  const alternate=cross?recoveredTournamentDecks(offlineEvidence,true):null;
  const lane=cross?'cross':holdout?'alternate':holdoutStandard?'standard':'development';
  const allDecks=alternate?[...decks,...alternate]:decks;
- const out=(command11?'artifacts/command11/':'artifacts/command10/')+variant+(cross?'-cross':holdout?'-holdout':holdoutStandard?'-holdout-standard':'-development')+(reserveClosingTime?'-reserve':'');
+ const out=(flags!==undefined?'artifacts/command12/'+[...enabled].sort().join('-')+'/':command11?'artifacts/command11/':'artifacts/command10/')+variant+(cross?'-cross':holdout?'-holdout':holdoutStandard?'-holdout-standard':'-development')+(reserveClosingTime?'-reserve':'');
  const experimentalSha256=crypto.createHash('sha256').update(experimental).digest('hex');
+ const configSha256=crypto.createHash('sha256').update(JSON.stringify(candidateConfig)).digest('hex');
  fs.mkdirSync(out,{recursive:true});
  const matches=[];
  for(let i=offset;i<offset+requested;i++){
@@ -231,14 +246,15 @@ async function main(){
    const row=JSON.parse(gunzipSync(fs.readFileSync(output)));
    assert(row.seed===seed&&row.firstPlayer===firstPlayer&&row.proSeat===proSeat&&row.finished);
    assert(row.log.every(d=>d.policy===variant||d.policy==='v259'));
-   if(command11)assert(row.experimentalSha256===experimentalSha256&&same(row.deckIds,deckIds),'checkpoint strategy/decks differ');
+   if(command11)assert(row.experimentalSha256===experimentalSha256&&same(row.deckIds,deckIds)&&
+     (flags===undefined||row.configSha256===configSha256),'checkpoint strategy/decks differ');
    const {log,...match}=row;
    matches.push({i,...match});
    global.gc?.();
    continue;
   }
   const {log,...match}=await play({decks:playingDecks,seed,firstPlayer,proSeat,audit:i<offset+4});
-  const provenance=command11?{deckIds,experimentalSha256}:{};
+  const provenance=command11?{deckIds,experimentalSha256,configSha256}:{};
   fs.writeFileSync(output,gzipSync(JSON.stringify({seed,firstPlayer,proSeat,...provenance,...match,log})));
   matches.push({i,seed,firstPlayer,proSeat,...provenance,...match});
   console.log(JSON.stringify({i,seed,firstPlayer,proSeat,winner:match.winner,finished:match.finished,failure:match.failure,actions:log.length}));

@@ -1,0 +1,96 @@
+{
+  "protocol": "leave-one-development-seed-out",
+  "features": [
+    "continuation",
+    "immediate",
+    "counter",
+    "survival",
+    "position",
+    "resources"
+  ],
+  "pairs": 1000,
+  "distinctSeeds": 21,
+  "heldOutDevelopment": {
+    "context": {
+      "intermediate": {
+        "predicted": 122,
+        "correct": 100
+      },
+      "terminal": {
+        "predicted": 10,
+        "correct": 6
+      }
+    },
+    "actionType": {
+      "intermediate": {
+        "predicted": 355,
+        "correct": 222
+      },
+      "terminal": {
+        "predicted": 32,
+        "correct": 19
+      }
+    },
+    "labelCount": {
+      "intermediate": 415,
+      "terminal": 37
+    }
+  },
+  "hypotheses": {
+    "[\"opening\",0,0,0,0,0,1]": {
+      "direction": 1,
+      "positive": 14,
+      "negative": 1,
+      "seeds": 16
+    },
+    "[\"opening\",0,0,0,0,-1,1]": {
+      "direction": 1,
+      "positive": 8,
+      "negative": 2,
+      "seeds": 10
+    },
+    "[\"later\",0,0,0,0,0,1]": {
+      "direction": 1,
+      "positive": 13,
+      "negative": 2,
+      "seeds": 16
+    },
+    "[\"later\",1,-1,0,0,0,0]": {
+      "direction": -1,
+      "positive": 1,
+      "negative": 5,
+      "seeds": 6
+    },
+    "[\"later\",-1,0,0,0,0,1]": {
+      "direction": 1,
+      "positive": 3,
+      "negative": 1,
+      "seeds": 4
+    },
+    "[\"development\",-1,-1,0,0,0,1]": {
+      "direction": -1,
+      "positive": 0,
+      "negative": 4,
+      "seeds": 4
+    },
+    "[\"development\",-1,-1,0,0,0,0]": {
+      "direction": 1,
+      "positive": 4,
+      "negative": 0,
+      "seeds": 4
+    },
+    "[\"later\",-1,-1,0,0,0,1]": {
+      "direction": -1,
+      "positive": 0,
+      "negative": 4,
+      "seeds": 4
+    },
+    "[\"later\",1,-1,-1,-1,0,0]": {
+      "direction": -1,
+      "positive": 0,
+      "negative": 5,
+      "seeds": 5
+    }
+  },
+  "adoptionApproved": false
+}
