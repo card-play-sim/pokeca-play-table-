@@ -1,0 +1,113 @@
+{
+  "scope": "Research-only source patch loaded in memory over candidate ref. Canonical replay of recorded action prefixes, policy-choice probes only; original recorded action executed, alternatives not dispatched. Six mock helper checks. Not a new complete match or device benchmark.",
+  "candidateRef": "5f3e085e36048b3258d2c7c1c132efdae7605ba1",
+  "runnerRef": "f8caa0b3d94dc7cd4910b7fc4dd09c19f7dc7d0b",
+  "patchCommit": "adddda5a53aa74d88fccbe0f2b52c5ef0284b76f",
+  "rootCause": "nextReserveValue credits strongest bench attacker; retreating a ready original active to bench falsely adds up to 64 points without development. Exclude original active by instance ID when computing reserve delta; leave genuine reserve development and safety/attack scoring unchanged.",
+  "cases": [
+    {
+      "seed": 6121310,
+      "step": 46,
+      "before": "retreat reference-1-61",
+      "after": "retreat reference-1-61",
+      "beforeBest": -30.68,
+      "afterBest": -30.68,
+      "beforeMs": 56,
+      "afterMs": 52,
+      "expected": "preserve visible KO avoidance",
+      "legalBefore": true,
+      "legalAfter": true,
+      "unchanged": true,
+      "privateZonesClear": true,
+      "recordedDispatch": true
+    },
+    {
+      "seed": 6121311,
+      "step": 43,
+      "before": "retreat reference-1-72",
+      "after": "end_turn",
+      "threshold": 8.76,
+      "beforeBest": 52.76,
+      "afterBest": -11.24,
+      "beforeMs": 37,
+      "afterMs": 35,
+      "expected": "avoid false reserve credit",
+      "legalBefore": true,
+      "legalAfter": true,
+      "unchanged": true,
+      "privateZonesClear": true,
+      "recordedDispatch": true
+    },
+    {
+      "seed": 6121312,
+      "step": 25,
+      "before": "retreat reference-1-79",
+      "after": "retreat reference-1-79",
+      "beforeBest": -30.68,
+      "afterBest": -30.68,
+      "beforeMs": 44,
+      "afterMs": 43,
+      "expected": "preserve visible KO avoidance",
+      "legalBefore": true,
+      "legalAfter": true,
+      "unchanged": true,
+      "privateZonesClear": true,
+      "recordedDispatch": true
+    },
+    {
+      "seed": 6121314,
+      "step": 49,
+      "before": "retreat reference-1-62, three energy",
+      "after": "retreat reference-1-62, three energy",
+      "beforeBest": 143.26,
+      "afterBest": 143.26,
+      "beforeMs": 543,
+      "afterMs": 551,
+      "expected": "preserve exact immediate two-prize attack route",
+      "legalBefore": true,
+      "legalAfter": true,
+      "unchanged": true,
+      "privateZonesClear": true,
+      "recordedDispatch": true
+    }
+  ],
+  "helperChecks": [
+    {
+      "name": "relocated original active excluded",
+      "value": 0,
+      "ok": true
+    },
+    {
+      "name": "original behavior without exclusion",
+      "value": 64,
+      "ok": true
+    },
+    {
+      "name": "real reserve development retained",
+      "value": 41.6,
+      "ok": true
+    },
+    {
+      "name": "ready independent reserve retained",
+      "value": 64,
+      "ok": true
+    },
+    {
+      "name": "same name distinct instance retained",
+      "value": 64,
+      "ok": true
+    },
+    {
+      "name": "wrong energy not credited",
+      "value": 0,
+      "ok": true
+    }
+  ],
+  "limits": [
+    "Conservative exclusion may undercredit useful later development of the original active after relocation; needs broader testing.",
+    "Attack route and KO avoidance are public previews, not guarantees of actual opponent response.",
+    "In-process probe timing excludes menu generation, worker and Android overhead.",
+    "No new full matches or promotion."
+  ],
+  "next": "Integrate patch into research runner only; use new paired seeds with same candidate and corrected candidate, retain per-action logs, exact terminal reason and time budget; independently verify before release."
+}
