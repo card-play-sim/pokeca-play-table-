@@ -1,0 +1,446 @@
+{
+  "publishedBuild": 259,
+  "publishedBaseCommit": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "verificationCommit": "fa029f6928aeacd7b8230f3f69e4ba2aabb34615",
+  "publishedURL": "https://card-play-sim.github.io/pokeca-play-table-/",
+  "publishedAssetSha256": {
+    "index.html": "61c745433a9f6c3af1ca7084310f9cc5b97950097f02e81a2005329e9c2ea653",
+    "ui/engine.bundle.js": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+    "ui/mobile.js": "fd9a7ee41abe257e65a987ae0f19ce2f754dd2f367a8ac79c305adaec624279a",
+    "ui/teacher-pro-worker.js": "c2feb8c686109b0e80e9e87d1a96cd8c7243505def18b914aa7ae3136894b9f9",
+    "sw.js": "13a5c6982dc22a919b05ea9695cf5563124ef5ac9a1206c2f12e7397a66adbd2"
+  },
+  "plan": {
+    "games": 1000,
+    "seeds": 250,
+    "pairingsIncludingMirrors": 15,
+    "decks": [
+      {
+        "id": "FkVVb5-MGYuvf-5bkFFk",
+        "name": "ドラパルトex／ヨノワール",
+        "sourceRef": "https://hashimu.com/official-events/2927",
+        "htmlSha256": "9a0c0397b3386a4e281f91dedeafa30c4165b39b48c6378fb35eed117f492aa1"
+      },
+      {
+        "id": "YD4JG8-MvnmEi-x8xccx",
+        "name": "タケルライコex／ファイアローex",
+        "sourceRef": "https://hashimu.com/official-events/2910",
+        "htmlSha256": "12949de5207951b716196e6a5f5ff1c6e29eaacea01b5cafb924c997e874b585"
+      },
+      {
+        "id": "XRSpyM-EaOki6-XRypyR",
+        "name": "シロナのガブリアスex",
+        "sourceRef": "https://hashimu.com/official-events/2927",
+        "htmlSha256": "8e7ddf94d063ea63ae24f2d607ea0c3ade2e98b9e8fd117f7b0d5f1ccc93d569"
+      },
+      {
+        "id": "FVFVFv-5ipW9F-bdkvfk",
+        "name": "メガドリュウズex／メガエアームドex",
+        "sourceRef": "https://hashimu.com/official-events/2910",
+        "htmlSha256": "fd3e6f17508cb7e4edbdaaaa7e00a5e168c1201931280153c2046690e7dd72a7"
+      },
+      {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "name": "フーディン／ドデカバシ",
+        "sourceRef": "https://hashimu.com/official-events/2910",
+        "htmlSha256": "151188744b8e56ca9bae09b4bce109c38f7e69727581fe91818c28dd74ae98f2"
+      }
+    ],
+    "planSha256": "a9265e39fba1aed3bcd6a2364858c61f4a94285c75dce8fd4535722449d8fc9b"
+  },
+  "savedDeckImportSmoke": {
+    "scope": "Official tournament deck encoded using the normal deck-builder export format.",
+    "countWithImportedExport": 6,
+    "passed": true
+  },
+  "candidateCheckoutSmoke": {
+    "mode": "pro",
+    "sha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+    "workerSha256": "4ebef44a78b81c7cbd56841dfac7b15c0171afdfd55d59fbcb6cb32a8719c415"
+  },
+  "headlessSmoke": {
+    "schemaVersion": 1,
+    "harnessSha256": "7ea62049aac048f32458b85154785a33d22010dfc66e9dbfd3af8ed7bbecef2d",
+    "planSha256": "4f1fc825826c6fee9bdf16ebb779344b1fc50e89207e5d618f80553d6f662569",
+    "engineSha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+    "control": {
+      "mode": "standard",
+      "sha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+      "workerSha256": null
+    },
+    "candidate": {
+      "mode": "pro",
+      "sha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+      "workerSha256": "c2feb8c686109b0e80e9e87d1a96cd8c7243505def18b914aa7ae3136894b9f9"
+    },
+    "requested": 8,
+    "attempted": 8,
+    "results": {
+      "wins": 4,
+      "losses": 4,
+      "draws": 0,
+      "unfinished": 0
+    },
+    "byDeck": {
+      "FkVVb5-MGYuvf-5bkFFk": {
+        "wins": 3,
+        "losses": 3,
+        "draws": 0,
+        "unfinished": 0
+      },
+      "YD4JG8-MvnmEi-x8xccx": {
+        "wins": 1,
+        "losses": 1,
+        "draws": 0,
+        "unfinished": 0
+      }
+    },
+    "byOrder": {
+      "first": {
+        "wins": 3,
+        "losses": 1,
+        "draws": 0,
+        "unfinished": 0
+      },
+      "second": {
+        "wins": 1,
+        "losses": 3,
+        "draws": 0,
+        "unfinished": 0
+      }
+    },
+    "legalActions": 420,
+    "decisions": {
+      "candidate": 242,
+      "control": 178
+    },
+    "exchange": {
+      "control": {
+        "prizesTaken": 29,
+        "prizesConceded": 16,
+        "netPrizes": 13,
+        "knockoutsAwarded": 23,
+        "multiKnockoutTurns": 0,
+        "prizesPerConceded": 1.8125
+      },
+      "candidate": {
+        "prizesTaken": 16,
+        "prizesConceded": 29,
+        "netPrizes": -13,
+        "knockoutsAwarded": 16,
+        "multiKnockoutTurns": 4,
+        "prizesPerConceded": 0.5517241379310345
+      }
+    },
+    "privacy": {
+      "variants": 36,
+      "failures": [],
+      "exposedPrizeIdentifiers": 26
+    },
+    "findings": {
+      "control": {
+        "prize_exchange": 26
+      },
+      "candidate": {
+        "prize_exchange": 15,
+        "multiple_knockouts": 2,
+        "off_type_attachment": 1
+      }
+    },
+    "failures": [],
+    "wallMs": 43188.01936,
+    "receipts": [
+      {
+        "i": 0,
+        "winner": "you",
+        "sha256": "35bb459d8fbe875c58dcbf55d5db3fa37547b5eae725bb3814b1a959bf45bbc1"
+      },
+      {
+        "i": 1,
+        "winner": "ai",
+        "sha256": "1bd9d5cb4b819a72cf43884e7d4d0b6b3457a292ce23bdd377249ff05a897011"
+      },
+      {
+        "i": 2,
+        "winner": "ai",
+        "sha256": "c20b32cc9455a1b3bfa1a14718ce048acdd584c1477cbe545572fb40c06ca16b"
+      },
+      {
+        "i": 3,
+        "winner": "ai",
+        "sha256": "75251e050c6557d00433038bc43f365723a6e11abbdc316990858a66cc509b17"
+      },
+      {
+        "i": 4,
+        "winner": "ai",
+        "sha256": "a8cfab39eba9ae4fc3b7011d93fb0caf62c28c58601add329083515b1d545788"
+      },
+      {
+        "i": 5,
+        "winner": "you",
+        "sha256": "62f504bc4ce320d8fe94e163bc35847bcaa6a056fd2fb4447d59420809ecc972"
+      },
+      {
+        "i": 6,
+        "winner": "ai",
+        "sha256": "16d3f5e82fbbc01d2f858245f1c96cdb1bdb0473851f9de7111fe49eb48ee1da"
+      },
+      {
+        "i": 7,
+        "winner": "ai",
+        "sha256": "7d16ead96dad91ffe985fe9b3eac44f4a2fbc3ef10b25198ed9eaf5d8817fb0b"
+      }
+    ],
+    "timing": {
+      "candidate": {
+        "turns": 64,
+        "meanMs": 583.4468428906264,
+        "medianMs": 323.73739499999647,
+        "p95Ms": 1827.7109790000068,
+        "maxMs": 4429.319442000022,
+        "over10Seconds": 0
+      },
+      "control": {
+        "turns": 54,
+        "meanMs": 342.1735679074081,
+        "medianMs": 242.93029200000274,
+        "p95Ms": 1206.8677599999974,
+        "maxMs": 1717.0633750000015,
+        "over10Seconds": 0
+      }
+    },
+    "gates": {
+      "completed": true,
+      "hiddenInformation": false,
+      "candidateWithin10Seconds": true
+    }
+  },
+  "chromium": {
+    "savedDeckOptions": 3,
+    "explicitChoiceRequired": true,
+    "unplayableOpponentRejected": true,
+    "mirrorMatchSelectable": true,
+    "fiveColumnOpponentGrid": true,
+    "randomEligibleOnly": true,
+    "blindRandomDrawAtConfirmation": true,
+    "humanDeck": "opponent-selection-A",
+    "opponentDeck": "opponent-selection-B",
+    "bothDecks60VerifiedOfficialPrints": true,
+    "opponentNotFixedDeck": true,
+    "openedRealMatch": true,
+    "savedSessionExactAfterReload": true,
+    "savedDecksUnchanged": true,
+    "aiProActualWorkerAndRestore": true,
+    "aiProTurnbarNoClipping": true,
+    "javascriptErrors": [],
+    "physicalAndroidVerified": false,
+    "cpuThrottle": {
+      "requestedRate": 4,
+      "device": "Pixel 5 Chromium emulation",
+      "turns": 2,
+      "actions": 5,
+      "decks": [
+        "FkVVb5-MGYuvf-5bkFFk",
+        "YD4JG8-MvnmEi-x8xccx"
+      ],
+      "meanMs": 1093.6999999998952,
+      "medianMs": 1093.6999999998952,
+      "p95Ms": 1141.4999999998836,
+      "maxMs": 1141.4999999998836,
+      "over10Seconds": 0,
+      "display": "AI直近：2.2秒 / 2手 / 最長1082ms（attach_energy） / 探索330ms・選択766ms・実行846ms・候補最大8"
+    }
+  },
+  "historicalReplay": {
+    "100": {
+      "sourceReportSha256": "139d1036619444797a0be88930a95603b433e30c515f44a14f14697d9aff1a7e",
+      "sourceBundleSha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+      "files": 100,
+      "decisions": 7373,
+      "counts": {
+        "prize_exchange": 656,
+        "immediate_loss": 12,
+        "off_type_attachment": 49,
+        "multiple_knockouts": 15,
+        "paid_retreat_removed_attack": 1,
+        "immediate_win_deferred_and_converted": 1,
+        "last_pokemon_self_knockout": 1
+      },
+      "witnesses": [
+        {
+          "file": "77.json.gz",
+          "step": 70,
+          "role": "pro",
+          "finding": {
+            "type": "paid_retreat_removed_attack",
+            "certainty": "review",
+            "energySpent": 1,
+            "reason": "A payable attack was lost after a paid retreat; check survival and follow-up."
+          }
+        },
+        {
+          "file": "108.json.gz",
+          "step": 77,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "111.json.gz",
+          "step": 38,
+          "role": "standard",
+          "finding": {
+            "type": "last_pokemon_self_knockout",
+            "certainty": "observed_avoidable",
+            "voluntary": true
+          }
+        }
+      ]
+    },
+    "500": {
+      "sourceReportSha256": "882f4753199a08622d07491805ef2c543bb413b0ff63624b56e9dd285922be10",
+      "sourceBundleSha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+      "files": 500,
+      "decisions": 37419,
+      "counts": {
+        "prize_exchange": 3866,
+        "immediate_win_deferred_and_converted": 8,
+        "immediate_loss": 14,
+        "paid_retreat_removed_attack": 1
+      },
+      "witnesses": [
+        {
+          "file": "5.json.gz",
+          "step": 92,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "109.json.gz",
+          "step": 53,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "181.json.gz",
+          "step": 106,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "263.json.gz",
+          "step": 16,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "267.json.gz",
+          "step": 52,
+          "role": "pro",
+          "finding": {
+            "type": "paid_retreat_removed_attack",
+            "certainty": "review",
+            "energySpent": 1,
+            "reason": "A payable attack was lost after a paid retreat; check survival and follow-up."
+          }
+        },
+        {
+          "file": "352.json.gz",
+          "step": 60,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "379.json.gz",
+          "step": 34,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "397.json.gz",
+          "step": 75,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        },
+        {
+          "file": "501.json.gz",
+          "step": 56,
+          "role": "standard",
+          "finding": {
+            "type": "immediate_win_deferred_and_converted",
+            "certainty": "exact_public_preview",
+            "witness": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "verificationUnitTestsPassed": 6,
+  "blockingFinding": {
+    "path": "observation.history[].details.prizeCardIds / prizeCardId",
+    "description": "v259 exposes instance identifiers of the opposing player’s taken prize cards through knockout events. The independent verifier removes these fields before policy evaluation and fails the fairness gate."
+  },
+  "scopeLimits": [
+    "1,000-game schedule validated; fresh smoke executed 8 games.",
+    "Observed choices were invariant for the sampled hidden-state transformations.",
+    "Physical Android and a new WORK candidate are outside these run results."
+  ]
+}
