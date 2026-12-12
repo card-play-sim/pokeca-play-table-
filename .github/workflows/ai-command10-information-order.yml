@@ -1,0 +1,46 @@
+name: Command 10 bounded information order candidate audit
+on:
+  push:
+    branches: [ai/command10-evidence-audit-20261212]
+    paths:
+      - 'research/teacher-ai/command10-information-order.cjs'
+      - 'research/teacher-ai/command10-information-order.test.cjs'
+      - 'research/teacher-ai/command10-information-order-audit.cjs'
+      - '.github/workflows/ai-command10-information-order.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: command10-independent-evidence
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-R-prepared-comparison
+          run-id: 48920534728
+          github-token: ${{ github.token }}
+          path: receipts
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-information-before-evolution-evidence
+          run-id: 48923012472
+          github-token: ${{ github.token }}
+          path: evidence
+      - run: |
+          node --test research/teacher-ai/command10-information-order.test.cjs
+          node research/teacher-ai/command10-information-order-audit.cjs receipts evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-information-order-evidence
+          path: artifacts/command10-information-order/
+          if-no-files-found: warn
+          retention-days: 30

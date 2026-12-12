@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {chooseInformationBeforeEvolution:choose}=require('./command10-information-order.cjs');
+const evolution={type:'evolve',cardId:'e',targetInstanceId:'a'},ability={type:'use_ability',sourceInstanceId:'a',abilityId:'i'},attack={type:'attack_turn',attackIndex:0};
+const input=()=>({observation:{referenceEffectValidation:true,status:'active',phase:'main',turnPlayer:'you',players:[{id:'you',prizes:4,deckCount:20,active:{id:'a',hp:80,abilities:[{effectId:'i',plan:{mechanic:'RECON',commands:['SEARCH_DECK','ADD_TO_HAND','RETURN_TO_DECK']}}]},bench:[],hand:[{id:'e',abilities:[]}]},{id:'ai',prizes:4,active:{id:'b',hp:100},bench:[],hand:[]}]},legalActions:[evolution,ability]});
+const svc=()=>({record:c=>c,attack:()=>({exact:true,damage:40,win:false}),transition:g=>g,followups:()=>({complete:true,moves:[]})});
+test('legal information before evolution',()=>{const q=input(),before=JSON.stringify(q),r=choose(q,evolution,svc());assert(r.changed);assert.deepEqual(r.action,ability);assert.equal(JSON.stringify(q),before);});
+test('near deck out',()=>{const q=input();q.observation.players[0].deckCount=4;assert(!choose(q,evolution,svc()).changed);});
+test('direct winning attack',()=>{const q=input();q.legalActions.push(attack);const s=svc();s.attack=()=>({exact:true,damage:100,win:true});assert(!choose(q,evolution,s).changed);});
+test('winning evolved attack',()=>{const s=svc();s.followups=()=>({complete:true,moves:[attack]});s.attack=()=>({exact:true,damage:100,win:true});assert(!choose(input(),evolution,s).changed);});
+test('unknown followup',()=>{const s=svc();s.followups=()=>({complete:false,moves:[]});assert(!choose(input(),evolution,s).changed);});
+test('hidden info and deadline',()=>{const q=input();q.observation.players[1].hand=[{}];assert(!choose(q,evolution,svc()).changed);assert(!choose(input(),evolution,svc(),()=>true).changed);});
+test('same information persists after evolution',()=>{const q=input();q.observation.players[0].hand[0].abilities=q.observation.players[0].active.abilities;assert(!choose(q,evolution,svc()).changed);});
+test('last prize and missing legal ability',()=>{const q=input();q.observation.players[0].prizes=1;assert(!choose(q,evolution,svc()).changed);const r=input();r.legalActions=[evolution];assert(!choose(r,evolution,svc()).changed);});
