@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {reviewResources}=require('./command10-resource-cost-review.cjs');
+const a={type:'play_item',cardId:'s',selections:{discard:['e','f']}},b={...a,selections:{discard:['x','y']}};
+const q=()=>({observation:{referenceEffectValidation:true,status:'active',phase:'main',turnPlayer:'you',players:[{id:'you',active:{id:'p'},bench:[],hand:[{id:'s',mainPlan:{commands:['DISCARD','SEARCH_DECK']}},{id:'e',name:'evo'},{id:'f',kind:'energy',energyType:'炎'},{id:'x'},{id:'y'}]},{id:'ai',hand:[]}]},legalActions:[a,b,{type:'evolve',cardId:'e'},{type:'attach_energy',cardIndex:2,target:'active'}]});
+const svc={record:c=>c,basic:c=>c.kind==='energy',attachmentGain:()=>1};
+test('equal cost alternative preserves known evolution and energy',()=>{const r=reviewResources(q(),a,svc).discard;assert.equal(r.current.lostEvolution.length,1);assert.equal(r.current.lostEnergy.length,1);assert.equal(r.reviewCandidates.length,1);});
+test('different search target not compared',()=>{const x=q();x.legalActions[1]={...b,selections:{...b.selections,cards:['other']}};assert.equal(reviewResources(x,a,svc).discard.reviewCandidates.length,0);});
+test('private hand rejected',()=>{const x=q();x.observation.players[1].hand=[{}];assert(!reviewResources(x,a,svc).known);});
+test('duplicate discard rejected',()=>{const x=q();const c={...a,selections:{discard:['e','e']}};x.legalActions.push(c);assert.equal(reviewResources(x,c,svc).discard,null);});
