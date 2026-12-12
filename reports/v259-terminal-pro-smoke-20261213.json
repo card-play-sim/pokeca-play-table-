@@ -1,0 +1,1771 @@
+{
+  "mode": "candidate standard vs candidate pro",
+  "seed": 182724103,
+  "proSeat": "ai",
+  "firstPlayer": "you",
+  "decks": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "name": "ドラパルトex／ヨノワール"
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "name": "タケルライコex／ファイアローex"
+    }
+  ],
+  "status": "active",
+  "winner": null,
+  "failure": "execution_time_cap",
+  "actions": 103,
+  "legalDispatches": 103,
+  "guardViolations": 0,
+  "winDecisions": [],
+  "lossDecisions": [],
+  "proDecisions": 49,
+  "proTreeProgress": 0,
+  "maxTurnMs": 3120,
+  "elapsedMs": 33124,
+  "limits": [
+    "150ms diagnostic pro budget; not published Android timing",
+    "treeProgress records improved routes reported by onProgress; not all expansions",
+    "one seed not strength evidence"
+  ],
+  "rows": [
+    {
+      "step": 0,
+      "turn": 1,
+      "actor": "ai",
+      "pro": true,
+      "type": "resolve_reference_choice",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 13,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 1,
+      "turn": 1,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 50,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 2,
+      "turn": 1,
+      "actor": "you",
+      "pro": false,
+      "type": "play_stadium",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 33,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 3,
+      "turn": 1,
+      "actor": "you",
+      "pro": false,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 21,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 4,
+      "turn": 2,
+      "actor": "ai",
+      "pro": true,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 204,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 5,
+      "turn": 2,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 204,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 6,
+      "turn": 2,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 105,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 7,
+      "turn": 2,
+      "actor": "ai",
+      "pro": true,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 70,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 8,
+      "turn": 2,
+      "actor": "ai",
+      "pro": true,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 75,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 9,
+      "turn": 2,
+      "actor": "ai",
+      "pro": true,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 64,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 10,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 60,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 11,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "evolve",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 246,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 12,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 177,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 13,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 182,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 14,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 213,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 15,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 85,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 16,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "evolve",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 135,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 17,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 89,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 18,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "resolve_reference_choice",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 47,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 19,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 75,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 20,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 84,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 21,
+      "turn": 3,
+      "actor": "you",
+      "pro": false,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 64,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 22,
+      "turn": 4,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 385,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 23,
+      "turn": 4,
+      "actor": "ai",
+      "pro": true,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 166,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 24,
+      "turn": 4,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 158,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 25,
+      "turn": 4,
+      "actor": "ai",
+      "pro": true,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 193,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 26,
+      "turn": 4,
+      "actor": "ai",
+      "pro": true,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 167,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 27,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 139,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 28,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "evolve",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 544,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 29,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 465,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 30,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 152,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 31,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 116,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 32,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "evolve",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 172,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 33,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 79,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 34,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "evolve",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 130,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 35,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 85,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 36,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "play_stadium",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 110,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 37,
+      "turn": 5,
+      "actor": "you",
+      "pro": false,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 77,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 38,
+      "turn": 6,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 359,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 39,
+      "turn": 6,
+      "actor": "ai",
+      "pro": true,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 335,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 40,
+      "turn": 7,
+      "actor": "you",
+      "pro": false,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 402,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 41,
+      "turn": 7,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 453,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 42,
+      "turn": 8,
+      "actor": "ai",
+      "pro": true,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 271,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 43,
+      "turn": 9,
+      "actor": "you",
+      "pro": false,
+      "type": "evolve",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 622,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 44,
+      "turn": 9,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 328,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 45,
+      "turn": 10,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 500,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 46,
+      "turn": 10,
+      "actor": "ai",
+      "pro": true,
+      "type": "retreat",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 263,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 47,
+      "turn": 10,
+      "actor": "ai",
+      "pro": true,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 118,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 48,
+      "turn": 11,
+      "actor": "you",
+      "pro": false,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 550,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 49,
+      "turn": 11,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 352,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 50,
+      "turn": 12,
+      "actor": "ai",
+      "pro": true,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 385,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 51,
+      "turn": 13,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 416,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 52,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 690,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 53,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "retreat",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 451,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 54,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 251,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 55,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_stadium",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 180,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 56,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 429,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 57,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 495,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 58,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 359,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 59,
+      "turn": 14,
+      "actor": "ai",
+      "pro": true,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 125,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 60,
+      "turn": 15,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 606,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 61,
+      "turn": 16,
+      "actor": "ai",
+      "pro": true,
+      "type": "retreat",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 760,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 62,
+      "turn": 16,
+      "actor": "ai",
+      "pro": true,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 396,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 63,
+      "turn": 16,
+      "actor": "you",
+      "pro": false,
+      "type": "resolve_reference_choice",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 72,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 64,
+      "turn": 17,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 661,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 65,
+      "turn": 17,
+      "actor": "you",
+      "pro": false,
+      "type": "take_prizes",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 237,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 66,
+      "turn": 17,
+      "actor": "ai",
+      "pro": true,
+      "type": "resolve_reference_choice",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 183,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 67,
+      "turn": 18,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 1049,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 68,
+      "turn": 18,
+      "actor": "ai",
+      "pro": true,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 740,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 69,
+      "turn": 18,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 521,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 70,
+      "turn": 18,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 242,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 71,
+      "turn": 18,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 214,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 72,
+      "turn": 18,
+      "actor": "ai",
+      "pro": true,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 354,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 73,
+      "turn": 19,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 1083,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 74,
+      "turn": 20,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 1259,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 75,
+      "turn": 20,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 719,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 76,
+      "turn": 20,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 333,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 77,
+      "turn": 20,
+      "actor": "ai",
+      "pro": true,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 69,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 78,
+      "turn": 21,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 393,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 79,
+      "turn": 21,
+      "actor": "you",
+      "pro": false,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 82,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 80,
+      "turn": 21,
+      "actor": "you",
+      "pro": false,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 60,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 81,
+      "turn": 22,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 180,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 82,
+      "turn": 22,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 496,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 83,
+      "turn": 22,
+      "actor": "ai",
+      "pro": true,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 115,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 84,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 148,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 85,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "use_ability",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 136,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 86,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "play_supporter",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 184,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 87,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 207,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 88,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 171,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 89,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "bench_basic",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 153,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 90,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 112,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 91,
+      "turn": 23,
+      "actor": "you",
+      "pro": false,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 82,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 92,
+      "turn": 24,
+      "actor": "ai",
+      "pro": true,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 1013,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 93,
+      "turn": 24,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 663,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 94,
+      "turn": 24,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 229,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 95,
+      "turn": 24,
+      "actor": "ai",
+      "pro": true,
+      "type": "play_item",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 141,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 96,
+      "turn": 24,
+      "actor": "ai",
+      "pro": true,
+      "type": "end_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 66,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    },
+    {
+      "step": 97,
+      "turn": 25,
+      "actor": "you",
+      "pro": false,
+      "type": "attach_energy",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 851,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 98,
+      "turn": 25,
+      "actor": "you",
+      "pro": false,
+      "type": "retreat",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 671,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 99,
+      "turn": 25,
+      "actor": "you",
+      "pro": false,
+      "type": "evolve",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 391,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 100,
+      "turn": 25,
+      "actor": "you",
+      "pro": false,
+      "type": "attack_turn",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 309,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 101,
+      "turn": 25,
+      "actor": "you",
+      "pro": false,
+      "type": "take_prizes",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 88,
+      "progress": [],
+      "ok": true
+    },
+    {
+      "step": 102,
+      "turn": 25,
+      "actor": "ai",
+      "pro": true,
+      "type": "resolve_reference_choice",
+      "win": 0,
+      "loss": 0,
+      "guarded": true,
+      "outcome": "unknown",
+      "ms": 169,
+      "progress": [
+        {
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0
+        }
+      ],
+      "ok": true
+    }
+  ]
+}
