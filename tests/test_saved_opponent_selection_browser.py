@@ -1,5 +1,5 @@
 """Android-sized DOM regression: explicit opponent selection, no silent fixed AI deck."""
-import asyncio, json, os
+import asyncio, json, os, math, statistics
 from pathlib import Path
 from collections import Counter
 from playwright.async_api import async_playwright
@@ -243,10 +243,22 @@ async def main():
   # Verify actual public selector -> isolated teacher decision -> persistence.
   await page.locator('#battle-home').tap()
   await page.locator('#deck-home-grid .deck-home-card').first.wait_for()
-  await page.get_by_role('button',name='対戦する',exact=True).first.tap()
+  cpu_plan=os.environ.get('POKECA_AI_CPU_PLAN')
+  pro_deck_ids=[]
+  if cpu_plan:
+   deck_plan=json.loads(Path(cpu_plan).read_text())
+   assert deck_plan['engineSha256']=='669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e'
+   planned=deck_plan['decks'][:2]
+   pro_deck_ids=[d['id'] for d in planned]
+   perf_decks=[{'id':d['id'],'name':d['name'],'cards':{c['referenceOfficialCardId']:c['count'] for c in d['cards']},'blocked':[]} for d in planned]
+   await page.evaluate("decks=>localStorage.setItem(PokecaSavedDecks.key,JSON.stringify({decks}))",perf_decks)
+   await page.reload(wait_until='domcontentloaded')
+   await page.locator('.deck-home-card').filter(has_text=perf_decks[0]['name']).get_by_role('button',name='対戦する',exact=True).tap()
+  else:
+   await page.get_by_role('button',name='対戦する',exact=True).first.tap()
   await page.locator('#deck-home-confirm').wait_for(state='visible')
   assert await page.locator('#ai-training-mode').input_value()=='standard'
-  await choose(fixture['ai']['id'])
+  await choose(pro_deck_ids[1] if pro_deck_ids else fixture['ai']['id'])
   await page.locator('#ai-training-mode').select_option('pro')
   await start.tap()
   await page.locator('#opening-compact').wait_for()
@@ -260,6 +272,13 @@ async def main():
   await page.reload(wait_until='domcontentloaded')
   await page.wait_for_function('window.PokecaMobile&&document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   assert (await page.evaluate(read_pro))['version']==initial['version']
+  throttle_rate=int(os.environ.get('POKECA_AI_CPU_THROTTLE','1'))
+  assert throttle_rate>=1
+  cdp=None
+  if throttle_rate>1:
+   cdp=await context.new_cdp_session(page)
+   await cdp.send('Emulation.setCPUThrottlingRate',{'rate':throttle_rate})
+   await page.locator('#opponent-speed-quick').select_option('fastest')
   await page.locator('#end-turn').tap()
   await page.locator('#confirm-ok').tap()
   await page.wait_for_function("""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro?.receipts?.some(r=>r.policy==='teacher-pro-public-v2'&&['public_strategy','teacher_tree'].includes(r.reason));}""",timeout=120000)
@@ -267,6 +286,41 @@ async def main():
   # teacher turn, every control and the recent-action strip must be visible.
   await page.locator('#ai-performance').wait_for(state='visible',timeout=180000)
   assert 'AIプロ' in await page.locator('#turn-label').inner_text()
+  throttle_report=None
+  if cdp:
+   for _ in range(2):
+    await page.wait_for_function("""()=>{const s=PokecaMobile.port.getView('you');return s.status==='finished'||
+      s.turnPlayer==='you'&&!s.pendingReferenceChoice&&!s.pendingPrizeSelection;}""")
+    before=await page.evaluate("PokecaMobile.port.getView('you')")
+    if before['status']=='finished':
+     break
+    await page.locator('#end-turn').tap()
+    await page.locator('#confirm-ok').tap()
+    await page.wait_for_function("""async turn=>{
+      const p=PokecaMobile.port,s=p.getView('you');
+      if(s.status==='active'&&(s.turnPlayer!=='you'||s.turnNumber<=turn+1))return false;
+      const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(p.getSessionId());
+      return e.uiAIPro?.receipts?.some(r=>r.turnNumber>turn)&&
+       document.getElementById('save-status').textContent==='自動保存済';
+     }""",arg=before['turnNumber'],timeout=90000)
+   label=await page.locator('#ai-performance').get_attribute('data-report')
+   await page.wait_for_function('document.getElementById("save-status").textContent==="自動保存済"')
+   config=await page.evaluate(read_pro)
+   turns={}
+   for receipt in config['receipts']:
+    assert math.isfinite(receipt['turnThinkMs']) and receipt['turnThinkMs']>=0,receipt
+    turn=receipt['turnNumber']
+    turns[turn]=max(turns.get(turn,0),receipt['turnThinkMs'])
+   times=sorted(turns.values())
+   assert times and label and '停止' not in label,(label,times)
+   if pro_deck_ids:
+    assert len(config['receipts'])>len(times),(pro_deck_ids,times)
+   throttle_report={'requestedRate':throttle_rate,'device':'Pixel 5 Chromium emulation','turns':len(times),
+    'actions':len(config['receipts']),'decks':pro_deck_ids,'meanMs':statistics.mean(times),'medianMs':statistics.median(times),
+    'p95Ms':times[math.ceil(len(times)*.95)-1],'maxMs':max(times),'over10Seconds':sum(ms>10000 for ms in times),
+    'display':label}
+   await cdp.send('Emulation.setCPUThrottlingRate',{'rate':1})
+   await cdp.detach()
   for width,height in [(320,568),(360,640),(393,851),(412,915),(851,393)]:
    await page.set_viewport_size({'width':width,'height':height})
    geometry=await page.evaluate("""()=>{
@@ -294,7 +348,11 @@ async def main():
   (ROOT/'artifacts').mkdir(exist_ok=True)
   (ROOT/'artifacts/saved-opponent-selection-browser.json').write_text(
    json.dumps(report,ensure_ascii=False,indent=2)+'\n')
-  print(json.dumps(report,ensure_ascii=False),flush=True)
+  if throttle_report:
+   (ROOT/'artifacts/ai-pro-android-cpu.json').write_text(
+    json.dumps(throttle_report,ensure_ascii=False,indent=2)+'\n')
+   assert throttle_report['over10Seconds']==0,throttle_report
+  print(json.dumps({**report,'cpuThrottle':throttle_report},ensure_ascii=False),flush=True)
   await context.close()
   await browser.close()
 
