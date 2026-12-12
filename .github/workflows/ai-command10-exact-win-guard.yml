@@ -1,0 +1,46 @@
+name: Command 10 isolated verified win decision guard
+on:
+  push:
+    branches: [ai/command10-evidence-audit-20261212]
+    paths:
+      - 'research/teacher-ai/command10-exact-win-guard.cjs'
+      - 'research/teacher-ai/command10-exact-win-guard.test.cjs'
+      - 'research/teacher-ai/command10-exact-win-guard-regression.cjs'
+      - '.github/workflows/ai-command10-exact-win-guard.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: command10-independent-evidence
+  cancel-in-progress: false
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-development-G
+          run-id: 48894043818
+          github-token: ${{ github.token }}
+          path: receipts
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-multiko-prize-evidence
+          run-id: 48902141683
+          github-token: ${{ github.token }}
+          path: prior
+      - run: |
+          node --test research/teacher-ai/command10-exact-win-guard.test.cjs
+          node research/teacher-ai/command10-exact-win-guard-regression.cjs receipts prior
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-exact-win-guard-evidence
+          path: artifacts/command10-exact-win-guard/
+          if-no-files-found: warn
+          retention-days: 30

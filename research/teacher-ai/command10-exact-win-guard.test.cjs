@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {chooseVerifiedAllocationWin:choose}=require('./command10-exact-win-guard.cjs');
+const retreat={type:'retreat',benchInstanceId:'b'},a={type:'attack_turn',selections:{allocation:{x:6}}},b={type:'attack_turn',selections:{allocation:{y:6}}};
+const q=()=>({observation:{status:'active',phase:'main',referenceEffectValidation:true,turnPlayer:'you',players:[{id:'you',deck:[],prizeCards:[],hand:[]},{id:'ai',deck:[],prizeCards:[],hand:[]}]},legalActions:[retreat,a,b]});
+const win={known:true,win:true,targets:['x','active']};
+test('overrides incumbent only with verified win from legal menu',()=>assert.equal(choose(q(),retreat,(_g,_id,action)=>action===b?win:{known:false}).action,b));
+test('retains already verified winning incumbent',()=>assert.equal(choose(q(),b,()=>win).action,b));
+test('unknown or single knockout does not override',()=>assert.equal(choose(q(),retreat,()=>({known:true,win:true,targets:['x']})).action,retreat));
+test('private state rejected without calling projection',()=>{let x=q();x.observation.players[1].hand=['hidden'];assert.equal(choose(x,retreat,()=>{throw Error('called')}).reason,'nonpublic_or_pending');});
+test('deadline retains incumbent',()=>assert.equal(choose(q(),retreat,()=>win,()=>true).action,retreat));
+test('projection exception retains incumbent',()=>assert.equal(choose(q(),retreat,()=>{throw Error('unknown')}).action,retreat));
+test('no action outside menu can be generated',()=>{let x=q();x.legalActions=[retreat];assert.equal(choose(x,retreat,()=>win).action,retreat);});
