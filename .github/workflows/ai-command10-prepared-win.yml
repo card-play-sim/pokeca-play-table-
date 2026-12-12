@@ -3,7 +3,9 @@ on:
   push:
     branches: [ai/command10-evidence-audit-20261212]
     paths:
-      - 'research/teacher-ai/command10-prepared-win*.cjs'
+      - 'research/teacher-ai/command10-prepared-win.cjs'
+      - 'research/teacher-ai/command10-prepared-win.test.cjs'
+      - 'research/teacher-ai/command10-prepared-win-audit.cjs'
       - '.github/workflows/ai-command10-prepared-win.yml'
 permissions:
   contents: read
