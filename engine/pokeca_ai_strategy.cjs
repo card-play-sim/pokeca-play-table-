@@ -567,33 +567,39 @@ function diverseTreeBranches(ranked,limit){
   return result.map(row=>row.action);
 }
 function chooseTreeCandidate(input,normal,runtime,{
-  iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,onProgress=()=>{},onEvaluate=null
+  iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,onProgress=()=>{},onEvaluate=null,onDiagnostic=null
 }={}){
   const pro=typeof evaluate==='function';
+  const startMs=typeof onDiagnostic==='function'?Date.now():0;
+  const metrics={rootCandidates:0,attempted:0,accepted:0,rejected:0,completedIterations:0,maxDepth:0,improvements:0,committedRejections:0,threshold:null,bestScore:null};
+  const finish=(action,reason)=>{
+    if(typeof onDiagnostic==='function')try{onDiagnostic({phase:'tree',reason,elapsedMs:Math.max(0,Date.now()-startMs),...metrics,changed:action!==normal});}catch{}
+    return action;
+  };
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
      (!pro&&!['attack_turn','end_turn'].includes(normal?.type))||Object.hasOwn(g,'referenceRngState')||
-     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return finish(normal,'ineligible');
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
-  if(!own?.active||!enemy?.active)return normal;
+  if(!own?.active||!enemy?.active)return finish(normal,'missing_active');
   const opts={evaluateKnockout:true,publicEnergyMove:true};
   const direct=legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
   // A proven winning direct attack takes priority over a nonterminal
   // knockout earlier in the menu. Otherwise preserve the old KO guard.
   let directKnockout=false;
   for(const action of direct){
-    if(expired())return normal;
+    if(expired())return finish(normal,'expired_direct');
     const hit=runtime.previewAIAttack(g,actor,action,opts);
     if(hit.exact&&hit.win===true){
       if(pro)onProgress(action,{reason:'public_terminal_win',score:10000,transitions:0,depth:0});
-      return action;
+      return finish(action,'direct_win');
     }
     if(hit.exact&&hit.damage>=hp(enemy.active))directKnockout=true;
   }
-  if(directKnockout&&!pro)return normal;
+  if(directKnockout&&!pro)return finish(normal,'standard_ko_guard');
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
-  if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
+  if(original&&(!original.exact||!Number.isFinite(original.damage)))return finish(normal,'unknown_attack');
   const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
   const strategy=strategyFor(g,own,enemy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
@@ -631,9 +637,10 @@ function chooseTreeCandidate(input,normal,runtime,{
     const key=JSON.stringify(action);
     if(pro&&cached.has(key))return cached.get(key);
     if(used>=nodeBudget)return null;
-    used++;
+    used++;metrics.attempted++;
     const state=runtime.previewAITransition(parent.state,actor,action,{tactical:true});
-    if(!state){if(pro)cached.set(key,null);return null;}
+    if(!state){metrics.rejected++;if(pro)cached.set(key,null);return null;}
+    metrics.accepted++;metrics.maxDepth=Math.max(metrics.maxDepth,parent.depth+1);
     const cost=parent.cost+8+(action.energyIds?.length||0)*24+(action.type==='play_supporter'?12:0)+(action.type==='play_item'?5:0);
     const committed=parent.committed||action.type==='play_supporter'||action.type==='retreat';
     const child=make(state,parent.first||action,parent.depth+1,cost,committed);
@@ -641,15 +648,17 @@ function chooseTreeCandidate(input,normal,runtime,{
     return child;
   }
   const root=make(g,null,0,0);
+  metrics.rootCandidates=root.untried.length;
   const recordBest=(node,leaf)=>{
     // A nonterminal prize estimate alone cannot justify spending the turn's
     // supporter or retreat when a legal attack is already available. The
     // loss replay demonstrates that this can throw away a winning game.
-    if(original&&leaf.committed&&!leaf.win)return;
+    if(original&&leaf.committed&&!leaf.win){if(node===root)metrics.committedRejections++;return;}
     if(leaf.first&&(!node.best||leaf.score>node.best.score))node.best={first:leaf.first,score:leaf.score,proved:leaf.proved,win:leaf.win};
   };
   let choice=normal,bestScore=baseline+18;
   if(pro)bestScore=Math.max(bestScore,root.score+12);
+  metrics.threshold=bestScore;
   for(let iteration=0;iteration<iterations&&used<nodeBudget&&!expired();iteration++){
     let node=root;const path=[root];
     // Select already-explored routes by their average result and uncertainty.
@@ -679,22 +688,25 @@ function chooseTreeCandidate(input,normal,runtime,{
       leaf=child;if(leaf.score>bestLeaf.score)bestLeaf=leaf;
     }
     if(expired())break;
+    metrics.completedIterations++;
     if(onEvaluate&&bestLeaf.first)onEvaluate(bestLeaf.first,bestLeaf.score,bestLeaf.state,bestLeaf.depth);
     const reward=bestLeaf.win?10:Math.max(-10,Math.min(10,bestLeaf.score/100));
     for(const visited of path){visited.visits++;visited.sum+=reward;recordBest(visited,bestLeaf);}
     if(pro&&root.best&&root.best.score>bestScore){
-      bestScore=root.best.score;
+      bestScore=root.best.score;metrics.improvements++;
       choice=root.best.first;
       onProgress(choice,{reason:'teacher_tree',score:bestScore,transitions:used,depth:bestLeaf.depth});
     }
-    if(root.best?.win)return root.best.first;
+    if(root.best?.win){metrics.bestScore=root.best.score;return finish(root.best.first,'tree_win');}
     if(!root.children.length&&!root.untried.length)break;
   }
   // First experiment: accept only a proven prize-taking route or an exact
   // new attack from a passing position, and require a meaningful advantage.
-  if(pro)return choice;
+  metrics.bestScore=root.best?.score??null;
+  const reason=typeof onDiagnostic!=='function'?'unmeasured':expired()?(metrics.attempted?'expired_search':'expired_before_expansion'):used>=nodeBudget?'node_budget':!metrics.rootCandidates?'no_candidates':!metrics.accepted?'no_valid_transition':!root.best&&metrics.committedRejections?'committed_guard':choice===normal&&pro?'below_threshold':'completed';
+  if(pro)return finish(choice,reason);
   const best=root.children.map(child=>child.best).filter(x=>x&&(x.proved||normal.type==='end_turn')&&x.score>baseline+18).sort((a,b)=>b.score-a.score)[0];
-  return best?.first||normal;
+  return finish(best?.first||normal,reason);
 }
 // Repeated voluntary own-field energy moves must have a concrete positive
 // visible benefit. Do not filter mandatory choices or uncertain effects.
@@ -1171,18 +1183,27 @@ function conserveSearchBench(input,runtime){
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
 }
 
-function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
+function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate,onDiagnostic=null}){
   const runtime=require('./pokeca_reference_effect_runtime');
+  const enabled=typeof onDiagnostic==='function';
+  const start=enabled?Date.now():0;
+  const report=(receipt)=>{if(enabled)try{onDiagnostic(receipt);}catch{}};
   input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
+  const guarded=enabled?Date.now():0;
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
-  if(expired())return normal;
+  const baselineEnd=enabled?Date.now():0;
+  const timedOut=expired();
+  if(enabled)report({phase:'baseline',reason:timedOut?'expired_before_tree':'completed',guardMs:Math.max(0,guarded-start),strategyMs:Math.max(0,baselineEnd-guarded)});
+  if(timedOut)return normal;
   const information=chooseFreeDrawBeforeSpend(input,normal,runtime);
   if(information!==normal){
     onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
+    if(enabled)report({phase:'information',reason:'free_information_selected',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
     return information;
   }
-  return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});
+  if(enabled)report({phase:'information',reason:'tree_requested',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
+  return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate,onDiagnostic});
 }
 
 module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,

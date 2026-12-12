@@ -1,0 +1,57 @@
+{
+  "base": "62b25aaa6433fb27fae4e3400bef580c3b4d7be4",
+  "scope": "research source-only; mocked control-flow tests",
+  "results": [
+    {
+      "name": "improvement",
+      "pass": true
+    },
+    {
+      "name": "rejected transition",
+      "pass": true
+    },
+    {
+      "name": "below threshold",
+      "pass": true
+    },
+    {
+      "name": "expiry",
+      "pass": true
+    },
+    {
+      "name": "privacy gate",
+      "pass": true
+    },
+    {
+      "name": "no candidates",
+      "pass": true
+    },
+    {
+      "name": "callback exception",
+      "pass": true
+    },
+    {
+      "name": "no callback parity",
+      "pass": true
+    },
+    {
+      "name": "baseline expiry",
+      "pass": true
+    },
+    {
+      "name": "phase sequence",
+      "pass": true
+    },
+    {
+      "name": "scalar receipts",
+      "pass": true
+    }
+  ],
+  "limits": [
+    "No real engine or Android run",
+    "Worker caller not wired",
+    "No bundle synchronization",
+    "No budget or strength change",
+    "No CI dispatch"
+  ]
+}
