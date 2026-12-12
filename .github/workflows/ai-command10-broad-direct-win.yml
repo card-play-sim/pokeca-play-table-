@@ -1,0 +1,38 @@
+name: Command 10 broad ordinary direct win audit
+on:
+  push:
+    branches: [ai/command10-evidence-audit-20261212]
+    paths:
+      - 'research/teacher-ai/command10-broad-direct-win-audit.cjs'
+      - '.github/workflows/ai-command10-broad-direct-win.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: command10-independent-evidence
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-R-prepared-comparison
+          run-id: 48920534728
+          github-token: ${{ github.token }}
+          path: receipts
+      - run: |
+          node --check research/teacher-ai/command10-broad-direct-win-audit.cjs
+          node research/teacher-ai/command10-broad-direct-win-audit.cjs receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-broad-direct-win-evidence
+          path: artifacts/command10-broad-direct-win/
+          if-no-files-found: warn
+          retention-days: 30
