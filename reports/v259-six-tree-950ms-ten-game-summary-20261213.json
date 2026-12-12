@@ -1,0 +1,595 @@
+{
+  "scope": "10 paired in-process games, policy budget 950ms, no device/Worker test; not an independent large-sample strength claim",
+  "sourceHead": "1315d63edc6616bb2e3294ea001e7a40a88043f5",
+  "sources": [
+    "reports/v259-six-tree-950ms-game0-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game1-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game2-part1-20261213.json",
+    "reports/v259-six-tree-950ms-game3-part1-20261213.json",
+    "reports/v259-six-tree-950ms-game4-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game5-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game6-7-continuation-20261213.json",
+    "reports/v259-six-tree-950ms-game8-part1-20261213.json",
+    "reports/v259-six-tree-950ms-game9-part1-20261213.json"
+  ],
+  "sums": {
+    "actions": 726,
+    "dispatchOK": 726,
+    "legal": 726,
+    "unchanged": 726,
+    "privateZonesClear": 726,
+    "candidateTreeCalls": 341,
+    "controlTreeCalls": 334,
+    "candidateTreeChoices": 24,
+    "controlTreeChoices": 22,
+    "over10": 0,
+    "maxTurnMs": 5715
+  },
+  "groups": {
+    "win": {
+      "win": 5,
+      "loss": 0,
+      "draw": 0,
+      "unfinished": 0
+    },
+    "first": {
+      "win": 4,
+      "loss": 1,
+      "draw": 0,
+      "unfinished": 0
+    },
+    "you": {
+      "win": 2,
+      "loss": 3,
+      "draw": 0,
+      "unfinished": 0
+    },
+    "loss": {
+      "win": 0,
+      "loss": 5,
+      "draw": 0,
+      "unfinished": 0
+    },
+    "second": {
+      "win": 1,
+      "loss": 4,
+      "draw": 0,
+      "unfinished": 0
+    },
+    "ai": {
+      "win": 3,
+      "loss": 2,
+      "draw": 0,
+      "unfinished": 0
+    }
+  },
+  "rows": [
+    {
+      "spec": {
+        "i": 0,
+        "seed": 6121310,
+        "firstPlayer": "you",
+        "candidateSeat": "you"
+      },
+      "status": "finished",
+      "winner": "you",
+      "outcome": "win",
+      "failure": null,
+      "totals": {
+        "actions": 79,
+        "dispatchOK": 79,
+        "legal": 79,
+        "unchanged": 79,
+        "privateZonesClear": 79,
+        "candidateActions": 44,
+        "controlActions": 35,
+        "candidateTreeCalls": 42,
+        "controlTreeCalls": 34,
+        "candidateTreeChoices": 2,
+        "controlTreeChoices": 4,
+        "maxTurnMs": 2888,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 2
+        },
+        {
+          "id": "ai",
+          "prizes": 4
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 1,
+        "seed": 6121310,
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "status": "finished",
+      "winner": "you",
+      "outcome": "loss",
+      "failure": null,
+      "totals": {
+        "actions": 80,
+        "dispatchOK": 80,
+        "legal": 80,
+        "unchanged": 80,
+        "privateZonesClear": 80,
+        "candidateActions": 36,
+        "controlActions": 44,
+        "candidateTreeCalls": 34,
+        "controlTreeCalls": 42,
+        "candidateTreeChoices": 1,
+        "controlTreeChoices": 2,
+        "maxTurnMs": 5715,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 2
+        },
+        {
+          "id": "ai",
+          "prizes": 4
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 2,
+        "seed": 6121311,
+        "firstPlayer": "ai",
+        "candidateSeat": "you"
+      },
+      "status": "finished",
+      "winner": "ai",
+      "outcome": "loss",
+      "failure": null,
+      "totals": {
+        "actions": 93,
+        "dispatchOK": 93,
+        "legal": 93,
+        "unchanged": 93,
+        "privateZonesClear": 93,
+        "candidateActions": 61,
+        "controlActions": 32,
+        "candidateTreeCalls": 54,
+        "controlTreeCalls": 32,
+        "candidateTreeChoices": 0,
+        "controlTreeChoices": 3,
+        "maxTurnMs": 2205,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 6
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 3,
+        "seed": 6121311,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai"
+      },
+      "status": "finished",
+      "winner": "ai",
+      "outcome": "win",
+      "failure": null,
+      "totals": {
+        "actions": 84,
+        "dispatchOK": 84,
+        "legal": 84,
+        "unchanged": 84,
+        "privateZonesClear": 84,
+        "candidateActions": 35,
+        "controlActions": 49,
+        "candidateTreeCalls": 32,
+        "controlTreeCalls": 45,
+        "candidateTreeChoices": 8,
+        "controlTreeChoices": 2,
+        "maxTurnMs": 2352,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 6
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 4,
+        "seed": 6121312,
+        "firstPlayer": "you",
+        "candidateSeat": "you"
+      },
+      "status": "finished",
+      "winner": "you",
+      "outcome": "win",
+      "failure": null,
+      "totals": {
+        "actions": 63,
+        "dispatchOK": 63,
+        "legal": 63,
+        "unchanged": 63,
+        "privateZonesClear": 63,
+        "candidateActions": 25,
+        "controlActions": 38,
+        "candidateTreeCalls": 22,
+        "controlTreeCalls": 33,
+        "candidateTreeChoices": 1,
+        "controlTreeChoices": 3,
+        "maxTurnMs": 2743,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 0
+        },
+        {
+          "id": "ai",
+          "prizes": 6
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 5,
+        "seed": 6121312,
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "status": "finished",
+      "winner": "you",
+      "outcome": "loss",
+      "failure": null,
+      "totals": {
+        "actions": 60,
+        "dispatchOK": 60,
+        "legal": 60,
+        "unchanged": 60,
+        "privateZonesClear": 60,
+        "candidateActions": 36,
+        "controlActions": 24,
+        "candidateTreeCalls": 31,
+        "controlTreeCalls": 21,
+        "candidateTreeChoices": 2,
+        "controlTreeChoices": 1,
+        "maxTurnMs": 1789,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 0
+        },
+        {
+          "id": "ai",
+          "prizes": 6
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 6,
+        "seed": 6121313,
+        "firstPlayer": "ai",
+        "candidateSeat": "you"
+      },
+      "status": "finished",
+      "outcome": "loss",
+      "failure": null,
+      "totals": {
+        "actions": 75,
+        "dispatchOK": 75,
+        "legal": 75,
+        "unchanged": 75,
+        "privateZonesClear": 75,
+        "candidateActions": 35,
+        "controlActions": 40,
+        "candidateTreeCalls": 31,
+        "controlTreeCalls": 39,
+        "candidateTreeChoices": 3,
+        "controlTreeChoices": 0,
+        "maxTurnMs": 1588,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 3
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ],
+      "note": "Summary captured from first execution; individual actions not retained."
+    },
+    {
+      "spec": {
+        "i": 7,
+        "seed": 6121313,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai"
+      },
+      "status": "finished",
+      "winner": "ai",
+      "outcome": "win",
+      "failure": null,
+      "totals": {
+        "actions": 64,
+        "dispatchOK": 64,
+        "legal": 64,
+        "unchanged": 64,
+        "privateZonesClear": 64,
+        "candidateActions": 32,
+        "controlActions": 32,
+        "candidateTreeCalls": 30,
+        "controlTreeCalls": 28,
+        "candidateTreeChoices": 1,
+        "controlTreeChoices": 3,
+        "maxTurnMs": 968,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 8,
+        "seed": 6121314,
+        "firstPlayer": "you",
+        "candidateSeat": "you"
+      },
+      "status": "finished",
+      "winner": "ai",
+      "outcome": "loss",
+      "failure": null,
+      "totals": {
+        "actions": 65,
+        "dispatchOK": 65,
+        "legal": 65,
+        "unchanged": 65,
+        "privateZonesClear": 65,
+        "candidateActions": 32,
+        "controlActions": 33,
+        "candidateTreeCalls": 31,
+        "controlTreeCalls": 33,
+        "candidateTreeChoices": 0,
+        "controlTreeChoices": 4,
+        "maxTurnMs": 2584,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 6
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ]
+    },
+    {
+      "spec": {
+        "i": 9,
+        "seed": 6121314,
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "status": "finished",
+      "winner": "ai",
+      "outcome": "win",
+      "failure": null,
+      "totals": {
+        "actions": 63,
+        "dispatchOK": 63,
+        "legal": 63,
+        "unchanged": 63,
+        "privateZonesClear": 63,
+        "candidateActions": 34,
+        "controlActions": 29,
+        "candidateTreeCalls": 34,
+        "controlTreeCalls": 27,
+        "candidateTreeChoices": 6,
+        "controlTreeChoices": 0,
+        "maxTurnMs": 2616,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 6
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ]
+    }
+  ],
+  "losses": [
+    {
+      "spec": {
+        "i": 1,
+        "seed": 6121310,
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 2
+        },
+        {
+          "id": "ai",
+          "prizes": 4
+        }
+      ],
+      "logAvailable": true,
+      "treeReasons": {
+        "below_threshold": 22,
+        "node_budget": 4,
+        "no_tree": 2,
+        "completed": 1,
+        "unknown_attack": 4,
+        "ineligible": 2,
+        "expired_search": 1
+      },
+      "attacks": 5,
+      "treeChoices": 1,
+      "treeCalls": 34
+    },
+    {
+      "spec": {
+        "i": 2,
+        "seed": 6121311,
+        "firstPlayer": "ai",
+        "candidateSeat": "you"
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 6
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ],
+      "logAvailable": true,
+      "treeReasons": {
+        "below_threshold": 26,
+        "no_valid_transition": 19,
+        "no_tree": 7,
+        "node_budget": 3,
+        "no_candidates": 1,
+        "committed_guard": 1,
+        "ineligible": 3,
+        "unknown_attack": 1
+      },
+      "attacks": 4,
+      "treeChoices": 0,
+      "treeCalls": 54
+    },
+    {
+      "spec": {
+        "i": 5,
+        "seed": 6121312,
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 0
+        },
+        {
+          "id": "ai",
+          "prizes": 6
+        }
+      ],
+      "logAvailable": true,
+      "treeReasons": {
+        "below_threshold": 19,
+        "node_budget": 4,
+        "no_tree": 5,
+        "completed": 2,
+        "ineligible": 2,
+        "no_valid_transition": 2,
+        "unknown_attack": 2
+      },
+      "attacks": 3,
+      "treeChoices": 2,
+      "treeCalls": 31
+    },
+    {
+      "spec": {
+        "i": 6,
+        "seed": 6121313,
+        "firstPlayer": "ai",
+        "candidateSeat": "you"
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 3
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ],
+      "logAvailable": false,
+      "treeReasons": {},
+      "attacks": 0,
+      "treeChoices": 3,
+      "treeCalls": 31
+    },
+    {
+      "spec": {
+        "i": 8,
+        "seed": 6121314,
+        "firstPlayer": "you",
+        "candidateSeat": "you"
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 6
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ],
+      "logAvailable": true,
+      "treeReasons": {
+        "ineligible": 2,
+        "no_valid_transition": 3,
+        "below_threshold": 22,
+        "no_tree": 1,
+        "node_budget": 2,
+        "committed_guard": 2
+      },
+      "attacks": 2,
+      "treeChoices": 0,
+      "treeCalls": 31
+    }
+  ],
+  "limitations": [
+    "Game 7 individual log was not retained; summary only.",
+    "Resumed games did not restore policy cache.",
+    "Game 1 runner ref differs from subsequent games; recorded files label 950ms but runner ref requires budget consistency audit.",
+    "No hardware test; no live publication.",
+    "Winner reported by engine; games 1 and 2 ended with remaining prizes for both sides, exact end reason not established from summary."
+  ],
+  "decision": "Do not promote candidate. Audit runner budget and win reasons; inspect losing games, particularly below-threshold and no-valid-transition tree paths."
+}
