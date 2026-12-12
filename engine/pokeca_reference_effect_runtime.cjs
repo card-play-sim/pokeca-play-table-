@@ -7350,20 +7350,46 @@ function previewAIRepeatedEnergyMoves(g,actor,limit=48){
 }
 // Produce visible, canonical preparation alternatives, then interleave
 // categories so a hand full of one kind of card cannot starve the search.
-function previewAICounterTransferMoves(g,actor,limit=12){
+// Public-only counter movement: use the real protection/effect rules, but
+// stop before prize selection or promotion. A KO opportunity is not a win proof.
+function previewAICounterTransferOutcome(g,actor,action){
+ if(!g?.referenceEffectValidation||g.status!=='active'||g.turnPlayer!==actor||g.attackUsed||
+    g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length)||
+    action?.type!=='use_ability')return null;
+ try{
+  const p=player(g,actor),o=opponent(g,actor),holder=field(p).find(c=>id(c)===action.sourceInstanceId);
+  const plan=record(holder)?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
+  const source=field(p).find(c=>id(c)===action.selections?.source?.[0]);
+  const target=field(o).find(c=>id(c)===action.selections?.target?.[0]),count=action.selections?.count;
+  if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||!source||!target||
+     !Number.isInteger(count)||count<1||count>3||source.damage<count*10||
+     source.damage>=source.hp||(target.damage||0)>=target.hp||preflight(g,actor,action).errors.length)return null;
+  const next=copy(g),from=find(next,id(source)).card,to=find(next,id(target)).card;
+  publicAIPreviewGames.add(next);
+  try{moveDamageCounters(next,actor,from,to,count);}
+  finally{publicAIPreviewGames.delete(next);}
+  const dealt=(to.damage||0)-(target.damage||0),healed=(source.damage||0)-(from.damage||0);
+  if(dealt<0||healed<0||dealt>count*10||healed>count*10)return null;
+  return {dealt,healed,knockout:dealt>0&&to.damage>=to.hp,targetActive:target===o.active,
+   sourceActive:source===p.active,printedPrizes:target.prizeCount??1};
+ }catch(_){return null;}
+}
+function previewAICounterTransferMoves(g,actor,limit=12,{includeKnockout=false,holderId=null}={}){
  if(!g.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||g.turnPlayer!==actor||
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return [];
  const p=player(g,actor),o=opponent(g,actor),routes=[];
  const sources=field(p).filter(c=>(c.damage||0)>=10);
  const targets=field(o);
  for(const holder of field(p))for(const a of enabledAbilities(g,holder)){
-  if(a.plan?.mechanic!=='ADRENA_BRAIN'||a.plan.ownRocket)continue;
+  if(a.plan?.mechanic!=='ADRENA_BRAIN'||a.plan.ownRocket||holderId&&id(holder)!==holderId)continue;
   for(const source of sources)for(const target of targets){
    const count=Math.min(3,Math.floor(source.damage/10));
-   if((target.damage||0)+count*10>=target.hp)continue;
+   const ko=(target.damage||0)+count*10>=target.hp;
+   if(ko&&!includeKnockout)continue;
    const action={type:'use_ability',sourceInstanceId:id(holder),abilityId:a.effectId,selections:{source:[id(source)],target:[id(target)],count}};
-   if(!publicAIPreparation(g,actor,action,true)||preflight(g,actor,action).errors.length)continue;
-   routes.push({action,rank:(target===o.active?30:0)+count*10+(source===p.active?15:0)});
+   if((!includeKnockout&&!publicAIPreparation(g,actor,action,true))||preflight(g,actor,action).errors.length)continue;
+   routes.push({action,rank:(ko?1000:0)+(target===o.active?30:0)+count*10+(source===p.active?15:0)});
   }
  }
  return routes.sort((a,b)=>b.rank-a.rank).slice(0,Math.max(0,Math.min(12,limit))).map(x=>x.action);
@@ -7465,4 +7491,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAICounterTransferOutcome,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};

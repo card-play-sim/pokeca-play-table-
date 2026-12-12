@@ -1213,6 +1213,53 @@ function chooseStadiumSearchOrder(input,normal,runtime){
   !Object.keys(a.selections||{}).length&&searchPlan(own.hand.find(c=>id(c)===a.cardId)))||normal;
 }
 
+// Evaluate the actual public effect, then replan on the next legal menu.
+// Conservative first stage: never displace an available attack or an opaque
+// preparation. A printed prize value is a ranking hint, not terminal proof.
+function chooseCounterTransferOrder(input,normal,runtime,expired=()=>false){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(!g?.referenceEffectValidation||g.status!=='active'||g.attackUsed||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length)||
+    !legalActions.includes(normal)||expired()||legalActions.some(a=>a.type==='attack_turn'))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active)return normal;
+ const isCounter=a=>a.type==='use_ability'&&effectPlan(own,a,runtime)?.mechanic==='ADRENA_BRAIN'&&!effectPlan(own,a,runtime)?.ownRocket;
+ if(!['end_turn','attach_energy'].includes(normal.type)&&!isCounter(normal))return normal;
+ const value=hit=>hit&&hit.dealt>0?hit.dealt+(hit.sourceActive?0.5:0.2)*hit.healed+
+  (hit.knockout?100+30*Math.min(own.prizes,hit.printedPrizes):0)+(hit.targetActive?3:0):0;
+ let best=normal,score=isCounter(normal)?value(runtime.previewAICounterTransferOutcome(g,actor,normal)):0;
+ const direct=legalActions.filter(isCounter).slice(0,32);
+ for(const a of direct){
+  if(expired())return normal;
+  const v=value(runtime.previewAICounterTransferOutcome(g,actor,a));
+  if(v>score&&v>=20){best=a;score=v;}
+ }
+ if(best!==normal||isCounter(normal))return best;
+ // Do not consume the turn's attachment when a competing attachment
+ // already opens a real attack or establishes material attack preparation.
+ if(normal.type==='attach_energy'){
+  const base=runtime.previewAITransition(g,actor,normal,{tactical:true});
+  if(!base||runtime.previewAIOptions(base,actor,{attacks:4,preparations:0}).moves.length)return normal;
+  const rank=preparationRank(g,own,enemy,normal,strategyFor(g,own,enemy),runtime);
+  if(rank>=35)return normal;
+ }
+ if(!field(own).some(c=>(c.damage||0)>=10))return normal;
+ for(const a of legalActions.filter(a=>a.type==='attach_energy').slice(0,12)){
+  if(expired())return normal;
+  const energy=own.hand[a.cardIndex],holder=a.target==='active'?own.active:own.bench[a.target];
+  if(!holder||energy?.energyType!=='悪'||energy.isSpecial||!runtime.record(holder)?.abilities.some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket)||
+     runtime.publicCounterTransferReady(g,actor,id(holder)))continue;
+  const after=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(!after)continue;
+  for(const follow of runtime.previewAICounterTransferMoves(after,actor,12,{includeKnockout:true,holderId:id(holder)})){
+   if(expired())return normal;
+   const v=value(runtime.previewAICounterTransferOutcome(after,actor,follow))-12;
+   if(v>=25&&v>score){best=a;score=v;}
+  }
+ }
+ return best;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate,onDiagnostic=null}){
   const runtime=require('./pokeca_reference_effect_runtime');
   const enabled=typeof onDiagnostic==='function';
@@ -1239,9 +1286,16 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
     if(enabled)report({phase:'information',reason:'stadium_search_opportunity',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
     return stadium;
   }
+  if(expired())return normal;
+  const counter=chooseCounterTransferOrder(input,normal,runtime,expired);
+  if(counter!==normal&&!expired()){
+    onProgress(counter,{reason:'public_counter_transfer_order',transitions:0,depth:0});
+    if(enabled)report({phase:'information',reason:'public_counter_transfer_order',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
+    return counter;
+  }
   if(enabled)report({phase:'information',reason:'tree_requested',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
   return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate,onDiagnostic});
 }
 
-module.exports = { chooseStadiumSearchOrder, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { chooseCounterTransferOrder, chooseStadiumSearchOrder, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };

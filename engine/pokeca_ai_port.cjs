@@ -86,10 +86,16 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
     const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
     let expanded=0;
     if(source&&!source.hiddenUntilActivation&&target&&!target.hiddenUntilActivation&&source.candidates.every(c=>ownTargets.has(idOf(c)))&&target.candidates.every(c=>enemies.some(e=>idOf(e)===idOf(c)))){
+     const routes=[];
      for(const from of source.candidates)for(const to of target.candidates){
-      if(truncated||expanded>=12)break;
       const count=Math.min(3,Math.floor((from.damage||0)/10)),victim=enemies.find(e=>idOf(e)===idOf(to));
-      if(count<1||!victim||(victim.damage||0)+10*count>=victim.hp)continue;
+      if(count<1||!victim)continue;
+      const ko=(victim.damage||0)+10*count>=victim.hp;
+      routes.push({from,to,count,rank:(ko?1000:0)+(ko?(victim.prizeCount??1)*100:0)+count*10+(victim===enemies[0]?15:0)});
+     }
+     routes.sort((a,b)=>b.rank-a.rank);
+     for(const {from,to,count} of routes){
+      if(truncated||expanded>=12)break;
       add({...option.action,selections:{source:[idOf(from)],target:[idOf(to)],count}},option.requests);
       expanded++;
      }
