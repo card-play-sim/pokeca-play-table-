@@ -1,0 +1,66 @@
+name: Command 10 actual override and nonterminal contrast
+on:
+  push:
+    branches: [ai/command10-evidence-audit-20261212]
+    paths:
+      - '.github/workflows/ai-command10-terminal-contrast.yml'
+      - 'research/teacher-ai/command10-Q-actual-override.cjs'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: command10-independent-evidence
+  cancel-in-progress: false
+jobs:
+  actual-override:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-verified-win-comparison
+          run-id: 48914745690
+          github-token: ${{ github.token }}
+          path: q-receipts
+      - run: node research/teacher-ai/command10-Q-actual-override.cjs q-receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-Q-actual-override-evidence
+          path: artifacts/command10-Q-actual-override/
+          if-no-files-found: warn
+          retention-days: 30
+  nonterminal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-development-G
+          run-id: 48894043818
+          github-token: ${{ github.token }}
+          path: receipts
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-multiko-prize-evidence
+          run-id: 48902141683
+          github-token: ${{ github.token }}
+          path: prior
+      - run: |
+          node --check research/teacher-ai/command10-nonterminal-settlement.cjs
+          node research/teacher-ai/command10-nonterminal-settlement.cjs receipts prior
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-nonterminal-contrast-evidence
+          path: artifacts/command10-nonterminal-settlement/
+          if-no-files-found: warn
+          retention-days: 30
