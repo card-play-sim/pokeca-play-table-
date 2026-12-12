@@ -1,0 +1,201 @@
+{
+  "base": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "privacySource": "7486583e123028e73ff9995766d2f713deec4027",
+  "existingPatch": {
+    "ref": "ai/pro-terminal-deadline-20261211",
+    "path": "reports/ai-pro-terminal-outcomes-stage5.patch"
+  },
+  "fixtureRef": "095180d2",
+  "method": "In-memory v259 bundle with saved privacy runtime and the existing patch's previewAITerminal function and export only. Exact recorded actions dispatched through normal legal gate. No production policy or UI modifications.",
+  "ordinaryReplay": {
+    "actions": 420,
+    "terminalPredictions": 3,
+    "unknown": 417,
+    "actualImmediatelyTerminal": 8,
+    "immediateTerminalCorrect": 2,
+    "immediateTerminalUnclassified": 6,
+    "predictedWinBeforeAllPrizeSelection": 1,
+    "observedContradictions": 0,
+    "errors": 0
+  },
+  "historicalReplay": {
+    "cases": 16,
+    "predictedLossAndActualLoss": 1,
+    "predictedWinWithAllRemainingPrizesPending": 6,
+    "unknownWithNonterminalImmediateState": 9,
+    "rows": [
+      {
+        "file": "30.json.gz",
+        "category": "opponent_only",
+        "actionType": "attack_turn",
+        "predicted": "win",
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 4,
+        "remaining": 4
+      },
+      {
+        "file": "36.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 3,
+        "remaining": 6
+      },
+      {
+        "file": "40.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": "win",
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 1,
+        "remaining": 1
+      },
+      {
+        "file": "49.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 2,
+        "remaining": 4
+      },
+      {
+        "file": "57.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 1,
+        "remaining": 6
+      },
+      {
+        "file": "64.json.gz",
+        "category": "opponent_only",
+        "actionType": "attack_turn",
+        "predicted": "win",
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 4,
+        "remaining": 4
+      },
+      {
+        "file": "66.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 2,
+        "remaining": 4
+      },
+      {
+        "file": "68.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 2,
+        "remaining": 6
+      },
+      {
+        "file": "72.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 1,
+        "remaining": 6
+      },
+      {
+        "file": "73.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 1,
+        "remaining": 6
+      },
+      {
+        "file": "75.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 2,
+        "remaining": 3
+      },
+      {
+        "file": "82.json.gz",
+        "category": "opponent_only",
+        "actionType": "attack_turn",
+        "predicted": "win",
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 2,
+        "remaining": 2
+      },
+      {
+        "file": "98.json.gz",
+        "category": "opponent_only",
+        "actionType": "attack_turn",
+        "predicted": "win",
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 2,
+        "remaining": 2
+      },
+      {
+        "file": "99.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": "win",
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 2,
+        "remaining": 2
+      },
+      {
+        "file": "109.json.gz",
+        "category": "both_sides",
+        "actionType": "use_ability",
+        "predicted": null,
+        "actual": "active",
+        "knockouts": 2,
+        "pendingCount": 1,
+        "remaining": 4
+      },
+      {
+        "file": "111.json.gz",
+        "category": "optional_last_pokemon_self_knockout",
+        "actionType": "use_ability",
+        "predicted": "loss",
+        "actual": "loss",
+        "knockouts": 1,
+        "pendingCount": null,
+        "remaining": null
+      }
+    ]
+  },
+  "limitations": [
+    "Six historical predicted wins still have pending prize selection in the observed final frame; must resolve canonical pending choices to verify eventual result and simultaneous KO cases.",
+    "Unknown is not a proven safe or neutral action. Ordinary replay has six terminal frames not classified.",
+    "Root guard, tree branches, fallback, speed, additional adversarial cases and release gates not integrated or certified.",
+    "No AI body edits, main integration, CI, or publication."
+  ],
+  "next": [
+    "Reuse the existing terminal patch, not an independent rewrite; check pending choices through live rules.",
+    "Preserve proven win even when a self-knockout is involved; filter only proven losses when alternatives exist.",
+    "Guard root, tree and timeouts consistently; measure guard cost as part of turn budget.",
+    "Keep legal action optimization separate until exact menu equality is verified."
+  ]
+}
