@@ -1,5 +1,5 @@
 {
-  "scope": "four-seat smoke (one seed), two 60-card reconstructed tournament lists; old bundled v259 vs candidate source overlay a75c3bc; in-process, not Android or release holdout; first game summary only",
+  "scope": "paired development smoke: first seed four assignments, second seed two assignments; two 60-card reconstructed tournament lists; old bundled v259 vs candidate source overlay a75c3bc; in-process, not Android or release holdout; first game summary only",
   "base": "a9e9790f6ddd1ead739df808acd1c5a563f2b33d",
   "candidate": "a75c3bc24f6109508678adbcd954ec5e336a23ca",
   "decks": [
@@ -2943,12 +2943,2286 @@
           "ms": 410
         }
       ]
+    },
+    {
+      "seed": 3198921584,
+      "firstPlayer": "you",
+      "newSeat": "you",
+      "winner": "ai",
+      "status": "finished",
+      "actions": 97,
+      "failure": null,
+      "newer": {
+        "actions": 47,
+        "attacks": 7,
+        "abilities": 6,
+        "stadiums": 0,
+        "tree": 4,
+        "reasons": {
+          "public_strategy": 41,
+          "safe_legal_action": 1,
+          "free_information_before_spending": 1,
+          "teacher_tree": 4
+        },
+        "turns": 13,
+        "mean": 1614.1538461538462,
+        "max": 5902,
+        "over10": 0,
+        "prizes": 0
+      },
+      "old": {
+        "actions": 50,
+        "attacks": 5,
+        "abilities": 8,
+        "stadiums": 0,
+        "tree": 2,
+        "reasons": {
+          "public_strategy": 42,
+          "free_information_before_spending": 3,
+          "safe_legal_action": 3,
+          "teacher_tree": 2
+        },
+        "turns": 9,
+        "mean": 3103.222222222222,
+        "max": 10121,
+        "over10": 1,
+        "prizes": 6
+      },
+      "turns": [
+        {
+          "actor": "ai",
+          "turn": 1,
+          "ms": 22,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "ms": 218,
+          "actions": 3
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "ms": 1364,
+          "actions": 10
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "ms": 1674,
+          "actions": 5
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "ms": 897,
+          "actions": 5
+        },
+        {
+          "actor": "you",
+          "turn": 5,
+          "ms": 503,
+          "actions": 1
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "ms": 2605,
+          "actions": 8
+        },
+        {
+          "actor": "you",
+          "turn": 6,
+          "ms": 49,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 7,
+          "ms": 526,
+          "actions": 1
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "ms": 2065,
+          "actions": 3
+        },
+        {
+          "actor": "you",
+          "turn": 8,
+          "ms": 29,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "ms": 5902,
+          "actions": 15
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "ms": 5217,
+          "actions": 4
+        },
+        {
+          "actor": "you",
+          "turn": 10,
+          "ms": 86,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "ms": 4538,
+          "actions": 4
+        },
+        {
+          "actor": "ai",
+          "turn": 12,
+          "ms": 3450,
+          "actions": 2
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "ms": 4190,
+          "actions": 4
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "ms": 10121,
+          "actions": 14
+        },
+        {
+          "actor": "you",
+          "turn": 15,
+          "ms": 1258,
+          "actions": 2
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "ms": 2188,
+          "actions": 3
+        },
+        {
+          "actor": "you",
+          "turn": 16,
+          "ms": 80,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "ms": 1931,
+          "actions": 8
+        }
+      ],
+      "log": [
+        {
+          "actor": "ai",
+          "turn": 1,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 22
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 91
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 106
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 21
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 138
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 111
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 132
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 91
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 246
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 248
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 159
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 154
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 53
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 32
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 538
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 257
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 201
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 482
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 196
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 258
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 391
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 143
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "play_stadium",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 66
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 39
+        },
+        {
+          "actor": "you",
+          "turn": 5,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 503
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 446
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 888
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 354
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 369
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 93
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 92
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 278
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 85
+        },
+        {
+          "actor": "you",
+          "turn": 6,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 49
+        },
+        {
+          "actor": "you",
+          "turn": 7,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 526
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 841
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 865
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 359
+        },
+        {
+          "actor": "you",
+          "turn": 8,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 29
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 438
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 216
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 241
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 189
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 171
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 673
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 575
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 652
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 539
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 364
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 471
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 364
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 376
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 428
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 205
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2055
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1265
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1391
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 506
+        },
+        {
+          "actor": "you",
+          "turn": 10,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 86
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "attach_energy",
+          "reason": "teacher_tree",
+          "transitions": 14,
+          "depth": 2,
+          "ms": 1708
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "evolve",
+          "reason": "teacher_tree",
+          "transitions": 3,
+          "depth": 1,
+          "ms": 1522
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 858
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 450
+        },
+        {
+          "actor": "ai",
+          "turn": 12,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2548
+        },
+        {
+          "actor": "ai",
+          "turn": 12,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 902
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "attach_energy",
+          "reason": "teacher_tree",
+          "transitions": 39,
+          "depth": 2,
+          "ms": 1506
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "use_ability",
+          "reason": "teacher_tree",
+          "transitions": 9,
+          "depth": 1,
+          "ms": 1558
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 683
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 443
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2781
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2065
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1627
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1051
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 784
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_stadium",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 277
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 176
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 126
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 101
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 176
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 184
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 172
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 486
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 115
+        },
+        {
+          "actor": "you",
+          "turn": 15,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 964
+        },
+        {
+          "actor": "you",
+          "turn": 15,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 294
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "type": "retreat",
+          "reason": "teacher_tree",
+          "transitions": 15,
+          "depth": 1,
+          "ms": 1088
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "type": "attach_energy",
+          "reason": "teacher_tree",
+          "transitions": 6,
+          "depth": 1,
+          "ms": 797
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 303
+        },
+        {
+          "actor": "you",
+          "turn": 16,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 80
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 287
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 256
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 517
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "play_stadium",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 215
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 157
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 176
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 228
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 95
+        }
+      ]
+    },
+    {
+      "seed": 3198921584,
+      "firstPlayer": "you",
+      "newSeat": "ai",
+      "winner": "you",
+      "status": "finished",
+      "actions": 112,
+      "failure": null,
+      "newer": {
+        "actions": 63,
+        "attacks": 5,
+        "abilities": 8,
+        "stadiums": 0,
+        "tree": 2,
+        "reasons": {
+          "public_strategy": 55,
+          "free_information_before_spending": 3,
+          "safe_legal_action": 3,
+          "teacher_tree": 2
+        },
+        "turns": 13,
+        "mean": 2848.5384615384614,
+        "max": 9691,
+        "over10": 0,
+        "prizes": 4
+      },
+      "old": {
+        "actions": 49,
+        "attacks": 10,
+        "abilities": 6,
+        "stadiums": 0,
+        "tree": 5,
+        "reasons": {
+          "public_strategy": 40,
+          "safe_legal_action": 2,
+          "free_information_before_spending": 1,
+          "teacher_tree": 5,
+          "public_terminal_win": 1
+        },
+        "turns": 14,
+        "mean": 1778.857142857143,
+        "max": 5987,
+        "over10": 0,
+        "prizes": 6
+      },
+      "turns": [
+        {
+          "actor": "ai",
+          "turn": 1,
+          "ms": 7,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "ms": 156,
+          "actions": 3
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "ms": 1252,
+          "actions": 10
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "ms": 1681,
+          "actions": 5
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "ms": 962,
+          "actions": 5
+        },
+        {
+          "actor": "you",
+          "turn": 5,
+          "ms": 553,
+          "actions": 1
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "ms": 2613,
+          "actions": 8
+        },
+        {
+          "actor": "you",
+          "turn": 6,
+          "ms": 45,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 7,
+          "ms": 538,
+          "actions": 1
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "ms": 2095,
+          "actions": 3
+        },
+        {
+          "actor": "you",
+          "turn": 8,
+          "ms": 29,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "ms": 5987,
+          "actions": 15
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "ms": 5501,
+          "actions": 4
+        },
+        {
+          "actor": "you",
+          "turn": 10,
+          "ms": 93,
+          "actions": 1
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "ms": 4635,
+          "actions": 4
+        },
+        {
+          "actor": "ai",
+          "turn": 12,
+          "ms": 3732,
+          "actions": 2
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "ms": 4183,
+          "actions": 4
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "ms": 9691,
+          "actions": 14
+        },
+        {
+          "actor": "you",
+          "turn": 15,
+          "ms": 1259,
+          "actions": 2
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "ms": 1942,
+          "actions": 3
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "ms": 3073,
+          "actions": 6
+        },
+        {
+          "actor": "ai",
+          "turn": 17,
+          "ms": 69,
+          "actions": 1
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "ms": 6379,
+          "actions": 8
+        },
+        {
+          "actor": "you",
+          "turn": 19,
+          "ms": 853,
+          "actions": 2
+        },
+        {
+          "actor": "ai",
+          "turn": 19,
+          "ms": 146,
+          "actions": 1
+        },
+        {
+          "actor": "ai",
+          "turn": 20,
+          "ms": 2642,
+          "actions": 3
+        },
+        {
+          "actor": "you",
+          "turn": 21,
+          "ms": 1819,
+          "actions": 3
+        }
+      ],
+      "log": [
+        {
+          "actor": "ai",
+          "turn": 1,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 7
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 38
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 97
+        },
+        {
+          "actor": "you",
+          "turn": 1,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 21
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 92
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 109
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 158
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 83
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 228
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 193
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 155
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 153
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 51
+        },
+        {
+          "actor": "ai",
+          "turn": 2,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 30
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 540
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 258
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 206
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 478
+        },
+        {
+          "actor": "you",
+          "turn": 3,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 199
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 340
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 382
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 142
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "play_stadium",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 61
+        },
+        {
+          "actor": "ai",
+          "turn": 4,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 37
+        },
+        {
+          "actor": "you",
+          "turn": 5,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 553
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 457
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 879
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 378
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 361
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 93
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 90
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 280
+        },
+        {
+          "actor": "ai",
+          "turn": 6,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 75
+        },
+        {
+          "actor": "you",
+          "turn": 6,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 45
+        },
+        {
+          "actor": "you",
+          "turn": 7,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 538
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 858
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 902
+        },
+        {
+          "actor": "ai",
+          "turn": 8,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 335
+        },
+        {
+          "actor": "you",
+          "turn": 8,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 29
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 420
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "use_ability",
+          "reason": "free_information_before_spending",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 229
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 250
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 204
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 186
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 697
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 525
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 618
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 502
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 438
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 487
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 429
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 382
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 425
+        },
+        {
+          "actor": "you",
+          "turn": 9,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 195
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2256
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1324
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1378
+        },
+        {
+          "actor": "ai",
+          "turn": 10,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 543
+        },
+        {
+          "actor": "you",
+          "turn": 10,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 93
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "attach_energy",
+          "reason": "teacher_tree",
+          "transitions": 14,
+          "depth": 2,
+          "ms": 1689
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "evolve",
+          "reason": "teacher_tree",
+          "transitions": 3,
+          "depth": 1,
+          "ms": 1543
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 891
+        },
+        {
+          "actor": "you",
+          "turn": 11,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 512
+        },
+        {
+          "actor": "ai",
+          "turn": 12,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2783
+        },
+        {
+          "actor": "ai",
+          "turn": 12,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 949
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "attach_energy",
+          "reason": "teacher_tree",
+          "transitions": 22,
+          "depth": 2,
+          "ms": 1508
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "use_ability",
+          "reason": "teacher_tree",
+          "transitions": 9,
+          "depth": 1,
+          "ms": 1571
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "evolve",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 689
+        },
+        {
+          "actor": "you",
+          "turn": 13,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 415
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2761
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 2003
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1532
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1022
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 666
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_stadium",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 285
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 159
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 133
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 107
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 173
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 168
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 145
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "play_item",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 434
+        },
+        {
+          "actor": "ai",
+          "turn": 14,
+          "type": "end_turn",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 103
+        },
+        {
+          "actor": "you",
+          "turn": 15,
+          "type": "retreat",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 940
+        },
+        {
+          "actor": "you",
+          "turn": 15,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 319
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "type": "attach_energy",
+          "reason": "teacher_tree",
+          "transitions": 2,
+          "depth": 2,
+          "ms": 1175
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "type": "retreat",
+          "reason": "teacher_tree",
+          "transitions": 3,
+          "depth": 1,
+          "ms": 459
+        },
+        {
+          "actor": "ai",
+          "turn": 16,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 308
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 638
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "use_ability",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 439
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 433
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 957
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 455
+        },
+        {
+          "actor": "you",
+          "turn": 17,
+          "type": "take_prizes",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 151
+        },
+        {
+          "actor": "ai",
+          "turn": 17,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 69
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 799
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "attach_energy",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 737
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 415
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "play_stadium",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 325
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1135
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1348
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1082
+        },
+        {
+          "actor": "ai",
+          "turn": 18,
+          "type": "end_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 538
+        },
+        {
+          "actor": "you",
+          "turn": 19,
+          "type": "attack_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 764
+        },
+        {
+          "actor": "you",
+          "turn": 19,
+          "type": "take_prizes",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 89
+        },
+        {
+          "actor": "ai",
+          "turn": 19,
+          "type": "resolve_reference_choice",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 146
+        },
+        {
+          "actor": "ai",
+          "turn": 20,
+          "type": "bench_basic",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1264
+        },
+        {
+          "actor": "ai",
+          "turn": 20,
+          "type": "play_supporter",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 743
+        },
+        {
+          "actor": "ai",
+          "turn": 20,
+          "type": "end_turn",
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 635
+        },
+        {
+          "actor": "you",
+          "turn": 21,
+          "type": "play_supporter",
+          "reason": "teacher_tree",
+          "transitions": 13,
+          "depth": 1,
+          "ms": 1179
+        },
+        {
+          "actor": "you",
+          "turn": 21,
+          "type": "attack_turn",
+          "reason": "public_terminal_win",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 627
+        },
+        {
+          "actor": "you",
+          "turn": 21,
+          "type": "take_prizes",
+          "reason": "safe_legal_action",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 13
+        }
+      ]
     }
   ],
   "tally": {
-    "attempted": 4,
+    "attempted": 6,
     "wins": 2,
-    "losses": 2,
+    "losses": 4,
     "unfinished": 0,
     "draws": 0
   }
