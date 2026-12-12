@@ -1,0 +1,1066 @@
+{
+  "scope": "Research evaluator only; canonical replay of two losses; no changed actions executed; printed attack readiness is not attack legality",
+  "source": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "patchCommit": "52cb52b1991dc6abcc07fceb0e776f3e37371228",
+  "checks": [
+    [
+      "known energy improves despite unknown opponent",
+      true
+    ],
+    [
+      "old score unchanged on same fixture",
+      true
+    ],
+    [
+      "mixed attacks keep known readiness",
+      true
+    ],
+    [
+      "complete fixture exact legacy equivalence",
+      true
+    ],
+    [
+      "symmetric scoring",
+      true
+    ],
+    [
+      "input unchanged",
+      true
+    ],
+    [
+      "unknown not promoted to numeric damage",
+      true
+    ]
+  ],
+  "results": [
+    {
+      "gameIndex": 2,
+      "step": 15,
+      "old": {
+        "value": 0,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.008737962962962961,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": -0.006222222222222222,
+          "reserves": -0.002663888888888889,
+          "evolution": 0.00014814814814814812
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "card": "基本炎エネルギー",
+          "target": "マシマシラ",
+          "oldDelta": 0,
+          "newDelta": 0.003888888888888887
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "card": "基本炎エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0.014
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "card": "基本炎エネルギー",
+          "target": "ヨマワル",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          },
+          "card": "基本悪エネルギー",
+          "target": "マシマシラ",
+          "oldDelta": 0,
+          "newDelta": 0.003888888888888887
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 0
+          },
+          "card": "基本悪エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 1
+          },
+          "card": "基本悪エネルギー",
+          "target": "ヨマワル",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.00021481481481481352
+        },
+        {
+          "a": {
+            "type": "bench_basic",
+            "cardId": "reference-0-18"
+          },
+          "oldDelta": 0,
+          "newDelta": 0
+        }
+      ]
+    },
+    {
+      "gameIndex": 2,
+      "step": 24,
+      "old": {
+        "value": -0.07119047619047618,
+        "terms": {
+          "prize": -0.075,
+          "survival": 0,
+          "hp": 0.003809523809523814,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.08412103174603174,
+        "terms": {
+          "prize": -0.075,
+          "survival": 0,
+          "hp": 0.003809523809523814,
+          "active": -0.02022222222222222,
+          "reserves": 0.007291666666666667,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "card": "基本悪エネルギー",
+          "target": "マシマシラ",
+          "oldDelta": 0,
+          "newDelta": 0.0038888888888889
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "card": "基本悪エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "card": "基本悪エネルギー",
+          "target": "キチキギスex",
+          "oldDelta": 0,
+          "newDelta": 0
+        }
+      ]
+    },
+    {
+      "gameIndex": 2,
+      "step": 44,
+      "old": {
+        "value": -0.14113997113997115,
+        "terms": {
+          "prize": -0.15,
+          "survival": 0,
+          "hp": 0.008860028860028858,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.2417890452140452,
+        "terms": {
+          "prize": -0.15,
+          "survival": 0,
+          "hp": 0.008860028860028858,
+          "active": -0.07933333333333334,
+          "reserves": -0.021537962962962964,
+          "evolution": 0.0002222222222222222
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-6",
+            "targetInstanceId": "reference-0-7"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0016222222222222193
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          },
+          "card": "基本炎エネルギー",
+          "target": "スボミー",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          },
+          "card": "基本炎エネルギー",
+          "target": "キチキギスex",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 1
+          },
+          "card": "基本炎エネルギー",
+          "target": "マシマシラ",
+          "oldDelta": 0,
+          "newDelta": 0.003888888888888886
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 2
+          },
+          "card": "基本炎エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0.0021962962962962795
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-18",
+            "energyIds": []
+          },
+          "oldDelta": 0,
+          "newDelta": -0.0027481481481481385
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-16",
+            "energyIds": []
+          },
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-7",
+            "energyIds": []
+          },
+          "oldDelta": 0,
+          "newDelta": -0.0006740740740740769
+        }
+      ]
+    },
+    {
+      "gameIndex": 2,
+      "step": 56,
+      "old": {
+        "value": -0.21613997113997116,
+        "terms": {
+          "prize": -0.225,
+          "survival": 0,
+          "hp": 0.008860028860028858,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.3168631192881193,
+        "terms": {
+          "prize": -0.225,
+          "survival": 0,
+          "hp": 0.008860028860028858,
+          "active": -0.07933333333333334,
+          "reserves": -0.021537962962962964,
+          "evolution": 0.00014814814814814812
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.00003333333333327415
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-18",
+            "energyIds": []
+          },
+          "oldDelta": 0,
+          "newDelta": -0.002748148148148166
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-16",
+            "energyIds": []
+          },
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": []
+          },
+          "oldDelta": 0,
+          "newDelta": -0.0006740740740741047
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-15",
+            "energyIds": []
+          },
+          "oldDelta": 0,
+          "newDelta": -0.001192592592592634
+        }
+      ]
+    },
+    {
+      "gameIndex": 2,
+      "step": 62,
+      "old": {
+        "value": -0.2881096681096681,
+        "terms": {
+          "prize": -0.3,
+          "survival": 0,
+          "hp": 0.011890331890331894,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.3889809644059644,
+        "terms": {
+          "prize": -0.3,
+          "survival": 0,
+          "hp": 0.011890331890331894,
+          "active": -0.08088888888888889,
+          "reserves": -0.019982407407407407,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": "active"
+          },
+          "card": "基本悪エネルギー",
+          "target": "マシマシラ",
+          "oldDelta": 0,
+          "newDelta": 0.003888888888888886
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 0
+          },
+          "card": "基本悪エネルギー",
+          "target": "キチキギスex",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 1
+          },
+          "card": "基本悪エネルギー",
+          "target": "スボミー",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 2
+          },
+          "card": "基本悪エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 3
+          },
+          "card": "基本悪エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0
+        }
+      ]
+    },
+    {
+      "gameIndex": 8,
+      "step": 15,
+      "old": {
+        "value": 0,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.00031111111111111096,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": -0.0031111111111111114,
+          "reserves": 0.0028000000000000004,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          },
+          "card": "基本悪エネルギー",
+          "target": "キチキギスex",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 0
+          },
+          "card": "基本悪エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 1
+          },
+          "card": "基本悪エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0013481481481481482
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0013481481481481482
+        }
+      ]
+    },
+    {
+      "gameIndex": 8,
+      "step": 22,
+      "old": {
+        "value": 0,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.00016296296296296284,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": -0.0031111111111111114,
+          "reserves": 0.0028000000000000004,
+          "evolution": 0.00014814814814814812
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-14"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0003703703703703703
+        },
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0003703703703703703
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          },
+          "card": "基本炎エネルギー",
+          "target": "キチキギスex",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 0
+          },
+          "card": "基本炎エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0.0025925925925925934
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 1
+          },
+          "card": "基本炎エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0.0025925925925925934
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 2
+          },
+          "card": "基本炎エネルギー",
+          "target": "ヨマワル",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 3
+          },
+          "card": "基本炎エネルギー",
+          "target": "ヨマワル",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0018925925925925929
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0018925925925925929
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-14",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0015555555555555557
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-15",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0015555555555555557
+        }
+      ]
+    },
+    {
+      "gameIndex": 8,
+      "step": 23,
+      "old": {
+        "value": 0,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": 0.00020740740740740745,
+        "terms": {
+          "prize": 0,
+          "survival": 0,
+          "hp": 0,
+          "active": -0.0031111111111111114,
+          "reserves": 0.003318518518518519,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          },
+          "card": "基本炎エネルギー",
+          "target": "キチキギスex",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          },
+          "card": "基本炎エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0.0022555555555555562
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 1
+          },
+          "card": "基本炎エネルギー",
+          "target": "ドラメシヤ",
+          "oldDelta": 0,
+          "newDelta": 0.0022555555555555562
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 2
+          },
+          "card": "基本炎エネルギー",
+          "target": "サマヨール",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 3
+          },
+          "card": "基本炎エネルギー",
+          "target": "ヨマワル",
+          "oldDelta": 0,
+          "newDelta": 0
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.002074074074074074
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.002074074074074074
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-14",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.002074074074074074
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-15",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0015555555555555557
+        }
+      ]
+    },
+    {
+      "gameIndex": 8,
+      "step": 45,
+      "old": {
+        "value": -0.07957142857142857,
+        "terms": {
+          "prize": -0.075,
+          "survival": 0,
+          "hp": -0.004571428571428573,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.07403068783068784,
+        "terms": {
+          "prize": -0.075,
+          "survival": 0,
+          "hp": -0.004571428571428573,
+          "active": 0,
+          "reserves": 0.005392592592592594,
+          "evolution": 0.00014814814814814812
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-15"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.00028796296296297597
+        },
+        {
+          "a": {
+            "type": "bench_basic",
+            "cardId": "reference-0-19"
+          },
+          "oldDelta": 0.0007619047619047692,
+          "newDelta": 0.0007619047619047692
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0020740740740740754
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0020740740740740754
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-15",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.00155555555555556
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-8",
+            "energyIds": [
+              "reference-0-53"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0020740740740740754
+        }
+      ]
+    },
+    {
+      "gameIndex": 8,
+      "step": 61,
+      "old": {
+        "value": -0.3025833333333333,
+        "terms": {
+          "prize": -0.3,
+          "survival": 0,
+          "hp": -0.0025833333333333285,
+          "active": 0,
+          "reserves": 0,
+          "evolution": 0
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "next": {
+        "value": -0.2668944444444444,
+        "terms": {
+          "prize": -0.3,
+          "survival": 0,
+          "hp": -0.0025833333333333285,
+          "active": 0.03266666666666667,
+          "reserves": 0.0028000000000000004,
+          "evolution": 0.0002222222222222222
+        },
+        "readinessComplete": false,
+        "annotationApproved": false,
+        "adoptionApproved": false
+      },
+      "unchanged": true,
+      "roots": [
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-3",
+            "targetInstanceId": "reference-0-10"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0022962962962962408
+        },
+        {
+          "a": {
+            "type": "evolve",
+            "cardId": "reference-0-3",
+            "targetInstanceId": "reference-0-8"
+          },
+          "oldDelta": 0,
+          "newDelta": 0.0022962962962962408
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-57"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": -0.02229629629629637
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-8",
+            "energyIds": [
+              "reference-0-57"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": -0.02229629629629637
+        },
+        {
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-19",
+            "energyIds": [
+              "reference-0-57"
+            ]
+          },
+          "oldDelta": 0,
+          "newDelta": -0.022620370370370457
+        }
+      ]
+    }
+  ]
+}
