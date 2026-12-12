@@ -1,0 +1,24 @@
+name: Command 10 independent learning safety contract
+on:
+  push:
+    branches: [ai/command10-evidence-audit-20261212]
+    paths:
+      - 'research/teacher-ai/learning-context-gate.cjs'
+      - 'research/teacher-ai/learning-context-gate.test.cjs'
+      - '.github/workflows/ai-command10-learning-safety.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 78b1108324c4cef38dd45ef345ec3ace94885d47
+          path: work-checkpoint
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: WORK_CHECKPOINT=work-checkpoint node --test research/teacher-ai/learning-context-gate.test.cjs
