@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {findPreparedWin:find}=require('./command10-prepared-win.cjs');
+const a={type:'attach_energy',cardIndex:0,target:'active'},r={type:'retreat',benchInstanceId:'b'},m={type:'attack_turn',selections:{allocation:{d:6}}};
+const input=()=>({observation:{referenceEffectValidation:true,status:'active',phase:'main',turnPlayer:'you',turnNumber:4,players:[{id:'you',active:{id:'a'},bench:[{id:'b'}],hand:[{energyType:'炎'}],prizes:1},{id:'ai',active:{id:'c'},bench:[{id:'d'}],hand:[],prizes:6}]},legalActions:[a,r]});
+const svc=()=>({transition:(g,id,x)=>({...g,prepared:x.type}),options:()=>[m],project:g=>({known:true,win:g.prepared==='attach_energy',targets:['c','d']})});
+test('finds legal preparation then multi win',()=>{const x=input(),s=JSON.stringify(x),v=find(x,svc());assert(v.known&&!v.direct);assert.deepEqual(v.first,a);assert.deepEqual(v.attack,m);assert.equal(JSON.stringify(x),s);});
+test('direct win first',()=>{const x=input();x.legalActions.push(m);const s=svc();s.project=()=>({known:true,win:true,targets:['c','d']});assert(find(x,s).direct);});
+test('unknown prediction does not claim win',()=>{const s=svc();s.project=()=>({known:false});assert(!find(input(),s).known);});
+test('rejects hidden information',()=>{const x=input();x.observation.players[1].hand=[{id:'hidden'}];assert.equal(find(x,svc()).reason,'nonpublic_or_pending');});
+test('rejects special energy preparation',()=>{const x=input();x.observation.players[0].hand[0].isSpecial=true;assert(!find(x,svc()).known);});
+test('rejects prize-changing preparation',()=>{const s=svc();s.transition=g=>({...g,players:g.players.map(p=>({...p,prizes:2})),prepared:'attach_energy'});assert(!find(input(),s).known);});
+test('deadline stops projected win',()=>assert.equal(find(input(),svc(),()=>true).reason,'deadline'));
