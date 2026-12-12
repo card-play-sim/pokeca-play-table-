@@ -1,0 +1,124 @@
+{
+  "base": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "bundleBlob": "3b6eb0640af2f80a0fc35b16d3dd6e9a9afb6730",
+  "fixtureRef": "095180d2",
+  "predictionAudit": "f91f42ee0de197c126608d2530cf6794ff4aa7f7",
+  "method": "Fetched baseline bundle via GitHub connector; executed in isolated JavaScript runtime with window and performance shims and original seeded match creation. Decoded existing gzip fixture, verified decompressed size, replayed recorded actions through chooseAndDispatch with exact actor and serialized legal action equality, and dispatched take_prizes via the same gateway only where the pending count equaled all remaining prizes. No AI policy selected the actions.",
+  "cases": [
+    {
+      "file": "30.json.gz",
+      "category": "opponent_only",
+      "steps": 56,
+      "actor": "you",
+      "pending": [
+        {
+          "actor": "you",
+          "count": 4,
+          "ok": true
+        }
+      ],
+      "status": "finished",
+      "winner": "you",
+      "correct": true,
+      "remainingChoice": null
+    },
+    {
+      "file": "40.json.gz",
+      "category": "both_sides",
+      "steps": 68,
+      "actor": "you",
+      "pending": [
+        {
+          "actor": "you",
+          "count": 1,
+          "ok": true
+        }
+      ],
+      "status": "finished",
+      "winner": "you",
+      "correct": true,
+      "remainingChoice": null
+    },
+    {
+      "file": "64.json.gz",
+      "category": "opponent_only",
+      "steps": 41,
+      "actor": "you",
+      "pending": [
+        {
+          "actor": "you",
+          "count": 4,
+          "ok": true
+        }
+      ],
+      "status": "finished",
+      "winner": "you",
+      "correct": true,
+      "remainingChoice": null
+    },
+    {
+      "file": "82.json.gz",
+      "category": "opponent_only",
+      "steps": 65,
+      "actor": "you",
+      "pending": [
+        {
+          "actor": "you",
+          "count": 2,
+          "ok": true
+        }
+      ],
+      "status": "finished",
+      "winner": "you",
+      "correct": true,
+      "remainingChoice": null
+    },
+    {
+      "file": "98.json.gz",
+      "category": "opponent_only",
+      "steps": 55,
+      "actor": "you",
+      "pending": [
+        {
+          "actor": "you",
+          "count": 2,
+          "ok": true
+        }
+      ],
+      "status": "finished",
+      "winner": "you",
+      "correct": true,
+      "remainingChoice": null
+    },
+    {
+      "file": "99.json.gz",
+      "category": "both_sides",
+      "steps": 81,
+      "actor": "you",
+      "pending": [
+        {
+          "actor": "you",
+          "count": 2,
+          "ok": true
+        }
+      ],
+      "status": "finished",
+      "winner": "you",
+      "correct": true,
+      "remainingChoice": null
+    }
+  ],
+  "totals": {
+    "cases": 6,
+    "correct": 6,
+    "recordedActions": 366,
+    "additionalPrizeActions": 6,
+    "contradictions": 0
+  },
+  "limitations": [
+    "Confirms previously recorded predictions against the unmodified baseline engine, not a fresh run of the candidate preview.",
+    "No production policy or bundle changes, new independent cases, Android timing, CI, or publication.",
+    "Local container GitHub DNS failed; executed fetched text in JavaScript runtime. Bundle SHA-256 not recomputed in this run; fetched Git blob SHA recorded.",
+    "No general claim about all possible simultaneous knockout outcomes."
+  ]
+}
