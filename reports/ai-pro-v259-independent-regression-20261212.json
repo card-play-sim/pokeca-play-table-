@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "baselineCommit": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "verificationCommit": "ef755278124af8c48ba90a0247658c07ae178736",
+  "fixtureSha256": {
+    "historical-knockouts.json.gz": "ec4fbe50594b1d472fd3348f0e5f62e774a0c73564c9b8aa928008ae60a722f0",
+    "v259-knockout-privacy.json": "a368ab483ee997066dc8e31693ee054d02a8aa89633cccbac849807f8150e2ab"
+  },
+  "regression": {
+    "baseline": {
+      "exposures": [
+        {
+          "match": 0,
+          "step": 16,
+          "viewer": "you",
+          "path": "history[48].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 6
+        },
+        {
+          "match": 0,
+          "step": 28,
+          "viewer": "you",
+          "path": "history[79].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 8
+        },
+        {
+          "match": 0,
+          "step": 41,
+          "viewer": "you",
+          "path": "history[124].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 9
+        },
+        {
+          "match": 0,
+          "step": 45,
+          "viewer": "you",
+          "path": "history[142].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 10
+        },
+        {
+          "match": 0,
+          "step": 55,
+          "viewer": "you",
+          "path": "history[174].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 12
+        },
+        {
+          "match": 1,
+          "step": 16,
+          "viewer": "you",
+          "path": "history[48].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 6
+        },
+        {
+          "match": 1,
+          "step": 19,
+          "viewer": "you",
+          "path": "history[61].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 8
+        },
+        {
+          "match": 1,
+          "step": 30,
+          "viewer": "you",
+          "path": "history[103].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 10
+        },
+        {
+          "match": 1,
+          "step": 37,
+          "viewer": "you",
+          "path": "history[120].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 11
+        },
+        {
+          "match": 1,
+          "step": 44,
+          "viewer": "you",
+          "path": "history[150].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 11
+        },
+        {
+          "match": 2,
+          "step": 20,
+          "viewer": "you",
+          "path": "history[56].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 5
+        },
+        {
+          "match": 2,
+          "step": 22,
+          "viewer": "you",
+          "path": "history[64].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 6
+        },
+        {
+          "match": 2,
+          "step": 29,
+          "viewer": "you",
+          "path": "history[88].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 7
+        },
+        {
+          "match": 2,
+          "step": 35,
+          "viewer": "you",
+          "path": "history[103].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 9
+        },
+        {
+          "match": 4,
+          "step": 29,
+          "viewer": "you",
+          "path": "history[100].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 5
+        },
+        {
+          "match": 4,
+          "step": 33,
+          "viewer": "you",
+          "path": "history[121].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 6
+        },
+        {
+          "match": 4,
+          "step": 41,
+          "viewer": "you",
+          "path": "history[145].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 7
+        },
+        {
+          "match": 5,
+          "step": 50,
+          "viewer": "you",
+          "path": "history[168].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 11
+        },
+        {
+          "match": 5,
+          "step": 53,
+          "viewer": "you",
+          "path": "history[183].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 11
+        },
+        {
+          "match": 6,
+          "step": 34,
+          "viewer": "you",
+          "path": "history[132].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 7
+        },
+        {
+          "match": 6,
+          "step": 41,
+          "viewer": "you",
+          "path": "history[159].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 9
+        },
+        {
+          "match": 6,
+          "step": 50,
+          "viewer": "you",
+          "path": "history[180].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 11
+        },
+        {
+          "match": 6,
+          "step": 65,
+          "viewer": "you",
+          "path": "history[234].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 12
+        },
+        {
+          "match": 7,
+          "step": 24,
+          "viewer": "you",
+          "path": "history[94].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 5
+        },
+        {
+          "match": 7,
+          "step": 31,
+          "viewer": "you",
+          "path": "history[124].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 9
+        },
+        {
+          "match": 7,
+          "step": 35,
+          "viewer": "you",
+          "path": "history[149].details.prizeCardIds",
+          "recipient": "ai",
+          "turn": 11
+        }
+      ],
+      "gates": {
+        "absenceOfExposure": false,
+        "publicKnockoutsPreserved": true,
+        "actionInvariance": true,
+        "observationAndMenuInvariance": true
+      },
+      "variants": 28
+    },
+    "positiveControl": {
+      "exposures": 0,
+      "gates": {
+        "absenceOfExposure": true,
+        "publicKnockoutsPreserved": true,
+        "actionInvariance": true,
+        "observationAndMenuInvariance": true
+      },
+      "variants": 28
+    },
+    "positiveControlScope": "Verifier-only boundary projection, no WORK candidate received."
+  },
+  "historicalKnockoutReplay": {
+    "passed": 16,
+    "counts": {
+      "opponent_only": 4,
+      "both_sides": 11,
+      "optional_last_pokemon_self_knockout": 1
+    },
+    "cases": [
+      {
+        "file": "30.json.gz",
+        "step": 55,
+        "category": "opponent_only"
+      },
+      {
+        "file": "36.json.gz",
+        "step": 64,
+        "category": "both_sides"
+      },
+      {
+        "file": "40.json.gz",
+        "step": 67,
+        "category": "both_sides"
+      },
+      {
+        "file": "49.json.gz",
+        "step": 75,
+        "category": "both_sides"
+      },
+      {
+        "file": "57.json.gz",
+        "step": 18,
+        "category": "both_sides"
+      },
+      {
+        "file": "64.json.gz",
+        "step": 40,
+        "category": "opponent_only"
+      },
+      {
+        "file": "66.json.gz",
+        "step": 78,
+        "category": "both_sides"
+      },
+      {
+        "file": "68.json.gz",
+        "step": 57,
+        "category": "both_sides"
+      },
+      {
+        "file": "72.json.gz",
+        "step": 32,
+        "category": "both_sides"
+      },
+      {
+        "file": "73.json.gz",
+        "step": 31,
+        "category": "both_sides"
+      },
+      {
+        "file": "75.json.gz",
+        "step": 73,
+        "category": "both_sides"
+      },
+      {
+        "file": "82.json.gz",
+        "step": 64,
+        "category": "opponent_only"
+      },
+      {
+        "file": "98.json.gz",
+        "step": 54,
+        "category": "opponent_only"
+      },
+      {
+        "file": "99.json.gz",
+        "step": 80,
+        "category": "both_sides"
+      },
+      {
+        "file": "109.json.gz",
+        "step": 59,
+        "category": "both_sides"
+      },
+      {
+        "file": "111.json.gz",
+        "step": 38,
+        "category": "optional_last_pokemon_self_knockout"
+      }
+    ]
+  },
+  "historicallyDeferredAndConverted": 9,
+  "stagedValidation": {
+    "checkpoints": [
+      10,
+      100,
+      500,
+      1000
+    ],
+    "planSha256": "5e42f61791d44aa00de5787e3e6ff966b59e631932b71f61f75be38080712b89",
+    "outOfOrderStageRejected": true,
+    "v259FailedBeforeStartingNewGames": true
+  },
+  "metricsExample": {
+    "sample": "Re-aggregated eight previous execution-check receipts, diagnostic only",
+    "decisions": {
+      "candidate": 242,
+      "control": 178
+    },
+    "results": {
+      "wins": 4,
+      "losses": 4,
+      "draws": 0,
+      "unfinished": 0
+    },
+    "timing": {
+      "candidate": {
+        "turns": 64,
+        "meanMs": 583.4468428906264,
+        "medianMs": 323.73739499999647,
+        "p95Ms": 1827.7109790000068,
+        "maxMs": 4429.319442000022,
+        "over10Seconds": 0
+      },
+      "control": {
+        "turns": 54,
+        "meanMs": 342.1735679074081,
+        "medianMs": 242.93029200000274,
+        "p95Ms": 1206.8677599999974,
+        "maxMs": 1717.0633750000015,
+        "over10Seconds": 0
+      }
+    },
+    "exchange": {
+      "control": {
+        "prizesTaken": 29,
+        "prizesConceded": 16,
+        "netPrizes": 13,
+        "knockoutsAwarded": 23,
+        "multiKnockoutTurns": 0,
+        "prizesPerConceded": 1.8125
+      },
+      "candidate": {
+        "prizesTaken": 16,
+        "prizesConceded": 29,
+        "netPrizes": -13,
+        "knockoutsAwarded": 16,
+        "multiKnockoutTurns": 4,
+        "prizesPerConceded": 0.5517241379310345
+      }
+    },
+    "candidate": {
+      "confirmedMisplays": {
+        "count": 0,
+        "total": 242,
+        "rate": 0
+      },
+      "strategicReviewFlags": {
+        "count": 1,
+        "total": 242,
+        "rate": 0.004132231404958678
+      },
+      "attacksWhenOffered": {
+        "count": 25,
+        "total": 34,
+        "rate": 0.7352941176470589
+      },
+      "attackContinuation": {
+        "count": 14,
+        "total": 18,
+        "rate": 0.7777777777777778
+      }
+    },
+    "control": {
+      "confirmedMisplays": {
+        "count": 0,
+        "total": 178,
+        "rate": 0
+      },
+      "strategicReviewFlags": {
+        "count": 0,
+        "total": 178,
+        "rate": 0
+      },
+      "attacksWhenOffered": {
+        "count": 29,
+        "total": 29,
+        "rate": 1
+      },
+      "attackContinuation": {
+        "count": 21,
+        "total": 23,
+        "rate": 0.9130434782608695
+      }
+    }
+  },
+  "newComparisonGames": 0
+}
