@@ -1,0 +1,272 @@
+{
+  "baselineCommit": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "candidateSourceCommit": "7486583e123028e73ff9995766d2f713deec4027",
+  "fixtureCommit": "095180d2",
+  "method": "Read the saved candidate runtime, replace the exact corresponding module in the v259 bundle in memory; use unmasked candidate getAIPolicyOptions and actual chooseTacticalCandidate and chooseTeacherProCandidate with released Worker board evaluator, fixed decision seed and no deadline. Mutate hidden zones after the first eligible opponent knockout in each of seven recorded games.",
+  "cases": [
+    {
+      "match": 0,
+      "step": 17,
+      "label": "own_deck_order",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 0,
+      "step": 17,
+      "label": "opponent_hand_and_deck",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 0,
+      "step": 17,
+      "label": "face_down_prizes",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 0,
+      "step": 17,
+      "label": "live_rng",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 1,
+      "step": 17,
+      "label": "own_deck_order",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 1,
+      "step": 17,
+      "label": "opponent_hand_and_deck",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 1,
+      "step": 17,
+      "label": "face_down_prizes",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 1,
+      "step": 17,
+      "label": "live_rng",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 2,
+      "step": 21,
+      "label": "own_deck_order",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 2,
+      "step": 21,
+      "label": "opponent_hand_and_deck",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 2,
+      "step": 21,
+      "label": "face_down_prizes",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 2,
+      "step": 21,
+      "label": "live_rng",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 4,
+      "step": 29,
+      "label": "own_deck_order",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 4,
+      "step": 29,
+      "label": "opponent_hand_and_deck",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 4,
+      "step": 29,
+      "label": "face_down_prizes",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 4,
+      "step": 29,
+      "label": "live_rng",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 5,
+      "step": 50,
+      "label": "own_deck_order",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 5,
+      "step": 50,
+      "label": "opponent_hand_and_deck",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 5,
+      "step": 50,
+      "label": "face_down_prizes",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 5,
+      "step": 50,
+      "label": "live_rng",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 6,
+      "step": 35,
+      "label": "own_deck_order",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 6,
+      "step": 35,
+      "label": "opponent_hand_and_deck",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 6,
+      "step": 35,
+      "label": "face_down_prizes",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 6,
+      "step": 35,
+      "label": "live_rng",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 7,
+      "step": 25,
+      "label": "own_deck_order",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 7,
+      "step": 25,
+      "label": "opponent_hand_and_deck",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 7,
+      "step": 25,
+      "label": "face_down_prizes",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    },
+    {
+      "match": 7,
+      "step": 25,
+      "label": "live_rng",
+      "observationEqual": true,
+      "menuEqual": true,
+      "standardEqual": true,
+      "proEqual": true
+    }
+  ],
+  "totals": {
+    "variants": 28,
+    "observationEqual": 28,
+    "menuEqual": 28,
+    "standardEqual": 28,
+    "proEqual": 28,
+    "failures": 0
+  },
+  "limitations": [
+    "In-memory candidate bundle only. No official CI or physical Android timing. Fixed seeds and no deadline, not a speed test.",
+    "Both contents update and Git blob creation failed with HTTP/2 body read error for large generated bundle. Local container cannot resolve github.com. Distribution sync pending; no main or public change."
+  ]
+}
