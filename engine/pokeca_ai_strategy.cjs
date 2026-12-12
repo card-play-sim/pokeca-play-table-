@@ -1188,6 +1188,31 @@ function conserveSearchBench(input,runtime){
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
 }
 
+// Rank a search opportunity without predicting the unknown contents of a deck.
+function chooseStadiumSearchOrder(input,normal,runtime){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    Object.hasOwn(g,'referenceRngState')||!legalActions.includes(normal)||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return normal;
+ if(!['end_turn','attach_energy','bench_basic','evolve','play_item','play_supporter','play_stadium'].includes(normal.type))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||own.prizes<=1||enemy.prizes<=1||!Number.isInteger(own.deckCount)||own.deckCount<4||own.hand.length>7||
+    legalActions.some(a=>a.type==='attack_turn'))return normal;
+ const family=[...field(own),...own.hand].some(c=>c.kind==='pokemon'&&runtime.record(c)?.name?.startsWith('マリィの'));
+ if(!family)return normal;
+ const searchPlan=card=>{
+  const plan=runtime.record(card)?.mainPlan;
+  return plan?.mechanic==='STADIUM_ACTIVE'&&plan.mode==='marnieSearch'&&!plan.endTurn&&
+   plan.commands?.includes('SEARCH_DECK')&&plan.commands.includes('ADD_TO_HAND');
+ };
+ const use=legalActions.find(a=>a.type==='use_stadium'&&a.sourceInstanceId===id(g.stadium)&&
+  !a.referenceTrainerCoinStart&&!Object.keys(a.selections||{}).length);
+ if(use&&searchPlan(g.stadium))return use;
+ if(g.stadium||g.turnNumber>4)return normal;
+ return legalActions.find(a=>a.type==='play_stadium'&&!a.referenceTrainerCoinStart&&
+  !Object.keys(a.selections||{}).length&&searchPlan(own.hand.find(c=>id(c)===a.cardId)))||normal;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate,onDiagnostic=null}){
   const runtime=require('./pokeca_reference_effect_runtime');
   const enabled=typeof onDiagnostic==='function';
@@ -1207,9 +1232,16 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
     if(enabled)report({phase:'information',reason:'free_information_selected',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
     return information;
   }
+  if(expired())return normal;
+  const stadium=chooseStadiumSearchOrder(input,normal,runtime);
+  if(stadium!==normal&&!expired()){
+    onProgress(stadium,{reason:'stadium_search_opportunity',transitions:0,depth:0});
+    if(enabled)report({phase:'information',reason:'stadium_search_opportunity',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
+    return stadium;
+  }
   if(enabled)report({phase:'information',reason:'tree_requested',elapsedMs:Math.max(0,Date.now()-baselineEnd)});
   return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate,onDiagnostic});
 }
 
-module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { chooseStadiumSearchOrder, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };

@@ -249,6 +249,12 @@ function policyCandidates(game, playerId, observation, actions) {
    if(plan?.mechanic==='ABILITY_SELF_EVOLUTION'&&plan.zone==='deck')continue;
   }
   const shown=clone(action);
+  // A whole-deck stadium search is a declaration even when its optional
+  // selection is empty. Do not expose empty-vs-redacted target differences.
+  if(game.referenceEffectValidation&&shown.type==='use_stadium'){
+   const plan=require('./pokeca_reference_effect_runtime').record(game.stadium)?.mainPlan;
+   if(plan?.mechanic==='STADIUM_ACTIVE'&&['marnieSearch','basicBench','fossilBench'].includes(plan.mode))delete shown.selections;
+  }
   if(shown.selections){
    const hidden=unrevealedRequests.get(action);
    for(const [key,value] of Object.entries(shown.selections)){

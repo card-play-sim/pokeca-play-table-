@@ -1,0 +1,126 @@
+{
+  "base": "c4959fb4f29634e6fd7c0d184d4725ef8f837292",
+  "method": "Canonical controller and AI port with public policy options; controlled catalog; actual placement and search dispatch; no hidden outcome simulation; direct order helper tests.",
+  "checks": [
+    {
+      "label": "you legal placement exists",
+      "ok": true
+    },
+    {
+      "label": "you select placement",
+      "ok": true
+    },
+    {
+      "label": "you input unchanged",
+      "ok": true
+    },
+    {
+      "label": "you canonical placement success",
+      "ok": true
+    },
+    {
+      "label": "you sanitized use exists",
+      "ok": true
+    },
+    {
+      "label": "you use selected",
+      "ok": true
+    },
+    {
+      "label": "you identical choice with no eligible hidden target",
+      "ok": true
+    },
+    {
+      "label": "you canonical search success",
+      "ok": true
+    },
+    {
+      "label": "you repeat unavailable",
+      "ok": true
+    },
+    {
+      "label": "you deckout conservation",
+      "ok": true
+    },
+    {
+      "label": "you endgame preservation",
+      "ok": true
+    },
+    {
+      "label": "you no known family no search",
+      "ok": true
+    },
+    {
+      "label": "you attack preserved",
+      "ok": true
+    },
+    {
+      "label": "you private observation rejected",
+      "ok": true
+    },
+    {
+      "label": "ai legal placement exists",
+      "ok": true
+    },
+    {
+      "label": "ai select placement",
+      "ok": true
+    },
+    {
+      "label": "ai input unchanged",
+      "ok": true
+    },
+    {
+      "label": "ai canonical placement success",
+      "ok": true
+    },
+    {
+      "label": "ai sanitized use exists",
+      "ok": true
+    },
+    {
+      "label": "ai use selected",
+      "ok": true
+    },
+    {
+      "label": "ai identical choice with no eligible hidden target",
+      "ok": true
+    },
+    {
+      "label": "ai canonical search success",
+      "ok": true
+    },
+    {
+      "label": "ai repeat unavailable",
+      "ok": true
+    },
+    {
+      "label": "ai deckout conservation",
+      "ok": true
+    },
+    {
+      "label": "ai endgame preservation",
+      "ok": true
+    },
+    {
+      "label": "ai no known family no search",
+      "ok": true
+    },
+    {
+      "label": "ai attack preserved",
+      "ok": true
+    },
+    {
+      "label": "ai private observation rejected",
+      "ok": true
+    }
+  ],
+  "limits": [
+    "No complete match",
+    "No overall strength claim",
+    "Named-family search mode only; other redacted stadium modes not tested",
+    "No release synchronization or formal CI",
+    "Does not optimize selection of searched card",
+    "No terminal/privacy patch overlay revalidation"
+  ]
+}
