@@ -1,0 +1,44 @@
+name: Command 10 important root choice paired continuation
+on:
+  push:
+    branches: [ai/command10-evidence-audit-20261212]
+    paths:
+      - 'research/teacher-ai/command10-important-root-counterfactual.cjs'
+      - '.github/workflows/ai-command10-important-root-counterfactual.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: command10-independent-evidence
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-S-information-comparison
+          run-id: 48925347312
+          github-token: ${{ github.token }}
+          path: receipts
+      - uses: actions/download-artifact@v4
+        with:
+          name: command10-important-root-priority-evidence
+          run-id: 48926308652
+          github-token: ${{ github.token }}
+          path: review
+      - run: |
+          node --check research/teacher-ai/command10-important-root-counterfactual.cjs
+          node research/teacher-ai/command10-important-root-counterfactual.cjs receipts review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: command10-important-root-counterfactual-evidence
+          path: artifacts/command10-important-root-counterfactual/
+          if-no-files-found: warn
+          retention-days: 30
