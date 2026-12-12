@@ -1,0 +1,259 @@
+{
+  "scope": "Same tree candidate, evaluator-only change; 950ms policy probes; no dispatch of alternatives; shared in-process cache possible, not independent timing",
+  "rows": [
+    {
+      "game": 2,
+      "step": 15,
+      "probes": [
+        {
+          "name": "old",
+          "choice": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "reason": "public_strategy",
+          "ms": 309,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 220,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          }
+        },
+        {
+          "name": "partial",
+          "choice": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "reason": "public_strategy",
+          "ms": 306,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 229,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -4.640000000000001,
+            "changed": false
+          }
+        }
+      ],
+      "changed": false
+    },
+    {
+      "game": 2,
+      "step": 44,
+      "probes": [
+        {
+          "name": "old",
+          "choice": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "ms": 563,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 451,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 46,
+            "rejected": 2,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -70.82,
+            "reuseHits": 1,
+            "changed": false
+          }
+        },
+        {
+          "name": "partial",
+          "choice": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "ms": 566,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 453,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 46,
+            "rejected": 2,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -69.88666666666666,
+            "reuseHits": 1,
+            "changed": false
+          }
+        }
+      ],
+      "changed": false
+    },
+    {
+      "game": 8,
+      "step": 22,
+      "probes": [
+        {
+          "name": "old",
+          "choice": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-14"
+          },
+          "reason": "public_strategy",
+          "ms": 408,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 323,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          }
+        },
+        {
+          "name": "partial",
+          "choice": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-14"
+          },
+          "reason": "public_strategy",
+          "ms": 381,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 296,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -7.377777777777777,
+            "changed": false
+          }
+        }
+      ],
+      "changed": false
+    },
+    {
+      "game": 8,
+      "step": 45,
+      "probes": [
+        {
+          "name": "old",
+          "choice": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-15"
+          },
+          "reason": "public_strategy",
+          "ms": 760,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 714,
+            "rootCandidates": 6,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 24,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -7.817142857142855,
+            "changed": false
+          }
+        },
+        {
+          "name": "partial",
+          "choice": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-15"
+          },
+          "reason": "public_strategy",
+          "ms": 776,
+          "legal": true,
+          "unchanged": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 727,
+            "rootCandidates": 6,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 24,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -7.817142857142855,
+            "changed": false
+          }
+        }
+      ],
+      "changed": false
+    }
+  ]
+}
