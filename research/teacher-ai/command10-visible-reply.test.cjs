@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {inspectVisibleReply:inspect,compareVisibleRetreatRoutes:compare}=require('./command10-visible-reply.cjs');
+const end={type:'end_turn'},retreat={type:'retreat',benchInstanceId:'b'},attack={type:'attack_turn',selections:{allocation:{b:6}}};
+const q=()=>({observation:{status:'active',phase:'main',turnPlayer:'you',referenceEffectValidation:true,players:[{id:'you',active:{id:'a'},bench:[{id:'b'}],deck:[],prizeCards:[],hand:[{id:'known'}]},{id:'ai',active:{id:'c'},bench:[],deck:[],prizeCards:[],hand:[],handCount:3}]},legalActions:[end,retreat]});
+const services=()=>({future:(g,actor)=>({...g,turnPlayer:actor}),options:()=>[attack],project:(g,actor)=>{assert.equal(actor,'ai');assert(g.players.every(p=>p.hand.length===0));return {known:true,win:g.players[0].active.id==='a',targets:['a','b']};},transition:g=>({...g,players:g.players.map(p=>p.id==='you'?{...p,active:p.bench[0],bench:[p.active]}:p)})});
+test('detects a visible terminal hypothesis and hides both hands',()=>assert.equal(inspect(q(),services()).status,'visible_terminal_hypothesis'));
+test('absence of win is unknown, never certified safe',()=>{const s=services();s.project=()=>({known:true,win:false});assert.equal(inspect(q(),s).status,'unknown');});
+test('retreat is review-only even when examined threats disappear',()=>{const r=compare(q(),end,services());assert.equal(r.status,'review_only');assert.equal(r.alternatives[0].removesDetectedHypothesis,true);assert.equal(r.adoptionApproved,false);});
+test('unknown projected attacks cannot count as a removed threat',()=>{const s=services(),old=s.project;s.project=(g,a)=>g.players[0].active.id==='b'?{known:false}:old(g,a);assert.equal(compare(q(),end,s).alternatives[0].removesDetectedHypothesis,false);});
+test('does not replace attack or exact winning incumbent',()=>assert.equal(compare(q(),attack,services()).status,'not_applicable'));
+test('rejects opponent private hand before projection',()=>{const x=q();x.observation.players[1].hand=[{id:'secret'}];assert.equal(inspect(x,{future:()=>{throw Error('called')}}).reason,'nonpublic_or_pending');});
+test('rejects pending selection, special condition and expired budget',()=>{const x=q();x.observation.pendingPrizeSelection={count:1};assert.equal(inspect(x,services()).reason,'nonpublic_or_pending');const y=q();y.observation.players[0].active.statusCondition='POISONED';assert.equal(inspect(y,services()).reason,'checkup_or_reaction');assert.equal(inspect(q(),services(),()=>true).reason,'deadline');});
