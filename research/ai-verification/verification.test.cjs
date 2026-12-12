@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const {pairedPlan}=require('./decks.cjs');
 const {inspectDecision,classifyWinConversion,hiddenVariants,auditHistoricalIdentifiers}=require('./audit.cjs');
-const {observationForPolicy}=require('./match.cjs');
+const {stripPrizeIdentifiers:observationForPolicy}=require('./audit.cjs');
 const id=(id,hp=100)=>({id,hp,damage:0,attacks:[],energyCards:[]});
 function observation(){
  return {status:'active',turnPlayer:'ai',turnNumber:5,pendingPrizeSelection:null,pendingReferenceChoice:null,history:[],
@@ -76,4 +76,53 @@ test('a winning action converted later in the same turn is counted as deferral',
  const converted={actor:'ai',observation:{turnNumber:5},after:{status:'finished',winner:'ai'},findings:[]};
  classifyWinConversion([missed,converted],true);
  assert.equal(missed.findings[0].type,'immediate_win_deferred_and_converted');
+ const notConverted={...missed,findings:[{type:'missed_immediate_win'}]};
+ classifyWinConversion([notConverted,{...converted,observation:{turnNumber:7}}],true);
+ assert.equal(notConverted.findings[0].type,'missed_immediate_win');
+ classifyWinConversion([notConverted],false);
+ assert.equal(notConverted.findings[0].type,'immediate_win_conversion_unresolved');
+});
+
+test('all required stage plans reuse the exact earlier matches and balance policy first player',()=>{
+ const full=pairedPlan(1000,5,259);
+ for(const n of [10,100,500,1000]){
+  const stage=pairedPlan(n,5,259);
+  assert.deepEqual(stage,full.slice(0,n));
+  assert.equal(stage.filter(m=>m.firstPlayer===m.candidateSeat).length,n/2);
+ }
+});
+
+test('historical detector replays mixed knockouts and an optional final self-knockout',()=>{
+ const {readFileSync}=require('node:fs');
+ const {gunzipSync}=require('node:zlib');
+ const {loadPolicy}=require('./policy.cjs');
+ const {runtime}=loadPolicy('.','standard',true);
+ const {knockoutClass}=require('./audit.cjs');
+ const fixture=JSON.parse(gunzipSync(readFileSync(require.resolve('./fixtures/historical-knockouts.json.gz'))));
+ const counts={};
+ for(const row of fixture.cases){
+  const actual=inspectDecision(row.input,runtime).filter(f=>['multiple_knockouts','last_pokemon_self_knockout'].includes(f.type));
+  assert.deepEqual(actual,row.expected,row.sourceFile+':'+row.step);
+  for(const hit of actual){
+   const category=knockoutClass(hit,row.actor);
+   assert.equal(category,row.category);
+   counts[category]=(counts[category]||0)+1;
+  }
+ }
+ assert.deepEqual(counts,{opponent_only:4,both_sides:11,optional_last_pokemon_self_knockout:1});
+});
+
+test('confirmed errors, review flags and attack continuations have explicit denominators',()=>{
+ const {matchMetrics,summarizeMetrics}=require('./metrics.cjs');
+ const row=(turn,action,findings=[])=>({role:'candidate',actor:'ai',observation:{turnPlayer:'ai',turnNumber:turn},
+  candidates:[attack,end],action,findings,result:{ok:true}});
+ const aggregate=summarizeMetrics([matchMetrics([
+  row(2,attack),row(4,attack),row(6,end,[{type:'missed_immediate_win'}]),
+  row(10,end,[{type:'off_type_attachment',certainty:'review'}])
+ ])]);
+ assert.deepEqual(aggregate.candidate,{
+  confirmedMisplays:{count:1,total:4,rate:.25},strategicReviewFlags:{count:1,total:4,rate:.25},
+  attacksWhenOffered:{count:2,total:4,rate:.5},attackContinuation:{count:1,total:2,rate:.5}
+ });
+ assert.equal(aggregate.control.attackContinuation.rate,null);
 });

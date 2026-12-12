@@ -9,9 +9,11 @@ const {gzipSync,gunzipSync}=require('node:zlib');
 const {roster,pairedPlan,sha}=require('./decks.cjs');
 const {loadPolicy,trustedEngineSha}=require('./policy.cjs');
 const {play}=require('./match.cjs');
+const {replay}=require('./replay.cjs');
+const {matchMetrics,summarizeMetrics}=require('./metrics.cjs');
 const {inspectDecision,classifyWinConversion}=require('./audit.cjs');
 const schemaVersion=1;
-const modules=['compare.cjs','match.cjs','policy.cjs','decks.cjs','audit.cjs'];
+const modules=['compare.cjs','match.cjs','policy.cjs','decks.cjs','audit.cjs','replay.cjs','metrics.cjs','fixtures/v259-knockout-privacy.json'];
 const harnessSha256=sha(JSON.stringify(modules.map(file=>[file,sha(fs.readFileSync(path.join(__dirname,file)))])));
 function defaultJobs(){
  const available=os.availableParallelism();
@@ -67,17 +69,18 @@ async function shard(){
  }
 }
 
-function report(out,plan,digest,wallMs){
+function report(out,plan,digest,wallMs,limit,qualification){
  const aggregate={schemaVersion,harnessSha256,planSha256:digest,engineSha256:trustedEngineSha,control:plan.control,candidate:plan.candidate,
-  requested:plan.matches.length,attempted:0,results:tally(),byDeck:{},byOrder:{first:tally(),second:tally()},
+  requested:limit,attempted:0,results:tally(),byDeck:{},byOrder:{first:tally(),second:tally()},
   legalActions:0,decisions:{candidate:0,control:0},exchange:{},privacy:{variants:0,failures:[],exposedPrizeIdentifiers:0},findings:{},failures:[],wallMs,receipts:[]};
- const ms={candidate:[],control:[]};
- for(const spec of plan.matches){
+ const ms={candidate:[],control:[]},decisions=[];
+ for(const spec of plan.matches.slice(0,limit)){
   const filename=matchReceipt(out,spec.i);
   if(!fs.existsSync(filename))continue;
   const bytes=fs.readFileSync(filename),match=JSON.parse(gunzipSync(bytes)),outcome=result(match);
   assert.equal(match.planSha256,digest);
   assert.equal(JSON.stringify(match.spec),JSON.stringify(spec));
+  decisions.push(matchMetrics(match.log));
   aggregate.attempted++;aggregate.results[outcome]++;
   const deck=match.deckIds[spec.candidateSeat==='you'?0:1];
   (aggregate.byDeck[deck]??=tally())[outcome]++;
@@ -121,8 +124,22 @@ function report(out,plan,digest,wallMs){
  }
  for(const trade of Object.values(aggregate.exchange))trade.prizesPerConceded=trade.prizesConceded?trade.prizesTaken/trade.prizesConceded:null;
  aggregate.timing={candidate:timing(ms.candidate),control:timing(ms.control)};
+ aggregate.metrics=summarizeMetrics(decisions);
+ const completed=aggregate.results.wins+aggregate.results.losses+aggregate.results.draws;
+ aggregate.winRates={
+  candidate:completed?aggregate.results.wins/completed:null,
+  control:completed?aggregate.results.losses/completed:null
+ };
+ aggregate.privacy.actionInvariance={variants:aggregate.privacy.variants,
+  failures:aggregate.privacy.failures.filter(f=>f.decisions.some(x=>!x)).length};
+ aggregate.privacy.observationAndMenuInvariance={variants:aggregate.privacy.variants,
+  failures:aggregate.privacy.failures.filter(f=>!f.observation||!f.menu).length};
+ aggregate.privacy.baselineExposureAbsent=aggregate.privacy.exposedPrizeIdentifiers===0;
+ if(qualification)aggregate.candidateProjection=qualification.gates;
  aggregate.gates={completed:aggregate.attempted===aggregate.requested&&!aggregate.results.unfinished,
-  hiddenInformation:aggregate.privacy.variants>0&&!aggregate.privacy.failures.length&&!aggregate.privacy.exposedPrizeIdentifiers,
+  actionInvariance:aggregate.privacy.variants>0&&!aggregate.privacy.actionInvariance.failures,
+  observationAndMenuInvariance:aggregate.privacy.variants>0&&!aggregate.privacy.observationAndMenuInvariance.failures,
+  absenceOfExposure:qualification?qualification.gates.absenceOfExposure:aggregate.privacy.baselineExposureAbsent,
   candidateWithin10Seconds:aggregate.timing.candidate.turns>0&&!aggregate.timing.candidate.over10Seconds};
  return aggregate;
 }
@@ -150,7 +167,7 @@ async function main(){
   seed:{type:'string',default:'25912211'},out:{type:'string',default:'artifacts/v259-verify'},
   candidate:{type:'string',default:'.'},control:{type:'string',default:'pro'},'candidate-mode':{type:'string',default:'pro'},
   'saved-decks':{type:'string'},'plan-only':{type:'boolean'},'audit-every':{type:'string',default:'25'},
-  'replay-dir':{type:'string'},'evidence-report':{type:'string'}
+  'replay-dir':{type:'string'},'evidence-report':{type:'string'},stage:{type:'string'}
  }});
  const out=path.resolve(v.out);
  if(v['replay-dir']){
@@ -181,6 +198,10 @@ async function main(){
   return;
  }
  const jobs=Number(v.jobs),auditEvery=Number(v['audit-every']);
+ const stages=[10,100,500,1000];
+ const stage=v.stage===undefined?null:Number(v.stage);
+ if(stage!==null)assert(stages.includes(stage)&&Number(v.games)===1000,'Stage must be 10, 100, 500 or 1000 and uses a 1,000-game plan');
+ const limit=stage??Number(v.games);
  assert(Number.isInteger(jobs)&&jobs>=1&&jobs<=32&&Number.isInteger(auditEvery)&&auditEvery>=1);
  assert([v.control,v['candidate-mode']].every(m=>m==='standard'||m==='pro'));
  loadPolicy('.','standard',true);
@@ -202,15 +223,40 @@ async function main(){
   if(prior)assert.equal(sha(JSON.stringify(prior)),digest,'Run plan differs from existing receipts');
   else json(planfile,plan);
   if(v['plan-only']){
-   console.log(JSON.stringify({matches:plan.matches.length,decks:decks.map(d=>d.id),planSha256:digest}));
+   console.log(JSON.stringify({matches:limit,planSize:plan.matches.length,decks:decks.map(d=>d.id),planSha256:digest}));
    return;
   }
+  let qualification;
+  if(stage!==null){
+   const previous=stages[stages.indexOf(stage)-1];
+   if(previous){
+    const previousFile=path.join(out,'stage-'+previous+'.json');
+    assert(fs.existsSync(previousFile),'Run the '+previous+'-game stage first');
+    const receipt=JSON.parse(fs.readFileSync(previousFile,'utf8'));
+    assert(receipt.planSha256===digest&&receipt.attempted===previous&&Object.values(receipt.gates).every(Boolean),
+     'Previous qualification stage did not pass under this plan');
+   }
+   const privacyFile=path.join(out,'candidate-projection.json');
+   if(fs.existsSync(privacyFile)){
+    const pinned=JSON.parse(fs.readFileSync(privacyFile,'utf8'));
+    assert.equal(pinned.planSha256,digest);
+    qualification=pinned.result;
+   }else{
+    const {engine}=loadPolicy('.','standard',true);
+    const controlPolicy=loadPolicy('.',plan.control.mode);
+    const candidatePolicy=loadPolicy(path.join(out,'candidate'),plan.candidate.mode);
+    qualification=await replay({engine,project:candidatePolicy.project,policies:[controlPolicy,candidatePolicy]});
+    json(privacyFile,{planSha256:digest,result:qualification});
+   }
+   assert(Object.values(qualification.gates).every(Boolean),'Candidate projection regression failed; see '+privacyFile);
+  }
   fs.mkdirSync(path.join(out,'matches'),{recursive:true});
-  const indices=Array.from({length:Math.min(jobs,plan.matches.length)},()=>[]);
-  plan.matches.forEach((m,i)=>indices[i%indices.length].push(m.i));
+  const indices=Array.from({length:Math.min(jobs,limit)},()=>[]);
+  plan.matches.slice(0,limit).forEach((m,i)=>indices[i%indices.length].push(m.i));
   const start=performance.now();
   const workers=await Promise.allSettled(indices.map(indices=>runWorker({out,plan,digest,indices})));
-  const summary=report(out,plan,digest,performance.now()-start);
+  const summary=report(out,plan,digest,performance.now()-start,limit,qualification);
+  if(stage!==null)json(path.join(out,'stage-'+stage+'.json'),summary);
   json(path.join(out,'summary.json'),summary);
   console.log(JSON.stringify({...summary,receipts:undefined}));
   for(const worker of workers)if(worker.status==='rejected')console.error(worker.reason);

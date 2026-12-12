@@ -86,6 +86,14 @@ function inspectDecision({observation,action,candidates,after,result},runtime){
  return output;
 }
 
+function knockoutClass(finding,who){
+ if(finding.type==='last_pokemon_self_knockout')return 'optional_last_pokemon_self_knockout';
+ if(finding.type!=='multiple_knockouts')return null;
+ const targets=new Set(finding.knockouts.map(ko=>ko.target));
+ if(targets.size>1)return 'both_sides';
+ return targets.has(who)?'own_side_only':'opponent_only';
+}
+
 function classifyWinConversion(log,finished){
  const wonOnTurn=new Set();
  for(const row of log){
@@ -129,7 +137,7 @@ function hiddenVariants(state,who){
 function privacyAudit(state,who,engine,policies,decisionSeed){
  const q=engine.getAIPolicyOptions(state,who);
  const inputs={decisionSeed,ignoreDeadline:true,trace:false};
- const base=policies.map(p=>key(p.choose(q,inputs).action));
+ const base=policies.map(p=>key(p.choose(maskForDecision(q,who),inputs).action));
  return hiddenVariants(state,who).map(([label,variant])=>{
   const changed=engine.getAIPolicyOptions(variant,who);
   return {label,observation:key(q.observation)===key(changed.observation),menu:key(q.legalActions)===key(changed.legalActions),
@@ -147,4 +155,19 @@ function auditHistoricalIdentifiers(observation,who=actor(observation)){
  }
  return paths;
 }
-module.exports={inspectDecision,classifyWinConversion,privacyAudit,hiddenVariants,auditHistoricalIdentifiers};
+function stripPrizeIdentifiers(observation,who=actor(observation)){
+ const leaks=auditHistoricalIdentifiers(observation,who);
+ if(!leaks.length)return {observation,leaks};
+ const projected=structuredClone(observation);
+ for(const event of projected.history){
+  if(event.type==='knockout'&&event.details?.playerId!==who&&event.details){
+   delete event.details.prizeCardId;
+   delete event.details.prizeCardIds;
+  }
+ }
+ return {observation:projected,leaks};
+}
+function maskForDecision(input,who){
+ return {...input,observation:stripPrizeIdentifiers(input.observation,who).observation};
+}
+module.exports={inspectDecision,knockoutClass,classifyWinConversion,privacyAudit,hiddenVariants,auditHistoricalIdentifiers,stripPrizeIdentifiers};

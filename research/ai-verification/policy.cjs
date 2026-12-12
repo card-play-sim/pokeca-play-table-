@@ -68,6 +68,6 @@ function loadPolicy(root,mode,benchmark=false){
   assert(legal,'Pro fallback left the legal menu');
   return {action:legal,...receipt,alternatives:[...branches.values()]};
  }
- return {choose,sha256:digest(source),workerSha256:worker?digest(worker):null,mode};
+ return {choose,project:(game,who)=>E.getAIPolicyOptions(game,who),sha256:digest(source),workerSha256:worker?digest(worker):null,mode};
 }
 module.exports={loadPolicy,actor,trustedEngineSha};

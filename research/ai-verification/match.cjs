@@ -1,26 +1,14 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {actor}=require('./policy.cjs');
-const {inspectDecision,classifyWinConversion,privacyAudit,auditHistoricalIdentifiers}=require('./audit.cjs');
+const {inspectDecision,classifyWinConversion,privacyAudit,stripPrizeIdentifiers}=require('./audit.cjs');
 const random=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const seats=['you','ai'];
-function observationForPolicy(observation,who=actor(observation)){
- const leaks=auditHistoricalIdentifiers(observation,who);
- if(!leaks.length)return {observation,leaks};
- const copy=structuredClone(observation);
- for(const event of copy.history){
-  if(event.type==='knockout'&&event.details?.playerId!==who&&event.details){
-   delete event.details.prizeCardId;
-   delete event.details.prizeCardIds;
-  }
- }
- return {observation:copy,leaks};
-}
-
 async function play({engine,runtime,deckRoster,control,candidate,spec,privacyEnabled}){
  const start=performance.now(),decks=spec.pair.map(i=>deckRoster[i]);
- const built=engine.createReferenceValidationMatch({decks},{rng:random(spec.seed),firstPlayer:spec.firstPlayer,firstDeck:0});
+ const rng=random(spec.seed);
+ const built=engine.createReferenceValidationMatch({decks},{rng:()=>rng(),firstPlayer:spec.firstPlayer,firstDeck:0});
  assert(built.ok,'Canonical deck validation failed: '+JSON.stringify(built.errors||built.stage));
  let game=built.game;
  for(const [i,p] of game.players.entries()){
@@ -44,13 +32,13 @@ async function play({engine,runtime,deckRoster,control,candidate,spec,privacyEna
   const turnKey=who+':'+game.turnNumber;
   const turn=turns.get(turnKey)||{role,turn:game.turnNumber,ms:0,actions:0};
   const auditHere=privacyEnabled&&step%9===0&&privacy.length<24&&
-   !game.pendingPrizeSelection&&!game.pendingReferenceChoice&&!auditHistoricalIdentifiers(port.getView(who)).length;
+   !game.pendingPrizeSelection&&!game.pendingReferenceChoice;
   if(auditHere)privacy.push(...privacyAudit(game,who,engine,[control,candidate],spec.seed^step).map(x=>({step,...x})));
   let row;
   try{
    const dispatched=await engine.chooseAndDispatch(port,who,input=>{
     const started=performance.now();
-    const {observation,leaks}=observationForPolicy(input.observation);
+    const {observation,leaks}=stripPrizeIdentifiers(input.observation);
     const filtered=input.legalActions.filter(a=>a.type!=='draw');
     const candidates=policy.mode==='standard'||filtered.length?filtered:input.legalActions;
     assert(candidates.length,'No observable policy action');
@@ -70,7 +58,7 @@ async function play({engine,runtime,deckRoster,control,candidate,spec,privacyEna
    });
    if(row){
     row.result={ok:dispatched.ok,stage:dispatched.stage,errors:dispatched.errors,diagnostic:dispatched.aiDiagnostic};
-    row.after=observationForPolicy(port.getView(who),who).observation;
+    row.after=stripPrizeIdentifiers(port.getView(who),who).observation;
     row.findings=inspectDecision(row,runtime);
     log.push(row);
    }
@@ -96,4 +84,4 @@ async function play({engine,runtime,deckRoster,control,candidate,spec,privacyEna
   failure,elapsedMs:performance.now()-start,turns:[...turns.values()],privacy,
   exposedPrizeIdentifiers:[...exposed],log};
 }
-module.exports={play,observationForPolicy};
+module.exports={play,random};

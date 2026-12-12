@@ -39,7 +39,7 @@ async function roster(savedFile){
  return decks;
 }
 function pairedPlan(count,size,seed){
- assert(Number.isSafeInteger(count)&&count>0&&count%4===0,'Match count must be a positive multiple of four');
+ assert(Number.isSafeInteger(count)&&count>0&&(count===10||count%4===0),'Match count must be 10 or a positive multiple of four');
  assert(Number.isInteger(size)&&size>=2&&Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff);
  const pairs=[];
  for(let a=0;a<size;a++)for(let b=a;b<size;b++)pairs.push([a,b]);

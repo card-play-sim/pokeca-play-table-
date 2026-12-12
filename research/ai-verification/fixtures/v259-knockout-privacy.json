@@ -1,0 +1,3950 @@
+{
+  "schemaVersion": 1,
+  "engineSha256": "669cb3c337dfa13f57ace72b70f322cfcaa36b2afe114a5554cfc7690c86cd8e",
+  "sourcePlanSha256": "4f1fc825826c6fee9bdf16ebb779344b1fc50e89207e5d618f80553d6f662569",
+  "decks": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "name": "ドラパルトex／ヨノワール",
+      "sourceRef": "https://hashimu.com/official-events/2927",
+      "source": "tournament",
+      "cards": [
+        {
+          "name": "ドラパルトex",
+          "category": "pokemon",
+          "count": 3,
+          "referenceOfficialCardId": "47142"
+        },
+        {
+          "name": "ドロンチ",
+          "category": "pokemon",
+          "count": 4,
+          "referenceOfficialCardId": "49972"
+        },
+        {
+          "name": "ドラメシヤ",
+          "category": "pokemon",
+          "count": 4,
+          "referenceOfficialCardId": "49971"
+        },
+        {
+          "name": "ヨノワール",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "46047"
+        },
+        {
+          "name": "サマヨール",
+          "category": "pokemon",
+          "count": 2,
+          "referenceOfficialCardId": "46046"
+        },
+        {
+          "name": "ヨマワル",
+          "category": "pokemon",
+          "count": 2,
+          "referenceOfficialCardId": "46045"
+        },
+        {
+          "name": "マシマシラ",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "45849"
+        },
+        {
+          "name": "スボミー",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "49956"
+        },
+        {
+          "name": "キチキギスex",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "50004"
+        },
+        {
+          "name": "ニャースex",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "50081"
+        },
+        {
+          "name": "なかよしポフィン",
+          "category": "item",
+          "count": 4,
+          "referenceOfficialCardId": "48467"
+        },
+        {
+          "name": "ポケパッド",
+          "category": "item",
+          "count": 4,
+          "referenceOfficialCardId": "49573"
+        },
+        {
+          "name": "ハイパーボール",
+          "category": "item",
+          "count": 3,
+          "referenceOfficialCardId": "49976"
+        },
+        {
+          "name": "ふしぎなアメ",
+          "category": "item",
+          "count": 3,
+          "referenceOfficialCardId": "48468"
+        },
+        {
+          "name": "夜のタンカ",
+          "category": "item",
+          "count": 3,
+          "referenceOfficialCardId": "48440"
+        },
+        {
+          "name": "スペシャルレッドカード",
+          "category": "item",
+          "count": 1,
+          "referenceOfficialCardId": "50205"
+        },
+        {
+          "name": "アンフェアスタンプ",
+          "category": "item",
+          "count": 1,
+          "referenceOfficialCardId": "45640"
+        },
+        {
+          "name": "リーリエの決心",
+          "category": "supporter",
+          "count": 4,
+          "referenceOfficialCardId": "49586"
+        },
+        {
+          "name": "ボスの指令",
+          "category": "supporter",
+          "count": 3,
+          "referenceOfficialCardId": "49585"
+        },
+        {
+          "name": "アカマツ",
+          "category": "supporter",
+          "count": 2,
+          "referenceOfficialCardId": "47148"
+        },
+        {
+          "name": "ヒカリ",
+          "category": "supporter",
+          "count": 1,
+          "referenceOfficialCardId": "48521"
+        },
+        {
+          "name": "メイのはげまし",
+          "category": "supporter",
+          "count": 1,
+          "referenceOfficialCardId": "50074"
+        },
+        {
+          "name": "危ない廃墟",
+          "category": "stadium",
+          "count": 1,
+          "referenceOfficialCardId": "47796"
+        },
+        {
+          "name": "ロケット団の監視塔",
+          "category": "stadium",
+          "count": 1,
+          "referenceOfficialCardId": "48711"
+        },
+        {
+          "name": "基本超エネルギー",
+          "category": "energy",
+          "count": 3,
+          "referenceOfficialCardId": "50749"
+        },
+        {
+          "name": "基本炎エネルギー",
+          "category": "energy",
+          "count": 3,
+          "referenceOfficialCardId": "50746"
+        },
+        {
+          "name": "基本悪エネルギー",
+          "category": "energy",
+          "count": 2,
+          "referenceOfficialCardId": "50751"
+        }
+      ],
+      "htmlSha256": "9a0c0397b3386a4e281f91dedeafa30c4165b39b48c6378fb35eed117f492aa1"
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "name": "タケルライコex／ファイアローex",
+      "sourceRef": "https://hashimu.com/official-events/2910",
+      "source": "tournament",
+      "cards": [
+        {
+          "name": "タケルライコex",
+          "category": "pokemon",
+          "count": 2,
+          "referenceOfficialCardId": "45532"
+        },
+        {
+          "name": "オーガポン みどりのめんex",
+          "category": "pokemon",
+          "count": 3,
+          "referenceOfficialCardId": "45856"
+        },
+        {
+          "name": "メガガルーラex",
+          "category": "pokemon",
+          "count": 4,
+          "referenceOfficialCardId": "48466"
+        },
+        {
+          "name": "テツノイサハex",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "45556"
+        },
+        {
+          "name": "リーリエのピッピex",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "47235"
+        },
+        {
+          "name": "ラティアスex",
+          "category": "pokemon",
+          "count": 2,
+          "referenceOfficialCardId": "46324"
+        },
+        {
+          "name": "キチキギスex",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "46058"
+        },
+        {
+          "name": "ニャースex",
+          "category": "pokemon",
+          "count": 3,
+          "referenceOfficialCardId": "49694"
+        },
+        {
+          "name": "ファイアローex",
+          "category": "pokemon",
+          "count": 2,
+          "referenceOfficialCardId": "50537"
+        },
+        {
+          "name": "ガチグマ アカツキex",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "45679"
+        },
+        {
+          "name": "パオジアン",
+          "category": "pokemon",
+          "count": 1,
+          "referenceOfficialCardId": "46372"
+        },
+        {
+          "name": "ハイパーボール",
+          "category": "item",
+          "count": 4,
+          "referenceOfficialCardId": "49976"
+        },
+        {
+          "name": "エネルギーつけかえ",
+          "category": "item",
+          "count": 3,
+          "referenceOfficialCardId": "42242"
+        },
+        {
+          "name": "夜のタンカ",
+          "category": "item",
+          "count": 2,
+          "referenceOfficialCardId": "48440"
+        },
+        {
+          "name": "アンフェアスタンプ",
+          "category": "item",
+          "count": 1,
+          "referenceOfficialCardId": "47870"
+        },
+        {
+          "name": "ガラスのラッパ",
+          "category": "item",
+          "count": 1,
+          "referenceOfficialCardId": "49975"
+        },
+        {
+          "name": "アカマツ",
+          "category": "supporter",
+          "count": 4,
+          "referenceOfficialCardId": "46171"
+        },
+        {
+          "name": "ジャッジマン",
+          "category": "supporter",
+          "count": 1,
+          "referenceOfficialCardId": "41090"
+        },
+        {
+          "name": "ボスの指令",
+          "category": "supporter",
+          "count": 3,
+          "referenceOfficialCardId": "41096"
+        },
+        {
+          "name": "シアノ",
+          "category": "supporter",
+          "count": 3,
+          "referenceOfficialCardId": "46650"
+        },
+        {
+          "name": "ゼロの大空洞",
+          "category": "stadium",
+          "count": 2,
+          "referenceOfficialCardId": "46183"
+        },
+        {
+          "name": "ジャミングタワー",
+          "category": "stadium",
+          "count": 1,
+          "referenceOfficialCardId": "49982"
+        },
+        {
+          "name": "基本雷エネルギー",
+          "category": "energy",
+          "count": 2,
+          "referenceOfficialCardId": "42947"
+        },
+        {
+          "name": "基本闘エネルギー",
+          "category": "energy",
+          "count": 3,
+          "referenceOfficialCardId": "42949"
+        },
+        {
+          "name": "基本超エネルギー",
+          "category": "energy",
+          "count": 2,
+          "referenceOfficialCardId": "49463"
+        },
+        {
+          "name": "基本草エネルギー",
+          "category": "energy",
+          "count": 7,
+          "referenceOfficialCardId": "42944"
+        }
+      ],
+      "htmlSha256": "12949de5207951b716196e6a5f5ff1c6e29eaacea01b5cafb924c997e874b585"
+    }
+  ],
+  "games": [
+    {
+      "spec": {
+        "i": 0,
+        "seed": 25912211,
+        "pair": [
+          0,
+          0
+        ],
+        "firstPlayer": "you",
+        "candidateSeat": "you"
+      },
+      "sourceSha256": "35bb459d8fbe875c58dcbf55d5db3fa37547b5eae725bb3814b1a959bf45bbc1",
+      "actions": [
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-25"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-85"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-103",
+            "selections": {
+              "bench": [
+                "reference-0-7"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-1-111"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-7"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-18"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 1
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-4",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-20"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-10",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-35",
+            "selections": {
+              "cards": [
+                "reference-0-55"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-10"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 3
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-3",
+            "targetInstanceId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-42"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-14"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-26"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-9",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-32",
+            "selections": {
+              "stageTarget": [
+                "reference-0-15"
+              ],
+              "stageCard0": [
+                "reference-0-11"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-50"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-14",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-78"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-19"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-19",
+            "abilityId": "reference-50081-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-9"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-5",
+            "targetInstanceId": "reference-0-8"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-8",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-15",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-16"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-48"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-74"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-0",
+            "targetInstanceId": "reference-0-8"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-8",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-40"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-8"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-1-74": 6
+              }
+            }
+          }
+        }
+      ],
+      "expectedExposures": [
+        "ai:6:history[48].details.prizeCardIds",
+        "ai:8:history[79].details.prizeCardIds",
+        "ai:9:history[124].details.prizeCardIds",
+        "ai:10:history[142].details.prizeCardIds",
+        "ai:12:history[174].details.prizeCardIds"
+      ]
+    },
+    {
+      "spec": {
+        "i": 1,
+        "seed": 25912211,
+        "pair": [
+          0,
+          0
+        ],
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "sourceSha256": "1bd9d5cb4b819a72cf43884e7d4d0b6b3457a292ce23bdd377249ff05a897011",
+      "actions": [
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-25"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-85"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-103",
+            "selections": {
+              "bench": [
+                "reference-0-7"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-1-111"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-7"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-17"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-18"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-4",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-35",
+            "selections": {
+              "cards": [
+                "reference-0-55"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-20"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-10",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-84"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-10"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-14"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-3",
+            "targetInstanceId": "reference-0-8"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 2
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-33",
+            "selections": {
+              "stageTarget": [
+                "reference-0-9"
+              ],
+              "stageCard0": [
+                "reference-0-0"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-14"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-14",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-78"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-15"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-8",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-42"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-16"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-29",
+            "selections": {
+              "discard": [
+                "reference-0-5",
+                "reference-0-44"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-15",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-78"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-8"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-68"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-8"
+            ]
+          }
+        }
+      ],
+      "expectedExposures": [
+        "ai:6:history[48].details.prizeCardIds",
+        "ai:8:history[61].details.prizeCardIds",
+        "ai:10:history[103].details.prizeCardIds",
+        "ai:11:history[120].details.prizeCardIds",
+        "ai:11:history[150].details.prizeCardIds"
+      ]
+    },
+    {
+      "spec": {
+        "i": 2,
+        "seed": 25912211,
+        "pair": [
+          0,
+          0
+        ],
+        "firstPlayer": "ai",
+        "candidateSeat": "you"
+      },
+      "sourceSha256": "c20b32cc9455a1b3bfa1a14718ce048acdd584c1477cbe545572fb40c06ca16b",
+      "actions": [
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-85"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-1-111"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-25"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-7",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-48"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-14"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-103",
+            "selections": {
+              "bench": [
+                "reference-0-17"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-14"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-7",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-7"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-14",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-78"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-35",
+            "selections": {
+              "cards": [
+                "reference-0-55"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-28",
+            "selections": {
+              "discard": [
+                "reference-0-0",
+                "reference-0-55"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-10"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-9",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-37"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-70"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-9"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-1-66",
+            "targetInstanceId": "reference-1-70"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-77"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-17"
+            ]
+          }
+        }
+      ],
+      "expectedExposures": [
+        "ai:5:history[56].details.prizeCardIds",
+        "ai:6:history[64].details.prizeCardIds",
+        "ai:7:history[88].details.prizeCardIds",
+        "ai:9:history[103].details.prizeCardIds"
+      ]
+    },
+    {
+      "spec": {
+        "i": 3,
+        "seed": 25912211,
+        "pair": [
+          0,
+          0
+        ],
+        "firstPlayer": "ai",
+        "candidateSeat": "ai"
+      },
+      "sourceSha256": "75251e050c6557d00433038bc43f365723a6e11abbdc316990858a66cc509b17",
+      "actions": [
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-85"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-1-111"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-103",
+            "selections": {
+              "bench": [
+                "reference-0-7"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-6",
+            "targetInstanceId": "reference-0-7"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-82"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-67",
+            "energyIds": [
+              "reference-1-112"
+            ]
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "take_prizes",
+            "slots": [
+              0
+            ]
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-1-69"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-106"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-1-64",
+            "targetInstanceId": "reference-1-69"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-69",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-78",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-98"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-84"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-79"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-96",
+            "selections": {
+              "cards": [
+                "reference-1-112"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-69",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-1-61",
+            "targetInstanceId": "reference-1-69"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-17": 6
+              }
+            }
+          }
+        }
+      ],
+      "expectedExposures": []
+    },
+    {
+      "spec": {
+        "i": 4,
+        "seed": 2680347972,
+        "pair": [
+          0,
+          1
+        ],
+        "firstPlayer": "you",
+        "candidateSeat": "you"
+      },
+      "sourceSha256": "a8cfab39eba9ae4fc3b7011d93fb0caf62c28c58601add329083515b1d545788",
+      "actions": [
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-29",
+            "selections": {
+              "discard": [
+                "reference-0-46",
+                "reference-0-5"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-50"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-92"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-82",
+            "selections": {
+              "discard": [
+                "reference-1-86",
+                "reference-1-91"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-60"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-1-103"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-4",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-10",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-73"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-81",
+            "selections": {
+              "discard": [
+                "reference-1-88",
+                "reference-1-118"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-61"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-0",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-41"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-8"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-18"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-16"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-31",
+            "selections": {
+              "stageTarget": [
+                "reference-0-14"
+              ],
+              "stageCard0": [
+                "reference-0-11"
+              ],
+              "stageCard1": []
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-14",
+            "abilityId": "reference-46047-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-65"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 2
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-95"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-34",
+            "selections": {
+              "cards": [
+                "reference-0-5"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-5",
+            "targetInstanceId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-43",
+            "selections": {
+              "bench": [
+                "reference-1-60"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-9",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-15"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-15",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-60"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-21"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-26"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-40"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-9",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "energy": [
+                "reference-1-107",
+                "reference-1-108",
+                "reference-1-110",
+                "reference-1-116",
+                "reference-1-106",
+                "reference-1-114"
+              ]
+            }
+          }
+        }
+      ],
+      "expectedExposures": [
+        "ai:5:history[100].details.prizeCardIds",
+        "ai:6:history[121].details.prizeCardIds",
+        "ai:7:history[145].details.prizeCardIds"
+      ]
+    },
+    {
+      "spec": {
+        "i": 5,
+        "seed": 2680347972,
+        "pair": [
+          0,
+          1
+        ],
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "sourceSha256": "62f504bc4ce320d8fe94e163bc35847bcaa6a056fd2fb4447d59420809ecc972",
+      "actions": [
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-29",
+            "selections": {
+              "discard": [
+                "reference-0-46",
+                "reference-0-5"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-50"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-92"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-82",
+            "selections": {
+              "discard": [
+                "reference-1-86",
+                "reference-1-91"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-60"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-83",
+            "selections": {
+              "discard": [
+                "reference-1-88",
+                "reference-1-107"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-61"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-4",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-10",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-70"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-89",
+            "selections": {
+              "cards": [
+                "reference-1-107"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-0",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-36",
+            "selections": {
+              "cards": [
+                "reference-0-5"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-72"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-85",
+            "selections": {
+              "energy": [
+                "reference-1-110"
+              ],
+              "attachTo": [
+                "reference-1-72"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-72",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-102"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-63"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-5",
+            "targetInstanceId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-9",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-41"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-26"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-51"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-1",
+            "targetInstanceId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-31",
+            "selections": {
+              "stageTarget": [
+                "reference-0-14"
+              ],
+              "stageCard0": [
+                "reference-0-11"
+              ],
+              "stageCard1": []
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-42"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-15"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-14",
+            "abilityId": "reference-46047-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-72"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-20"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-35",
+            "selections": {
+              "cards": [
+                "reference-0-11"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-15",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-72"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-63",
+            "abilityId": "reference-45856-ability-0",
+            "selections": {
+              "energy": [
+                "reference-1-117"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-93"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 7,
+            "target": 4
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-84",
+            "selections": {
+              "discard": [
+                "reference-1-90",
+                "reference-1-64"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-56"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-6",
+            "targetInstanceId": "reference-0-7"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "take_prizes",
+            "slots": [
+              0,
+              1
+            ]
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-1-60"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 5,
+            "target": 1
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-1-61": 6
+              }
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-87",
+            "selections": {
+              "energy": [
+                "reference-1-116"
+              ],
+              "attachTo": [
+                "reference-1-63"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "take_prizes",
+            "slots": [
+              2,
+              3
+            ]
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-1-63"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-1-61": 6
+              }
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "take_prizes",
+            "slots": [
+              4,
+              5
+            ]
+          }
+        }
+      ],
+      "expectedExposures": [
+        "ai:11:history[168].details.prizeCardIds",
+        "ai:11:history[183].details.prizeCardIds"
+      ]
+    },
+    {
+      "spec": {
+        "i": 6,
+        "seed": 2680347972,
+        "pair": [
+          0,
+          1
+        ],
+        "firstPlayer": "ai",
+        "candidateSeat": "you"
+      },
+      "sourceSha256": "16d3f5e82fbbc01d2f858245f1c96cdb1bdb0473851f9de7111fe49eb48ee1da",
+      "actions": [
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-82",
+            "selections": {
+              "discard": [
+                "reference-1-86",
+                "reference-1-91"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-60"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-46"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-29",
+            "selections": {
+              "discard": [
+                "reference-0-5",
+                "reference-0-37"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-56"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-74"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-92"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-63"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-63",
+            "abilityId": "reference-45856-ability-0",
+            "selections": {
+              "energy": [
+                "reference-1-114"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-78",
+            "abilityId": "reference-50537-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 1
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 3
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-99",
+            "selections": {
+              "bench": [
+                "reference-0-19"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-80"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-63",
+            "abilityId": "reference-45856-ability-0",
+            "selections": {
+              "energy": [
+                "reference-1-113"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-81",
+            "selections": {
+              "discard": [
+                "reference-1-88",
+                "reference-1-94"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": [
+              "reference-0-59"
+            ]
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-95"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 3
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-14"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-18"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "selections": {
+              "cards": []
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-63",
+            "abilityId": "reference-45856-ability-0",
+            "selections": {
+              "energy": [
+                "reference-1-117"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-19",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-8"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-16"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-50"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-4",
+            "targetInstanceId": "reference-0-8"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-8",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-8",
+            "energyIds": []
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-25"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-51"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-18",
+            "abilityId": "reference-50004-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-27"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-7"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-38"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 3
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-36",
+            "selections": {
+              "cards": [
+                "reference-0-5"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-44",
+            "selections": {
+              "bench": [
+                "reference-1-60"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-15",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-60"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-20"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "energy": [
+                "reference-1-110",
+                "reference-1-106",
+                "reference-1-119",
+                "reference-1-116",
+                "reference-1-112",
+                "reference-1-108",
+                "reference-1-114",
+                "reference-1-113",
+                "reference-1-117",
+                "reference-1-111",
+                "reference-1-115"
+              ]
+            }
+          }
+        }
+      ],
+      "expectedExposures": [
+        "ai:7:history[132].details.prizeCardIds",
+        "ai:9:history[159].details.prizeCardIds",
+        "ai:11:history[180].details.prizeCardIds",
+        "ai:12:history[234].details.prizeCardIds"
+      ]
+    },
+    {
+      "spec": {
+        "i": 7,
+        "seed": 2680347972,
+        "pair": [
+          0,
+          1
+        ],
+        "firstPlayer": "ai",
+        "candidateSeat": "ai"
+      },
+      "sourceSha256": "7d16ead96dad91ffe985fe9b3eac44f4a2fbc3ef10b25198ed9eaf5d8817fb0b",
+      "actions": [
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-82",
+            "selections": {
+              "discard": [
+                "reference-1-86",
+                "reference-1-91"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-60"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-46"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 5,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-29",
+            "selections": {
+              "discard": [
+                "reference-0-5",
+                "reference-0-37"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-50"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-92"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-87",
+            "selections": {
+              "energy": [
+                "reference-1-106"
+              ],
+              "attachTo": [
+                "reference-1-60"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-4",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-10",
+            "abilityId": "reference-49972-ability-0"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-95"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-65",
+            "abilityId": "reference-48466-ability-0"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-0",
+            "targetInstanceId": "reference-0-10"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 6,
+            "target": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-9"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-30",
+            "selections": {
+              "discard": [
+                "reference-0-31",
+                "reference-0-47"
+              ]
+            }
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-17"
+          }
+        },
+        {
+          "actor": "you",
+          "action": {
+            "type": "end_turn"
+          }
+        },
+        {
+          "actor": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          }
+        }
+      ],
+      "expectedExposures": [
+        "ai:5:history[94].details.prizeCardIds",
+        "ai:9:history[124].details.prizeCardIds",
+        "ai:11:history[149].details.prizeCardIds"
+      ]
+    }
+  ]
+}
