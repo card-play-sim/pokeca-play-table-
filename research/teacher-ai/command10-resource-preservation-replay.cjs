@@ -40,7 +40,7 @@ let code=bundle.replace(anchor,()=>String.raw`
    }
 `+'\n'+anchor);
 const runtimeAnchor='function previewAIOptions(';assert.equal(code.split(runtimeAnchor).length,2);
-code=code.replace(runtimeAnchor,()=> 'globalThis.__resourceRuntime=()=>({record,basic:basicEnergy});\n'+anchor);
+code=code.replace(runtimeAnchor,()=> 'globalThis.__resourceRuntime=()=>({record,basic:basicEnergy});\n'+runtimeAnchor);
 const strategyAnchor='function chooseTeacherProCandidate(';assert.equal(code.split(strategyAnchor).length,2);
 code=code.replace(strategyAnchor,()=>String.raw`
 globalThis.__resourceAttachmentGain=(own,a)=>{
@@ -51,7 +51,7 @@ globalThis.__resourceAttachmentGain=(own,a)=>{
 };
 `+'\n'+strategyAnchor);
 
-const candidate={window:{},performance,setTimeout};vm.runInNewContext(code,candidate);const C=candidate.window.Pokeca;
+const candidate={window:{},performance,setTimeout};new vm.Script(code).runInNewContext(candidate);const C=candidate.window.Pokeca;
 const services={...candidate.__resourceRuntime(),attachmentGain:candidate.__resourceAttachmentGain};
 const {reviewResources}=require('./command10-resource-cost-review.cjs');
 
