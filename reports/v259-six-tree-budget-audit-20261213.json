@@ -1,0 +1,37 @@
+{
+  "sourceSummary": "79aa5fae3628771244f5011a73c3a571ab94be4d",
+  "audit": [
+    {
+      "runnerRef": "ad863efca68361757ee389ec5888ce7b419b996f",
+      "file": "research/teacher-ai/tree-six-paired-resume-20261213.cjs",
+      "policyBudgetMs": 100,
+      "affectedGameIndex": 0
+    },
+    {
+      "runnerRef": "f8caa0b3d94dc7cd4910b7fc4dd09c19f7dc7d0b",
+      "file": "research/teacher-ai/tree-six-paired-950ms-20261213.cjs",
+      "policyBudgetMs": 950,
+      "affectedGameIndexes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    }
+  ],
+  "recordedTenGameOutcome": {
+    "win": 5,
+    "loss": 5
+  },
+  "excludingMismatchedRunner": {
+    "win": 4,
+    "loss": 5,
+    "paired": false
+  },
+  "decision": "Do not treat the ten games as a uniform 950ms benchmark. Rerun index 0 at 950ms, retain both versions, verify end condition and cache limitations before strength assessment."
+}
