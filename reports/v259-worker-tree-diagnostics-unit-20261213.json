@@ -1,0 +1,60 @@
+{
+  "base": "1f81d6072be7d323f63d266b5701c5f0b1563c58",
+  "scope": "research worker/host instrumentation and simulated timing, no real engine bundle sync",
+  "results": [
+    {
+      "name": "worker ready and phase receipts",
+      "pass": true
+    },
+    {
+      "name": "150ms versus 950ms synthetic budget",
+      "pass": true
+    },
+    {
+      "name": "diagnostic messages cannot supply action",
+      "pass": true
+    },
+    {
+      "name": "cold startup uses budget",
+      "pass": true
+    },
+    {
+      "name": "expired diagnostic suppressed",
+      "pass": true
+    },
+    {
+      "name": "reuse loads once",
+      "pass": true
+    },
+    {
+      "name": "hidden observation blocked before load",
+      "pass": true
+    },
+    {
+      "name": "invalid budget rejected",
+      "pass": true
+    },
+    {
+      "name": "host drops non-whitelisted data",
+      "pass": true
+    },
+    {
+      "name": "unknown phase or reason discarded",
+      "pass": true
+    },
+    {
+      "name": "bounded diagnostics",
+      "pass": true
+    },
+    {
+      "name": "host syntax",
+      "pass": true
+    }
+  ],
+  "limits": [
+    "150/950ms comparison uses simulated clock, not game data",
+    "No allocation change to policy; exact-win and loss guards unchanged",
+    "Actual bundle still needs synchronization; no published change",
+    "No CI dispatch"
+  ]
+}

@@ -39,40 +39,55 @@ window.PokecaMobileBuild='259';
     let action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     let receipt={reason:'safe_legal_action',transitions:0,depth:0};
     const byKey=new Map(candidates.map(candidate=>[JSON.stringify(candidate),candidate]));
+    // Numeric and enumerated diagnostic fields only; no card/observation payload.
+    const treeDiagnostics=[];
+    const diagnosticPhases=new Set(['worker','baseline','information','tree']);
+    const diagnosticReasons=new Set(['ready','completed','expired_before_tree','free_information_selected','tree_requested','ineligible','missing_active','expired_direct','direct_win','standard_ko_guard','unknown_attack','tree_win','expired_search','expired_before_expansion','node_budget','no_candidates','no_valid_transition','committed_guard','below_threshold']);
+    const diagnosticNumbers=['elapsedMs','budgetMs','guardMs','strategyMs','rootCandidates','attempted','accepted','rejected','completedIterations','maxDepth','improvements','committedRejections','threshold','bestScore'];
+    let workerStatus=candidates.length===1?'single_candidate':'no_budget';
+    const recordDiagnostic=d=>{
+      if(treeDiagnostics.length>=8||!d||!diagnosticPhases.has(d.phase)||!diagnosticReasons.has(d.reason))return;
+      const entry={phase:d.phase,reason:d.reason};
+      for(const key of diagnosticNumbers)if(d[key]===null||Number.isFinite(d[key]))entry[key]=d[key];
+      if(typeof d.changed==='boolean')entry.changed=d.changed;
+      treeDiagnostics.push(entry);
+    };
     if(performance.now()<deadline&&candidates.length>1){
       try{
+        workerStatus='starting';
         proWorker??=new Worker('ui/teacher-pro-worker.js?build='+window.PokecaMobileBuild);
         const worker=proWorker,requestId=++proRequestId;
-        if(performance.now()>=deadline)stopProWorker();
+        if(performance.now()>=deadline){workerStatus='startup_timeout';stopProWorker();}
         else await new Promise(resolve=>{
           let settled=false,timer;
-          const finish=(terminate=false)=>{
+          const finish=(terminate=false,status='completed')=>{
             if(settled)return;
-            settled=true;clearTimeout(timer);
+            settled=true;workerStatus=status;clearTimeout(timer);
             worker.onmessage=worker.onerror=null;
             if(terminate&&proWorker===worker)stopProWorker();
             resolve();
           };
           worker.onmessage=({data})=>{
             if(settled||data?.requestId!==requestId)return;
-            if(performance.now()>=deadline||session!==port.getSessionId()||config!==proConfig||game.status!=='active'){finish(true);return;}
+            if(performance.now()>=deadline||session!==port.getSessionId()||config!==proConfig||game.status!=='active'){finish(true,'late_or_stale');return;}
+            if(data?.diagnostic)recordDiagnostic(data.diagnostic);
             const candidate=byKey.get(JSON.stringify(data?.action));
             if(candidate&&!data.error){action=candidate;receipt=data.receipt||receipt;}
-            if(data?.done)finish(Boolean(data.error));
+            if(data?.done)finish(Boolean(data.error),data.error?'worker_error':'completed');
           };
-          worker.onerror=()=>finish(true);
+          worker.onerror=()=>finish(true,'worker_error');
           const remaining=deadline-performance.now();
-          if(remaining<=0){finish(true);return;}
-          timer=setTimeout(()=>finish(true),remaining);
+          if(remaining<=0){finish(true,'deadline');return;}
+          timer=setTimeout(()=>finish(true,'deadline'),remaining);
           try{worker.postMessage({requestId,observation,legalActions:candidates,build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
-          catch{finish(true);}
+          catch{finish(true,'post_error');}
         });
-      }catch{stopProWorker();}
+      }catch{workerStatus='worker_error';stopProWorker();}
     }
     if(session!==port.getSessionId()||config!==proConfig||game.status!=='active')throw Error('対戦が終了または切り替わりました');
     const thinkMs=menuMs+performance.now()-started;
     config.thinkMs+=thinkMs-menuMs;
-    proReceipts.push({turnNumber,actionType:action.type,policy:proVersion,...receipt,thinkMs,turnThinkMs:config.thinkMs});
+    proReceipts.push({turnNumber,actionType:action.type,policy:proVersion,...receipt,treeDiagnostics,workerStatus,thinkMs,turnThinkMs:config.thinkMs});
     return action;
   }
   let store=null,persistenceReady=false,storageUnavailable=false,saveQueue=Promise.resolve(),saveSequence=0;
