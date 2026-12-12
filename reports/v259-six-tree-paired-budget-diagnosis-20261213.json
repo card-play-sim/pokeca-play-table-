@@ -1,0 +1,212 @@
+{
+  "scope": "Recorded canonical position at step 106; same public observation, identical 100/950ms policy probes; no dispatch; Date.now shim; not Worker/Android timing",
+  "base": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "ref": "5f3e085e36048b3258d2c7c1c132efdae7605ba1",
+  "fixtureRef": "095180d28a4c3491aaa5865c61d8db37a0f836ad",
+  "spec": {
+    "i": 1,
+    "seed": 6121311,
+    "firstPlayer": "you",
+    "candidateSeat": "ai"
+  },
+  "step": 106,
+  "turn": 53,
+  "actor": "you",
+  "menuMs": 800,
+  "menuCount": 30,
+  "types": [
+    "evolve",
+    "play_supporter",
+    "play_item",
+    "play_stadium",
+    "use_ability",
+    "retreat",
+    "end_turn"
+  ],
+  "counts": [
+    {
+      "id": "you",
+      "deckCount": 3,
+      "handCount": 21,
+      "prizes": 6
+    },
+    {
+      "id": "ai",
+      "deckCount": 14,
+      "handCount": 22,
+      "prizes": 3
+    }
+  ],
+  "probeRows": [
+    {
+      "version": "control",
+      "budget": 100,
+      "elapsedMs": 246,
+      "returned": "evolve",
+      "selected": "end_turn",
+      "legal": true,
+      "unchanged": true,
+      "events": [
+        {
+          "type": "evolve",
+          "reason": "public_strategy",
+          "ms": 246,
+          "accepted": false
+        }
+      ],
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "expired_before_tree",
+          "guardMs": 0,
+          "strategyMs": 245
+        }
+      ],
+      "err": null
+    },
+    {
+      "version": "control",
+      "budget": 950,
+      "elapsedMs": 958,
+      "returned": "play_supporter",
+      "selected": "play_supporter",
+      "legal": true,
+      "unchanged": true,
+      "events": [
+        {
+          "type": "evolve",
+          "reason": "public_strategy",
+          "ms": 244,
+          "accepted": true
+        },
+        {
+          "type": "evolve",
+          "reason": "teacher_tree",
+          "ms": 363,
+          "accepted": true
+        },
+        {
+          "type": "play_supporter",
+          "reason": "teacher_tree",
+          "ms": 586,
+          "accepted": true
+        }
+      ],
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 244
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 1
+        },
+        {
+          "phase": "tree",
+          "reason": "expired_search",
+          "elapsedMs": 712,
+          "rootCandidates": 8,
+          "attempted": 22,
+          "accepted": 19,
+          "rejected": 3,
+          "completedIterations": 6,
+          "maxDepth": 3,
+          "improvements": 2,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 126.86000000000001,
+          "changed": true
+        }
+      ],
+      "err": null
+    },
+    {
+      "version": "candidate",
+      "budget": 100,
+      "elapsedMs": 234,
+      "returned": "evolve",
+      "selected": "end_turn",
+      "legal": true,
+      "unchanged": true,
+      "events": [
+        {
+          "type": "evolve",
+          "reason": "public_strategy",
+          "ms": 234,
+          "accepted": false
+        }
+      ],
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "expired_before_tree",
+          "guardMs": 0,
+          "strategyMs": 234
+        }
+      ],
+      "err": null
+    },
+    {
+      "version": "candidate",
+      "budget": 950,
+      "elapsedMs": 966,
+      "returned": "play_supporter",
+      "selected": "play_supporter",
+      "legal": true,
+      "unchanged": true,
+      "events": [
+        {
+          "type": "evolve",
+          "reason": "public_strategy",
+          "ms": 234,
+          "accepted": true
+        },
+        {
+          "type": "evolve",
+          "reason": "teacher_tree",
+          "ms": 284,
+          "accepted": true
+        },
+        {
+          "type": "play_supporter",
+          "reason": "teacher_tree",
+          "ms": 432,
+          "accepted": true
+        }
+      ],
+      "diagnostics": [
+        {
+          "phase": "baseline",
+          "reason": "completed",
+          "guardMs": 0,
+          "strategyMs": 234
+        },
+        {
+          "phase": "information",
+          "reason": "tree_requested",
+          "elapsedMs": 0
+        },
+        {
+          "phase": "tree",
+          "reason": "expired_search",
+          "elapsedMs": 731,
+          "rootCandidates": 8,
+          "attempted": 23,
+          "accepted": 20,
+          "rejected": 3,
+          "completedIterations": 7,
+          "maxDepth": 3,
+          "improvements": 2,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 126.86000000000001,
+          "changed": true
+        }
+      ],
+      "err": null
+    }
+  ]
+}
