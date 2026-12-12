@@ -1,0 +1,83 @@
+{
+  "source": "111.json.gz",
+  "seed": 1269741270,
+  "replayedActions": 38,
+  "originalAction": {
+    "type": "use_ability",
+    "sourceInstanceId": "reference-0-15",
+    "abilityId": "reference-46046-ability-0",
+    "selections": {
+      "target": [
+        "reference-1-78"
+      ]
+    }
+  },
+  "originalOutcome": "loss",
+  "menu": [
+    {
+      "action": {
+        "type": "use_ability",
+        "sourceInstanceId": "reference-0-15",
+        "abilityId": "reference-46046-ability-0",
+        "selections": {
+          "target": [
+            "reference-1-78"
+          ]
+        }
+      },
+      "outcome": "loss"
+    },
+    {
+      "action": {
+        "type": "end_turn"
+      },
+      "outcome": "unknown"
+    }
+  ],
+  "policies": [
+    {
+      "policy": "standard",
+      "action": {
+        "type": "end_turn"
+      },
+      "outcome": "unknown",
+      "inGuardedMenu": true
+    },
+    {
+      "policy": "expired",
+      "action": {
+        "type": "end_turn"
+      },
+      "outcome": "unknown",
+      "inGuardedMenu": true
+    },
+    {
+      "policy": "fallback",
+      "action": {
+        "type": "end_turn"
+      },
+      "outcome": "unknown",
+      "inGuardedMenu": true
+    },
+    {
+      "policy": "pro",
+      "action": {
+        "type": "end_turn"
+      },
+      "outcome": "unknown",
+      "inGuardedMenu": true
+    }
+  ],
+  "proProgress": [
+    {
+      "reason": "public_strategy",
+      "transitions": 0,
+      "depth": 0
+    }
+  ],
+  "standardDispatched": true,
+  "statusAfter": "active",
+  "winnerAfter": null,
+  "elapsedDecisionMs": 88,
+  "scope": "canonical replay, actual standard dispatch; other policies evaluated on same public snapshot; neutral evaluator for pro diagnostic"
+}
