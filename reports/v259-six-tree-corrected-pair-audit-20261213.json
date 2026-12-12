@@ -1,0 +1,110 @@
+{
+  "scope": "Read-only aggregation of existing match records, not a new execution or independent replay. Research checkpoint only.",
+  "candidateRef": "5f3e085e36048b3258d2c7c1c132efdae7605ba1",
+  "runnerRef": "f8caa0b3d94dc7cd4910b7fc4dd09c19f7dc7d0b",
+  "game0Correction": "Existing 950ms rerun part2 replaces the 100ms record for this aggregate only; both records retained. Resumption does not restore policy cache.",
+  "sources": [
+    "reports/v259-six-tree-950ms-game0-budget-rerun-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game1-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game2-part1-20261213.json",
+    "reports/v259-six-tree-950ms-game3-part1-20261213.json",
+    "reports/v259-six-tree-950ms-game4-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game5-part2-20261213.json",
+    "reports/v259-six-tree-950ms-game6-7-continuation-20261213.json",
+    "reports/v259-six-tree-950ms-game8-part1-20261213.json",
+    "reports/v259-six-tree-950ms-game9-part1-20261213.json"
+  ],
+  "aggregate": {
+    "wins": 5,
+    "losses": 5,
+    "actions": 726,
+    "legal": 726,
+    "dispatchOK": 726,
+    "privateZonesClear": 726,
+    "unchanged": 726,
+    "candidateTreeCalls": 341,
+    "controlTreeCalls": 334,
+    "candidateTreeChoices": 24,
+    "controlTreeChoices": 22,
+    "maxTurnMs": 5715,
+    "over10": 0
+  },
+  "paired": {
+    "candidateSweep": 0,
+    "controlSweep": 0,
+    "split": 5,
+    "firstDifferences": [
+      {
+        "seed": 6121310,
+        "step": 46,
+        "turn": 12,
+        "types": [
+          "end_turn",
+          "retreat"
+        ]
+      },
+      {
+        "seed": 6121311,
+        "step": 43,
+        "turn": 11,
+        "types": [
+          "end_turn",
+          "retreat"
+        ]
+      },
+      {
+        "seed": 6121312,
+        "step": 25,
+        "turn": 8,
+        "types": [
+          "end_turn",
+          "retreat"
+        ]
+      },
+      {
+        "seed": 6121313,
+        "unavailable": true
+      },
+      {
+        "seed": 6121314,
+        "step": 49,
+        "turn": 14,
+        "types": [
+          "attach_energy",
+          "retreat"
+        ]
+      }
+    ]
+  },
+  "lossReasonsFourAvailableLogs": {
+    "below_threshold": 89,
+    "node_budget": 13,
+    "completed": 3,
+    "unknown_attack": 7,
+    "ineligible": 9,
+    "expired_search": 1,
+    "no_valid_transition": 24,
+    "no_candidates": 1,
+    "committed_guard": 3
+  },
+  "lossAttackCounts": [
+    5,
+    4,
+    3,
+    null,
+    2
+  ],
+  "limits": [
+    "Game index 6 lacks individual log; its attack count is unknown, not zero.",
+    "Same seat wins each pair; no observed paired winner reversal, not proof of no strength effect.",
+    "Game indexes 0 and 1 finish with prizes remaining on both sides; terminal reason still not verified.",
+    "No Android/Worker timing, no fresh runs.",
+    "Partial-readiness evaluator probes at four positions did not change selected actions."
+  ],
+  "next": [
+    "Replay first divergent positions from the four logged pairs; record full legal candidates, chosen action, active/bench, energy costs, attack availability, and public counterattack risk.",
+    "Do not treat free retreat as automatically good; compare end-turn and retreat through next own turn without accessing hidden information.",
+    "Investigate below_threshold and no_valid_transition with counterfactual legal transitions, then retest candidate on fresh paired seeds.",
+    "Keep main/public unchanged until independent strength and safety checks pass."
+  ]
+}
