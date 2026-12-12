@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {inspectDecision}=require('./command10-strategy-regression-review.cjs');
+const boss={type:'play_supporter',cardId:'s',selections:{bench:['b']}},evolve={type:'evolve',cardId:'e',targetInstanceId:'a'},ability={type:'use_ability',sourceInstanceId:'a',abilityId:'recon'};
+const draw={effectId:'recon',plan:{commands:['SEARCH_DECK','ADD_TO_HAND','RETURN_TO_DECK']}};
+const input=()=>({observation:{referenceEffectValidation:true,status:'active',phase:'main',turnPlayer:'you',players:[{id:'you',active:{id:'a',abilities:[draw]},bench:[],hand:[{id:'s',mainPlan:{mechanic:'BOSS'}},{id:'e',abilities:[]}]},{id:'ai',active:{id:'c'},bench:[{id:'b'}],hand:[]}]},legalActions:[boss,evolve,ability,{type:'end_turn'}]});
+const svc=()=>({record:c=>c,transition:g=>({...g,changed:true}),attacks:()=>({complete:true,best:0}),reply:g=>({complete:true,best:g.changed?200:0})});
+test('visible gust exposes stronger reply without attack gain',()=>assert(inspectDecision(input(),boss,svc()).gust[0].helpsVisibleReplyWithoutAttackGain));
+test('unknown attack coverage never labels harmful gust',()=>{const s=svc();s.attacks=()=>({complete:false,best:0});assert(!inspectDecision(input(),boss,s).gust[0].helpsVisibleReplyWithoutAttackGain);});
+test('evolution information opportunity and unused legal ability',()=>{const x=inspectDecision(input(),evolve,svc()).evolution[0];assert.equal(x.lostInformation,1);assert.deepEqual(x.unusedInformationActions,[ability]);});
+test('end-turn alternatives are recorded not deemed bad',()=>assert.equal(inspectDecision(input(),{type:'end_turn'},svc()).endTurn.available,3));
+test('reject private state',()=>{const x=input();x.observation.players[1].hand=[{}];assert(!inspectDecision(x,boss,svc()).known);});
