@@ -1,0 +1,45 @@
+{
+  "sourceRun": 49113744452,
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "scope": "canonical replay of two recorded positions; fixed projected choice rule; not a complete new match or timing benchmark",
+  "positions": 2,
+  "replayedActions": 86,
+  "abilities": 3,
+  "rows": [
+    {
+      "step": 32,
+      "turn": 7,
+      "replayed": 32,
+      "abilities": 1,
+      "pendingChoices": 0,
+      "handGain": 1,
+      "deckCost": 1,
+      "attackDamage": 70,
+      "prizesTaken": 1,
+      "proof": {
+        "outcome": null,
+        "taken": 1,
+        "knockouts": 1
+      },
+      "battleOutcomeEqual": true
+    },
+    {
+      "step": 54,
+      "turn": 11,
+      "replayed": 54,
+      "abilities": 2,
+      "pendingChoices": 0,
+      "handGain": 2,
+      "deckCost": 2,
+      "attackDamage": 200,
+      "prizesTaken": 2,
+      "proof": {
+        "outcome": null,
+        "taken": 2,
+        "knockouts": 1
+      },
+      "battleOutcomeEqual": true
+    }
+  ],
+  "workflowRun": 49114742059
+}
