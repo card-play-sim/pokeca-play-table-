@@ -1,0 +1,23 @@
+name: v260 recorded multi turn prize plan audit
+on:
+  push:
+    branches: [research/v260-human-strategy-20261213]
+    paths: ['.github/workflows/v260-prize-plan-audit.yml','research/teacher-ai/v260-prize-plan*.cjs']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node research/teacher-ai/v260-prize-plan-audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v260-prize-plan-audit
+          path: test-results/v260-prize-plan-audit.json
+          if-no-files-found: warn
