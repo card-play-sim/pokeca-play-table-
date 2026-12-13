@@ -1,0 +1,313 @@
+{
+  "sourceRun": 49114941310,
+  "scope": "offline route arithmetic and scoring; static hypothetical targets, no future win proof or actual action selection",
+  "all": 934,
+  "eligible": 828,
+  "knownPrimary": 824,
+  "completeRoutes": 484,
+  "partialRoutes": 340,
+  "lines": 4020,
+  "changedValues": 824,
+  "checks": 17963,
+  "maxEvalMs": 6.60249500000009,
+  "totalEvalMs": 157.78968000000418,
+  "examples": [
+    {
+      "match": 1,
+      "step": 5,
+      "turn": 2,
+      "route": {
+        "holder": "reference-1-73",
+        "attacker": "ゲノセクトex",
+        "attack": "プロテクトチャージ",
+        "credit": 2,
+        "complete": false,
+        "effort": 6.5,
+        "score": 0.10256410256410256,
+        "targets": [
+          {
+            "target": "reference-0-14",
+            "name": "ヨマワル",
+            "active": true,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 4
+          },
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 4
+          }
+        ]
+      }
+    },
+    {
+      "match": 1,
+      "step": 12,
+      "turn": 4,
+      "route": {
+        "holder": "reference-1-62",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "credit": 2,
+        "complete": false,
+        "effort": 5.5,
+        "score": 0.12121212121212122,
+        "targets": [
+          {
+            "target": "reference-0-14",
+            "name": "ヨマワル",
+            "active": true,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": false,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 3
+          }
+        ]
+      }
+    },
+    {
+      "match": 1,
+      "step": 24,
+      "turn": 6,
+      "route": {
+        "holder": "reference-1-62",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "credit": 3,
+        "complete": false,
+        "effort": 7,
+        "score": 0.21428571428571427,
+        "targets": [
+          {
+            "target": "reference-0-14",
+            "name": "ヨマワル",
+            "active": true,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": false,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドラメシヤ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          }
+        ]
+      }
+    },
+    {
+      "match": 1,
+      "step": 41,
+      "turn": 8,
+      "route": {
+        "holder": "reference-1-62",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "credit": 5,
+        "complete": true,
+        "effort": 12,
+        "score": 0.4166666666666667,
+        "targets": [
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": true,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-17",
+            "name": "スボミー",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-8",
+            "name": "ドラメシヤ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-15",
+            "name": "ヨマワル",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          }
+        ]
+      }
+    },
+    {
+      "match": 1,
+      "step": 57,
+      "turn": 10,
+      "route": {
+        "holder": "reference-1-62",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "credit": 4,
+        "complete": true,
+        "effort": 9.5,
+        "score": 0.42105263157894735,
+        "targets": [
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": true,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-17",
+            "name": "スボミー",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-8",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          }
+        ]
+      }
+    },
+    {
+      "match": 1,
+      "step": 68,
+      "turn": 12,
+      "route": {
+        "holder": "reference-1-62",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "credit": 4,
+        "complete": true,
+        "effort": 9.5,
+        "score": 0.42105263157894735,
+        "targets": [
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": true,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-17",
+            "name": "スボミー",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-8",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          }
+        ]
+      }
+    }
+  ],
+  "workflowRun": 49116902659
+}
