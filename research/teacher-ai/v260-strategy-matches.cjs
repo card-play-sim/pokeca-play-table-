@@ -9,8 +9,8 @@ const {assertVisible, selectStrategy} = require('./v260-strategy-policy.cjs');
 const {sharedDevelopment} = require('./v260-strategy-integration.cjs');
 const data = require('../../reports/v260-human-strategy-20261213/baseline-and-regression.json');
 
-const {engine, runtime, publicExchange} = loadStrategyEngine();
-const engineContext = {engine, runtime, publicExchange};
+const engineContext = loadStrategyEngine();
+const {engine, runtime} = engineContext;
 const output = process.env.POKECA_STRATEGY_OUTPUT ?? 'test-results/v260-strategy';
 const clone = value => JSON.parse(JSON.stringify(value));
 const json = JSON.stringify;

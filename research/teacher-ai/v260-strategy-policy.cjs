@@ -52,7 +52,7 @@ function createEvaluation(runtime, expired, metrics) {
 function selectStrategy(engineContext, input, {
   candidate, expired, gateExpired, tacticalExpired,
 }) {
-  const {engine, runtime, publicExchange} = engineContext;
+  const {engine, runtime, publicExchange, filterRepeatedEnergyMoves} = engineContext;
   const {observation, legalActions} = input;
   const actor = observation.pendingPrizeSelection?.playerId
     ?? observation.pendingReferenceChoice?.playerId ?? observation.turnPlayer;
@@ -60,25 +60,32 @@ function selectStrategy(engineContext, input, {
   const withoutDraw = legalActions.filter(action => action.type !== 'draw');
   const legal = withoutDraw.length ? withoutDraw : legalActions;
   const gate = engine.publicTerminalSafety(observation, actor, legal, {expired: gateExpired});
-  const safeInput = {observation, legalActions: gate.actions};
-  const metrics = {planned: 0, reweighted: 0, treeEvaluations: 0};
+  let safeInput = {observation, legalActions: gate.actions};
+  const metrics = {planned: 0, reweighted: 0, treeEvaluations: 0, energyMovesFiltered: 0};
   const branches = new Map();
   const report = (action, reason, extra = {}) => ({
     action, reason, ...extra, ...metrics, branchScores: [...branches.values()],
   });
   if (gate.win) return report(gate.win, 'terminal_gate');
+  if (candidate && !expired()) {
+    const filtered = filterRepeatedEnergyMoves(safeInput, runtime);
+    if (!expired()) {
+      metrics.energyMovesFiltered = safeInput.legalActions.length - filtered.legalActions.length;
+      safeInput = filtered;
+    }
+  }
 
-  let action = gate.actions.find(a => a.type === 'attack_turn')
-    ?? gate.actions.find(a => a.type === 'end_turn') ?? gate.actions[0];
+  let action = safeInput.legalActions.find(a => a.type === 'attack_turn')
+    ?? safeInput.legalActions.find(a => a.type === 'end_turn') ?? safeInput.legalActions[0];
   assert(action);
   let receipt = {reason: 'safe_legal_action'};
   let progressed = action;
-  if (gate.actions.length > 1 && !expired()) {
+  if (safeInput.legalActions.length > 1 && !expired()) {
     const selected = engine.chooseTeacherProCandidate(safeInput, {
       expired,
       evaluate: candidate ? createEvaluation(runtime, expired, metrics) : scoreLegacy,
       onProgress(next, why) {
-        if (expired() || !gate.actions.includes(next)) return;
+        if (expired() || !safeInput.legalActions.includes(next)) return;
         action = next;
         progressed = next;
         receipt = why;
@@ -91,7 +98,7 @@ function selectStrategy(engineContext, input, {
         }
       },
     });
-    if (!expired() && gate.actions.includes(selected)) {
+    if (!expired() && safeInput.legalActions.includes(selected)) {
       action = selected;
       if (action !== progressed) receipt = {reason: 'public_tree_choice'};
     }

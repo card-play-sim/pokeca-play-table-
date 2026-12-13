@@ -12,7 +12,8 @@ function loadStrategyEngine() {
   const context = {window: {}, performance, setTimeout};
   const expose = `globalThis.research = {
     runtime: require('./pokeca_reference_effect_runtime'),
-    publicExchange
+    publicExchange,
+    filterRepeatedEnergyMoves
   };\n`;
   vm.runInNewContext(source.replace(marker, expose + marker), context);
   return {engine: context.window.Pokeca, ...context.research};
