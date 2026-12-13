@@ -1,0 +1,26 @@
+{
+  "checks": 15,
+  "rows": [
+    "prefer charged evolution target",
+    "unchanged public input",
+    "already better choice retained",
+    "expired budget",
+    "preview bound",
+    "own final prize",
+    "opponent final prize",
+    "reject private hand",
+    "reject private RNG",
+    "no alternate legal target",
+    "hidden order invariance",
+    "canonical gateway dispatch",
+    "retain repeatable information role",
+    "evolved target retains attached energy",
+    "prepared main attack deficit now one"
+  ],
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "scope": "constructed tournament position; compare supplied legal evolution candidate, not end-to-end policy win rate",
+  "selected": "charged bench target",
+  "remainingInformationSources": 1,
+  "actualWinRate": null,
+  "workflowRun": 49113530962
+}
