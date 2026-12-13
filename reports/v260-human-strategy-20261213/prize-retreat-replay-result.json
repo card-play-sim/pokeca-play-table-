@@ -1,0 +1,41 @@
+{
+  "sourceRun": 49114941310,
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "scope": "canonical replay of two independent recorded positions; fixed projected choice rule; not a complete new match or timing benchmark",
+  "positions": 2,
+  "replayedActions": 102,
+  "prizes": 4,
+  "rows": [
+    {
+      "step": 50,
+      "turn": 9,
+      "replayed": 50,
+      "startingActive": "ユンゲラー",
+      "targetName": "ドデカバシ",
+      "defenderName": "ドラパルトex",
+      "payment": 1,
+      "baselineDamage": 30,
+      "candidateDamage": 220,
+      "baselinePrizes": 0,
+      "candidatePrizes": 2,
+      "pendingChoices": 1,
+      "actualKnockout": true
+    },
+    {
+      "step": 52,
+      "turn": 11,
+      "replayed": 52,
+      "startingActive": "ユンゲラー",
+      "targetName": "ドデカバシ",
+      "defenderName": "ドラパルトex",
+      "payment": 1,
+      "baselineDamage": 30,
+      "candidateDamage": 220,
+      "baselinePrizes": 0,
+      "candidatePrizes": 2,
+      "pendingChoices": 1,
+      "actualKnockout": true
+    }
+  ],
+  "workflowRun": 49115642031
+}
