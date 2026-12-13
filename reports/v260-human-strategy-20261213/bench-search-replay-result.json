@@ -1,0 +1,131 @@
+{
+  "sourceRun": 49114941310,
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "scope": "canonical replay of original loss with independent search branches; legal menu selection only; no full counterfactual win claim",
+  "replayedActions": 72,
+  "originalWinner": "ai",
+  "positions": 3,
+  "successfulSearches": 3,
+  "rows": [
+    {
+      "step": 57,
+      "turn": 13,
+      "active": "メタング",
+      "beforeBench": 1,
+      "afterBench": 5,
+      "newBench": [
+        "ダンバル",
+        "ゲノセクトex",
+        "ゲノセクトex",
+        "メガエアームドex"
+      ],
+      "menuChoices": 1,
+      "selectionSteps": 0,
+      "attackStillLegal": true,
+      "before": {
+        "terminal": {
+          "outcome": null,
+          "taken": 0,
+          "knockouts": 0
+        },
+        "attack": {
+          "damage": 60,
+          "exact": true
+        }
+      },
+      "after": {
+        "terminal": {
+          "outcome": null,
+          "taken": 0,
+          "knockouts": 0
+        },
+        "attack": {
+          "damage": 60,
+          "exact": true
+        }
+      }
+    },
+    {
+      "step": 64,
+      "turn": 15,
+      "active": "メタング",
+      "beforeBench": 1,
+      "afterBench": 5,
+      "newBench": [
+        "ダンバル",
+        "ゲノセクトex",
+        "ゲノセクトex",
+        "メガエアームドex"
+      ],
+      "menuChoices": 1,
+      "selectionSteps": 0,
+      "attackStillLegal": true,
+      "before": {
+        "terminal": {
+          "outcome": null,
+          "taken": 1,
+          "knockouts": 1
+        },
+        "attack": {
+          "damage": 60,
+          "exact": true,
+          "prizes": 1,
+          "win": false
+        }
+      },
+      "after": {
+        "terminal": {
+          "outcome": null,
+          "taken": 1,
+          "knockouts": 1
+        },
+        "attack": {
+          "damage": 60,
+          "exact": true,
+          "prizes": 1,
+          "win": false
+        }
+      }
+    },
+    {
+      "step": 70,
+      "turn": 17,
+      "active": "メタング",
+      "beforeBench": 0,
+      "afterBench": 5,
+      "newBench": [
+        "ダンバル",
+        "ゲノセクトex",
+        "ゲノセクトex",
+        "メガエアームドex",
+        "シェイミ"
+      ],
+      "menuChoices": 1,
+      "selectionSteps": 0,
+      "attackStillLegal": true,
+      "before": {
+        "terminal": {
+          "outcome": null,
+          "taken": 0,
+          "knockouts": 0
+        },
+        "attack": {
+          "damage": 60,
+          "exact": true
+        }
+      },
+      "after": {
+        "terminal": {
+          "outcome": null,
+          "taken": 0,
+          "knockouts": 0
+        },
+        "attack": {
+          "damage": 60,
+          "exact": true
+        }
+      }
+    }
+  ],
+  "workflowRun": 49118389537
+}
