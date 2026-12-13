@@ -130,7 +130,51 @@ function analyseGame(game, index) {
   return {index, spec: game.spec, outcome: game.outcome, terminal: game.endReason, rows};
 }
 
-function main(output) {
+async function dispatchAlternative(change, decks) {
+  const receipt = JSON.parse(brotliDecompressSync(fs.readFileSync(path.join(old,
+    'hundred-' + change.index + '.json.br'))));
+  let seed = receipt.spec.seed;
+  const rng = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const engine = makeEngine(seed, true);
+  const built = engine.build({decks: receipt.spec.decks.map(id => decks.find(deck => deck.id === id))},
+    {rng, firstPlayer: receipt.spec.firstPlayer, firstDeck: 0});
+  assert(built.ok);
+  let game = built.game;
+  const setup = engine.createPort({getGame: () => game, setGame: value => {game = value;}});
+  assert(setup.loadGame(game).ok);
+  const ui = {getSnapshot: () => JSON.parse(key(game)), getView: who => engine.adapter.view(game, who),
+    dispatch: (who, action) => engine.canonical.executeCanonicalAction(game, who, action)};
+  const actor = receipt.spec.candidateSeat;
+  const count = () => {
+    const side = game.players.find(player => player.id === actor);
+    return {deck: side.deck.length, prizes: side.prizes,
+      activeEnergy: side.active?.energyCards?.map(card => card.energyType)};
+  };
+  let before;
+  for (const row of receipt.log.slice(0, change.step + 1)) {
+    assert.equal(game.turnNumber, row.turn);
+    assert.equal(game.pendingPrizeSelection?.playerId || game.pendingReferenceChoice?.playerId || game.turnPlayer, row.actor);
+    if (row.step === change.step) before = count();
+    const result = await engine.ai.chooseAndDispatch(ui, row.actor, input => {
+      const expected = row.step === change.step ? change.after.action : row.chosen.action;
+      const action = input.legalActions.find(candidate => key(candidate) === key(expected));
+      assert(action, 'Replay action was absent from the canonical menu');
+      return action;
+    });
+    assert(result.ok && !result.aiDiagnostic.truncated, 'Replay dispatch failed');
+  }
+  const pendingPrizes = game.pendingPrizeSelection?.playerId === actor ? game.pendingPrizeSelection.count : 0;
+  const after = count();
+  if (change.after.reason === 'prize_before_refill') assert(pendingPrizes > 0 || before.prizes > after.prizes);
+  if (change.after.reason === 'extend_prize_runway') assert(after.deck > before.deck);
+  if (change.after.reason === 'prepare_known_followup') assert(after.activeEnergy.length > before.activeEnergy.length);
+  return {game: change.index, step: change.step, reason: change.after.reason, before, after, pendingPrizes};
+}
+
+async function main(output) {
   const manifest = JSON.parse(fs.readFileSync(path.join(old, 'hundred-manifest.json')));
   const prior = JSON.parse(fs.readFileSync(path.join(old, 'hundred-summary.json')));
   const losses = [];
@@ -195,7 +239,12 @@ function main(output) {
   assert(selected.prizes >= expensive.prizes && selected.ids.length < expensive.ids.length);
   const paymentReplay = {game: 1, step: 91, originalCost: expensive.ids.length, cost: selected.ids.length,
     prizes: selected.prizes, impactBefore: expensive.impact, impactAfter: selected.impact};
-  const summary = {paymentReplay, priorPreparation: preparationTotals, noMaterialGainRootCandidates: allowedRootHistogram,
+  const canonicalDispatches = [];
+  for (const index of [1, 28, 88, 90]) {
+    const change = changes.find(row => row.index === index);
+    canonicalDispatches.push(await dispatchAlternative(change, manifest.decks));
+  }
+  const summary = {paymentReplay, canonicalDispatches, priorPreparation: preparationTotals, noMaterialGainRootCandidates: allowedRootHistogram,
     replayPreparation: detail, losses: losses.length, actions: losses.reduce((n, game) => n + game.rows.length, 0),
     stalledTurns: stalledTurns.length, stalledTurnCategories: rates, changes};
   fs.writeFileSync(path.join(output, 'regression.json'), JSON.stringify(summary, null, 2) + '\n');
@@ -205,4 +254,4 @@ function main(output) {
   console.log(key({...summary, changes: changes.map(row => [row.index, row.step, row.after.reason])}));
 }
 
-if (require.main === module) main(process.argv[2]);
+if (require.main === module) main(process.argv[2]).catch(error => {console.error(error); process.exitCode = 1;});

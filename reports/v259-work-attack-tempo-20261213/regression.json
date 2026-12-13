@@ -8,6 +8,92 @@
     "impactBefore": 8,
     "impactAfter": 2
   },
+  "canonicalDispatches": [
+    {
+      "game": 1,
+      "step": 91,
+      "reason": "prize_before_refill",
+      "before": {
+        "deck": 5,
+        "prizes": 5,
+        "activeEnergy": [
+          "闘",
+          "雷"
+        ]
+      },
+      "after": {
+        "deck": 5,
+        "prizes": 3,
+        "activeEnergy": [
+          "闘",
+          "雷"
+        ]
+      },
+      "pendingPrizes": 0
+    },
+    {
+      "game": 28,
+      "step": 119,
+      "reason": "extend_prize_runway",
+      "before": {
+        "deck": 0,
+        "prizes": 2,
+        "activeEnergy": [
+          "雷",
+          "闘"
+        ]
+      },
+      "after": {
+        "deck": 8,
+        "prizes": 2,
+        "activeEnergy": [
+          "雷",
+          "闘"
+        ]
+      },
+      "pendingPrizes": 0
+    },
+    {
+      "game": 88,
+      "step": 28,
+      "reason": "prepare_known_followup",
+      "before": {
+        "deck": 44,
+        "prizes": 6,
+        "activeEnergy": []
+      },
+      "after": {
+        "deck": 44,
+        "prizes": 6,
+        "activeEnergy": [
+          "雷"
+        ]
+      },
+      "pendingPrizes": 0
+    },
+    {
+      "game": 90,
+      "step": 21,
+      "reason": "prize_before_refill",
+      "before": {
+        "deck": 44,
+        "prizes": 6,
+        "activeEnergy": [
+          "雷",
+          "闘"
+        ]
+      },
+      "after": {
+        "deck": 44,
+        "prizes": 6,
+        "activeEnergy": [
+          "雷",
+          "闘"
+        ]
+      },
+      "pendingPrizes": 1
+    }
+  ],
   "priorPreparation": {
     "ineligible": 2388,
     "no_material_gain": 592,
