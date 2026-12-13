@@ -9,15 +9,19 @@ function exactCurrentAttackLines(input,runtime){
     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
  const own=g.players.find(p=>p.id===actor);
  if(!own?.active)return null;
- const card=runtime.record(own.active),rows=[],unknown=[];
+ const card=runtime.record(own.active),rows=[],unknown=[],proofOnly=[];
  for(const a of input.legalActions.filter(x=>x.type==='attack_turn')){
   const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
   const proof=runtime.previewAITerminal(g,actor,a),attack=card?.attacks?.[a.attackIndex];
   const row={attack:attack?.name??null,mechanic:attack?.plan?.mechanic??null,
     printed:attack?.damage??null,variable:!/^\d+$/.test(String(attack?.damage)),action:a};
-  if(!hit?.exact||!Number.isFinite(hit.damage)||!proof){unknown.push(row);continue;}
+  if(!hit?.exact||!Number.isFinite(hit.damage)||!proof){
+   if(proof)proofOnly.push({...row,damage:null,prizes:proof.taken,knockouts:proof.knockouts,terminal:proof.outcome});
+   else unknown.push(row);
+   continue;
+  }
   rows.push({...row,damage:hit.damage,prizes:proof.taken,knockouts:proof.knockouts,terminal:proof.outcome,energyAfterAttack:hit.energyAfterAttack??null});
  }
- return {rows,unknown};
+ return {rows,proofOnly,unknown};
 }
 module.exports={exactCurrentAttackLines};
