@@ -1,0 +1,38 @@
+{
+  "sourceRun": 49117060124,
+  "scope": "same evaluator, same tree budget and threshold; retain best admissible sampled leaf, without removing committed-route veto; 17 recorded affected positions",
+  "all": 577,
+  "eligible": 17,
+  "checks": 68,
+  "changed": 0,
+  "legacy": {
+    "entered": 17,
+    "unknownAttack": 0,
+    "explored": 17,
+    "treeSelected": 0,
+    "freeInformation": 0,
+    "attempted": 409,
+    "successful": 372,
+    "veto": 1226,
+    "vetoPositions": 17,
+    "rootTruncated": 7,
+    "noEligibleLeaf": 10,
+    "belowThreshold": 7
+  },
+  "modern": {
+    "entered": 17,
+    "unknownAttack": 0,
+    "explored": 17,
+    "treeSelected": 0,
+    "freeInformation": 0,
+    "attempted": 409,
+    "successful": 372,
+    "veto": 0,
+    "vetoPositions": 0,
+    "rootTruncated": 7,
+    "noEligibleLeaf": 8,
+    "belowThreshold": 9
+  },
+  "rows": [],
+  "workflowRun": 49117671699
+}
