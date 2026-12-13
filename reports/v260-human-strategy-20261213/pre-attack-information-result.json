@@ -1,0 +1,25 @@
+{
+  "sourceRun": 49113744452,
+  "scope": "offline recorded legal menu; not ability execution or win rate",
+  "all": 376,
+  "attacks": 24,
+  "changes": 2,
+  "checks": 86,
+  "rows": [
+    {
+      "match": 4,
+      "step": 32,
+      "turn": 7,
+      "from": "attack_turn",
+      "to": "use_ability"
+    },
+    {
+      "match": 4,
+      "step": 54,
+      "turn": 11,
+      "from": "attack_turn",
+      "to": "use_ability"
+    }
+  ],
+  "workflowRun": 49114574021
+}
