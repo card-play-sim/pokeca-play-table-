@@ -8,14 +8,14 @@ const helper=read('v260-role-attachment.cjs').replace("const {describeRoles,role
 const needle='module.exports = { chooseTeacherProCandidate,';
 assert.equal(bundle.split(needle).length,2);
 const ctx={window:{},console,performance,setTimeout};
-vm.runInNewContext(bundle.replace(needle,roles+'\n'+helper+`
+vm.runInNewContext(bundle.replace(needle,'(()=>{\n'+roles+'\n'+helper+`
 globalThis.__chooseAttachment=(i,n,o)=>chooseRoleAttachment(i,n,require('./pokeca_reference_effect_runtime'),o);
 globalThis.__attachmentPreview=(i,a)=>{
  const runtime=require('./pokeca_reference_effect_runtime'),g=i.observation,who=g.turnPlayer;
  const next=runtime.previewAITransition(g,who,a,{tactical:true});
  return next?preparationValue(next,who,runtime):null;
 };
-`+needle),ctx);
+\n})();\n`+needle),ctx);
 const files=fs.readdirSync(archive).filter(p=>/^v260-paired-\d+\.json\.br$/.test(p));
 assert.equal(files.length,10);
 const json=JSON.stringify;
