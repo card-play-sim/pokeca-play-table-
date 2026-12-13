@@ -1,0 +1,65 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const data=require('../../reports/v260-human-strategy-20261213/baseline-and-regression.json');
+const roles=require('./v260-dynamic-roles.cjs');
+const source=fs.readFileSync('ui/engine.bundle.js','utf8');
+const helper=fs.readFileSync('research/teacher-ai/v260-dynamic-roles.cjs','utf8').replace('module.exports={roleInformation,rolePayment,describeRoles};','');
+const needle='module.exports = { chooseTeacherProCandidate,';
+assert.equal(source.split(needle).length,2);
+const ctx={window:{},console,performance,setTimeout};
+vm.runInNewContext(source.replace(needle,helper+"\nglobalThis.__roles=(g,a)=>describeRoles(g,a,require('./pokeca_reference_effect_runtime'));\n"+needle),ctx);
+const e=ctx.window.Pokeca, id=c=>c?.id||c?.cardId,clone=x=>JSON.parse(JSON.stringify(x));
+const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+const rows=[];
+function check(name,fn){fn();rows.push(name);}
+check('different colored costs',()=>assert.deepEqual(roles.rolePayment(['炎','超'],[['炎'],['炎']]),{colored:1,generic:0,total:1}));
+check('one flexible unit cannot pay twice',()=>assert.deepEqual(roles.rolePayment(['炎','超'],[['炎','超']]),{colored:1,generic:0,total:1}));
+check('flexible unit reassigned',()=>assert.deepEqual(roles.rolePayment(['炎','超'],[['炎','超'],['炎']]),{colored:0,generic:0,total:0}));
+check('generic costs independent',()=>assert.deepEqual(roles.rolePayment(['炎','無色','無色'],[['炎'],['超']]),{colored:0,generic:1,total:1}));
+check('unknown cost stays unknown',()=>assert.equal(roles.rolePayment(['?'],[]),null));
+const own=g=>g.players.find(p=>p.id==='you');
+function take(p,name){for(const z of [p.hand,p.deck]){const i=z.findIndex(c=>c.name===name);if(i>=0)return z.splice(i,1)[0];}return null;}
+let g,sourceCard;
+for(let seed=100;seed<600;seed++){
+ const built=e.createReferenceValidationMatch({decks:data.decks.slice(0,2)},{rng:rng(seed),firstPlayer:'you',firstDeck:0});
+ if(!built.ok||built.game.pendingReferenceChoice)continue;
+ const p=own(built.game),basic=p.bench.find(c=>c.name==='ドラメシヤ');
+ if(!basic)continue;
+ const mid=take(p,'ドロンチ'),high=take(p,'ドラパルトex');
+ if(!mid||!high)continue;
+ g=built.game;p.hand.push(mid,high);g.turnNumber=3;
+ const port=e.createUIPort({getGame:()=>g,setGame:v=>{g=v;}});
+ const a=e.getLegalActions(g,'you').actions.find(a=>a.type==='evolve'&&a.cardId===id(mid)&&a.targetInstanceId===id(basic));
+ if(!a||!port.dispatch('you',a).ok)continue;
+ sourceCard=own(g).bench.find(c=>c.name==='ドロンチ');
+ if(sourceCard)break;
+}
+assert(g&&sourceCard,'tournament evolution fixture');
+g.turnNumber=5;
+const view=()=>e.getAIPolicyOptions(g,'you').observation;
+const snapshot=JSON.stringify(g),before=ctx.__roles(view(),'you');
+check('actual Drakloak recognized as repeatable information role',()=>assert(before.informationSources.includes(id(sourceCard))));
+check('known evolution from own hand',()=>assert(before.rows.find(r=>r.id===id(sourceCard)).knownEvolutions>=1));
+check('role evaluation does not mutate game',()=>assert.equal(JSON.stringify(g),snapshot));
+check('primary and reserve do not double count a Pokemon',()=>assert(!before.primary||before.primary!==before.reserve));
+const privateVariant=clone(g);for(const p of privateVariant.players){p.deck.reverse();p.prizeCards.reverse();}
+check('private order invariance',()=>assert.equal(JSON.stringify(ctx.__roles(e.getAIPolicyOptions(privateVariant,'you').observation,'you')),JSON.stringify(before)));
+const leaked=clone(view());leaked.players.find(p=>p.id==='ai').hand=[{id:'private'}];
+check('private hand rejected',()=>assert.equal(ctx.__roles(leaked,'you'),null));
+const port=e.createUIPort({getGame:()=>g,setGame:v=>{g=v;}});
+const evo=e.getLegalActions(g,'you').actions.find(a=>a.type==='evolve'&&a.targetInstanceId===id(sourceCard));
+assert(evo);assert(port.dispatch('you',evo).ok);
+const after=ctx.__roles(view(),'you'),high=own(g).bench.find(c=>c.name==='ドラパルトex');
+assert(high);
+const highRole=after.rows.find(r=>r.id===id(high));
+check('evolution changes information role',()=>assert(!highRole.information&&after.informationSources.length<before.informationSources.length));
+const attack=highRole.attacks.find(a=>a.name==='ファントムダイブ');
+check('actual primary attack has two colored costs',()=>assert.equal(attack.payment.colored,2));
+const energy=take(own(g),'基本炎エネルギー');assert(energy);own(g).hand.push(energy);
+const target=own(g).bench.findIndex(c=>id(c)===id(high));
+const attach=e.getLegalActions(g,'you').actions.find(a=>a.type==='attach_energy'&&a.target===target&&own(g).hand[a.cardIndex]?.id===id(energy));
+assert(attach);assert(port.dispatch('you',attach).ok);
+const updated=ctx.__roles(view(),'you').rows.find(r=>r.id===id(high)).attacks.find(a=>a.name==='ファントムダイブ');
+check('legal attachment decreases colored deficit by one',()=>assert.equal(updated.payment.colored,attack.payment.colored-1));
+const report={checks:rows.length,rows,baseline:data.baseline,scope:'role descriptors only; constructed tournament-deck fixture; no policy change or win rate claim',before:{informationSources:before.informationSources.length},after:{informationSources:after.informationSources.length,phantomDive:attack.payment,afterAttach:updated.payment}};
+fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/v260-dynamic-roles.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report));
