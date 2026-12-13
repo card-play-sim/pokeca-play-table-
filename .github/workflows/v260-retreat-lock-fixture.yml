@@ -1,0 +1,23 @@
+name: v260 canonical retreat lock fixture
+on:
+  push:
+    branches: [research/v260-human-strategy-20261213]
+    paths: ['.github/workflows/v260-retreat-lock-fixture.yml','research/teacher-ai/v260-retreat-lock-fixture.cjs']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node research/teacher-ai/v260-retreat-lock-fixture.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v260-retreat-lock-fixture
+          path: test-results/v260-retreat-lock-fixture.json
+          if-no-files-found: warn
