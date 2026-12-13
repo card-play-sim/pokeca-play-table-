@@ -1,0 +1,38 @@
+name: v260 recorded plan tree selection audit
+on:
+  push:
+    branches: [research/v260-human-strategy-20261213]
+    paths: ['.github/workflows/v260-plan-tree-selection-audit.yml','research/teacher-ai/v260-plan-tree-selection-audit.cjs']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '49117060124'
+          github-token: ${{ github.token }}
+          pattern: 'v260-prize-plan-paired-*'
+          path: /tmp/v260-fourth-ten
+      - name: Compare tree selection on identical saved positions
+        run: node research/teacher-ai/v260-plan-tree-selection-audit.cjs /tmp/v260-fourth-ten reports/v260-human-strategy-20261213/prize-plan-ten-archive
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v260-plan-tree-selection-analysis
+          path: reports/v260-human-strategy-20261213/prize-plan-ten-archive/tree-selection-analysis.json
+          if-no-files-found: warn
+      - name: Preserve original receipts and diagnosis
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/v260-human-strategy-20261213/prize-plan-ten-archive
+          git commit -m 'Evidence: preserve fourth ten match receipts and tree selection audit [skip ci]'
+          git push origin HEAD:refs/heads/research/v260-human-strategy-20261213
