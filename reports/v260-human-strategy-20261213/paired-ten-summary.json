@@ -1,0 +1,279 @@
+{
+  "run": 49113744452,
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "candidate": "6c583d960791989cef3054a36ed61b866c95c652",
+  "wins": 5,
+  "losses": 5,
+  "actions": 376,
+  "changes": 0,
+  "privacyChecks": 30,
+  "maxActionMs": 466.9333569999999,
+  "maxTurnMs": 3039.9084220000004,
+  "adopt": false,
+  "expand": false,
+  "scope": "Node runner, not Android; no action changes, no evidence of strength gain",
+  "rows": [
+    {
+      "spec": {
+        "index": 0,
+        "pair": 0,
+        "seed": 912000,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 31,
+      "changes": 0,
+      "privacyChecks": 3,
+      "maxActionMs": 323.77101800000037,
+      "maxTurnMs": 819.4247879999999
+    },
+    {
+      "spec": {
+        "index": 1,
+        "pair": 0,
+        "seed": 912000,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 31,
+      "changes": 0,
+      "privacyChecks": 3,
+      "maxActionMs": 312.71959400000014,
+      "maxTurnMs": 763.6861580000002
+    },
+    {
+      "spec": {
+        "index": 2,
+        "pair": 1,
+        "seed": 912000,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 32,
+      "changes": 0,
+      "privacyChecks": 3,
+      "maxActionMs": 239.0646499999998,
+      "maxTurnMs": 721.8489650000004
+    },
+    {
+      "spec": {
+        "index": 3,
+        "pair": 1,
+        "seed": 912000,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 32,
+      "changes": 0,
+      "privacyChecks": 3,
+      "maxActionMs": 355.79557399999976,
+      "maxTurnMs": 1088.4795040000001
+    },
+    {
+      "spec": {
+        "index": 4,
+        "pair": 2,
+        "seed": 912001,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "ESMSUy-LK8Ccq-yyyRMp"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 63,
+      "changes": 0,
+      "privacyChecks": 5,
+      "maxActionMs": 368.350915,
+      "maxTurnMs": 2249.5498949999974
+    },
+    {
+      "spec": {
+        "index": 5,
+        "pair": 2,
+        "seed": 912001,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "ESMSUy-LK8Ccq-yyyRMp"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 63,
+      "changes": 0,
+      "privacyChecks": 5,
+      "maxActionMs": 466.9333569999999,
+      "maxTurnMs": 3039.9084220000004
+    },
+    {
+      "spec": {
+        "index": 6,
+        "pair": 3,
+        "seed": 912001,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "ESMSUy-LK8Ccq-yyyRMp"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 26,
+      "changes": 0,
+      "privacyChecks": 2,
+      "maxActionMs": 172.72404400000005,
+      "maxTurnMs": 689.5454419999999
+    },
+    {
+      "spec": {
+        "index": 7,
+        "pair": 3,
+        "seed": 912001,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "ESMSUy-LK8Ccq-yyyRMp"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 26,
+      "changes": 0,
+      "privacyChecks": 2,
+      "maxActionMs": 150.00516099999982,
+      "maxTurnMs": 622.6988629999998
+    },
+    {
+      "spec": {
+        "index": 8,
+        "pair": 4,
+        "seed": 912002,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "XRSpyM-EaOki6-XRypyR"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 36,
+      "changes": 0,
+      "privacyChecks": 2,
+      "maxActionMs": 367.8268479999997,
+      "maxTurnMs": 826.8174179999999
+    },
+    {
+      "spec": {
+        "index": 9,
+        "pair": 4,
+        "seed": 912002,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "XRSpyM-EaOki6-XRypyR"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 36,
+      "changes": 0,
+      "privacyChecks": 2,
+      "maxActionMs": 301.7179899999999,
+      "maxTurnMs": 697.5504860000003
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16676435265,
+      "name": "v260-paired-3",
+      "digest": "sha256:568ad29dfc3e150d3673a5727c82c7c34b75dfd5d80a0496cc6d67b423be18f6",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16676425508,
+      "name": "v260-paired-8",
+      "digest": "sha256:abf78f8e0361684dfee0826a720f9cd4b868aca8db31559edce790aecac31211",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16676205804,
+      "name": "v260-paired-2",
+      "digest": "sha256:d4d60191d6212c522c281d927c0838912bc9cceef4f54f61570738c3e915e4f3",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16676031887,
+      "name": "v260-paired-6",
+      "digest": "sha256:ffc43c852bf93d2ff4320bc214f0960f7efd5e5ed509f6256df7747a276ed859",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16675888538,
+      "name": "v260-paired-7",
+      "digest": "sha256:6d86b505b1451b9bdf738e8974fd3e5bd5e2bc9fe8c27aba325002a0ac307e84",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16675878527,
+      "name": "v260-paired-5",
+      "digest": "sha256:02031bb0795a0644935f0002df4f0ab523236c9ea40c370e1be86971489f5e52",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16675764263,
+      "name": "v260-paired-9",
+      "digest": "sha256:e19d68e16e139912a721bfe3c259a4ee116d199507fd574e3902380308c93cba",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16675683212,
+      "name": "v260-paired-1",
+      "digest": "sha256:53ab148f62b7ece62072b513d2303867428c9386db459c427d4e6537f382185c",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16675584825,
+      "name": "v260-paired-4",
+      "digest": "sha256:32aa2d3132ec1abf7d8c5c04b54cbe6a21027cf972afdade0fe2ee643251728b",
+      "expires_at": "2027-03-13T13:11:18Z"
+    },
+    {
+      "id": 16675468470,
+      "name": "v260-paired-0",
+      "digest": "sha256:3f079851c966e48246fde94761a878d9c8953c4b0ebd6c62ae57ac1b7f60d7f4",
+      "expires_at": "2027-03-13T13:11:18Z"
+    }
+  ]
+}
