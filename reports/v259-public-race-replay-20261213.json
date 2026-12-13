@@ -1,0 +1,681 @@
+{
+  "scope": "Recorded canonical replay; both policies same corrected six-tree plus both draw guards; candidate adds race evaluator. Seven sampled decisions; chosen alternatives not dispatched; replay dispatches original actions. 950ms policy deadline; no Android/Worker. Not win-rate test.",
+  "replayed": 42,
+  "terminal": {
+    "status": "finished",
+    "winner": "ai",
+    "turn": 11
+  },
+  "rows": [
+    {
+      "step": 0,
+      "turn": 1,
+      "who": "ai",
+      "privateClear": true,
+      "unchanged": true,
+      "rootRace": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "runway": 48,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "opponent": {
+          "runway": 47,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "margin": null,
+        "race": 0,
+        "deck": 0,
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 40,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 15,
+          "rootCandidates": 4,
+          "attempted": 7,
+          "accepted": 7,
+          "rejected": 0,
+          "completedIterations": 6,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -8,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 28,
+        "expired": false,
+        "calls": 9,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 10,
+          "rootCandidates": 4,
+          "attempted": 7,
+          "accepted": 7,
+          "rejected": 0,
+          "completedIterations": 6,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -8,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 10,
+      "turn": 3,
+      "who": "ai",
+      "privateClear": true,
+      "unchanged": true,
+      "rootRace": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "runway": 45,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "opponent": {
+          "runway": 39,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "margin": null,
+        "race": 0,
+        "deck": 0,
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 102,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 58,
+          "rootCandidates": 7,
+          "attempted": 31,
+          "accepted": 31,
+          "rejected": 0,
+          "completedIterations": 24,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 87.02,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 99,
+        "expired": false,
+        "calls": 33,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 5,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 62,
+          "rootCandidates": 7,
+          "attempted": 31,
+          "accepted": 31,
+          "rejected": 0,
+          "completedIterations": 24,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 87.02,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 14,
+      "turn": 4,
+      "who": "you",
+      "privateClear": true,
+      "unchanged": true,
+      "rootRace": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "runway": 39,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "opponent": {
+          "runway": 44,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "margin": null,
+        "race": 0,
+        "deck": 0,
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 1
+        },
+        "legal": true,
+        "ms": 322,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "node_budget",
+          "elapsedMs": 239,
+          "rootCandidates": 8,
+          "attempted": 48,
+          "accepted": 47,
+          "rejected": 1,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -20,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 1
+        },
+        "legal": true,
+        "ms": 325,
+        "expired": false,
+        "calls": 49,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 7,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "node_budget",
+          "elapsedMs": 240,
+          "rootCandidates": 8,
+          "attempted": 48,
+          "accepted": 47,
+          "rejected": 1,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -20,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 19,
+      "turn": 5,
+      "who": "ai",
+      "privateClear": true,
+      "unchanged": true,
+      "rootRace": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "runway": 44,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "opponent": {
+          "runway": 38,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "margin": null,
+        "race": 0,
+        "deck": 0,
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 3,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 52,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 17,
+          "rootCandidates": 6,
+          "attempted": 9,
+          "accepted": 7,
+          "rejected": 2,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 143.39999999999998,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 3,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 43,
+        "expired": false,
+        "calls": 9,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 16,
+          "rootCandidates": 6,
+          "attempted": 9,
+          "accepted": 7,
+          "rejected": 2,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 143.39999999999998,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 28,
+      "turn": 7,
+      "who": "ai",
+      "privateClear": true,
+      "unchanged": true,
+      "rootRace": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "runway": 43,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "opponent": {
+          "runway": 35,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "margin": null,
+        "race": 0,
+        "deck": 0,
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 5,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 54,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 18,
+          "rootCandidates": 8,
+          "attempted": 11,
+          "accepted": 7,
+          "rejected": 4,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 120.56,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 5,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 39,
+        "expired": false,
+        "calls": 9,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 16,
+          "rootCandidates": 8,
+          "attempted": 11,
+          "accepted": 7,
+          "rejected": 4,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 120.56,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 35,
+      "turn": 8,
+      "who": "you",
+      "privateClear": true,
+      "unchanged": true,
+      "rootRace": {
+        "available": true,
+        "score": -0.05,
+        "own": {
+          "runway": 35,
+          "turns": 54,
+          "rate": 0.11594202898550725,
+          "setup": 0,
+          "reserve": false,
+          "slack": -19,
+          "modeledPlans": 1
+        },
+        "opponent": {
+          "runway": 42,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "margin": null,
+        "race": 0,
+        "deck": -0.05,
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 10,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_candidates",
+          "elapsedMs": 5,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": -55.8,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 9,
+        "expired": false,
+        "calls": 2,
+        "available": 2,
+        "nonzero": 2,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_candidates",
+          "elapsedMs": 4,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": -55.8,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 41,
+      "turn": 11,
+      "who": "ai",
+      "privateClear": true,
+      "unchanged": true,
+      "rootRace": {
+        "available": true,
+        "score": 0.05,
+        "own": {
+          "runway": 41,
+          "turns": null,
+          "rate": null,
+          "setup": null,
+          "reserve": null,
+          "slack": null,
+          "modeledPlans": 0
+        },
+        "opponent": {
+          "runway": 33,
+          "turns": 51,
+          "rate": 0.11940298507462686,
+          "setup": 0,
+          "reserve": false,
+          "slack": -18,
+          "modeledPlans": 1
+        },
+        "margin": null,
+        "race": 0,
+        "deck": 0.05,
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 11,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_terminal_win",
+        "tree": {
+          "phase": "tree",
+          "reason": "direct_win",
+          "elapsedMs": 1,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 0,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": null,
+          "bestScore": null,
+          "changed": true
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 10,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_terminal_win",
+        "tree": {
+          "phase": "tree",
+          "reason": "direct_win",
+          "elapsedMs": 1,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 0,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": null,
+          "bestScore": null,
+          "changed": true
+        }
+      },
+      "changed": false
+    }
+  ]
+}
