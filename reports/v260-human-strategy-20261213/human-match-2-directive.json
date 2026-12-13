@@ -1,0 +1,228 @@
+{
+  "matchId": "match-mxluvcrz-j4ryaucmm3",
+  "policy": "teacher-pro-public-v2",
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "source": "user-exported summary; no full canonical state, legal menus, physical IDs or hidden data",
+  "winner": "you",
+  "events": 276,
+  "decisions": 32,
+  "recordedTransitions": 0,
+  "turns": [
+    {
+      "turn": 1,
+      "actions": [
+        "use_ability",
+        "attach_energy",
+        "end_turn"
+      ],
+      "maxTurnMs": 167
+    },
+    {
+      "turn": 3,
+      "actions": [
+        "use_ability",
+        "play_supporter",
+        "bench_basic",
+        "bench_basic",
+        "attach_energy",
+        "end_turn"
+      ],
+      "maxTurnMs": 362
+    },
+    {
+      "turn": 5,
+      "actions": [
+        "attach_energy",
+        "use_ability",
+        "bench_basic",
+        "play_supporter",
+        "end_turn"
+      ],
+      "maxTurnMs": 365
+    },
+    {
+      "turn": 7,
+      "actions": [
+        "attach_energy",
+        "bench_basic",
+        "end_turn"
+      ],
+      "maxTurnMs": 226
+    },
+    {
+      "turn": 9,
+      "actions": [
+        "attach_energy",
+        "attack_turn"
+      ],
+      "maxTurnMs": 218
+    },
+    {
+      "turn": 11,
+      "actions": [
+        "attach_energy",
+        "play_item",
+        "play_item",
+        "play_item",
+        "attack_turn"
+      ],
+      "maxTurnMs": 796
+    },
+    {
+      "turn": 13,
+      "actions": [
+        "play_supporter",
+        "attach_energy",
+        "play_item",
+        "use_ability",
+        "end_turn"
+      ],
+      "maxTurnMs": 338
+    },
+    {
+      "turn": 15,
+      "actions": [
+        "use_ability",
+        "end_turn"
+      ],
+      "maxTurnMs": 155
+    },
+    {
+      "turn": 17,
+      "actions": [
+        "end_turn"
+      ],
+      "maxTurnMs": 119
+    }
+  ],
+  "observations": [
+    {
+      "turns": [
+        1,
+        3,
+        5,
+        7,
+        9
+      ],
+      "fact": "normal attachment log alternates Mega Kangaskhan ex and Unown; purpose and alternative legality unknown"
+    },
+    {
+      "turns": [
+        6
+      ],
+      "fact": "Watchtower placed; colorless ability suppression requires canonical fixture verification"
+    },
+    {
+      "turns": [
+        9,
+        11
+      ],
+      "fact": "only two AI attacks; turn 11 energy transferred from Meowth ex to Mega Kangaskhan ex"
+    },
+    {
+      "turns": [
+        12,
+        13,
+        15,
+        17
+      ],
+      "fact": "Meowth ex brought active, Yveltal damages it, later turns end without attacks; exact escape feasibility unproven"
+    },
+    {
+      "turns": [
+        14,
+        18
+      ],
+      "fact": "Mega Kangaskhan ex knocked out after damage-counter movement; turn 18 no attack needed"
+    }
+  ],
+  "requirements": {
+    "regressions": [
+      [
+        "A",
+        "Item lock and continued development"
+      ],
+      [
+        "B",
+        "Colorless ability suppression; stadium recovery"
+      ],
+      [
+        "C",
+        "Two damaged three-prize targets at 60 HP"
+      ],
+      [
+        "D",
+        "Retreat restriction on weak active"
+      ],
+      [
+        "E",
+        "Switching attack payable versus not payable"
+      ],
+      [
+        "F",
+        "Preserving trapped target versus knockout"
+      ],
+      [
+        "G",
+        "Self-damage, poison and damage-counter transfer"
+      ],
+      [
+        "H",
+        "Terminal counter-transfer win"
+      ],
+      [
+        "I",
+        "Known versus unknown opponent escape capability; no hidden hand access"
+      ],
+      [
+        "J",
+        "Normal attack better than disruption"
+      ]
+    ],
+    "workstreams": [
+      "typed primary and reserve energy planning including supporter acceleration",
+      "retreat and switching attack escape evaluation",
+      "item lock and ability suppression diagnosis and alternative information",
+      "public counter-transfer and poison resource accounting",
+      "target survival, counterfactual attack denial, multi-prize routing",
+      "tree search instrumentation for actual attempts and rejection causes",
+      "integrate previous bench-search and terminal safety without duplicated implementation"
+    ],
+    "metrics": [
+      "mainFirstAttackTurn",
+      "noAttackTurns",
+      "recoveryFromDisruption",
+      "effectiveLockContinuity",
+      "prizeEfficiency",
+      "unproductiveAttachments",
+      "synergySuccess",
+      "terminalWinDiscovery",
+      "avoidableImmediateLoss",
+      "treeStartAndRejectionReason",
+      "actionAndTurnTiming"
+    ],
+    "gates": {
+      "tournamentOrSavedDecksOnly": true,
+      "privateOpponentInfo": false,
+      "additionalPaidAPI": false,
+      "turnBudgetMs": 10000,
+      "actionBudgetMs": 5000,
+      "comparisonStages": [
+        10,
+        100,
+        500,
+        1000
+      ],
+      "expandOnlyOnImprovement": true,
+      "mainPublicUnchanged": true
+    }
+  },
+  "notProven": [
+    "card instance identity",
+    "full hand or legal menus",
+    "actual possible escape at turns 13/15/17",
+    "whether any internal tree transition ran",
+    "human choices globally optimal",
+    "counterfactual wins"
+  ]
+}
