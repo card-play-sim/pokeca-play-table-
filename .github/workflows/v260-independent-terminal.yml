@@ -1,0 +1,98 @@
+name: v260 independent terminal comparison
+on:
+  push:
+    branches: [verify/v260-terminal-independent-20261213]
+    paths: [.github/workflows/v260-independent-terminal.yml]
+permissions:
+  contents: read
+jobs:
+  terminal-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1e096f9a44e9db383dc3b2b071f356094a85254d
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare terminal classification with actual legal dispatch
+        run: |
+          cat > /tmp/v260-independent.cjs <<'NODE'
+          'use strict';
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+          const ctx={window:{},performance,console,setTimeout};
+          vm.runInNewContext(fs.readFileSync('ui/engine.bundle.js','utf8'),ctx);
+          const engine=ctx.window.Pokeca, records=engine.getReferenceEffectCatalog({includeExtensions:true}).records;
+          const clone=x=>JSON.parse(JSON.stringify(x)),id=x=>x.id||x.cardId;
+          const mid=records.find(r=>r.name==='サマヨール'&&r.abilities?.some(a=>a.name==='カースドボム'&&a.plan?.selfKnockout));
+          const base=records.find(r=>r.name==='ヨマワル'&&r.facts?.basic&&r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan));
+          const byId=i=>records.find(r=>String(r.officialCardId)===i);
+          const entry=(r,count)=>({name:r.deckName,category:r.category,count,referenceOfficialCardId:r.officialCardId});
+          const decks=[{id:'bomb',name:'bomb',cards:[entry(base,4),entry(mid,4),entry(byId('49463'),52)]},{id:'other',name:'other',cards:[entry(byId('45202'),4),entry(byId('46559'),4),entry(byId('49463'),52)]}];
+          const bombId=mid.abilities.find(a=>a.name==='カースドボム').effectId;
+          const isBomb=a=>a.type==='use_ability'&&a.abilityId===bombId;
+          function fixture(withBench){
+            let n=123;
+            const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
+            const built=engine.createReferenceValidationMatch({decks},{rng,firstPlayer:'you',firstDeck:0});
+            assert(built.ok,JSON.stringify(built.errors));
+            let g=built.game; const own=g.players.find(p=>p.id==='you');
+            const pull=(p,rec)=>{for(const z of [p.hand,p.deck]){const i=z.findIndex(c=>c.validationReference.officialCardId===rec.officialCardId);if(i>=0)return z.splice(i,1)[0];}throw Error('fixture card missing');};
+            const evo=pull(own,mid);own.hand.push(evo);g.turnNumber=3;g.pendingReferenceChoice=null;
+            const port=engine.createUIPort({getGame:()=>g,setGame:v=>{g=v;}});
+            const evolution=engine.getLegalActions(g,'you').actions.find(a=>a.type==='evolve'&&a.cardId===id(evo));
+            assert(evolution);assert(port.dispatch('you',evolution).ok);
+            if(withBench){
+              const p=g.players.find(p=>p.id==='you'),card=pull(p,base);p.hand.push(card);
+              const a=engine.getLegalActions(g,'you').actions.find(a=>a.type==='bench_basic'&&a.cardId===id(card));assert(a,'bench action');assert(port.dispatch('you',a).ok,'bench dispatch');
+            }
+            return clone(g);
+          }
+          const report=[];
+          function run(name,initial,expected){
+            let g=clone(initial);const own=g.players.find(p=>p.id==='you'),opp=g.players.find(p=>p.id==='ai');
+            const q=engine.getAIPolicyOptions(g,'you');
+            const bomb=q.legalActions.find(isBomb),pass=q.legalActions.find(a=>a.type==='end_turn');
+            assert(bomb&&pass,name+' menu');
+            const pristine=JSON.stringify(g),start=performance.now();
+            const gate=engine.publicTerminalSafety(q.observation,'you',[bomb,pass]);
+            const ms=performance.now()-start;
+            assert.equal(JSON.stringify(g),pristine,name+' no mutation');
+            const predicted=gate.win===bomb?'win':!gate.actions.includes(bomb)?'loss':null;
+            const variant=clone(g);
+            for(const p of variant.players){p.deck.reverse();p.prizeCards.reverse();}
+            const v=engine.getAIPolicyOptions(variant,'you');
+            const vb=v.legalActions.find(isBomb),vp=v.legalActions.find(a=>a.type==='end_turn');
+            const vg=engine.publicTerminalSafety(v.observation,'you',[vb,vp]);
+            assert.equal(vg.win===vb?'win':!vg.actions.includes(vb)?'loss':null,predicted,name+' private order invariance');
+            const port=engine.createUIPort({getGame:()=>g,setGame:v=>{g=v;}});
+            const legal=engine.getLegalActions(g,'you').actions.find(isBomb);assert(legal);
+            const result=port.dispatch('you',legal);assert(result.ok,JSON.stringify(result.errors));
+            for(let i=0;i<2&&g.pendingPrizeSelection&&g.status==='active';i++){
+              const actor=g.pendingPrizeSelection.playerId;
+              const a=engine.getLegalActions(g,actor).actions.find(a=>a.type==='take_prizes');
+              assert(a,name+' prize action');assert(port.dispatch(actor,a).ok);
+            }
+            const actual=g.status==='finished'?(g.winner===null?'draw':g.winner==='you'?'win':'loss'):null;
+            const row={name,predicted,actual,expected,ms,knockouts:g.history.filter(h=>h.type==='knockout').length};
+            report.push(row);console.log(JSON.stringify(row));
+            assert.equal(actual,expected,name+' fixture outcome');
+            if(expected==='win'||expected==='loss')assert.equal(predicted,actual,name+' terminal prediction');
+            else assert(predicted===null||predicted===actual,name+' false proof');
+          }
+          function weaken(g){const p=g.players.find(p=>p.id==='ai');p.active.damage=Math.max(0,p.active.hp-10);return g;}
+          function lastPrize(g,actor){const p=g.players.find(p=>p.id===actor);const rest=p.prizeCards.splice(1);p.deck.push(...rest);p.prizes=1;if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(slot=>slot===id(p.prizeCards[0])?slot:null);return g;}
+          try {
+            run('sole self KO',fixture(false),'loss');
+            run('own bench and final prize',lastPrize(weaken(fixture(true)),'you'),'win');
+            run('own bench and opposing final prize',lastPrize(fixture(true),'ai'),'loss');
+          } finally {fs.writeFileSync('/tmp/v260-independent-result.json',JSON.stringify(report,null,2));}
+          NODE
+          node /tmp/v260-independent.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v260-independent-terminal-result
+          path: /tmp/v260-independent-result.json
+          if-no-files-found: warn
