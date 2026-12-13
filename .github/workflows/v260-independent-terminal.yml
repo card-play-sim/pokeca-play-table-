@@ -4,7 +4,7 @@ on:
     branches: [verify/v260-terminal-independent-20261213]
     paths: [.github/workflows/v260-independent-terminal.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   terminal-comparison:
     runs-on: ubuntu-latest
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Apply narrowly scoped simultaneous knockout candidate in isolated checkout
+      - name: Apply verified correction to source and bundle generator
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -43,8 +43,25 @@ jobs:
              }
             }"""
           assert s.count(before3)==1, 'exact preview anchor'
-          p.write_text(s.replace(before3,after3))
+          runtime=Path('engine/pokeca_reference_effect_runtime.cjs')
+          source=runtime.read_text()
+          assert source.count(before3)==1, 'exact runtime anchor'
+          runtime.write_text(source.replace(before3,after3))
+          import json
+          sync=Path('scripts/sync-reference-effects.cjs')
+          generator=sync.read_text()
+          anchor="if(process.argv.includes('--check')){"
+          assert generator.count(anchor)==1
+          inserts="// Preserve pending simultaneous-KO prize transaction and defer terminal resolution to the reference runtime.\n"
+          for old,new in [(before,after),(before2,after2)]:
+              inserts+="replaceOnceOrPresent("+json.dumps(old,ensure_ascii=False)+","+json.dumps(new,ensure_ascii=False)+");\n"
+          sync.write_text(generator.replace(anchor,inserts+anchor))
           PY
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
       - name: Compare terminal classification with actual legal dispatch
         run: |
           cat > /tmp/v260-independent.cjs <<'NODE'
@@ -130,6 +147,20 @@ jobs:
           } finally {fs.writeFileSync('/tmp/v260-independent-result.json',JSON.stringify(report,null,2));}
           NODE
           node /tmp/v260-independent.cjs
+          cp /tmp/v260-independent.cjs tests/v260-independent-terminal.test.cjs
+          node tests/v260-ai-terminal-safety.test.cjs
+          node tests/ai-pro-last-pokemon-self-ko.test.cjs
+          node tests/ai-pro-turn-budget.test.cjs
+          node tests/ai-standard-only.test.cjs
+      - name: Save generated integration candidate on isolated build branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/pokeca_reference_effect_runtime.cjs scripts/sync-reference-effects.cjs tests/v260-independent-terminal.test.cjs ui/engine.bundle.js ui/teacher-pro-worker.js sw.js index.html data/reference-effects/plans.json
+          git diff --cached --stat
+          git commit -m "Repair simultaneous knockout transactions and public terminal prediction"
+          git push origin HEAD:refs/heads/verify/v260-terminal-build-20261213
+          git rev-parse HEAD
       - uses: actions/upload-artifact@v4
         if: always()
         with:
