@@ -1,0 +1,17 @@
+{
+  "uniqueQueries": 115,
+  "queriesPerTrial": 345,
+  "baseTimes": [
+    321.44882199999995,
+    185.072357,
+    170.8910629999998
+  ],
+  "cacheTimes": [
+    86.54596000000015,
+    64.5664119999999,
+    53.452609000000166
+  ],
+  "totalHits": 690,
+  "totalMisses": 345,
+  "scope": "Repeated public read-only queries on archived positions. Same outputs; wall time excludes full turn and match menus."
+}

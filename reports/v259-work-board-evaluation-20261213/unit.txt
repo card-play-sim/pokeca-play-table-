@@ -1,0 +1,54 @@
+✔ pinned bundle rejects mismatch (6.806016ms)
+✔ engine interface validates (9.061197ms)
+✔ legal menu from canonical API (8.442656ms)
+✔ truncated menu rejected (15.051141ms)
+✔ illegal action rejected (9.149007ms)
+✔ failed dispatch rejected (16.054198ms)
+✔ root immutable and successor preserves private research state (11.085458ms)
+✔ sampled chance reproducible (21.833701ms)
+✔ exact-looking win remains exploratory (35.957636ms)
+✔ opponent chooses adverse reply (21.568331ms)
+✔ pending choice belongs to opponent (6.517941ms)
+✔ budget exhaustion has no choice (1.83999ms)
+✔ depth cutoff invokes board evaluation (4.881531ms)
+✔ output does not carry hidden cards (7.544273ms)
+✔ duplicate seed rejected (2.317624ms)
+✔ same board neutral (6.634133ms)
+✔ known structural evolution route contributes (1.010909ms)
+✔ deck profile and board value change selected exploratory branch (2.067345ms)
+✔ opponent chooses worst reply for teacher (0.938983ms)
+✔ exact win beats development heuristic (0.567736ms)
+✔ support command remains diagnostic not guaranteed reward (1.627668ms)
+✔ special energy omits route term symmetrically (0.321773ms)
+✔ opposite fixed perspective negates score (4.400762ms)
+✔ reject missing deck identity (2.401077ms)
+✔ unknown actor rejected (0.841079ms)
+✔ fair coin odds integrated (0.270369ms)
+✔ budget exhaustion does not approve partial choice (0.249908ms)
+✔ no hidden card names in analysis output (0.573955ms)
+✔ root remains unchanged (1.190885ms)
+PASS AI decision replay fixtures
+PASS 14 opt-in AI preparation fixtures
+PASS strategic phase, submitted deck, mixed energy and two-turn prize exchange
+✔ tests/ai-decision-quality.test.cjs (416.326792ms)
+PASS 13 fixed-deck decision replays without RNG or board mutation
+PASS private RNG redaction, both viewers, snapshot preserved
+PASS Poffin search order invariance on actual legal actions for both seats
+PASS standard candidate public same-turn evolution and energy route
+PASS real prize reduction prevents a false guaranteed-win prediction
+PASS deterministic public target search finds a winning benched knockout
+PASS useful attachment preserves the already legal knockout
+PASS compare and dispatch both visible destinations for a legal energy transfer
+AI hidden evolution availability audit [{"actor":"you","withTarget":0,"withoutTarget":0,"equal":true},{"actor":"ai","withTarget":0,"withoutTarget":0,"equal":true}]
+PASS opponent hand inspection declaration hides unknown eligibility for both seats
+✔ tests/ai-decision-replay.test.cjs (5160.308481ms)
+PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added.
+✔ tests/ai-pro-turn-budget.test.cjs (307.706363ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5216.295977

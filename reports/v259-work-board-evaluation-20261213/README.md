@@ -27,3 +27,13 @@ node research/teacher-ai/work-public-race-match-20261213.cjs reports/v259-work-b
 node research/teacher-ai/work-attack-tempo-report-20261213.cjs restore reports/v259-work-board-evaluation-20261213 /tmp/pokeca-board-eval/hundred hundred
 node research/teacher-ai/work-attack-tempo-report-20261213.cjs summarize /tmp/pokeca-board-eval/hundred reports/v259-work-board-evaluation-20261213 hundred
 ```
+
+## 10戦と回帰試験
+
+評価関数のみの候補は4勝6敗。攻撃80回対74回、サイド29枚対32枚。初回計測の最大は1行動1.675秒・1ターン7.610秒で、時間超過と未完了は0。単体・既存回帰32件と専用監査8件は合格した。旧版の11敗から抽出した42局面では、評価関数だけの候補が比較基準から3手変え、攻撃準備を追加した場合はさらに5手が変わった。局面ごとの行動変更は勝率評価に含めない。
+
+同じ公開盤面への予測・遷移・候補生成を繰り返す監査では、キャッシュの有無で返り値が一致した。再実行手順は以下。
+
+```sh
+node research/teacher-ai/work-board-evaluation-cache-audit-20261213.cjs reports/v259-work-board-evaluation-20261213/cache-audit.json
+```
