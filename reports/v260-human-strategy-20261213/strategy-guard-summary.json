@@ -1,0 +1,885 @@
+{
+  "count": 10,
+  "outcomes": {
+    "win": 5,
+    "loss": 4,
+    "draw": 0,
+    "unfinished": 1
+  },
+  "pairOutcomes": {
+    "positive": 0,
+    "negative": 0,
+    "neutral": 4,
+    "incomplete": 1
+  },
+  "signTestP": 1,
+  "candidate": {
+    "actions": 438,
+    "byType": {
+      "attack_turn": 70,
+      "attach_energy": 50,
+      "evolve": 35,
+      "bench_basic": 39,
+      "use_ability": 31,
+      "play_supporter": 27,
+      "play_stadium": 10,
+      "use_stadium": 0
+    },
+    "prizes": 39,
+    "mainReady": 1,
+    "meanMainReadyTurn": 10,
+    "reserveReady": 0,
+    "meanReserveReadyTurn": null,
+    "treeExecuted": 200,
+    "treeChosen": 13,
+    "tacticalReasons": {
+      "stage_skip_prize": 0,
+      "stadium_before_pass": 0,
+      "tree_before_lock": 0,
+      "keep_lock": 0,
+      "release_lock": 0
+    },
+    "plansScored": 2677,
+    "energyMovesFiltered": 143,
+    "scoreChanges": 2563,
+    "tacticalChanges": 0,
+    "privacyAudits": 31,
+    "maxActionMs": 1460.9361079999944,
+    "targetOverruns": 0
+  },
+  "control": {
+    "actions": 535,
+    "byType": {
+      "attack_turn": 67,
+      "attach_energy": 49,
+      "evolve": 40,
+      "bench_basic": 40,
+      "use_ability": 120,
+      "play_supporter": 30,
+      "play_stadium": 10,
+      "use_stadium": 0
+    },
+    "prizes": 35,
+    "mainReady": 0,
+    "meanMainReadyTurn": null,
+    "reserveReady": 0,
+    "meanReserveReadyTurn": null,
+    "treeExecuted": 263,
+    "treeChosen": 11,
+    "tacticalReasons": {
+      "stage_skip_prize": 0,
+      "stadium_before_pass": 0,
+      "tree_before_lock": 0,
+      "keep_lock": 0,
+      "release_lock": 0
+    },
+    "plansScored": 0,
+    "energyMovesFiltered": 0,
+    "scoreChanges": 0,
+    "tacticalChanges": 0,
+    "privacyAudits": 40,
+    "maxActionMs": 1367.8593899999978,
+    "targetOverruns": 0
+  },
+  "maxTurnMs": 10072.086056000018,
+  "games": [
+    {
+      "index": 0,
+      "pair": 0,
+      "seed": 926420,
+      "firstPlayer": "you",
+      "candidateSeat": "you",
+      "decks": [
+        "XRSpyM-EaOki6-XRypyR",
+        "LnL9Lg-MqTaUu-nHNLLN"
+      ],
+      "outcome": "win",
+      "failure": null,
+      "winner": "you",
+      "maxTurnMs": 1612.1657810000006,
+      "candidate": {
+        "actions": 38,
+        "byType": {
+          "attack_turn": 6,
+          "attach_energy": 4,
+          "evolve": 2,
+          "bench_basic": 3,
+          "use_ability": 0,
+          "play_supporter": 3,
+          "play_stadium": 0,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 18,
+        "treeChosen": 2,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 224,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 224,
+        "tacticalChanges": 0,
+        "privacyAudits": 2,
+        "maxActionMs": 589.8174159999999,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 38,
+        "byType": {
+          "attack_turn": 9,
+          "attach_energy": 6,
+          "evolve": 1,
+          "bench_basic": 4,
+          "use_ability": 1,
+          "play_supporter": 2,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 0,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 15,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 3,
+        "maxActionMs": 339.45781999999963,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 1,
+      "pair": 0,
+      "seed": 926420,
+      "firstPlayer": "you",
+      "candidateSeat": "ai",
+      "decks": [
+        "XRSpyM-EaOki6-XRypyR",
+        "LnL9Lg-MqTaUu-nHNLLN"
+      ],
+      "outcome": "loss",
+      "failure": null,
+      "winner": "you",
+      "maxTurnMs": 1470.7460729999948,
+      "candidate": {
+        "actions": 38,
+        "byType": {
+          "attack_turn": 9,
+          "attach_energy": 6,
+          "evolve": 1,
+          "bench_basic": 4,
+          "use_ability": 1,
+          "play_supporter": 2,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 0,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 15,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 185,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 185,
+        "tacticalChanges": 0,
+        "privacyAudits": 3,
+        "maxActionMs": 342.57857800000056,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 38,
+        "byType": {
+          "attack_turn": 6,
+          "attach_energy": 4,
+          "evolve": 2,
+          "bench_basic": 3,
+          "use_ability": 0,
+          "play_supporter": 3,
+          "play_stadium": 0,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 18,
+        "treeChosen": 2,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 2,
+        "maxActionMs": 591.4551130000036,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 2,
+      "pair": 1,
+      "seed": 926421,
+      "firstPlayer": "ai",
+      "candidateSeat": "you",
+      "decks": [
+        "FkVVb5-MGYuvf-5bkFFk",
+        "nnQLgN-jIU5CB-Ln9HHn"
+      ],
+      "outcome": "win",
+      "failure": null,
+      "winner": "you",
+      "maxTurnMs": 4968.601851000043,
+      "candidate": {
+        "actions": 67,
+        "byType": {
+          "attack_turn": 8,
+          "attach_energy": 5,
+          "evolve": 5,
+          "bench_basic": 4,
+          "use_ability": 7,
+          "play_supporter": 5,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 25,
+        "treeChosen": 6,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 483,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 483,
+        "tacticalChanges": 0,
+        "privacyAudits": 4,
+        "maxActionMs": 1460.9361079999944,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 62,
+        "byType": {
+          "attack_turn": 9,
+          "attach_energy": 5,
+          "evolve": 7,
+          "bench_basic": 5,
+          "use_ability": 4,
+          "play_supporter": 4,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 5,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 23,
+        "treeChosen": 2,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 5,
+        "maxActionMs": 808.7831640000004,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 3,
+      "pair": 1,
+      "seed": 926421,
+      "firstPlayer": "ai",
+      "candidateSeat": "ai",
+      "decks": [
+        "FkVVb5-MGYuvf-5bkFFk",
+        "nnQLgN-jIU5CB-Ln9HHn"
+      ],
+      "outcome": "loss",
+      "failure": null,
+      "winner": "you",
+      "maxTurnMs": 4964.186789999934,
+      "candidate": {
+        "actions": 62,
+        "byType": {
+          "attack_turn": 9,
+          "attach_energy": 5,
+          "evolve": 7,
+          "bench_basic": 5,
+          "use_ability": 4,
+          "play_supporter": 4,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 5,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 23,
+        "treeChosen": 2,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 379,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 379,
+        "tacticalChanges": 0,
+        "privacyAudits": 5,
+        "maxActionMs": 796.387327000004,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 67,
+        "byType": {
+          "attack_turn": 8,
+          "attach_energy": 5,
+          "evolve": 5,
+          "bench_basic": 4,
+          "use_ability": 7,
+          "play_supporter": 5,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 25,
+        "treeChosen": 6,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 4,
+        "maxActionMs": 1367.8593899999978,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 4,
+      "pair": 2,
+      "seed": 926422,
+      "firstPlayer": "you",
+      "candidateSeat": "you",
+      "decks": [
+        "ESMSUy-LK8Ccq-yyyRMp",
+        "XRSpyM-EaOki6-XRypyR"
+      ],
+      "outcome": "win",
+      "failure": null,
+      "winner": "you",
+      "maxTurnMs": 2267.2083689999963,
+      "candidate": {
+        "actions": 42,
+        "byType": {
+          "attack_turn": 8,
+          "attach_energy": 5,
+          "evolve": 5,
+          "bench_basic": 3,
+          "use_ability": 4,
+          "play_supporter": 1,
+          "play_stadium": 2,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": 10,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 26,
+        "treeChosen": 2,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 421,
+        "energyMovesFiltered": 143,
+        "scoreChanges": 421,
+        "tacticalChanges": 0,
+        "privacyAudits": 2,
+        "maxActionMs": 1094.3668510000007,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 45,
+        "byType": {
+          "attack_turn": 5,
+          "attach_energy": 3,
+          "evolve": 7,
+          "bench_basic": 4,
+          "use_ability": 4,
+          "play_supporter": 4,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 0,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 25,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 5,
+        "maxActionMs": 425.69495800000186,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 5,
+      "pair": 2,
+      "seed": 926422,
+      "firstPlayer": "you",
+      "candidateSeat": "ai",
+      "decks": [
+        "ESMSUy-LK8Ccq-yyyRMp",
+        "XRSpyM-EaOki6-XRypyR"
+      ],
+      "outcome": "unfinished",
+      "failure": {
+        "step": 131,
+        "reason": "hard latency ceiling",
+        "thinkMs": 87.2371770000027,
+        "turnMs": 10072.086056000018
+      },
+      "winner": null,
+      "maxTurnMs": 10072.086056000018,
+      "candidate": {
+        "actions": 19,
+        "byType": {
+          "attack_turn": 4,
+          "attach_energy": 2,
+          "evolve": 0,
+          "bench_basic": 3,
+          "use_ability": 0,
+          "play_supporter": 1,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 0,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 10,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 104,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 102,
+        "tacticalChanges": 0,
+        "privacyAudits": 2,
+        "maxActionMs": 275.5936049999982,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 113,
+        "byType": {
+          "attack_turn": 4,
+          "attach_energy": 3,
+          "evolve": 3,
+          "bench_basic": 3,
+          "use_ability": 89,
+          "play_supporter": 1,
+          "play_stadium": 2,
+          "use_stadium": 0
+        },
+        "prizes": 2,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 74,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 8,
+        "maxActionMs": 460.321818000004,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 6,
+      "pair": 3,
+      "seed": 926423,
+      "firstPlayer": "ai",
+      "candidateSeat": "you",
+      "decks": [
+        "nnQLgN-jIU5CB-Ln9HHn",
+        "FVFVFv-5ipW9F-bdkvfk"
+      ],
+      "outcome": "loss",
+      "failure": null,
+      "winner": "ai",
+      "maxTurnMs": 1611.4622340000042,
+      "candidate": {
+        "actions": 59,
+        "byType": {
+          "attack_turn": 4,
+          "attach_energy": 4,
+          "evolve": 6,
+          "bench_basic": 7,
+          "use_ability": 5,
+          "play_supporter": 4,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 1,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 21,
+        "treeChosen": 1,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 142,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 142,
+        "tacticalChanges": 0,
+        "privacyAudits": 4,
+        "maxActionMs": 733.902121000001,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 32,
+        "byType": {
+          "attack_turn": 11,
+          "attach_energy": 7,
+          "evolve": 3,
+          "bench_basic": 2,
+          "use_ability": 1,
+          "play_supporter": 1,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 16,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 3,
+        "maxActionMs": 363.3617599999998,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 7,
+      "pair": 3,
+      "seed": 926423,
+      "firstPlayer": "ai",
+      "candidateSeat": "ai",
+      "decks": [
+        "nnQLgN-jIU5CB-Ln9HHn",
+        "FVFVFv-5ipW9F-bdkvfk"
+      ],
+      "outcome": "win",
+      "failure": null,
+      "winner": "ai",
+      "maxTurnMs": 1718.8429630000028,
+      "candidate": {
+        "actions": 32,
+        "byType": {
+          "attack_turn": 11,
+          "attach_energy": 7,
+          "evolve": 3,
+          "bench_basic": 2,
+          "use_ability": 1,
+          "play_supporter": 1,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 16,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 70,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 70,
+        "tacticalChanges": 0,
+        "privacyAudits": 3,
+        "maxActionMs": 400.1813050000019,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 59,
+        "byType": {
+          "attack_turn": 4,
+          "attach_energy": 4,
+          "evolve": 6,
+          "bench_basic": 7,
+          "use_ability": 5,
+          "play_supporter": 4,
+          "play_stadium": 1,
+          "use_stadium": 0
+        },
+        "prizes": 1,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 21,
+        "treeChosen": 1,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 4,
+        "maxActionMs": 842.2281820000026,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 8,
+      "pair": 4,
+      "seed": 926424,
+      "firstPlayer": "you",
+      "candidateSeat": "you",
+      "decks": [
+        "LnL9Lg-MqTaUu-nHNLLN",
+        "YD4JG8-MvnmEi-x8xccx"
+      ],
+      "outcome": "win",
+      "failure": null,
+      "winner": "you",
+      "maxTurnMs": 2717.4754810000086,
+      "candidate": {
+        "actions": 38,
+        "byType": {
+          "attack_turn": 8,
+          "attach_energy": 5,
+          "evolve": 6,
+          "bench_basic": 1,
+          "use_ability": 3,
+          "play_supporter": 1,
+          "play_stadium": 0,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 16,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 320,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 319,
+        "tacticalChanges": 0,
+        "privacyAudits": 4,
+        "maxActionMs": 992.0254609999974,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 43,
+        "byType": {
+          "attack_turn": 3,
+          "attach_energy": 7,
+          "evolve": 0,
+          "bench_basic": 7,
+          "use_ability": 6,
+          "play_supporter": 5,
+          "play_stadium": 2,
+          "use_stadium": 0
+        },
+        "prizes": 3,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 30,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 2,
+        "maxActionMs": 713.5656589999926,
+        "targetOverruns": []
+      }
+    },
+    {
+      "index": 9,
+      "pair": 4,
+      "seed": 926424,
+      "firstPlayer": "you",
+      "candidateSeat": "ai",
+      "decks": [
+        "LnL9Lg-MqTaUu-nHNLLN",
+        "YD4JG8-MvnmEi-x8xccx"
+      ],
+      "outcome": "loss",
+      "failure": null,
+      "winner": "you",
+      "maxTurnMs": 2363.0088430000105,
+      "candidate": {
+        "actions": 43,
+        "byType": {
+          "attack_turn": 3,
+          "attach_energy": 7,
+          "evolve": 0,
+          "bench_basic": 7,
+          "use_ability": 6,
+          "play_supporter": 5,
+          "play_stadium": 2,
+          "use_stadium": 0
+        },
+        "prizes": 3,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 30,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 349,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 238,
+        "tacticalChanges": 0,
+        "privacyAudits": 2,
+        "maxActionMs": 785.5467070000013,
+        "targetOverruns": []
+      },
+      "control": {
+        "actions": 38,
+        "byType": {
+          "attack_turn": 8,
+          "attach_energy": 5,
+          "evolve": 6,
+          "bench_basic": 1,
+          "use_ability": 3,
+          "play_supporter": 1,
+          "play_stadium": 0,
+          "use_stadium": 0
+        },
+        "prizes": 6,
+        "firstReadyTurn": null,
+        "firstReserveReadyTurn": null,
+        "treeExecuted": 16,
+        "treeChosen": 0,
+        "tacticalReasons": {
+          "stage_skip_prize": 0,
+          "stadium_before_pass": 0,
+          "tree_before_lock": 0,
+          "keep_lock": 0,
+          "release_lock": 0
+        },
+        "plansScored": 0,
+        "energyMovesFiltered": 0,
+        "scoreChanges": 0,
+        "tacticalChanges": 0,
+        "privacyAudits": 4,
+        "maxActionMs": 941.2439900000027,
+        "targetOverruns": []
+      }
+    }
+  ],
+  "scope": "Actual v260 gateway. Thinking time includes legal menu generation and policy, with no device or Worker transport timing. Main and reserve metrics use visible nominal energy and evolution readiness.",
+  "expandTo100": false,
+  "expandTo500": false
+}

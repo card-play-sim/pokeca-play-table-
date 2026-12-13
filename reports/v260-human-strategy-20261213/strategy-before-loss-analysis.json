@@ -1,0 +1,2856 @@
+[
+  {
+    "index": 1,
+    "winner": "you",
+    "divergence": null,
+    "finalBoard": [
+      {
+        "id": "you",
+        "prizes": 0,
+        "deckCount": 21,
+        "handCount": 18,
+        "active": {
+          "id": "reference-0-1",
+          "name": "シロナのフカマル",
+          "hp": 70,
+          "damage": 0,
+          "energy": [
+            "闘"
+          ]
+        },
+        "bench": [
+          {
+            "id": "reference-0-0",
+            "name": "シロナのフカマル",
+            "hp": 70,
+            "damage": 0,
+            "energy": [
+              "闘"
+            ]
+          },
+          {
+            "id": "reference-0-13",
+            "name": "シロナのロズレイド",
+            "hp": 130,
+            "damage": 120,
+            "energy": []
+          },
+          {
+            "id": "reference-0-11",
+            "name": "シロナのロズレイド",
+            "hp": 130,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-12",
+            "name": "シロナのロゼリア",
+            "hp": 70,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-3",
+            "name": "シロナのフカマル",
+            "hp": 70,
+            "damage": 0,
+            "energy": []
+          }
+        ]
+      },
+      {
+        "id": "ai",
+        "prizes": 6,
+        "deckCount": 25,
+        "handCount": 11,
+        "active": {
+          "id": "reference-1-63",
+          "name": "ケーシィ",
+          "hp": 50,
+          "damage": 0,
+          "energy": [
+            "テレパス超エネルギー"
+          ]
+        },
+        "bench": []
+      }
+    ],
+    "ownPressure": {
+      "attacks": 9,
+      "blockingActionsBeforeAttack": [
+        {
+          "step": 65,
+          "visibleAlternatives": 2
+        },
+        {
+          "step": 69,
+          "visibleAlternatives": 2
+        },
+        {
+          "step": 73,
+          "visibleAlternatives": 2
+        }
+      ]
+    },
+    "lastCandidateSteps": [
+      {
+        "step": 64,
+        "turn": 20,
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-1-89"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 3,
+            "deckCount": 24,
+            "handCount": 12,
+            "active": {
+              "id": "reference-0-1",
+              "name": "シロナのフカマル",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "闘"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-0",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "闘"
+                ]
+              },
+              {
+                "id": "reference-0-13",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 120,
+                "energy": []
+              },
+              {
+                "id": "reference-0-11",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "シロナのロゼリア",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-3",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 6,
+            "deckCount": 27,
+            "handCount": 9,
+            "active": {
+              "id": "reference-1-63",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-71",
+                "name": "ノコッチ",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              },
+              {
+                "id": "reference-1-62",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-76",
+                "name": "ツツケラ",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "リッチエネルギー"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 65,
+        "turn": 20,
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "targetIds": [
+            "reference-1-71"
+          ]
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 3,
+            "deckCount": 23,
+            "handCount": 13,
+            "active": {
+              "id": "reference-0-1",
+              "name": "シロナのフカマル",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "闘"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-0",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "闘"
+                ]
+              },
+              {
+                "id": "reference-0-13",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 120,
+                "energy": []
+              },
+              {
+                "id": "reference-0-11",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "シロナのロゼリア",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-3",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 6,
+            "deckCount": 27,
+            "handCount": 9,
+            "active": {
+              "id": "reference-1-71",
+              "name": "ノコッチ",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-63",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              },
+              {
+                "id": "reference-1-62",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-76",
+                "name": "ツツケラ",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "リッチエネルギー"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 68,
+        "turn": 21,
+        "action": {
+          "type": "resolve_reference_choice",
+          "benchInstanceId": "reference-1-63"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 2,
+            "deckCount": 23,
+            "handCount": 14,
+            "active": {
+              "id": "reference-0-1",
+              "name": "シロナのフカマル",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "闘"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-0",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "闘"
+                ]
+              },
+              {
+                "id": "reference-0-13",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 120,
+                "energy": []
+              },
+              {
+                "id": "reference-0-11",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "シロナのロゼリア",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-3",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 6,
+            "deckCount": 26,
+            "handCount": 10,
+            "active": {
+              "id": "reference-1-63",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-62",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-76",
+                "name": "ツツケラ",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "リッチエネルギー"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 69,
+        "turn": 22,
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "targetIds": [
+            "reference-1-62"
+          ]
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 2,
+            "deckCount": 22,
+            "handCount": 15,
+            "active": {
+              "id": "reference-0-1",
+              "name": "シロナのフカマル",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "闘"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-0",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "闘"
+                ]
+              },
+              {
+                "id": "reference-0-13",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 120,
+                "energy": []
+              },
+              {
+                "id": "reference-0-11",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "シロナのロゼリア",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-3",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 6,
+            "deckCount": 26,
+            "handCount": 10,
+            "active": {
+              "id": "reference-1-62",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-1-63",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              },
+              {
+                "id": "reference-1-76",
+                "name": "ツツケラ",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "リッチエネルギー"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 72,
+        "turn": 23,
+        "action": {
+          "type": "resolve_reference_choice",
+          "benchInstanceId": "reference-1-63"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 22,
+            "handCount": 16,
+            "active": {
+              "id": "reference-0-1",
+              "name": "シロナのフカマル",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "闘"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-0",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "闘"
+                ]
+              },
+              {
+                "id": "reference-0-13",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 120,
+                "energy": []
+              },
+              {
+                "id": "reference-0-11",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "シロナのロゼリア",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-3",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 6,
+            "deckCount": 25,
+            "handCount": 11,
+            "active": {
+              "id": "reference-1-63",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-76",
+                "name": "ツツケラ",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "リッチエネルギー"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 73,
+        "turn": 24,
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "targetIds": [
+            "reference-1-76"
+          ]
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 21,
+            "handCount": 17,
+            "active": {
+              "id": "reference-0-1",
+              "name": "シロナのフカマル",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "闘"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-0",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "闘"
+                ]
+              },
+              {
+                "id": "reference-0-13",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 120,
+                "energy": []
+              },
+              {
+                "id": "reference-0-11",
+                "name": "シロナのロズレイド",
+                "hp": 130,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "シロナのロゼリア",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-3",
+                "name": "シロナのフカマル",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 6,
+            "deckCount": 25,
+            "handCount": 11,
+            "active": {
+              "id": "reference-1-76",
+              "name": "ツツケラ",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "リッチエネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-63",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "evidence": []
+  },
+  {
+    "index": 3,
+    "winner": "you",
+    "divergence": null,
+    "finalBoard": [
+      {
+        "id": "you",
+        "prizes": 0,
+        "deckCount": 10,
+        "handCount": 5,
+        "active": {
+          "id": "reference-0-8",
+          "name": "ドロンチ",
+          "hp": 90,
+          "damage": 0,
+          "energy": [
+            "超",
+            "炎"
+          ]
+        },
+        "bench": [
+          {
+            "id": "reference-0-19",
+            "name": "ニャースex",
+            "hp": 170,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-16",
+            "name": "マシマシラ",
+            "hp": 110,
+            "damage": 100,
+            "energy": []
+          },
+          {
+            "id": "reference-0-14",
+            "name": "サマヨール",
+            "hp": 90,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-18",
+            "name": "キチキギスex",
+            "hp": 210,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-9",
+            "name": "ドラメシヤ",
+            "hp": 70,
+            "damage": 0,
+            "energy": []
+          }
+        ]
+      },
+      {
+        "id": "ai",
+        "prizes": 1,
+        "deckCount": 10,
+        "handCount": 3,
+        "active": null,
+        "bench": [
+          {
+            "id": "reference-1-81",
+            "name": "カミッチュ",
+            "hp": 100,
+            "damage": 0,
+            "energy": [
+              "グロウ草エネルギー"
+            ]
+          },
+          {
+            "id": "reference-1-62",
+            "name": "アズマオウ",
+            "hp": 110,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-1-69",
+            "name": "バチンキー",
+            "hp": 100,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-1-70",
+            "name": "サルノリ",
+            "hp": 70,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-1-79",
+            "name": "シガロコ",
+            "hp": 50,
+            "damage": 0,
+            "energy": []
+          }
+        ]
+      }
+    ],
+    "ownPressure": {
+      "attacks": 9,
+      "blockingActionsBeforeAttack": []
+    },
+    "lastCandidateSteps": [
+      {
+        "step": 87,
+        "turn": 25,
+        "action": {
+          "type": "retreat",
+          "benchInstanceId": "reference-1-81",
+          "energyIds": [
+            "reference-1-114"
+          ]
+        },
+        "reason": "teacher_tree",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 23,
+            "handCount": 14,
+            "active": {
+              "id": "reference-0-7",
+              "name": "ドラパルトex",
+              "hp": 320,
+              "damage": 300,
+              "energy": [
+                "炎"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-19",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-10",
+                "name": "ドラメシヤ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-17",
+                "name": "スボミー",
+                "hp": 30,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-8",
+                "name": "ドラメシヤ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 5,
+            "deckCount": 5,
+            "handCount": 5,
+            "active": {
+              "id": "reference-1-81",
+              "name": "カミッチュ",
+              "hp": 100,
+              "damage": 0,
+              "energy": [
+                "グロウ草エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-75",
+                "name": "コダック",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-62",
+                "name": "アズマオウ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-69",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-70",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 88,
+        "turn": 25,
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 23,
+            "handCount": 14,
+            "active": null,
+            "bench": [
+              {
+                "id": "reference-0-19",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-10",
+                "name": "ドラメシヤ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-17",
+                "name": "スボミー",
+                "hp": 30,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-8",
+                "name": "ドラメシヤ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 3,
+            "deckCount": 5,
+            "handCount": 7,
+            "active": {
+              "id": "reference-1-81",
+              "name": "カミッチュ",
+              "hp": 100,
+              "damage": 0,
+              "energy": [
+                "グロウ草エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-75",
+                "name": "コダック",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-62",
+                "name": "アズマオウ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-69",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-70",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 90,
+        "turn": 25,
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 23,
+            "handCount": 14,
+            "active": null,
+            "bench": [
+              {
+                "id": "reference-0-19",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-10",
+                "name": "ドラメシヤ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-8",
+                "name": "ドラメシヤ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 2,
+            "deckCount": 5,
+            "handCount": 8,
+            "active": {
+              "id": "reference-1-81",
+              "name": "カミッチュ",
+              "hp": 100,
+              "damage": 0,
+              "energy": [
+                "グロウ草エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-75",
+                "name": "コダック",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-62",
+                "name": "アズマオウ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-69",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-70",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 111,
+        "turn": 27,
+        "action": {
+          "type": "bench_basic",
+          "cardId": "reference-1-79"
+        },
+        "reason": "teacher_tree",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 12,
+            "handCount": 10,
+            "active": {
+              "id": "reference-0-10",
+              "name": "ドロンチ",
+              "hp": 90,
+              "damage": 0,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-0-19",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-8",
+                "name": "ドロンチ",
+                "hp": 90,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-0-14",
+                "name": "ヨマワル",
+                "hp": 60,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-16",
+                "name": "マシマシラ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-18",
+                "name": "キチキギスex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 2,
+            "deckCount": 9,
+            "handCount": 3,
+            "active": {
+              "id": "reference-1-81",
+              "name": "カミッチュ",
+              "hp": 100,
+              "damage": 0,
+              "energy": [
+                "グロウ草エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-75",
+                "name": "コダック",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-62",
+                "name": "アズマオウ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-69",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-70",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-79",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 112,
+        "turn": 27,
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 12,
+            "handCount": 10,
+            "active": null,
+            "bench": [
+              {
+                "id": "reference-0-19",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-8",
+                "name": "ドロンチ",
+                "hp": 90,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-0-14",
+                "name": "ヨマワル",
+                "hp": 60,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-16",
+                "name": "マシマシラ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-18",
+                "name": "キチキギスex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 1,
+            "deckCount": 9,
+            "handCount": 4,
+            "active": {
+              "id": "reference-1-81",
+              "name": "カミッチュ",
+              "hp": 100,
+              "damage": 0,
+              "energy": [
+                "グロウ草エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-75",
+                "name": "コダック",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-62",
+                "name": "アズマオウ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-69",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-70",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-79",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 123,
+        "turn": 29,
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 10,
+            "handCount": 6,
+            "active": {
+              "id": "reference-0-16",
+              "name": "マシマシラ",
+              "hp": 110,
+              "damage": 100,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-0-19",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-8",
+                "name": "ドロンチ",
+                "hp": 90,
+                "damage": 0,
+                "energy": [
+                  "超",
+                  "炎"
+                ]
+              },
+              {
+                "id": "reference-0-14",
+                "name": "サマヨール",
+                "hp": 90,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-18",
+                "name": "キチキギスex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-9",
+                "name": "ドラメシヤ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 1,
+            "deckCount": 10,
+            "handCount": 3,
+            "active": {
+              "id": "reference-1-81",
+              "name": "カミッチュ",
+              "hp": 100,
+              "damage": 0,
+              "energy": [
+                "グロウ草エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-75",
+                "name": "コダック",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-62",
+                "name": "アズマオウ",
+                "hp": 110,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-69",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-70",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-1-79",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "evidence": []
+  },
+  {
+    "index": 6,
+    "winner": "ai",
+    "divergence": null,
+    "finalBoard": [
+      {
+        "id": "you",
+        "prizes": 5,
+        "deckCount": 8,
+        "handCount": 3,
+        "active": null,
+        "bench": [
+          {
+            "id": "reference-0-18",
+            "name": "ベラカス",
+            "hp": 70,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-19",
+            "name": "シガロコ",
+            "hp": 50,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-7",
+            "name": "バチンキー",
+            "hp": 100,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-9",
+            "name": "バチンキー",
+            "hp": 100,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-0",
+            "name": "トサキント",
+            "hp": 50,
+            "damage": 0,
+            "energy": []
+          }
+        ]
+      },
+      {
+        "id": "ai",
+        "prizes": 0,
+        "deckCount": 31,
+        "handCount": 11,
+        "active": {
+          "id": "reference-1-62",
+          "name": "メガドリュウズex",
+          "hp": 340,
+          "damage": 0,
+          "energy": [
+            "鋼",
+            "鋼"
+          ]
+        },
+        "bench": [
+          {
+            "id": "reference-1-70",
+            "name": "メタグロス",
+            "hp": 180,
+            "damage": 40,
+            "energy": [
+              "鋼",
+              "鋼",
+              "鋼",
+              "鋼"
+            ]
+          }
+        ]
+      }
+    ],
+    "ownPressure": {
+      "attacks": 4,
+      "blockingActionsBeforeAttack": []
+    },
+    "lastCandidateSteps": [
+      {
+        "step": 82,
+        "turn": 22,
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 5,
+            "deckCount": 14,
+            "handCount": 4,
+            "active": {
+              "id": "reference-0-21",
+              "name": "カミッチュ",
+              "hp": 80,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-15",
+                "name": "コダック",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-18",
+                "name": "ベラカス",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-19",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-7",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-9",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 2,
+            "deckCount": 32,
+            "handCount": 9,
+            "active": {
+              "id": "reference-1-62",
+              "name": "メガドリュウズex",
+              "hp": 340,
+              "damage": 0,
+              "energy": [
+                "鋼"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-70",
+                "name": "メタグロス",
+                "hp": 180,
+                "damage": 40,
+                "energy": [
+                  "鋼",
+                  "鋼",
+                  "鋼",
+                  "鋼"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 85,
+        "turn": 23,
+        "action": {
+          "type": "resolve_reference_choice",
+          "benchInstanceId": "reference-0-15"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 5,
+            "deckCount": 11,
+            "handCount": 5,
+            "active": {
+              "id": "reference-0-15",
+              "name": "コダック",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-0-18",
+                "name": "ベラカス",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-19",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-7",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-9",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 1,
+            "deckCount": 32,
+            "handCount": 9,
+            "active": {
+              "id": "reference-1-62",
+              "name": "メガドリュウズex",
+              "hp": 340,
+              "damage": 0,
+              "energy": [
+                "鋼",
+                "鋼"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-70",
+                "name": "メタグロス",
+                "hp": 180,
+                "damage": 40,
+                "energy": [
+                  "鋼",
+                  "鋼",
+                  "鋼",
+                  "鋼"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 86,
+        "turn": 24,
+        "action": {
+          "type": "bench_basic",
+          "cardId": "reference-0-0"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 5,
+            "deckCount": 11,
+            "handCount": 4,
+            "active": {
+              "id": "reference-0-15",
+              "name": "コダック",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-0-18",
+                "name": "ベラカス",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-19",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-7",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-9",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-0",
+                "name": "トサキント",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 1,
+            "deckCount": 32,
+            "handCount": 9,
+            "active": {
+              "id": "reference-1-62",
+              "name": "メガドリュウズex",
+              "hp": 340,
+              "damage": 0,
+              "energy": [
+                "鋼",
+                "鋼"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-70",
+                "name": "メタグロス",
+                "hp": 180,
+                "damage": 40,
+                "energy": [
+                  "鋼",
+                  "鋼",
+                  "鋼",
+                  "鋼"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 87,
+        "turn": 24,
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-0-29"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 5,
+            "deckCount": 10,
+            "handCount": 4,
+            "active": {
+              "id": "reference-0-15",
+              "name": "コダック",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-0-18",
+                "name": "ベラカス",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-19",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-7",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-9",
+                "name": "サルノリ",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-0",
+                "name": "トサキント",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 1,
+            "deckCount": 32,
+            "handCount": 9,
+            "active": {
+              "id": "reference-1-62",
+              "name": "メガドリュウズex",
+              "hp": 340,
+              "damage": 0,
+              "energy": [
+                "鋼",
+                "鋼"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-70",
+                "name": "メタグロス",
+                "hp": 180,
+                "damage": 40,
+                "energy": [
+                  "鋼",
+                  "鋼",
+                  "鋼",
+                  "鋼"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 88,
+        "turn": 24,
+        "action": {
+          "type": "evolve",
+          "cardId": "reference-0-11",
+          "targetInstanceId": "reference-0-9"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 5,
+            "deckCount": 10,
+            "handCount": 3,
+            "active": {
+              "id": "reference-0-15",
+              "name": "コダック",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-0-18",
+                "name": "ベラカス",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-19",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-7",
+                "name": "バチンキ���",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-9",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-0",
+                "name": "トサキント",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 1,
+            "deckCount": 32,
+            "handCount": 9,
+            "active": {
+              "id": "reference-1-62",
+              "name": "メガドリュウズex",
+              "hp": 340,
+              "damage": 0,
+              "energy": [
+                "鋼",
+                "鋼"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-70",
+                "name": "メタグロス",
+                "hp": 180,
+                "damage": 40,
+                "energy": [
+                  "鋼",
+                  "鋼",
+                  "鋼",
+                  "鋼"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 89,
+        "turn": 24,
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 5,
+            "deckCount": 10,
+            "handCount": 3,
+            "active": {
+              "id": "reference-0-15",
+              "name": "コダック",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            "bench": [
+              {
+                "id": "reference-0-18",
+                "name": "ベラカス",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-19",
+                "name": "シガロコ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-7",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-9",
+                "name": "バチンキー",
+                "hp": 100,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-0",
+                "name": "トサキント",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 1,
+            "deckCount": 31,
+            "handCount": 10,
+            "active": {
+              "id": "reference-1-62",
+              "name": "メガドリュウズex",
+              "hp": 340,
+              "damage": 0,
+              "energy": [
+                "鋼",
+                "鋼"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-70",
+                "name": "メタグロス",
+                "hp": 180,
+                "damage": 40,
+                "energy": [
+                  "鋼",
+                  "鋼",
+                  "鋼",
+                  "鋼"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "evidence": []
+  },
+  {
+    "index": 9,
+    "winner": "you",
+    "divergence": null,
+    "finalBoard": [
+      {
+        "id": "you",
+        "prizes": 0,
+        "deckCount": 28,
+        "handCount": 7,
+        "active": {
+          "id": "reference-0-1",
+          "name": "フーディン",
+          "hp": 140,
+          "damage": 0,
+          "energy": [
+            "テレパス超エネルギー"
+          ]
+        },
+        "bench": [
+          {
+            "id": "reference-0-3",
+            "name": "ケーシィ",
+            "hp": 50,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-12",
+            "name": "ノココッチ",
+            "hp": 140,
+            "damage": 0,
+            "energy": []
+          },
+          {
+            "id": "reference-0-21",
+            "name": "スピンロトム",
+            "hp": 70,
+            "damage": 0,
+            "energy": [
+              "テレパス超エネルギー"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ai",
+        "prizes": 3,
+        "deckCount": 17,
+        "handCount": 6,
+        "active": null,
+        "bench": [
+          {
+            "id": "reference-1-74",
+            "name": "ニャースex",
+            "hp": 170,
+            "damage": 0,
+            "energy": [
+              "超",
+              "草",
+              "草"
+            ]
+          },
+          {
+            "id": "reference-1-60",
+            "name": "タケルライコex",
+            "hp": 240,
+            "damage": 0,
+            "energy": [
+              "雷"
+            ]
+          },
+          {
+            "id": "reference-1-61",
+            "name": "タケルライコex",
+            "hp": 240,
+            "damage": 0,
+            "energy": [
+              "超"
+            ]
+          },
+          {
+            "id": "reference-1-63",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [
+              "草"
+            ]
+          },
+          {
+            "id": "reference-1-64",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 0,
+            "energy": []
+          }
+        ]
+      }
+    ],
+    "ownPressure": {
+      "attacks": 3,
+      "blockingActionsBeforeAttack": []
+    },
+    "lastCandidateSteps": [
+      {
+        "step": 70,
+        "turn": 14,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-62",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-113"
+            ]
+          }
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 31,
+            "handCount": 4,
+            "active": {
+              "id": "reference-0-1",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-3",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "ノココッチ",
+                "hp": 140,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-21",
+                "name": "スピンロトム",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 3,
+            "deckCount": 22,
+            "handCount": 3,
+            "active": {
+              "id": "reference-1-62",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": [
+                "草",
+                "草"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-74",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": [
+                  "超",
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-60",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "雷"
+                ]
+              },
+              {
+                "id": "reference-1-61",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-1-63",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": [
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-64",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 71,
+        "turn": 14,
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 30,
+            "handCount": 5,
+            "active": {
+              "id": "reference-0-1",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-3",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "ノココッチ",
+                "hp": 140,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-21",
+                "name": "スピンロトム",
+                "hp": 70,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 3,
+            "deckCount": 22,
+            "handCount": 3,
+            "active": {
+              "id": "reference-1-62",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": [
+                "草",
+                "草"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-74",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": [
+                  "超",
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-60",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "雷"
+                ]
+              },
+              {
+                "id": "reference-1-61",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-1-63",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": [
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-64",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 74,
+        "turn": 16,
+        "action": {
+          "type": "play_supporter",
+          "cardId": "reference-1-102"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 30,
+            "handCount": 4,
+            "active": {
+              "id": "reference-0-1",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-3",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "ノココッチ",
+                "hp": 140,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-21",
+                "name": "スピンロトム",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 3,
+            "deckCount": 18,
+            "handCount": 6,
+            "active": {
+              "id": "reference-1-62",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 80,
+              "energy": [
+                "草",
+                "草"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-74",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": [
+                  "超",
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-60",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "雷"
+                ]
+              },
+              {
+                "id": "reference-1-61",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-1-63",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": [
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-64",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 75,
+        "turn": 16,
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 29,
+            "handCount": 5,
+            "active": {
+              "id": "reference-0-1",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-3",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "ノココッチ",
+                "hp": 140,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-21",
+                "name": "スピンロトム",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 3,
+            "deckCount": 18,
+            "handCount": 6,
+            "active": {
+              "id": "reference-1-62",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 80,
+              "energy": [
+                "草",
+                "草"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-74",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": [
+                  "超",
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-60",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "雷"
+                ]
+              },
+              {
+                "id": "reference-1-61",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-1-63",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": [
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-64",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 77,
+        "turn": 18,
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-1-85",
+          "selections": {
+            "energy": [
+              "reference-1-116"
+            ],
+            "attachTo": [
+              "reference-1-74"
+            ]
+          }
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 29,
+            "handCount": 5,
+            "active": {
+              "id": "reference-0-1",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-3",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "ノココッチ",
+                "hp": 140,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-21",
+                "name": "スピンロトム",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 3,
+            "deckCount": 17,
+            "handCount": 6,
+            "active": {
+              "id": "reference-1-62",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 180,
+              "energy": [
+                "草"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-74",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": [
+                  "超",
+                  "草",
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-60",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "雷"
+                ]
+              },
+              {
+                "id": "reference-1-61",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-1-63",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": [
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-64",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "step": 78,
+        "turn": 18,
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "public_strategy",
+        "after": [
+          {
+            "id": "you",
+            "prizes": 1,
+            "deckCount": 28,
+            "handCount": 6,
+            "active": {
+              "id": "reference-0-1",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-0-3",
+                "name": "ケーシィ",
+                "hp": 50,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-12",
+                "name": "ノココッチ",
+                "hp": 140,
+                "damage": 0,
+                "energy": []
+              },
+              {
+                "id": "reference-0-21",
+                "name": "スピンロトム",
+                "hp": 70,
+                "damage": 0,
+                "energy": [
+                  "テレパス超エネルギー"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ai",
+            "prizes": 3,
+            "deckCount": 17,
+            "handCount": 6,
+            "active": {
+              "id": "reference-1-62",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 180,
+              "energy": [
+                "草"
+              ]
+            },
+            "bench": [
+              {
+                "id": "reference-1-74",
+                "name": "ニャースex",
+                "hp": 170,
+                "damage": 0,
+                "energy": [
+                  "超",
+                  "草",
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-60",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "雷"
+                ]
+              },
+              {
+                "id": "reference-1-61",
+                "name": "タケルライコex",
+                "hp": 240,
+                "damage": 0,
+                "energy": [
+                  "超"
+                ]
+              },
+              {
+                "id": "reference-1-63",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": [
+                  "草"
+                ]
+              },
+              {
+                "id": "reference-1-64",
+                "name": "オーガポン みどりのめんex",
+                "hp": 210,
+                "damage": 0,
+                "energy": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "evidence": []
+  }
+]
