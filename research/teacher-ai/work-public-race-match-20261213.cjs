@@ -6,7 +6,8 @@ const assert = require('node:assert/strict');
 const {performance} = require('node:perf_hooks');
 const {gzipSync, gunzipSync, brotliDecompressSync} = require('node:zlib');
 const {previewAITerminal} = require('./work-public-terminal-20261213.cjs');
-const {researchStrategy, choose, publicObservation} = require('./work-public-race-policy-20261213.cjs');
+const {installRuntime, memoRuntime} = require('./work-board-evaluation-runtime-20261213.cjs');
+const {researchStrategy, evaluationStrategy, choose, publicObservation} = require('./work-public-race-policy-20261213.cjs');
 
 const serialize = JSON.stringify;
 const root = path.resolve(__dirname, '../..');
@@ -39,17 +40,20 @@ function seedRng(seed) {
   };
 }
 
-function makeEngine(seed, enhanced) {
+function makeEngine(seed, enhanced, evaluation = false) {
   const cache = new Map();
   const localMath = Object.create(Math);
   localMath.random = seedRng(seed ^ 1234);
+  const enhancedStrategy = enhanced ? researchStrategy(strategy) : strategy;
+  let scopedRuntime;
   const overrides = new Map([
-    ['pokeca_ai_strategy', enhanced ? researchStrategy(strategy) : strategy],
+    ['pokeca_ai_strategy', evaluation ? evaluationStrategy(enhancedStrategy) : enhancedStrategy],
     ['pokeca_ai_port', port],
-    ['pokeca_reference_effect_runtime', runtime]
+    ['pokeca_reference_effect_runtime', evaluation ? installRuntime(runtime) : runtime]
   ]);
   function req(name) {
     const key = name.replace(/^\.\//, '').replace(/\.js$/, '');
+    if (key === 'pokeca_reference_effect_runtime' && scopedRuntime) return scopedRuntime;
     if (cache.has(key)) return cache.get(key).exports;
     const source = overrides.get(key) ?? definitions.get(key);
     assert(source, 'Missing bundled module ' + key);
@@ -67,7 +71,12 @@ function makeEngine(seed, enhanced) {
     canonical: req('pokeca_canonical_controller'),
     adapter: req('pokeca_mobile_adapter'),
     build: req('pokeca_reference_validation_adapter').create,
-    createPort: req('pokeca_ui_port').createUIPort
+    createPort: req('pokeca_ui_port').createUIPort,
+    withEvaluation(callback) {
+      const {view,stats}=memoRuntime(req('pokeca_reference_effect_runtime'));
+      scopedRuntime=view;
+      try {return callback(view,stats);} finally {scopedRuntime=null;}
+    }
   };
 }
 
@@ -112,8 +121,8 @@ function privacyAudit(engine, game, actor, raw) {
 async function play(spec, decks, resume = null, checkpoint = () => {}) {
   const {seed, firstPlayer, candidateSeat, variant} = spec;
   const baselineVariant = spec.baselineVariant ?? 'control';
-  const control = makeEngine(seed, baselineVariant !== 'control');
-  const candidate = makeEngine(seed, true);
+  const control = makeEngine(seed, baselineVariant !== 'control', baselineVariant.startsWith('evaluation'));
+  const candidate = makeEngine(seed, true, variant.startsWith('evaluation'));
   const selectedDecks = spec.decks.map(id => {
     const deck = decks.find(d => d.id === id);
     assert(deck?.source === 'tournament' && deck.cards.reduce((n, card) => n + card.count, 0) === 60, id);
@@ -177,7 +186,11 @@ async function play(spec, decks, resume = null, checkpoint = () => {}) {
         assert(input.legalActions.length, 'No legal actions');
         const before = serialize(input);
         const start = performance.now();
-        const deadline = start + Math.min(950, Math.max(0, 10000 - (turns.get(String(turn)) ?? 0) - raw.menuMs));
+        const remaining = 10000 - (turns.get(String(turn)) ?? 0) - raw.menuMs;
+        const allowance = spec.reserveMenuBudget
+          ? Math.min(950, Math.max(0, (remaining - Math.max(650, 2 * raw.menuMs)) / 2))
+          : Math.min(950, Math.max(0, remaining));
+        const deadline = start + allowance;
         const chosen = choose(current, input, {
           actor, diagnostics, variant: actor === candidateSeat ? variant : baselineVariant,
           expired: () => performance.now() >= deadline

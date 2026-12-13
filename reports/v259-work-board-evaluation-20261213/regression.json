@@ -1,0 +1,2019 @@
+{
+  "checks": [
+    "engine variable damage and exact paid KO",
+    "partly unknown board preserves nonzero readiness",
+    "missing typed and colorless require distinct units",
+    "canonical energy can supply multiple colorless units",
+    "unknown damage remains explicit and retains paid readiness",
+    "legacy partial evaluator treats an unknown attacker as zero",
+    "private information rejected",
+    "decision-local cache reuses state and separates changed state"
+  ],
+  "priorLosses": 11,
+  "positions": 42,
+  "newEvaluatorChanges": 3,
+  "tempoOnlyChanges": 5,
+  "legacyTerms": {
+    "prize": 0,
+    "survival": 0,
+    "hp": -0.020588235294117647,
+    "active": 0,
+    "reserves": 0,
+    "evolution": 0
+  },
+  "terms": {
+    "prize": 0,
+    "survival": 0,
+    "hp": -0.020588235294117647,
+    "active": 0.111518974583602,
+    "reserves": 0.033702469133944715,
+    "evolution": 0,
+    "hand": 0.021875000000000002,
+    "exchange": 0.045
+  },
+  "exactVariable": {
+    "cost": [
+      "雷",
+      "闘"
+    ],
+    "paid": true,
+    "amount": 350,
+    "hit": {
+      "damage": 350,
+      "exact": true,
+      "energyAfterAttack": {
+        "field": true,
+        "energyIds": [
+          "reference-1-109",
+          "reference-1-106",
+          "reference-1-112",
+          "reference-1-114",
+          "reference-1-115"
+        ]
+      },
+      "prizes": 2,
+      "win": false
+    },
+    "amountKind": "exact",
+    "payment": 5,
+    "support": false
+  },
+  "lossEvidence": [
+    {
+      "index": 1,
+      "step": 4,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-92"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 47.604449000000045
+        },
+        "evaluation": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-92"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 49.506480999999894,
+          "memo": {
+            "hits": 5,
+            "misses": 97
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-92"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 22.39425200000005,
+          "memo": {
+            "hits": 5,
+            "misses": 97
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "step": 6,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 25.043313000000126
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.150998999999956,
+          "memo": {
+            "hits": 1,
+            "misses": 43
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 11.358330999999907,
+          "memo": {
+            "hits": 4,
+            "misses": 61
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "step": 44,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 14.497094000000061
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 11.717088999999987,
+          "memo": {
+            "hits": 2,
+            "misses": 15
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 15.364275000000134,
+          "memo": {
+            "hits": 3,
+            "misses": 15
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "step": 91,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 251.37533200000007
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 163.540659,
+          "memo": {
+            "hits": 24,
+            "misses": 63
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "energy": [
+                "reference-1-112",
+                "reference-1-114",
+                "reference-1-115",
+                "reference-1-110",
+                "reference-1-119"
+              ]
+            }
+          },
+          "reason": "prize_before_refill",
+          "ms": 185.91963800000008,
+          "memo": {
+            "hits": 26,
+            "misses": 63
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 0,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 22.419443
+        },
+        "evaluation": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 18.953727999999956,
+          "memo": {
+            "hits": 14,
+            "misses": 138
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 41.677423999999974,
+          "memo": {
+            "hits": 14,
+            "misses": 138
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 1,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 7.162219999999934
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.766787000000022,
+          "memo": {
+            "hits": 1,
+            "misses": 39
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.93674800000008,
+          "memo": {
+            "hits": 1,
+            "misses": 39
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 50,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-10"
+            ]
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 27.56323999999995
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-10"
+            ]
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 25.831098999999995,
+          "memo": {
+            "hits": 2,
+            "misses": 14
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-10"
+            ]
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 15.058571000000029,
+          "memo": {
+            "hits": 2,
+            "misses": 14
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 57,
+      "actor": "ai",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 12.882405000000063
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 14.809664000000112,
+          "memo": {
+            "hits": 2,
+            "misses": 11
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 8.091599999999971,
+          "memo": {
+            "hits": 3,
+            "misses": 11
+          }
+        }
+      }
+    },
+    {
+      "index": 28,
+      "step": 1,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 25.077647999999954
+        },
+        "evaluation": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 20.124849000000268,
+          "memo": {
+            "hits": 12,
+            "misses": 102
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 14.56655499999988,
+          "memo": {
+            "hits": 12,
+            "misses": 102
+          }
+        }
+      }
+    },
+    {
+      "index": 28,
+      "step": 34,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 140.5542049999999
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 117.81756099999984,
+          "memo": {
+            "hits": 10,
+            "misses": 170
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 216.7875350000004,
+          "memo": {
+            "hits": 21,
+            "misses": 224
+          }
+        }
+      }
+    },
+    {
+      "index": 28,
+      "step": 24,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 10.287839000000076
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 5.150427000000036,
+          "memo": {
+            "hits": 2,
+            "misses": 13
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 3.8454350000001796,
+          "memo": {
+            "hits": 3,
+            "misses": 13
+          }
+        }
+      }
+    },
+    {
+      "index": 28,
+      "step": 119,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 94.49531400000023
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 80.71134000000029,
+          "memo": {
+            "hits": 10,
+            "misses": 41
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-36"
+          },
+          "reason": "extend_prize_runway",
+          "ms": 79.344967,
+          "memo": {
+            "hits": 12,
+            "misses": 41
+          }
+        }
+      }
+    },
+    {
+      "index": 32,
+      "step": 0,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22",
+            "selections": {
+              "discard": [
+                "reference-0-52",
+                "reference-0-48"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 11.735470999999961
+        },
+        "evaluation": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22",
+            "selections": {
+              "discard": [
+                "reference-0-52",
+                "reference-0-48"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 13.838232999999946,
+          "memo": {
+            "hits": 3,
+            "misses": 43
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22",
+            "selections": {
+              "discard": [
+                "reference-0-52",
+                "reference-0-48"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.979855000000043,
+          "memo": {
+            "hits": 3,
+            "misses": 43
+          }
+        }
+      }
+    },
+    {
+      "index": 32,
+      "step": 5,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.5051009999997405
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 5.424421000000166,
+          "memo": {
+            "hits": 1,
+            "misses": 29
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.284566999999697,
+          "memo": {
+            "hits": 1,
+            "misses": 29
+          }
+        }
+      }
+    },
+    {
+      "index": 32,
+      "step": 48,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 10.1076079999998
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.104139000000032,
+          "memo": {
+            "hits": 2,
+            "misses": 20
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.646840000000338,
+          "memo": {
+            "hits": 3,
+            "misses": 20
+          }
+        }
+      }
+    },
+    {
+      "index": 32,
+      "step": 70,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-13",
+            "abilityId": "reference-46058-ability-0"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 7.062703000000056
+        },
+        "evaluation": {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-13",
+            "abilityId": "reference-46058-ability-0"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.27983899999981,
+          "memo": {
+            "hits": 0,
+            "misses": 19
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-13",
+            "abilityId": "reference-46058-ability-0"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 7.412097999999787,
+          "memo": {
+            "hits": 0,
+            "misses": 19
+          }
+        }
+      }
+    },
+    {
+      "index": 34,
+      "step": 5,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22",
+            "selections": {
+              "discard": [
+                "reference-0-52",
+                "reference-0-48"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 11.182542000000012
+        },
+        "evaluation": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22",
+            "selections": {
+              "discard": [
+                "reference-0-52",
+                "reference-0-48"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 13.891540999999961,
+          "memo": {
+            "hits": 4,
+            "misses": 61
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-22",
+            "selections": {
+              "discard": [
+                "reference-0-52",
+                "reference-0-48"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 17.044486999999663,
+          "memo": {
+            "hits": 4,
+            "misses": 61
+          }
+        }
+      }
+    },
+    {
+      "index": 34,
+      "step": 10,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 8.04301200000009
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.986335000000054,
+          "memo": {
+            "hits": 1,
+            "misses": 40
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 8.899057999999968,
+          "memo": {
+            "hits": 4,
+            "misses": 57
+          }
+        }
+      }
+    },
+    {
+      "index": 34,
+      "step": 28,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 17.63390900000013
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 14.176491999999598,
+          "memo": {
+            "hits": 8,
+            "misses": 34
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 15.707676999999876,
+          "memo": {
+            "hits": 12,
+            "misses": 34
+          }
+        }
+      }
+    },
+    {
+      "index": 34,
+      "step": 47,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 13.190979999999854
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 11.091307000000143,
+          "memo": {
+            "hits": 2,
+            "misses": 24
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "preserve_mandatory_draw",
+          "ms": 10.810843999999634,
+          "memo": {
+            "hits": 3,
+            "misses": 24
+          }
+        }
+      }
+    },
+    {
+      "index": 36,
+      "step": 1,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 32.30851400000029
+        },
+        "evaluation": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 32.32988599999999,
+          "memo": {
+            "hits": 17,
+            "misses": 183
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 28.518516999999974,
+          "memo": {
+            "hits": 17,
+            "misses": 183
+          }
+        }
+      }
+    },
+    {
+      "index": 36,
+      "step": 12,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 23.17951800000037
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 19.898584999999912,
+          "memo": {
+            "hits": 1,
+            "misses": 49
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 37.80234599999994,
+          "memo": {
+            "hits": 4,
+            "misses": 70
+          }
+        }
+      }
+    },
+    {
+      "index": 36,
+      "step": 65,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 30.578631000000314
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 34.11008300000003,
+          "memo": {
+            "hits": 2,
+            "misses": 30
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 49.14160400000037,
+          "memo": {
+            "hits": 2,
+            "misses": 30
+          }
+        }
+      }
+    },
+    {
+      "index": 36,
+      "step": 83,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 24.3290649999999
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 17.939503999999943,
+          "memo": {
+            "hits": 2,
+            "misses": 20
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "preserve_mandatory_draw",
+          "ms": 12.170466000000033,
+          "memo": {
+            "hits": 3,
+            "misses": 20
+          }
+        }
+      }
+    },
+    {
+      "index": 38,
+      "step": 3,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-35"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 37.91562300000032
+        },
+        "evaluation": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-35"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 29.048338000000058,
+          "memo": {
+            "hits": 11,
+            "misses": 181
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-35"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 26.63327999999956,
+          "memo": {
+            "hits": 11,
+            "misses": 181
+          }
+        }
+      }
+    },
+    {
+      "index": 38,
+      "step": 6,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 7.860527999999704
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 8.325749000000087,
+          "memo": {
+            "hits": 1,
+            "misses": 46
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.907983999999942,
+          "memo": {
+            "hits": 4,
+            "misses": 66
+          }
+        }
+      }
+    },
+    {
+      "index": 38,
+      "step": 53,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.680769999999939
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.39185499999985,
+          "memo": {
+            "hits": 2,
+            "misses": 14
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.222017999999935,
+          "memo": {
+            "hits": 3,
+            "misses": 14
+          }
+        }
+      }
+    },
+    {
+      "index": 38,
+      "step": 57,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 8.579576999999972
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 8.703801000000112,
+          "memo": {
+            "hits": 2,
+            "misses": 11
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 5.285475000000133,
+          "memo": {
+            "hits": 3,
+            "misses": 11
+          }
+        }
+      }
+    },
+    {
+      "index": 40,
+      "step": 0,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23",
+            "selections": {
+              "discard": [
+                "reference-0-17",
+                "reference-0-33"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1.4788280000002487
+        },
+        "evaluation": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23",
+            "selections": {
+              "discard": [
+                "reference-0-17",
+                "reference-0-33"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 1.4850670000000719,
+          "memo": {
+            "hits": 3,
+            "misses": 12
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23",
+            "selections": {
+              "discard": [
+                "reference-0-17",
+                "reference-0-33"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 0.952342999999928,
+          "memo": {
+            "hits": 3,
+            "misses": 12
+          }
+        }
+      }
+    },
+    {
+      "index": 40,
+      "step": 22,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 21.920317000000068
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 33.57854599999973,
+          "memo": {
+            "hits": 4,
+            "misses": 62
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 35.10619399999996,
+          "memo": {
+            "hits": 8,
+            "misses": 84
+          }
+        }
+      }
+    },
+    {
+      "index": 40,
+      "step": 38,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-10"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 5.55424099999982
+        },
+        "evaluation": {
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-10"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 7.841280000000097,
+          "memo": {
+            "hits": 0,
+            "misses": 30
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-10"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 7.8580440000000635,
+          "memo": {
+            "hits": 0,
+            "misses": 30
+          }
+        }
+      }
+    },
+    {
+      "index": 42,
+      "step": 3,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-33"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 9.000216999999793
+        },
+        "evaluation": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-33"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 8.187289999999848,
+          "memo": {
+            "hits": 4,
+            "misses": 30
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-33"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 11.308076000000256,
+          "memo": {
+            "hits": 4,
+            "misses": 30
+          }
+        }
+      }
+    },
+    {
+      "index": 42,
+      "step": 8,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 25.259735999999975
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 26.143969000000197,
+          "memo": {
+            "hits": 3,
+            "misses": 77
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 17.694438999999875,
+          "memo": {
+            "hits": 10,
+            "misses": 95
+          }
+        }
+      }
+    },
+    {
+      "index": 42,
+      "step": 24,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-37",
+            "selections": {
+              "bench": [
+                "reference-1-60"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 20.643833000000086
+        },
+        "evaluation": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-37",
+            "selections": {
+              "bench": [
+                "reference-1-60"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 15.751641999999265,
+          "memo": {
+            "hits": 2,
+            "misses": 43
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-37",
+            "selections": {
+              "bench": [
+                "reference-1-60"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 19.06358,
+          "memo": {
+            "hits": 2,
+            "misses": 43
+          }
+        }
+      }
+    },
+    {
+      "index": 88,
+      "step": 0,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 19.033073999999942
+        },
+        "evaluation": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 24.904892999999902,
+          "memo": {
+            "hits": 11,
+            "misses": 100
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 12.790779999999359,
+          "memo": {
+            "hits": 11,
+            "misses": 100
+          }
+        }
+      }
+    },
+    {
+      "index": 88,
+      "step": 44,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 57.189698000000135
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 63.287124000000404,
+          "memo": {
+            "hits": 7,
+            "misses": 149
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 85.70507399999951,
+          "memo": {
+            "hits": 17,
+            "misses": 200
+          }
+        }
+      }
+    },
+    {
+      "index": 88,
+      "step": 18,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 6.237095999999838
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 3.546473999999762,
+          "memo": {
+            "hits": 2,
+            "misses": 17
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 3.2472429999997985,
+          "memo": {
+            "hits": 2,
+            "misses": 17
+          }
+        }
+      }
+    },
+    {
+      "index": 88,
+      "step": 77,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 21.004197999999633
+        },
+        "evaluation": {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": []
+          },
+          "reason": "teacher_tree",
+          "score": 166.96757894736842,
+          "transitions": 1,
+          "depth": 1,
+          "ms": 625.7106409999997,
+          "memo": {
+            "hits": 28,
+            "misses": 1229
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": []
+          },
+          "reason": "teacher_tree",
+          "score": 166.96757894736842,
+          "transitions": 1,
+          "depth": 1,
+          "ms": 602.4747530000004,
+          "memo": {
+            "hits": 28,
+            "misses": 1229
+          }
+        }
+      }
+    },
+    {
+      "index": 90,
+      "step": 3,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 16.555394999999407
+        },
+        "evaluation": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 13.103731000000153,
+          "memo": {
+            "hits": 11,
+            "misses": 114
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 22.762608,
+          "memo": {
+            "hits": 20,
+            "misses": 169
+          }
+        }
+      }
+    },
+    {
+      "index": 90,
+      "step": 13,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 17.8877480000001
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 16.50542199999927,
+          "memo": {
+            "hits": 4,
+            "misses": 60
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 23.55340299999989,
+          "memo": {
+            "hits": 8,
+            "misses": 86
+          }
+        }
+      }
+    },
+    {
+      "index": 90,
+      "step": 21,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 32.476150000000416
+        },
+        "evaluation": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 20.43147500000032,
+          "memo": {
+            "hits": 10,
+            "misses": 39
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "energy": [
+                "reference-0-49"
+              ]
+            }
+          },
+          "reason": "prize_before_refill",
+          "ms": 23.187433999999485,
+          "memo": {
+            "hits": 16,
+            "misses": 39
+          }
+        }
+      }
+    },
+    {
+      "index": 90,
+      "step": 75,
+      "actor": "you",
+      "variants": {
+        "revised": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 104.38041299999986
+        },
+        "evaluation": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 97.69485999999961,
+          "memo": {
+            "hits": 10,
+            "misses": 166
+          }
+        },
+        "evaluation-tempo": {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "transitions": 0,
+          "depth": 0,
+          "ms": 169.8173429999997,
+          "memo": {
+            "hits": 21,
+            "misses": 227
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 'use strict';
 
-const {evaluateTeacherBoard} = require('./teacher-board-value.cjs');
+const {evaluateTeacherBoard, createPublicBoardEvaluator, unpaidUnits} = require('./teacher-board-value.cjs');
 const {makeCandidate} = require('./tree-preserve-completed-branch-20261213.cjs');
 const {makeReuseCandidate} = require('./tree-reuse-public-prediction-20261213.cjs');
 const {makeCombinationCandidate} = require('./tree-retain-combinations-20261213.cjs');
@@ -24,6 +24,47 @@ function researchStrategy(source) {
   ];
   const tree = transforms.reduce((result, transform) => transform(result), source.slice(start, end));
   return source.slice(0, start) + tree + source.slice(end);
+}
+
+function evaluationStrategy(source) {
+ const opening = 'function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {';
+ const changes = [
+  [opening, 'let evaluationPower;\n' + opening.replace('resolvedUnits)', 'resolvedUnits, state, actor)') +
+   '\n  if (evaluationPower && card) return evaluationPower(card, added, resolvedUnits, state, actor);'],
+  ['attackPotential(card, [], supply, runtime.energyUnits(card))', 'attackPotential(card, [], supply, runtime.energyUnits(card), g, own.id)'],
+  ['attackPotential(candidate, [], own.strategyDeckProfile?.energy, runtime.energyUnits(candidate))', 'attackPotential(candidate, [], own.strategyDeckProfile?.energy, runtime.energyUnits(candidate), next, actor)'],
+  ['attackPotential(card, [], strategy.profile.energy, runtime.energyUnits(card))', 'attackPotential(card, [], strategy.profile.energy, runtime.energyUnits(card), g, own.id)'],
+  ['attackPotential(c,[],own.strategyDeckProfile?.energy||{},runtime.energyUnits(c))', 'attackPotential(c,[],own.strategyDeckProfile?.energy||{},runtime.energyUnits(c),state,actor)'],
+  ['attackPotential(b) - attackPotential(a)).slice(0, 2) : [null];\n  if (!keep.length)', 'attackPotential(b,[],{},undefined,g,opponent.id) - attackPotential(a,[],{},undefined,g,opponent.id)).slice(0, 2) : [null];\n  if (!keep.length)'],
+  ['0.4 * attackPotential(other.active)', '0.4 * attackPotential(other.active,[],{},undefined,reply,other.id)'],
+  ['[...ownAfter.bench].sort((a, b) => attackPotential(b) - attackPotential(a))', '[...ownAfter.bench].sort((a, b) => attackPotential(b,[],{},undefined,reply,actor) - attackPotential(a,[],{},undefined,reply,actor))'],
+  ['module.exports = {', 'module.exports = { setEvaluationPower: fn => { evaluationPower = fn; },']
+ ];
+ for (const [from,to] of changes) {
+   if (source.split(from).length!==2) throw Error('Evaluation strategy source mismatch: '+from);
+   source=source.replace(from,to);
+ }
+ return source;
+}
+
+function evaluationPotential(publicEvaluator, runtime, card, added, units, state, actor) {
+ if (state && actor && !added.length) {
+  const value=publicEvaluator.cardValue(state,actor,card);
+  if(value && (value.known || value.score>0)) return 300*value.score;
+ }
+ // No board context for a few legacy calls, such as repeated energy moves.
+ // Keep quantitative energy readiness and retain unknown damage explicitly.
+ const available=[...(units||runtime.energyUnits(card)),...added.map(type=>[type])];
+ let best=0;
+ for(const move of runtime.record(card)?.attacks||card.attacks||[]) {
+  if(!Array.isArray(move.cost))continue;
+  const need=unpaidUnits(move.cost,available);
+  const missing=1.35*need.typed+need.colorless;
+  const damage=/^\d+$/.test(String(move.damage))?Number(move.damage):null;
+  const capacity=damage===null?.33:damage>0?.16+.84*Math.min(1,damage/300):.08;
+  best=Math.max(best,300*capacity/(1+missing)**1.65);
+ }
+ return best;
 }
 
 function boardValue(state, actor) {
@@ -67,7 +108,23 @@ function findStallExit(input, action, runtime, expired) {
   return null;
 }
 
-function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
+function choose(engine, input, options) {
+ const {variant,expired,diagnostics}=options;
+ if(!variant.startsWith('evaluation')) return choosePolicy(engine,input,options);
+ return engine.withEvaluation((runtime,stats)=>{
+  const evaluator=createPublicBoardEvaluator(runtime,{expired});
+  const strategy=engine.strategy;
+  strategy.setEvaluationPower((...args)=>evaluationPotential(evaluator,runtime,...args));
+  try {
+   return choosePolicy({...engine,runtime},input,{...options,evaluator});
+  } finally {
+   strategy.setEvaluationPower(null);
+   diagnostics.memo={...stats};
+  }
+ });
+}
+
+function choosePolicy(engine, originalInput, {actor, expired, variant, diagnostics, evaluator}) {
   const runtime = engine.runtime;
   const terminal = new Map();
   for (const action of originalInput.legalActions) {
@@ -85,8 +142,11 @@ function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
   if (expired() || input.legalActions.length === 1) return chosen;
 
   const enhanced = variant !== 'control';
+  const value = evaluator ? (state,id) => {
+    try {return evaluator.evaluate(state,id).value;} catch {return boardValue(state,id);}
+  } : boardValue;
   const evaluate = enhanced
-    ? wrapEngineTempo(wrapRaceEvaluator(boardValue, runtime, expired), runtime, expired)
+    ? wrapEngineTempo(wrapRaceEvaluator(value, runtime, expired), runtime, expired)
     : boardValue;
   const selected = engine.strategy.chooseTeacherProCandidate(input, {
     expired, evaluate,
@@ -108,11 +168,11 @@ function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
   }
   if (!enhanced || expired()) return chosen;
 
-  if (variant === 'tempo') {
+  if (variant === 'tempo' || variant === 'evaluation-tempo') {
     const improvement = improve(input, chosen.action, runtime, terminal, expired, diagnostics);
     if (improvement) return improvement;
   }
-  const revised = variant === 'revised' || variant === 'tempo';
+  const revised = variant === 'revised' || variant === 'tempo' || Boolean(evaluator);
   const direct = conserveDrawAttack(input, chosen.action, runtime, {maxReserveEnergy: revised ? 2 : 1});
   if (!expired() && direct !== chosen.action) return {action: direct, reason: 'deck_conserving_knockout'};
 
@@ -132,4 +192,4 @@ function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
   return chosen;
 }
 
-module.exports = {researchStrategy, choose, publicObservation, findStallExit};
+module.exports = {researchStrategy, evaluationStrategy, evaluationPotential, choose, publicObservation, findStallExit};

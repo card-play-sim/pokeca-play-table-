@@ -85,7 +85,7 @@ function summarize(input, output, phase, from = 0, to = Infinity) {
     const {log, ...metadata} = game;
     const candidate = game.spec.candidateSeat;
     const baseline = candidate === 'you' ? 'ai' : 'you';
-    assert.equal(game.spec.baselineVariant, 'revised');
+    assert(['revised','evaluation'].includes(game.spec.baselineVariant));
     for (const row of log) {
       if (row.privacy) {
         safety.privacyChecks++;

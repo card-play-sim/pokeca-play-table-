@@ -51,3 +51,103 @@ function evaluateTeacherBoard(state,teacherId){
  return {value:clamp(Object.values(terms).reduce((a,b)=>a+b,0),-.95,.95),terms,readinessComplete:complete,annotationApproved:false,adoptionApproved:false};
 }
 module.exports={evaluateTeacherBoard};
+
+
+// Public per-card readiness for the research candidate. Legacy callers retain
+// their frozen evaluator until they explicitly supply the canonical runtime.
+function unpaidUnits(cost, available) {
+  const typed = cost.filter(t => !colorless.has(t));
+  const assignment = Array(available.length).fill(-1);
+  function place(i, seen) {
+   return available.some((unit,j)=>{
+    if (seen.has(j)||!unit.includes(typed[i])) return false;
+    seen.add(j);
+    if (assignment[j]>=0&&!place(assignment[j],seen)) return false;
+    assignment[j]=i;
+    return true;
+   });
+  }
+  const matched=typed.reduce((n,_,i)=>n+Number(place(i,new Set())),0);
+  return {typed:typed.length-matched, colorless:Math.max(0,cost.length-typed.length-(available.length-matched))};
+ }
+
+function createPublicBoardEvaluator(runtime, {expired = () => false} = {}) {
+ const cache = new WeakMap(), potentialCache = new WeakMap();
+ const id = card => card?.instanceId ?? card?.id;
+ const field = side => [side.active, ...side.bench].filter(Boolean);
+ const units = new WeakMap();
+ function supplied(card) {
+  if (!units.has(card)) units.set(card, runtime.energyUnits(card));
+  return units.get(card);
+ }
+ function cardValue(state, actor, card, exact = false) {
+  if (!card || card.damage>=card.hp) return {score:0, damage:null, known:false, threat:0};
+  let estimates = potentialCache.get(state);
+  if (!estimates) potentialCache.set(state, estimates = new Map());
+  const key = JSON.stringify([actor,id(card),card.damage,card.hp,card.statusCondition,card.energyCards?.map(id),card.tools?.map(id),exact]);
+  if (estimates.has(key)) return estimates.get(key);
+  if (expired()) return null;
+  const rows = runtime.publicReadiness(state,actor,card,exact);
+  let best = null;
+  for (const row of rows) {
+   if (!Array.isArray(row.cost)) continue;
+   const need = row.paid ? {typed:0,colorless:0} : unpaidUnits(row.cost,supplied(card));
+   const distance = need.typed*1.35+need.colorless;
+   const readiness = 1/(1+distance)**1.65;
+   const known = Number.isFinite(row.amount), damage = known?row.amount:null;
+   const power = known ? clamp(damage/300,0,1) : null;
+   // Unknown damage retains energy-readiness credit and a separate null
+   // damage value. Support is useful without masquerading as a main attack.
+   const capacity = power===null ? .33 : power>0 ? .16+.84*power : row.support ? .16 : 0;
+   const score = clamp(readiness*capacity-.018*(row.payment||0),0,1);
+   const threat = row.hit?.exact ? clamp((row.hit.damage/300)*.45+(row.hit.prizes||0)*.25,0,1) : 0;
+   if (!best || score>best.score || score===best.score && known && !best.known) best = {score,damage,known,threat,need,paid:row.paid};
+  }
+  best ??= {score:.12,damage:null,known:false,threat:0};
+  estimates.set(key,best);
+  return best;
+ }
+ function inspect(state, side) {
+  const live = field(side).filter(card=>card.hp>card.damage);
+  const ownView = side.id===state.turnPlayer;
+  const active = live.includes(side.active)?cardValue(state,side.id,side.active,ownView):null;
+  const bench = live.filter(card=>card!==side.active).map(card=>cardValue(state,side.id,card)).filter(Boolean);
+  const reserves = bench.map(value=>value.score).sort((a,b)=>b-a);
+  let evolution = 0;
+  if (ownView) for (const card of live) {
+   const before = cardValue(state,side.id,card);
+   for (const next of side.hand.filter(c=>c.kind==='pokemon'&&c.evolvesFrom&&(c.evolvesFrom===(card.species||card.name)))) {
+    const potential = cardValue(state,side.id,{...next,energyCards:card.energyCards,damage:card.damage});
+    if (before && potential) evolution = Math.max(evolution, Math.max(0,potential.score-before.score)*.5);
+   }
+  }
+  return {active,bench,reserves:Math.min(1,(reserves[0]||0)+.35*(reserves[1]||0)),evolution,
+   handCount:side.handCount??side.hand.length};
+ }
+ function evaluate(state, actor) {
+  let byActor=cache.get(state);
+  if (!byActor) cache.set(state,byActor=new Map());
+  if (byActor.has(actor)) return byActor.get(actor);
+  const fallback = evaluateTeacherBoard(state,actor);
+  if (expired()||Object.hasOwn(state,'referenceRngState')||state.players.some(side =>
+     side.deck?.length||side.prizeCards?.length||side.id!==state.turnPlayer&&(side.hand?.length||side.strategyDeckProfile))) return fallback;
+  const own=inspect(state,state.players.find(side=>side.id===actor));
+  const rival=inspect(state,state.players.find(side=>side.id!==actor));
+  if (expired()) return fallback;
+  const threat = side => side.active?.threat || 0;
+  const terms={...fallback.terms,
+   active:.14*((own.active?.score||0)-(rival.active?.score||0)),
+   reserves:.14*(own.reserves-rival.reserves),
+   evolution:.04*(own.evolution-rival.evolution),
+   hand:.035*(Math.min(own.handCount,8)-Math.min(rival.handCount,8))/8,
+   exchange:.045*(threat(own)-threat(rival))};
+  const result={...fallback,value:clamp(Object.values(terms).reduce((a,b)=>a+b,0),-.95,.95),terms,
+   readinessComplete:[own,rival].every(side=>[side.active,...side.bench].every(v=>!v||v.known)),
+   readiness:{own,rival}};
+  byActor.set(actor,result);
+  return result;
+ }
+ return {evaluate,cardValue};
+}
+module.exports.createPublicBoardEvaluator=createPublicBoardEvaluator;
+module.exports.unpaidUnits=unpaidUnits;
