@@ -1,7 +1,7 @@
 'use strict';
 // Research-only: protect deck and hand when a cheap exact knockout is already legal.
 // Public deck count only. No hidden cards, no new actions, no guessed draw results.
-function conserveDrawAttack(input,normal,runtime){
+function conserveDrawAttack(input,normal,runtime,{maxReserveEnergy=1}={}){
  const g=input?.observation, menu=input?.legalActions;
  if(!g?.referenceEffectValidation||g.status!=='active'||g.pendingPrizeSelection||g.pendingReferenceChoice||
   !Array.isArray(menu)||!menu.includes(normal)||normal?.type!=='attack_turn'||
@@ -19,8 +19,8 @@ function conserveDrawAttack(input,normal,runtime){
   if(!Array.isArray(energy)||!energy.length||new Set(energy).size!==energy.length)continue;
   const h=runtime.previewAIAttack(g,g.turnPlayer,a,{evaluateKnockout:true,publicEnergyMove:true});
   if(!h?.exact||!(h.win||h.prizes>0&&h.damage>=enemy.active.hp-(enemy.active.damage||0)))continue;
-  // Restrict nonwinning changes to a single basic energy. Do not burn a whole board.
-  if(!h.win&&(energy.length!==1||activeIds.has(energy[0])))continue;
+  // Price only low-cost nonwinning KOs that preserve the active attacker.
+  if(!h.win&&(energy.length>maxReserveEnergy||energy.some(id=>activeIds.has(id))))continue;
   const rank=[Number(!!h.win),h.prizes||0,-energy.filter(x=>activeIds.has(x)).length,-energy.length];
   if(!best||rank.some((v,i)=>v>best.rank[i]&&rank.slice(0,i).every((x,j)=>x===best.rank[j])))best={a,rank};
  }

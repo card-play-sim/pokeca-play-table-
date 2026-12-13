@@ -40,6 +40,32 @@ function publicObservation(observation, actor) {
   );
 }
 
+function findStallExit(input, action, runtime, expired) {
+  const state = input.observation;
+  const actor = state.turnPlayer;
+  if (action.type !== 'end_turn' || state.pendingReferenceChoice || state.pendingPrizeSelection ||
+      state.attackUsed || input.legalActions.some(move => move.type === 'attack_turn')) return null;
+  const own = state.players.find(p => p.id === actor);
+  if (!own?.active || own.hand.length > 3 || own.deckCount < 10) return null;
+  for (const retreat of input.legalActions.filter(move => move.type === 'retreat' && !move.energyIds?.length)) {
+    if (expired()) return null;
+    const target = own.bench.find(mon => mon.id === retreat.benchInstanceId || mon.instanceId === retreat.benchInstanceId);
+    const attacks = runtime.record(target)?.attacks;
+    if (!attacks?.some(attack => attack.plan?.mechanic === 'ATTACK_DISCARD_HAND_DRAW')) continue;
+    const after = runtime.previewAITransition(state, actor, retreat, {tactical: true});
+    if (!after || expired()) continue;
+    const moves = runtime.previewAIOptions(after, actor, {attacks: 8, preparations: 0}).moves;
+    if (expired()) return null;
+    const draw = moves.find(move => {
+      const effect = attacks[move.attackIndex]?.plan;
+      return effect?.mechanic === 'ATTACK_DISCARD_HAND_DRAW' && effect.amount >= own.hand.length + 3 &&
+        own.deckCount >= 2 * effect.amount + 2;
+    });
+    if (draw) return retreat;
+  }
+  return null;
+}
+
 function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
   const runtime = engine.runtime;
   const terminal = new Map();
@@ -81,7 +107,8 @@ function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
   }
   if (!enhanced || expired()) return chosen;
 
-  const direct = conserveDrawAttack(input, chosen.action, runtime);
+  const revised = variant === 'revised';
+  const direct = conserveDrawAttack(input, chosen.action, runtime, {maxReserveEnergy: revised ? 2 : 1});
   if (!expired() && direct !== chosen.action) return {action: direct, reason: 'deck_conserving_knockout'};
 
   const double = [...terminal].filter(([, value]) => value.knockouts >= 2 && value.taken >= 2 &&
@@ -93,7 +120,11 @@ function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
   const plan = planKnownPreparation(input, chosen.action, runtime, {expired});
   diagnostics.preparation = {reason: plan.reason, attempted: plan.attempted, accepted: plan.accepted};
   if (!expired() && plan.changed) return {action: plan.choice, reason: plan.reason};
+  if (revised && !expired()) {
+    const exit = findStallExit(input, chosen.action, runtime, expired);
+    if (exit && !expired()) return {action: exit, reason: 'free_retreat_to_refill'};
+  }
   return chosen;
 }
 
-module.exports = {researchStrategy, choose, publicObservation};
+module.exports = {researchStrategy, choose, publicObservation, findStallExit};

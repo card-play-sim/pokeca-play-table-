@@ -1,0 +1,1563 @@
+[
+  {
+    "index": 0,
+    "spec": {
+      "seed": 2761497147,
+      "firstPlayer": "you",
+      "candidateSeat": "you",
+      "variant": "integrated",
+      "decks": [
+        "FkVVb5-MGYuvf-5bkFFk",
+        "ESMSUy-LK8Ccq-yyyRMp"
+      ],
+      "audit": true
+    },
+    "cause": "lost_all_pokemon",
+    "advice": [
+      "inspect_legal_single_turn_development_and_bench_progress"
+    ],
+    "final": {
+      "id": "you",
+      "deck": 41,
+      "hand": 3,
+      "prizes": 6,
+      "active": null,
+      "bench": []
+    },
+    "rival": {
+      "id": "ai",
+      "deck": 39,
+      "hand": 7,
+      "prizes": 3,
+      "active": {
+        "id": "reference-1-74",
+        "name": "オーガポン みどりのめんex",
+        "hp": 210,
+        "damage": 40,
+        "energy": [
+          "草",
+          "草",
+          "草"
+        ]
+      },
+      "bench": [
+        {
+          "id": "reference-1-79",
+          "name": "ニャースex",
+          "hp": 170,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-82",
+          "name": "ゲノセクト",
+          "hp": 120,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-61",
+          "name": "フシギダネ",
+          "hp": 80,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    "candidateTurns": 4,
+    "attackCount": 1,
+    "passTurns": [
+      {
+        "step": 3,
+        "turn": 1,
+        "active": "キチキギスex",
+        "deck": 46,
+        "hand": 4,
+        "bench": 1,
+        "legalPreparations": []
+      },
+      {
+        "step": 14,
+        "turn": 3,
+        "active": "キチキギスex",
+        "deck": 45,
+        "hand": 3,
+        "bench": 1,
+        "legalPreparations": []
+      },
+      {
+        "step": 18,
+        "turn": 5,
+        "active": "キチキギスex",
+        "deck": 43,
+        "hand": 2,
+        "bench": 1,
+        "legalPreparations": []
+      }
+    ],
+    "exhaustion": [],
+    "opportunities": []
+  },
+  {
+    "index": 3,
+    "spec": {
+      "seed": 2761497147,
+      "firstPlayer": "ai",
+      "candidateSeat": "ai",
+      "variant": "integrated",
+      "decks": [
+        "FkVVb5-MGYuvf-5bkFFk",
+        "ESMSUy-LK8Ccq-yyyRMp"
+      ],
+      "audit": true
+    },
+    "cause": "opponent_completed_prizes",
+    "advice": [
+      "inspect_legal_single_turn_development_and_bench_progress"
+    ],
+    "final": {
+      "id": "ai",
+      "deck": 34,
+      "hand": 1,
+      "prizes": 2,
+      "active": null,
+      "bench": [
+        {
+          "id": "reference-1-79",
+          "name": "ニャースex",
+          "hp": 170,
+          "damage": 120,
+          "energy": []
+        },
+        {
+          "id": "reference-1-77",
+          "name": "オーガポン みどりのめんex",
+          "hp": 210,
+          "damage": 20,
+          "energy": [
+            "草"
+          ]
+        },
+        {
+          "id": "reference-1-76",
+          "name": "オーガポン みどりのめんex",
+          "hp": 210,
+          "damage": 20,
+          "energy": []
+        },
+        {
+          "id": "reference-1-81",
+          "name": "ミュウex",
+          "hp": 160,
+          "damage": 20,
+          "energy": []
+        }
+      ]
+    },
+    "rival": {
+      "id": "you",
+      "deck": 11,
+      "hand": 14,
+      "prizes": 0,
+      "active": {
+        "id": "reference-0-9",
+        "name": "ドラパルトex",
+        "hp": 320,
+        "damage": 40,
+        "energy": [
+          "炎",
+          "超"
+        ]
+      },
+      "bench": [
+        {
+          "id": "reference-0-18",
+          "name": "キチキギスex",
+          "hp": 210,
+          "damage": 120,
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "id": "reference-0-17",
+          "name": "スボミー",
+          "hp": 30,
+          "damage": 0,
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "id": "reference-0-19",
+          "name": "ニャースex",
+          "hp": 170,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    "candidateTurns": 13,
+    "attackCount": 5,
+    "passTurns": [
+      {
+        "step": 7,
+        "turn": 1,
+        "active": "ニャースex",
+        "deck": 43,
+        "hand": 1,
+        "bench": 3,
+        "legalPreparations": []
+      },
+      {
+        "step": 68,
+        "turn": 13,
+        "active": "フシギソウ",
+        "deck": 38,
+        "hand": 2,
+        "bench": 5,
+        "legalPreparations": []
+      },
+      {
+        "step": 79,
+        "turn": 15,
+        "active": "ベイリーフ",
+        "deck": 35,
+        "hand": 0,
+        "bench": 5,
+        "legalPreparations": []
+      },
+      {
+        "step": 83,
+        "turn": 17,
+        "active": "フシギダネ",
+        "deck": 34,
+        "hand": 1,
+        "bench": 4,
+        "legalPreparations": []
+      }
+    ],
+    "exhaustion": [],
+    "opportunities": []
+  },
+  {
+    "index": 4,
+    "spec": {
+      "seed": 1514163616,
+      "firstPlayer": "you",
+      "candidateSeat": "you",
+      "variant": "integrated",
+      "decks": [
+        "nnQLgN-jIU5CB-Ln9HHn",
+        "XRSpyM-EaOki6-XRypyR"
+      ],
+      "audit": true
+    },
+    "cause": "opponent_completed_prizes",
+    "advice": [
+      "inspect_legal_single_turn_development_and_bench_progress"
+    ],
+    "final": {
+      "id": "you",
+      "deck": 24,
+      "hand": 2,
+      "prizes": 6,
+      "active": null,
+      "bench": []
+    },
+    "rival": {
+      "id": "ai",
+      "deck": 27,
+      "hand": 17,
+      "prizes": 0,
+      "active": {
+        "id": "reference-1-60",
+        "name": "シロナのガバイト",
+        "hp": 100,
+        "damage": 0,
+        "energy": [
+          "闘"
+        ]
+      },
+      "bench": [
+        {
+          "id": "reference-1-72",
+          "name": "シロナのロズレイド",
+          "hp": 130,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-61",
+          "name": "シロナのガブリアスex",
+          "hp": 330,
+          "damage": 0,
+          "energy": [
+            "闘"
+          ]
+        },
+        {
+          "id": "reference-1-62",
+          "name": "シロナのフカマル",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    "candidateTurns": 12,
+    "attackCount": 0,
+    "passTurns": [
+      {
+        "step": 1,
+        "turn": 1,
+        "active": "サルノリ",
+        "deck": 47,
+        "hand": 5,
+        "bench": 0,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 11,
+        "turn": 3,
+        "active": "バチンキー",
+        "deck": 46,
+        "hand": 4,
+        "bench": 0,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 22,
+        "turn": 5,
+        "active": "バチンキー",
+        "deck": 44,
+        "hand": 2,
+        "bench": 1,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool",
+          "retreat"
+        ]
+      },
+      {
+        "step": 28,
+        "turn": 7,
+        "active": "トサキント",
+        "deck": 42,
+        "hand": 2,
+        "bench": 1,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 31,
+        "turn": 9,
+        "active": "アズマオウ",
+        "deck": 41,
+        "hand": 2,
+        "bench": 0,
+        "legalPreparations": [
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 34,
+        "turn": 11,
+        "active": "アズマオウ",
+        "deck": 38,
+        "hand": 2,
+        "bench": 2,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 38,
+        "turn": 13,
+        "active": "バチンキー",
+        "deck": 37,
+        "hand": 2,
+        "bench": 1,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 41,
+        "turn": 15,
+        "active": "バチンキー",
+        "deck": 36,
+        "hand": 2,
+        "bench": 2,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 45,
+        "turn": 17,
+        "active": "コダック",
+        "deck": 34,
+        "hand": 1,
+        "bench": 1,
+        "legalPreparations": []
+      },
+      {
+        "step": 52,
+        "turn": 19,
+        "active": "トサキント",
+        "deck": 24,
+        "hand": 2,
+        "bench": 0,
+        "legalPreparations": []
+      }
+    ],
+    "exhaustion": [],
+    "opportunities": []
+  },
+  {
+    "index": 6,
+    "spec": {
+      "seed": 1514163616,
+      "firstPlayer": "ai",
+      "candidateSeat": "you",
+      "variant": "integrated",
+      "decks": [
+        "nnQLgN-jIU5CB-Ln9HHn",
+        "XRSpyM-EaOki6-XRypyR"
+      ],
+      "audit": true
+    },
+    "cause": "opponent_completed_prizes",
+    "advice": [
+      "inspect_legal_single_turn_development_and_bench_progress"
+    ],
+    "final": {
+      "id": "you",
+      "deck": 12,
+      "hand": 6,
+      "prizes": 6,
+      "active": null,
+      "bench": [
+        {
+          "id": "reference-0-19",
+          "name": "ベラカス",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-2",
+          "name": "アズマオウ",
+          "hp": 110,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-21",
+          "name": "カミッチュ",
+          "hp": 80,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-3",
+          "name": "トサキント",
+          "hp": 50,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-7",
+          "name": "サルノリ",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    "rival": {
+      "id": "ai",
+      "deck": 30,
+      "hand": 13,
+      "prizes": 0,
+      "active": {
+        "id": "reference-1-62",
+        "name": "シロナのガブリアスex",
+        "hp": 330,
+        "damage": 0,
+        "energy": []
+      },
+      "bench": [
+        {
+          "id": "reference-1-72",
+          "name": "シロナのロゼリア",
+          "hp": 70,
+          "damage": 0,
+          "energy": [
+            "闘"
+          ]
+        },
+        {
+          "id": "reference-1-71",
+          "name": "シロナのロゼリア",
+          "hp": 70,
+          "damage": 0,
+          "energy": [
+            "ロック闘エネルギー"
+          ]
+        },
+        {
+          "id": "reference-1-60",
+          "name": "シロナのガバイト",
+          "hp": 100,
+          "damage": 0,
+          "energy": [
+            "闘"
+          ]
+        },
+        {
+          "id": "reference-1-61",
+          "name": "シロナのフカマル",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-63",
+          "name": "シロナのフカマル",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    "candidateTurns": 18,
+    "attackCount": 0,
+    "passTurns": [
+      {
+        "step": 4,
+        "turn": 2,
+        "active": "サルノリ",
+        "deck": 46,
+        "hand": 6,
+        "bench": 0,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 9,
+        "turn": 4,
+        "active": "バチンキー",
+        "deck": 44,
+        "hand": 3,
+        "bench": 1,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 12,
+        "turn": 6,
+        "active": "バチンキー",
+        "deck": 43,
+        "hand": 3,
+        "bench": 1,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 15,
+        "turn": 8,
+        "active": "バチンキー",
+        "deck": 42,
+        "hand": 3,
+        "bench": 2,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 17,
+        "turn": 10,
+        "active": "バチンキー",
+        "deck": 41,
+        "hand": 4,
+        "bench": 2,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 20,
+        "turn": 12,
+        "active": "トサキント",
+        "deck": 40,
+        "hand": 5,
+        "bench": 1,
+        "legalPreparations": [
+          "attach_tool",
+          "attach_tool"
+        ]
+      },
+      {
+        "step": 24,
+        "turn": 14,
+        "active": "トサキント",
+        "deck": 38,
+        "hand": 3,
+        "bench": 2,
+        "legalPreparations": []
+      },
+      {
+        "step": 29,
+        "turn": 16,
+        "active": "トサキント",
+        "deck": 34,
+        "hand": 3,
+        "bench": 4,
+        "legalPreparations": []
+      },
+      {
+        "step": 36,
+        "turn": 18,
+        "active": "トサキント",
+        "deck": 31,
+        "hand": 3,
+        "bench": 4,
+        "legalPreparations": []
+      },
+      {
+        "step": 44,
+        "turn": 20,
+        "active": "トサキント",
+        "deck": 29,
+        "hand": 2,
+        "bench": 5,
+        "legalPreparations": []
+      },
+      {
+        "step": 49,
+        "turn": 22,
+        "active": "バチンキー",
+        "deck": 28,
+        "hand": 3,
+        "bench": 4,
+        "legalPreparations": []
+      },
+      {
+        "step": 59,
+        "turn": 24,
+        "active": "コダック",
+        "deck": 27,
+        "hand": 3,
+        "bench": 4,
+        "legalPreparations": []
+      },
+      {
+        "step": 71,
+        "turn": 26,
+        "active": "ベラカス",
+        "deck": 12,
+        "hand": 6,
+        "bench": 5,
+        "legalPreparations": []
+      }
+    ],
+    "exhaustion": [],
+    "opportunities": []
+  },
+  {
+    "index": 8,
+    "spec": {
+      "seed": 2481232664,
+      "firstPlayer": "you",
+      "candidateSeat": "you",
+      "variant": "integrated",
+      "decks": [
+        "YD4JG8-MvnmEi-x8xccx",
+        "FVFVFv-5ipW9F-bdkvfk"
+      ],
+      "audit": true
+    },
+    "cause": "deck_out",
+    "advice": [
+      "free_retreat_into_hand_refill",
+      "additional_immediate_prizes",
+      "conserve_deck_with_exact_knockout"
+    ],
+    "final": {
+      "id": "you",
+      "deck": 0,
+      "hand": 6,
+      "prizes": 1,
+      "active": {
+        "id": "reference-0-19",
+        "name": "ガチグマ アカツキex",
+        "hp": 260,
+        "damage": 120,
+        "energy": [
+          "草",
+          "草",
+          "超",
+          "草",
+          "闘"
+        ]
+      },
+      "bench": [
+        {
+          "id": "reference-0-10",
+          "name": "リーリエのピッピex",
+          "hp": 190,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-2",
+          "name": "オーガポン みどりのめんex",
+          "hp": 210,
+          "damage": 40,
+          "energy": [
+            "雷",
+            "草"
+          ]
+        },
+        {
+          "id": "reference-0-12",
+          "name": "ラティアスex",
+          "hp": 210,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-1",
+          "name": "タケルライコex",
+          "hp": 240,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-15",
+          "name": "ニャースex",
+          "hp": 170,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    "rival": {
+      "id": "ai",
+      "deck": 7,
+      "hand": 4,
+      "prizes": 2,
+      "active": {
+        "id": "reference-1-69",
+        "name": "ダンバル",
+        "hp": 70,
+        "damage": 0,
+        "energy": []
+      },
+      "bench": [
+        {
+          "id": "reference-1-62",
+          "name": "メガドリュウズex",
+          "hp": 340,
+          "damage": 0,
+          "energy": [
+            "鋼",
+            "鋼"
+          ]
+        },
+        {
+          "id": "reference-1-63",
+          "name": "メガドリュウズex",
+          "hp": 340,
+          "damage": 0,
+          "energy": [
+            "鋼",
+            "鋼"
+          ]
+        },
+        {
+          "id": "reference-1-77",
+          "name": "ブロロン",
+          "hp": 80,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-76",
+          "name": "シェイミ",
+          "hp": 80,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-75",
+          "name": "メガエアームドex",
+          "hp": 260,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    "candidateTurns": 29,
+    "attackCount": 6,
+    "passTurns": [
+      {
+        "step": 4,
+        "turn": 1,
+        "active": "オーガポン みどりのめんex",
+        "deck": 46,
+        "hand": 2,
+        "bench": 1,
+        "legalPreparations": []
+      },
+      {
+        "step": 11,
+        "turn": 3,
+        "active": "オーガポン みどりのめんex",
+        "deck": 44,
+        "hand": 0,
+        "bench": 2,
+        "legalPreparations": []
+      },
+      {
+        "step": 18,
+        "turn": 5,
+        "active": "オーガポン みどりのめんex",
+        "deck": 39,
+        "hand": 1,
+        "bench": 4,
+        "legalPreparations": []
+      },
+      {
+        "step": 23,
+        "turn": 7,
+        "active": "オーガポン みどりのめんex",
+        "deck": 35,
+        "hand": 2,
+        "bench": 4,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 31,
+        "turn": 9,
+        "active": "ラティアスex",
+        "deck": 31,
+        "hand": 2,
+        "bench": 7,
+        "legalPreparations": []
+      },
+      {
+        "step": 35,
+        "turn": 11,
+        "active": "ラティアスex",
+        "deck": 30,
+        "hand": 2,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 38,
+        "turn": 13,
+        "active": "ラティアスex",
+        "deck": 29,
+        "hand": 3,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 40,
+        "turn": 15,
+        "active": "ラティアスex",
+        "deck": 28,
+        "hand": 4,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 42,
+        "turn": 17,
+        "active": "ラティアスex",
+        "deck": 27,
+        "hand": 5,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 45,
+        "turn": 19,
+        "active": "ラティアスex",
+        "deck": 26,
+        "hand": 6,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 48,
+        "turn": 21,
+        "active": "ラティアスex",
+        "deck": 25,
+        "hand": 6,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 51,
+        "turn": 23,
+        "active": "ラティアスex",
+        "deck": 24,
+        "hand": 7,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 55,
+        "turn": 25,
+        "active": "ラティアスex",
+        "deck": 23,
+        "hand": 8,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 59,
+        "turn": 27,
+        "active": "テツノイサハex",
+        "deck": 22,
+        "hand": 8,
+        "bench": 8,
+        "legalPreparations": []
+      },
+      {
+        "step": 71,
+        "turn": 29,
+        "active": "テツノイサハex",
+        "deck": 21,
+        "hand": 8,
+        "bench": 8,
+        "legalPreparations": []
+      },
+      {
+        "step": 74,
+        "turn": 31,
+        "active": "テツノイサハex",
+        "deck": 17,
+        "hand": 11,
+        "bench": 8,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 122,
+        "turn": 41,
+        "active": "ガチグマ アカツキex",
+        "deck": 4,
+        "hand": 3,
+        "bench": 5,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 142,
+        "turn": 45,
+        "active": "ガチグマ アカツキex",
+        "deck": 2,
+        "hand": 4,
+        "bench": 5,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      },
+      {
+        "step": 158,
+        "turn": 49,
+        "active": "ガチグマ アカツキex",
+        "deck": 0,
+        "hand": 6,
+        "bench": 5,
+        "legalPreparations": [
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat",
+          "retreat"
+        ]
+      }
+    ],
+    "exhaustion": [
+      {
+        "step": 94,
+        "turn": 37,
+        "active": "タケルライコex",
+        "action": {
+          "type": "retreat",
+          "benchInstanceId": "reference-0-9",
+          "energyIds": []
+        },
+        "before": 8,
+        "after": 8
+      },
+      {
+        "step": 95,
+        "turn": 37,
+        "active": "テツノイサハex",
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "before": 8,
+        "after": 8
+      },
+      {
+        "step": 102,
+        "turn": 38,
+        "active": "テツノイサハex",
+        "action": {
+          "type": "resolve_reference_choice",
+          "benchInstanceId": "reference-0-1"
+        },
+        "before": 8,
+        "after": 7
+      },
+      {
+        "step": 103,
+        "turn": 39,
+        "active": "タケルライコex",
+        "action": {
+          "type": "retreat",
+          "benchInstanceId": "reference-0-19",
+          "energyIds": []
+        },
+        "before": 7,
+        "after": 7
+      },
+      {
+        "step": 104,
+        "turn": 39,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attach_energy",
+          "cardIndex": 1,
+          "target": "active"
+        },
+        "before": 7,
+        "after": 7
+      },
+      {
+        "step": 105,
+        "turn": 39,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "before": 7,
+        "after": 7
+      },
+      {
+        "step": 106,
+        "turn": 39,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "take_prizes",
+          "slots": [
+            1
+          ]
+        },
+        "before": 7,
+        "after": 7
+      },
+      {
+        "step": 114,
+        "turn": 40,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "resolve_reference_choice",
+          "benchInstanceId": "reference-0-0"
+        },
+        "before": 7,
+        "after": 7
+      },
+      {
+        "step": 115,
+        "turn": 40,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "resolve_reference_choice",
+          "benchInstanceId": "reference-0-4"
+        },
+        "before": 7,
+        "after": 7
+      },
+      {
+        "step": 118,
+        "turn": 41,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attach_energy",
+          "cardIndex": 1,
+          "target": "active"
+        },
+        "before": 6,
+        "after": 6
+      },
+      {
+        "step": 119,
+        "turn": 41,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-0-24",
+          "selections": {
+            "discard": [
+              "reference-0-33",
+              "reference-0-38"
+            ]
+          }
+        },
+        "before": 6,
+        "after": 5
+      },
+      {
+        "step": 120,
+        "turn": 41,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-0-22",
+          "selections": {
+            "discard": [
+              "reference-0-55",
+              "reference-0-45"
+            ]
+          }
+        },
+        "before": 5,
+        "after": 4
+      },
+      {
+        "step": 121,
+        "turn": 41,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "play_supporter",
+          "cardId": "reference-0-42"
+        },
+        "before": 4,
+        "after": 4
+      },
+      {
+        "step": 122,
+        "turn": 41,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "end_turn"
+        },
+        "before": 4,
+        "after": 4
+      },
+      {
+        "step": 132,
+        "turn": 43,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "before": 3,
+        "after": 3
+      },
+      {
+        "step": 133,
+        "turn": 43,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "take_prizes",
+          "slots": [
+            2
+          ]
+        },
+        "before": 3,
+        "after": 3
+      },
+      {
+        "step": 140,
+        "turn": 45,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attach_energy",
+          "cardIndex": 4,
+          "target": "active"
+        },
+        "before": 2,
+        "after": 2
+      },
+      {
+        "step": 141,
+        "turn": 45,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "play_supporter",
+          "cardId": "reference-0-37",
+          "selections": {
+            "bench": [
+              "reference-1-73"
+            ]
+          }
+        },
+        "before": 2,
+        "after": 2
+      },
+      {
+        "step": 142,
+        "turn": 45,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "end_turn"
+        },
+        "before": 2,
+        "after": 2
+      },
+      {
+        "step": 147,
+        "turn": 47,
+        "active": "リーリエのピッピex",
+        "action": {
+          "type": "retreat",
+          "benchInstanceId": "reference-0-19",
+          "energyIds": []
+        },
+        "before": 1,
+        "after": 1
+      },
+      {
+        "step": 148,
+        "turn": 47,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attach_energy",
+          "cardIndex": 4,
+          "target": "active"
+        },
+        "before": 1,
+        "after": 1
+      },
+      {
+        "step": 149,
+        "turn": 47,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "before": 1,
+        "after": 1
+      },
+      {
+        "step": 150,
+        "turn": 47,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "take_prizes",
+          "slots": [
+            3,
+            4
+          ]
+        },
+        "before": 1,
+        "after": 1
+      },
+      {
+        "step": 157,
+        "turn": 49,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "attach_energy",
+          "cardIndex": 5,
+          "target": "active"
+        },
+        "before": 0,
+        "after": 0
+      },
+      {
+        "step": 158,
+        "turn": 49,
+        "active": "ガチグマ アカツキex",
+        "action": {
+          "type": "end_turn"
+        },
+        "before": 0,
+        "after": 0
+      }
+    ],
+    "opportunities": [
+      {
+        "step": 35,
+        "turn": 11,
+        "active": "ラティアスex",
+        "selected": {
+          "type": "end_turn"
+        },
+        "alternatives": [
+          {
+            "kind": "free_retreat_into_hand_refill",
+            "action": {
+              "type": "retreat",
+              "benchInstanceId": "reference-0-0",
+              "energyIds": []
+            }
+          }
+        ]
+      },
+      {
+        "step": 38,
+        "turn": 13,
+        "active": "ラティアスex",
+        "selected": {
+          "type": "end_turn"
+        },
+        "alternatives": [
+          {
+            "kind": "free_retreat_into_hand_refill",
+            "action": {
+              "type": "retreat",
+              "benchInstanceId": "reference-0-0",
+              "energyIds": []
+            }
+          }
+        ]
+      },
+      {
+        "step": 78,
+        "turn": 33,
+        "active": "タケルライコex",
+        "selected": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "alternatives": [
+          {
+            "kind": "additional_immediate_prizes",
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "energy": [
+                  "reference-0-46",
+                  "reference-0-50",
+                  "reference-0-53",
+                  "reference-0-47",
+                  "reference-0-54"
+                ]
+              }
+            },
+            "attack": "きょくらいごう",
+            "prizes": 1,
+            "knockouts": 1
+          },
+          {
+            "kind": "additional_immediate_prizes",
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "energy": [
+                  "reference-0-53",
+                  "reference-0-47"
+                ]
+              }
+            },
+            "attack": "きょくらいごう",
+            "prizes": 1,
+            "knockouts": 1
+          },
+          {
+            "kind": "additional_immediate_prizes",
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "energy": [
+                  "reference-0-53",
+                  "reference-0-47",
+                  "reference-0-54"
+                ]
+              }
+            },
+            "attack": "きょくらいごう",
+            "prizes": 1,
+            "knockouts": 1
+          },
+          {
+            "kind": "additional_immediate_prizes",
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "energy": [
+                  "reference-0-53",
+                  "reference-0-47",
+                  "reference-0-54",
+                  "reference-0-46"
+                ]
+              }
+            },
+            "attack": "きょくらいごう",
+            "prizes": 1,
+            "knockouts": 1
+          },
+          {
+            "kind": "additional_immediate_prizes",
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "energy": [
+                  "reference-0-53",
+                  "reference-0-47",
+                  "reference-0-54",
+                  "reference-0-46",
+                  "reference-0-50"
+                ]
+              }
+            },
+            "attack": "きょくらいごう",
+            "prizes": 1,
+            "knockouts": 1
+          },
+          {
+            "kind": "conserve_deck_with_exact_knockout",
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "energy": [
+                  "reference-0-53",
+                  "reference-0-47"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
