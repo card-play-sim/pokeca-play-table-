@@ -29,7 +29,21 @@ jobs:
           before2="if(!p.prizes||(!opponent.active&&!game.pendingReferenceChoice)){game.status='finished';game.winner=playerId;}"
           after2="if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}"
           assert s.count(before2)==1, 'exact prize anchor'
-          p.write_text(s.replace(before2,after2))
+          s=s.replace(before2,after2)
+          before3="  const outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;"
+          after3="""  let outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
+  // For simultaneous KOs the remaining mandatory prize count, not card
+  // identity, determines the two public victory conditions.
+  const mandatory=next.pendingPrizeSelection;
+  if(!outcome&&next.referenceSimultaneousKnockout===true&&mandatory&&!next.pendingReferenceChoice&&!next.referenceHandResetAfterPrize){
+   const recipient=next.players.find(p=>p.id===mandatory.playerId);
+   if(recipient&&Number.isInteger(mandatory.count)&&mandatory.count>0&&mandatory.count<=recipient.prizes){
+    const scores=next.players.map(side=>Number(side.prizes-(side===recipient?mandatory.count:0)===0)+Number(field(opponent(next,side.id)).length===0));
+    if(scores.some(Boolean))outcome=scores[0]===scores[1]?'draw':next.players[scores[0]>scores[1]?0:1].id===actor?'win':'loss';
+   }
+  }"""
+          assert s.count(before3)==1, 'exact preview anchor'
+          p.write_text(s.replace(before3,after3))
           PY
       - name: Compare terminal classification with actual legal dispatch
         run: |
@@ -109,6 +123,10 @@ jobs:
             run('own bench and final prize',lastPrize(weaken(fixture(true)),'you'),'win');
             run('own bench and opposing sole pokemon KO',weaken(fixture(true)),'win');
             run('own bench and opposing final prize',lastPrize(fixture(true),'ai'),'loss');
+            run('both sole pokemon KO',weaken(fixture(false)),'draw');
+            run('both sides meet one condition',lastPrize(weaken(fixture(true)),'ai'),'draw');
+            run('two victory conditions beat one',lastPrize(lastPrize(weaken(fixture(true)),'you'),'ai'),'win');
+            run('opponent two conditions beat one',lastPrize(weaken(fixture(false)),'ai'),'loss');
           } finally {fs.writeFileSync('/tmp/v260-independent-result.json',JSON.stringify(report,null,2));}
           NODE
           node /tmp/v260-independent.cjs
