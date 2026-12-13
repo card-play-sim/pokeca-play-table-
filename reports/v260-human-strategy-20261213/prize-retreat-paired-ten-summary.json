@@ -1,0 +1,301 @@
+{
+  "run": 49115878440,
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "control": "ed5a52e8c8fc139ea7cd42419a984a7de740a9a5",
+  "candidate": "19ecc6f798fddbd1416920921bdee9f26000df55",
+  "wins": 5,
+  "losses": 5,
+  "actions": 918,
+  "changes": 2,
+  "prizeRetreatChanges": 0,
+  "privacyChecks": 66,
+  "maxActionMs": 1582.082835000001,
+  "maxTurnMs": 6622.917420000002,
+  "adopt": false,
+  "expand": false,
+  "scope": "Node runner, not Android; no new retreat choice in any match; no strength gain established",
+  "rows": [
+    {
+      "spec": {
+        "index": 0,
+        "pair": 0,
+        "seed": 914700,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 63,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 5,
+      "maxActionMs": 517.3333089999987,
+      "maxTurnMs": 1209.5231880000038
+    },
+    {
+      "spec": {
+        "index": 1,
+        "pair": 0,
+        "seed": 914700,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 63,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 5,
+      "maxActionMs": 513.8826530000006,
+      "maxTurnMs": 1193.329196999999
+    },
+    {
+      "spec": {
+        "index": 2,
+        "pair": 1,
+        "seed": 914701,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 44,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 1,
+      "maxActionMs": 537.839152,
+      "maxTurnMs": 1270.2665389999997
+    },
+    {
+      "spec": {
+        "index": 3,
+        "pair": 1,
+        "seed": 914701,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 44,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 1,
+      "maxActionMs": 522.6903740000002,
+      "maxTurnMs": 1098.3687200000004
+    },
+    {
+      "spec": {
+        "index": 4,
+        "pair": 2,
+        "seed": 914702,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "FVFVFv-5ipW9F-bdkvfk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 115,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 8,
+      "maxActionMs": 991.002209000002,
+      "maxTurnMs": 2193.425419000003
+    },
+    {
+      "spec": {
+        "index": 5,
+        "pair": 2,
+        "seed": 914702,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "FVFVFv-5ipW9F-bdkvfk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 115,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 8,
+      "maxActionMs": 1560.9239559999987,
+      "maxTurnMs": 3458.0502309999974
+    },
+    {
+      "spec": {
+        "index": 6,
+        "pair": 3,
+        "seed": 914703,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "FVFVFv-5ipW9F-bdkvfk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 144,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 11,
+      "maxActionMs": 1562.8370990000003,
+      "maxTurnMs": 6471.670883999999
+    },
+    {
+      "spec": {
+        "index": 7,
+        "pair": 3,
+        "seed": 914703,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "FVFVFv-5ipW9F-bdkvfk",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 144,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 11,
+      "maxActionMs": 1582.082835000001,
+      "maxTurnMs": 6465.916651999996
+    },
+    {
+      "spec": {
+        "index": 8,
+        "pair": 4,
+        "seed": 914704,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 93,
+      "changes": 1,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 8,
+      "maxActionMs": 1334.970655000001,
+      "maxTurnMs": 6622.917420000002
+    },
+    {
+      "spec": {
+        "index": 9,
+        "pair": 4,
+        "seed": 914704,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 93,
+      "changes": 1,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "privacyChecks": 8,
+      "maxActionMs": 1263.9016540000011,
+      "maxTurnMs": 5667.090419
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16677325161,
+      "name": "v260-prize-retreat-paired-4",
+      "digest": "sha256:46b2ed21ec7ce4de9aec7ff0604974ef22754415fe3344a36fadff9ddc0f039b",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16677041711,
+      "name": "v260-prize-retreat-paired-3",
+      "digest": "sha256:ad74c40190cdb0ebbc0d2127fbad02036274702d34b7ee1210a87df0da7f89dd",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676907761,
+      "name": "v260-prize-retreat-paired-8",
+      "digest": "sha256:a7c16a041a948ea1132c6e961563b8a6d344dc121816d9438ca387aca724ed4f",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676793587,
+      "name": "v260-prize-retreat-paired-7",
+      "digest": "sha256:0f1eafa79a431500a9fc1f9024bbd0902684d3cc1b4381c546b9731e34a13308",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676788499,
+      "name": "v260-prize-retreat-paired-0",
+      "digest": "sha256:97fff36c33c54972752c2355c80aa09fd330e40d35fbd7821e082a538bf79a9e",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676758184,
+      "name": "v260-prize-retreat-paired-9",
+      "digest": "sha256:420a0719b956ea46274df134eb2e6c98c72654c61caefb652824b7d0e369128b",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676703924,
+      "name": "v260-prize-retreat-paired-5",
+      "digest": "sha256:40a367138a7f1a6f6ca4d788c63e23b60d74ec6efef8de3064efa4339a5d98a0",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676509438,
+      "name": "v260-prize-retreat-paired-2",
+      "digest": "sha256:69f08878f33f735cbf67fabaadd768d5cfb8c2d03abba2c96274914e0324bd0a",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676484802,
+      "name": "v260-prize-retreat-paired-6",
+      "digest": "sha256:af3f67f0a045342ce5ea04dfcebfee8f7c99f39ac1f2d8f65bea503170ccf353",
+      "expires_at": "2027-03-13T13:32:17Z"
+    },
+    {
+      "id": 16676148836,
+      "name": "v260-prize-retreat-paired-1",
+      "digest": "sha256:2875d5a078e8dd55721d8552e50c6b38f98655670fcaf7e1e499c41851f3f7fb",
+      "expires_at": "2027-03-13T13:32:17Z"
+    }
+  ]
+}
