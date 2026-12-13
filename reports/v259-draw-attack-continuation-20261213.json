@@ -1,0 +1,806 @@
+{
+  "scope": "Canonical continuation from recorded step 73, corrected six-tree plus draw guard versus base strategy. Same seed, not independent fresh match. In-process only.",
+  "base": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "head": "b788be6c875cb5a813bf64d492c94304902f8378",
+  "initial": {
+    "turn": 20,
+    "players": [
+      {
+        "id": "you",
+        "deck": 33,
+        "prizes": 4
+      },
+      {
+        "id": "ai",
+        "deck": 19,
+        "prizes": 4
+      }
+    ]
+  },
+  "rows": [
+    {
+      "step": 73,
+      "turn": 20,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 1,
+        "selections": {
+          "energy": [
+            "reference-1-118"
+          ]
+        }
+      },
+      "reason": "public_strategy",
+      "deckBefore": 19,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 504,
+      "dispatch": true,
+      "deckAfter": 19,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 74,
+      "turn": 20,
+      "who": "you",
+      "action": {
+        "type": "resolve_reference_choice",
+        "benchInstanceId": "reference-0-17"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 33,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 35,
+      "dispatch": true,
+      "deckAfter": 32,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 75,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "play_supporter",
+        "cardId": "reference-0-46"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 32,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 302,
+      "dispatch": true,
+      "deckAfter": 30,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 76,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 5,
+        "target": 0
+      },
+      "reason": "public_strategy",
+      "deckBefore": 30,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 387,
+      "dispatch": true,
+      "deckAfter": 30,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 77,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-18",
+        "energyIds": []
+      },
+      "reason": "public_strategy",
+      "deckBefore": 30,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 216,
+      "dispatch": true,
+      "deckAfter": 30,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 78,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "use_ability",
+        "sourceInstanceId": "reference-0-18",
+        "abilityId": "reference-50004-ability-0"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 30,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 124,
+      "dispatch": true,
+      "deckAfter": 27,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 79,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-38"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 27,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 199,
+      "dispatch": true,
+      "deckAfter": 29,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 80,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-21"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 29,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 107,
+      "dispatch": true,
+      "deckAfter": 27,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 81,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "play_stadium",
+        "cardId": "reference-0-50"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 27,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 99,
+      "dispatch": true,
+      "deckAfter": 27,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 82,
+      "turn": 21,
+      "who": "you",
+      "action": {
+        "type": "end_turn"
+      },
+      "reason": "fallback",
+      "deckBefore": 27,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 71,
+      "dispatch": true,
+      "deckAfter": 27,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 83,
+      "turn": 22,
+      "who": "ai",
+      "action": {
+        "type": "play_supporter",
+        "cardId": "reference-1-95"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 22,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 776,
+      "dispatch": true,
+      "deckAfter": 20,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 84,
+      "turn": 22,
+      "who": "ai",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 2,
+        "target": 1
+      },
+      "reason": "public_strategy",
+      "deckBefore": 20,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 820,
+      "dispatch": true,
+      "deckAfter": 20,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 85,
+      "turn": 22,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "deckBefore": 20,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 422,
+      "dispatch": true,
+      "deckAfter": 14,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 86,
+      "turn": 23,
+      "who": "you",
+      "action": {
+        "type": "evolve",
+        "cardId": "reference-0-4",
+        "targetInstanceId": "reference-0-7"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 26,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 745,
+      "dispatch": true,
+      "deckAfter": 26,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 87,
+      "turn": 23,
+      "who": "you",
+      "action": {
+        "type": "use_ability",
+        "sourceInstanceId": "reference-0-7",
+        "abilityId": "reference-49972-ability-0"
+      },
+      "reason": "free_information_before_spending",
+      "deckBefore": 26,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 370,
+      "dispatch": true,
+      "deckAfter": 25,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 88,
+      "turn": 23,
+      "who": "you",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": 1
+      },
+      "reason": "public_strategy",
+      "deckBefore": 25,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 481,
+      "dispatch": true,
+      "deckAfter": 25,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 89,
+      "turn": 23,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-22"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 25,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 205,
+      "dispatch": true,
+      "deckAfter": 24,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 90,
+      "turn": 23,
+      "who": "you",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-17",
+        "energyIds": [
+          "reference-0-55"
+        ]
+      },
+      "reason": "public_strategy",
+      "deckBefore": 24,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 200,
+      "dispatch": true,
+      "deckAfter": 24,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 91,
+      "turn": 23,
+      "who": "you",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "deckBefore": 24,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 107,
+      "dispatch": true,
+      "deckAfter": 24,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 92,
+      "turn": 24,
+      "who": "ai",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 3,
+        "target": 1
+      },
+      "reason": "public_strategy",
+      "deckBefore": 13,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 1552,
+      "dispatch": true,
+      "deckAfter": 13,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 3
+        }
+      ]
+    },
+    {
+      "step": 93,
+      "turn": 24,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 1,
+        "selections": {
+          "energy": [
+            "reference-1-116"
+          ]
+        }
+      },
+      "reason": "public_strategy",
+      "deckBefore": 13,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 754,
+      "dispatch": true,
+      "deckAfter": 13,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 2
+        }
+      ]
+    },
+    {
+      "step": 94,
+      "turn": 24,
+      "who": "you",
+      "action": {
+        "type": "resolve_reference_choice",
+        "benchInstanceId": "reference-0-7"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 24,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 57,
+      "dispatch": true,
+      "deckAfter": 23,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 2
+        }
+      ]
+    },
+    {
+      "step": 95,
+      "turn": 25,
+      "who": "you",
+      "action": {
+        "type": "evolve",
+        "cardId": "reference-0-6",
+        "targetInstanceId": "reference-0-8"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 23,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 494,
+      "dispatch": true,
+      "deckAfter": 23,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 2
+        }
+      ]
+    },
+    {
+      "step": 96,
+      "turn": 25,
+      "who": "you",
+      "action": {
+        "type": "use_ability",
+        "sourceInstanceId": "reference-0-7",
+        "abilityId": "reference-49972-ability-0"
+      },
+      "reason": "public_strategy",
+      "deckBefore": 23,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 238,
+      "dispatch": true,
+      "deckAfter": 22,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 2
+        }
+      ]
+    },
+    {
+      "step": 97,
+      "turn": 25,
+      "who": "you",
+      "action": {
+        "type": "evolve",
+        "cardId": "reference-0-2",
+        "targetInstanceId": "reference-0-7"
+      },
+      "reason": "teacher_tree",
+      "deckBefore": 22,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 434,
+      "dispatch": true,
+      "deckAfter": 22,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 2
+        }
+      ]
+    },
+    {
+      "step": 98,
+      "turn": 25,
+      "who": "you",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "deckBefore": 22,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 273,
+      "dispatch": true,
+      "deckAfter": 22,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 2
+        }
+      ]
+    },
+    {
+      "step": 99,
+      "turn": 26,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 1,
+        "selections": {
+          "energy": [
+            "reference-1-119",
+            "reference-1-106",
+            "reference-1-109",
+            "reference-1-115",
+            "reference-1-110",
+            "reference-1-111",
+            "reference-1-117",
+            "reference-1-113"
+          ]
+        }
+      },
+      "reason": "public_terminal_win",
+      "deckBefore": 12,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 1065,
+      "dispatch": true,
+      "deckAfter": 12,
+      "prizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 0
+        }
+      ]
+    }
+  ],
+  "terminal": {
+    "status": "finished",
+    "winner": "ai",
+    "turn": 26,
+    "players": [
+      {
+        "id": "you",
+        "deck": 22,
+        "prizes": 4
+      },
+      {
+        "id": "ai",
+        "deck": 12,
+        "prizes": 0
+      }
+    ]
+  },
+  "failure": null,
+  "maxTurnMs": 2306,
+  "over10": 0
+}
