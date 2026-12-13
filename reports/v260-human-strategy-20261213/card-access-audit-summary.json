@@ -1,0 +1,2161 @@
+{
+  "sourceRun": 49114941310,
+  "scope": "descriptive public access opportunities and visible reply threats; legal search is not proof of finding a card",
+  "all": 205,
+  "checks": 391,
+  "lastPokemonLossPositions": 24,
+  "accessPositions": 21,
+  "knownThreatPositions": 1,
+  "accessWithKnownThreat": 1,
+  "otherNoBenchAccessPositions": 6,
+  "losses": [
+    {
+      "match": 8,
+      "step": 0,
+      "turn": 1,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "基本鋼エネルギー",
+        "基本鋼エネルギー",
+        "ボスの指令",
+        "ボスの指令",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 47,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attach_energy",
+        "source": null,
+        "mechanic": null,
+        "rank": 10.896140678974605,
+        "bonus": 0
+      },
+      "access": []
+    },
+    {
+      "match": 8,
+      "step": 1,
+      "turn": 1,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "基本鋼エネルギー",
+        "ボスの指令",
+        "ボスの指令",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 47,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "end_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": []
+    },
+    {
+      "match": 8,
+      "step": 5,
+      "turn": 3,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "基本鋼エネルギー",
+        "ボスの指令",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "ジャンボアイス"
+      ],
+      "deckCount": 46,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attach_energy",
+        "source": null,
+        "mechanic": null,
+        "rank": 36.154411764705884,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 12,
+          "bonus": 0
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 6,
+      "turn": 3,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "ジャンボアイス"
+      ],
+      "deckCount": 46,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "play_supporter",
+        "source": "ロケット団のラムダ",
+        "mechanic": "MASS_ZONE_TRANSFER",
+        "rank": 12,
+        "bonus": 23
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 12,
+          "bonus": 23
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 7,
+      "turn": 3,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のレシーバー"
+      ],
+      "deckCount": 45,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "play_item",
+        "source": "ロケット団のレシーバー",
+        "mechanic": "MASS_ZONE_TRANSFER",
+        "rank": 30,
+        "bonus": 23
+      },
+      "access": [
+        {
+          "type": "play_item",
+          "source": "ロケット団のレシーバー",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "supporter",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true,
+            "nameContains": "ロケット団"
+          },
+          "rank": 30,
+          "bonus": 23
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 8,
+      "turn": 3,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 44,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "end_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": []
+    },
+    {
+      "match": 8,
+      "step": 15,
+      "turn": 5,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "メタング"
+      ],
+      "deckCount": 43,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "evolve",
+        "source": "メタング",
+        "mechanic": null,
+        "rank": 45.88235294117647,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 23
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 16,
+      "turn": 5,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 43,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "use_ability",
+        "source": "メタング",
+        "mechanic": "MASS_ENERGY_ROUTE",
+        "rank": 33,
+        "bonus": 41
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 23
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 41
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 17,
+      "turn": 5,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 42,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attack_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 29,
+      "turn": 7,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令"
+      ],
+      "deckCount": 41,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "use_ability",
+        "source": "メタング",
+        "mechanic": "MASS_ENERGY_ROUTE",
+        "rank": 33,
+        "bonus": 18
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 30,
+      "turn": 7,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令"
+      ],
+      "deckCount": 39,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attack_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 42,
+      "turn": 9,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 38,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "use_ability",
+        "source": "メタング",
+        "mechanic": "MASS_ENERGY_ROUTE",
+        "rank": 33,
+        "bonus": 18
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 43,
+      "turn": 9,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 37,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attack_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 49,
+      "turn": 11,
+      "active": "メタング",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "メタング"
+      ],
+      "deckCount": 36,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "retreat",
+        "source": null,
+        "mechanic": null,
+        "rank": -25.88235294117647,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 50,
+      "turn": 11,
+      "active": "ダンバル",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "メタング"
+      ],
+      "deckCount": 36,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "evolve",
+        "source": "メタング",
+        "mechanic": null,
+        "rank": 50,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 51,
+      "turn": 11,
+      "active": "メタング",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ"
+      ],
+      "deckCount": 36,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attack_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 57,
+      "turn": 13,
+      "active": "メタング",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "基本鋼エネルギー",
+        "プレシャスキャリー"
+      ],
+      "deckCount": 35,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attack_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 61,
+      "turn": 15,
+      "active": "メタング",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "基本鋼エネルギー",
+        "プレシャスキャリー",
+        "基本鋼エネルギー"
+      ],
+      "deckCount": 34,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "use_ability",
+        "source": "メタング",
+        "mechanic": "MASS_ENERGY_ROUTE",
+        "rank": 33,
+        "bonus": 18
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 62,
+      "turn": 15,
+      "active": "メタング",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "基本鋼エネルギー",
+        "プレシャスキャリー",
+        "基本鋼エネルギー"
+      ],
+      "deckCount": 34,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "use_ability",
+        "source": "メタング",
+        "mechanic": "MASS_ENERGY_ROUTE",
+        "rank": 33,
+        "bonus": 18
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 63,
+      "turn": 15,
+      "active": "メタング",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "基本鋼エネルギー",
+        "プレシャスキャリー",
+        "基本鋼エネルギー"
+      ],
+      "deckCount": 32,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attach_energy",
+        "source": null,
+        "mechanic": null,
+        "rank": 54.35294117647059,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 64,
+      "turn": 15,
+      "active": "メタング",
+      "bench": 1,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "プレシャスキャリー",
+        "基本鋼エネルギー"
+      ],
+      "deckCount": 32,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attack_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 68,
+      "turn": 17,
+      "active": "メタング",
+      "bench": 0,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "プレシャスキャリー",
+        "基本鋼エネルギー",
+        "メタング",
+        "メタング"
+      ],
+      "deckCount": 31,
+      "stalled": false,
+      "exposed": true,
+      "knownReplyKO": true,
+      "chosen": {
+        "type": "play_supporter",
+        "source": "ボスの指令",
+        "mechanic": "BOSS",
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 69,
+      "turn": 17,
+      "active": "メタング",
+      "bench": 0,
+      "hand": [
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "プレシャスキャリー",
+        "基本鋼エネルギー",
+        "メタング",
+        "メタング"
+      ],
+      "deckCount": 31,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "use_ability",
+        "source": "メタング",
+        "mechanic": "MASS_ENERGY_ROUTE",
+        "rank": 33,
+        "bonus": 18
+      },
+      "access": [
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 70,
+      "turn": 17,
+      "active": "メタング",
+      "bench": 0,
+      "hand": [
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "プレシャスキャリー",
+        "基本鋼エネルギー",
+        "メタング",
+        "メタング"
+      ],
+      "deckCount": 31,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "attack_turn",
+        "source": null,
+        "mechanic": null,
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        }
+      ]
+    }
+  ],
+  "access": [
+    {
+      "match": 1,
+      "step": 4,
+      "turn": 2,
+      "active": "ゲノセクトex",
+      "bench": 0,
+      "hand": [
+        "ロケット団のラムダ",
+        "ジャッジマン",
+        "基本鋼エネルギー",
+        "基本鋼エネルギー",
+        "基本鋼エネルギー",
+        "ジャンボアイス",
+        "モグリュー"
+      ],
+      "deckCount": 46,
+      "stalled": false,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "bench_basic",
+        "source": "モグリュー",
+        "mechanic": null,
+        "rank": 121.58064516129032,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 12,
+          "bonus": 0
+        },
+        {
+          "type": "play_supporter",
+          "source": "ジャッジマン",
+          "mechanic": "JUDGE",
+          "commands": [
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK",
+            "DRAW"
+          ],
+          "plan": {
+            "mechanic": "JUDGE",
+            "commands": [
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK",
+              "DRAW"
+            ]
+          },
+          "rank": 0,
+          "bonus": -24
+        },
+        {
+          "type": "use_ability",
+          "source": "ゲノセクトex",
+          "mechanic": "ABILITY_SEARCH_TYPED_EVOLUTION",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "ABILITY_SEARCH_TYPED_EVOLUTION",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "type": "鋼",
+            "limit": 2,
+            "sharedWording": true
+          },
+          "rank": 30,
+          "bonus": 0
+        }
+      ]
+    },
+    {
+      "match": 3,
+      "step": 0,
+      "turn": 1,
+      "active": "モグリュー",
+      "bench": 0,
+      "hand": [
+        "ロケット団のラムダ",
+        "ロケット団のラムダ",
+        "なかよしポフィン",
+        "メタグロス",
+        "メガドリュウズex",
+        "タケシのスカウト"
+      ],
+      "deckCount": 47,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "play_item",
+        "source": "なかよしポフィン",
+        "mechanic": "POFFIN",
+        "rank": 30,
+        "bonus": 23
+      },
+      "access": [
+        {
+          "type": "play_item",
+          "source": "なかよしポフィン",
+          "mechanic": "POFFIN",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "POFFIN",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ]
+          },
+          "rank": 30,
+          "bonus": 23
+        }
+      ]
+    },
+    {
+      "match": 7,
+      "step": 0,
+      "turn": 1,
+      "active": "ツツケラ",
+      "bench": 0,
+      "hand": [
+        "ふしぎなアメ",
+        "ボスの指令",
+        "ドデカバシ",
+        "ユンゲラー",
+        "ボスの指令",
+        "ポケパッド"
+      ],
+      "deckCount": 47,
+      "stalled": true,
+      "exposed": false,
+      "knownReplyKO": false,
+      "chosen": {
+        "type": "play_item",
+        "source": "ポケパッド",
+        "mechanic": "POKEPAD",
+        "rank": 30,
+        "bonus": 23
+      },
+      "access": [
+        {
+          "type": "play_item",
+          "source": "ポケパッド",
+          "mechanic": "POKEPAD",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "POKEPAD",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ]
+          },
+          "rank": 30,
+          "bonus": 23
+        }
+      ]
+    },
+    {
+      "match": 8,
+      "step": 68,
+      "turn": 17,
+      "active": "メタング",
+      "bench": 0,
+      "hand": [
+        "ボスの指令",
+        "ボスの指令",
+        "ジャンボアイス",
+        "ロケット団のラムダ",
+        "ボスの指令",
+        "ロケット団のラムダ",
+        "プレシャスキャリー",
+        "基本鋼エネルギー",
+        "メタング",
+        "メタング"
+      ],
+      "deckCount": 31,
+      "stalled": false,
+      "exposed": true,
+      "knownReplyKO": true,
+      "chosen": {
+        "type": "play_supporter",
+        "source": "ボスの指令",
+        "mechanic": "BOSS",
+        "rank": 0,
+        "bonus": 0
+      },
+      "access": [
+        {
+          "type": "play_supporter",
+          "source": "ロケット団のラムダ",
+          "mechanic": "MASS_ZONE_TRANSFER",
+          "commands": [
+            "SEARCH_DECK",
+            "REVEAL",
+            "ADD_TO_HAND",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ZONE_TRANSFER",
+            "commands": [
+              "SEARCH_DECK",
+              "REVEAL",
+              "ADD_TO_HAND",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "destination": "hand",
+            "category": "trainer",
+            "type": null,
+            "stage": null,
+            "team": null,
+            "limit": 1,
+            "activeOnly": false,
+            "sharedWording": true
+          },
+          "rank": 0,
+          "bonus": 0
+        },
+        {
+          "type": "play_item",
+          "source": "プレシャスキャリー",
+          "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+          "commands": [
+            "SEARCH_DECK",
+            "BENCH_FROM_ZONE",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+            "commands": [
+              "SEARCH_DECK",
+              "BENCH_FROM_ZONE",
+              "SHUFFLE_DECK"
+            ],
+            "limit": 5,
+            "trainer": true,
+            "batchSearch": true,
+            "sharedWording": true
+          },
+          "rank": 11,
+          "bonus": 0
+        },
+        {
+          "type": "use_ability",
+          "source": "メタング",
+          "mechanic": "MASS_ENERGY_ROUTE",
+          "commands": [
+            "SEARCH_DECK",
+            "ATTACH_ENERGY",
+            "RETURN_TO_DECK",
+            "SHUFFLE_DECK"
+          ],
+          "plan": {
+            "mechanic": "MASS_ENERGY_ROUTE",
+            "commands": [
+              "SEARCH_DECK",
+              "ATTACH_ENERGY",
+              "RETURN_TO_DECK",
+              "SHUFFLE_DECK"
+            ],
+            "zone": "deck",
+            "type": "鋼",
+            "limit": 4,
+            "topWindow": 4,
+            "remainder": "shuffleBottom",
+            "target": "own",
+            "holderType": null,
+            "team": null,
+            "multi": true,
+            "heal": null,
+            "sharedWording": true
+          },
+          "rank": 33,
+          "bonus": 18
+        }
+      ]
+    }
+  ],
+  "workflowRun": 49118164369
+}
