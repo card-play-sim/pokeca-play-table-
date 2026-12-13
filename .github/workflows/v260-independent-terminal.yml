@@ -55,6 +55,11 @@ jobs:
             const q=engine.getAIPolicyOptions(g,'you');
             const bomb=q.legalActions.find(a=>isBomb(a)&&(!a.selections?.target||a.selections.target.includes(id(opp.active))))||q.legalActions.find(isBomb),pass=q.legalActions.find(a=>a.type==='end_turn');
             if(!bomb||!pass){console.log(JSON.stringify({name,phase:'menu',status:g.status,turnPlayer:g.turnPlayer,pendingChoice:g.pendingReferenceChoice,pendingPrize:g.pendingPrizeSelection,players:g.players.map(p=>({id:p.id,prizes:p.prizes,slots:p.prizeSlots,prizeCards:p.prizeCards.map(id),active:p.active&&{name:p.active.name,hp:p.active.hp,damage:p.active.damage},bench:p.bench.map(c=>c.name)})),raw:engine.getLegalActions(g,'you'),policy:q.legalActions}));}
+            if(!bomb||!pass){
+              const port=engine.createUIPort({getGame:()=>g,setGame:v=>{g=v;}});
+              const source=id(own.active);
+              for(const [label,fn] of [['port pokemon options',()=>port.pokemonActions?.('you',source)],['engine pokemon options',()=>engine.pokemonActions?.(g,'you',source)],['port keys',()=>Object.keys(port)],['engine keys',()=>Object.keys(engine)],['direct canonical dispatch on diagnostic clone',()=>{let x=clone(g);const d=engine.createUIPort({getGame:()=>x,setGame:v=>{x=v;}});return d.dispatch('you',{type:'use_ability',sourceInstanceId:source,abilityId:bombId,selections:{target:[id(opp.active)]}});}]]){try{console.log(JSON.stringify({label,result:fn()},(k,v)=>['game','snapshot','state','observation','research'].includes(k)?undefined:v).slice(0,14000));}catch(e){console.log(label,String(e));}}
+            }
             assert(bomb&&pass,name+' menu');
             const pristine=JSON.stringify(g),start=performance.now();
             const gate=engine.publicTerminalSafety(q.observation,'you',[bomb,pass]);
@@ -86,6 +91,7 @@ jobs:
           function lastPrize(g,actor){const p=g.players.find(p=>p.id===actor);const rest=p.prizeCards.splice(1);p.hand.push(...rest);p.prizes=1;if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(slot=>slot===id(p.prizeCards[0])?slot:null);return g;}
           try {
             run('sole self KO',fixture(false),'loss');
+            run('own bench and opposing sole pokemon KO',weaken(fixture(true)),'win');
             run('own bench and final prize',lastPrize(weaken(fixture(true)),'you'),'win');
             run('own bench and opposing final prize',lastPrize(fixture(true),'ai'),'loss');
           } finally {fs.writeFileSync('/tmp/v260-independent-result.json',JSON.stringify(report,null,2));}
