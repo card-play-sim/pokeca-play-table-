@@ -35,11 +35,13 @@ function describeRoles(observation,actor,runtime){
    const damage=/^\d+$/.test(String(a.damage))?Number(a.damage):null;
    return {name:a.name,payment,printedDamage:damage,mechanic:a.plan?.mechanic??null};
   });
+  const disruption=attacks.some(a=>a.mechanic==='ITEM_LOCK');
   const ranked=attacks.filter(a=>a.payment&&a.printedDamage!==null&&a.printedDamage>0)
    .sort((a,b)=>b.printedDamage/(1+b.payment.total)-a.printedDamage/(1+a.payment.total));
   const best=ranked[0]||null;
   const abilities=r?.abilities||[];
   return {id:roleId(c),active:c===own.active,remainingHP:c.hp-c.damage,information:roleInformation(r),
+   itemLock:disruption,lockPayment:attacks.find(a=>a.mechanic==='ITEM_LOCK')?.payment??null,
    counterControl:abilities.some(a=>a.plan?.commands?.some(x=>['MOVE_DAMAGE_COUNTERS','PLACE_DAMAGE_COUNTERS'].includes(x))),
    selfSacrifice:abilities.some(a=>a.plan?.selfKnockout===true),
    knownEvolutions:own.hand.filter(h=>h.kind==='pokemon'&&h.evolvesFrom===(c.species||c.name)).length,
@@ -48,6 +50,7 @@ function describeRoles(observation,actor,runtime){
  // Rank independently of card names. A future attacker is not a proven legal attacker.
  const candidates=rows.filter(x=>x.best).sort((a,b)=>b.best.printedDamage/(1+b.best.payment.total)-a.best.printedDamage/(1+a.best.payment.total)||b.remainingHP-a.remainingHP||Number(b.active)-Number(a.active));
  return {rows,primary:candidates[0]?.id??null,reserve:candidates[1]?.id??null,
-   informationSources:rows.filter(x=>x.information).map(x=>x.id)};
+   informationSources:rows.filter(x=>x.information).map(x=>x.id),
+   itemLockSources:rows.filter(x=>x.itemLock).map(x=>x.id)};
 }
 module.exports={roleInformation,rolePayment,describeRoles};
