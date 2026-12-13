@@ -1,0 +1,107 @@
+{
+  "sourceRun": 49114941310,
+  "scope": "recorded legal menus and canonical public previews; prize comparison skips discretionary choices; no action changes or timing benchmark",
+  "all": 934,
+  "eligible": 828,
+  "attackPositions": 280,
+  "actions": 339,
+  "exact": 177,
+  "proofOnly": 46,
+  "unknown": 116,
+  "variable": 31,
+  "variableExact": 3,
+  "variableProofOnly": 12,
+  "variableUnknown": 16,
+  "checks": 2228,
+  "chosenAttacks": 137,
+  "observedPrizeComparable": 59,
+  "observedPrizeMatches": 59,
+  "mismatches": [],
+  "counts": {
+    "CONFUSION": {
+      "exact": 0,
+      "proofOnly": 0,
+      "unknown": 46,
+      "variable": 0
+    },
+    "REPELLENT": {
+      "exact": 0,
+      "proofOnly": 0,
+      "unknown": 38,
+      "variable": 0
+    },
+    "ATTACK_DISCARD_ENERGY_EFFECT": {
+      "exact": 0,
+      "proofOnly": 2,
+      "unknown": 2,
+      "variable": 4
+    },
+    "VANILLA_DAMAGE": {
+      "exact": 126,
+      "proofOnly": 0,
+      "unknown": 2,
+      "variable": 0
+    },
+    "ATTACK_DISCARD_OPPONENT_DECK_TOP": {
+      "exact": 0,
+      "proofOnly": 10,
+      "unknown": 8,
+      "variable": 0
+    },
+    "CONTEXT_ATTACK_BONUS": {
+      "exact": 0,
+      "proofOnly": 10,
+      "unknown": 8,
+      "variable": 18
+    },
+    "ITEM_LOCK": {
+      "exact": 16,
+      "proofOnly": 0,
+      "unknown": 0,
+      "variable": 0
+    },
+    "PHANTOM": {
+      "exact": 32,
+      "proofOnly": 0,
+      "unknown": 0,
+      "variable": 0
+    },
+    "SWITCH_SELF_ATTACK": {
+      "exact": 0,
+      "proofOnly": 0,
+      "unknown": 12,
+      "variable": 6
+    },
+    "MASS_COUNTER_GRAMMAR": {
+      "exact": 0,
+      "proofOnly": 16,
+      "unknown": 0,
+      "variable": 0
+    },
+    "MOON_RONDO": {
+      "exact": 3,
+      "proofOnly": 0,
+      "unknown": 0,
+      "variable": 3
+    },
+    "RECOIL_DAMAGE": {
+      "exact": 0,
+      "proofOnly": 8,
+      "unknown": 0,
+      "variable": 0
+    }
+  },
+  "examples": [
+    {
+      "match": 6,
+      "step": 77,
+      "active": "ドデカバシ",
+      "attack": "フェザーロンド",
+      "printed": "60+",
+      "damage": 200,
+      "prizes": 0,
+      "mechanic": "MOON_RONDO"
+    }
+  ],
+  "workflowRun": 49116601914
+}
