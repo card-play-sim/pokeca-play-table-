@@ -13,6 +13,7 @@ globalThis.__print=()=>rt.fullCatalog.records.find(r=>r.name==='偉大な大樹'
 globalThis.__options=(input)=>stadiumSearchOptions(input,rt);
 globalThis.__choose=(input,normal)=>chooseUsefulStadiumBeforeEnd(input,normal,rt);
 globalThis.__stadiumRaw=(g,who)=>rt.stadiumActions(g,who);
+globalThis.__complete=(g,who,opt)=>rt.completeAction(g,who,opt);
 `+'\n})();\n'+needle),ctx);
 const e=ctx.window.Pokeca,json=JSON.stringify,clone=x=>JSON.parse(json(x)),id=c=>c?.id||c?.cardId;
 const print=ctx.__print();assert(print);
@@ -61,14 +62,22 @@ const target=()=>[own().active,...own().bench].find(c=>c.name==='ドラメシヤ
  check('opponent stadium available in canonical menu',raw.length>0);
  check('AI menu contains stadium action',q.legalActions.some(a=>a.type==='use_stadium'));
  check('authorized evolution selection available',options.length>0);
- const chosen=options.find(x=>x.units===2&&x.target===initialName);
- check('two-step evolution candidate',Boolean(chosen));
+ const chosen=options.find(x=>x.opaque&&x.target===initialName);
+ check('opaque public target candidate',Boolean(chosen));
+ const privateIds=new Set(p.deck.map(id));
+ check('selected private identities never shown',!Object.values(chosen.action.selections||{}).flat().some(x=>privateIds.has(x)));
+ const complete=ctx.__complete(g,who,raw[0]);
+ const steps=Object.entries(complete.selections||{}).filter(([key,v])=>/^tree(First|Second)/.test(key)&&v.length===1).length;
+ check('trusted resolver selects two evolution steps',steps===2);
  const ineligible=clone(g);for(const c of [side(ineligible,who).active,...side(ineligible,who).bench])c.enteredTurn=ineligible.turnNumber;
  check('same-turn basics excluded',ctx.__stadiumRaw(ineligible,who).length===0);
  const missing=clone(g),mp=side(missing,who);
  for(let i=mp.deck.length-1;i>=0;i--)if(mp.deck[i].name==='ドロンチ')mp.discard.push(...mp.deck.splice(i,1));
  const mq=e.getAIPolicyOptions(missing,who);
- check('no first evolution, no useful option for target',!ctx.__options({observation:mq.observation,legalActions:mq.legalActions}).some(x=>x.target==='ドラメシヤ'));
+ const missingRaw=ctx.__stadiumRaw(missing,who);
+ const missingComplete=ctx.__complete(missing,who,missingRaw[0]);
+ check('no first evolution in trusted resolution',!Object.entries(missingComplete.selections||{}).some(([k,v])=>/^tree(First|Second)/.test(k)&&v.length));
+ check('empty private deck search not claimed as successful evolution',ctx.__options({observation:mq.observation,legalActions:mq.legalActions}).every(x=>x.units===null));
  const reversed=clone(g);for(const s of reversed.players){s.deck.reverse();s.prizeCards.reverse();}
  const rq=e.getAIPolicyOptions(reversed,who);
  check('opponent hidden order does not affect public observation',json(rq.observation)===json(q.observation));
@@ -77,6 +86,6 @@ const target=()=>[own().active,...own().bench].find(c=>c.name==='ドラメシヤ
  check('same physical target evolved twice',evolved?.name==='ドラパルトex');
  check('two deck cards consumed',own().deck.length===initialDeck-2);
  check('once per turn enforced',!ctx.__stadiumRaw(g,who).length);
- const report={scope:'constructed C/D canonical regression using a saved deck with one stadium substitution, not tournament comparison or human match replay',seed,printId:print.officialCardId,checks:checks.length,checkNames:checks,placedBy:'ai',usedBy:'you',from:initialName,to:evolved.name,selectedSteps:chosen.units};
+ const report={scope:'constructed C/D canonical regression using a saved deck with one stadium substitution, not tournament comparison or human match replay',seed,printId:print.officialCardId,checks:checks.length,checkNames:checks,placedBy:'ai',usedBy:'you',from:initialName,to:evolved.name,selectedSteps:steps,opaque:true};
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/v260-stadium-canonical-fixture.json',json(report,null,2));console.log(json(report));
 })().catch(e=>{console.error(e);process.exitCode=1;});
