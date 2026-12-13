@@ -42,7 +42,7 @@ function publicEngineTempo(state,actor,rt,expired=()=>false){
   // is never passed to enemy probes. No new cards are sampled.
   const a=assess(state,own,opp,true);
   if(expired())return empty;
-  const future={...state,turnPlayer:opp.id,referenceTurnOwner:opp.id,turnNumber:state.turnNumber+1,attackUsed:false,players:state.players.map(p=>({...p,hand:[],handCount:p.id===own.id?own.hand.length:p.handCount,...(p.id===opp.id?{turnLimits:{supporterUsed:false,abilityUses:{}},normalEnergyAttached:false}:{})}))};
+  const future={...state,turnPlayer:opp.id,referenceTurnOwner:opp.id,turnNumber:state.turnNumber+1,attackUsed:false,players:state.players.map(p=>{const {strategyDeckProfile,...publicSide}=p;return {...publicSide,hand:[],handCount:p.id===own.id?own.hand.length:p.handCount,...(p.id===opp.id?{turnLimits:{supporterUsed:false,abilityUses:{}},normalEnergyAttached:false}:{})};})};
   const b=assess(future,future.players.find(p=>p.id===opp.id),future.players.find(p=>p.id===actor),false);
   if(expired())return empty;
   // Unknown is not a proven zero-pressure opponent; omit the relative bonus.
@@ -71,7 +71,7 @@ function verifyEngineTempo(){
  check('variable attack uses engine damage, exact winning move prioritized',()=>{const x=run();return x.own.best.damage===200&&x.own.best.win&&x.own.best.prizes===2;});
  check('energy payment counted, no repeat extrapolation',()=>{const x=run();return x.own.best.energyCost===2&&!x.own.best.repeatable;});
  check('repeatable non-KO conditional hits',()=>run().opponent.best.hitsToKO===2);
- check('enemy future probe redacts original private hand',()=>{let seen=false;const r={...rt,previewAIOptions:(g,id)=>{if(id==='ai'){seen=true;if(g.players.some(p=>p.hand.length))throw Error('leak');}return {moves:[A,B]}}};return run(fixture(),r).available&&seen;});
+ check('enemy future probe redacts original private hand',()=>{let seen=false;const r={...rt,previewAIOptions:(g,id)=>{if(id==='ai'){seen=true;if(g.players.some(p=>p.hand.length||p.strategyDeckProfile))throw Error('leak');}return {moves:[A,B]}}};const g=fixture();g.players[0].strategyDeckProfile={size:60};return run(g,r).available&&seen;});
  check('empty enemy deck cannot attack next turn',()=>{const g=fixture();g.players[1].deckCount=0;return run(g).opponent.deckOutBeforeAttack;});
  check('empty own deck can attack current turn',()=>{const g=fixture();g.players[0].deckCount=0;return run(g).own.best.win;});
  check('unknown attack not credited',()=>!run(fixture(),{...rt,previewAIAttack:()=>({exact:false,damage:999,win:true})}).available);
