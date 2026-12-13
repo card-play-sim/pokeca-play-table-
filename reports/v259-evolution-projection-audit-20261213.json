@@ -1,0 +1,56 @@
+{
+  "checkpoint": "8a42820824e01d1caba7c113ef3964397a441233",
+  "scope": "Actual research function and evaluator extracted; synthetic card inputs and stubbed metric/rule helpers. No actual canonical battle, no win-rate or Android test. Candidate patch not wired into current evaluation policy.",
+  "tests": [
+    {
+      "name": "active evolution duplicate reproduced",
+      "ok": true,
+      "old": {
+        "ids": [
+          "evolution",
+          "bench",
+          "basic"
+        ],
+        "n": 5
+      },
+      "damage": 150
+    },
+    {
+      "name": "active evolution source replaced",
+      "ok": true,
+      "new": {
+        "ids": [
+          "evolution",
+          "bench"
+        ],
+        "n": 3
+      },
+      "damage": 90
+    },
+    {
+      "name": "bench evolution duplicate reproduced",
+      "ok": true
+    },
+    {
+      "name": "bench evolution preserves total cards and energy",
+      "ok": true
+    },
+    {
+      "name": "unknown source rejected",
+      "ok": true
+    },
+    {
+      "name": "normal bench hypothetical unchanged",
+      "ok": true
+    },
+    {
+      "name": "state immutable",
+      "ok": true
+    },
+    {
+      "name": "evaluator passes evolution source identity",
+      "ok": true
+    }
+  ],
+  "patchCommit": "dd903b2337ac2dceb0f750d33e6db5c2b304efb5"
+}
