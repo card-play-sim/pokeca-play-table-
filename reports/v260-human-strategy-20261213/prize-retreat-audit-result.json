@@ -1,0 +1,283 @@
+{
+  "sourceRun": 49114941310,
+  "scope": "offline canonical previews only; not legal execution, timing, or win-rate evidence",
+  "all": 934,
+  "attacks": 69,
+  "changed": 2,
+  "checks": 221,
+  "targets": [
+    {
+      "step": 50,
+      "turn": 9,
+      "chosen": "retreat",
+      "retreats": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-71",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          },
+          "baseline": {
+            "hit": {
+              "damage": 30,
+              "exact": true
+            },
+            "proof": {
+              "outcome": null,
+              "taken": 0,
+              "knockouts": 0
+            },
+            "exchange": -3.2399999999999993
+          },
+          "cost": 32,
+          "alternatives": []
+        },
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-80",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          },
+          "baseline": {
+            "hit": {
+              "damage": 30,
+              "exact": true
+            },
+            "proof": {
+              "outcome": null,
+              "taken": 0,
+              "knockouts": 0
+            },
+            "exchange": -3.2399999999999993
+          },
+          "cost": 32,
+          "alternatives": []
+        },
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-76",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          },
+          "baseline": {
+            "hit": {
+              "damage": 30,
+              "exact": true
+            },
+            "proof": {
+              "outcome": null,
+              "taken": 0,
+              "knockouts": 0
+            },
+            "exchange": -3.2399999999999993
+          },
+          "cost": 32,
+          "alternatives": [
+            {
+              "move": {
+                "type": "attack_turn",
+                "attackIndex": 0
+              },
+              "hit": {
+                "damage": 220,
+                "exact": true,
+                "prizes": 2,
+                "win": false
+              },
+              "proof": {
+                "outcome": null,
+                "taken": 2,
+                "knockouts": 1
+              },
+              "exchange": 257.02
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": 52,
+      "turn": 11,
+      "chosen": "retreat",
+      "retreats": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-71",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          },
+          "baseline": {
+            "hit": {
+              "damage": 30,
+              "exact": true
+            },
+            "proof": {
+              "outcome": null,
+              "taken": 0,
+              "knockouts": 0
+            },
+            "exchange": 30.54
+          },
+          "cost": 32,
+          "alternatives": []
+        },
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-80",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          },
+          "baseline": {
+            "hit": {
+              "damage": 30,
+              "exact": true
+            },
+            "proof": {
+              "outcome": null,
+              "taken": 0,
+              "knockouts": 0
+            },
+            "exchange": 30.54
+          },
+          "cost": 32,
+          "alternatives": []
+        },
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-76",
+            "energyIds": [
+              "reference-1-117"
+            ]
+          },
+          "baseline": {
+            "hit": {
+              "damage": 30,
+              "exact": true
+            },
+            "proof": {
+              "outcome": null,
+              "taken": 0,
+              "knockouts": 0
+            },
+            "exchange": 30.54
+          },
+          "cost": 32,
+          "alternatives": [
+            {
+              "move": {
+                "type": "attack_turn",
+                "attackIndex": 0
+              },
+              "hit": {
+                "damage": 220,
+                "exact": true,
+                "prizes": 2,
+                "win": false
+              },
+              "proof": {
+                "outcome": null,
+                "taken": 2,
+                "knockouts": 1
+              },
+              "exchange": 243.52
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "match": 7,
+      "step": 50,
+      "turn": 9,
+      "from": "attack_turn",
+      "to": "retreat",
+      "baseline": {
+        "hit": {
+          "damage": 30,
+          "exact": true
+        },
+        "proof": {
+          "outcome": null,
+          "taken": 0,
+          "knockouts": 0
+        },
+        "exchange": -3.2399999999999993
+      },
+      "cost": 32,
+      "alternatives": [
+        {
+          "move": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "hit": {
+            "damage": 220,
+            "exact": true,
+            "prizes": 2,
+            "win": false
+          },
+          "proof": {
+            "outcome": null,
+            "taken": 2,
+            "knockouts": 1
+          },
+          "exchange": 257.02
+        }
+      ]
+    },
+    {
+      "match": 7,
+      "step": 52,
+      "turn": 11,
+      "from": "attack_turn",
+      "to": "retreat",
+      "baseline": {
+        "hit": {
+          "damage": 30,
+          "exact": true
+        },
+        "proof": {
+          "outcome": null,
+          "taken": 0,
+          "knockouts": 0
+        },
+        "exchange": 30.54
+      },
+      "cost": 32,
+      "alternatives": [
+        {
+          "move": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "hit": {
+            "damage": 220,
+            "exact": true,
+            "prizes": 2,
+            "win": false
+          },
+          "proof": {
+            "outcome": null,
+            "taken": 2,
+            "knockouts": 1
+          },
+          "exchange": 243.52
+        }
+      ]
+    }
+  ],
+  "workflowRun": 49115432374
+}
