@@ -1,0 +1,169 @@
+{
+  "spec": {
+    "seed": 1278986064,
+    "firstPlayer": "you",
+    "candidateSeat": "you",
+    "variant": "integrated",
+    "decks": [
+      "ESMSUy-LK8Ccq-yyyRMp",
+      "nnQLgN-jIU5CB-Ln9HHn"
+    ],
+    "audit": true
+  },
+  "outcome": "win",
+  "status": "finished",
+  "winner": "you",
+  "actions": 103,
+  "maxActionMs": 939.5383569999995,
+  "maxTurnMs": 1680.4984030000087,
+  "privacy": [
+    {
+      "step": 0,
+      "observation": true,
+      "menu": true
+    },
+    {
+      "step": 12,
+      "observation": true,
+      "menu": true
+    },
+    {
+      "step": 24,
+      "observation": true,
+      "menu": true
+    },
+    {
+      "step": 36,
+      "observation": true,
+      "menu": true
+    },
+    {
+      "step": 60,
+      "observation": true,
+      "menu": true
+    },
+    {
+      "step": 72,
+      "observation": true,
+      "menu": true
+    },
+    {
+      "step": 84,
+      "observation": true,
+      "menu": true
+    }
+  ],
+  "winningActions": [
+    {
+      "step": 101,
+      "turn": 23,
+      "actor": "you",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      }
+    }
+  ],
+  "finalBoard": [
+    {
+      "id": "you",
+      "deck": 18,
+      "hand": 11,
+      "prizes": 0,
+      "active": {
+        "id": "reference-0-7",
+        "name": "メガニウム",
+        "hp": 160,
+        "damage": 60,
+        "energy": [
+          "草",
+          "草"
+        ]
+      },
+      "bench": [
+        {
+          "id": "reference-0-16",
+          "name": "オーガポン みどりのめんex",
+          "hp": 210,
+          "damage": 0,
+          "energy": [
+            "草",
+            "草"
+          ]
+        },
+        {
+          "id": "reference-0-8",
+          "name": "チコリータ",
+          "hp": 70,
+          "damage": 50,
+          "energy": []
+        },
+        {
+          "id": "reference-0-19",
+          "name": "ニャースex",
+          "hp": 170,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-6",
+          "name": "チコリータ",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-20",
+          "name": "セレビィ",
+          "hp": 80,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "deck": 10,
+      "hand": 5,
+      "prizes": 4,
+      "active": null,
+      "bench": [
+        {
+          "id": "reference-1-67",
+          "name": "バチンキー",
+          "hp": 100,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-68",
+          "name": "バチンキー",
+          "hp": 100,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-70",
+          "name": "サルノリ",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-79",
+          "name": "ベラカス",
+          "hp": 70,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-81",
+          "name": "カジッチュ",
+          "hp": 40,
+          "damage": 0,
+          "energy": []
+        }
+      ]
+    }
+  ]
+}
