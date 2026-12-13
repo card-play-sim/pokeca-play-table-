@@ -1,0 +1,3331 @@
+{
+  "games": 20,
+  "wins": 8,
+  "losses": 12,
+  "draws": 0,
+  "unfinished": 0,
+  "maxActionMs": 1908.3027959999745,
+  "maxTurnMs": 9706.846437999862,
+  "safety": {
+    "privacyChecks": 0,
+    "privacyFailures": 0,
+    "terminalWins": 19,
+    "terminalMismatches": 0,
+    "avoidableProvenLosses": 0
+  },
+  "candidate": {
+    "games": 20,
+    "wins": 8,
+    "attacks": 122,
+    "turns": 222,
+    "prizesTaken": 65,
+    "firstPrizeMedianOwnTurn": 6,
+    "noPrizeGames": 5,
+    "noAttackPasses": 99,
+    "deckOutLosses": 0,
+    "actions": 903,
+    "changedActions": 0
+  },
+  "baseline": {
+    "games": 20,
+    "wins": 12,
+    "attacks": 130,
+    "turns": 224,
+    "prizesTaken": 77,
+    "firstPrizeMedianOwnTurn": 7,
+    "noPrizeGames": 5,
+    "noAttackPasses": 99,
+    "deckOutLosses": 1,
+    "actions": 976,
+    "changedActions": 0
+  },
+  "byDeck": {
+    "YD4JG8-MvnmEi-x8xccx": {
+      "candidate": {
+        "games": 2,
+        "wins": 1,
+        "attacks": 11,
+        "turns": 30,
+        "prizesTaken": 11,
+        "firstPrizeMedianOwnTurn": 9,
+        "noPrizeGames": 0,
+        "noAttackPasses": 19,
+        "deckOutLosses": 0,
+        "actions": 83,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 2,
+        "wins": 1,
+        "attacks": 6,
+        "turns": 18,
+        "prizesTaken": 6,
+        "firstPrizeMedianOwnTurn": 7,
+        "noPrizeGames": 1,
+        "noAttackPasses": 12,
+        "deckOutLosses": 0,
+        "actions": 62,
+        "changedActions": 0
+      }
+    },
+    "LnL9Lg-MqTaUu-nHNLLN": {
+      "candidate": {
+        "games": 4,
+        "wins": 1,
+        "attacks": 32,
+        "turns": 45,
+        "prizesTaken": 11,
+        "firstPrizeMedianOwnTurn": 6,
+        "noPrizeGames": 1,
+        "noAttackPasses": 13,
+        "deckOutLosses": 0,
+        "actions": 158,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 4,
+        "wins": 2,
+        "attacks": 40,
+        "turns": 59,
+        "prizesTaken": 15,
+        "firstPrizeMedianOwnTurn": 8,
+        "noPrizeGames": 1,
+        "noAttackPasses": 19,
+        "deckOutLosses": 1,
+        "actions": 239,
+        "changedActions": 0
+      }
+    },
+    "ESMSUy-LK8Ccq-yyyRMp": {
+      "candidate": {
+        "games": 8,
+        "wins": 5,
+        "attacks": 53,
+        "turns": 89,
+        "prizesTaken": 34,
+        "firstPrizeMedianOwnTurn": 5,
+        "noPrizeGames": 0,
+        "noAttackPasses": 35,
+        "deckOutLosses": 0,
+        "actions": 416,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 8,
+        "wins": 7,
+        "attacks": 55,
+        "turns": 88,
+        "prizesTaken": 42,
+        "firstPrizeMedianOwnTurn": 4,
+        "noPrizeGames": 1,
+        "noAttackPasses": 33,
+        "deckOutLosses": 0,
+        "actions": 405,
+        "changedActions": 0
+      }
+    },
+    "nnQLgN-jIU5CB-Ln9HHn": {
+      "candidate": {
+        "games": 2,
+        "wins": 0,
+        "attacks": 4,
+        "turns": 20,
+        "prizesTaken": 0,
+        "firstPrizeMedianOwnTurn": null,
+        "noPrizeGames": 2,
+        "noAttackPasses": 16,
+        "deckOutLosses": 0,
+        "actions": 81,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 2,
+        "wins": 1,
+        "attacks": 17,
+        "turns": 29,
+        "prizesTaken": 7,
+        "firstPrizeMedianOwnTurn": 10.5,
+        "noPrizeGames": 0,
+        "noAttackPasses": 17,
+        "deckOutLosses": 0,
+        "actions": 109,
+        "changedActions": 0
+      }
+    },
+    "XRSpyM-EaOki6-XRypyR": {
+      "candidate": {
+        "games": 2,
+        "wins": 0,
+        "attacks": 9,
+        "turns": 14,
+        "prizesTaken": 3,
+        "firstPrizeMedianOwnTurn": 6,
+        "noPrizeGames": 1,
+        "noAttackPasses": 5,
+        "deckOutLosses": 0,
+        "actions": 84,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 2,
+        "wins": 0,
+        "attacks": 5,
+        "turns": 14,
+        "prizesTaken": 1,
+        "firstPrizeMedianOwnTurn": 3,
+        "noPrizeGames": 1,
+        "noAttackPasses": 9,
+        "deckOutLosses": 0,
+        "actions": 88,
+        "changedActions": 0
+      }
+    },
+    "FVFVFv-5ipW9F-bdkvfk": {
+      "candidate": {
+        "games": 2,
+        "wins": 1,
+        "attacks": 13,
+        "turns": 24,
+        "prizesTaken": 6,
+        "firstPrizeMedianOwnTurn": 6,
+        "noPrizeGames": 1,
+        "noAttackPasses": 11,
+        "deckOutLosses": 0,
+        "actions": 81,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 2,
+        "wins": 1,
+        "attacks": 7,
+        "turns": 16,
+        "prizesTaken": 6,
+        "firstPrizeMedianOwnTurn": 3,
+        "noPrizeGames": 1,
+        "noAttackPasses": 9,
+        "deckOutLosses": 0,
+        "actions": 73,
+        "changedActions": 0
+      }
+    }
+  },
+  "differencesAcrossSwappedLegs": 10,
+  "pairedP": 0.5,
+  "expand": false,
+  "details": [
+    {
+      "spec": {
+        "seed": 1035976709,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "YD4JG8-MvnmEi-x8xccx",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 23,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-72",
+          "attachedEnergyCardIds": [],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "49290",
+          "referenceKnockoutInstanceId": "reference-1-72"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 742.9497770000598,
+      "maxTurnMs": 1646.4867730000406,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 36,
+          "hand": 5,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-3",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 120,
+            "energy": [
+              "草",
+              "超",
+              "草",
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-20",
+              "name": "パオジアン",
+              "hp": 120,
+              "damage": 0,
+              "energy": [
+                "超"
+              ]
+            },
+            {
+              "id": "reference-0-4",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-0",
+              "name": "タケルライコex",
+              "hp": 240,
+              "damage": 0,
+              "energy": [
+                "雷"
+              ]
+            },
+            {
+              "id": "reference-0-5",
+              "name": "メガガルーラex",
+              "hp": 300,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 30,
+          "hand": 10,
+          "prizes": 6,
+          "active": {
+            "id": "reference-1-71",
+            "name": "ノコッチ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [
+              "リッチエネルギー"
+            ]
+          },
+          "bench": []
+        }
+      ],
+      "index": 40,
+      "own": {
+        "id": "YD4JG8-MvnmEi-x8xccx",
+        "arm": "tempo",
+        "player": "you",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 12,
+        "firstPrize": 7,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 33,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "revised",
+        "player": "ai",
+        "won": false,
+        "attacks": 11,
+        "turnCount": 11,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 0,
+        "actions": 29,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 1035976709,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "YD4JG8-MvnmEi-x8xccx",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 23,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-72",
+          "attachedEnergyCardIds": [],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "49290",
+          "referenceKnockoutInstanceId": "reference-1-72"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 804.7477739999886,
+      "maxTurnMs": 1931.9323740000254,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 38,
+          "hand": 5,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-3",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 120,
+            "energy": [
+              "草",
+              "超",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-20",
+              "name": "パオジアン",
+              "hp": 120,
+              "damage": 0,
+              "energy": [
+                "超",
+                "雷"
+              ]
+            },
+            {
+              "id": "reference-0-4",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-0",
+              "name": "タケルライコex",
+              "hp": 240,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-5",
+              "name": "メガガルーラex",
+              "hp": 300,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 30,
+          "hand": 10,
+          "prizes": 6,
+          "active": {
+            "id": "reference-1-71",
+            "name": "ノコッチ",
+            "hp": 70,
+            "damage": 0,
+            "energy": [
+              "リッチエネルギー"
+            ]
+          },
+          "bench": []
+        }
+      ],
+      "index": 41,
+      "own": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 11,
+        "turnCount": 11,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 0,
+        "actions": 30,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "YD4JG8-MvnmEi-x8xccx",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 12,
+        "firstPrize": 7,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 31,
+        "reasons": {}
+      },
+      "firstDifference": 2
+    },
+    {
+      "spec": {
+        "seed": 1035976709,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "YD4JG8-MvnmEi-x8xccx",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "ai",
+      "endReason": {
+        "turnNumber": 37,
+        "player": "ai",
+        "type": "knockout",
+        "details": {
+          "playerId": "ai",
+          "targetPlayerId": "you",
+          "cardId": "reference-0-20",
+          "attachedEnergyCardIds": [],
+          "prizeCount": 1,
+          "prizeCardIds": [
+            "reference-1-97"
+          ],
+          "prizeCardId": "reference-1-97",
+          "referenceKnockoutPrintId": "46372",
+          "referenceKnockoutInstanceId": "reference-0-20"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1464.274907999963,
+      "maxTurnMs": 5932.608923999884,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 29,
+          "hand": 3,
+          "prizes": 1,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-0-3",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": [
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-17",
+              "name": "ファイアローex",
+              "hp": 280,
+              "damage": 270,
+              "energy": [
+                "闘",
+                "闘"
+              ]
+            },
+            {
+              "id": "reference-0-18",
+              "name": "ファイアローex",
+              "hp": 280,
+              "damage": 0,
+              "energy": [
+                "闘",
+                "超"
+              ]
+            },
+            {
+              "id": "reference-0-0",
+              "name": "タケルライコex",
+              "hp": 240,
+              "damage": 0,
+              "energy": [
+                "雷"
+              ]
+            },
+            {
+              "id": "reference-0-10",
+              "name": "リーリエのピッピex",
+              "hp": 190,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 1,
+          "hand": 15,
+          "prizes": 0,
+          "active": {
+            "id": "reference-1-62",
+            "name": "フーディン",
+            "hp": 140,
+            "damage": 0,
+            "energy": [
+              "超"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-1-60",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-72",
+              "name": "ノココッチex",
+              "hp": 270,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-76",
+              "name": "ドデカバシ",
+              "hp": 150,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-77",
+              "name": "ツツケラ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-71",
+              "name": "ノコッチ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 42,
+      "own": {
+        "id": "YD4JG8-MvnmEi-x8xccx",
+        "arm": "tempo",
+        "player": "you",
+        "won": false,
+        "attacks": 5,
+        "turnCount": 18,
+        "firstPrize": 11,
+        "prizeTakes": 5,
+        "deckOut": false,
+        "noAttackPasses": 13,
+        "actions": 50,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "revised",
+        "player": "ai",
+        "won": true,
+        "attacks": 11,
+        "turnCount": 19,
+        "firstPrize": 10,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 8,
+        "actions": 72,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 1035976709,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "YD4JG8-MvnmEi-x8xccx",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "ai",
+      "endReason": {
+        "turnNumber": 13,
+        "player": "ai",
+        "type": "knockout",
+        "details": {
+          "playerId": "ai",
+          "targetPlayerId": "you",
+          "cardId": "reference-0-6",
+          "attachedEnergyCardIds": [],
+          "prizeCount": 3,
+          "prizeCardIds": [
+            "reference-1-87",
+            "reference-1-74",
+            "reference-1-97"
+          ],
+          "prizeCardId": "reference-1-87",
+          "referenceKnockoutPrintId": "48466",
+          "referenceKnockoutInstanceId": "reference-0-6"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 797.3192409999319,
+      "maxTurnMs": 4833.711180000042,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 25,
+          "hand": 2,
+          "prizes": 6,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-0-3",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": [
+                "草",
+                "超",
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-19",
+              "name": "ガチグマ アカツキex",
+              "hp": 260,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-17",
+              "name": "ファイアローex",
+              "hp": 280,
+              "damage": 0,
+              "energy": [
+                "闘"
+              ]
+            },
+            {
+              "id": "reference-0-18",
+              "name": "ファイアローex",
+              "hp": 280,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-5",
+              "name": "メガガルーラex",
+              "hp": 300,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-20",
+              "name": "パオジアン",
+              "hp": 120,
+              "damage": 0,
+              "energy": [
+                "雷"
+              ]
+            },
+            {
+              "id": "reference-0-13",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-0",
+              "name": "タケルライコex",
+              "hp": 240,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 40,
+          "hand": 5,
+          "prizes": 0,
+          "active": {
+            "id": "reference-1-71",
+            "name": "ノココッチex",
+            "hp": 270,
+            "damage": 0,
+            "energy": [
+              "リッチエネルギー"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-1-61",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-80",
+              "name": "シェイミ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-62",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-60",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-63",
+              "name": "ケーシィ",
+              "hp": 50,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 43,
+      "own": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "tempo",
+        "player": "ai",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 7,
+        "firstPrize": 6,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 1,
+        "actions": 17,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "YD4JG8-MvnmEi-x8xccx",
+        "arm": "revised",
+        "player": "you",
+        "won": false,
+        "attacks": 0,
+        "turnCount": 6,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 31,
+        "reasons": {}
+      },
+      "firstDifference": 9
+    },
+    {
+      "spec": {
+        "seed": 2779571162,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "nnQLgN-jIU5CB-Ln9HHn"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "ai",
+      "endReason": {
+        "turnNumber": 24,
+        "player": "ai",
+        "type": "knockout",
+        "details": {
+          "playerId": "ai",
+          "targetPlayerId": "you",
+          "cardId": "reference-0-20",
+          "attachedEnergyCardIds": [
+            "reference-0-48"
+          ],
+          "prizeCount": 1,
+          "prizeCardIds": [
+            "reference-1-75"
+          ],
+          "prizeCardId": "reference-1-75",
+          "referenceKnockoutPrintId": "47739",
+          "referenceKnockoutInstanceId": "reference-0-20"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1526.985314999998,
+      "maxTurnMs": 9706.846437999862,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 17,
+          "hand": 4,
+          "prizes": 4,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-0-1",
+              "name": "メガフシギバナex",
+              "hp": 380,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-15",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-17",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-16",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 20,
+          "hand": 13,
+          "prizes": 0,
+          "active": {
+            "id": "reference-1-62",
+            "name": "アズマオウ",
+            "hp": 110,
+            "damage": 40,
+            "energy": [
+              "ミストエネルギー"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-1-63",
+              "name": "トサキント",
+              "hp": 50,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー",
+                "ミストエネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-68",
+              "name": "バチンキー",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-69",
+              "name": "バチンキー",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-70",
+              "name": "サルノリ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 44,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": false,
+        "attacks": 4,
+        "turnCount": 12,
+        "firstPrize": 8,
+        "prizeTakes": 2,
+        "deckOut": false,
+        "noAttackPasses": 7,
+        "actions": 137,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "nnQLgN-jIU5CB-Ln9HHn",
+        "arm": "revised",
+        "player": "ai",
+        "won": true,
+        "attacks": 12,
+        "turnCount": 12,
+        "firstPrize": 9,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 4,
+        "actions": 42,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 2779571162,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "nnQLgN-jIU5CB-Ln9HHn"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 23,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-63",
+          "attachedEnergyCardIds": [],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "46689",
+          "referenceKnockoutInstanceId": "reference-1-63"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1908.3027959999745,
+      "maxTurnMs": 6735.902838000038,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 21,
+          "hand": 14,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-6",
+            "name": "メガメガニウムex",
+            "hp": 360,
+            "damage": 170,
+            "energy": [
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-16",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": [
+                "草",
+                "草",
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-1",
+              "name": "メガフシギバナex",
+              "hp": 380,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-21",
+              "name": "ミュウex",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-17",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 21,
+          "hand": 2,
+          "prizes": 6,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-1-67",
+              "name": "サルノリ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-69",
+              "name": "サルノリ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-81",
+              "name": "カミッチュ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-70",
+              "name": "サルノリ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-79",
+              "name": "シガロコ",
+              "hp": 50,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 45,
+      "own": {
+        "id": "nnQLgN-jIU5CB-Ln9HHn",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 3,
+        "turnCount": 11,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 8,
+        "actions": 44,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 12,
+        "firstPrize": 7,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 44,
+        "reasons": {}
+      },
+      "firstDifference": 1
+    },
+    {
+      "spec": {
+        "seed": 2779571162,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "nnQLgN-jIU5CB-Ln9HHn"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 34,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-79",
+          "attachedEnergyCardIds": [
+            "reference-1-77"
+          ],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "46675",
+          "referenceKnockoutInstanceId": "reference-1-79"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 1504.1234989999793,
+      "maxTurnMs": 3008.066659000062,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 12,
+          "hand": 12,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-17",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 60,
+            "energy": [
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-16",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": [
+                "草",
+                "草",
+                "草",
+                "草",
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-8",
+              "name": "メガニウム",
+              "hp": 160,
+              "damage": 120,
+              "energy": []
+            },
+            {
+              "id": "reference-0-21",
+              "name": "ミュウex",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-14",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 7,
+          "hand": 6,
+          "prizes": 5,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-1-68",
+              "name": "バチンキー",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-69",
+              "name": "バチンキー",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-61",
+              "name": "トサキント",
+              "hp": 50,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-67",
+              "name": "サルノリ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-78",
+              "name": "シガロコ",
+              "hp": 50,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 46,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": true,
+        "attacks": 11,
+        "turnCount": 17,
+        "firstPrize": 4,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 60,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "nnQLgN-jIU5CB-Ln9HHn",
+        "arm": "revised",
+        "player": "ai",
+        "won": false,
+        "attacks": 5,
+        "turnCount": 17,
+        "firstPrize": 12,
+        "prizeTakes": 1,
+        "deckOut": false,
+        "noAttackPasses": 13,
+        "actions": 67,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 2779571162,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "nnQLgN-jIU5CB-Ln9HHn"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 18,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-68",
+          "attachedEnergyCardIds": [
+            "reference-1-73"
+          ],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "45700",
+          "referenceKnockoutInstanceId": "reference-1-68"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1565.604187000019,
+      "maxTurnMs": 8939.804082000046,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 20,
+          "hand": 14,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-1",
+            "name": "メガフシギバナex",
+            "hp": 380,
+            "damage": 0,
+            "energy": [
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-6",
+              "name": "メガメガニウムex",
+              "hp": 360,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-17",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-8",
+              "name": "メガニウム",
+              "hp": 160,
+              "damage": 0,
+              "energy": [
+                "草",
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-16",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 60,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 17,
+          "hand": 1,
+          "prizes": 6,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-1-69",
+              "name": "バチンキー",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-79",
+              "name": "ベラカス",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-70",
+              "name": "サルノリ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-78",
+              "name": "シガロコ",
+              "hp": 50,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-81",
+              "name": "カジッチュ",
+              "hp": 40,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 47,
+      "own": {
+        "id": "nnQLgN-jIU5CB-Ln9HHn",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 1,
+        "turnCount": 9,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 8,
+        "actions": 37,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 9,
+        "firstPrize": 4,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 3,
+        "actions": 41,
+        "reasons": {}
+      },
+      "firstDifference": 2
+    },
+    {
+      "spec": {
+        "seed": 1654163020,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "XRSpyM-EaOki6-XRypyR"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 17,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-72",
+          "attachedEnergyCardIds": [
+            "reference-1-75"
+          ],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "48749",
+          "referenceKnockoutInstanceId": "reference-1-72"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 1409.9620920000016,
+      "maxTurnMs": 2854.373829999997,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 32,
+          "hand": 9,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-15",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 130,
+            "energy": [
+              "草",
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-19",
+              "name": "ニャースex",
+              "hp": 170,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-0",
+              "name": "メガフシギバナex",
+              "hp": 380,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-1",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": [
+                "草"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 18,
+          "hand": 6,
+          "prizes": 6,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-1-62",
+              "name": "シロナのガブリアスex",
+              "hp": 330,
+              "damage": 0,
+              "energy": [
+                "ロック闘エネルギー",
+                "闘",
+                "闘"
+              ]
+            },
+            {
+              "id": "reference-1-78",
+              "name": "シロナのミカルゲ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-74",
+              "name": "シロナのロゼリア",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 48,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": true,
+        "attacks": 5,
+        "turnCount": 9,
+        "firstPrize": 5,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 4,
+        "actions": 30,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "XRSpyM-EaOki6-XRypyR",
+        "arm": "revised",
+        "player": "ai",
+        "won": false,
+        "attacks": 1,
+        "turnCount": 8,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 7,
+        "actions": 52,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 1654163020,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "XRSpyM-EaOki6-XRypyR"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 11,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-72",
+          "attachedEnergyCardIds": [],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "48748",
+          "referenceKnockoutInstanceId": "reference-1-72"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 588.9840799999656,
+      "maxTurnMs": 1895.6227810000419,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 40,
+          "hand": 10,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-15",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 170,
+            "energy": [
+              "草",
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-19",
+              "name": "ニャースex",
+              "hp": 170,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-0",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 22,
+          "hand": 3,
+          "prizes": 6,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-1-63",
+              "name": "シロナのガブリアスex",
+              "hp": 330,
+              "damage": 0,
+              "energy": [
+                "ロック闘エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-74",
+              "name": "シロナのロゼリア",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-78",
+              "name": "シロナのミカルゲ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 49,
+      "own": {
+        "id": "XRSpyM-EaOki6-XRypyR",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 2,
+        "turnCount": 5,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 3,
+        "actions": 41,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 5,
+        "turnCount": 6,
+        "firstPrize": 2,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 1,
+        "actions": 20,
+        "reasons": {}
+      },
+      "firstDifference": 1
+    },
+    {
+      "spec": {
+        "seed": 1654163020,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "XRSpyM-EaOki6-XRypyR"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 12,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-63",
+          "attachedEnergyCardIds": [
+            "reference-1-117",
+            "reference-1-65"
+          ],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "49093",
+          "referenceKnockoutInstanceId": "reference-1-63"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 640.2387050000252,
+      "maxTurnMs": 1703.3783719999483,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 45,
+          "hand": 4,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-15",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 60,
+            "energy": [
+              "草",
+              "草",
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-19",
+              "name": "ニャースex",
+              "hp": 170,
+              "damage": 80,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 23,
+          "hand": 6,
+          "prizes": 5,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-1-78",
+              "name": "シロナのミカルゲ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-74",
+              "name": "シロナのロゼリア",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-72",
+              "name": "シロナのロゼリア",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 50,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": true,
+        "attacks": 5,
+        "turnCount": 6,
+        "firstPrize": 2,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 1,
+        "actions": 22,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "XRSpyM-EaOki6-XRypyR",
+        "arm": "revised",
+        "player": "ai",
+        "won": false,
+        "attacks": 4,
+        "turnCount": 6,
+        "firstPrize": 3,
+        "prizeTakes": 1,
+        "deckOut": false,
+        "noAttackPasses": 2,
+        "actions": 36,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 1654163020,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "XRSpyM-EaOki6-XRypyR"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 18,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-63",
+          "attachedEnergyCardIds": [
+            "reference-1-112",
+            "reference-1-114",
+            "reference-1-117",
+            "reference-1-65",
+            "reference-1-69"
+          ],
+          "prizeCount": 2,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "49094",
+          "referenceKnockoutInstanceId": "reference-1-63"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 941.183229999966,
+      "maxTurnMs": 2983.1808650001185,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 35,
+          "hand": 4,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-14",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 100,
+            "energy": [
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-19",
+              "name": "ニャースex",
+              "hp": 170,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 200,
+              "energy": []
+            },
+            {
+              "id": "reference-0-21",
+              "name": "ミュウex",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-8",
+              "name": "チコリータ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-22",
+              "name": "ゲノセクト",
+              "hp": 120,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 27,
+          "hand": 6,
+          "prizes": 3,
+          "active": {
+            "id": "reference-1-72",
+            "name": "シロナのロゼリア",
+            "hp": 70,
+            "damage": 0,
+            "energy": []
+          },
+          "bench": []
+        }
+      ],
+      "index": 51,
+      "own": {
+        "id": "XRSpyM-EaOki6-XRypyR",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 7,
+        "turnCount": 9,
+        "firstPrize": 6,
+        "prizeTakes": 3,
+        "deckOut": false,
+        "noAttackPasses": 2,
+        "actions": 43,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 7,
+        "turnCount": 9,
+        "firstPrize": 2,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 2,
+        "actions": 38,
+        "reasons": {}
+      },
+      "firstDifference": 5
+    },
+    {
+      "spec": {
+        "seed": 152418287,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "ai",
+      "endReason": {
+        "turnNumber": 18,
+        "player": "ai",
+        "type": "knockout",
+        "details": {
+          "playerId": "ai",
+          "targetPlayerId": "you",
+          "cardId": "reference-0-17",
+          "attachedEnergyCardIds": [
+            "reference-0-56",
+            "reference-0-59"
+          ],
+          "prizeCount": 2,
+          "prizeCardIds": [
+            "reference-1-75",
+            "reference-1-87"
+          ],
+          "prizeCardId": "reference-1-75",
+          "referenceKnockoutPrintId": "48798",
+          "referenceKnockoutInstanceId": "reference-0-17"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1313.1027230000473,
+      "maxTurnMs": 4160.67641600006,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 25,
+          "hand": 5,
+          "prizes": 3,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-0-6",
+              "name": "メガニウム",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-15",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-8",
+              "name": "メガメガニウムex",
+              "hp": 360,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-14",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 19,
+          "hand": 9,
+          "prizes": 0,
+          "active": {
+            "id": "reference-1-71",
+            "name": "メタグロス",
+            "hp": 180,
+            "damage": 0,
+            "energy": [
+              "鋼"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-1-76",
+              "name": "シェイミ",
+              "hp": 80,
+              "damage": 0,
+              "energy": [
+                "鋼",
+                "鋼",
+                "鋼"
+              ]
+            },
+            {
+              "id": "reference-1-63",
+              "name": "メガドリュウズex",
+              "hp": 340,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-68",
+              "name": "メタング",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 52,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": false,
+        "attacks": 5,
+        "turnCount": 9,
+        "firstPrize": 5,
+        "prizeTakes": 3,
+        "deckOut": false,
+        "noAttackPasses": 4,
+        "actions": 38,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "FVFVFv-5ipW9F-bdkvfk",
+        "arm": "revised",
+        "player": "ai",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 9,
+        "firstPrize": 3,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 3,
+        "actions": 45,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 152418287,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "ai",
+      "endReason": {
+        "turnNumber": 26,
+        "player": "ai",
+        "type": "knockout",
+        "details": {
+          "playerId": "ai",
+          "targetPlayerId": "you",
+          "cardId": "reference-0-14",
+          "attachedEnergyCardIds": [
+            "reference-0-53",
+            "reference-0-57",
+            "reference-0-48"
+          ],
+          "prizeCount": 2,
+          "prizeCardIds": [
+            "reference-1-87"
+          ],
+          "prizeCardId": "reference-1-87",
+          "referenceKnockoutPrintId": "48798",
+          "referenceKnockoutInstanceId": "reference-0-14"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 1636.3622800000012,
+      "maxTurnMs": 9559.22564900032,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 11,
+          "hand": 7,
+          "prizes": 6,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-0-17",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": [
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-15",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-8",
+              "name": "メガメガニウムex",
+              "hp": 360,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-16",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 150,
+              "energy": [
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-7",
+              "name": "ベイリーフ",
+              "hp": 110,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 37,
+          "hand": 7,
+          "prizes": 0,
+          "active": {
+            "id": "reference-1-73",
+            "name": "ゲノセクトex",
+            "hp": 220,
+            "damage": 150,
+            "energy": [
+              "鋼",
+              "鋼",
+              "鋼"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-1-71",
+              "name": "メタグロス",
+              "hp": 180,
+              "damage": 80,
+              "energy": [
+                "鋼",
+                "鋼",
+                "鋼",
+                "鋼"
+              ]
+            },
+            {
+              "id": "reference-1-69",
+              "name": "メタング",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-76",
+              "name": "シェイミ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 53,
+      "own": {
+        "id": "FVFVFv-5ipW9F-bdkvfk",
+        "arm": "tempo",
+        "player": "ai",
+        "won": true,
+        "attacks": 11,
+        "turnCount": 13,
+        "firstPrize": 6,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 2,
+        "actions": 30,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": false,
+        "attacks": 3,
+        "turnCount": 13,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 10,
+        "actions": 135,
+        "reasons": {}
+      },
+      "firstDifference": 0
+    },
+    {
+      "spec": {
+        "seed": 152418287,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 14,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-71",
+          "attachedEnergyCardIds": [
+            "reference-1-119",
+            "reference-1-106",
+            "reference-1-107",
+            "reference-1-64",
+            "reference-1-72"
+          ],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "50143",
+          "referenceKnockoutInstanceId": "reference-1-71"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 524.7252769999905,
+      "maxTurnMs": 1097.3124560000142,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 32,
+          "hand": 4,
+          "prizes": 4,
+          "active": {
+            "id": "reference-0-17",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 0,
+            "energy": [
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-1",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-22",
+              "name": "ゲノセクト",
+              "hp": 120,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-6",
+              "name": "メガニウム",
+              "hp": 160,
+              "damage": 60,
+              "energy": [
+                "草",
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-0",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 30,
+          "hand": 8,
+          "prizes": 6,
+          "active": null,
+          "bench": []
+        }
+      ],
+      "index": 54,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": true,
+        "attacks": 3,
+        "turnCount": 7,
+        "firstPrize": 6,
+        "prizeTakes": 2,
+        "deckOut": false,
+        "noAttackPasses": 4,
+        "actions": 25,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "FVFVFv-5ipW9F-bdkvfk",
+        "arm": "revised",
+        "player": "ai",
+        "won": false,
+        "attacks": 1,
+        "turnCount": 7,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 28,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 152418287,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 22,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-63",
+          "attachedEnergyCardIds": [
+            "reference-1-115",
+            "reference-1-105",
+            "reference-1-108",
+            "reference-1-60"
+          ],
+          "prizeCount": 3,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "50282",
+          "referenceKnockoutInstanceId": "reference-1-63"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1215.2983269999968,
+      "maxTurnMs": 2466.704223000095,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 26,
+          "hand": 10,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-17",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 90,
+            "energy": [
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-22",
+              "name": "ゲノセクト",
+              "hp": 120,
+              "damage": 60,
+              "energy": [
+                "草",
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-1",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-18",
+              "name": "キチキギスex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-6",
+              "name": "メガニウム",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-0",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 14,
+          "hand": 5,
+          "prizes": 6,
+          "active": {
+            "id": "reference-1-70",
+            "name": "メタング",
+            "hp": 100,
+            "damage": 0,
+            "energy": []
+          },
+          "bench": []
+        }
+      ],
+      "index": 55,
+      "own": {
+        "id": "FVFVFv-5ipW9F-bdkvfk",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 2,
+        "turnCount": 11,
+        "firstPrize": null,
+        "prizeTakes": 0,
+        "deckOut": false,
+        "noAttackPasses": 9,
+        "actions": 51,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 7,
+        "turnCount": 11,
+        "firstPrize": 7,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 4,
+        "actions": 35,
+        "reasons": {}
+      },
+      "firstDifference": 4
+    },
+    {
+      "spec": {
+        "seed": 2726254894,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 28,
+        "player": "ai",
+        "type": "deck_out",
+        "details": {
+          "playerId": "ai"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 1347.97874699987,
+      "maxTurnMs": 4855.632045999868,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 23,
+          "hand": 6,
+          "prizes": 1,
+          "active": {
+            "id": "reference-0-15",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 0,
+            "energy": []
+          },
+          "bench": [
+            {
+              "id": "reference-0-8",
+              "name": "メガメガニウムex",
+              "hp": 360,
+              "damage": 0,
+              "energy": [
+                "草",
+                "草",
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-22",
+              "name": "ゲノセクト",
+              "hp": 120,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-16",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-21",
+              "name": "ミュウex",
+              "hp": 160,
+              "damage": 0,
+              "energy": [
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-6",
+              "name": "メガニウム",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 0,
+          "hand": 10,
+          "prizes": 3,
+          "active": {
+            "id": "reference-1-61",
+            "name": "ユンゲラー",
+            "hp": 80,
+            "damage": 0,
+            "energy": []
+          },
+          "bench": [
+            {
+              "id": "reference-1-62",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 60,
+              "energy": []
+            },
+            {
+              "id": "reference-1-63",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 60,
+              "energy": []
+            },
+            {
+              "id": "reference-1-77",
+              "name": "ドデカバシ",
+              "hp": 150,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-80",
+              "name": "シェイミ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-71",
+              "name": "ノコッチ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 56,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": true,
+        "attacks": 10,
+        "turnCount": 14,
+        "firstPrize": 6,
+        "prizeTakes": 5,
+        "deckOut": false,
+        "noAttackPasses": 4,
+        "actions": 51,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "revised",
+        "player": "ai",
+        "won": false,
+        "attacks": 7,
+        "turnCount": 13,
+        "firstPrize": 8,
+        "prizeTakes": 3,
+        "deckOut": true,
+        "noAttackPasses": 6,
+        "actions": 73,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 2726254894,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 29,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-60",
+          "attachedEnergyCardIds": [
+            "reference-1-66",
+            "reference-1-70"
+          ],
+          "prizeCount": 1,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "47834",
+          "referenceKnockoutInstanceId": "reference-1-60"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1146.8352629999863,
+      "maxTurnMs": 2446.1132029998116,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 23,
+          "hand": 12,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-8",
+            "name": "メガメガニウムex",
+            "hp": 360,
+            "damage": 340,
+            "energy": [
+              "草",
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-15",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-17",
+              "name": "オーガポン みどりのめんex",
+              "hp": 210,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-21",
+              "name": "ミュウex",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-1",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 22,
+          "hand": 5,
+          "prizes": 2,
+          "active": {
+            "id": "reference-1-63",
+            "name": "フーディン",
+            "hp": 140,
+            "damage": 120,
+            "energy": []
+          },
+          "bench": []
+        }
+      ],
+      "index": 57,
+      "own": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 8,
+        "turnCount": 14,
+        "firstPrize": 6,
+        "prizeTakes": 4,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 52,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 11,
+        "turnCount": 15,
+        "firstPrize": 11,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 4,
+        "actions": 49,
+        "reasons": {}
+      },
+      "firstDifference": 1
+    },
+    {
+      "spec": {
+        "seed": 2726254894,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "ai",
+      "endReason": {
+        "turnNumber": 31,
+        "player": "ai",
+        "type": "knockout",
+        "details": {
+          "playerId": "ai",
+          "targetPlayerId": "you",
+          "cardId": "reference-0-16",
+          "attachedEnergyCardIds": [
+            "reference-0-57",
+            "reference-0-55",
+            "reference-0-53"
+          ],
+          "prizeCount": 2,
+          "prizeCardIds": [
+            "reference-1-95"
+          ],
+          "prizeCardId": "reference-1-95",
+          "referenceKnockoutPrintId": "48798",
+          "referenceKnockoutInstanceId": "reference-0-16"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1476.0928480000002,
+      "maxTurnMs": 4009.5693720001145,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 16,
+          "hand": 5,
+          "prizes": 2,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-0-21",
+              "name": "ミュウex",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-7",
+              "name": "チコリータ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 13,
+          "hand": 10,
+          "prizes": 0,
+          "active": {
+            "id": "reference-1-61",
+            "name": "フーディン",
+            "hp": 140,
+            "damage": 0,
+            "energy": [
+              "テレパス超エネルギー"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-1-62",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 90,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-76",
+              "name": "ツツケラ",
+              "hp": 70,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-1-71",
+              "name": "ノココッチex",
+              "hp": 270,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 58,
+      "own": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "tempo",
+        "player": "you",
+        "won": false,
+        "attacks": 10,
+        "turnCount": 15,
+        "firstPrize": 3,
+        "prizeTakes": 4,
+        "deckOut": false,
+        "noAttackPasses": 5,
+        "actions": 53,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "revised",
+        "player": "ai",
+        "won": true,
+        "attacks": 11,
+        "turnCount": 16,
+        "firstPrize": 7,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 5,
+        "actions": 65,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 2726254894,
+        "variant": "evaluation",
+        "baselineVariant": "revised",
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "audit": false,
+        "reserveMenuBudget": true
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 26,
+        "player": "you",
+        "type": "knockout",
+        "details": {
+          "playerId": "you",
+          "targetPlayerId": "ai",
+          "cardId": "reference-1-71",
+          "attachedEnergyCardIds": [
+            "reference-1-118",
+            "reference-1-75"
+          ],
+          "prizeCount": 2,
+          "prizeCardIds": [],
+          "prizeCardId": null,
+          "referenceKnockoutPrintId": "47087",
+          "referenceKnockoutInstanceId": "reference-1-71"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1330.4351989999413,
+      "maxTurnMs": 6384.580186000094,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 23,
+          "hand": 8,
+          "prizes": 0,
+          "active": {
+            "id": "reference-0-15",
+            "name": "オーガポン みどりのめんex",
+            "hp": 210,
+            "damage": 120,
+            "energy": [
+              "草",
+              "草"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-22",
+              "name": "ゲノセクト",
+              "hp": 120,
+              "damage": 60,
+              "energy": []
+            },
+            {
+              "id": "reference-0-0",
+              "name": "フシギソウ",
+              "hp": 110,
+              "damage": 0,
+              "energy": [
+                "草"
+              ]
+            },
+            {
+              "id": "reference-0-1",
+              "name": "フシギダネ",
+              "hp": 80,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-7",
+              "name": "メガニウム",
+              "hp": 160,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 12,
+          "hand": 6,
+          "prizes": 5,
+          "active": null,
+          "bench": [
+            {
+              "id": "reference-1-81",
+              "name": "スピンロトム",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-77",
+              "name": "ドデカバシ",
+              "hp": 150,
+              "damage": 0,
+              "energy": [
+                "リッチエネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-76",
+              "name": "ツツケラ",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-72",
+              "name": "ノココッチ",
+              "hp": 140,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        }
+      ],
+      "index": 59,
+      "own": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 7,
+        "turnCount": 13,
+        "firstPrize": 6,
+        "prizeTakes": 1,
+        "deckOut": false,
+        "noAttackPasses": 6,
+        "actions": 59,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "ESMSUy-LK8Ccq-yyyRMp",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 10,
+        "turnCount": 13,
+        "firstPrize": 3,
+        "prizeTakes": 6,
+        "deckOut": false,
+        "noAttackPasses": 3,
+        "actions": 43,
+        "reasons": {}
+      },
+      "firstDifference": 1
+    }
+  ]
+}
