@@ -1,0 +1,161 @@
+{
+  "sourceRun": 49117060124,
+  "scope": "objective-specific deterministic preparation diagnosis, no policy change; nominal plan gains are not win proof; condensed console report, full rows in workflow artifact",
+  "all": 577,
+  "eligible": 142,
+  "checks": 284,
+  "noAttack": 114,
+  "attackAvailable": 28,
+  "comparable": 75,
+  "alternativePositions": 2,
+  "limited": 0,
+  "benchLoss": {
+    "positions": 26,
+    "knownBasicPositions": 0,
+    "legalBenchPositions": 0,
+    "rows": []
+  },
+  "rows": [
+    {
+      "match": 3,
+      "step": 20,
+      "turn": 5,
+      "chosen": "attach_energy",
+      "active": "パオジアン",
+      "attackCount": 0,
+      "root": {
+        "primary": 37.735849056603776,
+        "reserve": 34.53237410071942,
+        "objective": 0.3125,
+        "field": 5
+      },
+      "ownBench": 4,
+      "menuCount": 12,
+      "eligible": 5,
+      "unique": 5,
+      "probes": 5,
+      "limited": false,
+      "normal": {
+        "action": {
+          "type": "attach_energy",
+          "cardIndex": 1,
+          "target": 2
+        },
+        "score": {
+          "primary": 33.61344537815126,
+          "reserve": 31.578947368421055,
+          "objective": 0.29739776951672864,
+          "field": 5
+        },
+        "delta": {
+          "primary": -4.122403678452514,
+          "reserve": -2.953426732298368,
+          "objective": -0.015102230483271362,
+          "field": 0
+        },
+        "exactWin": false,
+        "exactPrizes": 0,
+        "exactDamage": 0,
+        "primary": "ラティアスex",
+        "reserve": "ガチグマ アカツキex"
+      },
+      "alternatives": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": 1
+          },
+          "score": {
+            "primary": 46.51162790697675,
+            "reserve": 31.578947368421055,
+            "objective": 0.3389830508474576,
+            "field": 5
+          },
+          "delta": {
+            "primary": 8.775778850372973,
+            "reserve": -2.953426732298368,
+            "objective": 0.026483050847457612,
+            "field": 0
+          },
+          "exactWin": false,
+          "exactPrizes": 0,
+          "exactDamage": 0,
+          "primary": "ラティアスex",
+          "reserve": "ガチグマ アカツキex"
+        }
+      ]
+    },
+    {
+      "match": 3,
+      "step": 47,
+      "turn": 11,
+      "chosen": "attach_energy",
+      "active": "ガチグマ アカツキex",
+      "attackCount": 0,
+      "root": {
+        "primary": 37.735849056603776,
+        "reserve": 34.53237410071942,
+        "objective": 0.35398230088495575,
+        "field": 6
+      },
+      "ownBench": 5,
+      "menuCount": 12,
+      "eligible": 6,
+      "unique": 6,
+      "probes": 6,
+      "limited": false,
+      "normal": {
+        "action": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 1
+        },
+        "score": {
+          "primary": 33.61344537815126,
+          "reserve": 31.578947368421055,
+          "objective": 0.3347280334728034,
+          "field": 6
+        },
+        "delta": {
+          "primary": -4.122403678452514,
+          "reserve": -2.953426732298368,
+          "objective": -0.01925426741215236,
+          "field": 0
+        },
+        "exactWin": false,
+        "exactPrizes": 0,
+        "exactDamage": 0,
+        "primary": "ラティアスex",
+        "reserve": "ガチグマ アカツキex"
+      },
+      "alternatives": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "score": {
+            "primary": 46.51162790697675,
+            "reserve": 31.578947368421055,
+            "objective": 0.3883495145631068,
+            "field": 6
+          },
+          "delta": {
+            "primary": 8.775778850372973,
+            "reserve": -2.953426732298368,
+            "objective": 0.03436721367815104,
+            "field": 0
+          },
+          "exactWin": false,
+          "exactPrizes": 0,
+          "exactDamage": 0,
+          "primary": "ラティアスex",
+          "reserve": "ガチグマ アカツキex"
+        }
+      ]
+    }
+  ],
+  "workflowRun": 49117932857
+}
