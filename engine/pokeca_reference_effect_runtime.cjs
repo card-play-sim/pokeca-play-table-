@@ -7319,7 +7319,17 @@ function previewAITerminal(observation,actor,action){
    functions().Core.takeSelectedPrizes(next,recipient.id,slots);
    afterAction(next,before,recipient.id,{type:'take_prizes',slots});
   }
-  const outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
+  let outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
+  // For simultaneous KOs the remaining mandatory prize count, not card
+  // identity, determines the two public victory conditions.
+  const mandatory=next.pendingPrizeSelection;
+  if(!outcome&&next.referenceSimultaneousKnockout===true&&mandatory&&!next.pendingReferenceChoice&&!next.referenceHandResetAfterPrize){
+   const recipient=next.players.find(p=>p.id===mandatory.playerId);
+   if(recipient&&Number.isInteger(mandatory.count)&&mandatory.count>0&&mandatory.count<=recipient.prizes){
+    const scores=next.players.map(side=>Number(side.prizes-(side===recipient?mandatory.count:0)===0)+Number(field(opponent(next,side.id)).length===0));
+    if(scores.some(Boolean))outcome=scores[0]===scores[1]?'draw':next.players[scores[0]>scores[1]?0:1].id===actor?'win':'loss';
+   }
+  }
   const pending=next.pendingPrizeSelection;
   const taken=own.prizes-player(next,actor).prizes+(pending?.playerId===actor?pending.count:0);
   const knockouts=next.history.slice(observation.history.length).filter(row=>row.type==='knockout');

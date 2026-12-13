@@ -8242,7 +8242,17 @@ function previewAITerminal(observation,actor,action){
    functions().Core.takeSelectedPrizes(next,recipient.id,slots);
    afterAction(next,before,recipient.id,{type:'take_prizes',slots});
   }
-  const outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
+  let outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
+  // For simultaneous KOs the remaining mandatory prize count, not card
+  // identity, determines the two public victory conditions.
+  const mandatory=next.pendingPrizeSelection;
+  if(!outcome&&next.referenceSimultaneousKnockout===true&&mandatory&&!next.pendingReferenceChoice&&!next.referenceHandResetAfterPrize){
+   const recipient=next.players.find(p=>p.id===mandatory.playerId);
+   if(recipient&&Number.isInteger(mandatory.count)&&mandatory.count>0&&mandatory.count<=recipient.prizes){
+    const scores=next.players.map(side=>Number(side.prizes-(side===recipient?mandatory.count:0)===0)+Number(field(opponent(next,side.id)).length===0));
+    if(scores.some(Boolean))outcome=scores[0]===scores[1]?'draw':next.players[scores[0]>scores[1]?0:1].id===actor?'win':'loss';
+   }
+  }
   const pending=next.pendingPrizeSelection;
   const taken=own.prizes-player(next,actor).prizes+(pending?.playerId===actor?pending.count:0);
   const knockouts=next.history.slice(observation.history.length).filter(row=>row.type==='knockout');
@@ -10370,7 +10380,7 @@ function takeSelectedPrizes(game,playerId,slots){
   delete game.pendingPrizeSelection;
   record(game,'prize_selected',{playerId,slots,prizeCount:slots.length,prizeCardIds:ids});
   const opponent=opponentOf(game,playerId);
-  if(!p.prizes||(!opponent.active&&!game.pendingReferenceChoice)){game.status='finished';game.winner=playerId;}
+  if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}
   return {prizeCount:slots.length};
 }
 function effectAttack(game, playerId, action) {
@@ -10638,7 +10648,7 @@ function auditGameState(game) {
     if (Array.isArray(p.prizeCards) && p.prizeCards.length !== p.prizes) errors.push(`${p.id}: prizeCards length does not match prizes`);
     if (Array.isArray(p.bench) && p.bench.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)) errors.push(`${p.id}: bench exceeds five Pokémon`);
     if (typeof p.normalEnergyAttached !== 'boolean') errors.push(`${p.id}: normalEnergyAttached must be boolean`);
-    if (p.active === null && (!Array.isArray(p.bench) || p.bench.length === 0) && game.status === 'active' && game.phase !== 'setup') errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);
+    if (p.active === null && (!Array.isArray(p.bench) || p.bench.length === 0) && game.status === 'active' && game.phase !== 'setup' && !(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true && game.pendingPrizeSelection && Number.isInteger(game.pendingPrizeSelection.count) && game.pendingPrizeSelection.count > 0 && game.players.some(side => side.id === game.pendingPrizeSelection.playerId && game.pendingPrizeSelection.count <= side.prizes))) errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);
   }
   return result(errors);
 }
