@@ -6,7 +6,7 @@ const path = require('node:path');
 const {brotliDecompressSync} = require('node:zlib');
 const {makeEngine} = require('./work-public-race-match-20261213.cjs');
 const {planKnownPreparation} = require('./tree-known-preparation-20261213.cjs');
-const {improve} = require('./work-attack-tempo-20261213.cjs');
+const {improve, assessAttacks} = require('./work-attack-tempo-20261213.cjs');
 const {publicObservation} = require('./work-public-race-policy-20261213.cjs');
 
 const key = JSON.stringify;
@@ -89,7 +89,7 @@ function analyseGame(game, index) {
     const damageAttacks = row.legalActions.filter(action => action.type === 'attack_turn');
     const energyInHand = own.hand.filter(card => card.kind === 'energy').map(card => card.energyType || card.name);
     const categories = [];
-    if (lead.some(mon => mon.attacks.some(attack => typedMissing(attack.cost, mon.energies).length ||
+    if (lead.length && lead.every(mon => mon.attacks.every(attack => typedMissing(attack.cost, mon.energies).length ||
       attack.cost.length > mon.energies.length))) categories.push('energy');
     if (lead.length && lead.every(mon => mon.slot === 'bench')) categories.push('switching');
     if (categories.includes('energy') && !energyInHand.length || !own.hand.length) categories.push('hand');
@@ -100,10 +100,32 @@ function analyseGame(game, index) {
     if (effectOptions.length) categories.push('ability_option');
     if (alternative) categories.push('action_order');
     const oldPreparation = inspectPreparation(input, incumbent, runtime, row.diagnostics.preparation, true);
+    const energyOptions = row.legalActions.filter(action => action.type === 'attach_energy').map(action => ({
+      action, energy: own.hand[action.cardIndex]?.energyType, destination: action.target === 'active' ?
+        id(own.active) : id(own.bench[action.target])
+    }));
     rows.push({step: row.step, turn: row.turn, actor, deck: own.deckCount, prizes: own.prizes, categories,
       lead: lead.map(mon => ({...mon, missing: mon.attacks.map(a => typedMissing(a.cost, mon.energies))})),
       active: own.active?.name, hand: own.hand.map(card => card.name), chosen: incumbent,
-      attackOptions: damageAttacks, effectOptions, preparation: oldPreparation, alternative, diagnostics, after: row.after});
+      attackOptions: damageAttacks, effectOptions, energyOptions, preparation: oldPreparation, alternative, diagnostics, after: row.after});
+  }
+  for (const row of rows.filter(r => r.actor === actor && r.chosen.type === 'end_turn' && !r.attackOptions.length)) {
+    const sequence = rows.filter(r => r.actor === actor && r.turn === row.turn && r.step < row.step);
+    const used = new Set(sequence.filter(r => r.chosen.type === 'use_ability').map(r => r.chosen.abilityId));
+    const unused = sequence.flatMap(r => r.effectOptions.filter(option =>
+      /ATTACH|ENERGY|SWITCH|DRAW/i.test(option.mechanic ?? '') && !used.has(option.action.abilityId))
+      .map(option => ({step: r.step, ...option})));
+    const missedAttachment = sequence.flatMap(r => {
+      if (r.chosen.type !== 'attach_energy') return [];
+      const paid = r.energyOptions.find(option => key(option.action) === key(r.chosen));
+      if (!paid || row.lead.some(mon => mon.id === paid.destination)) return [];
+      return r.energyOptions.filter(option => option.energy === paid.energy &&
+        row.lead.some(mon => mon.id === option.destination && mon.missing.some(cost => cost.includes(option.energy))))
+        .map(option => ({step: r.step, ...option}));
+    });
+    if (unused.length) row.categories.push('unspent_ability_option');
+    if (missedAttachment.length) row.categories.push('attachment_order_option');
+    row.earlierAlternatives = {unused, missedAttachment};
   }
   return {index, spec: game.spec, outcome: game.outcome, terminal: game.endReason, rows};
 }
@@ -153,7 +175,27 @@ function main(output) {
     if (replay.alternatives.length === 0) count('noEvaluatedAlternative');
   }
   assert(changes.some(row => row.after.reason === 'prize_before_refill'));
-  const summary = {priorPreparation: preparationTotals, noMaterialGainRootCandidates: allowedRootHistogram,
+  const paymentGame = JSON.parse(brotliDecompressSync(fs.readFileSync(path.join(old, 'hundred-1.json.br'))));
+  const payment = paymentGame.log[91];
+  const runtime = makeEngine(paymentGame.spec.seed, true).runtime;
+  const terminal = new Map(payment.diagnostics.terminal.map(([action, value]) => [
+    payment.legalActions.find(candidate => key(candidate) === key(action)), value
+  ]));
+  const attacks = assessAttacks(payment.observation, payment.actor,
+    payment.legalActions.filter(action => action.type === 'attack_turn'), runtime, () => false);
+  const expensive = attacks.filter(attack => attack.prizes > 0 && attack.ids.length > 3)
+    .sort((a, b) => b.ids.length - a.ids.length)[0];
+  assert(expensive);
+  const input = {observation: payment.observation, legalActions: payment.legalActions};
+  const before = key(input);
+  const cheaper = improve(input, expensive.action, runtime, terminal, () => false, {});
+  assert.equal(cheaper.reason, 'retain_attack_energy');
+  assert.equal(key(input), before);
+  const selected = attacks.find(attack => attack.action === cheaper.action);
+  assert(selected.prizes >= expensive.prizes && selected.ids.length < expensive.ids.length);
+  const paymentReplay = {game: 1, step: 91, originalCost: expensive.ids.length, cost: selected.ids.length,
+    prizes: selected.prizes, impactBefore: expensive.impact, impactAfter: selected.impact};
+  const summary = {paymentReplay, priorPreparation: preparationTotals, noMaterialGainRootCandidates: allowedRootHistogram,
     replayPreparation: detail, losses: losses.length, actions: losses.reduce((n, game) => n + game.rows.length, 0),
     stalledTurns: stalledTurns.length, stalledTurnCategories: rates, changes};
   fs.writeFileSync(path.join(output, 'regression.json'), JSON.stringify(summary, null, 2) + '\n');

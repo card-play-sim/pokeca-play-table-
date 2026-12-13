@@ -1,4 +1,13 @@
 {
+  "paymentReplay": {
+    "game": 1,
+    "step": 91,
+    "originalCost": 11,
+    "cost": 5,
+    "prizes": 2,
+    "impactBefore": 8,
+    "impactAfter": 2
+  },
   "priorPreparation": {
     "ineligible": 2388,
     "no_material_gain": 592,
@@ -26,9 +35,11 @@
   "actions": 783,
   "stalledTurns": 83,
   "stalledTurnCategories": {
-    "energy": 65,
+    "energy": 64,
     "switching": 62,
-    "hand": 53
+    "hand": 52,
+    "unspent_ability_option": 2,
+    "attachment_order_option": 1
   },
   "changes": [
     {

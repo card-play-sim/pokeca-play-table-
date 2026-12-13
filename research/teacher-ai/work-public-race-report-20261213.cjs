@@ -189,4 +189,4 @@ function report(input, output, phase) {
 }
 
 if (require.main === module) report(...process.argv.slice(2));
-module.exports = {report, analyseLoss};
+module.exports = {report, analyseLoss, pairedStatistics};
