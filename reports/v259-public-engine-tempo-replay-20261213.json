@@ -1,0 +1,1130 @@
+{
+  "scope": "Canonical replay of recorded tournament match; both policies same corrected six-tree, draw guards and original race evaluator; candidate adds engine tempo. Eleven sampled decisions, alternatives not dispatched. 950ms policy deadline; no Android/Worker. Not a full win prediction or win-rate test.",
+  "replayed": 42,
+  "terminal": {
+    "status": "finished",
+    "winner": "ai",
+    "turn": 11
+  },
+  "summary": {
+    "decisions": 11,
+    "legal": 22,
+    "privateClear": 11,
+    "unchanged": 11,
+    "changed": 0,
+    "calls": 164,
+    "available": 73,
+    "nonzero": 31,
+    "expired": 0,
+    "maxMs": 320,
+    "rootAvailable": 7
+  },
+  "rows": [
+    {
+      "step": 0,
+      "turn": 1,
+      "who": "ai",
+      "active": "ニャースex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "opponent": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 40,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 14,
+          "rootCandidates": 4,
+          "attempted": 7,
+          "accepted": 7,
+          "rejected": 0,
+          "completedIterations": 6,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -8,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 31,
+        "expired": false,
+        "calls": 9,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 3,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 11,
+          "rootCandidates": 4,
+          "attempted": 7,
+          "accepted": 7,
+          "rejected": 0,
+          "completedIterations": 6,
+          "maxDepth": 2,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -8,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 10,
+      "turn": 3,
+      "who": "ai",
+      "active": "ニャースex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "opponent": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 107,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 57,
+          "rootCandidates": 7,
+          "attempted": 31,
+          "accepted": 31,
+          "rejected": 0,
+          "completedIterations": 24,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 87.02,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": 2
+        },
+        "legal": true,
+        "ms": 102,
+        "expired": false,
+        "calls": 33,
+        "available": 2,
+        "nonzero": 2,
+        "evalMs": 10,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 67,
+          "rootCandidates": 7,
+          "attempted": 31,
+          "accepted": 31,
+          "rejected": 0,
+          "completedIterations": 24,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 88.9470588235294,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 12,
+      "turn": 3,
+      "who": "ai",
+      "active": "リーリエのピッピex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": true,
+        "score": 0.008029411764705882,
+        "own": {
+          "pressure": 0.1784313725490196,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 140,
+            "prizes": 0,
+            "ko": false,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 2,
+            "repeatable": true,
+            "pressure": 0.1784313725490196
+          }
+        },
+        "opponent": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 5,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_candidates",
+          "elapsedMs": 1,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 145.01999999999998,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 6,
+        "expired": false,
+        "calls": 2,
+        "available": 2,
+        "nonzero": 2,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_candidates",
+          "elapsedMs": 3,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 145.01999999999998,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 14,
+      "turn": 4,
+      "who": "you",
+      "active": "ニャースex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": true,
+        "score": 0,
+        "own": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "opponent": {
+          "pressure": 0.3333333333333333,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 140,
+            "prizes": 2,
+            "ko": true,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 1,
+            "repeatable": true,
+            "pressure": 0.3333333333333333
+          }
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 1
+        },
+        "legal": true,
+        "ms": 304,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "node_budget",
+          "elapsedMs": 214,
+          "rootCandidates": 8,
+          "attempted": 48,
+          "accepted": 47,
+          "rejected": 1,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -20,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 1
+        },
+        "legal": true,
+        "ms": 320,
+        "expired": false,
+        "calls": 49,
+        "available": 14,
+        "nonzero": 6,
+        "evalMs": 20,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "node_budget",
+          "elapsedMs": 240,
+          "rootCandidates": 8,
+          "attempted": 48,
+          "accepted": 47,
+          "rejected": 1,
+          "completedIterations": 32,
+          "maxDepth": 3,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": -20,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 19,
+      "turn": 5,
+      "who": "ai",
+      "active": "ニャースex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "opponent": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 3,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 44,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 19,
+          "rootCandidates": 6,
+          "attempted": 9,
+          "accepted": 7,
+          "rejected": 2,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 143.39999999999998,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 3,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 45,
+        "expired": false,
+        "calls": 9,
+        "available": 1,
+        "nonzero": 1,
+        "evalMs": 3,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 19,
+          "rootCandidates": 6,
+          "attempted": 9,
+          "accepted": 7,
+          "rejected": 2,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 147.71999999999997,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 21,
+      "turn": 5,
+      "who": "ai",
+      "active": "リーリエのピッピex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": true,
+        "score": 0.018,
+        "own": {
+          "pressure": 0.4,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 120,
+            "prizes": 2,
+            "ko": true,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 1,
+            "repeatable": true,
+            "pressure": 0.4
+          }
+        },
+        "opponent": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 9,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_valid_transition",
+          "elapsedMs": 4,
+          "rootCandidates": 2,
+          "attempted": 2,
+          "accepted": 0,
+          "rejected": 2,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 201.39999999999998,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 11,
+        "expired": false,
+        "calls": 2,
+        "available": 2,
+        "nonzero": 2,
+        "evalMs": 1,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_valid_transition",
+          "elapsedMs": 5,
+          "rootCandidates": 2,
+          "attempted": 2,
+          "accepted": 0,
+          "rejected": 2,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 201.39999999999998,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 28,
+      "turn": 7,
+      "who": "ai",
+      "active": "ニャースex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": false,
+        "score": 0,
+        "own": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "opponent": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 5,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 40,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 18,
+          "rootCandidates": 8,
+          "attempted": 11,
+          "accepted": 7,
+          "rejected": 4,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 120.56,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attach_energy",
+          "cardIndex": 5,
+          "target": "active"
+        },
+        "legal": true,
+        "ms": 41,
+        "expired": false,
+        "calls": 9,
+        "available": 1,
+        "nonzero": 1,
+        "evalMs": 4,
+        "reason": "teacher_tree",
+        "tree": {
+          "phase": "tree",
+          "reason": "below_threshold",
+          "elapsedMs": 19,
+          "rootCandidates": 8,
+          "attempted": 11,
+          "accepted": 7,
+          "rejected": 4,
+          "completedIterations": 7,
+          "maxDepth": 2,
+          "improvements": 1,
+          "committedRejections": 0,
+          "threshold": 18,
+          "bestScore": 124.16,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 30,
+      "turn": 7,
+      "who": "ai",
+      "active": "リーリエのピッピex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": true,
+        "score": 0.015,
+        "own": {
+          "pressure": 0.3333333333333333,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 280,
+            "prizes": 1,
+            "ko": true,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 1,
+            "repeatable": true,
+            "pressure": 0.3333333333333333
+          }
+        },
+        "opponent": {
+          "pressure": 0,
+          "probes": 0,
+          "unknown": 0,
+          "best": null
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 8,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_valid_transition",
+          "elapsedMs": 3,
+          "rootCandidates": 4,
+          "attempted": 4,
+          "accepted": 0,
+          "rejected": 4,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 178.56,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 10,
+        "expired": false,
+        "calls": 2,
+        "available": 2,
+        "nonzero": 2,
+        "evalMs": 1,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_valid_transition",
+          "elapsedMs": 4,
+          "rootCandidates": 4,
+          "attempted": 4,
+          "accepted": 0,
+          "rejected": 4,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": 178.56,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 35,
+      "turn": 8,
+      "who": "you",
+      "active": "ドラメシヤ",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": true,
+        "score": -0.02147368421052632,
+        "own": {
+          "pressure": 0.011403508771929825,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 10,
+            "prizes": 0,
+            "ko": false,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 19,
+            "repeatable": true,
+            "pressure": 0.011403508771929825
+          }
+        },
+        "opponent": {
+          "pressure": 0.5,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 240,
+            "prizes": 1,
+            "ko": true,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 1,
+            "repeatable": true,
+            "pressure": 0.5
+          }
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 8,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_candidates",
+          "elapsedMs": 4,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": -55.8,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 9,
+        "expired": false,
+        "calls": 2,
+        "available": 2,
+        "nonzero": 2,
+        "evalMs": 2,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "no_candidates",
+          "elapsedMs": 5,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 1,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": -55.8,
+          "bestScore": null,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 36,
+      "turn": 9,
+      "who": "ai",
+      "active": "リーリエのピッピex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": true,
+        "score": 0.044458333333333336,
+        "own": {
+          "pressure": 0.5,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 240,
+            "prizes": 1,
+            "ko": true,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 1,
+            "repeatable": true,
+            "pressure": 0.5
+          }
+        },
+        "opponent": {
+          "pressure": 0.012037037037037035,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 10,
+            "prizes": 0,
+            "ko": false,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 18,
+            "repeatable": true,
+            "pressure": 0.012037037037037035
+          }
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 243,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "node_budget",
+          "elapsedMs": 189,
+          "rootCandidates": 8,
+          "attempted": 48,
+          "accepted": 45,
+          "rejected": 3,
+          "completedIterations": 22,
+          "maxDepth": 3,
+          "improvements": 0,
+          "committedRejections": 45,
+          "threshold": 229.66000000000003,
+          "bestScore": 203.99287925696598,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 294,
+        "expired": false,
+        "calls": 47,
+        "available": 47,
+        "nonzero": 13,
+        "evalMs": 53,
+        "reason": "public_strategy",
+        "tree": {
+          "phase": "tree",
+          "reason": "node_budget",
+          "elapsedMs": 244,
+          "rootCandidates": 8,
+          "attempted": 48,
+          "accepted": 45,
+          "rejected": 3,
+          "completedIterations": 22,
+          "maxDepth": 3,
+          "improvements": 0,
+          "committedRejections": 45,
+          "threshold": 229.66000000000003,
+          "bestScore": 203.99287925696598,
+          "reuseHits": 3,
+          "changed": false
+        }
+      },
+      "changed": false
+    },
+    {
+      "step": 41,
+      "turn": 11,
+      "who": "ai",
+      "active": "リーリエのピッピex",
+      "privateClear": true,
+      "unchanged": true,
+      "rootTempo": {
+        "available": true,
+        "score": 0.0894264705882353,
+        "own": {
+          "pressure": 1,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 200,
+            "prizes": 1,
+            "ko": true,
+            "win": true,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 1,
+            "repeatable": true,
+            "pressure": 1
+          }
+        },
+        "opponent": {
+          "pressure": 0.012745098039215688,
+          "probes": 1,
+          "unknown": 0,
+          "best": {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 0
+            },
+            "damage": 10,
+            "prizes": 0,
+            "ko": false,
+            "win": false,
+            "energyCost": 0,
+            "energyMove": null,
+            "hitsToKO": 17,
+            "repeatable": true,
+            "pressure": 0.012745098039215688
+          }
+        },
+        "heuristicOnly": true
+      },
+      "control": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 10,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_terminal_win",
+        "tree": {
+          "phase": "tree",
+          "reason": "direct_win",
+          "elapsedMs": 1,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 0,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": null,
+          "bestScore": null,
+          "changed": true
+        }
+      },
+      "candidate": {
+        "choice": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "legal": true,
+        "ms": 10,
+        "expired": false,
+        "calls": 0,
+        "available": 0,
+        "nonzero": 0,
+        "evalMs": 0,
+        "reason": "public_terminal_win",
+        "tree": {
+          "phase": "tree",
+          "reason": "direct_win",
+          "elapsedMs": 0,
+          "rootCandidates": 0,
+          "attempted": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "completedIterations": 0,
+          "maxDepth": 0,
+          "improvements": 0,
+          "committedRejections": 0,
+          "threshold": null,
+          "bestScore": null,
+          "changed": true
+        }
+      },
+      "changed": false
+    }
+  ]
+}
