@@ -1,0 +1,259 @@
+{
+  "run": 49117060124,
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "control": "19ecc6f798fddbd1416920921bdee9f26000df55",
+  "candidate": "f02881743d6ed21c47a78f4e81169ccb73272bd1",
+  "wins": 5,
+  "losses": 5,
+  "actions": 577,
+  "planEvaluations": 2354,
+  "planValueChanges": 2274,
+  "privacyChecks": 39,
+  "maxActionMs": 1388.338713000001,
+  "maxTurnMs": 3354.7190130000017,
+  "adopt": false,
+  "expand": false,
+  "scope": "Node runner, not Android; no demonstrated win-rate improvement; evaluator calls are not changed action counts",
+  "rows": [
+    {
+      "spec": {
+        "index": 0,
+        "pair": 0,
+        "seed": 915900,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 43,
+      "changes": 1,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 384,
+      "planValueChanges": 384,
+      "privacyChecks": 3,
+      "maxActionMs": 595.3069730000007,
+      "maxTurnMs": 1203.0642820000007
+    },
+    {
+      "spec": {
+        "index": 1,
+        "pair": 0,
+        "seed": 915900,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 43,
+      "changes": 1,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 218,
+      "planValueChanges": 156,
+      "privacyChecks": 3,
+      "maxActionMs": 591.6584309999998,
+      "maxTurnMs": 1276.8673720000006
+    },
+    {
+      "spec": {
+        "index": 2,
+        "pair": 1,
+        "seed": 915901,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 73,
+      "changes": 1,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 386,
+      "planValueChanges": 386,
+      "privacyChecks": 6,
+      "maxActionMs": 1193.329597,
+      "maxTurnMs": 2274.789142999999
+    },
+    {
+      "spec": {
+        "index": 3,
+        "pair": 1,
+        "seed": 915901,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 73,
+      "changes": 1,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 356,
+      "planValueChanges": 356,
+      "privacyChecks": 6,
+      "maxActionMs": 768.3910789999991,
+      "maxTurnMs": 1464.2378369999988
+    },
+    {
+      "spec": {
+        "index": 4,
+        "pair": 2,
+        "seed": 915902,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 77,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 315,
+      "planValueChanges": 315,
+      "privacyChecks": 4,
+      "maxActionMs": 1388.338713000001,
+      "maxTurnMs": 2704.9291620000004
+    },
+    {
+      "spec": {
+        "index": 5,
+        "pair": 2,
+        "seed": 915902,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 78,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 289,
+      "planValueChanges": 289,
+      "privacyChecks": 3,
+      "maxActionMs": 1310.134522000002,
+      "maxTurnMs": 3354.7190130000017
+    },
+    {
+      "spec": {
+        "index": 6,
+        "pair": 3,
+        "seed": 915903,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 33,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 82,
+      "planValueChanges": 64,
+      "privacyChecks": 2,
+      "maxActionMs": 293.07856600000014,
+      "maxTurnMs": 1011.033273
+    },
+    {
+      "spec": {
+        "index": 7,
+        "pair": 3,
+        "seed": 915903,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 33,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 29,
+      "planValueChanges": 29,
+      "privacyChecks": 2,
+      "maxActionMs": 283.3463800000004,
+      "maxTurnMs": 969.0987150000005
+    },
+    {
+      "spec": {
+        "index": 8,
+        "pair": 4,
+        "seed": 915904,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "loss",
+      "failure": null,
+      "actions": 62,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 49,
+      "planValueChanges": 49,
+      "privacyChecks": 5,
+      "maxActionMs": 715.6230059999998,
+      "maxTurnMs": 1598.8397209999985
+    },
+    {
+      "spec": {
+        "index": 9,
+        "pair": 4,
+        "seed": 915904,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "outcome": "win",
+      "failure": null,
+      "actions": 62,
+      "changes": 0,
+      "preAttackChanges": 0,
+      "prizeRetreatChanges": 0,
+      "planEvaluations": 246,
+      "planValueChanges": 246,
+      "privacyChecks": 5,
+      "maxActionMs": 1273.3971069999989,
+      "maxTurnMs": 2800.7717269999976
+    }
+  ]
+}
