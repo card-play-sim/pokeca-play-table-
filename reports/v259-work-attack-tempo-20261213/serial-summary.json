@@ -1,0 +1,438 @@
+{
+  "games": 2,
+  "wins": 1,
+  "losses": 1,
+  "draws": 0,
+  "unfinished": 0,
+  "maxActionMs": 1880.3629499999988,
+  "maxTurnMs": 8762.987750000004,
+  "safety": {
+    "privacyChecks": 0,
+    "privacyFailures": 0,
+    "terminalWins": 2,
+    "terminalMismatches": 0,
+    "avoidableProvenLosses": 0
+  },
+  "candidate": {
+    "games": 2,
+    "wins": 1,
+    "attacks": 17,
+    "turns": 34,
+    "prizesTaken": 4,
+    "firstPrizeMedianOwnTurn": 8,
+    "noPrizeGames": 0,
+    "noAttackPasses": 17,
+    "deckOutLosses": 1,
+    "actions": 106,
+    "changedActions": 0
+  },
+  "baseline": {
+    "games": 2,
+    "wins": 1,
+    "attacks": 17,
+    "turns": 34,
+    "prizesTaken": 4,
+    "firstPrizeMedianOwnTurn": 8,
+    "noPrizeGames": 0,
+    "noAttackPasses": 17,
+    "deckOutLosses": 1,
+    "actions": 106,
+    "changedActions": 0
+  },
+  "byDeck": {
+    "nnQLgN-jIU5CB-Ln9HHn": {
+      "candidate": {
+        "games": 1,
+        "wins": 1,
+        "attacks": 6,
+        "turns": 17,
+        "prizesTaken": 1,
+        "firstPrizeMedianOwnTurn": 12,
+        "noPrizeGames": 0,
+        "noAttackPasses": 11,
+        "deckOutLosses": 0,
+        "actions": 39,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 1,
+        "wins": 1,
+        "attacks": 6,
+        "turns": 17,
+        "prizesTaken": 1,
+        "firstPrizeMedianOwnTurn": 12,
+        "noPrizeGames": 0,
+        "noAttackPasses": 11,
+        "deckOutLosses": 0,
+        "actions": 39,
+        "changedActions": 0
+      }
+    },
+    "LnL9Lg-MqTaUu-nHNLLN": {
+      "candidate": {
+        "games": 1,
+        "wins": 0,
+        "attacks": 11,
+        "turns": 17,
+        "prizesTaken": 3,
+        "firstPrizeMedianOwnTurn": 4,
+        "noPrizeGames": 0,
+        "noAttackPasses": 6,
+        "deckOutLosses": 1,
+        "actions": 67,
+        "changedActions": 0
+      },
+      "baseline": {
+        "games": 1,
+        "wins": 0,
+        "attacks": 11,
+        "turns": 17,
+        "prizesTaken": 3,
+        "firstPrizeMedianOwnTurn": 4,
+        "noPrizeGames": 0,
+        "noAttackPasses": 6,
+        "deckOutLosses": 1,
+        "actions": 67,
+        "changedActions": 0
+      }
+    }
+  },
+  "differencesAcrossSwappedLegs": 0,
+  "pairedP": null,
+  "expand": false,
+  "details": [
+    {
+      "spec": {
+        "seed": 880372609,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "variant": "tempo",
+        "baselineVariant": "revised",
+        "audit": false
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 35,
+        "player": "ai",
+        "type": "deck_out",
+        "details": {
+          "playerId": "ai"
+        }
+      },
+      "outcome": "win",
+      "maxActionMs": 1880.3629499999988,
+      "maxTurnMs": 8762.987750000004,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 14,
+          "hand": 18,
+          "prizes": 5,
+          "active": {
+            "id": "reference-0-1",
+            "name": "アズマオウ",
+            "hp": 110,
+            "damage": 0,
+            "energy": [
+              "グロウ草エネルギー"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-19",
+              "name": "ベラカス",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー"
+              ]
+            },
+            {
+              "id": "reference-0-10",
+              "name": "バチンキー",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-2",
+              "name": "アズマオウ",
+              "hp": 110,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー"
+              ]
+            },
+            {
+              "id": "reference-0-21",
+              "name": "カジッチュ",
+              "hp": 40,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 0,
+          "hand": 21,
+          "prizes": 3,
+          "active": {
+            "id": "reference-1-71",
+            "name": "ノココッチex",
+            "hp": 270,
+            "damage": 180,
+            "energy": []
+          },
+          "bench": [
+            {
+              "id": "reference-1-62",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "超"
+              ]
+            },
+            {
+              "id": "reference-1-63",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-77",
+              "name": "ドデカバシ",
+              "hp": 150,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-61",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 60,
+              "energy": []
+            },
+            {
+              "id": "reference-1-76",
+              "name": "ドデカバシ",
+              "hp": 150,
+              "damage": 0,
+              "energy": [
+                "リッチエネルギー"
+              ]
+            }
+          ]
+        }
+      ],
+      "index": 98,
+      "own": {
+        "id": "nnQLgN-jIU5CB-Ln9HHn",
+        "arm": "tempo",
+        "player": "you",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 17,
+        "firstPrize": 12,
+        "prizeTakes": 1,
+        "deckOut": false,
+        "noAttackPasses": 11,
+        "actions": 39,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "revised",
+        "player": "ai",
+        "won": false,
+        "attacks": 11,
+        "turnCount": 17,
+        "firstPrize": 4,
+        "prizeTakes": 3,
+        "deckOut": true,
+        "noAttackPasses": 6,
+        "actions": 67,
+        "reasons": {}
+      }
+    },
+    {
+      "spec": {
+        "seed": 880372609,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ],
+        "variant": "tempo",
+        "baselineVariant": "revised",
+        "audit": false
+      },
+      "failure": null,
+      "status": "finished",
+      "winner": "you",
+      "endReason": {
+        "turnNumber": 35,
+        "player": "ai",
+        "type": "deck_out",
+        "details": {
+          "playerId": "ai"
+        }
+      },
+      "outcome": "loss",
+      "maxActionMs": 1828.4757610000015,
+      "maxTurnMs": 8503.743130999996,
+      "finalBoard": [
+        {
+          "id": "you",
+          "deck": 14,
+          "hand": 18,
+          "prizes": 5,
+          "active": {
+            "id": "reference-0-1",
+            "name": "アズマオウ",
+            "hp": 110,
+            "damage": 0,
+            "energy": [
+              "グロウ草エネルギー"
+            ]
+          },
+          "bench": [
+            {
+              "id": "reference-0-19",
+              "name": "ベラカス",
+              "hp": 70,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー"
+              ]
+            },
+            {
+              "id": "reference-0-10",
+              "name": "バチンキー",
+              "hp": 100,
+              "damage": 0,
+              "energy": []
+            },
+            {
+              "id": "reference-0-2",
+              "name": "アズマオウ",
+              "hp": 110,
+              "damage": 0,
+              "energy": [
+                "ミストエネルギー"
+              ]
+            },
+            {
+              "id": "reference-0-21",
+              "name": "カジッチュ",
+              "hp": 40,
+              "damage": 0,
+              "energy": []
+            }
+          ]
+        },
+        {
+          "id": "ai",
+          "deck": 0,
+          "hand": 21,
+          "prizes": 3,
+          "active": {
+            "id": "reference-1-71",
+            "name": "ノココッチex",
+            "hp": 270,
+            "damage": 180,
+            "energy": []
+          },
+          "bench": [
+            {
+              "id": "reference-1-62",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "超"
+              ]
+            },
+            {
+              "id": "reference-1-63",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-77",
+              "name": "ドデカバシ",
+              "hp": 150,
+              "damage": 0,
+              "energy": [
+                "テレパス超エネルギー"
+              ]
+            },
+            {
+              "id": "reference-1-61",
+              "name": "フーディン",
+              "hp": 140,
+              "damage": 60,
+              "energy": []
+            },
+            {
+              "id": "reference-1-76",
+              "name": "ドデカバシ",
+              "hp": 150,
+              "damage": 0,
+              "energy": [
+                "リッチエネルギー"
+              ]
+            }
+          ]
+        }
+      ],
+      "index": 99,
+      "own": {
+        "id": "LnL9Lg-MqTaUu-nHNLLN",
+        "arm": "tempo",
+        "player": "ai",
+        "won": false,
+        "attacks": 11,
+        "turnCount": 17,
+        "firstPrize": 4,
+        "prizeTakes": 3,
+        "deckOut": true,
+        "noAttackPasses": 6,
+        "actions": 67,
+        "reasons": {}
+      },
+      "baseline": {
+        "id": "nnQLgN-jIU5CB-Ln9HHn",
+        "arm": "revised",
+        "player": "you",
+        "won": true,
+        "attacks": 6,
+        "turnCount": 17,
+        "firstPrize": 12,
+        "prizeTakes": 1,
+        "deckOut": false,
+        "noAttackPasses": 11,
+        "actions": 39,
+        "reasons": {}
+      },
+      "firstDifference": null
+    }
+  ]
+}

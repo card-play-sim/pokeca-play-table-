@@ -1,0 +1,86 @@
+{
+  "games": 100,
+  "supplementarySerialIndexes": [
+    98,
+    99
+  ],
+  "candidate": {
+    "wins": 50,
+    "attacks": 570,
+    "prizesTaken": 320,
+    "deckOutLosses": 4,
+    "firstPrizeMedianOwnTurn": 4,
+    "byDeck": {
+      "FkVVb5-MGYuvf-5bkFFk": {
+        "games": 14,
+        "wins": 7
+      },
+      "YD4JG8-MvnmEi-x8xccx": {
+        "games": 14,
+        "wins": 8
+      },
+      "ESMSUy-LK8Ccq-yyyRMp": {
+        "games": 14,
+        "wins": 12
+      },
+      "nnQLgN-jIU5CB-Ln9HHn": {
+        "games": 14,
+        "wins": 2
+      },
+      "XRSpyM-EaOki6-XRypyR": {
+        "games": 14,
+        "wins": 10
+      },
+      "FVFVFv-5ipW9F-bdkvfk": {
+        "games": 14,
+        "wins": 5
+      },
+      "LnL9Lg-MqTaUu-nHNLLN": {
+        "games": 16,
+        "wins": 6
+      }
+    }
+  },
+  "baseline": {
+    "wins": 50,
+    "attacks": 576,
+    "prizesTaken": 317,
+    "deckOutLosses": 5,
+    "firstPrizeMedianOwnTurn": 4,
+    "byDeck": {
+      "YD4JG8-MvnmEi-x8xccx": {
+        "games": 14,
+        "wins": 8
+      },
+      "FkVVb5-MGYuvf-5bkFFk": {
+        "games": 14,
+        "wins": 7
+      },
+      "ESMSUy-LK8Ccq-yyyRMp": {
+        "games": 14,
+        "wins": 12
+      },
+      "nnQLgN-jIU5CB-Ln9HHn": {
+        "games": 14,
+        "wins": 2
+      },
+      "XRSpyM-EaOki6-XRypyR": {
+        "games": 14,
+        "wins": 10
+      },
+      "FVFVFv-5ipW9F-bdkvfk": {
+        "games": 14,
+        "wins": 5
+      },
+      "LnL9Lg-MqTaUu-nHNLLN": {
+        "games": 16,
+        "wins": 6
+      }
+    }
+  },
+  "recordedActions": 7620,
+  "maxActionMs": 2143.2491699999664,
+  "maxTurnMs": 8762.987750000004,
+  "firstAttemptBudgetFailures": 2,
+  "firstAttemptMaxTurnMs": 10387.94423700025
+}
