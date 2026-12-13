@@ -19,6 +19,8 @@ function describeDisruption(input,runtime,{expired=()=>false}={}){
  };
  const status=runtime.statuses(g);
  const itemLock=status.some(s=>s.playerId===actor&&s.id.startsWith('reference-item-lock-'));
+ // Passive trainer locks are separately inferred only from legal-menu absence;
+ // a missing item action alone cannot establish the cause.
  const retreatLock=status.some(s=>s.targetInstanceId===sid(own.active)&&s.id.endsWith('-retreat-lock'));
  const poisonRetreatLock=status.some(s=>s.playerId===actor&&s.id.startsWith('reference-poison-retreat-lock-'))&&runtime.hasSpecialCondition(own.active,'POISONED');
  const suppression=runtime.record(g.stadium)?.mainPlan?.mechanic??null;
@@ -26,7 +28,7 @@ function describeDisruption(input,runtime,{expired=()=>false}={}){
   const f=runtime.record(card)?.facts;if(!f)return false;
   return suppression==='WATCHTOWER'&&f.types?.includes('無色')||
     suppression==='SUPPRESS_RULE_ABILITIES'&&f.rulePokemon||
-    suppression==='STADIUM_PAIRED_EVOLVED_SUPPRESSION'&&f.stage>0;
+    suppression==='STADIUM_PAIRED_EVOLVED_SUPPRESSION'&&Boolean(g.referenceStadiumPair)&&f.stage>0;
  };
  const suppressed=field(own).filter(affected).map(c=>({id:sid(c),name:c.name,information:(runtime.record(c)?.abilities||[]).filter(information).map(a=>a.name)}));
  const alternatives=[];
