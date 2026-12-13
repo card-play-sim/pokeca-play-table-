@@ -1,0 +1,38 @@
+{
+  "checks": 14,
+  "rows": [
+    "different colored costs",
+    "one flexible unit cannot pay twice",
+    "flexible unit reassigned",
+    "generic costs independent",
+    "unknown cost stays unknown",
+    "actual Drakloak recognized as repeatable information role",
+    "known evolution from own hand",
+    "role evaluation does not mutate game",
+    "primary and reserve do not double count a Pokemon",
+    "private order invariance",
+    "private hand rejected",
+    "evolution changes information role",
+    "actual primary attack has two colored costs",
+    "legal attachment decreases colored deficit by one"
+  ],
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "scope": "role descriptors only; constructed tournament-deck fixture; no policy change or win rate claim",
+  "before": {
+    "informationSources": 1
+  },
+  "after": {
+    "informationSources": 0,
+    "phantomDive": {
+      "colored": 2,
+      "generic": 0,
+      "total": 2
+    },
+    "afterAttach": {
+      "colored": 1,
+      "generic": 0,
+      "total": 1
+    }
+  },
+  "workflowRun": 49113224021
+}
