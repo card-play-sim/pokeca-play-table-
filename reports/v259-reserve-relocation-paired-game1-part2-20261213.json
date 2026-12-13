@@ -1,0 +1,2521 @@
+{
+  "scope": "Corrected vs original six-tree research candidate. Same seed, swapped candidate seat. 950ms policy budget, 10s per turn, 9.5s segment cap. No device benchmark. Resume reconstructs canonical state but not policy cache.",
+  "base": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "ref": "5f3e085e36048b3258d2c7c1c132efdae7605ba1",
+  "fixtureRef": "095180d28a4c3491aaa5865c61d8db37a0f836ad",
+  "runnerRef": "f8caa0b3d94dc7cd4910b7fc4dd09c19f7dc7d0b",
+  "patchRef": "adddda5a53aa74d88fccbe0f2b52c5ef0284b76f",
+  "decks": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "name": "ドラパルトex／ヨノワール",
+      "count": 60
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "name": "タケルライコex／ファイアローex",
+      "count": 60
+    }
+  ],
+  "rows": [
+    {
+      "spec": {
+        "i": 1,
+        "seed": 6121320,
+        "firstPlayer": "you",
+        "candidateSeat": "ai"
+      },
+      "status": "active",
+      "winner": null,
+      "outcome": "unfinished",
+      "failure": "local wall clock cap",
+      "totals": {
+        "actions": 75,
+        "dispatchOK": 75,
+        "legal": 75,
+        "unchanged": 75,
+        "privateZonesClear": 75,
+        "candidateActions": 38,
+        "controlActions": 37,
+        "candidateTreeCalls": 37,
+        "controlTreeCalls": 32,
+        "candidateTreeChoices": 1,
+        "controlTreeChoices": 0,
+        "maxTurnMs": 3544,
+        "over10": 0
+      },
+      "remainingPrizes": [
+        {
+          "id": "you",
+          "prizes": 4
+        },
+        {
+          "id": "ai",
+          "prizes": 4
+        }
+      ],
+      "terminal": {
+        "status": "active",
+        "winner": null,
+        "reason": null,
+        "historyTail": [
+          {
+            "turnNumber": 21,
+            "player": "you",
+            "type": "effect_command"
+          },
+          {
+            "turnNumber": 21,
+            "player": "you",
+            "type": "effect_command"
+          },
+          {
+            "turnNumber": 21,
+            "player": "you",
+            "type": "effect_command"
+          },
+          {
+            "turnNumber": 21,
+            "player": "you",
+            "type": "effect_command"
+          },
+          {
+            "turnNumber": 21,
+            "player": "you",
+            "type": "supporter_used"
+          }
+        ],
+        "active": [
+          {
+            "id": "you",
+            "hasActive": true,
+            "benchCount": 2,
+            "deckCount": 30
+          },
+          {
+            "id": "ai",
+            "hasActive": true,
+            "benchCount": 4,
+            "deckCount": 13
+          }
+        ]
+      },
+      "log": [
+        {
+          "step": 0,
+          "turn": 1,
+          "who": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "ms": 167,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 16,
+            "rootCandidates": 6,
+            "attempted": 8,
+            "accepted": 6,
+            "rejected": 2,
+            "completedIterations": 4,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 1,
+          "turn": 1,
+          "who": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-24"
+          },
+          "reason": "public_strategy",
+          "ms": 58,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 1,
+            "rootCandidates": 2,
+            "attempted": 2,
+            "accepted": 0,
+            "rejected": 2,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 2,
+          "turn": 1,
+          "who": "you",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-0-10"
+          },
+          "reason": "public_strategy",
+          "ms": 68,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 6,
+            "rootCandidates": 2,
+            "attempted": 2,
+            "accepted": 1,
+            "rejected": 1,
+            "completedIterations": 2,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": 4,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 3,
+          "turn": 1,
+          "who": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-25"
+          },
+          "reason": "public_strategy",
+          "ms": 39,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 0,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 4,
+          "turn": 1,
+          "who": "you",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "fallback",
+          "ms": 28,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": null,
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 5,
+          "turn": 2,
+          "who": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 4,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "ms": 266,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 107,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 45,
+            "rejected": 3,
+            "completedIterations": 25,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 6,
+          "turn": 2,
+          "who": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-86",
+            "selections": {
+              "energy": [
+                "reference-1-116"
+              ],
+              "attachTo": [
+                "reference-1-72"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 212,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 59,
+            "rootCandidates": 7,
+            "attempted": 23,
+            "accepted": 20,
+            "rejected": 3,
+            "completedIterations": 8,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 7,
+          "turn": 2,
+          "who": "ai",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-72",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "ms": 205,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 24,
+            "rootCandidates": 6,
+            "attempted": 9,
+            "accepted": 6,
+            "rejected": 3,
+            "completedIterations": 3,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 8,
+          "turn": 2,
+          "who": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-97",
+            "selections": {
+              "bench": [
+                "reference-0-14"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 125,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 6,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 2,
+            "rejected": 3,
+            "completedIterations": 2,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -20,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 9,
+          "turn": 2,
+          "who": "ai",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-1-104"
+          },
+          "reason": "public_strategy",
+          "ms": 33,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 1,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 10,
+          "turn": 2,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "fallback",
+          "ms": 22,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": null,
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 11,
+          "turn": 3,
+          "who": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-12",
+            "targetInstanceId": "reference-0-14"
+          },
+          "reason": "public_strategy",
+          "ms": 354,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 182,
+            "rootCandidates": 7,
+            "attempted": 48,
+            "accepted": 47,
+            "rejected": 1,
+            "completedIterations": 25,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 12,
+          "turn": 3,
+          "who": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 1,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "ms": 140,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 17,
+            "rootCandidates": 5,
+            "attempted": 7,
+            "accepted": 5,
+            "rejected": 2,
+            "completedIterations": 4,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 13,
+          "turn": 3,
+          "who": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-23"
+          },
+          "reason": "public_strategy",
+          "ms": 104,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 7,
+            "rootCandidates": 4,
+            "attempted": 4,
+            "accepted": 2,
+            "rejected": 2,
+            "completedIterations": 2,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -56,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 14,
+          "turn": 3,
+          "who": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-17",
+            "energyIds": [
+              "reference-0-54",
+              "reference-0-57"
+            ]
+          },
+          "reason": "public_strategy",
+          "ms": 132,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 22,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 4,
+            "rejected": 1,
+            "completedIterations": 4,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -49.519999999999996,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 15,
+          "turn": 3,
+          "who": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ms": 79,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 3,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 24.48,
+            "bestScore": null,
+            "reuseHits": 3,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 16,
+          "turn": 4,
+          "who": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-75"
+          },
+          "reason": "public_strategy",
+          "ms": 157,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 19,
+            "rootCandidates": 4,
+            "attempted": 7,
+            "accepted": 5,
+            "rejected": 2,
+            "completedIterations": 4,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": 0.9123809523809556,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 17,
+          "turn": 4,
+          "who": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-100"
+          },
+          "reason": "public_strategy",
+          "ms": 151,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 7,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 2,
+            "rejected": 3,
+            "completedIterations": 2,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 18,
+          "turn": 4,
+          "who": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-60"
+          },
+          "reason": "public_strategy",
+          "ms": 381,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 226,
+            "rootCandidates": 5,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 23,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.163809523809524,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 19,
+          "turn": 4,
+          "who": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-61"
+          },
+          "reason": "public_strategy",
+          "ms": 350,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 221,
+            "rootCandidates": 5,
+            "attempted": 45,
+            "accepted": 45,
+            "rejected": 0,
+            "completedIterations": 24,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.194285714285714,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 20,
+          "turn": 4,
+          "who": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-62"
+          },
+          "reason": "public_strategy",
+          "ms": 221,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 67,
+            "rootCandidates": 5,
+            "attempted": 14,
+            "accepted": 14,
+            "rejected": 0,
+            "completedIterations": 9,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.209523809523809,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 21,
+          "turn": 4,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ms": 157,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 21,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 5,
+            "rejected": 0,
+            "completedIterations": 5,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 8.76,
+            "bestScore": -11.24,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 22,
+          "turn": 5,
+          "who": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-11",
+            "targetInstanceId": "reference-0-14"
+          },
+          "reason": "public_strategy",
+          "ms": 374,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 100,
+            "rootCandidates": 6,
+            "attempted": 14,
+            "accepted": 13,
+            "rejected": 1,
+            "completedIterations": 8,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18.48,
+            "bestScore": -1.5199999999999996,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 23,
+          "turn": 5,
+          "who": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-14",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "ms": 232,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 28,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 4,
+            "rejected": 1,
+            "completedIterations": 4,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18.48,
+            "bestScore": -8,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 24,
+          "turn": 5,
+          "who": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-14",
+            "abilityId": "reference-46047-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-72"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 48,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 1,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 25,
+          "turn": 5,
+          "who": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          },
+          "reason": "public_strategy",
+          "ms": 46,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "ineligible",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 26,
+          "turn": 5,
+          "who": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ms": 73,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_candidates",
+            "elapsedMs": 2,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 24.48,
+            "bestScore": null,
+            "reuseHits": 3,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 27,
+          "turn": 6,
+          "who": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-68"
+          },
+          "reason": "public_strategy",
+          "ms": 588,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 260,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 47,
+            "rejected": 1,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -10.9134693877551,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 28,
+          "turn": 6,
+          "who": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-101"
+          },
+          "reason": "public_strategy",
+          "ms": 504,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 119,
+            "rootCandidates": 8,
+            "attempted": 27,
+            "accepted": 26,
+            "rejected": 1,
+            "completedIterations": 19,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 29,
+          "turn": 6,
+          "who": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-63"
+          },
+          "reason": "public_strategy",
+          "ms": 629,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "node_budget",
+            "elapsedMs": 337,
+            "rootCandidates": 8,
+            "attempted": 48,
+            "accepted": 48,
+            "rejected": 0,
+            "completedIterations": 20,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -10.995102040816327,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 30,
+          "turn": 6,
+          "who": "ai",
+          "action": {
+            "type": "bench_basic",
+            "cardId": "reference-1-64"
+          },
+          "reason": "public_strategy",
+          "ms": 562,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 208,
+            "rootCandidates": 8,
+            "attempted": 27,
+            "accepted": 27,
+            "rejected": 0,
+            "completedIterations": 19,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.049523809523814,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 31,
+          "turn": 6,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ms": 406,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 57,
+            "rootCandidates": 8,
+            "attempted": 8,
+            "accepted": 8,
+            "rejected": 0,
+            "completedIterations": 8,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 8.76,
+            "bestScore": -11.239999999999993,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 32,
+          "turn": 7,
+          "who": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "ms": 270,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 36,
+            "rootCandidates": 3,
+            "attempted": 3,
+            "accepted": 3,
+            "rejected": 0,
+            "completedIterations": 3,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18.48,
+            "bestScore": -8,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 33,
+          "turn": 7,
+          "who": "you",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "fallback",
+          "ms": 65,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": null,
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 34,
+          "turn": 8,
+          "who": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-98",
+            "selections": {
+              "bench": [
+                "reference-0-18"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 677,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 192,
+            "rootCandidates": 8,
+            "attempted": 28,
+            "accepted": 28,
+            "rejected": 0,
+            "completedIterations": 20,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 35,
+          "turn": 8,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ms": 372,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 35,
+            "rootCandidates": 8,
+            "attempted": 8,
+            "accepted": 8,
+            "rejected": 0,
+            "completedIterations": 8,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 12,
+            "bestScore": -7.999999999999993,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 36,
+          "turn": 9,
+          "who": "you",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "fallback",
+          "ms": 65,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": null,
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 37,
+          "turn": 10,
+          "who": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "ms": 800,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 205,
+            "rootCandidates": 8,
+            "attempted": 40,
+            "accepted": 40,
+            "rejected": 0,
+            "completedIterations": 32,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 38,
+          "turn": 10,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ms": 326,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 53,
+            "rootCandidates": 8,
+            "attempted": 8,
+            "accepted": 8,
+            "rejected": 0,
+            "completedIterations": 8,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 12,
+            "bestScore": -7.999999999999993,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 39,
+          "turn": 11,
+          "who": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-34",
+            "selections": {
+              "cards": [
+                "reference-0-54"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 97,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 2,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 40,
+          "turn": 11,
+          "who": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "ms": 322,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 80,
+            "rootCandidates": 4,
+            "attempted": 7,
+            "accepted": 7,
+            "rejected": 0,
+            "completedIterations": 6,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 41,
+          "turn": 11,
+          "who": "you",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "fallback",
+          "ms": 63,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": null,
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 42,
+          "turn": 12,
+          "who": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-82",
+            "selections": {
+              "discard": [
+                "reference-1-65",
+                "reference-1-103"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 408,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 35,
+            "rootCandidates": 8,
+            "attempted": 8,
+            "accepted": 7,
+            "rejected": 1,
+            "completedIterations": 7,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 43,
+          "turn": 12,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ms": 360,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 40,
+            "rootCandidates": 8,
+            "attempted": 8,
+            "accepted": 8,
+            "rejected": 0,
+            "completedIterations": 8,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 12,
+            "bestScore": -7.999999999999993,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 44,
+          "turn": 13,
+          "who": "you",
+          "action": {
+            "type": "play_stadium",
+            "cardId": "reference-0-51"
+          },
+          "reason": "public_strategy",
+          "ms": 99,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 0,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 45,
+          "turn": 13,
+          "who": "ai",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-1-76"
+          },
+          "reason": "public_strategy",
+          "ms": 103,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "ineligible",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 46,
+          "turn": 13,
+          "who": "ai",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-1-75"
+          },
+          "reason": "public_strategy",
+          "ms": 91,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "ineligible",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 47,
+          "turn": 13,
+          "who": "ai",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-1-60"
+          },
+          "reason": "public_strategy",
+          "ms": 68,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "ineligible",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 48,
+          "turn": 13,
+          "who": "you",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "fallback",
+          "ms": 52,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": null,
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 49,
+          "turn": 14,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ms": 181,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 16,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 5,
+            "rejected": 0,
+            "completedIterations": 5,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 12,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 50,
+          "turn": 15,
+          "who": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 3,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "ms": 279,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 75,
+            "rootCandidates": 4,
+            "attempted": 7,
+            "accepted": 7,
+            "rejected": 0,
+            "completedIterations": 6,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 51,
+          "turn": 15,
+          "who": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-17",
+            "energyIds": [
+              "reference-0-58"
+            ]
+          },
+          "reason": "public_strategy",
+          "ms": 206,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 33,
+            "rootCandidates": 3,
+            "attempted": 3,
+            "accepted": 3,
+            "rejected": 0,
+            "completedIterations": 3,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -25.52,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 52,
+          "turn": 15,
+          "who": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ms": 113,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_candidates",
+            "elapsedMs": 4,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 24.48,
+            "bestScore": null,
+            "reuseHits": 3,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 53,
+          "turn": 16,
+          "who": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 2,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "ms": 547,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 149,
+            "rootCandidates": 8,
+            "attempted": 33,
+            "accepted": 30,
+            "rejected": 3,
+            "completedIterations": 25,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 54,
+          "turn": 16,
+          "who": "ai",
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ms": 191,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 27,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 5,
+            "rejected": 0,
+            "completedIterations": 5,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 8.76,
+            "bestScore": -11.24,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 55,
+          "turn": 17,
+          "who": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-15",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "ms": 270,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 33,
+            "rootCandidates": 4,
+            "attempted": 4,
+            "accepted": 3,
+            "rejected": 1,
+            "completedIterations": 3,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18.48,
+            "bestScore": -8,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 56,
+          "turn": 17,
+          "who": "you",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-0-26"
+          },
+          "reason": "public_strategy",
+          "ms": 128,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 1,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 57,
+          "turn": 17,
+          "who": "you",
+          "action": {
+            "type": "evolve",
+            "cardId": "reference-0-13",
+            "targetInstanceId": "reference-0-15"
+          },
+          "reason": "public_strategy",
+          "ms": 172,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 15,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 1,
+            "rejected": 0,
+            "completedIterations": 1,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -8,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 58,
+          "turn": 17,
+          "who": "you",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-15",
+            "abilityId": "reference-46046-ability-0",
+            "selections": {
+              "target": [
+                "reference-1-72"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 83,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 0,
+            "rootCandidates": 1,
+            "attempted": 1,
+            "accepted": 0,
+            "rejected": 1,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 59,
+          "turn": 17,
+          "who": "you",
+          "action": {
+            "type": "take_prizes",
+            "slots": [
+              0,
+              1
+            ]
+          },
+          "reason": "public_strategy",
+          "ms": 121,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "ineligible",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 60,
+          "turn": 17,
+          "who": "ai",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-1-61"
+          },
+          "reason": "public_strategy",
+          "ms": 37,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "ineligible",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 61,
+          "turn": 17,
+          "who": "you",
+          "action": {
+            "type": "resolve_reference_choice",
+            "benchInstanceId": "reference-0-17"
+          },
+          "reason": "public_strategy",
+          "ms": 31,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "ineligible",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 62,
+          "turn": 17,
+          "who": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ms": 140,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 4,
+            "rootCandidates": 2,
+            "attempted": 2,
+            "accepted": 0,
+            "rejected": 2,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 24.48,
+            "bestScore": null,
+            "reuseHits": 3,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 63,
+          "turn": 18,
+          "who": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ms": 149,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "unknown_attack",
+            "elapsedMs": 0,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 64,
+          "turn": 19,
+          "who": "you",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 5,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "ms": 437,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 149,
+            "rootCandidates": 7,
+            "attempted": 19,
+            "accepted": 17,
+            "rejected": 2,
+            "completedIterations": 12,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18.48,
+            "bestScore": -1.5199999999999996,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 65,
+          "turn": 19,
+          "who": "you",
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-0-10",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "ms": 212,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 27,
+            "rootCandidates": 4,
+            "attempted": 4,
+            "accepted": 2,
+            "rejected": 2,
+            "completedIterations": 2,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18.48,
+            "bestScore": -1.5199999999999996,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 66,
+          "turn": 19,
+          "who": "you",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ms": 133,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "no_valid_transition",
+            "elapsedMs": 4,
+            "rootCandidates": 2,
+            "attempted": 2,
+            "accepted": 0,
+            "rejected": 2,
+            "completedIterations": 1,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 24.48,
+            "bestScore": null,
+            "reuseHits": 3,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 67,
+          "turn": 20,
+          "who": "ai",
+          "action": {
+            "type": "play_item",
+            "cardId": "reference-1-91",
+            "selections": {
+              "energy": [
+                "reference-1-116"
+              ],
+              "attachTo0": [
+                "reference-1-68"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 754,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 232,
+            "rootCandidates": 8,
+            "attempted": 38,
+            "accepted": 35,
+            "rejected": 3,
+            "completedIterations": 17,
+            "maxDepth": 3,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 68,
+          "turn": 20,
+          "who": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-62",
+            "abilityId": "reference-45856-ability-0",
+            "selections": {
+              "energy": [
+                "reference-1-118"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 497,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 53,
+            "rootCandidates": 8,
+            "attempted": 13,
+            "accepted": 10,
+            "rejected": 3,
+            "completedIterations": 5,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 69,
+          "turn": 20,
+          "who": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-63",
+            "abilityId": "reference-45856-ability-0",
+            "selections": {
+              "energy": [
+                "reference-1-117"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 446,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 55,
+            "rootCandidates": 8,
+            "attempted": 12,
+            "accepted": 8,
+            "rejected": 4,
+            "completedIterations": 4,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 70,
+          "turn": 20,
+          "who": "ai",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-94"
+          },
+          "reason": "public_strategy",
+          "ms": 482,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 71,
+            "rootCandidates": 8,
+            "attempted": 13,
+            "accepted": 10,
+            "rejected": 3,
+            "completedIterations": 5,
+            "maxDepth": 2,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 71,
+          "turn": 20,
+          "who": "ai",
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-64",
+            "abilityId": "reference-45856-ability-0",
+            "selections": {
+              "energy": [
+                "reference-1-113"
+              ]
+            }
+          },
+          "reason": "public_strategy",
+          "ms": 461,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 35,
+            "rootCandidates": 8,
+            "attempted": 8,
+            "accepted": 5,
+            "rejected": 3,
+            "completedIterations": 5,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": -11.24,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 72,
+          "turn": 20,
+          "who": "ai",
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "teacher_tree",
+          "ms": 502,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 92,
+            "rootCandidates": 8,
+            "attempted": 12,
+            "accepted": 10,
+            "rejected": 2,
+            "completedIterations": 9,
+            "maxDepth": 2,
+            "improvements": 1,
+            "committedRejections": 0,
+            "threshold": 18,
+            "bestScore": 100.26,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 73,
+          "turn": 20,
+          "who": "ai",
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ms": 402,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "unknown_attack",
+            "elapsedMs": 11,
+            "rootCandidates": 0,
+            "attempted": 0,
+            "accepted": 0,
+            "rejected": 0,
+            "completedIterations": 0,
+            "maxDepth": 0,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": null,
+            "bestScore": null,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        },
+        {
+          "step": 74,
+          "turn": 21,
+          "who": "you",
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-0-46"
+          },
+          "reason": "public_strategy",
+          "ms": 292,
+          "privateZonesClear": true,
+          "unchanged": true,
+          "legal": true,
+          "tree": {
+            "phase": "tree",
+            "reason": "below_threshold",
+            "elapsedMs": 44,
+            "rootCandidates": 5,
+            "attempted": 5,
+            "accepted": 2,
+            "rejected": 3,
+            "completedIterations": 2,
+            "maxDepth": 1,
+            "improvements": 0,
+            "committedRejections": 0,
+            "threshold": 18.48,
+            "bestScore": -25.52,
+            "reuseHits": 1,
+            "changed": false
+          },
+          "dispatch": true,
+          "truncated": false
+        }
+      ]
+    }
+  ]
+}
