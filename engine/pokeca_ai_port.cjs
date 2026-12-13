@@ -262,6 +262,25 @@ function policyCandidates(game, playerId, observation, actions) {
  }
  return result;
 }
+// Only public, deterministic terminal proofs can alter the AI menu. This
+// opt-in is used by the live application, not by human or replay dispatch.
+function publicTerminalSafety(observation,playerId,actions,{expired=()=>false}={}){
+ if(!observation?.referenceEffectValidation||observation.status!=='active'||observation.pendingPrizeSelection||observation.pendingReferenceChoice||observation.turnPlayer!==playerId||
+    Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==playerId&&(p.hand?.length||p.strategyDeckProfile)))return {actions,win:null};
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const losses=new Set();
+ for(const a of actions){
+  if(expired())break;
+  if(!['attack_turn','use_ability','discard_fossil','end_turn'].includes(a.type))continue;
+  try{
+   const result=runtime.previewAITerminal(observation,playerId,a);
+   if(result?.outcome==='win')return {actions:[a],win:a};
+   if(result?.outcome==='loss')losses.add(a);
+  }catch(_){/* Unknown does not imply either win or loss. */}
+ }
+ const safe=actions.filter(a=>!losses.has(a));
+ return {actions:safe.length?safe:actions,win:null};
+}
 function getAIPolicyOptions(game,playerId,options){
  const legal=getLegalActions(game,playerId,options),observation=Adapter.view(game,playerId);
  return {observation,legalActions:[...policyCandidates(game,playerId,observation,legal.actions).values()].map(x=>x.shown),
@@ -282,4 +301,4 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
+module.exports={publicTerminalSafety,getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
