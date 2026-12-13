@@ -1,0 +1,583 @@
+{
+  "sourceRun": 49114941310,
+  "scope": "offline nominal planning descriptors; no action changes; no actual future draws, damage or turn-count proof",
+  "all": 934,
+  "eligible": 828,
+  "oldDisabled": 780,
+  "newPrimary": 824,
+  "newReserve": 784,
+  "twoStage": 21,
+  "unknown": 427,
+  "checks": 1752,
+  "lossExamples": [
+    {
+      "match": 1,
+      "step": 46,
+      "turn": 8,
+      "primary": {
+        "holder": "reference-1-62",
+        "holderName": "メガドリュウズex",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "depth": 0,
+        "energyMissing": 0,
+        "coloredMissing": 0,
+        "missingAfterKnownHand": 0,
+        "prepLowerBound": 0,
+        "nominalDamage": 90,
+        "activeHits": 2,
+        "score": 76.27118644067797,
+        "targets": [
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": true,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-17",
+            "name": "スボミー",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-8",
+            "name": "ドラメシヤ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          },
+          {
+            "target": "reference-0-15",
+            "name": "ヨマワル",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 1
+          }
+        ]
+      },
+      "reserve": {
+        "holder": "reference-1-63",
+        "holderName": "メガドリュウズex",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "depth": 0,
+        "energyMissing": 1,
+        "coloredMissing": 1,
+        "missingAfterKnownHand": 0,
+        "prepLowerBound": 1,
+        "nominalDamage": 90,
+        "activeHits": 2,
+        "score": 38.13559322033898,
+        "targets": [
+          {
+            "target": "reference-0-16",
+            "name": "マシマシラ",
+            "active": true,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 3
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-17",
+            "name": "スボミー",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-8",
+            "name": "ドラメシヤ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-15",
+            "name": "ヨマワル",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 2
+          }
+        ]
+      },
+      "knownTwoStage": [
+        {
+          "holder": "reference-1-71",
+          "holderName": "ダンバル",
+          "attacker": "メタグロス",
+          "attack": "はねかえす",
+          "depth": 2,
+          "energyMissing": 1,
+          "coloredMissing": 1,
+          "missingAfterKnownHand": 0,
+          "prepLowerBound": 2,
+          "nominalDamage": 60,
+          "activeHits": 2,
+          "score": 16.949152542372882,
+          "targets": [
+            {
+              "target": "reference-0-16",
+              "name": "マシマシラ",
+              "active": true,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": false,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-10",
+              "name": "ドロンチ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-17",
+              "name": "スボミー",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            },
+            {
+              "target": "reference-0-8",
+              "name": "ドラメシヤ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-15",
+              "name": "ヨマワル",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            }
+          ]
+        },
+        {
+          "holder": "reference-1-71",
+          "holderName": "ダンバル",
+          "attacker": "メタグロス",
+          "attack": "はねかえす",
+          "depth": 2,
+          "energyMissing": 1,
+          "coloredMissing": 1,
+          "missingAfterKnownHand": 0,
+          "prepLowerBound": 2,
+          "nominalDamage": 60,
+          "activeHits": 2,
+          "score": 16.949152542372882,
+          "targets": [
+            {
+              "target": "reference-0-16",
+              "name": "マシマシラ",
+              "active": true,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": false,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-10",
+              "name": "ドロンチ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-17",
+              "name": "スボミー",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            },
+            {
+              "target": "reference-0-8",
+              "name": "ドラメシヤ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-15",
+              "name": "ヨマワル",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            }
+          ]
+        },
+        {
+          "holder": "reference-1-70",
+          "holderName": "ダンバル",
+          "attacker": "メタグロス",
+          "attack": "はねかえす",
+          "depth": 2,
+          "energyMissing": 1,
+          "coloredMissing": 1,
+          "missingAfterKnownHand": 0,
+          "prepLowerBound": 2,
+          "nominalDamage": 60,
+          "activeHits": 2,
+          "score": 16.949152542372882,
+          "targets": [
+            {
+              "target": "reference-0-16",
+              "name": "マシマシラ",
+              "active": true,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": false,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-10",
+              "name": "ドロンチ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-17",
+              "name": "スボミー",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            },
+            {
+              "target": "reference-0-8",
+              "name": "ドラメシヤ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-15",
+              "name": "ヨマワル",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "match": 3,
+      "step": 18,
+      "turn": 5,
+      "primary": {
+        "holder": "reference-1-63",
+        "holderName": "メガドリュウズex",
+        "attacker": "メガドリュウズex",
+        "attack": "ほりくずす",
+        "depth": 0,
+        "energyMissing": 1,
+        "coloredMissing": 1,
+        "missingAfterKnownHand": 1,
+        "prepLowerBound": 1,
+        "nominalDamage": 90,
+        "activeHits": 1,
+        "score": 33.9622641509434,
+        "targets": [
+          {
+            "target": "reference-0-9",
+            "name": "ドラメシヤ",
+            "active": true,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-19",
+            "name": "ニャースex",
+            "active": false,
+            "nominalHits": 2,
+            "prizeClass": 2,
+            "prizeCredit": 2,
+            "requiresAccess": true,
+            "nominalEffort": 3
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 2
+          },
+          {
+            "target": "reference-0-17",
+            "name": "スボミー",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 2
+          }
+        ]
+      },
+      "reserve": {
+        "holder": "reference-1-68",
+        "holderName": "ダンバル",
+        "attacker": "メタグロス",
+        "attack": "はねかえす",
+        "depth": 2,
+        "energyMissing": 1,
+        "coloredMissing": 1,
+        "missingAfterKnownHand": 1,
+        "prepLowerBound": 2,
+        "nominalDamage": 60,
+        "activeHits": 2,
+        "score": 13.93081030879963,
+        "targets": [
+          {
+            "target": "reference-0-9",
+            "name": "ドラメシヤ",
+            "active": true,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": false,
+            "nominalEffort": 4
+          },
+          {
+            "target": "reference-0-19",
+            "name": "ニャースex",
+            "active": false,
+            "nominalHits": 3,
+            "prizeClass": 2,
+            "prizeCredit": 2,
+            "requiresAccess": true,
+            "nominalEffort": 5
+          },
+          {
+            "target": "reference-0-10",
+            "name": "ドロンチ",
+            "active": false,
+            "nominalHits": 2,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 4
+          },
+          {
+            "target": "reference-0-17",
+            "name": "スボミー",
+            "active": false,
+            "nominalHits": 1,
+            "prizeClass": 1,
+            "prizeCredit": 1,
+            "requiresAccess": true,
+            "nominalEffort": 3
+          }
+        ]
+      },
+      "knownTwoStage": [
+        {
+          "holder": "reference-1-68",
+          "holderName": "ダンバル",
+          "attacker": "メタグロス",
+          "attack": "はねかえす",
+          "depth": 2,
+          "energyMissing": 1,
+          "coloredMissing": 1,
+          "missingAfterKnownHand": 1,
+          "prepLowerBound": 2,
+          "nominalDamage": 60,
+          "activeHits": 2,
+          "score": 13.93081030879963,
+          "targets": [
+            {
+              "target": "reference-0-9",
+              "name": "ドラメシヤ",
+              "active": true,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": false,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-19",
+              "name": "ニャースex",
+              "active": false,
+              "nominalHits": 3,
+              "prizeClass": 2,
+              "prizeCredit": 2,
+              "requiresAccess": true,
+              "nominalEffort": 5
+            },
+            {
+              "target": "reference-0-10",
+              "name": "ドロンチ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-17",
+              "name": "スボミー",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            }
+          ]
+        },
+        {
+          "holder": "reference-1-69",
+          "holderName": "ダンバル",
+          "attacker": "メタグロス",
+          "attack": "はねかえす",
+          "depth": 2,
+          "energyMissing": 1,
+          "coloredMissing": 1,
+          "missingAfterKnownHand": 1,
+          "prepLowerBound": 2,
+          "nominalDamage": 60,
+          "activeHits": 2,
+          "score": 13.93081030879963,
+          "targets": [
+            {
+              "target": "reference-0-9",
+              "name": "ドラメシヤ",
+              "active": true,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": false,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-19",
+              "name": "ニャースex",
+              "active": false,
+              "nominalHits": 3,
+              "prizeClass": 2,
+              "prizeCredit": 2,
+              "requiresAccess": true,
+              "nominalEffort": 5
+            },
+            {
+              "target": "reference-0-10",
+              "name": "ドロンチ",
+              "active": false,
+              "nominalHits": 2,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 4
+            },
+            {
+              "target": "reference-0-17",
+              "name": "スボミー",
+              "active": false,
+              "nominalHits": 1,
+              "prizeClass": 1,
+              "prizeCredit": 1,
+              "requiresAccess": true,
+              "nominalEffort": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "workflowRun": 49116346256
+}
