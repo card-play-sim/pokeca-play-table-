@@ -20,6 +20,10 @@ const actionGroups = ['attack_turn', 'attach_energy', 'evolve', 'bench_basic',
 function metrics(match, candidate) {
   const rows = match.rows.filter(row => row.candidate === candidate);
   const actor = rows[0]?.actor;
+  const decisionsByTurn = new Map();
+  for (const row of rows) {
+    decisionsByTurn.set(row.turn, (decisionsByTurn.get(row.turn) ?? 0) + row.thinkMs);
+  }
   const firstTurn = rows[0]?.turn;
   const firstReady = rows.find(r => r.development?.primary?.prepLowerBound === 0);
   const firstReadyReserve = rows.find(r => r.development?.reserve?.prepLowerBound === 0);
@@ -55,6 +59,7 @@ function metrics(match, candidate) {
       && JSON.stringify(row.action) !== JSON.stringify(row.incumbent) && row.incumbent).length,
     privacyAudits: rows.filter(row => row.privacy).length,
     maxActionMs: Math.max(0, ...rows.map(row => row.thinkMs)),
+    maxOwnDecisionTurnMs: Math.max(0, ...decisionsByTurn.values()),
     targetOverruns: rows.filter(row => row.thinkMs > row.targetMs)
       .map(({step, turn, complexity, targetMs, thinkMs}) => ({step, turn, complexity, targetMs, thinkMs})),
   };
@@ -138,6 +143,7 @@ const aggregate = (side, set = games) => {
     tacticalChanges: sum(sides.map(s => s.tacticalChanges)),
     privacyAudits: sum(sides.map(s => s.privacyAudits)),
     maxActionMs: Math.max(0, ...sides.map(s => s.maxActionMs)),
+    maxOwnDecisionTurnMs: Math.max(0, ...sides.map(s => s.maxOwnDecisionTurnMs)),
     targetOverruns: sum(sides.map(s => s.targetOverruns.length)),
   };
 };
