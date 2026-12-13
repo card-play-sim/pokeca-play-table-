@@ -108,6 +108,8 @@ const target=()=>[own().active,...own().bench].find(c=>c.name==='ドラメシヤ
   let dr=sp.bench.find(c=>c.name==='ドラメシヤ');
   if(!dr){if(sp.bench.length>=5)continue;dr=take(sp,'ドラメシヤ');if(!dr)continue;sp.bench.push(dr);}
   s.turnNumber=4;s.turnPlayer='ai';s.referenceTurnOwner='ai';s.attackUsed=false;
+  // Cards moved from hand/deck for this constructed fixture must have field state.
+  for(const c of [sp.active,...sp.bench]){c.cardId??=id(c);c.damage??=0;c.energyCards??=[];c.energies??=[];}
   dr.enteredTurn=1;
   // Restrict to one eligible target to isolate sequencing rather than
   // comparing different evolution lines or claiming a natural match.
@@ -121,6 +123,7 @@ const target=()=>[own().active,...own().bench].find(c=>c.name==='ドラメシヤ
  await dispatch('ai',a=>a.type==='end_turn');
  const getInput=()=>{const z=e.getAIPolicyOptions(g,'you');assert(!z.truncated);return {observation:z.observation,legalActions:z.legalActions};};
  const first=getInput(),lock=first.legalActions.find(a=>ctx.__lockAttack(first,a));
+ if(!lock)console.log(json({lockSeed,turn:g.turnNumber,active:own().active?.name,raw:port.getPokemonActions('you',id(own().active)).filter(a=>a.kind==='attack').map(a=>({label:a.label,enabled:a.enabled,disabledReasons:a.disabledReasons}))}));
  check('canonical item-lock attack available',Boolean(lock));
  const baseProof=ctx.__terminal(first,lock),baseHit=ctx.__attackPreview(first,lock);
  check('lock attack is exact and not prize-taking',baseHit?.exact&&baseHit.damage>0&&baseProof&&!baseProof.outcome&&baseProof.taken===0);
