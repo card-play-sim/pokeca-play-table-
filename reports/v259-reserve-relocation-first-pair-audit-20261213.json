@@ -1,0 +1,60 @@
+{
+  "scope": "Comparison of two completed fresh-seed canonical matches, corrected vs original six-tree teacher AI; candidate seat swapped. In-process, segmented, policy cache not restored.",
+  "seed": 6121320,
+  "firstPlayer": "you",
+  "candidateRef": "5f3e085e36048b3258d2c7c1c132efdae7605ba1",
+  "patchRef": "adddda5a53aa74d88fccbe0f2b52c5ef0284b76f",
+  "sources": [
+    "9d73d95eddba4f74ac9d1b95dd44a2594b9c1a5e",
+    "a5d2db427e4dc81e495f54fd9a2be89bcb563b7a"
+  ],
+  "results": {
+    "wins": 1,
+    "losses": 1,
+    "actions": 170,
+    "legal": 170,
+    "dispatchOK": 170,
+    "unchanged": 170,
+    "privateZonesClear": 170,
+    "maxTurnMs": 6382,
+    "over10": 0,
+    "pairedWinnerReversals": 0,
+    "identicalActionSequences": 85,
+    "terminal": "deck_out",
+    "terminalTurn": 26,
+    "winnerBoth": "you",
+    "remainingPrizesBoth": {
+      "you": 4,
+      "ai": 4
+    },
+    "remainingDeckBoth": {
+      "you": 28,
+      "ai": 0
+    }
+  },
+  "observations": {
+    "losingSeat": {
+      "attack_turn": 4,
+      "end_turn": 8,
+      "play_supporter": 6,
+      "use_ability": 4,
+      "attach_energy": 5,
+      "play_item": 4,
+      "retreat": 1,
+      "play_stadium": 1,
+      "bench_basic": 7,
+      "resolve_reference_choice": 4
+    },
+    "note": "Identical action sequence confirms no observable policy effect in this pair. Draw-heavy actions before deck-out warrant analysis, but causation and better legal alternatives not verified."
+  },
+  "next": [
+    "Replay losing seat at turns 20 and 22 to capture public deck count, draw effect, own legal actions and remaining turns before exhaustion; distinguish necessary from optional draw.",
+    "Test visible deck-out risk without treating all draw effects as harmful; preserve immediate wins, mandatory draws, and useful setup.",
+    "Run further paired fresh seeds with alternating first player before any promotion."
+  ],
+  "limits": [
+    "Only one seed pair; no general strength claim.",
+    "No Android or Worker timing.",
+    "No new patch in this checkpoint."
+  ]
+}
