@@ -2,6 +2,8 @@
 // Constructed C/D stadium regression, not a new tournament match.
 // Replace one stadium slot in a saved tournament deck only for the fixture.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {chooseIntegratedPreparation}=require('./v260-strategy-integration.cjs');
+const {loadStrategyEngine}=require('./v260-strategy-engine.cjs');
 const data=require('../../reports/v260-human-strategy-20261213/baseline-and-regression.json');
 const source=fs.readFileSync('ui/engine.bundle.js','utf8'),needle='module.exports = { chooseTeacherProCandidate,';
 const helper=fs.readFileSync('research/teacher-ai/v260-stadium-purpose.cjs','utf8').replace('module.exports={stadiumSearchOptions,chooseUsefulStadiumBeforeEnd};','');
@@ -138,8 +140,13 @@ const target=()=>[own().active,...own().bench].find(c=>c.name==='ドラメシヤ
  const aq=e.getAIPolicyOptions(alternate,'you'),ai={observation:aq.observation,legalActions:aq.legalActions};
  const al=ai.legalActions.find(a=>json(a)===json(lock));assert(al);
  check('hidden order substitution leaves policy choice unchanged',json(ctx.__treeBeforeLock(ai,al,{expired:()=>false}))===json(choice));
- const lockTarget=choice.selections.treeTarget[0],lockDeck=own().deck.length;
- await dispatch('you',a=>json(a)===json(choice));
+ const {runtime,publicExchange}=loadStrategyEngine();
+ const integrated=chooseIntegratedPreparation(first,lock,runtime,{expired:()=>false,reason:'public_strategy',exchange:publicExchange});
+ assert.equal(integrated.reason,'tree_before_lock');
+ assert.equal(json(integrated.action),json(choice),'integrated selector requests opaque evolution');
+ assert.equal(chooseIntegratedPreparation(first,lock,runtime,{expired:()=>false,reason:'terminal_gate'}).action,lock,'terminal decision retains priority');
+ const lockTarget=integrated.action.selections.treeTarget[0],lockDeck=own().deck.length;
+ await dispatch('you',a=>json(a)===json(integrated.action));
  check('chosen target evolved in real gateway',own().bench.some(c=>id(c)===lockTarget&&c.name==='ドラパルトex'));
  check('real gateway used two deck cards',own().deck.length===lockDeck-2);
  check('lock attacker still active',own().active.name==='スボミー');
@@ -148,6 +155,6 @@ const target=()=>[own().active,...own().bench].find(c=>c.name==='ドラメシヤ
  check('candidate does not repeat used stadium',ctx.__treeBeforeLock(post,nextLock,{expired:()=>false})===nextLock);
  await dispatch('you',a=>json(a)===json(nextLock));
  check('actual lock attack consumed the turn',g.turnPlayer==='ai'||g.pendingPrizeSelection||g.pendingReferenceChoice);
- const report={scope:'constructed C/D canonical regression using a saved deck with one stadium substitution, not tournament comparison or human match replay',seed,printId:print.officialCardId,checks:checks.length,checkNames:checks,placedBy:'ai',usedBy:'you',from:initialName,to:evolved.name,selectedSteps:steps,opaque:true,lockSequence:{seed:lockSeed,scope:'constructed fixture, candidate selected stadium then canonical legal lock attack; not full AI match',target:lockTarget,checks:checks.length-15}};
+ const report={scope:'constructed C/D canonical regression using a saved deck with one stadium substitution, not tournament comparison or human match replay',seed,printId:print.officialCardId,integratedAssertions:3,checks:checks.length,checkNames:checks,placedBy:'ai',usedBy:'you',from:initialName,to:evolved.name,selectedSteps:steps,opaque:true,lockSequence:{seed:lockSeed,scope:'constructed fixture, candidate selected stadium then canonical legal lock attack; not full AI match',target:lockTarget,checks:checks.length-15}};
  fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/v260-stadium-canonical-fixture.json',json(report,null,2));console.log(json(report));
 })().catch(e=>{console.error(e);process.exitCode=1;});
