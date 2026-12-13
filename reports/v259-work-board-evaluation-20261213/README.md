@@ -37,3 +37,9 @@ node research/teacher-ai/work-attack-tempo-report-20261213.cjs summarize /tmp/po
 ```sh
 node research/teacher-ai/work-board-evaluation-cache-audit-20261213.cjs reports/v259-work-board-evaluation-20261213/cache-audit.json
 ```
+
+## 攻撃準備処理の個別比較
+
+評価関数を揃え、前回の攻撃準備処理を足す場合と足さない場合を別の10戦で比較した。追加側は5勝5敗。変更されたのは手札補充よりサイド取得を優先した2手で、次ターン準備と山札回復による選択変更はなかった。行動最大1.803秒、ターン最大9.480秒、時間超過0。42の記録局面で個々の処理を直接比較すると、攻撃・山札側で5件、準備単体で0件の代替が得られた。合法手の変更は確認できたが、勝率上昇を確認できる処理はなかったため、主比較の候補には統合しなかった。
+
+10戦の実ログでは新しいキャッシュが3,947件を再利用した。残りの照会と双方の行動時間分布は `ten-timing.json` に記録した。
