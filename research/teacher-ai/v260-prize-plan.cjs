@@ -47,13 +47,15 @@ function describePrizePlans(g,actor,runtime){
      target:planId(t),name:t.name,active:t===opp.active,
      nominalHits:Math.ceil((t.hp-t.damage)/power),
      // Printed prize class is not a canonical prize proof; omit if unknown.
-     prizeClass:runtime.record(t)?.facts?.rulePokemon?null:1
+     prizeClass:Number.isInteger(runtime.record(t)?.facts?.prizeCount)?runtime.record(t).facts.prizeCount:null
     }));
-    const active=outcomes.find(x=>x.active);
+    const active=outcomes.find(x=>x.active);if(!active)continue;
+    // Rank distinct targets as hypothetical routes only; bench access is not proved.
+    const prizeRoutes=outcomes.filter(x=>x.prizeClass>0).map(x=>({...x,prizeCredit:Math.min(own.prizes,x.prizeClass),requiresAccess:!x.active,nominalEffort:prepLowerBound+x.nominalHits}));
     const score= Math.min(power,300)/(1+prepLowerBound+funded.total*.65)/(1+.18*Math.max(0,active.nominalHits-1));
     lines.push({holder:key,holderName:holder.name,attacker:r.name,attack:a.name,depth:route.depth,
      energyMissing:need.total,coloredMissing:need.colored,missingAfterKnownHand:funded.total,
-     prepLowerBound,nominalDamage:power,activeHits:active.nominalHits,score,targets:outcomes});
+     prepLowerBound,nominalDamage:power,activeHits:active.nominalHits,score,targets:prizeRoutes});
    }
   }
  }
