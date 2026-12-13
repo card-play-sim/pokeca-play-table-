@@ -1,0 +1,60 @@
+{
+  "handoff": "0fb5472e89ea15d2fbbbc14708854cb280e1a3b0",
+  "bundleSha256": "865f49893795b077be5ee1176d60e41247cc7e9535b35759f5743ef82408f9dc",
+  "synthetic": {
+    "treeBeforeLock": 25,
+    "lockRelease": 36,
+    "sharedDevelopment": 27,
+    "lockContinuityFixtures": 13,
+    "stadiumPurposeFixtures": 12
+  },
+  "canonical": {
+    "scope": "constructed C/D canonical regression using a saved deck with one stadium substitution, not tournament comparison or human match replay",
+    "seed": 101,
+    "printId": "46040",
+    "checks": 28,
+    "checkNames": [
+      "opponent canonical stadium placement",
+      "own turn after opponent placement",
+      "opponent stadium available in canonical menu",
+      "AI menu contains stadium action",
+      "authorized evolution selection available",
+      "opaque public target candidate",
+      "selected private identities never shown",
+      "trusted resolver selects two evolution steps",
+      "same-turn basics excluded",
+      "no first evolution in trusted resolution",
+      "empty private deck search not claimed as successful evolution",
+      "opponent hidden order does not affect public observation",
+      "same physical target evolved twice",
+      "two deck cards consumed",
+      "once per turn enforced",
+      "canonical item-lock attack available",
+      "lock attack is exact and not prize-taking",
+      "candidate itself chooses stadium before lock attack",
+      "policy input unchanged",
+      "expired candidate keeps original attack",
+      "private hand input rejected",
+      "hidden order substitution leaves policy choice unchanged",
+      "chosen target evolved in real gateway",
+      "real gateway used two deck cards",
+      "lock attacker still active",
+      "lock attack still legal after evolution",
+      "candidate does not repeat used stadium",
+      "actual lock attack consumed the turn"
+    ],
+    "placedBy": "ai",
+    "usedBy": "you",
+    "from": "ドラメシヤ",
+    "to": "ドラパルトex",
+    "selectedSteps": 2,
+    "opaque": true,
+    "lockSequence": {
+      "seed": 100,
+      "scope": "constructed fixture, candidate selected stadium then canonical legal lock attack; not full AI match",
+      "target": "reference-0-7",
+      "checks": 13
+    }
+  },
+  "resume": "From repo root, run the five v260 baseline scripts and v260-stadium-canonical-fixture.cjs, then exercise v260-strategy-integration.cjs in the canonical gateway."
+}
