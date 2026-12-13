@@ -1,0 +1,330 @@
+{
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "sourceRun": 49113744452,
+  "scope": "offline recorded public observations only; no match replay, no timing or policy-quality claims",
+  "totals": {
+    "rows": 376,
+    "candidateRows": 188,
+    "normalEvolution": 32,
+    "candidateNormalEvolution": 16,
+    "candidatePublicStrategyEvolution": 14,
+    "evolutionMenu": 38,
+    "candidateEvolutionMenu": 19,
+    "candidateEvolutionNotSelected": 3,
+    "candidateBenchEvolutionMenu": 15,
+    "candidateSelectedBenchEvolution": 11,
+    "candidateSelectedActiveEvolution": 5,
+    "candidateSelectedBenchWithOtherTarget": 1,
+    "candidateSelectedBenchWithAbility": 2,
+    "candidateSelectedOfflineChanged": 0,
+    "candidateAlternativeEvolutionOpportunity": 0,
+    "candidateFinalPrizeExcluded": 2
+  },
+  "decisions": {
+    "attach_energy": 29,
+    "end_turn": 24,
+    "play_supporter": 18,
+    "attack_turn": 24,
+    "bench_basic": 18,
+    "play_item": 19,
+    "use_ability": 23,
+    "evolve": 16,
+    "play_stadium": 5,
+    "resolve_reference_choice": 6,
+    "take_prizes": 4,
+    "retreat": 2
+  },
+  "games": [
+    {
+      "index": 0,
+      "rows": 31,
+      "candidateRows": 13,
+      "candidateEvolutionMenu": 0,
+      "candidateNormalEvolution": 0,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 1,
+      "rows": 31,
+      "candidateRows": 18,
+      "candidateEvolutionMenu": 0,
+      "candidateNormalEvolution": 0,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 2,
+      "rows": 32,
+      "candidateRows": 14,
+      "candidateEvolutionMenu": 1,
+      "candidateNormalEvolution": 1,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 3,
+      "rows": 32,
+      "candidateRows": 18,
+      "candidateEvolutionMenu": 0,
+      "candidateNormalEvolution": 0,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 4,
+      "rows": 63,
+      "candidateRows": 37,
+      "candidateEvolutionMenu": 7,
+      "candidateNormalEvolution": 6,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 5,
+      "rows": 63,
+      "candidateRows": 26,
+      "candidateEvolutionMenu": 4,
+      "candidateNormalEvolution": 3,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 6,
+      "rows": 26,
+      "candidateRows": 21,
+      "candidateEvolutionMenu": 2,
+      "candidateNormalEvolution": 2,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 7,
+      "rows": 26,
+      "candidateRows": 5,
+      "candidateEvolutionMenu": 0,
+      "candidateNormalEvolution": 0,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 8,
+      "rows": 36,
+      "candidateRows": 16,
+      "candidateEvolutionMenu": 0,
+      "candidateNormalEvolution": 0,
+      "candidateChangedOffline": 0
+    },
+    {
+      "index": 9,
+      "rows": 36,
+      "candidateRows": 20,
+      "candidateEvolutionMenu": 5,
+      "candidateNormalEvolution": 4,
+      "candidateChangedOffline": 0
+    }
+  ],
+  "examples": [
+    {
+      "match": 2,
+      "step": 15,
+      "turn": 4,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 4,
+      "step": 9,
+      "turn": 3,
+      "normal": "bench_basic",
+      "reason": "public_strategy",
+      "evolutions": 2,
+      "benchEvolutions": 0,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 4,
+      "step": 10,
+      "turn": 3,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 2,
+      "benchEvolutions": 0,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 4,
+      "step": 20,
+      "turn": 5,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 4,
+      "step": 26,
+      "turn": 5,
+      "normal": "evolve",
+      "reason": "teacher_tree",
+      "evolutions": 3,
+      "benchEvolutions": 2,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 4,
+      "step": 27,
+      "turn": 5,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 2,
+      "benchEvolutions": 2,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 4,
+      "step": 31,
+      "turn": 7,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 4,
+      "step": 39,
+      "turn": 9,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 5,
+      "opportunities": []
+    },
+    {
+      "match": 5,
+      "step": 51,
+      "turn": 10,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 5,
+      "opportunities": []
+    },
+    {
+      "match": 5,
+      "step": 52,
+      "turn": 10,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 5,
+      "opportunities": []
+    },
+    {
+      "match": 5,
+      "step": 58,
+      "turn": 12,
+      "normal": "attach_energy",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 5,
+      "opportunities": []
+    },
+    {
+      "match": 5,
+      "step": 59,
+      "turn": 12,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 1,
+      "ownPrizes": 5,
+      "opportunities": []
+    },
+    {
+      "match": 6,
+      "step": 9,
+      "turn": 4,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 0,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 6,
+      "step": 20,
+      "turn": 6,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 2,
+      "benchEvolutions": 2,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 9,
+      "step": 13,
+      "turn": 4,
+      "normal": "evolve",
+      "reason": "teacher_tree",
+      "evolutions": 6,
+      "benchEvolutions": 3,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 9,
+      "step": 14,
+      "turn": 4,
+      "normal": "attach_energy",
+      "reason": "teacher_tree",
+      "evolutions": 2,
+      "benchEvolutions": 2,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 9,
+      "step": 15,
+      "turn": 4,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 2,
+      "benchEvolutions": 2,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 9,
+      "step": 19,
+      "turn": 6,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 2,
+      "benchEvolutions": 1,
+      "ownPrizes": 6,
+      "opportunities": []
+    },
+    {
+      "match": 9,
+      "step": 24,
+      "turn": 8,
+      "normal": "evolve",
+      "reason": "public_strategy",
+      "evolutions": 1,
+      "benchEvolutions": 0,
+      "ownPrizes": 5,
+      "opportunities": []
+    }
+  ]
+}
