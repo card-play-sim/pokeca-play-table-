@@ -11,6 +11,7 @@ const {wrapRaceEvaluator} = require('./tree-public-race-20261213.cjs');
 const {wrapEngineTempo} = require('./tree-public-engine-tempo-20261213.cjs');
 const {planKnownPreparation} = require('./tree-known-preparation-20261213.cjs');
 const {conserveDrawAttack} = require('./tree-conserve-draw-attack-20261213.cjs');
+const {improve} = require('./work-attack-tempo-20261213.cjs');
 const {conserveOptionalDraw} = require('./tree-conserve-optional-draw-20261213.cjs');
 
 function researchStrategy(source) {
@@ -107,7 +108,11 @@ function choose(engine, originalInput, {actor, expired, variant, diagnostics}) {
   }
   if (!enhanced || expired()) return chosen;
 
-  const revised = variant === 'revised';
+  if (variant === 'tempo') {
+    const improvement = improve(input, chosen.action, runtime, terminal, expired, diagnostics);
+    if (improvement) return improvement;
+  }
+  const revised = variant === 'revised' || variant === 'tempo';
   const direct = conserveDrawAttack(input, chosen.action, runtime, {maxReserveEnergy: revised ? 2 : 1});
   if (!expired() && direct !== chosen.action) return {action: direct, reason: 'deck_conserving_knockout'};
 

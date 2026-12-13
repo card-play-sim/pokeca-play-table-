@@ -111,7 +111,8 @@ function privacyAudit(engine, game, actor, raw) {
 
 async function play(spec, decks, resume = null, checkpoint = () => {}) {
   const {seed, firstPlayer, candidateSeat, variant} = spec;
-  const control = makeEngine(seed, false);
+  const baselineVariant = spec.baselineVariant ?? 'control';
+  const control = makeEngine(seed, baselineVariant !== 'control');
   const candidate = makeEngine(seed, true);
   const selectedDecks = spec.decks.map(id => {
     const deck = decks.find(d => d.id === id);
@@ -178,7 +179,7 @@ async function play(spec, decks, resume = null, checkpoint = () => {}) {
         const start = performance.now();
         const deadline = start + Math.min(950, Math.max(0, 10000 - (turns.get(String(turn)) ?? 0) - raw.menuMs));
         const chosen = choose(current, input, {
-          actor, diagnostics, variant: actor === candidateSeat ? variant : 'control',
+          actor, diagnostics, variant: actor === candidateSeat ? variant : baselineVariant,
           expired: () => performance.now() >= deadline
         });
         const thinkMs = raw.menuMs + performance.now() - start;
