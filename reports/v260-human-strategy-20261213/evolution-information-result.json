@@ -1,0 +1,14 @@
+{
+  "checks": 12,
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "scope": "constructed legal tournament-deck position, not original match replay",
+  "selected": "use_ability",
+  "followup": "evolve",
+  "final": [
+    "ヨマワル",
+    "ヨマワル",
+    "ドラパルトex"
+  ],
+  "actualWinRate": null,
+  "workflowRun": 49112974143
+}
