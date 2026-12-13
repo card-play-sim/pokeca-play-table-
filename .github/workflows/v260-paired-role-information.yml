@@ -1,0 +1,31 @@
+name: v260 paired role and information ten matches
+on:
+  push:
+    branches: [research/v260-human-strategy-20261213]
+    paths:
+      - '.github/workflows/v260-paired-role-information.yml'
+      - 'research/teacher-ai/v260-paired-role-information.cjs'
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Run pinned canonical match
+        run: node research/teacher-ai/v260-paired-role-information.cjs ${{ matrix.index }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v260-paired-${{ matrix.index }}
+          path: test-results/v260-paired-${{ matrix.index }}.json
+          if-no-files-found: warn
