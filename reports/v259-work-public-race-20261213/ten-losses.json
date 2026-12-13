@@ -96,7 +96,68 @@
       }
     ],
     "exhaustion": [],
-    "opportunities": []
+    "opportunities": [],
+    "branchEvidence": [
+      {
+        "step": 1,
+        "turn": 1,
+        "active": "キチキギスex",
+        "selected": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": 0
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": "active"
+        },
+        "projectedScore": -8,
+        "depth": 1
+      },
+      {
+        "step": 12,
+        "turn": 3,
+        "active": "キチキギスex",
+        "selected": {
+          "type": "attach_energy",
+          "cardIndex": 4,
+          "target": 0
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 4,
+          "target": "active"
+        },
+        "projectedScore": -8,
+        "depth": 1
+      },
+      {
+        "step": 13,
+        "turn": 3,
+        "active": "キチキギスex",
+        "selected": {
+          "type": "play_supporter",
+          "cardId": "reference-0-45",
+          "selections": {
+            "bench": [
+              "reference-1-74"
+            ]
+          }
+        },
+        "alternative": {
+          "type": "play_supporter",
+          "cardId": "reference-0-45",
+          "selections": {
+            "bench": [
+              "reference-1-82"
+            ]
+          }
+        },
+        "projectedScore": -20,
+        "depth": 1
+      }
+    ]
   },
   {
     "index": 3,
@@ -238,7 +299,125 @@
       }
     ],
     "exhaustion": [],
-    "opportunities": []
+    "opportunities": [],
+    "branchEvidence": [
+      {
+        "step": 1,
+        "turn": 1,
+        "active": "ニャースex",
+        "selected": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-74",
+          "abilityId": "reference-48798-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-115"
+            ]
+          }
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": 0
+        },
+        "projectedScore": -8,
+        "depth": 1
+      },
+      {
+        "step": 2,
+        "turn": 1,
+        "active": "ニャースex",
+        "selected": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": 0
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": "active"
+        },
+        "projectedScore": -8,
+        "depth": 1
+      },
+      {
+        "step": 12,
+        "turn": 3,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "attach_energy",
+          "cardIndex": 0,
+          "target": "active"
+        },
+        "alternative": {
+          "type": "play_supporter",
+          "cardId": "reference-1-103",
+          "selections": {
+            "bench": [
+              "reference-0-10"
+            ]
+          }
+        },
+        "projectedScore": 109.06,
+        "depth": 2
+      },
+      {
+        "step": 13,
+        "turn": 3,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "alternative": {
+          "type": "play_supporter",
+          "cardId": "reference-1-103",
+          "selections": {
+            "bench": [
+              "reference-0-10"
+            ]
+          }
+        },
+        "projectedScore": 115.72285714285712,
+        "depth": 1
+      },
+      {
+        "step": 21,
+        "turn": 5,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "alternative": {
+          "type": "play_supporter",
+          "cardId": "reference-1-103",
+          "selections": {
+            "bench": [
+              "reference-0-18"
+            ]
+          }
+        },
+        "projectedScore": 184.01,
+        "depth": 1
+      },
+      {
+        "step": 38,
+        "turn": 7,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "attack_turn",
+          "attackIndex": 0
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 3,
+          "target": 1
+        },
+        "projectedScore": 127.25999999999999,
+        "depth": 1
+      }
+    ]
   },
   {
     "index": 4,
@@ -426,7 +605,44 @@
       }
     ],
     "exhaustion": [],
-    "opportunities": []
+    "opportunities": [],
+    "branchEvidence": [
+      {
+        "step": 9,
+        "turn": 3,
+        "active": "サルノリ",
+        "selected": {
+          "type": "evolve",
+          "cardId": "reference-0-11",
+          "targetInstanceId": "reference-0-9"
+        },
+        "alternative": {
+          "type": "evolve",
+          "cardId": "reference-0-14",
+          "targetInstanceId": "reference-0-9"
+        },
+        "projectedScore": -8,
+        "depth": 1
+      },
+      {
+        "step": 22,
+        "turn": 5,
+        "active": "バチンキー",
+        "selected": {
+          "type": "end_turn"
+        },
+        "alternative": {
+          "type": "retreat",
+          "benchInstanceId": "reference-0-0",
+          "energyIds": [
+            "reference-0-53",
+            "reference-0-57"
+          ]
+        },
+        "projectedScore": -135.96933333333334,
+        "depth": 1
+      }
+    ]
   },
   {
     "index": 6,
@@ -687,7 +903,109 @@
       }
     ],
     "exhaustion": [],
-    "opportunities": []
+    "opportunities": [],
+    "branchEvidence": [
+      {
+        "step": 6,
+        "turn": 4,
+        "active": "サルノリ",
+        "selected": {
+          "type": "evolve",
+          "cardId": "reference-0-11",
+          "targetInstanceId": "reference-0-9"
+        },
+        "alternative": {
+          "type": "evolve",
+          "cardId": "reference-0-14",
+          "targetInstanceId": "reference-0-9"
+        },
+        "projectedScore": -12.834285714285713,
+        "depth": 1
+      },
+      {
+        "step": 26,
+        "turn": 16,
+        "active": "トサキント",
+        "selected": {
+          "type": "evolve",
+          "cardId": "reference-0-13",
+          "targetInstanceId": "reference-0-10"
+        },
+        "alternative": {
+          "type": "evolve",
+          "cardId": "reference-0-12",
+          "targetInstanceId": "reference-0-10"
+        },
+        "projectedScore": -68.62666666666667,
+        "depth": 1
+      },
+      {
+        "step": 32,
+        "turn": 18,
+        "active": "トサキント",
+        "selected": {
+          "type": "play_item",
+          "cardId": "reference-0-28"
+        },
+        "alternative": {
+          "type": "evolve",
+          "cardId": "reference-0-16",
+          "targetInstanceId": "reference-0-18"
+        },
+        "projectedScore": -14.48,
+        "depth": 1
+      },
+      {
+        "step": 33,
+        "turn": 18,
+        "active": "トサキント",
+        "selected": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-0-10",
+          "abilityId": "reference-45700-ability-0"
+        },
+        "alternative": {
+          "type": "evolve",
+          "cardId": "reference-0-16",
+          "targetInstanceId": "reference-0-18"
+        },
+        "projectedScore": -14.48,
+        "depth": 1
+      },
+      {
+        "step": 34,
+        "turn": 18,
+        "active": "トサキント",
+        "selected": {
+          "type": "evolve",
+          "cardId": "reference-0-16",
+          "targetInstanceId": "reference-0-18"
+        },
+        "alternative": {
+          "type": "bench_basic",
+          "cardId": "reference-0-19"
+        },
+        "projectedScore": -14.48,
+        "depth": 1
+      },
+      {
+        "step": 40,
+        "turn": 20,
+        "active": "トサキント",
+        "selected": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-0-10",
+          "abilityId": "reference-45700-ability-0"
+        },
+        "alternative": {
+          "type": "evolve",
+          "cardId": "reference-0-17",
+          "targetInstanceId": "reference-0-19"
+        },
+        "projectedScore": -14.48,
+        "depth": 1
+      }
+    ]
   },
   {
     "index": 8,
@@ -1557,6 +1875,129 @@
             }
           }
         ]
+      }
+    ],
+    "branchEvidence": [
+      {
+        "step": 1,
+        "turn": 1,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "play_item",
+          "cardId": "reference-0-21",
+          "selections": {
+            "discard": [
+              "reference-0-44",
+              "reference-0-27"
+            ]
+          }
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 5,
+          "target": "active"
+        },
+        "projectedScore": -8,
+        "depth": 1
+      },
+      {
+        "step": 2,
+        "turn": 1,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "bench_basic",
+          "cardId": "reference-0-0"
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": "active"
+        },
+        "projectedScore": -4.000000000000002,
+        "depth": 2
+      },
+      {
+        "step": 3,
+        "turn": 1,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": 0
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 2,
+          "target": "active"
+        },
+        "projectedScore": -8,
+        "depth": 1
+      },
+      {
+        "step": 9,
+        "turn": 3,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "play_item",
+          "cardId": "reference-0-23",
+          "selections": {
+            "discard": [
+              "reference-0-29",
+              "reference-0-26"
+            ]
+          }
+        },
+        "alternative": {
+          "type": "play_item",
+          "cardId": "reference-0-26",
+          "selections": {
+            "energy": [
+              "reference-0-46"
+            ],
+            "attachTo": [
+              "reference-0-2"
+            ]
+          }
+        },
+        "projectedScore": -16.24,
+        "depth": 1
+      },
+      {
+        "step": 15,
+        "turn": 5,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "bench_basic",
+          "cardId": "reference-0-9"
+        },
+        "alternative": {
+          "type": "bench_basic",
+          "cardId": "reference-0-4"
+        },
+        "projectedScore": -11.08761904761905,
+        "depth": 1
+      },
+      {
+        "step": 22,
+        "turn": 7,
+        "active": "オーガポン みどりのめんex",
+        "selected": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-0-2",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-0-54"
+            ]
+          }
+        },
+        "alternative": {
+          "type": "attach_energy",
+          "cardIndex": 1,
+          "target": 2
+        },
+        "projectedScore": -11.24,
+        "depth": 1
       }
     ]
   }

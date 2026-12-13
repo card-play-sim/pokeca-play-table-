@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {performance} = require('node:perf_hooks');
-const {gzipSync, gunzipSync} = require('node:zlib');
+const {gzipSync, gunzipSync, brotliDecompressSync} = require('node:zlib');
 const {previewAITerminal} = require('./work-public-terminal-20261213.cjs');
 const {researchStrategy, choose, publicObservation} = require('./work-public-race-policy-20261213.cjs');
 
@@ -224,11 +224,21 @@ function readReceipt(file) {
 async function main() {
   const [manifest, directory, start = '0', end, stride = '1'] = process.argv.slice(2);
   const {decks, games} = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  const phase = path.basename(manifest).replace(/-manifest\.json$/, '');
   fs.mkdirSync(directory, {recursive: true});
   for (let index = Number(start); index < Number(end ?? games.length); index += Number(stride)) {
     const output = path.join(directory, index + '.json.gz');
     const part = output + '.partial';
     if (fs.existsSync(output)) continue;
+    const saved = path.join(path.dirname(manifest), phase + '-' + index + '.json.br');
+    if (fs.existsSync(saved)) {
+      const receipt = JSON.parse(brotliDecompressSync(fs.readFileSync(saved)));
+      assert.equal(serialize(receipt.spec), serialize(games[index]), 'Saved match scenario mismatch');
+      assert(receipt.status === 'finished' && !receipt.failure, 'Saved match is incomplete');
+      writeReceipt(output, receipt);
+      console.log(serialize({index, outcome: receipt.outcome, restored: true}));
+      continue;
+    }
     const result = await play(games[index], decks, fs.existsSync(part) ? readReceipt(part) : null,
       receipt => writeReceipt(part, receipt));
     writeReceipt(output, result);

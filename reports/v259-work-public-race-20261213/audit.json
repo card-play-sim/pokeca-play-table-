@@ -1,0 +1,562 @@
+{
+  "unit": {
+    "race": [
+      {
+        "name": "current attacker and next known attachment modeled",
+        "ok": true
+      },
+      {
+        "name": "zero deck still permits current turn, not opponent next turn",
+        "ok": true
+      },
+      {
+        "name": "deck risk rises without assuming immediate defeat",
+        "ok": true
+      },
+      {
+        "name": "one turn winning route has no deck deficit at zero",
+        "ok": true
+      },
+      {
+        "name": "correct typed energy required",
+        "ok": true
+      },
+      {
+        "name": "no hidden hand inference",
+        "ok": true
+      },
+      {
+        "name": "mixed attack not treated as fixed repeatable damage",
+        "ok": true
+      },
+      {
+        "name": "variable damage stays unknown",
+        "ok": true
+      },
+      {
+        "name": "insufficient visible prizes is unknown, not forced loss",
+        "ok": true
+      },
+      {
+        "name": "private hand rejected",
+        "ok": true
+      },
+      {
+        "name": "private deck rejected",
+        "ok": true
+      },
+      {
+        "name": "private prize rejected",
+        "ok": true
+      },
+      {
+        "name": "private RNG rejected",
+        "ok": true
+      },
+      {
+        "name": "pending choice rejected",
+        "ok": true
+      },
+      {
+        "name": "input preserved",
+        "ok": true
+      },
+      {
+        "name": "deadline preserves base evaluator",
+        "ok": true
+      },
+      {
+        "name": "bounded adjustment",
+        "ok": true
+      },
+      {
+        "name": "faster known attack improves race estimate",
+        "ok": true
+      },
+      {
+        "name": "reserve can become better route",
+        "ok": true
+      }
+    ],
+    "tempo": [
+      {
+        "name": "variable attack uses engine damage, exact winning move prioritized",
+        "ok": true
+      },
+      {
+        "name": "energy payment counted, no repeat extrapolation",
+        "ok": true
+      },
+      {
+        "name": "repeatable non-KO conditional hits",
+        "ok": true
+      },
+      {
+        "name": "enemy future probe redacts original private hand",
+        "ok": true
+      },
+      {
+        "name": "empty enemy deck cannot attack next turn",
+        "ok": true
+      },
+      {
+        "name": "empty own deck can attack current turn",
+        "ok": true
+      },
+      {
+        "name": "unknown attack not credited",
+        "ok": true
+      },
+      {
+        "name": "first turn attack prohibited without exception",
+        "ok": true
+      },
+      {
+        "name": "opening exception respected",
+        "ok": true
+      },
+      {
+        "name": "hidden zones rejected",
+        "ok": true
+      },
+      {
+        "name": "pending choice rejected",
+        "ok": true
+      },
+      {
+        "name": "rng rejected",
+        "ok": true
+      },
+      {
+        "name": "no mutation",
+        "ok": true
+      },
+      {
+        "name": "expired fallback",
+        "ok": true
+      },
+      {
+        "name": "score bounded",
+        "ok": true
+      },
+      {
+        "name": "mixed non-KO not extrapolated",
+        "ok": true
+      }
+    ],
+    "preparation": [
+      {
+        "name": "known next-turn attack route selected",
+        "ok": true
+      },
+      {
+        "name": "end turn replaced with proven preparation",
+        "ok": true
+      },
+      {
+        "name": "no speculative action if canonical transition rejected",
+        "ok": true
+      },
+      {
+        "name": "visible opposing knockout preserves normal",
+        "ok": true
+      },
+      {
+        "name": "unknown opposing attack preserves normal",
+        "ok": true
+      },
+      {
+        "name": "unknown attack not credited",
+        "ok": true
+      },
+      {
+        "name": "existing attack menu unchanged",
+        "ok": true
+      },
+      {
+        "name": "deadline preserves legal normal",
+        "ok": true
+      },
+      {
+        "name": "private hand rejected",
+        "ok": true
+      },
+      {
+        "name": "rng rejected",
+        "ok": true
+      },
+      {
+        "name": "pending prize rejected",
+        "ok": true
+      },
+      {
+        "name": "input unmodified",
+        "ok": true
+      },
+      {
+        "name": "node budget enforced",
+        "ok": true
+      },
+      {
+        "name": "opposing preview redacts own hand and profile",
+        "ok": true
+      }
+    ]
+  },
+  "lossReplay": [
+    {
+      "step": 35,
+      "alternative": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-0",
+        "energyIds": []
+      }
+    },
+    {
+      "step": 78,
+      "alternative": {
+        "type": "attack_turn",
+        "attackIndex": 1,
+        "selections": {
+          "energy": [
+            "reference-0-53",
+            "reference-0-47"
+          ]
+        }
+      },
+      "proof": {
+        "outcome": null,
+        "taken": 1,
+        "knockouts": 1
+      }
+    }
+  ],
+  "historical": [
+    {
+      "case": "30.json.gz",
+      "category": "opponent_only",
+      "steps": 56,
+      "prediction": {
+        "outcome": "win",
+        "taken": 4,
+        "knockouts": 2
+      },
+      "actual": "win",
+      "timedOut": {
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "selections": {
+            "allocation": {
+              "reference-1-75": 6
+            }
+          }
+        },
+        "reason": "canonical_terminal_win"
+      },
+      "mandatoryPrizeChoices": 1
+    },
+    {
+      "case": "36.json.gz",
+      "category": "both_sides",
+      "steps": 65,
+      "prediction": {
+        "outcome": null,
+        "taken": 3,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "40.json.gz",
+      "category": "both_sides",
+      "steps": 68,
+      "prediction": {
+        "outcome": "win",
+        "taken": 1,
+        "knockouts": 2
+      },
+      "actual": "win",
+      "timedOut": {
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-0-14",
+          "abilityId": "reference-46047-ability-0",
+          "selections": {
+            "target": [
+              "reference-1-70"
+            ]
+          }
+        },
+        "reason": "canonical_terminal_win"
+      },
+      "mandatoryPrizeChoices": 1
+    },
+    {
+      "case": "49.json.gz",
+      "category": "both_sides",
+      "steps": 76,
+      "prediction": {
+        "outcome": null,
+        "taken": 2,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "57.json.gz",
+      "category": "both_sides",
+      "steps": 19,
+      "prediction": {
+        "outcome": null,
+        "taken": 1,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "64.json.gz",
+      "category": "opponent_only",
+      "steps": 41,
+      "prediction": {
+        "outcome": "win",
+        "taken": 4,
+        "knockouts": 2
+      },
+      "actual": "win",
+      "timedOut": {
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "selections": {
+            "allocation": {
+              "reference-1-67": 6
+            }
+          }
+        },
+        "reason": "canonical_terminal_win"
+      },
+      "mandatoryPrizeChoices": 1
+    },
+    {
+      "case": "66.json.gz",
+      "category": "both_sides",
+      "steps": 79,
+      "prediction": {
+        "outcome": null,
+        "taken": 2,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "68.json.gz",
+      "category": "both_sides",
+      "steps": 58,
+      "prediction": {
+        "outcome": null,
+        "taken": 2,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "72.json.gz",
+      "category": "both_sides",
+      "steps": 33,
+      "prediction": {
+        "outcome": null,
+        "taken": 1,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "73.json.gz",
+      "category": "both_sides",
+      "steps": 32,
+      "prediction": {
+        "outcome": null,
+        "taken": 1,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "75.json.gz",
+      "category": "both_sides",
+      "steps": 74,
+      "prediction": {
+        "outcome": null,
+        "taken": 2,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "82.json.gz",
+      "category": "opponent_only",
+      "steps": 65,
+      "prediction": {
+        "outcome": "win",
+        "taken": 2,
+        "knockouts": 2
+      },
+      "actual": "win",
+      "timedOut": {
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "selections": {
+            "allocation": {
+              "reference-1-60": 6
+            }
+          }
+        },
+        "reason": "canonical_terminal_win"
+      },
+      "mandatoryPrizeChoices": 1
+    },
+    {
+      "case": "98.json.gz",
+      "category": "opponent_only",
+      "steps": 55,
+      "prediction": {
+        "outcome": "win",
+        "taken": 2,
+        "knockouts": 2
+      },
+      "actual": "win",
+      "timedOut": {
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "selections": {
+            "allocation": {
+              "reference-1-70": 6
+            }
+          }
+        },
+        "reason": "canonical_terminal_win"
+      },
+      "mandatoryPrizeChoices": 1
+    },
+    {
+      "case": "99.json.gz",
+      "category": "both_sides",
+      "steps": 81,
+      "prediction": {
+        "outcome": "win",
+        "taken": 2,
+        "knockouts": 2
+      },
+      "actual": "win",
+      "timedOut": {
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-0-15",
+          "abilityId": "reference-46047-ability-0",
+          "selections": {
+            "target": [
+              "reference-1-69"
+            ]
+          }
+        },
+        "reason": "canonical_terminal_win"
+      },
+      "mandatoryPrizeChoices": 1
+    },
+    {
+      "case": "109.json.gz",
+      "category": "both_sides",
+      "steps": 60,
+      "prediction": {
+        "outcome": null,
+        "taken": 1,
+        "knockouts": 2
+      },
+      "actual": null,
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    },
+    {
+      "case": "111.json.gz",
+      "category": "optional_last_pokemon_self_knockout",
+      "steps": 39,
+      "prediction": {
+        "outcome": "loss",
+        "taken": 0,
+        "knockouts": 1
+      },
+      "actual": "loss",
+      "timedOut": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "safe_fallback"
+      },
+      "mandatoryPrizeChoices": 0
+    }
+  ]
+}

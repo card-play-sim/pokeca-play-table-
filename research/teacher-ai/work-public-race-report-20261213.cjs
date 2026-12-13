@@ -63,6 +63,7 @@ function analyseLoss(game, index) {
   const opportunities = [];
   const passTurns = [];
   const exhaustion = [];
+  const branchEvidence = [];
   for (const row of ownRows) {
     const own = row.observation.players.find(p => p.id === actor);
     const after = row.after.find(p => p.id === actor);
@@ -78,6 +79,12 @@ function analyseLoss(game, index) {
       if (stallExit) alternatives.push({kind: 'free_retreat_into_hand_refill', action: stallExit});
     }
     if (alternatives.length) opportunities.push({...label, selected: action, alternatives});
+    const considered = Object.entries(row.diagnostics.evaluated).sort((a, b) => b[1].score - a[1].score);
+    const alternate = considered.find(([candidate]) => candidate !== key(action));
+    if (alternate && branchEvidence.length < 6) {
+      branchEvidence.push({...label, selected: action, alternative: JSON.parse(alternate[0]),
+        projectedScore: alternate[1].score, depth: alternate[1].depth});
+    }
     if (action.type === 'end_turn' && !row.legalActions.some(a => a.type === 'attack_turn')) {
       passTurns.push({...label, deck: own.deckCount, hand: own.hand.length, bench: own.bench.length,
         legalPreparations: row.legalActions.filter(a => a.type !== 'end_turn').map(a => a.type)});
@@ -100,7 +107,7 @@ function analyseLoss(game, index) {
     index, spec: game.spec, cause, advice, final, rival,
     candidateTurns: new Set(ownRows.map(row => row.turn)).size,
     attackCount: ownRows.filter(row => row.chosen.action.type === 'attack_turn').length,
-    passTurns, exhaustion, opportunities
+    passTurns, exhaustion, opportunities, branchEvidence
   };
 }
 
