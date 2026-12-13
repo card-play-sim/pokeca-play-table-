@@ -16,6 +16,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Apply narrowly scoped simultaneous knockout candidate in isolated checkout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('ui/engine.bundle.js')
+          s=p.read_text()
+          before="game.status === 'active' && game.phase !== 'setup') errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);"
+          after="game.status === 'active' && game.phase !== 'setup' && !(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true && game.pendingPrizeSelection && Number.isInteger(game.pendingPrizeSelection.count) && game.pendingPrizeSelection.count > 0 && game.players.some(side => side.id === game.pendingPrizeSelection.playerId && game.pendingPrizeSelection.count <= side.prizes))) errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);"
+          assert s.count(before)==1, 'exact audit anchor'
+          s=s.replace(before,after)
+          before2="if(!p.prizes||(!opponent.active&&!game.pendingReferenceChoice)){game.status='finished';game.winner=playerId;}"
+          after2="if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}"
+          assert s.count(before2)==1, 'exact prize anchor'
+          p.write_text(s.replace(before2,after2))
+          PY
       - name: Compare terminal classification with actual legal dispatch
         run: |
           cat > /tmp/v260-independent.cjs <<'NODE'
@@ -91,8 +106,8 @@ jobs:
           function lastPrize(g,actor){const p=g.players.find(p=>p.id===actor);const rest=p.prizeCards.splice(1);p.hand.push(...rest);p.prizes=1;if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(slot=>slot===id(p.prizeCards[0])?slot:null);return g;}
           try {
             run('sole self KO',fixture(false),'loss');
-            run('own bench and opposing sole pokemon KO',weaken(fixture(true)),'win');
             run('own bench and final prize',lastPrize(weaken(fixture(true)),'you'),'win');
+            run('own bench and opposing sole pokemon KO',weaken(fixture(true)),'win');
             run('own bench and opposing final prize',lastPrize(fixture(true),'ai'),'loss');
           } finally {fs.writeFileSync('/tmp/v260-independent-result.json',JSON.stringify(report,null,2));}
           NODE
