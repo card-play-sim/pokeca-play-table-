@@ -1,0 +1,857 @@
+{
+  "scope": "Independent decision comparisons on archived positions. Alternatives were legal; this does not establish match win rate.",
+  "evaluated": 42,
+  "exchangeChanges": 5,
+  "preparationChanges": 0,
+  "rows": [
+    {
+      "game": 1,
+      "step": 4,
+      "incumbent": {
+        "type": "play_supporter",
+        "cardId": "reference-1-92"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 1,
+      "step": 6,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 1,
+          "eligible": 1,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 1,
+      "step": 44,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 36,
+          "attackTurns": 37,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 1,
+      "step": 91,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": {
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "selections": {
+            "energy": [
+              "reference-1-112",
+              "reference-1-114",
+              "reference-1-115",
+              "reference-1-110",
+              "reference-1-119"
+            ]
+          }
+        },
+        "reason": "prize_before_refill"
+      },
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 5,
+          "attackTurns": 6,
+          "firstPrize": 1,
+          "toRemaining": 3
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 3,
+      "step": 0,
+      "incumbent": {
+        "type": "attach_energy",
+        "cardIndex": 1,
+        "target": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 3,
+      "step": 1,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 3,
+      "step": 50,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-0-10"
+        ]
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 3,
+      "step": 57,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 25,
+          "attackTurns": 26,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 28,
+      "step": 1,
+      "incumbent": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": 1
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 28,
+      "step": 34,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 5,
+          "eligible": 5,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 28,
+      "step": 24,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 38,
+          "attackTurns": 39,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 28,
+      "step": 119,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": {
+        "action": {
+          "type": "play_supporter",
+          "cardId": "reference-0-36"
+        },
+        "reason": "extend_prize_runway"
+      },
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 0,
+          "attackTurns": 1,
+          "firstPrize": 1,
+          "toRemaining": 2
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 32,
+      "step": 0,
+      "incumbent": {
+        "type": "play_item",
+        "cardId": "reference-0-22",
+        "selections": {
+          "discard": [
+            "reference-0-52",
+            "reference-0-48"
+          ]
+        }
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 32,
+      "step": 5,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 32,
+      "step": 48,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 36,
+          "attackTurns": 37,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 32,
+      "step": 70,
+      "incumbent": {
+        "type": "use_ability",
+        "sourceInstanceId": "reference-0-13",
+        "abilityId": "reference-46058-ability-0"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 34,
+      "step": 5,
+      "incumbent": {
+        "type": "play_item",
+        "cardId": "reference-0-22",
+        "selections": {
+          "discard": [
+            "reference-0-52",
+            "reference-0-48"
+          ]
+        }
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 34,
+      "step": 10,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 1,
+          "eligible": 1,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 34,
+      "step": 28,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 40,
+          "attackTurns": 41,
+          "firstPrize": 1,
+          "toRemaining": 6
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 34,
+      "step": 47,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "preserve_mandatory_draw"
+      },
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 2,
+          "attackTurns": 3,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 36,
+      "step": 1,
+      "incumbent": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 36,
+      "step": 12,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 1,
+          "eligible": 1,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 36,
+      "step": 65,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 36,
+      "step": 83,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": {
+        "action": {
+          "type": "end_turn"
+        },
+        "reason": "preserve_mandatory_draw"
+      },
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 6,
+          "attackTurns": 7,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 38,
+      "step": 3,
+      "incumbent": {
+        "type": "play_supporter",
+        "cardId": "reference-0-35"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 38,
+      "step": 6,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 1,
+          "eligible": 1,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 38,
+      "step": 53,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 27,
+          "attackTurns": 28,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 38,
+      "step": 57,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 18,
+          "attackTurns": 19,
+          "firstPrize": null,
+          "toRemaining": null
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 40,
+      "step": 0,
+      "incumbent": {
+        "type": "play_item",
+        "cardId": "reference-0-23",
+        "selections": {
+          "discard": [
+            "reference-0-17",
+            "reference-0-33"
+          ]
+        }
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 40,
+      "step": 22,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 1,
+          "eligible": 1,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 40,
+      "step": 38,
+      "incumbent": {
+        "type": "bench_basic",
+        "cardId": "reference-0-10"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 42,
+      "step": 3,
+      "incumbent": {
+        "type": "play_supporter",
+        "cardId": "reference-0-33"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 42,
+      "step": 8,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 3,
+          "eligible": 3,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 42,
+      "step": 24,
+      "incumbent": {
+        "type": "play_supporter",
+        "cardId": "reference-0-37",
+        "selections": {
+          "bench": [
+            "reference-1-60"
+          ]
+        }
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 88,
+      "step": 0,
+      "incumbent": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": "active"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 88,
+      "step": 44,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 4,
+          "eligible": 4,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 88,
+      "step": 18,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 88,
+      "step": 77,
+      "incumbent": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-10",
+        "energyIds": []
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 90,
+      "step": 3,
+      "incumbent": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": "active"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 5,
+          "eligible": 5,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 90,
+      "step": 13,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 1,
+          "eligible": 1,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    },
+    {
+      "game": 90,
+      "step": 21,
+      "incumbent": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "exchange": {
+        "action": {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "selections": {
+            "energy": [
+              "reference-0-49"
+            ]
+          }
+        },
+        "reason": "prize_before_refill"
+      },
+      "preparation": null,
+      "attackDiagnostics": {
+        "clock": {
+          "draws": 44,
+          "attackTurns": 45,
+          "firstPrize": 1,
+          "toRemaining": 6
+        }
+      },
+      "prepDiagnostics": {}
+    },
+    {
+      "game": 90,
+      "step": 75,
+      "incumbent": {
+        "type": "end_turn"
+      },
+      "exchange": null,
+      "preparation": null,
+      "attackDiagnostics": {},
+      "prepDiagnostics": {
+        "development": {
+          "considered": 5,
+          "eligible": 5,
+          "base": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "best": {
+            "score": 0,
+            "timing": null,
+            "prizes": 0,
+            "risk": 0
+          },
+          "selected": null
+        }
+      }
+    }
+  ]
+}
