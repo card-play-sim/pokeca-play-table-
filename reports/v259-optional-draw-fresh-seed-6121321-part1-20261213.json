@@ -1,0 +1,835 @@
+{
+  "scope": "Canonical replay audit of all 85 recorded actions; fresh seed comparison segment, both policies corrected six-tree plus attack draw guard, candidate additionally optional pure draw guard. Not independent completed pair unless terminal finished.",
+  "base": "70d73c24a6cc3e8acc441c50eff51a4f056068ae",
+  "head": "477e5c940ef9c234b5eb5b604e5ab559a15d7977",
+  "replay": {
+    "count": 85,
+    "effects": {
+      "energy": 15,
+      "reset": 1
+    },
+    "opportunities": []
+  },
+  "fresh": {
+    "seed": 6121321,
+    "firstPlayer": "ai",
+    "candidateSeat": "ai"
+  },
+  "rows": [
+    {
+      "step": 0,
+      "turn": 1,
+      "who": "ai",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": 2
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 47,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 104,
+      "dispatch": true,
+      "deckAfter": 47
+    },
+    {
+      "step": 1,
+      "turn": 1,
+      "who": "ai",
+      "action": {
+        "type": "end_turn"
+      },
+      "reason": "fallback",
+      "removed": 0,
+      "deckBefore": 47,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 18,
+      "dispatch": true,
+      "deckAfter": 47
+    },
+    {
+      "step": 2,
+      "turn": 2,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-21"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 46,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 137,
+      "dispatch": true,
+      "deckAfter": 44
+    },
+    {
+      "step": 3,
+      "turn": 2,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-27"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 44,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 147,
+      "dispatch": true,
+      "deckAfter": 43
+    },
+    {
+      "step": 4,
+      "turn": 2,
+      "who": "you",
+      "action": {
+        "type": "play_supporter",
+        "cardId": "reference-0-42"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 43,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 129,
+      "dispatch": true,
+      "deckAfter": 40
+    },
+    {
+      "step": 5,
+      "turn": 2,
+      "who": "you",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 4,
+        "target": 1
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 40,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 348,
+      "dispatch": true,
+      "deckAfter": 40
+    },
+    {
+      "step": 6,
+      "turn": 2,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-26"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 40,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 78,
+      "dispatch": true,
+      "deckAfter": 39
+    },
+    {
+      "step": 7,
+      "turn": 2,
+      "who": "you",
+      "action": {
+        "type": "bench_basic",
+        "cardId": "reference-0-17"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 39,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 86,
+      "dispatch": true,
+      "deckAfter": 39
+    },
+    {
+      "step": 8,
+      "turn": 2,
+      "who": "you",
+      "action": {
+        "type": "end_turn"
+      },
+      "reason": "fallback",
+      "removed": 0,
+      "deckBefore": 39,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 50,
+      "dispatch": true,
+      "deckAfter": 39
+    },
+    {
+      "step": 9,
+      "turn": 3,
+      "who": "ai",
+      "action": {
+        "type": "play_supporter",
+        "cardId": "reference-1-93"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 46,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 106,
+      "dispatch": true,
+      "deckAfter": 44
+    },
+    {
+      "step": 10,
+      "turn": 3,
+      "who": "ai",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 2,
+        "target": 2
+      },
+      "reason": "teacher_tree",
+      "removed": 0,
+      "deckBefore": 44,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 259,
+      "dispatch": true,
+      "deckAfter": 44
+    },
+    {
+      "step": 11,
+      "turn": 3,
+      "who": "ai",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-1-70",
+        "energyIds": [
+          "reference-1-113"
+        ]
+      },
+      "reason": "teacher_tree",
+      "removed": 0,
+      "deckBefore": 44,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 78,
+      "dispatch": true,
+      "deckAfter": 44
+    },
+    {
+      "step": 12,
+      "turn": 3,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 44,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 57,
+      "dispatch": true,
+      "deckAfter": 44
+    },
+    {
+      "step": 13,
+      "turn": 4,
+      "who": "you",
+      "action": {
+        "type": "evolve",
+        "cardId": "reference-0-12",
+        "targetInstanceId": "reference-0-15"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 38,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 696,
+      "dispatch": true,
+      "deckAfter": 38
+    },
+    {
+      "step": 14,
+      "turn": 4,
+      "who": "you",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 0,
+        "target": 1
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 38,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 643,
+      "dispatch": true,
+      "deckAfter": 38
+    },
+    {
+      "step": 15,
+      "turn": 4,
+      "who": "you",
+      "action": {
+        "type": "play_supporter",
+        "cardId": "reference-0-45",
+        "selections": {
+          "bench": [
+            "reference-1-74"
+          ]
+        }
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 38,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 242,
+      "dispatch": true,
+      "deckAfter": 38
+    },
+    {
+      "step": 16,
+      "turn": 4,
+      "who": "you",
+      "action": {
+        "type": "use_ability",
+        "sourceInstanceId": "reference-0-15",
+        "abilityId": "reference-46046-ability-0",
+        "selections": {
+          "target": [
+            "reference-1-74"
+          ]
+        }
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 38,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 54,
+      "dispatch": true,
+      "deckAfter": 38
+    },
+    {
+      "step": 17,
+      "turn": 4,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-35",
+        "selections": {
+          "cards": [
+            "reference-0-53"
+          ]
+        }
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 38,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 64,
+      "dispatch": true,
+      "deckAfter": 38
+    },
+    {
+      "step": 18,
+      "turn": 4,
+      "who": "you",
+      "action": {
+        "type": "end_turn"
+      },
+      "reason": "fallback",
+      "removed": 0,
+      "deckBefore": 38,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 61,
+      "dispatch": true,
+      "deckAfter": 38
+    },
+    {
+      "step": 19,
+      "turn": 5,
+      "who": "ai",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 3,
+        "target": "active"
+      },
+      "reason": "teacher_tree",
+      "removed": 0,
+      "deckBefore": 43,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 218,
+      "dispatch": true,
+      "deckAfter": 43
+    },
+    {
+      "step": 20,
+      "turn": 5,
+      "who": "ai",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-1-70",
+        "energyIds": [
+          "reference-1-118"
+        ]
+      },
+      "reason": "teacher_tree",
+      "removed": 0,
+      "deckBefore": 43,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 179,
+      "dispatch": true,
+      "deckAfter": 43
+    },
+    {
+      "step": 21,
+      "turn": 5,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 43,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 128,
+      "dispatch": true,
+      "deckAfter": 43
+    },
+    {
+      "step": 22,
+      "turn": 5,
+      "who": "you",
+      "action": {
+        "type": "resolve_reference_choice",
+        "benchInstanceId": "reference-0-17"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 38,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 27,
+      "dispatch": true,
+      "deckAfter": 37
+    },
+    {
+      "step": 23,
+      "turn": 6,
+      "who": "you",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 2,
+        "target": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 37,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 575,
+      "dispatch": true,
+      "deckAfter": 37
+    },
+    {
+      "step": 24,
+      "turn": 6,
+      "who": "you",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-10",
+        "energyIds": []
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 37,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 292,
+      "dispatch": true,
+      "deckAfter": 37
+    },
+    {
+      "step": 25,
+      "turn": 6,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-20"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 37,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 139,
+      "dispatch": true,
+      "deckAfter": 35
+    },
+    {
+      "step": 26,
+      "turn": 6,
+      "who": "you",
+      "action": {
+        "type": "play_supporter",
+        "cardId": "reference-0-43",
+        "selections": {
+          "bench": [
+            "reference-1-74"
+          ]
+        }
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 35,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 174,
+      "dispatch": true,
+      "deckAfter": 35
+    },
+    {
+      "step": 27,
+      "turn": 6,
+      "who": "you",
+      "action": {
+        "type": "end_turn"
+      },
+      "reason": "fallback",
+      "removed": 0,
+      "deckBefore": 35,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 55,
+      "dispatch": true,
+      "deckAfter": 35
+    },
+    {
+      "step": 28,
+      "turn": 7,
+      "who": "ai",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 5,
+        "target": "active"
+      },
+      "reason": "teacher_tree",
+      "removed": 0,
+      "deckBefore": 42,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 280,
+      "dispatch": true,
+      "deckAfter": 42
+    },
+    {
+      "step": 29,
+      "turn": 7,
+      "who": "ai",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-1-70",
+        "energyIds": [
+          "reference-1-110"
+        ]
+      },
+      "reason": "teacher_tree",
+      "removed": 0,
+      "deckBefore": 42,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 223,
+      "dispatch": true,
+      "deckAfter": 42
+    },
+    {
+      "step": 30,
+      "turn": 7,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 42,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 176,
+      "dispatch": true,
+      "deckAfter": 42
+    },
+    {
+      "step": 31,
+      "turn": 7,
+      "who": "you",
+      "action": {
+        "type": "resolve_reference_choice",
+        "benchInstanceId": "reference-0-17"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 35,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 37,
+      "dispatch": true,
+      "deckAfter": 34
+    },
+    {
+      "step": 32,
+      "turn": 8,
+      "who": "you",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 1,
+        "target": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 34,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 351,
+      "dispatch": true,
+      "deckAfter": 34
+    },
+    {
+      "step": 33,
+      "turn": 8,
+      "who": "you",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-7",
+        "energyIds": []
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 34,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 156,
+      "dispatch": true,
+      "deckAfter": 34
+    },
+    {
+      "step": 34,
+      "turn": 8,
+      "who": "you",
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-0-22"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 34,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 87,
+      "dispatch": true,
+      "deckAfter": 34
+    },
+    {
+      "step": 35,
+      "turn": 8,
+      "who": "you",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 34,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 71,
+      "dispatch": true,
+      "deckAfter": 34
+    },
+    {
+      "step": 36,
+      "turn": 9,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 41,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 657,
+      "dispatch": true,
+      "deckAfter": 41
+    },
+    {
+      "step": 37,
+      "turn": 9,
+      "who": "you",
+      "action": {
+        "type": "resolve_reference_choice",
+        "benchInstanceId": "reference-0-17"
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 34,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 20,
+      "dispatch": true,
+      "deckAfter": 33
+    },
+    {
+      "step": 38,
+      "turn": 10,
+      "who": "you",
+      "action": {
+        "type": "attach_energy",
+        "cardIndex": 1,
+        "target": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 33,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 180,
+      "dispatch": true,
+      "deckAfter": 33
+    },
+    {
+      "step": 39,
+      "turn": 10,
+      "who": "you",
+      "action": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-8",
+        "energyIds": []
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 33,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 91,
+      "dispatch": true,
+      "deckAfter": 33
+    },
+    {
+      "step": 40,
+      "turn": 10,
+      "who": "you",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_strategy",
+      "removed": 0,
+      "deckBefore": 33,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 61,
+      "dispatch": true,
+      "deckAfter": 33
+    },
+    {
+      "step": 41,
+      "turn": 11,
+      "who": "ai",
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "reason": "public_terminal_win",
+      "removed": 0,
+      "deckBefore": 40,
+      "legal": true,
+      "privateClear": true,
+      "unchanged": true,
+      "ms": 412,
+      "dispatch": true,
+      "deckAfter": 40
+    }
+  ],
+  "terminal": {
+    "status": "finished",
+    "winner": "ai",
+    "turn": 11,
+    "players": [
+      {
+        "id": "you",
+        "deck": 33,
+        "prizes": 6
+      },
+      {
+        "id": "ai",
+        "deck": 40,
+        "prizes": 0
+      }
+    ]
+  },
+  "failure": null,
+  "maxTurnMs": 1760,
+  "over10": 0
+}
