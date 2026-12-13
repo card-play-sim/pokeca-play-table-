@@ -1,0 +1,283 @@
+{
+  "matchId": "match-mxlx9vr9-s2mvd15q8v",
+  "policy": "teacher-pro-public-v2",
+  "baseline": "741b99f1edf0b020369222fbfd9736a0a33e0d41",
+  "source": "user-exported summary, not full legal menu/state",
+  "winner": "you",
+  "events": 294,
+  "decisions": 42,
+  "recordedTransitions": 0,
+  "turns": [
+    {
+      "turn": 1,
+      "actions": [
+        "play_item",
+        "bench_basic",
+        "attach_energy",
+        "play_item",
+        "end_turn"
+      ],
+      "maxTurnMs": 199
+    },
+    {
+      "turn": 3,
+      "actions": [
+        "retreat",
+        "attack_turn"
+      ],
+      "maxTurnMs": 153
+    },
+    {
+      "turn": 5,
+      "actions": [
+        "retreat",
+        "play_item",
+        "attach_energy",
+        "attack_turn"
+      ],
+      "maxTurnMs": 237
+    },
+    {
+      "turn": 7,
+      "actions": [
+        "attack_turn"
+      ],
+      "maxTurnMs": 135
+    },
+    {
+      "turn": 9,
+      "actions": [
+        "attack_turn"
+      ],
+      "maxTurnMs": 151
+    },
+    {
+      "turn": 10,
+      "actions": [
+        "resolve_reference_choice"
+      ],
+      "maxTurnMs": 105
+    },
+    {
+      "turn": 11,
+      "actions": [
+        "retreat",
+        "play_supporter",
+        "bench_basic",
+        "attach_energy",
+        "end_turn"
+      ],
+      "maxTurnMs": 238
+    },
+    {
+      "turn": 13,
+      "actions": [
+        "attach_energy",
+        "play_supporter",
+        "play_item",
+        "retreat",
+        "bench_basic",
+        "attack_turn"
+      ],
+      "maxTurnMs": 484
+    },
+    {
+      "turn": 14,
+      "actions": [
+        "resolve_reference_choice"
+      ],
+      "maxTurnMs": 110
+    },
+    {
+      "turn": 15,
+      "actions": [
+        "attach_energy",
+        "bench_basic",
+        "play_supporter",
+        "evolve",
+        "play_item",
+        "play_item",
+        "play_item",
+        "bench_basic",
+        "bench_basic",
+        "play_stadium",
+        "end_turn"
+      ],
+      "maxTurnMs": 487
+    },
+    {
+      "turn": 16,
+      "actions": [
+        "resolve_reference_choice"
+      ],
+      "maxTurnMs": 123
+    },
+    {
+      "turn": 17,
+      "actions": [
+        "play_supporter",
+        "end_turn"
+      ],
+      "maxTurnMs": 56
+    },
+    {
+      "turn": 19,
+      "actions": [
+        "play_stadium",
+        "end_turn"
+      ],
+      "maxTurnMs": 141
+    }
+  ],
+  "findings": [
+    {
+      "turn": 5,
+      "fact": "Switched from Budew to Marnie's Impidimp; equal observed damage 10; item denial lost, alternative legality unknown"
+    },
+    {
+      "turns": [
+        7,
+        9
+      ],
+      "fact": "only attack decisions; legal preparation availability unknown"
+    },
+    {
+      "turns": [
+        10,
+        11,
+        13
+      ],
+      "fact": "opponent Great Tree placement; no AI use recorded"
+    },
+    {
+      "turns": [
+        15,
+        19
+      ],
+      "fact": "Spikemuth Gym placement without use; targets in deck unknown"
+    },
+    {
+      "turns": [
+        10,
+        12,
+        14,
+        16,
+        18,
+        20
+      ],
+      "fact": "human knocks out basics/supports with direct counter placement; actual target alternatives unknown"
+    }
+  ],
+  "sourceFindings": {
+    "baseline": "engine/pokeca_ai_baseline_policy.cjs:106 fallback priority omits use_stadium",
+    "strategy": "engine/pokeca_ai_strategy.cjs effectPlan looks up own hand for use_stadium; preparationRank accepts type but receives no stadium plan; tree allowed excludes use_stadium",
+    "runtime": "engine/pokeca_reference_effect_runtime.cjs stadiumCanUse checks actor/turn/conditions, not placer; publicAIPreparation excludes use_stadium, private searches intentionally not simulated"
+  },
+  "regressions": [
+    [
+      "A",
+      "Equal damage item lock vs normal attack"
+    ],
+    [
+      "B",
+      "Correct switch to main attack"
+    ],
+    [
+      "C",
+      "Opponent-owned Great Tree eligible evolution"
+    ],
+    [
+      "D",
+      "Ineligible Great Tree"
+    ],
+    [
+      "E",
+      "Spikemuth Gym useful search"
+    ],
+    [
+      "F",
+      "Spikemuth Gym no target"
+    ],
+    [
+      "G",
+      "Information before energy for counter transfer"
+    ],
+    [
+      "H",
+      "Eliminate evolution base with direct counters"
+    ],
+    [
+      "I",
+      "Prioritize prize route"
+    ],
+    [
+      "J",
+      "Bench damage protection vs counters"
+    ],
+    [
+      "K",
+      "KO retaliation risk"
+    ],
+    [
+      "L",
+      "Prize reduction"
+    ],
+    [
+      "M",
+      "Opponent ability switch escape"
+    ],
+    [
+      "N",
+      "Remove pre-evolution attacker"
+    ],
+    [
+      "O",
+      "No useful preparation, attack best"
+    ]
+  ],
+  "workstreams": [
+    "reuse match2 disruption context",
+    "stadium placement/use/replacement with canonical legal menus",
+    "item-lock continuation and release tradeoff",
+    "role removal and future attack denial; no double-count with prize value",
+    "typed preparation and pre-attack information",
+    "damage vs direct counter effect, KO reactions and prize reduction via canonical engine",
+    "tree diagnostics separate attempted and selected routes",
+    "preserve exact terminal gates and hidden information isolation"
+  ],
+  "metrics": [
+    "mainCompletionTurn",
+    "effectiveItemLockContinuity",
+    "usefulStadiumUse",
+    "attackDenialByEvolutionKO",
+    "productiveAttachments",
+    "targetSelectionOutcome",
+    "prizeExchangeEfficiency",
+    "treeUtility",
+    "terminalWinDiscovery",
+    "avoidableImmediateLoss",
+    "legality",
+    "privacy",
+    "actionAndTurnTiming"
+  ],
+  "gates": {
+    "savedOrTournamentDecksOnly": true,
+    "pairedSeatsAndFirstPlayer": true,
+    "stages": [
+      10,
+      100,
+      500,
+      1000
+    ],
+    "expandOnlyOnImprovement": true,
+    "actionMs": 5000,
+    "turnMs": 10000,
+    "additionalPaidAPI": false,
+    "publicUnchanged": true
+  },
+  "priorRegression": {
+    "run": 49121410907,
+    "status": "failed",
+    "reason": "fixture assumed SWITCH_SELF_ATTACK for Meowth ex's attack; exact mechanic still needs inspection; do not relax assertion without checking actual effect"
+  }
+}
