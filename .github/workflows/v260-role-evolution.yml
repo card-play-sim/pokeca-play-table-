@@ -1,0 +1,28 @@
+name: v260 role aware evolution ablation
+on:
+  push:
+    branches: [research/v260-human-strategy-20261213]
+    paths:
+      - '.github/workflows/v260-role-evolution.yml'
+      - 'research/teacher-ai/v260-role-evolution*.cjs'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Recheck extended role descriptors
+        run: node research/teacher-ai/v260-dynamic-roles.test.cjs
+      - name: Compare legal evolution targets
+        run: node research/teacher-ai/v260-role-evolution.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v260-role-evolution
+          path: test-results/v260-*.json
+          if-no-files-found: warn
