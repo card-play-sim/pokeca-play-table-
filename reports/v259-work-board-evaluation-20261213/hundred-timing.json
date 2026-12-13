@@ -1,0 +1,24 @@
+{
+  "games": 100,
+  "variants": {
+    "evaluation": {
+      "actions": 4151,
+      "queries": 729560,
+      "reused": 25629,
+      "decisionsWithReuse": 3058,
+      "p50ActionMs": 159.72775199997704,
+      "p95ActionMs": 996.7288980000012,
+      "maxActionMs": 1636.3622800000012
+    },
+    "revised": {
+      "actions": 4252,
+      "queries": 0,
+      "reused": 0,
+      "decisionsWithReuse": 0,
+      "p50ActionMs": 167.78110000002198,
+      "p95ActionMs": 885.3970570000238,
+      "maxActionMs": 2051.0422680000192
+    }
+  },
+  "breached": []
+}
