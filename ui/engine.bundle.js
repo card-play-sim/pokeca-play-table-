@@ -619,6 +619,25 @@ function policyCandidates(game, playerId, observation, actions) {
  }
  return result;
 }
+// Only public, deterministic terminal proofs can alter the AI menu. This
+// opt-in is used by the live application, not by human or replay dispatch.
+function publicTerminalSafety(observation,playerId,actions,{expired=()=>false}={}){
+ if(!observation?.referenceEffectValidation||observation.status!=='active'||observation.pendingPrizeSelection||observation.pendingReferenceChoice||observation.turnPlayer!==playerId||
+    Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==playerId&&(p.hand?.length||p.strategyDeckProfile)))return {actions,win:null};
+ const runtime=require('./pokeca_reference_effect_runtime');
+ const losses=new Set();
+ for(const a of actions){
+  if(expired())break;
+  if(!['attack_turn','use_ability','discard_fossil','end_turn'].includes(a.type))continue;
+  try{
+   const result=runtime.previewAITerminal(observation,playerId,a);
+   if(result?.outcome==='win')return {actions:[a],win:a};
+   if(result?.outcome==='loss')losses.add(a);
+  }catch(_){/* Unknown does not imply either win or loss. */}
+ }
+ const safe=actions.filter(a=>!losses.has(a));
+ return {actions:safe.length?safe:actions,win:null};
+}
 function getAIPolicyOptions(game,playerId,options){
  const legal=getLegalActions(game,playerId,options),observation=Adapter.view(game,playerId);
  return {observation,legalActions:[...policyCandidates(game,playerId,observation,legal.actions).values()].map(x=>x.shown),
@@ -639,7 +658,7 @@ async function chooseAndDispatch(port,playerId,policy,options){
  const dispatched=legalChoice?port.dispatch(playerId,legalChoice,{origin:'AI'}):port.dispatch(playerId,{type:'invalid_ai_selection',requestedAction:chosen ?? null},{origin:'AI'});
  return {...dispatched,aiDiagnostic:{searchMs,decisionMs,dispatchMs:performance.now()-start-searchMs-decisionMs,candidateCount:legal.actions.length,truncated:legal.truncated,actionType:typeof chosen?.type==='string'?chosen.type:'unknown'}};
 }
-module.exports={getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
+module.exports={publicTerminalSafety,getLegalActions,getAIPolicyOptions,chooseAndDispatch,avoidRepeatedEnergyCycles};
 
 },"pokeca_ai_turn":function(require,module,exports){
 'use strict';
@@ -7836,6 +7855,11 @@ function projectView(view,viewer){
  if(['ATTACK_COIN_SELF_SWAP','ATTACK_BOTH_HAND_ENERGY','ATTACK_PRIVATE_DECK_CHOICE','DECK_POKEMON_SEARCH','TOOL_KO_SEARCH','TRAINER_HAND_TRIM','TRAINER_COIN_ENERGY','ABILITY_DRAW_OPTIONAL_BOTTOM'].includes(choice?.kind)&&choice.playerId!==viewer)view.pendingReferenceChoice={kind:choice.kind,playerId:choice.playerId};
  for(const p of view.players){if(p.prizeSlots){if(p.referenceFaceUpPrizes)p.faceUpPrizes=p.prizeSlots.map(x=>x?p.referenceFaceUpPrizes[x]||null:null);p.prizeSlots=p.prizeSlots.map(x=>x?true:null);}delete p.referenceFaceUpPrizes;}
  for(const e of view.history){
+  // Knockout receipts can contain prize IDs even before a prize is revealed.
+  if(e.type==='knockout'&&e.details&&e.details.playerId!==viewer){
+   delete e.details.prizeCardId;
+   delete e.details.prizeCardIds;
+  }
   if(['TRAINER_PRIZE_HAND_SWAP','ATTACK_PRIZE_REVEAL_BONUS'].includes(e.details?.mechanic)){delete e.details.prizeInstanceId;delete e.details.previousPrizeInstanceId;}
   if(e.details?.privateTo&&e.details.privateTo!==viewer)e.details={command:e.details.command,privateTo:e.details.privateTo,redacted:true};
   if(e.type==='draw'&&e.details?.playerId!==viewer)e.details={playerId:e.details?.playerId,count:e.details?.count,redacted:true};
@@ -8175,6 +8199,69 @@ function publicAcceleration(plan,action){
   !plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&Array.isArray(action.selections?.energy)&&
   action.selections.energy.length>0;
 }
+function previewAITerminal(observation,actor,action){
+ if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
+ const own=player(observation,actor);
+ const type=action.type;
+ const ability=type==='use_ability'&&record(field(own).find(mon=>id(mon)===action.sourceInstanceId))
+   ?.abilities.find(a=>a.effectId===action.abilityId)?.plan;
+ const attack=type==='attack_turn'&&attackForAction(observation,own.active,action)?.plan;
+ // Effects needing hidden identities or chance cannot prove an outcome.
+ const publicCommands=['ADD_STATE','PLACE_DAMAGE_COUNTERS','DAMAGE','DISCARD','ATTACH_ENERGY','SWITCH'];
+ const publicMultiAttack=attack?.commands?.some(command=>['DAMAGE','PLACE_DAMAGE_COUNTERS','KNOCKOUT'].includes(command))&&
+  attack.commands.every(command=>publicCommands.includes(command)||command==='KNOCKOUT')&&
+  !attack.mechanic?.includes('COIN')&&!action.referenceTrainerCoinStart;
+ const eligible=type==='end_turn'||type==='discard_fossil'||
+   ability?.selfKnockout&&ability.commands.every(command=>publicCommands.includes(command))||
+   attack&&previewAIAttack(observation,actor,action,{evaluateKnockout:true,publicEnergyMove:true}).exact;
+ if(!eligible&&!publicMultiAttack)return null;
+ const next=copy(observation);
+ const opaque=(side,zone,count)=>Array.from({length:count},(_,i)=>({id:'ai-preview:'+side.id+':'+zone+':'+i,kind:'unknown'}));
+ for(const side of next.players){
+  if(!Number.isSafeInteger(side.deckCount)||side.deckCount<0||!Number.isSafeInteger(side.handCount)||side.handCount<0)return null;
+  side.deck=opaque(side,'deck',side.deckCount);
+  side.prizeCards=opaque(side,'prize',side.prizes);
+  if(side.id!==actor)side.hand=opaque(side,'hand',side.handCount);
+  if(side.prizeSlots){
+   let index=0;
+   side.prizeSlots=side.prizeSlots.map(slot=>slot?side.prizeCards[index++]?.id:null);
+  }
+ }
+ publicAIPreviewGames.add(next);
+ try{
+  execute(next,actor,action);
+  afterAction(next,observation,actor,action);
+  // Taking the entire remaining prize pile has no discretionary outcome.
+  for(let i=0;i<2;i++){
+   const pending=next.pendingPrizeSelection;
+   if(!pending||pending.count!==player(next,pending.playerId).prizes)break;
+   const recipient=player(next,pending.playerId);
+   const slots=recipient.prizeSlots.flatMap((slot,i)=>slot?[i]:[]);
+   const before=copy(next);
+   functions().Core.takeSelectedPrizes(next,recipient.id,slots);
+   afterAction(next,before,recipient.id,{type:'take_prizes',slots});
+  }
+  let outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
+  // For simultaneous KOs the remaining mandatory prize count, not card
+  // identity, determines the two public victory conditions.
+  const mandatory=next.pendingPrizeSelection;
+  if(!outcome&&next.referenceSimultaneousKnockout===true&&mandatory&&!next.pendingReferenceChoice&&!next.referenceHandResetAfterPrize){
+   const recipient=next.players.find(p=>p.id===mandatory.playerId);
+   if(recipient&&Number.isInteger(mandatory.count)&&mandatory.count>0&&mandatory.count<=recipient.prizes){
+    const scores=next.players.map(side=>Number(side.prizes-(side===recipient?mandatory.count:0)===0)+Number(field(opponent(next,side.id)).length===0));
+    if(scores.some(Boolean))outcome=scores[0]===scores[1]?'draw':next.players[scores[0]>scores[1]?0:1].id===actor?'win':'loss';
+   }
+  }
+  const pending=next.pendingPrizeSelection;
+  const taken=own.prizes-player(next,actor).prizes+(pending?.playerId===actor?pending.count:0);
+  const knockouts=next.history.slice(observation.history.length).filter(row=>row.type==='knockout');
+  return {outcome,taken,knockouts:knockouts.length};
+ }catch(_){/* The public projection could not resolve this action. */}
+ finally{publicAIPreviewGames.delete(next);}
+ return null;
+}
+
 function previewAITransition(observation,actor,action,{tactical=false}={}){
  if(!observation.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&p.hand?.length))return null;
@@ -8354,7 +8441,7 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
 
 },"pokeca_reference_validation_adapter":function(require,module,exports){
 'use strict';
@@ -10293,7 +10380,7 @@ function takeSelectedPrizes(game,playerId,slots){
   delete game.pendingPrizeSelection;
   record(game,'prize_selected',{playerId,slots,prizeCount:slots.length,prizeCardIds:ids});
   const opponent=opponentOf(game,playerId);
-  if(!p.prizes||(!opponent.active&&!game.pendingReferenceChoice)){game.status='finished';game.winner=playerId;}
+  if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}
   return {prizeCount:slots.length};
 }
 function effectAttack(game, playerId, action) {
@@ -10561,7 +10648,7 @@ function auditGameState(game) {
     if (Array.isArray(p.prizeCards) && p.prizeCards.length !== p.prizes) errors.push(`${p.id}: prizeCards length does not match prizes`);
     if (Array.isArray(p.bench) && p.bench.length > (game.referenceEffectValidation?require("./pokeca_reference_effect_runtime").benchAuditLimit(game,p):5)) errors.push(`${p.id}: bench exceeds five Pokémon`);
     if (typeof p.normalEnergyAttached !== 'boolean') errors.push(`${p.id}: normalEnergyAttached must be boolean`);
-    if (p.active === null && (!Array.isArray(p.bench) || p.bench.length === 0) && game.status === 'active' && game.phase !== 'setup') errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);
+    if (p.active === null && (!Array.isArray(p.bench) || p.bench.length === 0) && game.status === 'active' && game.phase !== 'setup' && !(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true && game.pendingPrizeSelection && Number.isInteger(game.pendingPrizeSelection.count) && game.pendingPrizeSelection.count > 0 && game.players.some(side => side.id === game.pendingPrizeSelection.playerId && game.pendingPrizeSelection.count <= side.prizes))) errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);
   }
   return result(errors);
 }
@@ -11308,4 +11395,4 @@ function createUIPort({getGame, setGame, onChange = () => {}, onSessionChange = 
 }
 module.exports = {createUIPort};
 
-}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();
+}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,publicTerminalSafety:req('pokeca_ai_port').publicTerminalSafety,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();

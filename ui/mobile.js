@@ -1,5 +1,5 @@
 'use strict';
-window.PokecaMobileBuild='259';
+window.PokecaMobileBuild='260';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;
@@ -2089,7 +2089,14 @@ window.PokecaMobileBuild='259';
           await opponentReplay?.done;
           if(port.getSessionId()!==session||game.status!=='active')throw Error('対戦が終了または切り替わりました');
           const withoutDraw=legalActions.filter(action=>action.type!=='draw');
-          const candidates=isProMatch()&&!withoutDraw.length?legalActions:withoutDraw;
+          const originalCandidates=isProMatch()&&!withoutDraw.length?legalActions:withoutDraw;
+          const gateStarted=performance.now();
+          // The deterministic gate is shared by both live AI modes; a
+          // time-limited scan makes only proven losses unavailable.
+          const safety=Pokeca.publicTerminalSafety(observation,'ai',originalCandidates,{expired:()=>performance.now()-gateStarted>=120});
+          const candidates=safety.actions;
+          menuMs+=performance.now()-gateStarted;
+          if(safety.win&&!isProMatch())return safety.win;
           const input={legalActions:candidates,observation};
           if(isProMatch())return chooseProAction(observation,candidates,session,menuMs);
           if(!showAITraining)return Pokeca.chooseTacticalCandidate(input);

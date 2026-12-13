@@ -102,6 +102,10 @@ replaceOnceOrPresent(
 // Restore the previously verified AI gateway on every regeneration, including after main updates.
 put('pokeca_ai_port',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'));
 replaceOnceOrPresent("getLegalActions:req('pokeca_ai_port').getLegalActions,","getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,");
+replaceOnceOrPresent("getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,","getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,publicTerminalSafety:req('pokeca_ai_port').publicTerminalSafety,");
+// Preserve pending simultaneous-KO prize transaction and defer terminal resolution to the reference runtime.
+replaceOnceOrPresent("game.status === 'active' && game.phase !== 'setup') errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);","game.status === 'active' && game.phase !== 'setup' && !(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true && game.pendingPrizeSelection && Number.isInteger(game.pendingPrizeSelection.count) && game.pendingPrizeSelection.count > 0 && game.players.some(side => side.id === game.pendingPrizeSelection.playerId && game.pendingPrizeSelection.count <= side.prizes))) errors.push(`${p.id}: no Active Pokémon and no Benched Pokémon while game is active`);");
+replaceOnceOrPresent("if(!p.prizes||(!opponent.active&&!game.pendingReferenceChoice)){game.status='finished';game.winner=playerId;}","if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}");
 if(process.argv.includes('--check')){
  if(bundle!==fs.readFileSync('ui/engine.bundle.js','utf8')||plans!==fs.readFileSync('data/reference-effects/plans.json','utf8'))throw Error('REFERENCE_BUNDLE_STALE');
 }else{fs.writeFileSync('ui/engine.bundle.js',bundle);fs.writeFileSync('data/reference-effects/plans.json',plans);}
