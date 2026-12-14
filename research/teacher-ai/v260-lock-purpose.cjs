@@ -31,10 +31,40 @@ function filterLockPurpose(input,runtime,{expired=()=>false,exchange,payment}={}
      if(a.type!=='attach_energy')return 0;
      const c=target(a),e=own.hand?.[a.cardIndex];
      if(!c||!regular(e))return 0;
-     const before=runtime.energyUnits(c),after=runtime.energyUnits({...c,energyCards:[...(c.energyCards??[]),e]});
-     return Math.max(0,...(rec(c)?.attacks??[]).filter(w=>Number.parseInt(w.damage,10)>=70).map(w=>{
-       const b=payment(w.cost,before),n=payment(w.cost,after);return b&&n?b.total-n.total:0;
-     }));
+     const gainOn=(mon,strict=false)=>{
+       const before=runtime.energyUnits(mon),after=runtime.energyUnits({...mon,energyCards:[...(mon.energyCards??[]),e]});
+       return Math.max(0,...(rec(mon)?.attacks??[]).filter(w=>Number.parseInt(w.damage,10)>=70&&(!strict||
+         (/^\d+$/.test(String(w.damage))&&['VANILLA_DAMAGE','PHANTOM'].includes(w.plan?.mechanic)&&!w.plan?.costOverride))).map(w=>{
+         const b=payment(w.cost,before),n=payment(w.cost,after);return b&&n?b.total-n.total:0;
+       }));
+     };
+     const now=gainOn(c);
+     if(now>0||expired())return now;
+     // A low-damage basic can be the energy holder for a future main attack.
+     // Only model evolution cards actually visible in our hand, not deck order
+     // or inferred draws. Forecast only printed costs, not legal attacks.
+     const hand=own.hand??[],attached=c.energyCards??[];
+     if(attached.some(x=>!regular(x)))return 0;
+     const chain=[{mon:c,used:[]}];
+     let best=0;
+     for(let j=0;j<chain.length;j++){
+       if(expired()||chain.length>24)return 0;
+       const row=chain[j];
+       if(row.used.length>=2)continue;
+       const print=row.mon.evolutionCards?.at(-1)??row.mon;
+       const species=print.species||rec(row.mon)?.name||print.name;
+       if(!species)continue;
+       for(let k=0;k<hand.length;k++){
+         if(expired())return 0;
+         const h=hand[k];
+         if(h.kind!=='pokemon'||h.evolvesFrom!==species||row.used.includes(k))continue;
+         const future={...h,energyCards:attached,damage:c.damage??0};
+         if(Number.isFinite(future.hp)&&future.hp<=(c.damage??0))continue;
+         chain.push({mon:future,used:[...row.used,k]});
+         best=Math.max(best,gainOn(future,true));
+       }
+     }
+     return best;
    };
    const alternative=menu.some(a=>!expired()&&gain(a)>0);
    if(alternative)for(const a of menu){
@@ -94,7 +124,7 @@ function runTests(filter){
  const own={id:'ai',active:bud,bench:[d,p],hand:[e],prizes:6},opp={id:'you',active:{hp:280,damage:0},prizes:6};
  const state={referenceEffectValidation:true,status:'active',turnPlayer:'ai',players:[own,opp]};
  const after={...state,players:[{...own,active:d,bench:[bud,p]},opp]};
- const runtime={record:c=>c?.rec,energyUnits:c=>(c.energyCards??[]).map(()=>['超']),previewAITerminal:()=>({taken:0,outcome:null}),previewAIAttack:()=>({exact:true,damage:10}),previewAITransition:()=>after,previewAIOptions:()=>({moves:[lock]})};
+ const runtime={record:c=>c?.rec,energyUnits:c=>(c.energyCards??[]).map(e=>[e.energyType??'超']),previewAITerminal:()=>({taken:0,outcome:null}),previewAIAttack:()=>({exact:true,damage:10}),previewAITransition:()=>after,previewAIOptions:()=>({moves:[lock]})};
  const opt={exchange:()=>0,payment:(cost,units)=>({total:Math.max(0,cost.length-units.length)})};
  const input={observation:state,legalActions:[lock,ret,attachS,attachP,prep,end]};
  const run=(i=input,r=runtime,o=opt)=>filter(i,r,o);
@@ -120,6 +150,29 @@ function runTests(filter){
  check('stronger attack route retained',run(input,{...runtime,record:c=>c===d?{...d.rec,attacks:[w('VANILLA_DAMAGE',100,['超'])]}:c?.rec}).input.legalActions.includes(ret));
  check('last opponent prize protected',run({...input,observation:{...state,players:[own,{...opp,prizes:1}]}}).declined.length===0);
  check('special energy attachment preserved',run({...input,observation:{...state,players:[{...own,hand:[{...e,isSpecial:true}]},opp]}}).input.legalActions.includes(attachS));
+
+ const attachD={type:'attach_energy',target:0,cardIndex:0};
+ const evo=(name,from,cost,damage=200,plan={mechanic:'VANILLA_DAMAGE'})=>({id:name,name,kind:'pokemon',hp:200,evolvesFrom:from,rec:{attacks:[{damage,cost,plan}],abilities:[]}});
+ const future=(hand,opts={})=>{
+   const nextOwn={...own,hand};
+   return {...input,observation:{...state,players:[nextOwn,opp]},legalActions:[lock,attachS,attachD,end],...opts};
+ };
+ const typed={...e,energyType:'超'};
+ const stage=evo('ドロンチ','ドラメシヤ',['炎','超']);
+ const weak=evo('ドロンチ','ドラメシヤ',['超'],10);
+ const final=evo('ドラパルトex','ドロンチ',['炎','超'],200,{mechanic:'PHANTOM'});
+ const testFuture=(i)=>filter(i,runtime,{exchange:()=>0,payment:rolePayment});
+ check('future evolution payment gain',!testFuture(future([typed,stage])).input.legalActions.includes(attachS));
+ check('future holder attachment retained',testFuture(future([typed,stage])).input.legalActions.includes(attachD));
+ check('two visible evolutions reach main attack',!testFuture(future([typed,weak,final])).input.legalActions.includes(attachS));
+ check('unmatched energy does not prove future gain',testFuture(future([{...typed,energyType:'水'},stage])).input.legalActions.includes(attachS));
+ check('missing intermediate does not prove future gain',testFuture(future([typed,final])).input.legalActions.includes(attachS));
+ check('unknown variable damage not guessed',testFuture(future([typed,evo('ドロンチ','ドラメシヤ',['超'],'200+')])).input.legalActions.includes(attachS));
+ check('unknown cost override not guessed',testFuture(future([typed,evo('ドロンチ','ドラメシヤ',['超'],200,{mechanic:'VANILLA_DAMAGE',costOverride:{}})])).input.legalActions.includes(attachS));
+ check('future energy already funded not needed',testFuture(future([typed,evo('ドロンチ','ドラメシヤ',[],200)])).input.legalActions.includes(attachS));
+ const fixture=future([typed,weak,final]),snapshot=JSON.stringify(fixture);
+ testFuture(fixture);
+ check('future chain does not mutate observation',JSON.stringify(fixture)===snapshot);
  return n;
 }
 module.exports={filterLockPurpose:(input,runtime,options)=>filterLockPurpose(input,runtime,{...options,payment:rolePayment})};
