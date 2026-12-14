@@ -1,0 +1,83 @@
+{
+  "candidate": "00ff398df637cfb4d8a8391588f81463562d7a1f",
+  "base": "9e7186ba45ec13070270677defff904688a2ed0d",
+  "scope": "Canonical bundled engine with public runtime exports exposed in-memory; constructed turn-six fixtures from saved tournament deck cards, not original match replay. Tests use exact fetched research function and canonical legal gateway for explicitly dispatched sequence; development helper inspected separately. Full policy selection and full matches not tested.",
+  "mock": {
+    "scope": "mock runtime only",
+    "passed": 25
+  },
+  "rows": [
+    {
+      "label": "partial vs Shaymin",
+      "old": [],
+      "updated": [],
+      "bonus": 90,
+      "ms": 6,
+      "weakExchange": 134.9
+    },
+    {
+      "label": "full vs Shaymin",
+      "old": [],
+      "updated": [],
+      "bonus": 90,
+      "ms": 3,
+      "weakExchange": 134.9
+    },
+    {
+      "label": "attachable fire vs Shaymin",
+      "old": [],
+      "updated": [
+        "complete_main_on_bench_before_retreat"
+      ],
+      "bonus": 90,
+      "ms": 7,
+      "weakExchange": 134.9,
+      "development": "attach_energy",
+      "attachOK": true,
+      "retreatRestored": true,
+      "retreatOK": true,
+      "mainLegal": true,
+      "mainAttackOK": true
+    },
+    {
+      "label": "weak attack wins vs Chikorita",
+      "old": [],
+      "updated": [],
+      "bonus": 120,
+      "ms": 3,
+      "weakExchange": 10000
+    },
+    {
+      "label": "partial vs original Raging Bolt",
+      "old": [],
+      "updated": [],
+      "bonus": 0,
+      "ms": 3,
+      "weakExchange": 45.36
+    },
+    {
+      "label": "attachable fire vs Raging Bolt",
+      "old": [],
+      "updated": [
+        "complete_main_on_bench_before_retreat"
+      ],
+      "bonus": 0,
+      "ms": 7,
+      "weakExchange": 45.36,
+      "development": "attach_energy",
+      "attachOK": true,
+      "retreatRestored": true,
+      "retreatOK": true,
+      "mainLegal": true,
+      "mainAttackOK": true
+    },
+    {
+      "label": "attachable fire vs Raging Bolt with bench",
+      "old": [],
+      "updated": [],
+      "bonus": 0,
+      "ms": 5,
+      "weakExchange": 45.36
+    }
+  ]
+}
