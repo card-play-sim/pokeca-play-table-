@@ -1,4 +1,5 @@
 'use strict';
+const {publicLockBonus}=require('./v260-lock-pressure.cjs');
 // Research only. Compare lock continuation against a legal ordinary retreat
 // with a proven nonterminal prize-taking attack. The exchange value is a
 // public heuristic, not a proof against hidden opponent responses.
@@ -27,6 +28,8 @@ function chooseLockRelease(input,normal,runtime,{expired=()=>false,exchange,maxR
  if(!hit?.exact||!Number.isFinite(hit.damage)||hit.damage<=0||hit.damage>=opp.active.hp-opp.active.damage)return normal;
  const base=exchange(g,actor,hit,runtime,{probes:6,terminalThreats:true});
  if(!Number.isFinite(base)||expired())return normal;
+ const bonus=publicLockBonus(g,actor,runtime,expired);
+ if(expired())return normal;
  let best=normal,bestGain=0,tied=false;
  for(const a of retreats){
   if(expired())return normal;
@@ -47,7 +50,7 @@ function chooseLockRelease(input,normal,runtime,{expired=()=>false,exchange,maxR
     !v?.exact||!Number.isFinite(v.damage)||v.damage<opp.active.hp-opp.active.damage)continue;
    const trade=exchange(after,actor,v,runtime,{probes:6,terminalThreats:true});
    if(!Number.isFinite(trade)||trade<0||expired())continue;
-   const gain=trade-cost-base-(proof.taken===1?onePrizeMargin:multiPrizeMargin);
+   const gain=trade-cost-base-(proof.taken===1?onePrizeMargin:multiPrizeMargin)-bonus;
    if(gain>bestGain){best=a;bestGain=gain;tied=false;}
    else if(gain>0&&gain===bestGain&&best!==a)tied=true;
   }
