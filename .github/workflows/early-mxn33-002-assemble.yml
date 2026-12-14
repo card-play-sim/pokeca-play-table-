@@ -1,0 +1,48 @@
+name: EARLY-MXN33-002 candidate assembly and qualification
+on:
+  push:
+    branches: [research/ai-early-mxn33-002]
+    paths: ['.github/workflows/early-mxn33-002-assemble.yml']
+permissions:
+  contents: write
+concurrency:
+  group: early-mxn33-002-assemble
+  cancel-in-progress: false
+jobs:
+  assemble:
+    if: github.ref == 'refs/heads/research/ai-early-mxn33-002'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Apply saved candidate and verify canonical generation
+        run: |
+          set -euo pipefail
+          node research/teacher-ai/install-early-mxn33-002.cjs --apply
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-teacher-browser.cjs --check
+          node scripts/build-pwa-release.cjs
+          node scripts/build-pwa-release.cjs --check
+          node tests/v260-ai-terminal-safety.test.cjs
+          node tests/ai-pro-last-pokemon-self-ko.test.cjs
+          node tests/ai-pro-turn-budget.test.cjs
+          node tests/ai-standard-only.test.cjs
+          git diff --exit-code -- . ':(exclude)engine/pokeca_ai_strategy.cjs' ':(exclude)engine/pokeca_reference_effect_runtime.cjs' ':(exclude)ui/engine.bundle.js' ':(exclude)sw.js'
+          git diff --check
+      - name: Persist assembled candidate on research branch only
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- engine/pokeca_ai_strategy.cjs engine/pokeca_reference_effect_runtime.cjs ui/engine.bundle.js sw.js
+          git diff --cached --check
+          git commit -m 'Assemble verified EARLY-MXN33-002 research candidate'
+          git push origin HEAD:refs/heads/research/ai-early-mxn33-002
+          git rev-parse HEAD
+          echo 'Android-equivalent browser timing remains a separate required gate.'
