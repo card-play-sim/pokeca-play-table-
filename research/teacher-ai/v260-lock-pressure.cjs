@@ -1,6 +1,73 @@
 'use strict';
 // Research only; public observations and exact previews.
 const {rolePayment}=require('./v260-dynamic-roles.cjs');
+function ownDelayCost(g,actor,rt,expired=()=>false){
+ // A bounded, visible readiness estimate. Never assume a bench attack
+ // is legal, repeatable, or a prize proof; only reduce extra lock credit.
+ if(expired()||!g?.referenceEffectValidation||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return 0;
+ const own=g.players.find(p=>p.id===actor),opp=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!opp?.active||!Array.isArray(own.bench)||own.bench.length>8||!Number.isInteger(own.prizes)||own.prizes<2||own.prizes>6)return 0;
+ const remaining=opp.active.hp-opp.active.damage;
+ if(!Number.isFinite(remaining)||remaining<=0)return 0;
+ const holders=new Set();let pressure=0;
+ try{
+  for(const c of own.bench){
+   if(expired())return 0;
+   const id=c.id??c.cardId;
+   if(!id||id===(own.active.id??own.active.cardId)||!Number.isFinite(c.hp)||!Number.isFinite(c.damage)||c.hp<=c.damage)continue;
+   const attacks=rt.record(c)?.attacks;
+   if(!Array.isArray(attacks)||attacks.length>8)continue;
+   const units=rt.energyUnits(c);
+   for(const w of attacks){
+    if(expired())return 0;
+    if(!/^\d+$/.test(String(w.damage))||!['VANILLA_DAMAGE','PHANTOM'].includes(w.plan?.mechanic)||w.plan?.costOverride)continue;
+    const power=Number(w.damage);
+    if(power<100)continue;
+    const p=rolePayment(rt.publicResearch.cost(g,c,w),units);
+    if(p?.total!==0)continue;
+    holders.add(id);pressure=Math.max(pressure,power);
+   }
+  }
+  if(!holders.size||expired())return 0;
+  const prizeClass=rt.record(opp.active)?.facts?.prizeCount;
+  const finish=own.prizes<=3&&Number.isInteger(prizeClass)&&prizeClass>=1&&prizeClass<=3&&prizeClass>=own.prizes-1&&pressure*2>=remaining;
+  return expired()?0:(holders.size>=2?40:0)+(finish?45:0);
+ }catch{return 0;}
+}
+function runOwnDelayTests(){
+ const cases=[
+ ['one funded attacker, reserve unfinished',0,x=>{}],
+ ['two distinct funded attackers',40,x=>x.reserve.energyCards=[['炎']]],
+ ['two attacks on one holder not counted twice',0,x=>x.main.attacks.push({...x.main.attacks[0]})],
+ ['duplicate bench identifier not counted twice',0,x=>{x.reserve.id=x.main.id;x.reserve.energyCards=[['炎']];}],
+ ['reserve knocked out not counted',0,x=>{x.reserve.energyCards=[['炎']];x.reserve.damage=x.reserve.hp;}],
+ ['two prizes left and two-hit route',45,x=>x.own.prizes=2],
+ ['three prizes left with two-prize target',45,x=>x.own.prizes=3],
+ ['three prizes left with one-prize target',0,x=>{x.own.prizes=3;x.enemy.facts.prizeCount=1;}],
+ ['finish and reserve both ready',85,x=>{x.own.prizes=2;x.reserve.energyCards=[['炎']];}],
+ ['no plausible two-hit finish',0,x=>{x.own.prizes=2;x.enemy.hp=450;}],
+ ['unknown prize class no finish credit',0,x=>{x.own.prizes=2;delete x.enemy.facts.prizeCount;}],
+ ['unpaid main no finish credit',0,x=>{x.own.prizes=2;x.main.energyCards=[];}],
+ ['variable attack not guessed',0,x=>{x.own.prizes=2;x.main.attacks[0].damage='200+';}],
+ ['special cost override not guessed',0,x=>{x.own.prizes=2;x.main.attacks[0].plan.costOverride={};}],
+ ['non attack role not counted',0,x=>{x.own.prizes=2;x.main.attacks[0].plan.mechanic='ITEM_LOCK';}],
+ ['hidden hand rejected',0,x=>{x.own.prizes=2;x.opp.hand=[{id:'hidden'}];}],
+ ['deadline no reduction',0,x=>{x.own.prizes=2;x.expired=()=>true;}],
+ ['last prize left to terminal gate',0,x=>x.own.prizes=1]
+ ];
+ return cases.map(([name,expected,edit])=>{
+  const mon=(id,power,cost,energy)=>({id,hp:300,damage:0,energyCards:energy,attacks:[{damage:power,cost,plan:{mechanic:'VANILLA_DAMAGE'}}]});
+  const main=mon('main',200,['炎','超'],[['炎'],['超']]),reserve=mon('reserve',150,['炎'],[]),enemy=mon('enemy',30,['超','超','超'],[]);enemy.facts={prizeCount:2};
+  const own={id:'ai',active:{id:'lock',hp:30,damage:0},bench:[main,reserve],prizes:4},opp={id:'opp',active:enemy,bench:[],handCount:6,prizes:4};
+  const g={referenceEffectValidation:true,status:'active',turnPlayer:'ai',players:[own,opp]},rt={record:c=>({attacks:c.attacks,facts:c.facts}),energyUnits:c=>c.energyCards,publicResearch:{cost:(g,c,w)=>w.cost}};
+  const x={g,own,opp,main,reserve,enemy,rt,expired:()=>false};edit(x);
+  const before=JSON.stringify(g),actual=ownDelayCost(g,'ai',rt,x.expired);
+  if(actual!==expected||JSON.stringify(g)!==before)throw Error(name+': '+actual+' != '+expected);
+  const combined=publicLockBonus(g,'ai',rt,x.expired);
+  if(combined!==((x.opp.hand?.length||x.expired())?0:120-expected))throw Error(name+' combined bonus '+combined);
+  return {name,actual,combined,pass:true};
+ });
+}
 function publicLockBonus(g,actor,rt,expired=()=>false){
  // Extra margin only; never predict a private draw or promise a knockout.
  if(expired()||!g?.referenceEffectValidation||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return 0;
@@ -41,7 +108,8 @@ function publicLockBonus(g,actor,rt,expired=()=>false){
   }
  }catch{return 0;}
  const bonus=Math.min(120,35+10*Math.min(opp.handCount,7)+15*Math.max(0,3-opp.bench.length)-(near?45:0));
- return expired()?0:Math.max(0,bonus-risk);
+ const delay=ownDelayCost(g,actor,rt,expired);
+ return expired()?0:Math.max(0,bonus-risk-delay);
 }
 function runLockHorizonTests(){
  const cases=[
@@ -217,4 +285,4 @@ function runTests(){
 }
 
 module.exports={chooseLockPressure,publicLockBonus,retainLockAgainstRetreat};
-if(require.main===module)console.log(JSON.stringify({scope:'mock runtime',results:[...runTests(),...runLockValueTests(),...runLockHorizonTests()]}));
+if(require.main===module)console.log(JSON.stringify({scope:'mock runtime',results:[...runTests(),...runLockValueTests(),...runLockHorizonTests(),...runOwnDelayTests()]}));
