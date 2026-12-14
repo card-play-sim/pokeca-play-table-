@@ -1,9 +1,13 @@
 """Real DOM setup helper for tests that continue into a complete match."""
 async def finish_opening(page, bench=True):
+ await page.locator('#opening-order-next, #opening-start').wait_for()
+ if await page.locator('#opening-order-next').count():
+  next_step=page.locator('#opening-order-next')
+  if await next_step.is_disabled():
+   await page.locator('[data-opening-order="you"]').tap()
+  await next_step.tap()
  await page.locator('#opening-start').wait_for()
  if await page.locator('#opening-compact').count():
-  order=page.locator('[data-opening-order="you"]')
-  if await order.count():await order.tap()
   active=page.locator('[data-opening-basic=true]:enabled').first
   ident=await active.get_attribute('data-opening-card');await active.tap()
   if bench:

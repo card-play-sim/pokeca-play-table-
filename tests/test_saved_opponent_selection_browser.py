@@ -172,22 +172,34 @@ async def main():
   # restore randomness before engine setup. The invalid last deck is excluded.
   await modal.evaluate('e=>e.addEventListener("close",()=>{const original=Math.random;Math.random=()=>{Math.random=original;return 0.999999}},{capture:true,once:true})')
   await start.tap()
+  await page.locator('#opening-order-next').wait_for(timeout=30000)
+  before=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  order_buttons=page.locator('[data-opening-order]')
+  assert await order_buttons.evaluate_all('els=>els.map(e=>e.dataset.openingOrder)')==['you','ai','random']
+  assert await page.locator('#opening-order-next').is_disabled()
+  assert await page.locator('#opening-choices,#opening-start').count()==0
+  for choice in await order_buttons.all():
+   assert await choice.is_visible()
+   assert await choice.evaluate('el=>el.getBoundingClientRect().height>=44')
+  # Force one heads toss in the real UI, then restore the browser CSPRNG.
+  await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=0;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
+  try:
+   await page.locator('[data-opening-order="random"]').tap()
+   assert await page.locator('#opening-order-summary').inner_text()=='オモテ：自分が先攻'
+   assert await order_buttons.evaluate_all('els=>els.every(e=>e.disabled)')
+   assert await page.evaluate('window.openingTossCount')==1
+   assert await page.locator('#opening-choices,#opening-start').count()==0
+   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
+   await page.locator('#opening-order-next').tap()
+   assert await page.evaluate('window.openingTossCount')==1
+  finally:
+   await page.evaluate('window.restoreOpeningCrypto()')
   await page.locator('#opening-choices').wait_for(timeout=30000)
   compact=page.locator('#opening-compact')
   assert await compact.is_visible()
-  first_order=compact.locator('#opening-first-player')
-  order_buttons=compact.locator('[data-opening-order]')
-  assert await order_buttons.evaluate_all('els=>els.map(e=>e.dataset.openingOrder)')==['you','ai','random']
-  assert await first_order.input_value()=='random'
-  for value,label in [('ai','後攻'),('random','ランダム（コイントス）'),('you','先攻')]:
-   choice=compact.locator('[data-opening-order="'+value+'"]')
-   assert await choice.is_visible()
-   assert await choice.evaluate('el=>el.getBoundingClientRect().height>=44')
-   await choice.tap()
-   assert await first_order.input_value()==value
-   assert await choice.get_attribute('aria-pressed')=='true'
-   assert await compact.locator('[data-opening-order][aria-pressed=true]').count()==1
-   assert await compact.locator('#opening-order-summary').inner_text()=='開始順：'+label
+  assert await compact.locator('#opening-order-summary').inner_text()=='開始順：オモテ / 自分が先攻'
+  assert await compact.locator('[data-opening-order]').count()==0
+  assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
   tiles=compact.locator('[data-opening-card]')
   assert await tiles.count()==7
   assert await page.locator('#opening-start').is_disabled()
@@ -227,6 +239,7 @@ async def main():
    assert await page.get_by_role('button',name=label,exact=True).count()==0,label
   await page.locator('#sheet-close').tap()
   game=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  assert game['turnPlayer']=='you' and game['turnNumber']==1
   assert game['referenceEffectValidation']['sourceDeckIds']==[fixture['you']['id'],fixture['ai']['id']]
   for player,deck in zip(game['players'],(fixture['you'],fixture['ai'])):
    actual=[c for c in [player['active'],*player['bench'],*player['hand'],*player['deck'],*player['prizeCards'],*player['discard']] if c]
@@ -249,7 +262,7 @@ async def main():
   await choose(fixture['ai']['id'])
   await page.locator('#ai-training-mode').select_option('pro')
   await start.tap()
-  await page.locator('#opening-compact').wait_for()
+  await page.locator('#opening-order-next').wait_for()
   await page.locator('[data-opening-order="you"]').tap()
   await finish_opening(page,bench=False)
   await page.wait_for_function('document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
