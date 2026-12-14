@@ -2,12 +2,13 @@
 // Research only; public observations and exact previews.
 const {rolePayment}=require('./v260-dynamic-roles.cjs');
 function publicLockBonus(g,actor,rt,expired=()=>false){
- // Extra margin only, not a probability of holding Items. Unknown evidence
- // leaves the existing conservative fixed margin intact.
- if(expired()||!g?.referenceEffectValidation||g.status!=='active'||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return 0;
- const opp=g.players.find(p=>p.id!==actor);
- if(!opp?.active||!Array.isArray(opp.bench)||opp.bench.length>8||!Number.isInteger(opp.handCount)||opp.handCount<4||typeof rt?.publicResearch?.cost!=='function'||typeof rt.energyUnits!=='function')return 0;
- let near=false;
+ // Extra margin only; never predict a private draw or promise a knockout.
+ if(expired()||!g?.referenceEffectValidation||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return 0;
+ const own=g.players.find(p=>p.id===actor),opp=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!opp?.active||!Array.isArray(opp.bench)||opp.bench.length>8||!Number.isInteger(opp.handCount)||opp.handCount<4||typeof rt?.publicResearch?.cost!=='function'||typeof rt.energyUnits!=='function')return 0;
+ const hp=own.active.hp,damage=own.active.damage;
+ const remaining=Number.isFinite(hp)&&Number.isFinite(damage)&&hp>damage?hp-damage:null;
+ let near=false,risk=0;
  try{
   for(const c of [opp.active,...opp.bench]){
    if(expired())return 0;
@@ -16,22 +17,64 @@ function publicLockBonus(g,actor,rt,expired=()=>false){
    const units=rt.energyUnits(c);
    for(const w of attacks){
     if(expired())return 0;
-    // Avoid treating a variable or unknown attack as a weak attacker.
     if(!/^\d+$/.test(String(w.damage))||!['VANILLA_DAMAGE','PHANTOM','ITEM_LOCK'].includes(w.plan?.mechanic))return 0;
     const pay=rolePayment(rt.publicResearch.cost(g,c,w),units);
     if(!pay)return 0;
-    if(Number(w.damage)>=70){
+    const printed=Number(w.damage);
+    if(printed>=70){
      if(pay.total===0)return 0;
      if(pay.total===1)near=true;
+    }
+    // A manual attachment is not an Item. Estimate how soon the visible
+    // attack could threaten the current lock holder even with Items blocked.
+    // Printed damage ignores weakness/resistance and prevention. This is
+    // only a reason to remove extra lock credit, not an exact KO or legality.
+    // A bench attacker would also need a way to reach the active position.
+    if(remaining!==null&&printed>=remaining){
+     if(c===opp.active&&pay.total<=1)return 0;
+     if(c===opp.active&&pay.total===2)risk=Math.max(risk,30);
+     if(c!==opp.active&&pay.total===0)risk=Math.max(risk,60);
+     if(c!==opp.active&&pay.total===1)risk=Math.max(risk,30);
+     if(c!==opp.active&&pay.total===2)risk=Math.max(risk,15);
     }
    }
   }
  }catch{return 0;}
- // Sparse board + a substantial public hand + no funded damage route:
- // more room for Items to change the opponent's development. Heuristic
- // weights deliberately not trained on opponent hidden information.
  const bonus=Math.min(120,35+10*Math.min(opp.handCount,7)+15*Math.max(0,3-opp.bench.length)-(near?45:0));
- return expired()?0:Math.max(0,bonus);
+ return expired()?0:Math.max(0,bonus-risk);
+}
+function runLockHorizonTests(){
+ const cases=[
+ ['active one attachment can threaten lock holder',0,x=>{}],
+ ['active already funded low damage threat',0,x=>x.enemy.energyCards=[['超']]],
+ ['active two attachments away',90,x=>x.enemy.w.cost=['超','超']],
+ ['active three attachments away',120,x=>x.enemy.w.cost=['超','超','超']],
+ ['active attack below remaining HP',120,x=>x.enemy.w.damage=20],
+ ['damage already on lock holder matters',0,x=>{x.own.active.damage=20;x.enemy.w.damage=10;}],
+ ['bench one attachment threat discounted',90,x=>{x.opp.active=x.weak;x.opp.bench=[x.enemy];}],
+ ['bench funded threat discounted',60,x=>{x.opp.active=x.weak;x.opp.bench=[x.enemy];x.enemy.energyCards=[['超']];}],
+ ['bench two attachment threat discounted',105,x=>{x.opp.active=x.weak;x.opp.bench=[x.enemy];x.enemy.w.cost=['超','超'];}],
+ ['known major funded attack still zero',0,x=>{x.enemy.w.damage=100;x.enemy.energyCards=[['超']];}],
+ ['unknown attack not guessed',0,x=>x.enemy.w.damage='30+'],
+ ['unknown cost not guessed',0,x=>x.enemy.w.cost=null],
+ ['hidden hand rejected',0,x=>x.opp.hand=[{id:'secret'}]],
+ ['deadline zero credit',0,x=>x.expired=()=>true],
+ ['pending prize not evaluated',0,x=>x.g.pendingPrizeSelection={}],
+ ['missing own HP preserves old margin',120,x=>delete x.own.active.hp],
+ ['low public hand count preserves old behavior',0,x=>x.opp.handCount=2],
+ ['hidden prize order rejected',0,x=>x.opp.prizeCards=[{id:'secret'}]]
+ ];
+ return cases.map(([name,expected,edit])=>{
+  const enemy={w:{damage:30,cost:['超'],plan:{mechanic:'VANILLA_DAMAGE'}},energyCards:[]};
+  const weak={w:{damage:10,cost:[],plan:{mechanic:'VANILLA_DAMAGE'}},energyCards:[]};
+  const own={id:'ai',active:{hp:30,damage:0}},opp={id:'opp',active:enemy,bench:[],handCount:6};
+  const g={referenceEffectValidation:true,status:'active',players:[own,opp]};
+  const rt={record:c=>({attacks:[c.w]}),energyUnits:c=>c.energyCards,publicResearch:{cost:(g,c,w)=>w.cost}};
+  const x={g,own,opp,enemy,weak,rt,expired:()=>false};edit(x);
+  const before=JSON.stringify(g),actual=publicLockBonus(g,'ai',rt,x.expired);
+  if(actual!==expected||before!==JSON.stringify(g))throw Error(name+': '+actual+' expected '+expected);
+  return {name,actual,pass:true};
+ });
 }
 function chooseLockPressure(input,normal,rt,{expired=()=>false,exchange,score=0,onAssessment}={}){
  const g=input?.observation,menu=input?.legalActions,actor=g?.turnPlayer;
@@ -174,4 +217,4 @@ function runTests(){
 }
 
 module.exports={chooseLockPressure,publicLockBonus,retainLockAgainstRetreat};
-if(require.main===module)console.log(JSON.stringify({scope:'mock runtime',results:[...runTests(),...runLockValueTests()]}));
+if(require.main===module)console.log(JSON.stringify({scope:'mock runtime',results:[...runTests(),...runLockValueTests(),...runLockHorizonTests()]}));
