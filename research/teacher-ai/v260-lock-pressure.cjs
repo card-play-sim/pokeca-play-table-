@@ -85,6 +85,7 @@ function retainLockAgainstRetreat(input,normal,rt,options={}){
  const {expired=()=>false,score=0}=options;
  if(expired()||score>=9000||normal?.type!=='retreat'||!input?.legalActions?.includes(normal))return normal;
  const g=input.observation,own=g?.players?.find(p=>p.id===g.turnPlayer);
+ if(!own?.active||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection)return normal;
  const lock=input.legalActions.find(a=>a.type==='attack_turn'&&!a.toolAttackId&&!a.evolutionAttackId&&rt.record(own?.active)?.attacks?.[a.attackIndex]?.plan?.mechanic==='ITEM_LOCK');
  if(!lock)return normal;
  let assessment;
