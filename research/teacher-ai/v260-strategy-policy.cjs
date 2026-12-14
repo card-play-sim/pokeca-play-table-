@@ -96,9 +96,10 @@ function protectPartialLockRetreat(input,rt,{expired=()=>false,exchange,payment,
    return unchanged;
   }
   const bonus=lockBonus(g,actor,rt,expired);
-  if(!Number.isFinite(bonus)||bonus<=0||expired())return unchanged;
-  const base=exchange(g,actor,hit,rt,{probes:6,terminalThreats:true});
-  if(!Number.isFinite(base)||expired())return unchanged;
+  if(expired())return unchanged;
+  const hasLockValue=Number.isFinite(bonus)&&bonus>0;
+  const base=hasLockValue?exchange(g,actor,hit,rt,{probes:6,terminalThreats:true}):null;
+  if(expired())return unchanged;
   const declined=[];
   for(const a of retreats){
    if(expired())return unchanged;
@@ -121,15 +122,47 @@ function protectPartialLockRetreat(input,rt,{expired=()=>false,exchange,payment,
      profiles.some(x=>x.p.total===0&&Number(x.w.damage)>=150))continue;
    const moves=rt.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true})?.moves;
    if(!Array.isArray(moves)||!moves.length||moves.length>=8||moves.length!==funded.length)continue;
-   let defer=true;
+   let defer=true,weakValue=-Infinity;
    for(const m of moves){
     if(expired())return unchanged;
     const p=rt.previewAITerminal(next,actor,m),v=rt.previewAIAttack(next,actor,m,opts);
     if(m.toolAttackId||m.evolutionAttackId||attacks[m.attackIndex]?.plan?.mechanic!=='VANILLA_DAMAGE'||!p||p.outcome||p.taken!==0||!v?.exact||!Number.isFinite(v.damage)||v.damage<=0||v.damage>80){defer=false;break;}
-    const value=exchange(next,actor,v,rt,{probes:6,terminalThreats:true});
-    if(!Number.isFinite(value)||value>=base+bonus){defer=false;break;}
+    if(hasLockValue&&Number.isFinite(base)){
+     const value=exchange(next,actor,v,rt,{probes:6,terminalThreats:true});
+     if(!Number.isFinite(value))weakValue=Infinity;
+     else weakValue=Math.max(weakValue,value);
+    }
    }
-   if(defer)declined.push({action:a,reason:'partially_funded_main_retain_public_item_lock'});
+   if(!defer)continue;
+   // Same-turn sequencing: if a visible legal basic attachment can fund
+   // the major attack on the bench, keep the retreat until after attachment.
+   // Both transitions and the resulting attack must be canonical previews.
+   // Do not rely on the opponent's lock heuristic for this ordering.
+   const targetIndex=own.bench.findIndex(mon=>id(mon)===id(c));
+   let readyFirst=false;
+   if(targetIndex>=0){
+    for(const prep of menu.filter(x=>x.type==='attach_energy'&&x.target===targetIndex).slice(0,8)){
+     if(expired())return unchanged;
+     const attached=rt.previewAITransition(g,actor,prep,{tactical:true});
+     if(!attached||expired()||id(attached.players.find(p=>p.id===actor)?.active)!==id(own.active))continue;
+     const swapped=rt.previewAITransition(attached,actor,a,{tactical:true});
+     const main=swapped?.players.find(p=>p.id===actor)?.active;
+     if(!main||id(main)!==id(c)||expired())continue;
+     const choices=rt.previewAIOptions(swapped,actor,{attacks:8,preparations:0,publicEnergyMove:true})?.moves;
+     if(!Array.isArray(choices)||choices.length>=8)continue;
+     for(const move of choices){
+      if(expired())return unchanged;
+      const w=rec(main)?.attacks?.[move.attackIndex];
+      if(move.toolAttackId||move.evolutionAttackId||!w||!profiles.some(x=>x.w.name===w.name&&x.w===attacks[move.attackIndex]&&x.p.total===1&&Number(x.w.damage)>=150&&Number(x.w.damage)>=2*weakPower))continue;
+      const p=payment(rt.publicResearch.cost(swapped,main,w),rt.energyUnits(main));
+      const v=rt.previewAIAttack(swapped,actor,move,opts),proof=rt.previewAITerminal(swapped,actor,move);
+      if(p?.total===0&&v?.exact&&Number.isFinite(v.damage)&&v.damage>80&&proof&&proof.outcome!=='loss'){readyFirst=true;break;}
+     }
+     if(readyFirst)break;
+    }
+   }
+   if(readyFirst)declined.push({action:a,reason:'complete_main_on_bench_before_retreat'});
+   else if(hasLockValue&&Number.isFinite(base)&&weakValue<base+bonus)declined.push({action:a,reason:'partially_funded_main_retain_public_item_lock'});
   }
   if(expired()||!declined.length)return unchanged;
   const blocked=new Set(declined.map(x=>x.action));
