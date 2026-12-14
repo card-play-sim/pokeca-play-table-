@@ -1,0 +1,957 @@
+{
+  "all": {
+    "win": 4,
+    "loss": 5,
+    "draw": 1,
+    "unfinished": 0
+  },
+  "completePairs": {
+    "win": 4,
+    "loss": 5,
+    "draw": 1,
+    "unfinished": 0
+  },
+  "maxTurnMs": 5880.003318999967,
+  "candidate": {
+    "decisions": 490,
+    "recognizedPositionCount": 434,
+    "mainStates": 200,
+    "reserveStates": 74,
+    "mainReadyGames": 10,
+    "reserveReadyGames": 8,
+    "meanFirstMainTurn": 2.7,
+    "meanFirstReserveTurn": 5.875,
+    "byAction": {
+      "play_item": 71,
+      "bench_basic": 44,
+      "end_turn": 56,
+      "evolve": 48,
+      "play_supporter": 35,
+      "attach_energy": 56,
+      "retreat": 9,
+      "attack_turn": 71,
+      "take_prizes": 22,
+      "resolve_reference_choice": 34,
+      "play_stadium": 11,
+      "use_ability": 33
+    },
+    "prizes": 41,
+    "deckOuts": 0,
+    "treeEvaluated": 262,
+    "treeSelected": 18,
+    "readinessEvaluations": 2938,
+    "substitutedHiddenZones": 36,
+    "energyMovesFiltered": 143,
+    "opportunityOutcomes": {
+      "stage_skip:branch_outscored": 23,
+      "stage_skip:selected": 2,
+      "stadium_replacement:branch_outscored": 18,
+      "stadium_replacement:selected": 1,
+      "energy_acceleration:selected": 4,
+      "energy_acceleration:branch_not_completed": 9
+    },
+    "selectedTactics": [
+      {
+        "key": "stage_skip",
+        "step": 65,
+        "turn": 20,
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-1-92",
+          "selections": {
+            "stageTarget": [
+              "reference-1-76"
+            ],
+            "stageCard0": [
+              "reference-1-78"
+            ],
+            "stageCard1": [],
+            "stageCard2": []
+          }
+        },
+        "before": "triggered",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          },
+          {
+            "type": "evolve"
+          },
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          }
+        ]
+      },
+      {
+        "key": "stage_skip",
+        "step": 33,
+        "turn": 12,
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-0-31",
+          "selections": {
+            "stageTarget": [
+              "reference-0-15"
+            ],
+            "stageCard0": [
+              "reference-0-11"
+            ]
+          }
+        },
+        "before": null,
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          },
+          {
+            "type": "evolve"
+          },
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          }
+        ]
+      },
+      {
+        "key": "stadium_replacement",
+        "step": 34,
+        "turn": 11,
+        "action": {
+          "type": "play_stadium",
+          "cardId": "reference-0-44"
+        },
+        "before": "triggered",
+        "status": "selected",
+        "impact": {
+          "type": "triggered",
+          "replaced": "triggered",
+          "changes": [
+            {
+              "id": "you",
+              "hp": 0,
+              "abilities": 0,
+              "tools": 0,
+              "capacity": 0,
+              "overflow": 0,
+              "forestPlans": 0,
+              "knockouts": [],
+              "score": 10
+            },
+            {
+              "id": "ai",
+              "hp": 0,
+              "abilities": 0,
+              "tools": 0,
+              "capacity": 0,
+              "overflow": 0,
+              "forestPlans": 0,
+              "knockouts": [],
+              "score": 0
+            }
+          ],
+          "net": 10
+        },
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ADD_STATE"
+          },
+          {
+            "type": "stadium_played"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 51,
+        "turn": 10,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-62",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-115"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 56,
+        "turn": 12,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-62",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-116"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 57,
+        "turn": 12,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-63",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-118"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 70,
+        "turn": 14,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-62",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-113"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      }
+    ],
+    "declined": {},
+    "thinking": {
+      "simple": {
+        "maximumMs": 147.38085700001102,
+        "overruns": 0
+      },
+      "normal": {
+        "maximumMs": 751.3090910000028,
+        "overruns": 0
+      },
+      "complex": {
+        "maximumMs": 1172.6159070000067,
+        "overruns": 0
+      }
+    },
+    "maxActionMs": 1172.6159070000067,
+    "maxOwnDecisionTurnMs": 5880.003318999967
+  },
+  "control": {
+    "decisions": 480,
+    "recognizedPositionCount": 423,
+    "mainStates": 196,
+    "reserveStates": 74,
+    "mainReadyGames": 10,
+    "reserveReadyGames": 7,
+    "meanFirstMainTurn": 2.8,
+    "meanFirstReserveTurn": 4.714285714285714,
+    "byAction": {
+      "resolve_reference_choice": 35,
+      "play_item": 69,
+      "bench_basic": 39,
+      "play_supporter": 32,
+      "attach_energy": 52,
+      "play_stadium": 11,
+      "end_turn": 52,
+      "evolve": 42,
+      "use_ability": 43,
+      "attack_turn": 76,
+      "retreat": 7,
+      "take_prizes": 22
+    },
+    "prizes": 40,
+    "deckOuts": 0,
+    "treeEvaluated": 220,
+    "treeSelected": 17,
+    "readinessEvaluations": 0,
+    "substitutedHiddenZones": 36,
+    "energyMovesFiltered": 0,
+    "opportunityOutcomes": {},
+    "selectedTactics": [],
+    "declined": {},
+    "thinking": {
+      "simple": {
+        "maximumMs": 115.13744299999962,
+        "overruns": 0
+      },
+      "normal": {
+        "maximumMs": 495.52333999999973,
+        "overruns": 0
+      },
+      "complex": {
+        "maximumMs": 1323.6683289999928,
+        "overruns": 0
+      }
+    },
+    "maxActionMs": 1323.6683289999928,
+    "maxOwnDecisionTurnMs": 4942.556631999949
+  },
+  "pairedCandidate": {
+    "decisions": 490,
+    "recognizedPositionCount": 434,
+    "mainStates": 200,
+    "reserveStates": 74,
+    "mainReadyGames": 10,
+    "reserveReadyGames": 8,
+    "meanFirstMainTurn": 2.7,
+    "meanFirstReserveTurn": 5.875,
+    "byAction": {
+      "play_item": 71,
+      "bench_basic": 44,
+      "end_turn": 56,
+      "evolve": 48,
+      "play_supporter": 35,
+      "attach_energy": 56,
+      "retreat": 9,
+      "attack_turn": 71,
+      "take_prizes": 22,
+      "resolve_reference_choice": 34,
+      "play_stadium": 11,
+      "use_ability": 33
+    },
+    "prizes": 41,
+    "deckOuts": 0,
+    "treeEvaluated": 262,
+    "treeSelected": 18,
+    "readinessEvaluations": 2938,
+    "substitutedHiddenZones": 36,
+    "energyMovesFiltered": 143,
+    "opportunityOutcomes": {
+      "stage_skip:branch_outscored": 23,
+      "stage_skip:selected": 2,
+      "stadium_replacement:branch_outscored": 18,
+      "stadium_replacement:selected": 1,
+      "energy_acceleration:selected": 4,
+      "energy_acceleration:branch_not_completed": 9
+    },
+    "selectedTactics": [
+      {
+        "key": "stage_skip",
+        "step": 65,
+        "turn": 20,
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-1-92",
+          "selections": {
+            "stageTarget": [
+              "reference-1-76"
+            ],
+            "stageCard0": [
+              "reference-1-78"
+            ],
+            "stageCard1": [],
+            "stageCard2": []
+          }
+        },
+        "before": "triggered",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          },
+          {
+            "type": "evolve"
+          },
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          }
+        ]
+      },
+      {
+        "key": "stage_skip",
+        "step": 33,
+        "turn": 12,
+        "action": {
+          "type": "play_item",
+          "cardId": "reference-0-31",
+          "selections": {
+            "stageTarget": [
+              "reference-0-15"
+            ],
+            "stageCard0": [
+              "reference-0-11"
+            ]
+          }
+        },
+        "before": null,
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          },
+          {
+            "type": "evolve"
+          },
+          {
+            "type": "effect_command",
+            "command": "EVOLVE"
+          }
+        ]
+      },
+      {
+        "key": "stadium_replacement",
+        "step": 34,
+        "turn": 11,
+        "action": {
+          "type": "play_stadium",
+          "cardId": "reference-0-44"
+        },
+        "before": "triggered",
+        "status": "selected",
+        "impact": {
+          "type": "triggered",
+          "replaced": "triggered",
+          "changes": [
+            {
+              "id": "you",
+              "hp": 0,
+              "abilities": 0,
+              "tools": 0,
+              "capacity": 0,
+              "overflow": 0,
+              "forestPlans": 0,
+              "knockouts": [],
+              "score": 10
+            },
+            {
+              "id": "ai",
+              "hp": 0,
+              "abilities": 0,
+              "tools": 0,
+              "capacity": 0,
+              "overflow": 0,
+              "forestPlans": 0,
+              "knockouts": [],
+              "score": 0
+            }
+          ],
+          "net": 10
+        },
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ADD_STATE"
+          },
+          {
+            "type": "stadium_played"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 51,
+        "turn": 10,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-62",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-115"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 56,
+        "turn": 12,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-62",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-116"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 57,
+        "turn": 12,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-63",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-118"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      },
+      {
+        "key": "energy_acceleration",
+        "step": 70,
+        "turn": 14,
+        "action": {
+          "type": "use_ability",
+          "sourceInstanceId": "reference-1-62",
+          "abilityId": "reference-45856-ability-0",
+          "selections": {
+            "energy": [
+              "reference-1-113"
+            ]
+          }
+        },
+        "before": "continuous",
+        "status": "selected",
+        "effect": [
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "effect_command",
+            "command": "ATTACH_ENERGY"
+          },
+          {
+            "type": "effect_command",
+            "command": "DRAW"
+          },
+          {
+            "type": "ability_used"
+          }
+        ]
+      }
+    ],
+    "declined": {},
+    "thinking": {
+      "simple": {
+        "maximumMs": 147.38085700001102,
+        "overruns": 0
+      },
+      "normal": {
+        "maximumMs": 751.3090910000028,
+        "overruns": 0
+      },
+      "complex": {
+        "maximumMs": 1172.6159070000067,
+        "overruns": 0
+      }
+    },
+    "maxActionMs": 1172.6159070000067,
+    "maxOwnDecisionTurnMs": 5880.003318999967
+  },
+  "pairedControl": {
+    "decisions": 480,
+    "recognizedPositionCount": 423,
+    "mainStates": 196,
+    "reserveStates": 74,
+    "mainReadyGames": 10,
+    "reserveReadyGames": 7,
+    "meanFirstMainTurn": 2.8,
+    "meanFirstReserveTurn": 4.714285714285714,
+    "byAction": {
+      "resolve_reference_choice": 35,
+      "play_item": 69,
+      "bench_basic": 39,
+      "play_supporter": 32,
+      "attach_energy": 52,
+      "play_stadium": 11,
+      "end_turn": 52,
+      "evolve": 42,
+      "use_ability": 43,
+      "attack_turn": 76,
+      "retreat": 7,
+      "take_prizes": 22
+    },
+    "prizes": 40,
+    "deckOuts": 0,
+    "treeEvaluated": 220,
+    "treeSelected": 17,
+    "readinessEvaluations": 0,
+    "substitutedHiddenZones": 36,
+    "energyMovesFiltered": 0,
+    "opportunityOutcomes": {},
+    "selectedTactics": [],
+    "declined": {},
+    "thinking": {
+      "simple": {
+        "maximumMs": 115.13744299999962,
+        "overruns": 0
+      },
+      "normal": {
+        "maximumMs": 495.52333999999973,
+        "overruns": 0
+      },
+      "complex": {
+        "maximumMs": 1323.6683289999928,
+        "overruns": 0
+      }
+    },
+    "maxActionMs": 1323.6683289999928,
+    "maxOwnDecisionTurnMs": 4942.556631999949
+  },
+  "games": [
+    {
+      "spec": {
+        "index": 0,
+        "pair": 0,
+        "seed": 926420,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "XRSpyM-EaOki6-XRypyR",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "winner": "you",
+      "outcome": "win",
+      "failure": null,
+      "maxTurnMs": 1445.3094689999962,
+      "privacyAudits": 5,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 1,
+        "pair": 0,
+        "seed": 926420,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "XRSpyM-EaOki6-XRypyR",
+          "LnL9Lg-MqTaUu-nHNLLN"
+        ]
+      },
+      "winner": "you",
+      "outcome": "loss",
+      "failure": null,
+      "maxTurnMs": 2773.2330379999985,
+      "privacyAudits": 7,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 2,
+        "pair": 1,
+        "seed": 926421,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "nnQLgN-jIU5CB-Ln9HHn"
+        ]
+      },
+      "winner": null,
+      "outcome": "draw",
+      "failure": null,
+      "maxTurnMs": 5880.003318999967,
+      "privacyAudits": 10,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 3,
+        "pair": 1,
+        "seed": 926421,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "FkVVb5-MGYuvf-5bkFFk",
+          "nnQLgN-jIU5CB-Ln9HHn"
+        ]
+      },
+      "winner": "you",
+      "outcome": "loss",
+      "failure": null,
+      "maxTurnMs": 4942.556631999949,
+      "privacyAudits": 9,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 4,
+        "pair": 2,
+        "seed": 926422,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "XRSpyM-EaOki6-XRypyR"
+        ]
+      },
+      "winner": "you",
+      "outcome": "win",
+      "failure": null,
+      "maxTurnMs": 2457.025680999941,
+      "privacyAudits": 7,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 5,
+        "pair": 2,
+        "seed": 926422,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "ESMSUy-LK8Ccq-yyyRMp",
+          "XRSpyM-EaOki6-XRypyR"
+        ]
+      },
+      "winner": "you",
+      "outcome": "loss",
+      "failure": null,
+      "maxTurnMs": 1626.4805060000217,
+      "privacyAudits": 8,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 6,
+        "pair": 3,
+        "seed": 926423,
+        "firstPlayer": "ai",
+        "candidateSeat": "you",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "winner": "ai",
+      "outcome": "loss",
+      "failure": null,
+      "maxTurnMs": 1625.5647300000128,
+      "privacyAudits": 7,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 7,
+        "pair": 3,
+        "seed": 926423,
+        "firstPlayer": "ai",
+        "candidateSeat": "ai",
+        "decks": [
+          "nnQLgN-jIU5CB-Ln9HHn",
+          "FVFVFv-5ipW9F-bdkvfk"
+        ]
+      },
+      "winner": "ai",
+      "outcome": "win",
+      "failure": null,
+      "maxTurnMs": 1604.058634999994,
+      "privacyAudits": 7,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 8,
+        "pair": 4,
+        "seed": 926424,
+        "firstPlayer": "you",
+        "candidateSeat": "you",
+        "decks": [
+          "LnL9Lg-MqTaUu-nHNLLN",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "winner": "you",
+      "outcome": "win",
+      "failure": null,
+      "maxTurnMs": 2263.649899999902,
+      "privacyAudits": 6,
+      "candidateDeckOut": false
+    },
+    {
+      "spec": {
+        "index": 9,
+        "pair": 4,
+        "seed": 926424,
+        "firstPlayer": "you",
+        "candidateSeat": "ai",
+        "decks": [
+          "LnL9Lg-MqTaUu-nHNLLN",
+          "YD4JG8-MvnmEi-x8xccx"
+        ]
+      },
+      "winner": "you",
+      "outcome": "loss",
+      "failure": null,
+      "maxTurnMs": 2563.600240999949,
+      "privacyAudits": 6,
+      "candidateDeckOut": false
+    }
+  ]
+}

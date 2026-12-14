@@ -1,0 +1,313 @@
+{
+  "spec": {
+    "index": 11,
+    "pair": 5,
+    "seed": 926425,
+    "firstPlayer": "ai",
+    "candidateSeat": "ai",
+    "decks": [
+      "XRSpyM-EaOki6-XRypyR",
+      "LnL9Lg-MqTaUu-nHNLLN"
+    ]
+  },
+  "outcome": "win",
+  "winner": "ai",
+  "finalBoard": [
+    {
+      "id": "you",
+      "prizes": 2,
+      "deckCount": 24,
+      "handCount": 4,
+      "active": null,
+      "bench": [
+        {
+          "id": "reference-0-13",
+          "name": "シロナのロズレイド",
+          "hp": 130,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-0-18",
+          "name": "シロナのミカルゲ",
+          "hp": 70,
+          "damage": 0,
+          "energy": [
+            "闘"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "prizes": 0,
+      "deckCount": 17,
+      "handCount": 10,
+      "active": {
+        "id": "reference-1-62",
+        "name": "フーディン",
+        "hp": 140,
+        "damage": 0,
+        "energy": [
+          "超"
+        ]
+      },
+      "bench": [
+        {
+          "id": "reference-1-80",
+          "name": "シェイミ",
+          "hp": 80,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-77",
+          "name": "ドデカバシ",
+          "hp": 150,
+          "damage": 0,
+          "energy": []
+        },
+        {
+          "id": "reference-1-60",
+          "name": "フーディン",
+          "hp": 140,
+          "damage": 60,
+          "energy": []
+        }
+      ]
+    }
+  ],
+  "previousReference": {
+    "match": 11,
+    "step": 78,
+    "deckBefore": 5,
+    "deckAfter": 1,
+    "outcome": "deck_out"
+  },
+  "denied": [
+    {
+      "step": 78,
+      "turn": 25,
+      "deck": 5,
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-1-84"
+      },
+      "spent": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 16,
+            "target": "active"
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 16,
+            "target": 0
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 16,
+            "target": 1
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 16,
+            "target": 2
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 16,
+            "target": 3
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        }
+      ]
+    },
+    {
+      "step": 79,
+      "turn": 25,
+      "deck": 5,
+      "action": {
+        "type": "play_item",
+        "cardId": "reference-1-86"
+      },
+      "spent": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": "active"
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 0
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 1
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 2
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 3
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        }
+      ]
+    },
+    {
+      "step": 80,
+      "turn": 25,
+      "deck": 5,
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "spent": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": "active"
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 0
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 1
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 2
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 3
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        }
+      ]
+    },
+    {
+      "step": 85,
+      "turn": 27,
+      "deck": 4,
+      "action": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "spent": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": "active"
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 0
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 1
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 2
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 15,
+            "target": 3
+          },
+          "spend": 4,
+          "reason": "opening_draw_reserve"
+        }
+      ]
+    }
+  ]
+}

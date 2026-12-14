@@ -1,0 +1,156 @@
+{
+  "expanded": {
+    "checks": [
+      "forest_same_turn_two_evolutions",
+      "tool_suppression_reduces_hp_and_knocks_out",
+      "ability_suppression_matches_engine",
+      "bench_shrink_is_discard_without_prize",
+      "rich_energy_draw_reserve_keeps_legal_attack",
+      "hand_scaled_damage_and_stage_skip_payment"
+    ]
+  },
+  "preserved": {
+    "stageSkip": {
+      "pastActionsReplayed": 65,
+      "evolvedAt": 65,
+      "prizesProvenAndAwarded": 1
+    },
+    "energyRouting": {
+      "historicalMoves": 57,
+      "lowValueMovesRejected": 30,
+      "checkedStep": 76
+    }
+  },
+  "terminal": "V260_TERMINAL_SAFETY_AND_PRIVATE_RECEIPTS_PASS",
+  "simultaneous": [
+    {
+      "name": "sole self KO",
+      "predicted": "loss",
+      "actual": "loss",
+      "expected": "loss",
+      "ms": 2.4705230000000142,
+      "knockouts": 1
+    },
+    {
+      "name": "own bench and final prize",
+      "predicted": "win",
+      "actual": "win",
+      "expected": "win",
+      "ms": 1.286846999999966,
+      "knockouts": 2
+    },
+    {
+      "name": "own bench and opposing sole pokemon KO",
+      "predicted": "win",
+      "actual": "win",
+      "expected": "win",
+      "ms": 0.7366560000000391,
+      "knockouts": 2
+    },
+    {
+      "name": "own bench and opposing final prize",
+      "predicted": "loss",
+      "actual": "loss",
+      "expected": "loss",
+      "ms": 1.010300000000143,
+      "knockouts": 1
+    },
+    {
+      "name": "both sole pokemon KO",
+      "predicted": null,
+      "actual": "draw",
+      "expected": "draw",
+      "ms": 0.833648999999923,
+      "knockouts": 2
+    },
+    {
+      "name": "both sides meet one condition",
+      "predicted": null,
+      "actual": "draw",
+      "expected": "draw",
+      "ms": 1.2404790000000503,
+      "knockouts": 2
+    },
+    {
+      "name": "two victory conditions beat one",
+      "predicted": "win",
+      "actual": "win",
+      "expected": "win",
+      "ms": 1.2804879999998775,
+      "knockouts": 2
+    },
+    {
+      "name": "opponent two conditions beat one",
+      "predicted": "loss",
+      "actual": "loss",
+      "expected": "loss",
+      "ms": 0.913426999999956,
+      "knockouts": 2
+    }
+  ],
+  "activeStadium": "OWNER04_ACTIVE_STADIUM_PASS 1538",
+  "evolution": "OWNER04_STADIUM_EVOLUTION_PASS 366",
+  "canonicalStadium": {
+    "scope": "constructed C/D canonical regression using a saved deck with one stadium substitution, not tournament comparison or human match replay",
+    "seed": 101,
+    "printId": "46040",
+    "integratedAssertions": 3,
+    "checks": 28,
+    "checkNames": [
+      "opponent canonical stadium placement",
+      "own turn after opponent placement",
+      "opponent stadium available in canonical menu",
+      "AI menu contains stadium action",
+      "authorized evolution selection available",
+      "opaque public target candidate",
+      "selected private identities never shown",
+      "trusted resolver selects two evolution steps",
+      "same-turn basics excluded",
+      "no first evolution in trusted resolution",
+      "empty private deck search not claimed as successful evolution",
+      "opponent hidden order does not affect public observation",
+      "same physical target evolved twice",
+      "two deck cards consumed",
+      "once per turn enforced",
+      "canonical item-lock attack available",
+      "lock attack is exact and not prize-taking",
+      "candidate itself chooses stadium before lock attack",
+      "policy input unchanged",
+      "expired candidate keeps original attack",
+      "private hand input rejected",
+      "hidden order substitution leaves policy choice unchanged",
+      "chosen target evolved in real gateway",
+      "real gateway used two deck cards",
+      "lock attacker still active",
+      "lock attack still legal after evolution",
+      "candidate does not repeat used stadium",
+      "actual lock attack consumed the turn"
+    ],
+    "placedBy": "ai",
+    "usedBy": "you",
+    "from": "ドラメシヤ",
+    "to": "ドラパルトex",
+    "selectedSteps": 2,
+    "opaque": true,
+    "lockSequence": {
+      "seed": 100,
+      "scope": "constructed fixture, candidate selected stadium then canonical legal lock attack; not full AI match",
+      "target": "reference-0-7",
+      "checks": 13
+    }
+  },
+  "synthetic": [
+    {
+      "name": "tree-before-lock",
+      "count": 25
+    },
+    {
+      "name": "lock-release",
+      "count": 36
+    },
+    {
+      "name": "shared-development",
+      "count": 27
+    }
+  ]
+}

@@ -12,6 +12,29 @@ function stadiumType(plan) {
     : conditional.has(plan.mechanic) ? 'triggered' : 'continuous';
 }
 
+function optionalPotential(state, side, runtime) {
+  const plan = runtime.record(state.stadium)?.mainPlan;
+  if (stadiumType(plan) !== 'optional' || side.deckCount < 4 || plan.endTurn) return 0;
+  const hand = side.handCount ?? 0;
+  switch (plan.mode) {
+    case 'greatTree':
+      return Math.min(30, field(side).filter(mon => mon.basic && (mon.enteredTurn ?? state.turnNumber) < state.turnNumber).length * 12);
+    case 'basicBench': case 'fossilBench': return side.bench.length === 0 ? 20 : 0;
+    case 'marnieSearch': {
+      // A visible matching line establishes a use for the card, without
+      // implying that the deck contains another matching card right now.
+      const matching = field(side).some(mon => runtime.record(mon)?.name.startsWith('マリィの'));
+      return matching && hand <= 4 ? 18 : 0;
+    }
+    case 'lightningRecover':
+      return side.discard.some(card => card.kind === 'energy' && !card.isSpecial && card.energyType === '雷') ? 12 : 0;
+    case 'nonRuleHeal':
+      return Math.min(20, field(side).filter(mon => !runtime.record(mon)?.facts.rulePokemon)
+        .reduce((sum, mon) => sum + Math.min(mon.damage, plan.amount), 0) * 0.3);
+    default: return 0;
+  }
+}
+
 function stadiumImpact(before, actor, action, runtime) {
   const own = before.players.find(side => side.id === actor);
   const card = own.hand.find(c => id(c) === action.cardId);
@@ -59,10 +82,11 @@ function stadiumImpact(before, actor, action, runtime) {
       ? 12 * changed('STADIUM_ENERGY_STATUS_GUARD') : 0;
     const countersGuard = threat('PLACE_DAMAGE_COUNTERS') || threat('MOVE_DAMAGE_COUNTERS')
       ? Math.min(30, side.bench.length * 8) * changed('STADIUM_BENCH_COUNTER_GUARD') : 0;
+    const optional = optionalPotential(after, next, runtime) - optionalPotential(before, side, runtime);
     const score = hp * 0.16 + abilities * 14 + tools * 13 + capacity * 3 + expectedEvolution
-      + forestPlans * 12 + statusGuard + countersGuard - overflowCost
+      + forestPlans * 12 + statusGuard + countersGuard + optional - overflowCost
       - knockouts.reduce((sum, mon) => sum + 70 + 25 * mon.prizeCount, 0);
-    return {hp, abilities, tools, capacity, overflow, forestPlans, statusGuard, countersGuard, knockouts: knockouts.map(id), score};
+    return {hp, abilities, tools, capacity, overflow, forestPlans, statusGuard, countersGuard, optional, knockouts: knockouts.map(id), score};
   };
 
   const changes = before.players.map((side, index) => ({id: side.id, ...forSide(side, after.players[index])}));
