@@ -5,6 +5,7 @@ const {planSharedDevelopment} = require('./v260-shared-development.cjs');
 const {routeProfile} = require('./v260-attack-readiness.cjs');
 const {stadiumImpact, optionalStadiumAction} = require('./v260-stadium-evaluation.cjs');
 const {conserveDeck, createPlanningSearch} = require('./v260-planning-search.cjs');
+const {filterLockPurpose} = require('./v260-lock-purpose.cjs');
 const {evaluateTeacherBoard} = require('./teacher-board-value.cjs');
 const {describePrizePlans} = require('./v260-prize-plan.cjs');
 const {rankPrizeRoutes} = require('./v260-prize-route.cjs');
@@ -112,6 +113,16 @@ function selectStrategy(engineContext, input, {
     }
   }
 
+  // Root-only experimental lock purpose guard, after terminal safety.
+  // It can remove low-value alternatives without ending the turn.
+  if (candidate && broadened && !expired()) {
+    const lockFilter = filterLockPurpose(safeInput, runtime, {expired: tacticalExpired, exchange: publicExchange});
+    if (!tacticalExpired()) {
+      safeInput = lockFilter.input;
+      metrics.declined.push(...lockFilter.declined);
+    }
+  }
+  
   const research = candidate && broadened
     ? createPlanningSearch(runtime, safeInput, actor, expired, metrics) : undefined;
   let action = safeInput.legalActions.find(a => a.type === 'attack_turn')
