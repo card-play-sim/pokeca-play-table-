@@ -6,6 +6,64 @@ const {routeProfile} = require('./v260-attack-readiness.cjs');
 const {stadiumImpact, optionalStadiumAction} = require('./v260-stadium-evaluation.cjs');
 const {conserveDeck, createPlanningSearch} = require('./v260-planning-search.cjs');
 const {filterLockPurpose} = require('./v260-lock-purpose.cjs');
+const {rolePayment} = require('./v260-dynamic-roles.cjs');
+function protectUnfundedLockRetreat(input,rt,{expired=()=>false}={}){
+ const g=input?.observation,menu=input?.legalActions,actor=g?.turnPlayer;
+ const unchanged={input,declined:[]};
+ if(expired()||!Array.isArray(menu)||!g?.referenceEffectValidation||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return unchanged;
+ const own=g.players.find(p=>p.id===actor),opp=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!opp?.active||own.prizes<=1||opp.prizes<=1||!Array.isArray(own.bench))return unchanged;
+ const retreats=menu.filter(a=>a.type==='retreat');
+ if(!retreats.length||retreats.length>8)return unchanged;
+ const id=c=>c?.id??c?.cardId,rec=c=>rt.record(c);
+ const lock=menu.find(a=>a.type==='attack_turn'&&!a.toolAttackId&&!a.evolutionAttackId&&rec(own.active)?.attacks?.[a.attackIndex]?.plan?.mechanic==='ITEM_LOCK'&&rec(own.active)?.attacks?.[a.attackIndex]?.cost?.length===0);
+ if(!lock)return unchanged;
+ try{
+  const hit=rt.previewAIAttack(g,actor,lock,{evaluateKnockout:true,publicEnergyMove:true}),proof=rt.previewAITerminal(g,actor,lock);
+  if(expired()||!hit?.exact||!(hit.damage>0)||!proof||proof.outcome)return unchanged;
+  // Active-only preparation can make an unfunded retreat useful. Do not
+  // guess about opaque abilities, special energy or unresolved trainer plans.
+  for(const a of menu){
+   if(expired())return unchanged;
+   if(a.type==='use_ability'||a.type==='use_stadium'||a.type==='play_stadium')return unchanged;
+   if(a.type==='attach_energy'){
+    const e=own.hand?.[a.cardIndex];
+    if(!e||e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'||!e.name?.startsWith('基本'))return unchanged;
+   }
+   if(['play_item','play_supporter','attach_tool'].includes(a.type)){
+    const card=own.hand?.find(c=>id(c)===a.cardId);
+    const p=card&&rec(card)?.mainPlan;
+    if(!p||!Array.isArray(p.commands)||p.commands.some(c=>['ATTACH_ENERGY','MOVE_ENERGY','RETURN_ENERGY','SWITCH','SWITCH_SELF','EVOLVE','ADD_STATE','COPY_ATTACK','PLAY_FROM_ZONE'].includes(c)))return unchanged;
+    if(a.type==='attach_tool')return unchanged;
+   }
+  }
+  const declined=[];
+  for(const a of retreats){
+   if(expired())break;
+   if(!Array.isArray(a.energyIds)||a.energyIds.length)continue;
+   const next=rt.previewAITransition(g,actor,a,{tactical:true});
+   if(!next||expired())continue;
+   const n=next.players.find(p=>p.id===actor),c=n?.active,r=c&&rec(c);
+   if(!c||id(c)!==a.benchInstanceId||id(c)===id(own.active)||!r||!Array.isArray(r.abilities)||r.abilities.length||c.tools?.length||c.evolutionCards?.length||!Array.isArray(r.attacks)||!r.attacks.length||r.attacks.length>8)continue;
+   const units=rt.energyUnits(c);
+   const allUnpaid=r.attacks.every(w=>{
+    if(w.plan?.costOverride)return false;
+    const cost=rt.publicResearch.cost(next,c,w);
+    const p=rolePayment(cost,units);
+    return p&&p.total>0;
+   });
+   if(!allUnpaid||expired())continue;
+   const options=rt.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true});
+   const printed=rt.pokemonActions(next,actor,id(c));
+   if(expired()||!Array.isArray(options?.moves)||options.moves.length||!Array.isArray(printed)||printed.some(x=>x.kind==='ability'||x.action?.toolAttackId||x.action?.evolutionAttackId))continue;
+   declined.push({action:a,reason:'unfunded_retreat_before_lock_search'});
+  }
+  if(!declined.length)return unchanged;
+  const blocked=new Set(declined.map(x=>x.action));
+  return {input:{...input,legalActions:menu.filter(a=>!blocked.has(a))},declined};
+ }catch{return unchanged;}
+}
+
 const {chooseLockDevelopment} = require('./v260-lock-development.cjs');
 const {chooseLockRelease} = require('./v260-lock-release.cjs');
 const {chooseLockPressure, retainLockAgainstRetreat} = require('./v260-lock-pressure.cjs');
@@ -89,6 +147,12 @@ function selectStrategy(engineContext, input, {
     action, reason, ...extra, ...metrics, branchScores: [...branches.values()],
   });
   if (gate.win) return report(gate.win, 'terminal_gate');
+  if (candidate && broadened && !expired()) {
+    const lockDeadline = performance.now() + 45;
+    const guard = protectUnfundedLockRetreat(safeInput, runtime, {expired: () => expired() || performance.now() >= lockDeadline});
+    safeInput = guard.input;
+    metrics.declined.push(...guard.declined);
+  }
   if (candidate && broadened && !expired()) {
     const blocked = new Set();
     for (const action of safeInput.legalActions) {
@@ -219,4 +283,4 @@ function selectStrategy(engineContext, input, {
   return report(action, receipt.reason, {incumbent, receipt});
 }
 
-module.exports = {assertVisible, selectStrategy};
+module.exports = {assertVisible, selectStrategy, protectUnfundedLockRetreat};
