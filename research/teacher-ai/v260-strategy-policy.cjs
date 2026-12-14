@@ -7,6 +7,8 @@ const {stadiumImpact, optionalStadiumAction} = require('./v260-stadium-evaluatio
 const {conserveDeck, createPlanningSearch} = require('./v260-planning-search.cjs');
 const {filterLockPurpose} = require('./v260-lock-purpose.cjs');
 const {chooseLockDevelopment} = require('./v260-lock-development.cjs');
+const {chooseLockRelease} = require('./v260-lock-release.cjs');
+const {chooseLockPressure} = require('./v260-lock-pressure.cjs');
 const {evaluateTeacherBoard} = require('./teacher-board-value.cjs');
 const {describePrizePlans} = require('./v260-prize-plan.cjs');
 const {rankPrizeRoutes} = require('./v260-prize-route.cjs');
@@ -185,6 +187,23 @@ function selectStrategy(engineContext, input, {
     if (preparation !== action && !preparationExpired()) {
       metrics.opportunities.push({action: preparation, reason: 'lock_development', disposition: 'selected'});
       return report(preparation, 'lock_development', {incumbent, receipt});
+    }
+    // Re-evaluate lock release even for tree-selected lock attacks, after
+    // the development helper. Keep all existing legal and terminal gates.
+    if ((receipt.score ?? 0) < 9000 && !preparationExpired()) {
+      const releaseOptions = {
+        expired: preparationExpired, exchange: publicExchange, score: receipt.score ?? 0,
+      };
+      const prizeRelease = chooseLockRelease(safeInput, action, runtime, releaseOptions);
+      if (prizeRelease !== action && !preparationExpired()) {
+        metrics.opportunities.push({action: prizeRelease, reason: 'lock_release_prize', disposition: 'selected'});
+        return report(prizeRelease, 'lock_release_prize', {incumbent, receipt});
+      }
+      const pressureRelease = chooseLockPressure(safeInput, action, runtime, releaseOptions);
+      if (pressureRelease !== action && !preparationExpired()) {
+        metrics.opportunities.push({action: pressureRelease, reason: 'lock_release_pressure', disposition: 'selected'});
+        return report(pressureRelease, 'lock_release_pressure', {incumbent, receipt});
+      }
     }
   }
   for (const option of metrics.opportunities) {
