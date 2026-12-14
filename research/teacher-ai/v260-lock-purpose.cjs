@@ -93,8 +93,15 @@ function filterLockPurpose(input,runtime,{expired=()=>false,exchange,payment}={}
          if(!moves?.length||moves.length>=8)continue;
          // Keep retreats that can lead to a strong same-turn attack via
          // visible evolution or attachment; this is a deliberately narrow guard.
-         if((rec(n.active)?.attacks??[]).some(w=>!Array.isArray(w.cost)||!Number.isFinite(Number(w.damage))||Number(w.damage)>hit.damage||w.plan?.mechanic!=='VANILLA_DAMAGE'))continue;
-         if(own.hand?.some(c=>c.kind==='pokemon'&&c.evolvesFrom===(n.active.species||n.active.name)))continue;
+         const targetIndex=own.bench.findIndex(c=>id(c)===id(n.active));
+         const targetId=id(n.active);
+         // A legal bench evolution can be performed before retreating.
+         // Do not treat an unpaid printed attack or a future evolution as
+         // a reason to expose the developing holder first. Replan after
+         // evolution. Preserve stronger/unknown immediate attack previews.
+         const benchEvolution=targetIndex>=0&&menu.some(x=>x.type==='evolve'&&x.targetInstanceId===targetId);
+         if((rec(n.active)?.attacks??[]).some(w=>!Array.isArray(w.cost)||!Number.isFinite(Number(w.damage))||w.plan?.mechanic!=='VANILLA_DAMAGE'||(!benchEvolution&&Number(w.damage)>hit.damage)))continue;
+         if(!benchEvolution&&own.hand?.some(c=>c.kind==='pokemon'&&c.evolvesFrom===(n.active.species||n.active.name)))continue;
          let worse=true;
          for(const m of moves){
            if(expired())return untouched();
@@ -173,6 +180,17 @@ function runTests(filter){
  const fixture=future([typed,weak,final]),snapshot=JSON.stringify(fixture);
  testFuture(fixture);
  check('future chain does not mutate observation',JSON.stringify(fixture)===snapshot);
+
+ const evolveD={type:'evolve',targetInstanceId:'d',cardId:'drakloak'};
+ const evolveOther={...evolveD,targetInstanceId:'p'};
+ const bigUnpaid={...d,rec:{...d.rec,attacks:[w('VANILLA_DAMAGE',10,['超']),w('VANILLA_DAMAGE',40,['炎','超'])]}};
+ const rDevelop={...runtime,record:c=>c?.id==='d'?bigUnpaid.rec:c?.rec};
+ const develop={...input,legalActions:[...input.legalActions,evolveD]};
+ check('bench evolution first, unpaid higher printed attack does not justify retreat',!run(develop,rDevelop).input.legalActions.includes(ret));
+ check('legal bench evolution remains',run(develop,rDevelop).input.legalActions.includes(evolveD));
+ check('other target evolution does not prove preparation on retreat target',run({...input,legalActions:[...input.legalActions,evolveOther]},rDevelop).input.legalActions.includes(ret));
+ check('stronger exact immediate attack preserved',run(develop,{...rDevelop,previewAIAttack:g=>({exact:true,damage:g===after?40:10})}).input.legalActions.includes(ret));
+ check('winning post-retreat attack preserved',run(develop,{...rDevelop,previewAITerminal:g=>({taken:g===after?6:0,outcome:g===after?'win':null})}).input.legalActions.includes(ret));
  return n;
 }
 module.exports={filterLockPurpose:(input,runtime,options)=>filterLockPurpose(input,runtime,{...options,payment:rolePayment})};
