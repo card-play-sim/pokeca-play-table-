@@ -1,0 +1,78 @@
+{
+  "base": "273c0300aa4dc2c297c784986b64932df0df5a7c",
+  "scope": "Constructed valid public board from saved tournament decks; exact engine previews and canonical dispatch; invokes new helper with lock incumbent, not full teacher selector or match replay",
+  "seed": 111,
+  "decks": [
+    "ドラパルトex／ヨノワール",
+    "タケルライコex／ファイアローex"
+  ],
+  "checks": [
+    {
+      "name": "paid main attack selects retreat",
+      "pass": true
+    },
+    {
+      "name": "returned legal action and unchanged public input",
+      "pass": true
+    },
+    {
+      "name": "hidden deck and prize order invariance",
+      "pass": true
+    },
+    {
+      "name": "unpaid main retains lock",
+      "pass": true
+    },
+    {
+      "name": "lock knockout not overridden",
+      "pass": true
+    },
+    {
+      "name": "deadline retains incumbent",
+      "pass": true
+    },
+    {
+      "name": "canonical retreat dispatch",
+      "pass": true
+    },
+    {
+      "name": "canonical attack dispatch",
+      "pass": true
+    },
+    {
+      "name": "actual 200 damage applied",
+      "pass": true
+    },
+    {
+      "name": "turn passed",
+      "pass": true
+    }
+  ],
+  "elapsedHelperMs": 13,
+  "preview": {
+    "lockDamage": 10,
+    "lockExchange": 6.48,
+    "mainDamage": 200,
+    "mainExchange": 193.4
+  },
+  "actions": {
+    "retreat": {
+      "type": "retreat",
+      "benchInstanceId": "reference-0-7",
+      "energyIds": []
+    },
+    "attack": {
+      "type": "attack_turn",
+      "attackIndex": 1
+    }
+  },
+  "dispatch": {
+    "retreat": true,
+    "attack": true,
+    "retreatErrors": [],
+    "attackErrors": [],
+    "enemyDamage": 200,
+    "turnPlayer": "ai"
+  },
+  "notes": "Date.now in isolate; not Android benchmark. Constructed state (not a historical match). No match win-rate claim."
+}
