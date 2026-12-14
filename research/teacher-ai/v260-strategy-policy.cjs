@@ -64,9 +64,82 @@ function protectUnfundedLockRetreat(input,rt,{expired=()=>false}={}){
  }catch{return unchanged;}
 }
 
+function protectPartialLockRetreat(input,rt,{expired=()=>false,exchange,payment,lockBonus}={}){
+ const g=input?.observation,menu=input?.legalActions,actor=g?.turnPlayer;
+ const unchanged={input,declined:[]};
+ if(expired()||typeof exchange!=='function'||typeof payment!=='function'||typeof lockBonus!=='function'||!Array.isArray(menu)||!g?.referenceEffectValidation||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return unchanged;
+ const own=g.players.find(p=>p.id===actor),opp=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!opp?.active||!Array.isArray(own.bench)||!Number.isInteger(own.prizes)||!Number.isInteger(opp.prizes)||own.prizes<=1||opp.prizes<=1)return unchanged;
+ const id=c=>c?.id??c?.cardId,rec=c=>rt.record(c);
+ const direct=menu.filter(a=>a.type==='attack_turn'),retreats=menu.filter(a=>a.type==='retreat');
+ if(!direct.length||direct.length>8||!retreats.length||retreats.length>8)return unchanged;
+ try{
+  const lock=direct.find(a=>!a.toolAttackId&&!a.evolutionAttackId&&rec(own.active)?.attacks?.[a.attackIndex]?.plan?.mechanic==='ITEM_LOCK'&&rec(own.active)?.attacks?.[a.attackIndex]?.cost?.length===0);
+  if(!lock)return unchanged;
+  for(const a of direct){
+   if(expired())return unchanged;
+   const p=rt.previewAITerminal(g,actor,a);
+   if(!p||p.outcome||p.taken!==0)return unchanged;
+  }
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const hit=rt.previewAIAttack(g,actor,lock,opts);
+  if(!hit?.exact||!Number.isFinite(hit.damage)||hit.damage<=0)return unchanged;
+  // Unknown active-only preparation must remain available. Basic attachment
+  // to the bench is legal before retreat and the menu is replanned afterward.
+  for(const a of menu){
+   if(expired())return unchanged;
+   if(['attack_turn','retreat','end_turn','bench_basic'].includes(a.type))continue;
+   if(a.type==='attach_energy'){
+    const e=own.hand?.[a.cardIndex];
+    if(e?.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&e.name?.startsWith('基本'))continue;
+   }
+   return unchanged;
+  }
+  const bonus=lockBonus(g,actor,rt,expired);
+  if(!Number.isFinite(bonus)||bonus<=0||expired())return unchanged;
+  const base=exchange(g,actor,hit,rt,{probes:6,terminalThreats:true});
+  if(!Number.isFinite(base)||expired())return unchanged;
+  const declined=[];
+  for(const a of retreats){
+   if(expired())return unchanged;
+   if(!Array.isArray(a.energyIds)||a.energyIds.length)continue;
+   const next=rt.previewAITransition(g,actor,a,{tactical:true});
+   const c=next?.players.find(p=>p.id===actor)?.active;
+   if(!c||id(c)!==a.benchInstanceId||id(c)===id(own.active)||c.tools?.length||expired())continue;
+   const record=rec(c),attacks=record?.attacks;
+   if(!Array.isArray(record?.abilities)||record.abilities.length||!Array.isArray(attacks)||attacks.length<2||attacks.length>8)continue;
+   if(attacks.some(w=>!['VANILLA_DAMAGE','PHANTOM'].includes(w.plan?.mechanic)||w.plan?.costOverride||!/^\d+$/.test(String(w.damage))))continue;
+   const units=rt.energyUnits(c);
+   const profiles=attacks.map(w=>({w,p:payment(rt.publicResearch.cost(next,c,w),units)}));
+   if(profiles.some(x=>!x.p||!Number.isInteger(x.p.total)||x.p.total<0))continue;
+   // Experimental thresholds: weak plain attack <=80, major attack >=150
+   // and at least twice as strong, exactly one payment unit still missing.
+   const funded=profiles.filter(x=>x.p.total===0);
+   const weakPower=Math.max(0,...funded.map(x=>Number(x.w.damage)));
+   if(!funded.length||weakPower<=0||weakPower>80||funded.some(x=>x.w.plan.mechanic!=='VANILLA_DAMAGE')||
+     !profiles.some(x=>x.p.total===1&&Number(x.w.damage)>=150&&Number(x.w.damage)>=2*weakPower)||
+     profiles.some(x=>x.p.total===0&&Number(x.w.damage)>=150))continue;
+   const moves=rt.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true})?.moves;
+   if(!Array.isArray(moves)||!moves.length||moves.length>=8||moves.length!==funded.length)continue;
+   let defer=true;
+   for(const m of moves){
+    if(expired())return unchanged;
+    const p=rt.previewAITerminal(next,actor,m),v=rt.previewAIAttack(next,actor,m,opts);
+    if(m.toolAttackId||m.evolutionAttackId||attacks[m.attackIndex]?.plan?.mechanic!=='VANILLA_DAMAGE'||!p||p.outcome||p.taken!==0||!v?.exact||!Number.isFinite(v.damage)||v.damage<=0||v.damage>80){defer=false;break;}
+    const value=exchange(next,actor,v,rt,{probes:6,terminalThreats:true});
+    if(!Number.isFinite(value)||value>=base+bonus){defer=false;break;}
+   }
+   if(defer)declined.push({action:a,reason:'partially_funded_main_retain_public_item_lock'});
+  }
+  if(expired()||!declined.length)return unchanged;
+  const blocked=new Set(declined.map(x=>x.action));
+  return {input:{...input,legalActions:menu.filter(a=>!blocked.has(a))},declined};
+ }catch{return unchanged;}
+}
+
 const {chooseLockDevelopment} = require('./v260-lock-development.cjs');
 const {chooseLockRelease} = require('./v260-lock-release.cjs');
-const {chooseLockPressure, retainLockAgainstRetreat} = require('./v260-lock-pressure.cjs');
+const {chooseLockPressure, retainLockAgainstRetreat, publicLockBonus} = require('./v260-lock-pressure.cjs');
 const {evaluateTeacherBoard} = require('./teacher-board-value.cjs');
 const {describePrizePlans} = require('./v260-prize-plan.cjs');
 const {rankPrizeRoutes} = require('./v260-prize-route.cjs');
@@ -152,6 +225,9 @@ function selectStrategy(engineContext, input, {
     const guard = protectUnfundedLockRetreat(safeInput, runtime, {expired: () => expired() || performance.now() >= lockDeadline});
     safeInput = guard.input;
     metrics.declined.push(...guard.declined);
+    const partial = protectPartialLockRetreat(safeInput, runtime, {expired: () => expired() || performance.now() >= lockDeadline, exchange: publicExchange, payment: rolePayment, lockBonus: publicLockBonus});
+    safeInput = partial.input;
+    metrics.declined.push(...partial.declined);
   }
   if (candidate && broadened && !expired()) {
     const blocked = new Set();
@@ -283,4 +359,4 @@ function selectStrategy(engineContext, input, {
   return report(action, receipt.reason, {incumbent, receipt});
 }
 
-module.exports = {assertVisible, selectStrategy, protectUnfundedLockRetreat};
+module.exports = {assertVisible, selectStrategy, protectUnfundedLockRetreat, protectPartialLockRetreat};
