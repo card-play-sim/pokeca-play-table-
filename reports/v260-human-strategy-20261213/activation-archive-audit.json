@@ -1,0 +1,795 @@
+{
+  "totals": {
+    "matches": 32,
+    "rows": 3169,
+    "decisions": 2852,
+    "pending": 317,
+    "oldGateEligible": 2527,
+    "oldGateMissed": 0,
+    "selected": 1
+  },
+  "runs": {
+    "before/0": {
+      "rows": 76,
+      "opportunities": 3,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/1": {
+      "rows": 76,
+      "opportunities": 3,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/2": {
+      "rows": 129,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/3": {
+      "rows": 129,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/4": {
+      "rows": 132,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/5": {
+      "rows": 134,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/6": {
+      "rows": 91,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/7": {
+      "rows": 91,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/8": {
+      "rows": 81,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "before/9": {
+      "rows": 81,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/0": {
+      "rows": 76,
+      "opportunities": 3,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/1": {
+      "rows": 76,
+      "opportunities": 3,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/2": {
+      "rows": 129,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/3": {
+      "rows": 129,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/4": {
+      "rows": 87,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/5": {
+      "rows": 132,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/6": {
+      "rows": 91,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/7": {
+      "rows": 91,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/8": {
+      "rows": 81,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "guard/9": {
+      "rows": 81,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/0": {
+      "rows": 76,
+      "opportunities": 3,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/1": {
+      "rows": 89,
+      "opportunities": 1,
+      "selected": 1,
+      "missedByLabel": 0
+    },
+    "final/2": {
+      "rows": 129,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/3": {
+      "rows": 129,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/4": {
+      "rows": 87,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/5": {
+      "rows": 134,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/6": {
+      "rows": 91,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/7": {
+      "rows": 91,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/8": {
+      "rows": 81,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/9": {
+      "rows": 81,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/10": {
+      "rows": 94,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    },
+    "final/11": {
+      "rows": 94,
+      "opportunities": 0,
+      "selected": 0,
+      "missedByLabel": 0
+    }
+  },
+  "placements": {
+    "バトルコロシアム|STADIUM_BENCH_COUNTER_GUARD": 14,
+    "お祭り会場|STADIUM_ENERGY_STATUS_GUARD": 12,
+    "ロケット団の監視塔|WATCHTOWER": 6,
+    "活力の森|STADIUM_GRASS_EVOLUTION": 12,
+    "グラビティーマウンテン|STADIUM_STAGE_HP": 6,
+    "ゼロの大空洞|STADIUM_ZERO_AREA": 6,
+    "ジャミングタワー|JAMMING": 6
+  },
+  "stadiumMenus": {},
+  "opportunities": [
+    {
+      "phase": "before",
+      "match": 0,
+      "step": 65,
+      "turn": 20,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-71"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "before",
+      "match": 0,
+      "step": 69,
+      "turn": 22,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-62"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "before",
+      "match": 0,
+      "step": 73,
+      "turn": 24,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-76"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "before",
+      "match": 1,
+      "step": 65,
+      "turn": 20,
+      "actor": "ai",
+      "candidate": true,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "not_selected_with_live_budget",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-71"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "before",
+      "match": 1,
+      "step": 69,
+      "turn": 22,
+      "actor": "ai",
+      "candidate": true,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "not_selected_with_live_budget",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-62"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "before",
+      "match": 1,
+      "step": 73,
+      "turn": 24,
+      "actor": "ai",
+      "candidate": true,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "not_selected_with_live_budget",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-76"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "guard",
+      "match": 0,
+      "step": 65,
+      "turn": 20,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-71"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "guard",
+      "match": 0,
+      "step": 69,
+      "turn": 22,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-62"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "guard",
+      "match": 0,
+      "step": 73,
+      "turn": 24,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-76"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "guard",
+      "match": 1,
+      "step": 65,
+      "turn": 20,
+      "actor": "ai",
+      "candidate": true,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "not_selected_with_live_budget",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-71"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "guard",
+      "match": 1,
+      "step": 69,
+      "turn": 22,
+      "actor": "ai",
+      "candidate": true,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "not_selected_with_live_budget",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-62"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "guard",
+      "match": 1,
+      "step": 73,
+      "turn": 24,
+      "actor": "ai",
+      "candidate": true,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "not_selected_with_live_budget",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-76"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "final",
+      "match": 0,
+      "step": 65,
+      "turn": 20,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-71"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "final",
+      "match": 0,
+      "step": 69,
+      "turn": 22,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-62"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "final",
+      "match": 0,
+      "step": 73,
+      "turn": 24,
+      "actor": "ai",
+      "candidate": false,
+      "rule": "stage_skip_prize",
+      "selected": false,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "control_policy",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": []
+        }
+      },
+      "actual": {
+        "type": "attack_turn",
+        "attackIndex": 0,
+        "targetIds": [
+          "reference-1-76"
+        ]
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    },
+    {
+      "phase": "final",
+      "match": 1,
+      "step": 65,
+      "turn": 20,
+      "actor": "ai",
+      "candidate": true,
+      "rule": "stage_skip_prize",
+      "selected": true,
+      "oldLabel": "public_strategy",
+      "blocked": false,
+      "resolution": "committed",
+      "proposed": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "actual": {
+        "type": "play_item",
+        "cardId": "reference-1-92",
+        "selections": {
+          "stageTarget": [
+            "reference-1-63"
+          ],
+          "stageCard0": [
+            "reference-1-70"
+          ],
+          "stageCard1": [],
+          "stageCard2": []
+        }
+      },
+      "deckDelta": 0,
+      "prizeDelta": 0
+    }
+  ]
+}
