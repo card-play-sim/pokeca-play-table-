@@ -253,6 +253,36 @@ async def main():
   assert restored==game,'Opponent decks or the game state changed across reload'
   assert await page.evaluate('localStorage.getItem(PokecaSavedDecks.key)')==original
   assert not errors,errors
+  # Random tails: no live match or AI actions until the player confirms placement.
+  await page.locator('#battle-home').tap()
+  await page.locator('#deck-home-grid .deck-home-card').first.wait_for()
+  await page.get_by_role('button',name='対戦する',exact=True).first.tap()
+  await page.locator('#deck-home-confirm').wait_for(state='visible')
+  await choose(fixture['ai']['id'])
+  await start.tap()
+  await page.locator('#opening-order-next').wait_for()
+  before=await page.evaluate('PokecaMobile.port.getSnapshot()')
+  before_id=await page.evaluate('PokecaMobile.port.getSessionId()')
+  await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=1;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
+  try:
+   await page.locator('[data-opening-order="random"]').tap()
+   assert await page.locator('#opening-order-summary').inner_text()=='ウラ：自分が後攻'
+   assert await page.evaluate('window.openingTossCount')==1
+   assert await page.locator('#opening-choices,#opening-start').count()==0
+   await page.locator('#opening-order-next').tap()
+   assert await page.evaluate('window.openingTossCount')==1
+  finally:
+   await page.evaluate('window.restoreOpeningCrypto()')
+  assert await page.locator('#opening-order-summary').inner_text()=='開始順：ウラ / 自分が後攻'
+  await page.locator('[data-opening-basic=true]:enabled').first.tap()
+  assert await page.locator('#opening-start').is_enabled()
+  await page.wait_for_timeout(500)
+  assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
+  assert await page.evaluate('PokecaMobile.port.getSessionId()')==before_id
+  assert not await page.evaluate('PokecaMobile.isOpponentBusy()')
+  await page.locator('#opening-start').tap()
+  await page.wait_for_function('id=>PokecaMobile.port.getSessionId()!==id&&(PokecaMobile.isOpponentBusy()||PokecaMobile.port.getSnapshot().turnNumber>1)',arg=before_id,timeout=90000)
+  await page.wait_for_function('!PokecaMobile.isOpponentBusy()',timeout=90000)
   # Verify actual public selector -> isolated teacher decision -> persistence.
   await page.locator('#battle-home').tap()
   await page.locator('#deck-home-grid .deck-home-card').first.wait_for()
@@ -301,7 +331,7 @@ async def main():
           'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,'fiveColumnOpponentGrid':True,'randomEligibleOnly':True,'blindRandomDrawAtConfirmation':True,
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
-          'openedRealMatch':True,'savedSessionExactAfterReload':True,
+          'openedRealMatch':True,'openingHeadsBeforePlacement':True,'openingTailsBeforePlacement':True,'aiStartsOnlyAfterCommit':True,'savedSessionExactAfterReload':True,
           'savedDecksUnchanged':True,'aiProActualWorkerAndRestore':True,'aiProTurnbarNoClipping':True,'javascriptErrors':errors,
           'physicalAndroidVerified':False}
   (ROOT/'artifacts').mkdir(exist_ok=True)
