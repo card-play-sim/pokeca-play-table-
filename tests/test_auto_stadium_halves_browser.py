@@ -39,6 +39,9 @@ async def main():
    row=page.locator('#deck-home-opponent-list .opponent-choice').filter(has=page.locator('input[value="saved:auto-stadium-ai"]'))
    await row.locator('.opponent-choice-name').tap()
    await page.locator('#deck-home-start').tap()
+   await page.locator('#opening-order-next').wait_for(timeout=30000)
+   await page.locator('[data-opening-order="you"]').tap()
+   await page.locator('#opening-order-next').tap()
    await page.locator('#opening-choices').wait_for(timeout=30000)
    assert await page.locator('#stadium-halves').count()==0
    assert not await page.get_by_text('複合スタジアムの左右を確認',exact=True).count()

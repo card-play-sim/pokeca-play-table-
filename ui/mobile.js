@@ -1,5 +1,5 @@
 'use strict';
-window.PokecaMobileBuild='260';
+window.PokecaMobileBuild='261';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;
@@ -2298,13 +2298,37 @@ window.PokecaMobileBuild='260';
   }
   // AUTO_STADIUM_HALVES_END
   function chooseReferenceOpening(manifest,firstDeck,referenceIds={},aiProfile=aiTraining.standard()){
+    // Diagnostic fixtures keep their explicit first-player behavior.
+    if(validationUI)return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,'you');
+    let firstPlayer=null,coinHeads=null;
+    openSheet('対戦準備：先攻・後攻',`<section class="opening-order-row" aria-labelledby="opening-order-title"><strong id="opening-order-title">先攻・後攻を決める</strong><div class="opening-order-options" role="group" aria-label="開始順"><button type="button" data-opening-order="you" aria-pressed="false"><strong>先攻</strong><small>自分から</small></button><button type="button" data-opening-order="ai" aria-pressed="false"><strong>後攻</strong><small>相手から</small></button><button type="button" data-opening-order="random" aria-pressed="false"><strong>ランダム</strong><small>コイントス</small></button></div><p id="opening-order-summary" role="status" aria-live="polite">開始順を選んでください。</p><button type="button" id="opening-order-next" class="primary" disabled>配置へ進む</button></section>`);
+    const orderButtons=[...$('sheet-content').querySelectorAll('[data-opening-order]')],next=$('opening-order-next');
+    for(const choice of orderButtons)choice.onclick=()=>{
+      if(firstPlayer!==null||!next.isConnected||!sheet.open)return;
+      const value=choice.dataset.openingOrder;
+      if(!['you','ai','random'].includes(value))return;
+      coinHeads=value==='random'?(crypto.getRandomValues(new Uint32Array(1))[0]&1)===0:null;
+      firstPlayer=value==='random'?(coinHeads?'you':'ai'):value;
+      for(const option of orderButtons){option.setAttribute('aria-pressed',String(option===choice));option.disabled=true;}
+      $('opening-order-summary').textContent=(coinHeads===null?'':(coinHeads?'オモテ':'ウラ')+'：')+(firstPlayer==='you'?'自分が先攻':'自分が後攻');
+      next.disabled=false;
+    };
+    next.onclick=()=>{
+      if(!firstPlayer||!next.isConnected||!sheet.open)return;
+      next.disabled=true;
+      try{prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,firstPlayer,coinHeads);}
+      catch(error){toast('対戦準備エラー：'+error.message);if(next.isConnected)next.disabled=false;}
+    };
+  }
+  function prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,firstPlayer,coinHeads=null){
+    if(!['you','ai'].includes(firstPlayer))throw Error('INVALID_FIRST_PLAYER_CHOICE');
     manifest=resolveStadiumHalves(manifest,referenceIds);
 
     // Recreate from the same private seed so preview and commit share physical IDs,
     // opening seven, mulligans, prizes and the AI's automatic placement.
     const seed=(Math.random()*4294967296)>>>0;
     const create=choices=>Pokeca.createReferenceValidationMatch(manifest,{referenceIds,rng:setupRng(seed),firstDeck,startingBench:{you:[]},...choices});
-    const preview=create({});if(!preview.ok)throw Error(preview.stage);
+    const preview=create({firstPlayer});if(!preview.ok)throw Error(preview.stage);
     const player=preview.game.players.find(p=>p.id==='you');
     const hand=[player.active,...player.hand];
     if(hand.length!==7)throw Error('OPENING_HAND_COUNT');
@@ -2315,14 +2339,7 @@ window.PokecaMobileBuild='260';
     let compactPaint=null;
     if(!validationUI){
       let mode='active';
-      openSheet('対戦準備',`<div id="opening-compact"><section class="opening-order-row" aria-labelledby="opening-order-title"><strong id="opening-order-title">先攻・後攻を決める</strong><div class="opening-order-options" role="group" aria-label="開始順"><button type="button" data-opening-order="you" aria-pressed="false"><strong>先攻</strong><small>自分から</small></button><button type="button" data-opening-order="ai" aria-pressed="false"><strong>後攻</strong><small>相手から</small></button><button type="button" data-opening-order="random" aria-pressed="true"><strong>ランダム</strong><small>コイントス</small></button></div><input type="hidden" id="opening-first-player" value="random"></section><p class="opening-mulligans">引き直し：自分${preview.mulligans.you} / AI ${preview.mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><p id="opening-status" class="sr-only" aria-live="polite"></p><div class="opening-compact-footer"><p id="opening-order-summary" aria-live="polite">開始順：ランダム（コイントス）</p><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>対戦開始</button></div></div>`);
-      const orderButtons=[...document.querySelectorAll('#opening-compact [data-opening-order]')];
-      for(const choice of orderButtons)choice.onclick=()=>{
-        const value=choice.dataset.openingOrder;
-        $('opening-first-player').value=value;
-        for(const option of orderButtons)option.setAttribute('aria-pressed',String(option===choice));
-        $('opening-order-summary').textContent='開始順：'+({you:'先攻',ai:'後攻',random:'ランダム（コイントス）'}[value]);
-      };
+      openSheet('対戦準備',`<div id="opening-compact"><section class="opening-order-row" aria-label="確定した開始順"><strong id="opening-order-summary" aria-live="polite">開始順：${coinHeads===null?'':(coinHeads?'オモテ':'ウラ')+' / '}${firstPlayer==='you'?'自分が先攻':'自分が後攻'}</strong></section><p class="opening-mulligans">引き直し：自分${preview.mulligans.you} / AI ${preview.mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><p id="opening-status" class="sr-only" aria-live="polite"></p><div class="opening-compact-footer"><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>対戦開始</button></div></div>`);
       const list=$('opening-choices');
       const tiles=hand.map(card=>{
         const basic=card.kind==='pokemon'&&card.basic===true;
@@ -2386,11 +2403,7 @@ window.PokecaMobileBuild='260';
       if(!activeId||aiPracticeRunning)return;
       const start=$('opening-start');start.disabled=true;
       try{
-        const firstChoice=$('opening-first-player')?.value||'you';
-        if(!['you','ai','random'].includes(firstChoice))throw Error('INVALID_FIRST_PLAYER_CHOICE');
         if(!await protectBeforeNewMatch()||!start.isConnected||!sheet.open)return;
-        const coinHeads=firstChoice==='random'?(crypto.getRandomValues(new Uint32Array(1))[0]&1)===0:null;
-        const firstPlayer=firstChoice==='random'?(coinHeads?'you':'ai'):firstChoice;
         const candidate=create({firstPlayer,startingActive:{you:activeId},startingBench:{you:[...benchIds]}});if(!candidate.ok)throw Error(candidate.stage);
         fixedImageBoard=null;$('app').classList.remove('fixed-image-board');$('fixed-image-controls')?.remove();$('demo-open').disabled=false;
         selected=null;clearGesture();window.PokecaReferenceValidationStop=null;
@@ -2399,7 +2412,6 @@ window.PokecaMobileBuild='260';
         if(config){proConfig=config;proSession=port.getSessionId();proReceipts=[];await saveSession(true);}
         else{try{aiTraining.setMatch(port.getSessionId(),aiProfile);}catch(e){toast('育成AI設定を保存できないため標準AIを使用します');}}
         aiAutoMode=true;closeSheet();render();
-        if(coinHeads!==null)showCoinResults([coinHeads],'先攻・後攻のコイントス',firstPlayer==='you'?'自分が先攻':'自分が後攻');
         resumeReferenceAI();
       }catch(error){toast('対戦準備エラー：'+error.message);}finally{if(start.isConnected)start.disabled=!activeId;}
     };
