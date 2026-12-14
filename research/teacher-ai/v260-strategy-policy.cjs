@@ -8,7 +8,7 @@ const {conserveDeck, createPlanningSearch} = require('./v260-planning-search.cjs
 const {filterLockPurpose} = require('./v260-lock-purpose.cjs');
 const {chooseLockDevelopment} = require('./v260-lock-development.cjs');
 const {chooseLockRelease} = require('./v260-lock-release.cjs');
-const {chooseLockPressure} = require('./v260-lock-pressure.cjs');
+const {chooseLockPressure, retainLockAgainstRetreat} = require('./v260-lock-pressure.cjs');
 const {evaluateTeacherBoard} = require('./teacher-board-value.cjs');
 const {describePrizePlans} = require('./v260-prize-plan.cjs');
 const {rankPrizeRoutes} = require('./v260-prize-route.cjs');
@@ -194,6 +194,11 @@ function selectStrategy(engineContext, input, {
       const releaseOptions = {
         expired: preparationExpired, exchange: publicExchange, score: receipt.score ?? 0,
       };
+      const retained = retainLockAgainstRetreat(safeInput, action, runtime, releaseOptions);
+      if (retained !== action && !preparationExpired()) {
+        metrics.opportunities.push({action: retained, reason: 'lock_public_pressure_retained', disposition: 'selected'});
+        return report(retained, 'lock_public_pressure_retained', {incumbent, receipt});
+      }
       const prizeRelease = chooseLockRelease(safeInput, action, runtime, releaseOptions);
       if (prizeRelease !== action && !preparationExpired()) {
         metrics.opportunities.push({action: prizeRelease, reason: 'lock_release_prize', disposition: 'selected'});
