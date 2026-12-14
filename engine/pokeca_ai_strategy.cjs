@@ -1177,6 +1177,26 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
+  // Evaluate free development searches before a non-winning attack or pass.
+  const g=input.observation,actor=g.turnPlayer;
+  if(!g.pendingReferenceChoice&&!g.pendingPrizeSelection&&!Object.hasOwn(g,'referenceRngState')&&
+     !g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile))&&
+     ['attack_turn','end_turn'].includes(normal?.type)){
+    const own=g.players.find(p=>p.id===actor),rival=g.players.find(p=>p.id!==actor);
+    const plan=runtime.record(g.stadium)?.mainPlan;
+    const search=input.legalActions.find(a=>a.type==='use_stadium'&&a.sourceInstanceId===id(g.stadium));
+    if(search&&own?.active&&rival?.active&&own.prizes>2&&rival.prizes>2&&own.deckCount>2&&
+       plan?.mechanic==='STADIUM_ACTIVE'&&plan.mode==='marnieSearch'&&!plan.endTurn&&
+       plan.commands?.every(c=>['SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'].includes(c))&&
+       field(own).some(c=>c.stage<2&&own.strategyDeckProfile?.evolutionLines?.[c.species||c.name]>own.discard.filter(d=>d.evolvesFrom===(c.species||c.name)).length&&
+         !own.hand.some(h=>h.evolvesFrom===(c.species||c.name)))){
+      const hit=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true}):null;
+      if(!expired()&&(!hit||hit.exact&&!hit.win)){
+        onProgress(search,{reason:'free_stadium_development',transitions:0,depth:0});
+        return search;
+      }
+    }
+  }
   const information=chooseFreeDrawBeforeSpend(input,normal,runtime);
   if(information!==normal){
     onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
