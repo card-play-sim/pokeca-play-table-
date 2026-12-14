@@ -1,10 +1,14 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {planSharedDevelopment} = require('./v260-shared-development.cjs');
+const {routeProfile} = require('./v260-attack-readiness.cjs');
+const {stadiumImpact, optionalStadiumAction} = require('./v260-stadium-evaluation.cjs');
+const {conserveDeck, createPlanningSearch} = require('./v260-planning-search.cjs');
 const {evaluateTeacherBoard} = require('./teacher-board-value.cjs');
 const {describePrizePlans} = require('./v260-prize-plan.cjs');
 const {rankPrizeRoutes} = require('./v260-prize-route.cjs');
-const {chooseIntegratedPreparation, sharedDevelopment} = require('./v260-strategy-integration.cjs');
+const {chooseIntegratedPreparation} = require('./v260-strategy-integration.cjs');
 
 function assertVisible(input, actor) {
   const {observation} = input;
@@ -29,19 +33,33 @@ function createEvaluation(runtime, expired, metrics) {
     if (cache.has(state)) return cache.get(state);
     const legacy = scoreLegacy(state, actor);
     if (expired()) return legacy;
-    const development = sharedDevelopment(state, actor, runtime, expired);
+    const development = planSharedDevelopment(state, actor, runtime, {
+      expired, maxEnergy: 5, maxPairs: 900, describeAttack: routeProfile,
+    });
     if (!development || expired()) return legacy;
+    const old = evaluateTeacherBoard(state, actor);
     const readiness = route => route
-      ? Math.min(1, route.value / 300) / (1 + route.initialDeficit * 0.4 + route.depth * 0.25)
+      ? Math.min(1, route.value / 225) / (1 + route.initialDeficit * 0.3 + route.depth * 0.25)
       : 0;
+    const rival = state.players.find(p => p.id !== actor);
+    const own = state.players.find(p => p.id === actor);
+    const rivalPlans = [rival.active, ...rival.bench].filter(Boolean).map(card => Math.max(0,
+      ...(runtime.record(card)?.attacks ?? []).map(attack => {
+        const line = routeProfile(state, rival, own, card, attack, runtime);
+        return line ? Math.min(1, line.potential / 225) / (1 + line.payment.total) ** 2 : 0;
+      })));
+    if (expired()) return legacy;
     const prize = rankPrizeRoutes(describePrizePlans(state, actor, runtime));
     if (expired()) return legacy;
-    // Progress toward a jointly funded attack and a visible prize route.
-    // Keep the shipped survival and exchange values and the terminal scale.
-    const value = Math.max(-0.95, Math.min(0.95, legacy
-      + 0.12 * readiness(development.primary)
-      + 0.06 * readiness(development.reserve)
-      + 0.06 * (prize?.primary?.score ?? 0)));
+    const [enemyMain = 0, enemyReserve = 0] = rivalPlans.sort((a, b) => b - a);
+    const {prize: prizeLead, survival, hp} = old.terms;
+    // Score known routes independently. An unknown attack or energy no
+    // longer removes preparation credit from both sides.
+    const value = Math.max(-0.95, Math.min(0.95, prizeLead + survival + hp
+      + 0.14 * (readiness(development.primary) - enemyMain)
+      + 0.14 * (readiness(development.reserve) - enemyReserve)
+      + 0.04 * readiness(development.primary?.depth ? development.primary : null)
+      + 0.035 * (prize?.primary?.score ?? 0)));
     cache.set(state, value);
     metrics.planned++;
     if (value !== legacy) metrics.reweighted++;
@@ -50,7 +68,7 @@ function createEvaluation(runtime, expired, metrics) {
 }
 
 function selectStrategy(engineContext, input, {
-  candidate, expired, gateExpired, tacticalExpired,
+  candidate, expired, gateExpired, tacticalExpired, broadened = true,
 }) {
   const {engine, runtime, publicExchange, filterRepeatedEnergyMoves} = engineContext;
   const {observation, legalActions} = input;
@@ -61,12 +79,31 @@ function selectStrategy(engineContext, input, {
   const legal = withoutDraw.length ? withoutDraw : legalActions;
   const gate = engine.publicTerminalSafety(observation, actor, legal, {expired: gateExpired});
   let safeInput = {observation, legalActions: gate.actions};
-  const metrics = {planned: 0, reweighted: 0, treeEvaluations: 0, energyMovesFiltered: 0};
+  const metrics = {planned: 0, reweighted: 0, treeEvaluations: 0, energyMovesFiltered: 0, declined: [], opportunities: []};
   const branches = new Map();
   const report = (action, reason, extra = {}) => ({
     action, reason, ...extra, ...metrics, branchScores: [...branches.values()],
   });
   if (gate.win) return report(gate.win, 'terminal_gate');
+  if (candidate && broadened && !expired()) {
+    const blocked = new Set();
+    for (const action of safeInput.legalActions) {
+      if (gateExpired()) break;
+      if (action.type !== 'play_stadium') continue;
+      const proof = runtime.previewAITerminal(observation, actor, action);
+      if (proof?.outcome === 'win') return report(action, 'terminal_stadium');
+      const impact = stadiumImpact(observation, actor, action, runtime);
+      if (proof?.outcome === 'loss' || impact?.net < -18) {
+        blocked.add(action);
+        metrics.declined.push({action, impact, reason: proof?.outcome === 'loss' ? 'terminal_loss' : 'keep_current_stadium'});
+      }
+    }
+    safeInput = {...safeInput, legalActions: safeInput.legalActions.filter(a => !blocked.has(a))};
+    if (!safeInput.legalActions.length) safeInput = {observation, legalActions: gate.actions};
+    const reserve = conserveDeck(safeInput, runtime, actor);
+    safeInput = reserve.input;
+    metrics.declined.push(...reserve.declined);
+  }
   if (candidate && !expired()) {
     const filtered = filterRepeatedEnergyMoves(safeInput, runtime);
     if (!expired()) {
@@ -75,6 +112,8 @@ function selectStrategy(engineContext, input, {
     }
   }
 
+  const research = candidate && broadened
+    ? createPlanningSearch(runtime, safeInput, actor, expired, metrics) : undefined;
   let action = safeInput.legalActions.find(a => a.type === 'attack_turn')
     ?? safeInput.legalActions.find(a => a.type === 'end_turn') ?? safeInput.legalActions[0];
   assert(action);
@@ -84,6 +123,7 @@ function selectStrategy(engineContext, input, {
     const selected = engine.chooseTeacherProCandidate(safeInput, {
       expired,
       evaluate: candidate ? createEvaluation(runtime, expired, metrics) : scoreLegacy,
+      research,
       onProgress(next, why) {
         if (expired() || !safeInput.legalActions.includes(next)) return;
         action = next;
@@ -107,13 +147,27 @@ function selectStrategy(engineContext, input, {
   if (candidate && !expired()) {
     const proposal = chooseIntegratedPreparation(safeInput, incumbent, runtime, {
       expired: tacticalExpired, reason: receipt.reason, exchange: publicExchange,
+      allowSearchReceipt: broadened && receipt.score < 9000,
     });
     if (proposal.action !== incumbent && !tacticalExpired()) {
       const proof = runtime.previewAITerminal(observation, actor, proposal.action);
       if (!tacticalExpired() && proof?.outcome !== 'loss') {
+        metrics.opportunities.push({action: proposal.action, reason: proposal.reason});
         return report(proposal.action, proposal.reason, {incumbent, receipt});
       }
     }
+  }
+  if (candidate && broadened && !tacticalExpired()) {
+    const optional = optionalStadiumAction(safeInput, action, runtime);
+    if (optional && !tacticalExpired()) {
+      metrics.opportunities.push({action: optional, reason: 'optional_stadium', disposition: 'selected'});
+      return report(optional, 'optional_stadium', {incumbent, receipt});
+    }
+  }
+  for (const option of metrics.opportunities) {
+    option.disposition = option.action === action ? 'selected'
+      : branches.has(option.action) ? 'branch_outscored' : expired() ? 'deadline_or_branch_cap' : 'branch_not_completed';
+    if (option.reason === 'stadium_replacement') option.impact = research?.stadium(observation, option.action);
   }
   return report(action, receipt.reason, {incumbent, receipt});
 }

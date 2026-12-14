@@ -47,7 +47,9 @@ function chooseStageSkipPrize(input, normal, runtime, {expired}) {
 }
 
 function chooseIntegratedPreparation(input, normal, runtime, options) {
-  if (options.expired() || options.reason !== 'public_strategy') return {action: normal};
+  const allowed = options.reason === 'public_strategy'
+    || (options.allowSearchReceipt && ['teacher_tree', 'public_tree_choice'].includes(options.reason));
+  if (options.expired() || !allowed) return {action: normal};
 
   // Each rule evaluates the original incumbent. Replan from the gateway's
   // resulting observation after every committed action.
@@ -59,6 +61,7 @@ function chooseIntegratedPreparation(input, normal, runtime, options) {
     ['release_lock', chooseLockRelease],
   ];
   for (const [reason, choose] of rules) {
+    if (options.reason !== 'public_strategy' && reason !== 'stage_skip_prize') continue;
     const action = choose(input, normal, runtime, options);
     if (options.expired()) break;
     if (action !== normal) return {action, reason};

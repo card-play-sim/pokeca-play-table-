@@ -1,0 +1,789 @@
+{
+  "denominator": "Attack slots of distinct Pokémon prints physically resolved by v260 in seven saved 60-card tournament decks",
+  "deckCount": 7,
+  "prints": 68,
+  "attackSlots": 84,
+  "oldScope": 4,
+  "modeled": 84,
+  "perDeckAttackSlots": 86,
+  "perDeckOldScope": 4,
+  "perDeckModeled": 86,
+  "unknown": [],
+  "sets": [
+    {
+      "name": "ドラパルトex／ヨノワール",
+      "uniquePokemonPrints": 10,
+      "attackSlots": 13,
+      "oldScope": 1,
+      "modeled": 13
+    },
+    {
+      "name": "タケルライコex／ファイアローex",
+      "uniquePokemonPrints": 11,
+      "attackSlots": 12,
+      "oldScope": 0,
+      "modeled": 12
+    },
+    {
+      "name": "メガフシギバナex／メガメガニウムex",
+      "uniquePokemonPrints": 13,
+      "attackSlots": 15,
+      "oldScope": 2,
+      "modeled": 15
+    },
+    {
+      "name": "おまつりおんど",
+      "uniquePokemonPrints": 9,
+      "attackSlots": 11,
+      "oldScope": 0,
+      "modeled": 11
+    },
+    {
+      "name": "シロナのガブリアスex",
+      "uniquePokemonPrints": 6,
+      "attackSlots": 7,
+      "oldScope": 0,
+      "modeled": 7
+    },
+    {
+      "name": "メガドリュウズex／メガエアームドex",
+      "uniquePokemonPrints": 10,
+      "attackSlots": 15,
+      "oldScope": 0,
+      "modeled": 15
+    },
+    {
+      "name": "フーディン／ドデカバシ",
+      "uniquePokemonPrints": 11,
+      "attackSlots": 13,
+      "oldScope": 1,
+      "modeled": 13
+    }
+  ],
+  "stadiums": [
+    {
+      "name": "ロケット団の監視塔",
+      "type": "continuous",
+      "mechanic": "WATCHTOWER"
+    },
+    {
+      "name": "危ない廃墟",
+      "type": "triggered",
+      "mechanic": "RUINS"
+    },
+    {
+      "name": "ゼロの大空洞",
+      "type": "triggered",
+      "mechanic": "STADIUM_ZERO_AREA"
+    },
+    {
+      "name": "ジャミングタワー",
+      "type": "continuous",
+      "mechanic": "JAMMING"
+    },
+    {
+      "name": "活力の森",
+      "type": "triggered",
+      "mechanic": "STADIUM_GRASS_EVOLUTION"
+    },
+    {
+      "name": "お祭り会場",
+      "type": "triggered",
+      "mechanic": "STADIUM_ENERGY_STATUS_GUARD"
+    },
+    {
+      "name": "バトルコロシアム",
+      "type": "triggered",
+      "mechanic": "STADIUM_BENCH_COUNTER_GUARD"
+    },
+    {
+      "name": "ジャミングタワー",
+      "type": "continuous",
+      "mechanic": "JAMMING"
+    },
+    {
+      "name": "グラビティーマウンテン",
+      "type": "continuous",
+      "mechanic": "STADIUM_STAGE_HP"
+    },
+    {
+      "name": "バトルコロシアム",
+      "type": "triggered",
+      "mechanic": "STADIUM_BENCH_COUNTER_GUARD"
+    }
+  ],
+  "attacks": [
+    {
+      "print": "49956",
+      "pokemon": "スボミー",
+      "attack": "むずむずかふん",
+      "mechanic": "ITEM_LOCK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46047",
+      "pokemon": "ヨノワール",
+      "attack": "かげしばり",
+      "mechanic": "RETREAT_LOCK_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49971",
+      "pokemon": "ドラメシヤ",
+      "attack": "ちょっとうらむ",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49971",
+      "pokemon": "ドラメシヤ",
+      "attack": "かみつく",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49972",
+      "pokemon": "ドロンチ",
+      "attack": "リューズヘッド",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50004",
+      "pokemon": "キチキギスex",
+      "attack": "クルーエルアロー",
+      "mechanic": "ANY_DAMAGE",
+      "model": "targeted",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47142",
+      "pokemon": "ドラパルトex",
+      "attack": "ジェットヘッド",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47142",
+      "pokemon": "ドラパルトex",
+      "attack": "ファントムダイブ",
+      "mechanic": "PHANTOM",
+      "model": "printed_and_effect",
+      "previouslyModelled": true
+    },
+    {
+      "print": "46045",
+      "pokemon": "ヨマワル",
+      "attack": "むかえにいく",
+      "mechanic": "ATTACK_NAMED_DISCARD_BENCH",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46045",
+      "pokemon": "ヨマワル",
+      "attack": "つぶやく",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50081",
+      "pokemon": "ニャースex",
+      "attack": "しっぽをまく",
+      "mechanic": "RETURN_SELF_HAND",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46046",
+      "pokemon": "サマヨール",
+      "attack": "おにび",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45849",
+      "pokemon": "マシマシラ",
+      "attack": "サイコトリップ",
+      "mechanic": "CONFUSION",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45856",
+      "pokemon": "オーガポン みどりのめんex",
+      "attack": "まんようしぐれ",
+      "mechanic": "SCALED_ATTACK_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46324",
+      "pokemon": "ラティアスex",
+      "attack": "むげんのやいば",
+      "mechanic": "NO_NEXT_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48466",
+      "pokemon": "メガガルーラex",
+      "attack": "マシンガンコンボ",
+      "mechanic": "COMBO",
+      "model": "chance",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45556",
+      "pokemon": "テツノイサハex",
+      "attack": "プリズムエッジ",
+      "mechanic": "NO_NEXT_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50537",
+      "pokemon": "ファイアローex",
+      "attack": "かぎづめハント",
+      "mechanic": "HUNT",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45532",
+      "pokemon": "タケルライコex",
+      "attack": "はじけるほうこう",
+      "mechanic": "ATTACK_DISCARD_HAND_DRAW",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45532",
+      "pokemon": "タケルライコex",
+      "attack": "きょくらいごう",
+      "mechanic": "ATTACK_DISCARD_FIELD_BASIC",
+      "model": "energy_payment",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49694",
+      "pokemon": "ニャースex",
+      "attack": "しっぽをまく",
+      "mechanic": "RETURN_SELF_HAND",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47235",
+      "pokemon": "リーリエのピッピex",
+      "attack": "フルムーンロンド",
+      "mechanic": "MOON_RONDO",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45679",
+      "pokemon": "ガチグマ アカツキex",
+      "attack": "ブラッドムーン",
+      "mechanic": "NO_NEXT_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46058",
+      "pokemon": "キチキギスex",
+      "attack": "クルーエルアロー",
+      "mechanic": "ANY_DAMAGE",
+      "model": "targeted",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46372",
+      "pokemon": "パオジアン",
+      "attack": "アイシクルループ",
+      "mechanic": "ATTACK_RETURN_SELF_ENERGY",
+      "model": "energy_payment",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48798",
+      "pokemon": "オーガポン みどりのめんex",
+      "attack": "まんようしぐれ",
+      "mechanic": "SCALED_ATTACK_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47801",
+      "pokemon": "メガニウム",
+      "attack": "ソーラービーム",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": true
+    },
+    {
+      "print": "47799",
+      "pokemon": "チコリータ",
+      "attack": "はっぱカッター",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47800",
+      "pokemon": "ベイリーフ",
+      "attack": "つきとばす",
+      "mechanic": "REPELLENT",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47736",
+      "pokemon": "メガフシギバナex",
+      "attack": "ジャングルダンプ",
+      "mechanic": "HEAL_SELF_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48348",
+      "pokemon": "ゲノセクト",
+      "attack": "バグズキャノン",
+      "mechanic": "ATTACK_SELECTED_ENERGY_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48348",
+      "pokemon": "ゲノセクト",
+      "attack": "スピードアタック",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": true
+    },
+    {
+      "print": "45913",
+      "pokemon": "キチキギスex",
+      "attack": "クルーエルアロー",
+      "mechanic": "ANY_DAMAGE",
+      "model": "targeted",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47734",
+      "pokemon": "フシギダネ",
+      "attack": "しばりつける",
+      "mechanic": "RETREAT_LOCK_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47735",
+      "pokemon": "フシギソウ",
+      "attack": "はっぱカッター",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48734",
+      "pokemon": "メガメガニウムex",
+      "attack": "ジャイアントブーケ",
+      "mechanic": "SCALED_ATTACK_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50669",
+      "pokemon": "ミュウex",
+      "attack": "テレポートブレイク",
+      "mechanic": "SWITCH_SELF_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47739",
+      "pokemon": "セレビィ",
+      "attack": "ときをめぐる",
+      "mechanic": "SEARCH_REVEAL_TO_HAND_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47739",
+      "pokemon": "セレビィ",
+      "attack": "ソーラーカッター",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46689",
+      "pokemon": "トサキント",
+      "attack": "うずしお",
+      "mechanic": "ATTACK_COIN_DISCARD_DEFENDER_ENERGY",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45700",
+      "pokemon": "バチンキー",
+      "attack": "たたく",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46667",
+      "pokemon": "サルノリ",
+      "attack": "けとばす",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46667",
+      "pokemon": "サルノリ",
+      "attack": "えだづき",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46690",
+      "pokemon": "アズマオウ",
+      "attack": "クイックドロー",
+      "mechanic": "ATTACK_DRAW",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46674",
+      "pokemon": "シガロコ",
+      "attack": "ちょっとつっこむ",
+      "mechanic": "RECOIL_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48554",
+      "pokemon": "コダック",
+      "attack": "ぶつかる",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45624",
+      "pokemon": "カジッチュ",
+      "attack": "ともだちをさがす",
+      "mechanic": "SEARCH_REVEAL_TO_HAND_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45624",
+      "pokemon": "カジッチュ",
+      "attack": "ころがりタックル",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "45703",
+      "pokemon": "カミッチュ",
+      "attack": "ともだちのわ",
+      "mechanic": "BENCH_COUNT_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46675",
+      "pokemon": "ベラカス",
+      "attack": "サイコキネシス",
+      "mechanic": "SCALED_ATTACK_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49092",
+      "pokemon": "シロナのフカマル",
+      "attack": "いわとばし",
+      "mechanic": "ATTACK_IGNORE_DAMAGE_RULES",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48748",
+      "pokemon": "シロナのロゼリア",
+      "attack": "トゲでさす",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49093",
+      "pokemon": "シロナのガバイト",
+      "attack": "リューノスライス",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49094",
+      "pokemon": "シロナのガブリアスex",
+      "attack": "スクリューダイブ",
+      "mechanic": "ATTACK_OPTIONAL_DRAW_TO_LIMIT",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49094",
+      "pokemon": "シロナのガブリアスex",
+      "attack": "リューノバスター",
+      "mechanic": "DISCARD_ALL_SELF_ENERGY_ATTACK",
+      "model": "energy_payment",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48630",
+      "pokemon": "シロナのミカルゲ",
+      "attack": "レイジングカース",
+      "mechanic": "SCALED_ATTACK_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48749",
+      "pokemon": "シロナのロズレイド",
+      "attack": "リーフステップ",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50263",
+      "pokemon": "モグリュー",
+      "attack": "なかまをよぶ",
+      "mechanic": "SEARCH_BASIC_TO_BENCH_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50263",
+      "pokemon": "モグリュー",
+      "attack": "ツメをたてる",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50915",
+      "pokemon": "ブロロン",
+      "attack": "ふむ",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49212",
+      "pokemon": "ダンバル",
+      "attack": "ツメをたてる",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49212",
+      "pokemon": "ダンバル",
+      "attack": "アイアンタックル",
+      "mechanic": "RECOIL_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46768",
+      "pokemon": "メタング",
+      "attack": "ビーム",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50916",
+      "pokemon": "ブロロローム",
+      "attack": "ガスでつつむ",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50916",
+      "pokemon": "ブロロローム",
+      "attack": "ロングドライブ",
+      "mechanic": "ATTACK_SPREAD_DAMAGE",
+      "model": "targeted",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50282",
+      "pokemon": "メガドリュウズex",
+      "attack": "ほりくずす",
+      "mechanic": "ATTACK_DISCARD_OPPONENT_DECK_TOP",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50282",
+      "pokemon": "メガドリュウズex",
+      "attack": "マキシマムドリル",
+      "mechanic": "CONTEXT_ATTACK_BONUS",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49687",
+      "pokemon": "メガエアームドex",
+      "attack": "ソニックリッパー",
+      "mechanic": "ATTACK_RETURN_ENERGY_SPREAD",
+      "model": "energy_payment",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49546",
+      "pokemon": "ゲノセクトex",
+      "attack": "プロテクトチャージ",
+      "mechanic": "ATTACK_DAMAGE_REDUCTION",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48534",
+      "pokemon": "シェイミ",
+      "attack": "けとばす",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50143",
+      "pokemon": "メタグロス",
+      "attack": "はねかえす",
+      "mechanic": "REPELLENT",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50143",
+      "pokemon": "メタグロス",
+      "attack": "メタリックハンマー",
+      "mechanic": "ATTACK_DISCARD_ENERGY_EFFECT",
+      "model": "energy_payment",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47832",
+      "pokemon": "ケーシィ",
+      "attack": "テレポートアタック",
+      "mechanic": "SWITCH_SELF_ATTACK",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50283",
+      "pokemon": "ツツケラ",
+      "attack": "にどづき",
+      "mechanic": "FIXED_COIN_HITS",
+      "model": "chance",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49290",
+      "pokemon": "ノコッチ",
+      "attack": "いれかわる",
+      "mechanic": "SWITCH_SELF_ATTACK",
+      "model": "effect_only",
+      "previouslyModelled": false
+    },
+    {
+      "print": "49290",
+      "pokemon": "ノコッチ",
+      "attack": "ぶつかる",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47833",
+      "pokemon": "ユンゲラー",
+      "attack": "ちょうねんりき",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47834",
+      "pokemon": "フーディン",
+      "attack": "ハンドパワー",
+      "mechanic": "MASS_COUNTER_GRAMMAR",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "50285",
+      "pokemon": "ドデカバシ",
+      "attack": "フェザーロンド",
+      "mechanic": "MOON_RONDO",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47087",
+      "pokemon": "ノココッチex",
+      "attack": "ぎゃっきょうテール",
+      "mechanic": "EX_COUNT_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "47087",
+      "pokemon": "ノココッチex",
+      "attack": "ドリルブレイク",
+      "mechanic": "IGNORE_DEFENDER_EFFECTS",
+      "model": "printed_and_effect",
+      "previouslyModelled": false
+    },
+    {
+      "print": "46791",
+      "pokemon": "ノココッチ",
+      "attack": "ランドクラッシュ",
+      "mechanic": "VANILLA_DAMAGE",
+      "model": "printed_and_effect",
+      "previouslyModelled": true
+    },
+    {
+      "print": "50312",
+      "pokemon": "ドデカバシ",
+      "attack": "フェザーロンド",
+      "mechanic": "MOON_RONDO",
+      "model": "public_formula",
+      "previouslyModelled": false
+    },
+    {
+      "print": "48661",
+      "pokemon": "スピンロトム",
+      "attack": "とつげきランディング",
+      "mechanic": "FULL_BENCH_REQUIRED_DAMAGE",
+      "model": "public_formula",
+      "previouslyModelled": false
+    }
+  ]
+}

@@ -6,7 +6,9 @@ const crypto = require('node:crypto');
 const {join} = require('node:path');
 const {loadStrategyEngine} = require('./v260-strategy-engine.cjs');
 const {assertVisible, selectStrategy} = require('./v260-strategy-policy.cjs');
-const {sharedDevelopment} = require('./v260-strategy-integration.cjs');
+const {planSharedDevelopment} = require('./v260-shared-development.cjs');
+const {routeProfile} = require('./v260-attack-readiness.cjs');
+const {stadiumType} = require('./v260-stadium-evaluation.cjs');
 const data = require('../../reports/v260-human-strategy-20261213/baseline-and-regression.json');
 
 const engineContext = loadStrategyEngine();
@@ -78,11 +80,12 @@ function decisionClass(actions, observation) {
 }
 
 function planSummary(observation, actor) {
-  const plan = sharedDevelopment(observation, actor, runtime, () => false);
+  const plan = planSharedDevelopment(observation, actor, runtime, {maxEnergy: 5, maxPairs: 900, describeAttack: routeProfile});
   const summarize = route => route && ({
     holder: route.holder, name: route.attacker, attack: route.attack,
     prepLowerBound: Math.max(route.initialDeficit, route.depth),
     unfunded: route.unfunded,
+    model: route.model,
   });
   return plan && {primary: summarize(plan.primary), reserve: summarize(plan.reserve), support: plan.support};
 }
@@ -120,7 +123,7 @@ async function play(index) {
         const started = performance.now();
         const [complexity, targetMs] = decisionClass(input.legalActions, input.observation);
         const remaining = Math.max(0, 10000 - accumulated - input.menuMs);
-        const deadline = started + Math.max(0, Math.min(950, targetMs - input.menuMs, remaining) - 25);
+        const deadline = started + Math.max(0, Math.min(950, targetMs - input.menuMs, remaining) - (candidate ? 85 : 25));
         const expired = () => performance.now() >= deadline;
         const policyInput = {observation: input.observation, legalActions: input.legalActions};
         const snapshot = json(policyInput);
@@ -146,6 +149,10 @@ async function play(index) {
       });
       assert(dispatched.ok && !dispatched.aiDiagnostic?.truncated, json(dispatched.errors ?? dispatched.aiDiagnostic));
       row.after = publicBoard(state);
+      row.stadiumType = stadiumType(runtime.record(row.observation.stadium)?.mainPlan);
+      row.effect = state.history.slice(row.observation.history.length).map(({type, details}) => ({
+        type, command: details?.command, count: details?.count ?? details?.selectedCount,
+      }));
       row.result = dispatched.aiDiagnostic;
       rows.push(row);
       turns.set(turn, accumulated + row.thinkMs);

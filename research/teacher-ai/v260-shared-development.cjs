@@ -4,15 +4,23 @@
 const {rolePayment,roleInformation}=require('./v260-dynamic-roles.cjs');
 const jid=c=>c?.id||c?.cardId||c?.instanceId;
 const types=new Set(['草','炎','水','雷','超','闘','悪','鋼']);
-function planSharedDevelopment(g,actor,runtime,{expired=()=>false,maxRoutes=96,maxPairs=12000,maxEnergy=8}={}){
+function planSharedDevelopment(g,actor,runtime,{expired=()=>false,maxRoutes=96,maxPairs=12000,maxEnergy=8,describeAttack=null}={}){
  if(expired()||!g?.referenceEffectValidation||g.status!=='active'||g.turnPlayer!==actor||g.pendingReferenceChoice||g.pendingPrizeSelection||
  Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
  const p=g.players.find(x=>x.id===actor),o=g.players.find(x=>x.id!==actor);
  if(!p?.active||!o?.active||!Array.isArray(p.hand)||!Array.isArray(p.bench))return null;
  const field=[p.active,...p.bench].filter(c=>c&&c.hp>c.damage);
  if(new Set(field.map(jid)).size!==field.length||field.some(c=>!jid(c)))return null;
- const energy=p.hand.map((c,i)=>({c,i})).filter(({c})=>c.kind==='energy'&&!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'&&types.has(c.energyType));
- if(energy.length>maxEnergy||energy.length>10)return null;
+ const visibleEnergy=p.hand.map((c,i)=>({c,i})).filter(({c})=>c.kind==='energy'&&
+  (describeAttack||!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'&&types.has(c.energyType)));
+ if(!describeAttack&&(visibleEnergy.length>maxEnergy||visibleEnergy.length>10))return null;
+ // Keep a bounded set of physical cards for joint allocation, preferring
+ // type diversity before copies so that a large hand still yields plans.
+ const usedTypes=new Set(), byType=visibleEnergy.filter(({c})=>{
+  const type=c.energyType||runtime.record(c)?.mainPlan?.mechanic;
+  if(usedTypes.has(type))return false;usedTypes.add(type);return true;
+ });
+ const energy=(describeAttack?[...byType,...visibleEnergy.filter(e=>!byType.includes(e))]:visibleEnergy).slice(0,Math.min(10,maxEnergy));
  const routes=[],support=[],unknown=[];
  for(const c of field){
   if(expired())return null;
@@ -37,12 +45,13 @@ function planSharedDevelopment(g,actor,runtime,{expired=()=>false,maxRoutes=96,m
    for(const attack of r?.attacks||[]){
     if(expired())return null;
     if(attack.plan?.mechanic==='ITEM_LOCK')continue;
-    const power=/^\d+$/.test(String(attack.damage))?Number(attack.damage):null;
-    const cost=attack.cost,initial=rolePayment(cost,units);
-    if(!['VANILLA_DAMAGE','PHANTOM'].includes(attack.plan?.mechanic)||attack.plan?.costOverride||power===null||!initial){
+    const model=describeAttack?.(g,p,o,mon,attack,runtime,route.indices.length,c);
+    const power=describeAttack?model?.potential??null:/^\d+$/.test(String(attack.damage))?Number(attack.damage):null;
+    const cost=model?.cost??attack.cost,initial=rolePayment(cost,units);
+    if((!describeAttack&&(!['VANILLA_DAMAGE','PHANTOM'].includes(attack.plan?.mechanic)||attack.plan?.costOverride))||power===null||!initial){
      unknown.push({holder:jid(c),attacker:r?.name,attack:attack.name});continue;
     }
-    if(power<90)continue;
+    if(power<(describeAttack?12:90))continue;
     const lostInfo=route.indices.length>0&&roleInformation(print)&&!roleInformation(r);
     const prep=Math.max(route.indices.length,initial.total);
     const hits=Math.ceil((o.active.hp-o.active.damage)/power);
@@ -52,34 +61,38 @@ function planSharedDevelopment(g,actor,runtime,{expired=()=>false,maxRoutes=96,m
      if(expired())return null;
      const selected=energy.filter((e,i)=>mask&(1<<i));
      if(selected.length>initial.total)continue;
-     const pay=rolePayment(cost,[...units,...selected.map(e=>[e.c.energyType])]);
-     if(!pay||initial.total-pay.total!==selected.length)continue;
+     const added=selected.flatMap(e=>describeAttack?runtime.energyUnits({...mon,energyCards:[e.c]}):[[e.c.energyType]]);
+     const pay=rolePayment(cost,[...units,...added]);
+     if(!pay||(describeAttack?initial.total-pay.total<selected.length:initial.total-pay.total!==selected.length))continue;
      const value=Math.min(300,power)/(1+prep+pay.total*1.2)/(1+.2*(hits-1))*(lostInfo?.65:1);
      allocations.push({mask,energyIndices:selected.map(e=>e.i),unfunded:pay.total,coloredUnfunded:pay.colored,value});
     }
-    if(allocations.length){routes.push({holder:jid(c),holderName:c.name,attacker:r.name,attack:attack.name,depth:route.indices.length,evolutionIndices:route.indices,initialDeficit:initial.total,nominalDamage:power,nominalHits:hits,losesInformation:lostInfo,allocations});if(routes.length>maxRoutes)return null;}
+    if(allocations.length){routes.push({holder:jid(c),holderName:c.name,attacker:r.name,attack:attack.name,depth:route.indices.length,evolutionIndices:route.indices,initialDeficit:initial.total,nominalDamage:power,nominalHits:hits,losesInformation:lostInfo,model,allocations});if(routes.length>maxRoutes)return null;}
    }
   }
  }
- const view=(r,a)=>({holder:r.holder,holderName:r.holderName,attacker:r.attacker,attack:r.attack,depth:r.depth,evolutionIndices:r.evolutionIndices,energyIndices:a.energyIndices,initialDeficit:r.initialDeficit,unfunded:a.unfunded,coloredUnfunded:a.coloredUnfunded,nominalDamage:r.nominalDamage,nominalHits:r.nominalHits,losesInformation:r.losesInformation,value:a.value});
+ const view=(r,a)=>({holder:r.holder,holderName:r.holderName,attacker:r.attacker,attack:r.attack,depth:r.depth,evolutionIndices:r.evolutionIndices,energyIndices:a.energyIndices,initialDeficit:r.initialDeficit,unfunded:a.unfunded,coloredUnfunded:a.coloredUnfunded,nominalDamage:r.nominalDamage,nominalHits:r.nominalHits,losesInformation:r.losesInformation,model:r.model,value:a.value});
  let best=null,pairs=0;
  const consider=(r,a,s,b)=>{
   const total=a.value+.45*(b?.value||0);
   const key=JSON.stringify([r.holder,r.attacker,r.attack,r.evolutionIndices,a.energyIndices,s?.holder,s?.attacker,s?.attack,s?.evolutionIndices,b?.energyIndices]);
   if(!best||total>best.value+1e-9||Math.abs(total-best.value)<=1e-9&&key<best.key)best={primary:view(r,a),reserve:s?view(s,b):null,value:total,key};
  };
- for(const r of routes)for(const a of r.allocations){
-  if(expired()||++pairs>maxPairs)return null;consider(r,a);
+ outer: for(const r of routes)for(const a of r.allocations){
+  if(expired())return null;
+  if(++pairs>maxPairs){if(!describeAttack)return null;break outer;}
+  consider(r,a);
   for(const s of routes){
    if(s.holder===r.holder||s.evolutionIndices.some(i=>r.evolutionIndices.includes(i)))continue;
    for(const b of s.allocations){
-    if(expired()||++pairs>maxPairs)return null;
+    if(expired())return null;
+    if(++pairs>maxPairs){if(!describeAttack)return null;break outer;}
     if(a.mask&b.mask)continue;consider(r,a,s,b);
    }
   }
  }
  if(expired())return null;
- return {scope:'visible resource allocation only; nominal printed cost and damage; no legal or future-turn proof',primary:best?.primary||null,reserve:best?.reserve||null,support,unknown,benchCount:p.bench.length,visibleEnergy:energy.length,routes:routes.length,comparisons:pairs};
+ return {scope:describeAttack?'visible allocation and attack utility estimates':'visible resource allocation only; nominal printed cost and damage; no legal or future-turn proof',primary:best?.primary||null,reserve:best?.reserve||null,support,unknown,benchCount:p.bench.length,visibleEnergy:energy.length,routes:routes.length,comparisons:pairs};
 }
 module.exports={planSharedDevelopment};
 
