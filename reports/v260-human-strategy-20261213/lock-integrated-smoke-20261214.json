@@ -1,0 +1,137 @@
+{
+  "base": "bd8d3c4113ee9a23aac2ed340d1344b4b251ac53",
+  "scope": "Existing research bridge plus canonical engine bundle in JS isolate; natural initial match, saved tournament decks, candidate versus unbroadened comparison; partial match, not Android or win-rate proof",
+  "seed": 100,
+  "firstPlayer": "ai",
+  "firstDeck": 0,
+  "decks": [
+    "ドラパルトex／ヨノワール",
+    "タケルライコex／ファイアローex"
+  ],
+  "candidate": "you",
+  "selectionBudgetMs": 350,
+  "match": {
+    "actions": 62,
+    "status": "active",
+    "winner": null,
+    "elapsedMs": 18427,
+    "stop": "isolate time budget",
+    "lastTurn": 24,
+    "maxActionMs": 831,
+    "maxTurnMs": 2357,
+    "candidatePrizesTaken": 4,
+    "opponentPrizesTaken": 1,
+    "legalDispatchErrors": 0
+  },
+  "observed": [
+    {
+      "step": 3,
+      "turn": 2,
+      "active": "スボミー",
+      "bench": [
+        {
+          "name": "ドラメシヤ",
+          "energy": []
+        },
+        {
+          "name": "ヨマワル",
+          "energy": []
+        }
+      ],
+      "chosen": "retreat to ドラメシヤ",
+      "reason": "public_strategy"
+    },
+    {
+      "step": 20,
+      "turn": 6,
+      "active": "スボミー",
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "サマヨール",
+          "energy": []
+        },
+        {
+          "name": "キチキギスex",
+          "energy": [
+            "超"
+          ]
+        }
+      ],
+      "chosen": "retreat to ドラパルトex",
+      "reason": "teacher_tree"
+    }
+  ],
+  "reproduction": {
+    "seed": 100,
+    "step": 3,
+    "turn": 2,
+    "ownActive": "スボミー",
+    "ownBench": [
+      {
+        "name": "ドラメシヤ",
+        "energy": []
+      },
+      {
+        "name": "ヨマワル",
+        "energy": []
+      }
+    ],
+    "ownHand": [
+      "リーリエの決心",
+      "ボスの指令",
+      "ドラパルトex",
+      "サマヨール",
+      "基本悪エネルギー",
+      "ヨノワール"
+    ],
+    "menuTypes": [
+      "play_supporter",
+      "play_supporter",
+      "play_supporter",
+      "play_supporter",
+      "attach_energy",
+      "attach_energy",
+      "attach_energy",
+      "attack_turn",
+      "retreat",
+      "retreat",
+      "end_turn"
+    ],
+    "lockPreview": {
+      "damage": 10,
+      "exact": true,
+      "terminal": {
+        "outcome": null,
+        "taken": 0,
+        "knockouts": 0
+      }
+    },
+    "chosen": {
+      "type": "retreat",
+      "benchInstanceId": "reference-0-10",
+      "energyIds": []
+    },
+    "reason": "public_strategy",
+    "receipt": {
+      "reason": "public_strategy",
+      "transitions": 0,
+      "depth": 0
+    },
+    "menuMs": 142,
+    "expiredAtReturn": true
+  },
+  "limitations": [
+    "No finished match; no paired comparison",
+    "350ms budget is a constrained smoke test, not the normal harness budget",
+    "Date.now timing in isolate, synchronous timer compatibility wrapper",
+    "No full match archive retained; this is an observed summary, not replay log",
+    "Deadline expiry observed at retreat, but causation requires targeted instrumentation; narrow guards also leave preparation menus and unpaid retreats uncovered"
+  ],
+  "next": "Reproduce exact early retreat with adequate and exhausted deadlines; establish safe pre-search fallback and preserve proven prize/terminal routes; test on canonical engine before further heuristic changes."
+}
