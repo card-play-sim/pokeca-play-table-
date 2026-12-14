@@ -1,0 +1,54 @@
+{
+  "candidate": "3560ccfec2e45af59bd099309a4d28571e03d92e",
+  "prior": "33cb16867e2e24b96e665a5e2ad5ed7ebe116263",
+  "scope": "Canonical engine research bridge with in-memory policy patch corresponding to saved candidate; seed-100 opening replay; separate mock guard tests",
+  "decks": [
+    "ドラパルトex／ヨノワール",
+    "タケルライコex／ファイアローex"
+  ],
+  "seed": 100,
+  "firstPlayer": "ai",
+  "turn": 2,
+  "step": 3,
+  "before": {
+    "active": "スボミー",
+    "selected": "retreat to ドラメシヤ",
+    "source": "prior observed replay",
+    "bench": [
+      {
+        "name": "ドラメシヤ",
+        "energy": []
+      },
+      {
+        "name": "ヨマワル",
+        "energy": []
+      }
+    ]
+  },
+  "after": {
+    "active": "スボミー",
+    "selected": {
+      "type": "attack_turn",
+      "attackIndex": 0
+    },
+    "attack": "むずむずかふん",
+    "canonicalDispatchOk": true,
+    "declinedRetreats": 2,
+    "menuBefore": 11,
+    "menuAfter": 9,
+    "publicInputUnchanged": true,
+    "guardMs": 6
+  },
+  "mock": {
+    "passed": 18,
+    "total": 18
+  },
+  "limitations": [
+    "Partial opening replay, not completed match or Android benchmark",
+    "45ms guard local ceiling and existing overall deadline; actual timing measured once",
+    "Other active-only or opaque preparation and paid retreats deliberately left to normal policy",
+    "Does not yet cover partially funded attacker with a weaker usable attack, such as the turn-6 observation",
+    "Original 137 tests not rerun this turn; no claim of improved win rate"
+  ],
+  "next": "Test full opening development with the new guard, retain hand replenishment and bench preparation, reproduce turn-6 partially funded retreat, and run paired complete matches."
+}
