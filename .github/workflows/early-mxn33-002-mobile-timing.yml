@@ -1,0 +1,98 @@
+name: EARLY-MXN33-002 mobile worker timing
+on:
+  push:
+    branches: [research/ai-early-mxn33-002]
+    paths: ['.github/workflows/early-mxn33-002-mobile-timing.yml']
+permissions:
+  contents: read
+concurrency:
+  group: early-mxn33-002-mobile-timing
+  cancel-in-progress: false
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/research/ai-early-mxn33-002'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: bash scripts/install-ci-chromium.sh
+      - name: Measure real mobile AI Worker on reconstructed turn 8 fixtures
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><base href="/"><script src="/ui/engine.bundle.js"></script>' > artifacts/early-worker-harness.html
+          python -m http.server 8765 > /tmp/early-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          python - <<'PY'
+          import json,re,time,urllib.request
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          for _ in range(30):
+              try:
+                  urllib.request.urlopen('http://127.0.0.1:8765/artifacts/early-worker-harness.html',timeout=1).close()
+                  break
+              except OSError: time.sleep(.2)
+          fixture=Path('research/teacher-ai/early-mxn33-002.cjs').read_text()
+          fixture=fixture[fixture.index('async function run('):fixture.index('function passes(')]
+          def replace_once(s,a,b):
+              assert s.count(a)==1,a
+              return s.replace(a,b)
+          fixture=replace_once(fixture,'const choose=pol=>e.chooseTeacherProCandidate(pol,{expired:()=>mode==="budget"||Date.now()-start>950,evaluate,onProgress:()=>{}});','const choose=pol=>evaluate(pol);')
+          for a,b in [('const action=choose(pol)','const action=await choose(pol)'),('const after=choose(e.getAIPolicyOptions(g,"ai"))','const after=await choose(e.getAIPolicyOptions(g,"ai"))'),('atk=choose(opts)','atk=await choose(opts)')]:
+              fixture=replace_once(fixture,a,b)
+          mobile=Path('ui/mobile.js').read_text()
+          build=re.search(r"window\.PokecaMobileBuild=['\"](\d+)['\"]",mobile).group(1)
+          strategy=mobile[mobile.index('  let proConfig='):mobile.index('  let store=',mobile.index('  let proConfig='))]
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              device=dict(p.devices['Pixel 5']); device.pop('default_browser_type',None)
+              context=browser.new_context(**device,service_workers='block')
+              page=context.new_page()
+              page.goto('http://127.0.0.1:8765/artifacts/early-worker-harness.html')
+              page.wait_for_function('typeof window.Pokeca?.chooseTeacherProCandidate==="function"')
+              # Explicit CPU throttling; not calibrated to a physical Android phone.
+              cdp=context.new_cdp_session(page)
+              cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
+              result=page.evaluate('''async ({fixture,strategy,build})=>{
+                window.PokecaMobileBuild=build;
+                const make=new Function('let game={status:"active"},port={getSessionId:()=>1};'+strategy+';return {reset(){stopProWorker();proConfig={version:proVersion,turnNumber:-1,thinkMs:0};proSession=1;proReceipts=[]},choose:chooseProAction,receipts:()=>proReceipts,stop:stopProWorker}');
+                const run=new Function(fixture+';return run')(), ui=make(), rows=[];
+                for(const mode of ['base','log','logReorder','win']){
+                  ui.reset();let menuMs=0;
+                  const e={...Pokeca,getAIPolicyOptions(...args){const t=performance.now();const v=Pokeca.getAIPolicyOptions(...args);menuMs=performance.now()-t;return v}};
+                  const t=performance.now();
+                  const row=await run(e,mode,pol=>ui.choose(pol.observation,pol.legalActions,1,menuMs));
+                  const receipts=ui.receipts().map(x=>({...x}));
+                  rows.push({mode,row,receipts,scenarioWallMs:performance.now()-t,maxActionMs:Math.max(...receipts.map(x=>x.thinkMs)),turnMs:Math.max(...receipts.map(x=>x.turnThinkMs))});
+                }
+                ui.stop();return rows;
+              }''',{'fixture':fixture,'strategy':strategy,'build':build})
+              browser.close()
+          report={'candidate':'b01fe5d0ae5a5d01928a5b6cf4cd7b0237c59aa9','device':'Pixel 5 emulation; 4x CDP CPU throttle','physicalAndroidVerified':False,'realWorker':True,'actualUiWorkerController':True,'fullUiMatch':False,'syntheticFixture':True,'rows':result}
+          Path('artifacts/early-mobile-timing.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False,indent=2),flush=True)
+          for item in result:
+              r=item['row']; mode=item['mode']; receipts=item['receipts']
+              assert r['legal'] and r['intact'] and r['concealed'],item
+              assert receipts and all(x['thinkMs']<=3000 for x in receipts),item
+              assert item['turnMs']<=10000,item
+              if mode=='win':
+                  assert r['action']['type']=='attack_turn' and r['win']['ok'] and r['win']['audit'] and r['win']['status']!='active',item
+              else:
+                  assert r['action']['type']=='use_stadium' and r['audit'] and r['evolution']['ok'] and r['followup']['ok'] and r['followup']['audit'] and r['followup']['prizes']==5,item
+                  assert all(x['ok'] and x['audit'] for x in r['followupActions']),item
+          print('EARLY_MOBILE_WORKER_TIMING_PASS',flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: early-mxn33-mobile-timing
+          path: artifacts/early-mobile-timing.json
+          if-no-files-found: warn
