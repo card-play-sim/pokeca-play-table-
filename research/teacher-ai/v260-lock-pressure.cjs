@@ -1,6 +1,6 @@
 'use strict';
 // Research only; public observations and exact previews.
-const {rolePayment}=require('./v260-dynamic-roles.cjs');
+const {rolePayment,roleInformation}=require('./v260-dynamic-roles.cjs');
 function ownDelayCost(g,actor,rt,expired=()=>false){
  // A bounded, visible readiness estimate. Never assume a bench attack
  // is legal, repeatable, or a prize proof; only reduce extra lock credit.
@@ -68,6 +68,81 @@ function runOwnDelayTests(){
   return {name,actual,combined,pass:true};
  });
 }
+function publicBypassCost(g,actor,rt,expired=()=>false){
+ // Enabled means not suppressed by public continuous effects; it does not
+ // establish next-turn activation legality or hidden search targets.
+ // Only discount extra lock credit for recognized public resources.
+ if(expired()||!g?.referenceEffectValidation||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return 0;
+ const opp=g.players.find(p=>p.id!==actor);
+ if(!opp?.active||!Array.isArray(opp.bench)||opp.bench.length>8||typeof rt?.publicResearch?.enabledAbilities!=='function')return 0;
+ // Count only distinct living holders; cap the impact of repeatable draw.
+ const information=new Set(),acceleration=new Set();
+ const basicTypes=new Set(['草','炎','水','雷','超','闘','悪','鋼']);
+ const publicDiscardEnergy=Array.isArray(opp.discard)&&opp.discard.some(c=>c?.kind==='energy'&&!c.isSpecial&&!c.special&&c.cardType!=='SPECIAL_ENERGY'&&typeof c.name==='string'&&c.name.startsWith('基本')&&basicTypes.has(c.energyType));
+ try{
+  for(const c of [opp.active,...opp.bench]){
+   if(expired())return 0;
+   const id=c?.id??c?.cardId;
+   if(!id||!Number.isFinite(c.hp)||!Number.isFinite(c.damage)||c.hp<=c.damage)continue;
+   const abilities=rt.publicResearch.enabledAbilities(g,c);
+   if(!Array.isArray(abilities)||abilities.length>12)return 0;
+   for(const a of abilities){
+    if(expired())return 0;
+    const p=a?.plan;
+    if(!p||p.selfKnockout||p.costOverride)continue;
+    const n=p.mechanic==='RECON'?2:p.amount;
+    if(roleInformation({abilities:[a]})&&Number.isInteger(n)&&n>0&&Number.isInteger(opp.deckCount)&&opp.deckCount>=n+2){
+     if(p.mechanic!=='HAND_LIMIT_DRAW_ABILITY'||(Number.isInteger(opp.handCount)&&opp.handCount<n))information.add(id);
+    }
+    // Energy attachment commands can be conditional or use a different
+    // source. Public discard energy is evidence of a possible resource,
+    // not proof that this ability can take it. Small capped discount only.
+    if(publicDiscardEnergy&&Array.isArray(p.commands)&&p.commands.length===1&&p.commands[0]==='ATTACH_ENERGY')acceleration.add(id);
+   }
+  }
+ }catch{return 0;}
+ return expired()?0:Math.min(75,25*Math.min(2,information.size)+25*Math.min(1,acceleration.size));
+}
+function runBypassTests(){
+ const cases=[
+ ['no public development ability',0,x=>{}],
+ ['one enabled recon',25,x=>x.enemy.abilities=[x.recon]],
+ ['two enabled draw sources',50,x=>{x.enemy.abilities=[x.recon];x.reserve.abilities=[x.draw];x.opp.bench=[x.reserve];}],
+ ['one holder multiple abilities capped',25,x=>x.enemy.abilities=[x.recon,x.draw]],
+ ['duplicate holder id not doubled',25,x=>{x.enemy.abilities=[x.recon];x.reserve.id=x.enemy.id;x.reserve.abilities=[x.draw];x.opp.bench=[x.reserve];}],
+ ['suppressed ability not credited',0,x=>{x.enemy.abilities=[x.recon];x.rt.publicResearch.enabledAbilities=()=>[];}],
+ ['unknown ability not credited',0,x=>x.enemy.abilities=[{plan:{mechanic:'UNKNOWN',commands:['DRAW'],amount:2}}]],
+ ['deck too low for draw',0,x=>{x.enemy.abilities=[x.draw];x.opp.deckCount=3;}],
+ ['hand limit already met',0,x=>x.enemy.abilities=[x.limit]],
+ ['hand limit room exists',25,x=>{x.enemy.abilities=[x.limit];x.opp.handCount=4;}],
+ ['knocked out holder ignored',0,x=>{x.reserve.abilities=[x.recon];x.reserve.damage=x.reserve.hp;x.opp.bench=[x.reserve];}],
+ ['attachment without visible energy resource',0,x=>x.enemy.abilities=[x.accel]],
+ ['attachment with visible basic energy resource',25,x=>{x.enemy.abilities=[x.accel];x.opp.discard=[x.energy];}],
+ ['special energy not counted as basic',0,x=>{x.enemy.abilities=[x.accel];x.opp.discard=[{...x.energy,isSpecial:true}];}],
+ ['self sacrifice ability not credited',0,x=>{x.enemy.abilities=[{plan:{...x.accel.plan,selfKnockout:true}}];x.opp.discard=[x.energy];}],
+ ['hidden search and attachment not assumed',0,x=>{x.enemy.abilities=[{plan:{mechanic:'UNKNOWN',commands:['SEARCH_DECK','ATTACH_ENERGY']}}];x.opp.discard=[x.energy];}],
+ ['combined draw and attachment',50,x=>{x.enemy.abilities=[x.recon,x.accel];x.opp.discard=[x.energy];}],
+ ['hidden hand rejected',0,x=>{x.enemy.abilities=[x.recon];x.opp.hand=[{id:'private'}];}],
+ ['hidden deck rejected',0,x=>{x.enemy.abilities=[x.recon];x.opp.deck=[{id:'private'}];}],
+ ['deadline no credit',0,x=>{x.enemy.abilities=[x.recon];x.expired=()=>true;}],
+ ['missing ability API no credit',0,x=>{x.enemy.abilities=[x.recon];delete x.rt.publicResearch.enabledAbilities;}],
+ ['supporter in discard not assumed playable',0,x=>x.opp.discard=[{kind:'trainer',cardType:'SUPPORTER',name:'サポート'}]]
+ ];
+ return cases.map(([name,expected,edit])=>{
+  const mk=id=>({id,hp:300,damage:0,abilities:[],energyCards:[],attacks:[{damage:10,cost:[],plan:{mechanic:'VANILLA_DAMAGE'}}]});
+  const enemy=mk('enemy'),reserve=mk('reserve'),own={id:'ai',active:{id:'lock',hp:30,damage:0},bench:[],prizes:4},opp={id:'opp',active:enemy,bench:[],handCount:6,deckCount:30,discard:[],prizes:4};
+  const g={referenceEffectValidation:true,status:'active',turnPlayer:'ai',players:[own,opp]};
+  const rt={record:c=>({attacks:c.attacks,abilities:c.abilities}),energyUnits:c=>c.energyCards,publicResearch:{cost:(g,c,w)=>w.cost,enabledAbilities:(g,c)=>c.abilities}};
+  const recon={plan:{mechanic:'RECON',commands:['SEARCH_DECK','ADD_TO_HAND','RETURN_TO_DECK']}},draw={plan:{mechanic:'ABILITY_DRAW_CARDS',commands:['DRAW'],amount:2}},limit={plan:{mechanic:'HAND_LIMIT_DRAW_ABILITY',commands:['DRAW'],amount:5}},accel={plan:{mechanic:'UNKNOWN',commands:['ATTACH_ENERGY']}},energy={kind:'energy',name:'基本超エネルギー',energyType:'超'};
+  const x={g,own,opp,enemy,reserve,rt,recon,draw,limit,accel,energy,expired:()=>false};edit(x);
+  const before=JSON.stringify(g),actual=publicBypassCost(g,'ai',rt,x.expired);
+  if(actual!==expected||JSON.stringify(g)!==before)throw Error(name+': '+actual+' != '+expected);
+  const combined=publicLockBonus(g,'ai',rt,x.expired);
+  const expectedCombined=x.opp.hand?.length||x.opp.deck?.length||x.expired()?0:120-expected;
+  if(combined!==expectedCombined)throw Error(name+' combined '+combined+' != '+expectedCombined);
+  return {name,actual,combined,pass:true};
+ });
+}
 function publicLockBonus(g,actor,rt,expired=()=>false){
  // Extra margin only; never predict a private draw or promise a knockout.
  if(expired()||!g?.referenceEffectValidation||g.status!=='active'||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||!Array.isArray(g.players)||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return 0;
@@ -109,7 +184,8 @@ function publicLockBonus(g,actor,rt,expired=()=>false){
  }catch{return 0;}
  const bonus=Math.min(120,35+10*Math.min(opp.handCount,7)+15*Math.max(0,3-opp.bench.length)-(near?45:0));
  const delay=ownDelayCost(g,actor,rt,expired);
- return expired()?0:Math.max(0,bonus-risk-delay);
+ const bypass=publicBypassCost(g,actor,rt,expired);
+ return expired()?0:Math.max(0,bonus-risk-delay-bypass);
 }
 function runLockHorizonTests(){
  const cases=[
@@ -285,4 +361,4 @@ function runTests(){
 }
 
 module.exports={chooseLockPressure,publicLockBonus,retainLockAgainstRetreat};
-if(require.main===module)console.log(JSON.stringify({scope:'mock runtime',results:[...runTests(),...runLockValueTests(),...runLockHorizonTests(),...runOwnDelayTests()]}));
+if(require.main===module)console.log(JSON.stringify({scope:'mock runtime',results:[...runTests(),...runLockValueTests(),...runLockHorizonTests(),...runOwnDelayTests(),...runBypassTests()]}));
