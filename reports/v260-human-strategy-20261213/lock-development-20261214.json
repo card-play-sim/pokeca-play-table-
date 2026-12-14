@@ -1,0 +1,69 @@
+{
+  "scope": "Constructed public observation using saved tournament deck cards; helper and root filter executed with canonical engine legal menu and dispatch; incumbent is lock attack by fixture, not full teacher selector or match replay.",
+  "base": "db54588ae2eae3122faab83618ab7558d94a6e94",
+  "matchReported": "match-mxmokk17-hmpxfbc8di",
+  "seed": 111,
+  "rows": [
+    {
+      "step": 0,
+      "action": "evolve",
+      "target": "reference-0-7",
+      "elapsedMs": 9,
+      "legal": true,
+      "hand": [
+        "基本炎エネルギー",
+        "ドロンチ",
+        "ドラパルトex"
+      ],
+      "active": "スボミー"
+    },
+    {
+      "step": 1,
+      "action": "use_ability",
+      "target": null,
+      "elapsedMs": 2,
+      "legal": true,
+      "hand": [
+        "基本炎エネルギー",
+        "ドラパルトex"
+      ],
+      "active": "スボミー"
+    },
+    {
+      "step": 2,
+      "action": "attach_energy",
+      "target": 0,
+      "elapsedMs": 6,
+      "legal": true,
+      "hand": [
+        "基本炎エネルギー",
+        "ドラパルトex",
+        "ふしぎなアメ"
+      ],
+      "active": "スボミー"
+    },
+    {
+      "step": 3,
+      "action": "attack_turn",
+      "target": null,
+      "elapsedMs": 5,
+      "legal": true,
+      "hand": [
+        "ドラパルトex",
+        "ふしぎなアメ"
+      ],
+      "active": "スボミー"
+    }
+  ],
+  "tests": {
+    "sequence": true,
+    "allLegal": true,
+    "lockMaintained": true,
+    "benchEvolved": true,
+    "bothEnergy": true,
+    "turnEnded": true
+  },
+  "priorMockChecks": 15,
+  "priorCanonicalChecks": 8,
+  "notes": "Elapsed time measures the new preparation helper only in JS isolate, not Android or turn latency."
+}
