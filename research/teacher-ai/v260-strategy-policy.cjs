@@ -6,6 +6,7 @@ const {routeProfile} = require('./v260-attack-readiness.cjs');
 const {stadiumImpact, optionalStadiumAction} = require('./v260-stadium-evaluation.cjs');
 const {conserveDeck, createPlanningSearch} = require('./v260-planning-search.cjs');
 const {filterLockPurpose} = require('./v260-lock-purpose.cjs');
+const {chooseLockDevelopment} = require('./v260-lock-development.cjs');
 const {evaluateTeacherBoard} = require('./teacher-board-value.cjs');
 const {describePrizePlans} = require('./v260-prize-plan.cjs');
 const {rankPrizeRoutes} = require('./v260-prize-route.cjs');
@@ -173,6 +174,17 @@ function selectStrategy(engineContext, input, {
     if (optional && !tacticalExpired()) {
       metrics.opportunities.push({action: optional, reason: 'optional_stadium', disposition: 'selected'});
       return report(optional, 'optional_stadium', {incumbent, receipt});
+    }
+  }
+  if (candidate && broadened && !expired()) {
+    const localDeadline = performance.now() + 60;
+    const preparationExpired = () => expired() || performance.now() >= localDeadline;
+    const preparation = chooseLockDevelopment(safeInput, action, runtime, {
+      expired: preparationExpired, score: receipt.score ?? 0,
+    });
+    if (preparation !== action && !preparationExpired()) {
+      metrics.opportunities.push({action: preparation, reason: 'lock_development', disposition: 'selected'});
+      return report(preparation, 'lock_development', {incumbent, receipt});
     }
   }
   for (const option of metrics.opportunities) {
