@@ -8,7 +8,7 @@ const crypto=require('node:crypto');
 const cp=require('node:child_process');
 const paths=['engine/pokeca_ai_strategy.cjs','engine/pokeca_reference_effect_runtime.cjs','ui/engine.bundle.js'];
 const original=['b8dd13b5c21dec43dc592f01b304245bbbc3a8bb','a5520141c9b2dde507c9d0ddb1ed92a5d8b7d399','6e7ca267b0abf28d4a11ae99283724000a6e0595'];
-const expected=['346903221aefe462ac90a9c54d3289a0074e6872','77b93ebe7aa056709cf7b44335054d9d18046362'];
+const expected=['346903221aefe462ac90a9c54d3289a0074e6872','77b93ebe7aa056709cf7b44335054d9d18046362','85ef0af26c9e86ce322cf3c96167cd97c5b4c7f9'];
 const blob=s=>{const b=Buffer.from(s,'utf8');return crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex')};
 const once=(s,needle)=>{if(s.split(needle).length!==2)throw Error('Expected exactly one anchor');};
 const args=process.argv.slice(2);
