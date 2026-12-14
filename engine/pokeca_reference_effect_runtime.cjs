@@ -6561,7 +6561,28 @@ function completeAction(g,actor,option){
    const eligible=[];
    // A whole-deck search reveals eligible identities, not their shuffled positions.
    // Keep explicitly bounded top/bottom windows and the manual selection UI unchanged.
-   const candidates=r.unorderedDeckSearch?[...r.candidates].sort((a,b)=>{const x=String(id(a)),y=String(id(b));return x<y?-1:x>y?1:0;}):r.candidates;
+   let candidates=r.unorderedDeckSearch?[...r.candidates].sort((a,b)=>{const x=String(id(a)),y=String(id(b));return x<y?-1:x>y?1:0;}):r.candidates;
+   // The resolver already receives the eligible own-deck search pool.
+   // Do not expose identities or shuffled positions to the policy.
+   if(actor==='ai'&&action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch'&&r.key==='cards'){
+    const roster=field(p);
+    const rank=c=>{
+     const facts=record(c)?.facts||{},name=c.species||c.name;
+     const copies=p.hand.filter(h=>(h.species||h.name)===name).length;
+     const targets=roster.filter(h=>(h.species||h.name)===facts.evolvesFrom);
+     if(targets.length>copies){
+      const ready=targets.filter(h=>g.turnNumber>2&&h.enteredTurn<g.turnNumber&&h.evolvedTurn!==g.turnNumber).length;
+      return (ready>copies?100:70)+(facts.stage||0)*10;
+     }
+     if(facts.basic&&p.bench.length<benchLimit(g,p)){
+      const inPlay=roster.filter(h=>(h.species||h.name)===name).length;
+      const lines=p.strategyDeckProfile?.evolutionLines?.[name]||0;
+      return Math.max(0,35+Math.min(lines,4)*3-inPlay*12-copies*15);
+     }
+     return 0;
+    };
+    candidates=[...r.candidates].sort((a,b)=>rank(b)-rank(a)||(String(id(a))<String(id(b))?-1:String(id(a))>String(id(b))?1:0));
+   }
    for(const candidate of candidates){
     if(eligible.length>=r.max)break;
     const next=[...eligible,id(candidate)];

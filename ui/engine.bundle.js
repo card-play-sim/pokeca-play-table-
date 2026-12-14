@@ -7484,7 +7484,28 @@ function completeAction(g,actor,option){
    const eligible=[];
    // A whole-deck search reveals eligible identities, not their shuffled positions.
    // Keep explicitly bounded top/bottom windows and the manual selection UI unchanged.
-   const candidates=r.unorderedDeckSearch?[...r.candidates].sort((a,b)=>{const x=String(id(a)),y=String(id(b));return x<y?-1:x>y?1:0;}):r.candidates;
+   let candidates=r.unorderedDeckSearch?[...r.candidates].sort((a,b)=>{const x=String(id(a)),y=String(id(b));return x<y?-1:x>y?1:0;}):r.candidates;
+   // The resolver already receives the eligible own-deck search pool.
+   // Do not expose identities or shuffled positions to the policy.
+   if(actor==='ai'&&action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch'&&r.key==='cards'){
+    const roster=field(p);
+    const rank=c=>{
+     const facts=record(c)?.facts||{},name=c.species||c.name;
+     const copies=p.hand.filter(h=>(h.species||h.name)===name).length;
+     const targets=roster.filter(h=>(h.species||h.name)===facts.evolvesFrom);
+     if(targets.length>copies){
+      const ready=targets.filter(h=>g.turnNumber>2&&h.enteredTurn<g.turnNumber&&h.evolvedTurn!==g.turnNumber).length;
+      return (ready>copies?100:70)+(facts.stage||0)*10;
+     }
+     if(facts.basic&&p.bench.length<benchLimit(g,p)){
+      const inPlay=roster.filter(h=>(h.species||h.name)===name).length;
+      const lines=p.strategyDeckProfile?.evolutionLines?.[name]||0;
+      return Math.max(0,35+Math.min(lines,4)*3-inPlay*12-copies*15);
+     }
+     return 0;
+    };
+    candidates=[...r.candidates].sort((a,b)=>rank(b)-rank(a)||(String(id(a))<String(id(b))?-1:String(id(a))>String(id(b))?1:0));
+   }
    for(const candidate of candidates){
     if(eligible.length>=r.max)break;
     const next=[...eligible,id(candidate)];
@@ -9764,6 +9785,26 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
+  // Evaluate free development searches before a non-winning attack or pass.
+  const g=input.observation,actor=g.turnPlayer;
+  if(!g.pendingReferenceChoice&&!g.pendingPrizeSelection&&!Object.hasOwn(g,'referenceRngState')&&
+     !g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile))&&
+     ['attack_turn','end_turn'].includes(normal?.type)){
+    const own=g.players.find(p=>p.id===actor),rival=g.players.find(p=>p.id!==actor);
+    const plan=runtime.record(g.stadium)?.mainPlan;
+    const search=input.legalActions.find(a=>a.type==='use_stadium'&&a.sourceInstanceId===id(g.stadium));
+    if(search&&own?.active&&rival?.active&&own.prizes>2&&rival.prizes>2&&own.deckCount>2&&
+       plan?.mechanic==='STADIUM_ACTIVE'&&plan.mode==='marnieSearch'&&!plan.endTurn&&
+       plan.commands?.every(c=>['SEARCH_DECK','REVEAL','ADD_TO_HAND','SHUFFLE_DECK'].includes(c))&&
+       field(own).some(c=>c.stage<2&&own.strategyDeckProfile?.evolutionLines?.[c.species||c.name]>own.discard.filter(d=>d.evolvesFrom===(c.species||c.name)).length&&
+         !own.hand.some(h=>h.evolvesFrom===(c.species||c.name)))){
+      const hit=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,{evaluateKnockout:true}):null;
+      if(!expired()&&(!hit||hit.exact&&!hit.win)){
+        onProgress(search,{reason:'free_stadium_development',transitions:0,depth:0});
+        return search;
+      }
+    }
+  }
   const information=chooseFreeDrawBeforeSpend(input,normal,runtime);
   if(information!==normal){
     onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
