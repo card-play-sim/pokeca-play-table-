@@ -1360,10 +1360,12 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
  const forecast=(state,a)=>{
   if(expired())return 'unknown';
   const hit=runtime.previewAITerminal(state,actor,a,{includeReply:true});
+  if(expired())return 'unknown';
   if(hit?.outcome==='win')return 'own_win';
   if(hit?.outcome==='loss')return 'loss';
   if(!hit?.reply)return 'unknown';
-  return runtime.previewAIReplyThreat(hit.reply,rival.id,{expired});
+  const threat=runtime.previewAIReplyThreat(hit.reply,rival.id,{expired});
+  return expired()?'unknown':threat;
  };
  const baseline=forecast(g,normal);
  if(baseline!=='win'&&baseline!=='loss')return normal;
@@ -1382,8 +1384,10 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
  for(const a of preparations.slice(0,12)){
   if(expired())return normal;
   const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(expired())return normal;
   if(!next)continue;
   const moves=runtime.previewAIOptions(next,actor,{attacks:4,preparations:0,publicEnergyMove:true}).moves;
+  if(expired())return normal;
   for(const m of [...moves,{type:'end_turn'}]){
    const v=forecast(next,m);
    if(v==='own_win'||v==='no_direct_win_found')return a;

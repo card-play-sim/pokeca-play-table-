@@ -7312,10 +7312,10 @@ function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24}={})
   if(expired()||used>=limit){unknown=true;return false;}
   used++;
   const pre=preflight(g,actor,a);
-  if(!pre.handled){unknown=true;return false;}
+  if(expired()||!pre.handled){unknown=true;return false;}
   if(pre.errors.length)return false;
   const result=previewAITerminal(g,actor,a);
-  if(!result){unknown=true;return false;}
+  if(expired()||!result){unknown=true;return false;}
   return result.outcome==='win';
  };
  for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
@@ -7330,20 +7330,23 @@ function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24}={})
   const n=req[0].min,targets=req[0].candidates;
   if(!Number.isInteger(n)||n<1||n>6||n!==req[0].max||!targets.length||targets.length>8){unknown=true;continue;}
   const rows=[];
+  let interrupted=false;
   const walk=(i,left,allocation,score)=>{
+   if(expired()){interrupted=true;return;}
    if(i===targets.length){if(!left)rows.push({allocation,score});return;}
    const t=targets[i],mon=o.bench.find(c=>id(c)===t.id);
-   for(let k=0;k<=left;k++)walk(i+1,left-k,k?{...allocation,[t.id]:k}:allocation,
+   for(let k=0;k<=left&&!interrupted;k++)walk(i+1,left-k,k?{...allocation,[t.id]:k}:allocation,
     score+(mon&&(mon.damage||0)+k*10>=mon.hp?(mon.prizeCount??1):0));
   };
   walk(0,n,{},0);
+  if(interrupted||expired())return 'unknown';
   rows.sort((a,b)=>b.score-a.score);
   for(const row of rows){
    if(expired()||used>=limit){unknown=true;break;}
    if(check({...base,selections:{allocation:row.allocation}}))return 'win';
   }
  }
- return unknown?'unknown':'no_direct_win_found';
+ return unknown||expired()?'unknown':'no_direct_win_found';
 }
 
 function previewAITerminal(observation,actor,action,{followup=null,includeReply=false}={}){
