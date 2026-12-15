@@ -1348,6 +1348,50 @@ function chooseReconBeforeClosing(input,normal,runtime,expired){
     return plan?.mechanic==='RECON'&&plan.commands?.join(',')==='SEARCH_DECK,ADD_TO_HAND,RETURN_TO_DECK';
   })||normal;
 }
+
+ // END-MXNXT-001: a bounded last-stage veto of a proven public reply win.
+function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    !['attack_turn','end_turn'].includes(normal?.type)||!legalActions.includes(normal)||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const rival=g.players.find(p=>p.id!==actor);
+ if(!rival?.active||rival.prizes>3)return normal;
+ const forecast=(state,a)=>{
+  if(expired())return 'unknown';
+  const hit=runtime.previewAITerminal(state,actor,a,{includeReply:true});
+  if(hit?.outcome==='win')return 'own_win';
+  if(hit?.outcome==='loss')return 'loss';
+  if(!hit?.reply)return 'unknown';
+  return runtime.previewAIReplyThreat(hit.reply,rival.id,{expired});
+ };
+ const baseline=forecast(g,normal);
+ if(baseline!=='win'&&baseline!=='loss')return normal;
+ const endings=legalActions.filter(a=>a.type==='attack_turn'||a.type==='end_turn');
+ const alternatives=[];
+ for(const a of endings){
+  if(expired())return normal;
+  if(a===normal)continue;
+  const v=forecast(g,a);if(v==='own_win')return a;
+  if(v==='no_direct_win_found')alternatives.push(a);
+ }
+ if(alternatives.length)return alternatives[0];
+ // Prioritize immediate defensive field changes over ordinary attachments.
+ const rank=a=>({retreat:0,play_item:1,play_supporter:1,use_ability:2,evolve:3,attach_energy:4})[a.type]??9;
+ const preparations=legalActions.filter(a=>rank(a)<9).sort((a,b)=>rank(a)-rank(b));
+ for(const a of preparations.slice(0,12)){
+  if(expired())return normal;
+  const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(!next)continue;
+  const moves=runtime.previewAIOptions(next,actor,{attacks:4,preparations:0,publicEnergyMove:true}).moves;
+  for(const m of [...moves,{type:'end_turn'}]){
+   const v=forecast(next,m);
+   if(v==='own_win'||v==='no_direct_win_found')return a;
+  }
+ }
+ return normal;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
@@ -1386,8 +1430,10 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
   const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
   if(counter!==recon)onProgress(counter,{reason:'public_counter_before_attack',transitions:0,depth:0});
-  return counter;
+  const safe=choosePublicNextTurnSafety(input,counter,runtime,expired);
+  if(safe!==counter)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  return safe;
 }
 
-module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
