@@ -596,6 +596,8 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 @media(max-height:620px){#opening-compact .opening-order-row{padding:4px;gap:3px}#opening-compact .opening-compact-art{max-height:clamp(38px,11dvh,75px)}}
 @media(max-height:620px){#opening-compact .opening-compact-art{max-height:clamp(44px,13dvh,90px)}}
 .coin-result-overlay{position:fixed;z-index:60;left:50%;top:45%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:7px;width:max-content;max-width:88vw;max-height:70vh;overflow:hidden;padding:12px 15px;border:2px solid #d9c17a;border-radius:12px;background:#172e43f5;color:white;box-shadow:0 6px 24px #0007;pointer-events:none;text-align:center}
+.opening-coin-display:empty{display:none}
+.opening-coin-display .coin-result-overlay{position:static;transform:none;margin:0 auto;max-width:100%;box-sizing:border-box}
 .coin-result-faces{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 .coin-result-face{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:3px solid #e6d6a0;background:#ad8130;color:#fff;font-size:12px;font-weight:800;box-sizing:border-box}
 .coin-result-face[data-face=tails]{background:#596b7c;border-color:#c2d0df}
