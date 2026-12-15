@@ -1,0 +1,33 @@
+{
+  "base": "f6808044b9dcc937bef2a34ec1a510788e48a49b",
+  "main": "242eb25aecc5c1ca9b422674a0b7c4016cc9172b",
+  "scope": "Executed actual initial section of scripts/sync-reference-effects.cjs through plans generation with exact repository source compiler and ruling evidence, isolated V8, read-only in-memory fs and SHA-256 adapter self-tested against abc. Not complete generator, real Node checkout, browser, or release gate.",
+  "checks": {
+    "baseRecords": 90,
+    "officialPrismPrints": {
+      "ancient": 100,
+      "future": 96
+    },
+    "rulings": [
+      "CIRCULATOR",
+      "IGNORE_DEFENDER_EFFECTS"
+    ],
+    "plansExactMatch": true,
+    "generatedSha256": "629f717172a39aaa3421b5fde00866d09431fa0ec14b5aa4be1f5df849dfd4ce",
+    "savedSha256": "629f717172a39aaa3421b5fde00866d09431fa0ec14b5aa4be1f5df849dfd4ce",
+    "mainUnchanged": true,
+    "branchAhead": 11,
+    "branchBehind": 0
+  },
+  "remaining": {
+    "extensionIntakeRecords": 6357,
+    "uniqueEvidencePaths": 6357,
+    "legacyRecords": 742,
+    "fullExtensionCompile": "not run",
+    "formalBundleAndPwaGeneration": "not run",
+    "realBrowserWorkerAndAndroidEquivalentTiming": "not run",
+    "fullFairnessRegression": "not run",
+    "handoff": "not ready"
+  },
+  "blocker": "Local git ls-remote fails Could not resolve host: github.com; connector can read individual files including bundle but cannot mount repository in local browser environment. No workflow dispatch; do not repeat CI or launch a different worker."
+}
