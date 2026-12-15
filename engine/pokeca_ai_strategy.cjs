@@ -7,13 +7,16 @@ const colorless = type => type === '無色' || type === 'C';
 const field = side => [side.active, ...side.bench].filter(Boolean);
 
 function deckProfile(cards) {
-  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {} };
+  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [] };
   for (const card of cards) {
     if (card.kind === 'energy') {
       profile.energyCount++;
       if (card.energyType) profile.energy[card.energyType] = (profile.energy[card.energyType] || 0) + 1;
     }
     if (card.kind !== 'pokemon') continue;
+    const route={name:card.species||card.name,from:card.evolvesFrom||null,stage:card.stage??(card.basic?0:1),
+      tera:card.teraBenchProtection===true,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:[...a.cost],damage:Number(a.damage)}))};
+    if(route.name&&!profile.attackRoutes.some(x=>JSON.stringify(x)===JSON.stringify(route)))profile.attackRoutes.push(route);
     if (card.basic) {
       profile.basics++;
       if (card.attacks?.some(a => Array.isArray(a.cost) && a.cost.length <= 1 && Number(a.damage) > 0)) profile.fastBasics++;
@@ -1171,6 +1174,100 @@ function conserveSearchBench(input,runtime){
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
 }
 
+function chooseMainAttackAttachment(input,normal,runtime,expired){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+     !['attach_energy','attach_tool','attack_turn','end_turn'].includes(normal?.type)||
+     !input.legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||expired())return normal;
+  const name=c=>c.species||c.name;
+  const visible=field(own).concat(own.hand.filter(c=>c.kind==='pokemon'));
+  const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),
+    tera:runtime.record(c)?.facts?.teraBenchProtection===true,
+    attacks:(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:a.cost,damage:Number(a.damage)}))});
+  const routes=visible.map(descriptor).concat(own.strategyDeckProfile?.attackRoutes||[]);
+  const jam=runtime.record(g.stadium)?.mainPlan?.mechanic==='JAMMING';
+  const discount=tools=>jam?0:(tools||[]).reduce((n,t)=>{const p=runtime.record(t)?.mainPlan;return n+(p?.mechanic==='TOOL_TERA_ANY_COST_DISCOUNT'?p.amount:0)},0);
+  function missing(cost,units){
+    const typed=cost.filter(t=>!colorless(t));let best=cost.length;
+    function visit(i,pool,matched){
+      if(i===typed.length){best=Math.min(best,typed.length-matched+Math.max(0,cost.length-typed.length-pool.length));return}
+      visit(i+1,pool,matched);
+      pool.forEach((unit,j)=>{if(unit.includes(typed[i]))visit(i+1,pool.filter((_,k)=>j!==k),matched+1)});
+    }
+    visit(0,units,0);return best;
+  }
+  function distance(target,r){
+    if(r.name===name(target))return 0;
+    if(r.from===name(target)&&r.stage>(target.stage??0))return 1;
+    if(r.stage===2&&(target.stage??0)===0&&routes.some(m=>m.stage===1&&m.name===r.from&&m.from===name(target)))return 2;
+    return Infinity;
+  }
+  function score(a){
+    const energy=a.type==='attach_energy'?own.hand[a.cardIndex]:null;
+    const tool=a.type==='attach_tool'?own.hand.find(c=>id(c)===a.cardId):null;
+    const target=tool?field(own).find(c=>id(c)===a.targetInstanceId):a.target==='active'?own.active:own.bench[a.target];
+    if(!target||energy&&(!energy.energyType||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')||
+       !energy&&!tool||tool&&runtime.record(tool)?.mainPlan?.mechanic!=='TOOL_TERA_ANY_COST_DISCOUNT')return 0;
+    let best=0;
+    for(const r of routes){
+      if(expired())return 0;
+      const steps=distance(target,r);if(!Number.isFinite(steps))continue;
+      if(steps&&(target.energyCards||[]).some(e=>e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'))continue;
+      const before=runtime.energyUnits(target);
+      const after=energy?runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}):before;
+      for(const move of r.attacks){
+        if(!move.cost.every(t=>colorless(t)||['草','炎','水','雷','超','闘','悪','鋼'].includes(t)))continue;
+        const d=r.tera?discount(target.tools):0;
+        const nd=r.tera?discount(tool?[...(target.tools||[]),tool]:target.tools):0;
+        const old=Math.max(0,missing(move.cost,before)-d),next=Math.max(0,missing(move.cost,after)-nd);
+        if(next>=old)continue;
+        best=Math.max(best,Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1));
+      }
+    }
+    return best;
+  }
+  const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);let damage=0;const knockouts=[];
+  for(const a of direct){
+    if(expired())return normal;
+    const h=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
+    if(!h.exact||h.win)return normal;
+    if(h.damage>=hp(enemy.active))knockouts.push({move:a,hit:h});
+    damage=Math.max(damage,h.damage||0);
+  }
+  const ranked=input.legalActions.filter(a=>['attach_energy','attach_tool'].includes(a.type)).map(a=>({a,s:score(a)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  const top=ranked[0];if(!top||top.a===normal||top.s<=score(normal)+0.001||expired())return normal;
+  function immediate(a){
+    const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!next)return null;
+    let best=0,win=false,keptKO=knockouts.length===0;
+    // previewAIOptions deliberately omits attacks requiring selection,
+    // including counter allocations. Revalidate the ORIGINAL public attack
+    // selections on the isolated successor through canonical preflight.
+    const moves=runtime.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.slice();
+    for(const move of direct){
+      if(expired())return null;
+      const check=runtime.preflight(next,actor,move);
+      if(check.handled&&!check.errors.length&&!moves.some(m=>JSON.stringify(m)===JSON.stringify(move)))moves.push(move);
+    }
+    for(const move of moves){
+      if(expired())return null;
+      const h=runtime.previewAIAttack(next,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+      if(h.exact){best=Math.max(best,h.damage||0);win=win||h.win===true;
+        if(knockouts.some(k=>JSON.stringify(k.move)===JSON.stringify(move)&&h.damage>=k.hit.damage&&(h.prizes??0)>=(k.hit.prizes??0)))keptKO=true;}
+    }
+    return {damage:best,win,keptKO};
+  }
+  const next=immediate(top.a);
+  if(!next||!next.keptKO||next.damage<damage||expired())return normal;
+  if(['attach_energy','attach_tool'].includes(normal.type)){
+    const old=immediate(normal);
+    if(!old||old.win&&!next.win||old.damage>next.damage)return normal;
+  }
+  return top.a;
+}
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
@@ -1202,7 +1299,9 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
     onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
     return information;
   }
-  return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});
+  const prepared=chooseMainAttackAttachment(input,normal,runtime,expired);
+  if(prepared!==normal)onProgress(prepared,{reason:'typed_main_attack_development',transitions:0,depth:0});
+  return chooseTreeCandidate(input,prepared,runtime,{expired,evaluate,onProgress,onEvaluate});
 }
 
 module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
