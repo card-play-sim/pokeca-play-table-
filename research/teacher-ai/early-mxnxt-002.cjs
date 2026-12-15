@@ -18,7 +18,7 @@ async function fixture(e,mode){
  let n=123;let g=e.createReferenceValidationMatch({decks:[{id:'a',name:'a',cards},{id:'b',name:'b',cards}]},{rng:()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296},firstPlayer:'ai',firstDeck:0}).game;
  assert(g);
  const p=()=>g.players.find(x=>x.id==='ai'),q=()=>g.players.find(x=>x.id==='you');
- const ident=c=>c.validationReference?.officialCardId;
+ const ident=c=>(c?.evolutionCards?.at(-1)||c)?.validationReference?.officialCardId;
  const take=(side,id)=>{for(const zone of [side.hand,side.deck]){const i=zone.findIndex(c=>ident(c)===id);if(i>=0)return zone.splice(i,1)[0]}throw Error('missing '+id)};
  const place=(side,id)=>{if(ident(side.active)===id)return;const i=side.bench.findIndex(c=>ident(c)===id);const c=i>=0?side.bench.splice(i,1)[0]:take(side,id);if(side.active)side.bench.push(side.active);Object.assign(c,{cardId:c.id,enteredTurn:0,damage:0,energyCards:[],energies:[],tools:[]});side.active=c};
  const port=e.createUIPort({getGame:()=>g,setGame:v=>{g=v}});
@@ -51,9 +51,9 @@ async function fixture(e,mode){
  if(mode==='lowDeck'){p().discard.push(...p().deck.splice(4));}
  if(mode==='used'){const a=menu().find(isRecon);assert(a);const result=await e.chooseAndDispatch(port,'ai',()=>a);assert(result.ok);}
  const initial=menu().filter(isRecon).length;
- if(mode==='double')assert.equal(initial,2);
- if(mode==='disabled'||mode==='used')assert.equal(initial,0);
- if(!['disabled','used','double'].includes(mode))assert.equal(initial,1);
+ if(mode==='double')assert.equal(initial,2,JSON.stringify({mode,field:p().bench.map(c=>({name:c.name,id:ident(c)})),menu:menu().map(a=>a.type)}));
+ if(mode==='disabled'||mode==='used')assert.equal(initial,0,mode);
+ if(!['disabled','used','double'].includes(mode))assert.equal(initial,1,JSON.stringify({mode,field:p().bench.concat(p().active).map(c=>({name:c.name,id:ident(c)})),menu:menu().map(a=>a.type)}));
  const sequence=[];let attack=false;
  for(let i=0;i<8;i++){
    const row=choose(e,g),a=row.a,recon=isRecon(a);
