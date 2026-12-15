@@ -1,0 +1,30 @@
+{
+  "base": "a800f90d1cb10b2644666b8694098e30cfffbcb3",
+  "scope": "Nonlegacy two-record sample using repository build-effect-extensions.cjs and parse-official-pokemon-energy.cjs, exact saved evidence, in-memory fs and SHA256 adapter tested against abc. Not complete official build or full regression.",
+  "results": [
+    {
+      "id": "46310",
+      "category": "pokemon",
+      "expected": "accepted",
+      "exact": true,
+      "tera": true
+    },
+    {
+      "id": "44364",
+      "category": "pokemon",
+      "expected": "blocked",
+      "exact": true,
+      "reason": "OUTSIDE_HIJ_MECHANIC_SCOPE"
+    }
+  ],
+  "teraListExact": true,
+  "fullIntake": 6357,
+  "compiledRecords": 6270,
+  "existingBlocked": 87,
+  "remainingSampleCoverage": 6355,
+  "blockers": [
+    "Local git ls-remote returned Could not resolve host: github.com",
+    "Individual connector fetches available but multi-file batch exceeded per-execution call limit; no complete checkout available"
+  ],
+  "next": "Use a complete checkout or repository archive in local Node environment, run existing full generators/checks and real Chromium regression; no gate bypass or substitute sample approval."
+}
