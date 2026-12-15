@@ -4,7 +4,7 @@ on:
     branches: [research/ai-early-mxnxt-001]
     paths: ['.github/workflows/early-mxnxt-001-research.yml', 'research/teacher-ai/early-mxnxt-001.cjs']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: early-mxnxt-001-research
   cancel-in-progress: false
@@ -20,7 +20,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Compare canonical engine before and after in memory
+      - name: Generate and check research bundle and PWA
+        run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)sw.js'
+      - name: Verify actual generated bundle against baseline
         run: |
           node --check research/teacher-ai/early-mxnxt-001.cjs
           node research/teacher-ai/early-mxnxt-001.cjs
+      - name: Save only verified generated files on research branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js
+          git diff --cached --quiet && exit 0
+          git commit -m 'Generate verified EARLY-MXNXT-001 research bundle and PWA manifest'
+          git push origin HEAD:research/ai-early-mxnxt-001

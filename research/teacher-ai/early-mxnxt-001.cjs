@@ -100,11 +100,12 @@ const helper="function chooseMainAttackAttachment(input,normal,runtime,expired){
 const git=require('node:child_process').execFileSync;
 const base='212011e437259e4ef9f1b0e068b9091518717d26';
 try{git('git',['cat-file','-e',base]);}catch{git('git',['fetch','--depth=1','origin',base],{stdio:'inherit'});}
-const strategy=git('git',['show',base+':engine/pokeca_ai_strategy.cjs'],{encoding:'utf8'}),bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
-const installed=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8');
+const strategy=git('git',['show',base+':engine/pokeca_ai_strategy.cjs'],{encoding:'utf8'}),bundle=git('git',['show',base+':ui/engine.bundle.js'],{encoding:'utf8',maxBuffer:128*1024*1024});
+const installed=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8'),generated=fs.readFileSync('ui/engine.bundle.js','utf8');
 assert.equal(installed,patch(strategy,helper),'installed source must match the audited patch');
 assert.equal(bundle.split(strategy).length,2);
-const old=make(bundle),candidate=make(bundle.replace(strategy,()=>installed));
+assert.equal(generated,bundle.replace(strategy,()=>installed),'only the audited strategy may change in generated bundle');
+const old=make(bundle),candidate=make(generated);
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 (async()=>{
  const rows=[];for(const mode of ['basic','basicHidden','basicHiddenReverse','stage1','stage2','noFlame','crystal','win','benchKO','benchPressure'])rows.push({mode,baseline:await fixture(old,mode),candidate:await fixture(candidate,mode)});
