@@ -7297,7 +7297,56 @@ function publicAcceleration(plan,action){
   !plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&Array.isArray(action.selections?.energy)&&
   action.selections.energy.length>0;
 }
-function previewAITerminal(observation,actor,action,{followup=null}={}){
+
+ // END-MXNXT-001. Scope: public, currently payable direct attacks only.
+ // Absence of a proof is not safety against an unknown hand or ability.
+function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24}={}){
+ if(!observation?.referenceEffectValidation||observation.turnPlayer!==actor||observation.status!=='active'||
+    observation.pendingReferenceChoice||observation.pendingPrizeSelection||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return 'unknown';
+ const g=copy(observation),p=player(g,actor),o=opponent(g,actor);
+ if(!p.active||!o.active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120)return 'unknown';
+ p.hand=Array.from({length:p.handCount},(_,i)=>({id:'ai-reply-hand:'+i,kind:'unknown'}));
+ let used=0,unknown=false;
+ const check=a=>{
+  if(expired()||used>=limit){unknown=true;return false;}
+  used++;
+  const pre=preflight(g,actor,a);
+  if(!pre.handled){unknown=true;return false;}
+  if(pre.errors.length)return false;
+  const result=previewAITerminal(g,actor,a);
+  if(!result){unknown=true;return false;}
+  return result.outcome==='win';
+ };
+ for(const [attackIndex,effect] of usableAttacks(g,p.active).entries()){
+  if(expired())return 'unknown';
+  const base={type:'attack_turn',attackIndex,...(effect.toolAttackId?{toolAttackId:effect.toolAttackId}:{}),
+   ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
+  const req=requests(g,actor,p.active,effect);
+  if(!req.length){if(check(base))return 'win';continue;}
+  if(effect.plan?.mechanic!=='PHANTOM'||req.length!==1||req[0].kind!=='COUNTERS'||req[0].key!=='allocation'){
+   unknown=true;continue;
+  }
+  const n=req[0].min,targets=req[0].candidates;
+  if(!Number.isInteger(n)||n<1||n>6||n!==req[0].max||!targets.length||targets.length>8){unknown=true;continue;}
+  const rows=[];
+  const walk=(i,left,allocation,score)=>{
+   if(i===targets.length){if(!left)rows.push({allocation,score});return;}
+   const t=targets[i],mon=o.bench.find(c=>id(c)===t.id);
+   for(let k=0;k<=left;k++)walk(i+1,left-k,k?{...allocation,[t.id]:k}:allocation,
+    score+(mon&&(mon.damage||0)+k*10>=mon.hp?(mon.prizeCount??1):0));
+  };
+  walk(0,n,{},0);
+  rows.sort((a,b)=>b.score-a.score);
+  for(const row of rows){
+   if(expired()||used>=limit){unknown=true;break;}
+   if(check({...base,selections:{allocation:row.allocation}}))return 'win';
+  }
+ }
+ return unknown?'unknown':'no_direct_win_found';
+}
+
+function previewAITerminal(observation,actor,action,{followup=null,includeReply=false}={}){
  if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
  const own=player(observation,actor);
@@ -7374,7 +7423,16 @@ function previewAITerminal(observation,actor,action,{followup=null}={}){
     if(hit.exact&&Number.isFinite(hit.damage))follow={damage:hit.damage,prizes:hit.prizes??0,win:hit.win===true};
    }
   }
-  return {outcome,taken,knockouts:knockouts.length,...(follow?{follow}: {})};
+  let reply=null;
+  if(includeReply&&!outcome&&next.status==='active'&&next.turnPlayer!==actor&&next.turnNumber===observation.turnNumber+1&&
+     !next.pendingReferenceChoice&&!next.pendingPrizeSelection&&!Object.hasOwn(next,'referenceRngState')){
+   reply=copy(next);
+   for(const side of reply.players){
+    side.deckCount=side.deck.length;side.handCount=side.hand.length;
+    side.deck=[];side.prizeCards=[];side.hand=[];delete side.strategyDeckProfile;
+   }
+  }
+  return {outcome,taken,knockouts:knockouts.length,...(follow?{follow}: {}),...(reply?{reply}:{})};
  }catch(_){/* The public projection could not resolve this action. */}
  finally{publicAIPreviewGames.delete(next);}
  return null;
@@ -7559,4 +7617,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAIReplyThreat,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
