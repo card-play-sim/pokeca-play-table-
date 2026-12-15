@@ -1,23 +1,51 @@
-name: EARLY-MXO7 report integration research
+name: EARLY-MXO7 full report generated engine and safety
 on:
   push:
     branches: [research/ai-early-mxo7]
     paths: ['research/teacher-ai/early-mxo7-integrated.cjs', '.github/workflows/early-mxo7-integrated.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: early-mxo7-integrated
   cancel-in-progress: false
 jobs:
   research:
+    if: github.ref == 'refs/heads/research/ai-early-mxo7'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Compare combined role allocation and evolution timing
+      - name: Generate and verify bundle
+        run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)sw.js'
+      - name: Compare generated strategy and dispatch actual followup
         run: |
           node --check research/teacher-ai/early-mxo7-integrated.cjs
           node research/teacher-ai/early-mxo7-integrated.cjs
+      - name: Existing regression and terminal safety
+        run: |
+          node tests/ai-attachment-evolution-value-20261208.cjs
+          node tests/ai-tree-terminal-priority-20261208.cjs
+          node tests/v260-ai-terminal-safety.test.cjs
+          node tests/v260-independent-terminal.test.cjs
+          node tests/ai-pro-tournament-replay.test.cjs
+          node tests/ai-pro-turn-budget.test.cjs
+      - name: Save verified generated files only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ui/engine.bundle.js sw.js
+          git diff --cached --quiet && exit 0
+          git commit -m 'Generate verified EARLY-MXO7 full report bundle and PWA manifest'
+          git push origin HEAD:research/ai-early-mxo7
