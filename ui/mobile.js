@@ -1581,17 +1581,34 @@ window.PokecaMobileBuild='262';
     if(!results.length)return;
     const node=document.createElement('div');node.className='coin-result-overlay';
     node.setAttribute('role','status');node.setAttribute('aria-live','polite');
-    node.dataset.coinResults=results.map(v=>v?'heads':'tails').join(',');
     const heading=document.createElement('strong');heading.textContent=label;node.append(heading);
-    const coins=document.createElement('div');coins.className='coin-result-faces';
-    for(const heads of results){const face=document.createElement('span');face.className='coin-result-face';face.dataset.face=heads?'heads':'tails';face.textContent=heads?'オモテ':'ウラ';coins.append(face);}
-    node.append(coins);
-    if(suffix){const detail=document.createElement('span');detail.textContent=suffix;node.append(detail);}
-    if(animationsEnabled&&!matchMedia('(prefers-reduced-motion: reduce)').matches)node.classList.add('coin-result-motion');
+    const coins=document.createElement('div');coins.className='coin-result-faces';node.append(coins);
+    const face=heads=>{const el=document.createElement('span');el.className='coin-result-face';el.dataset.face=heads?'heads':'tails';el.textContent=heads?'オモテ':'ウラ';return el;};
+    const animate=animationsEnabled&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reveal=()=>{
+      node.classList.remove('coin-result-motion');
+      coins.removeAttribute('aria-hidden');coins.replaceChildren(...results.map(face));
+      node.dataset.coinResults=results.map(v=>v?'heads':'tails').join(',');
+      if(suffix){const detail=document.createElement('span');detail.textContent=suffix;node.append(detail);}
+      if(host===document.body)setTimeout(()=>node.remove(),1150);
+    };
+    if(animate){
+      node.classList.add('coin-result-motion');coins.setAttribute('aria-hidden','true');
+      // Every toss starts with the same two physical faces and the same spin.
+      // Only the final landing angle depends on the authoritative outcome.
+      for(const heads of results){
+        const coin=document.createElement('span');coin.className='coin-result-coin';
+        coin.style.setProperty('--coin-landing',heads?'1080deg':'900deg');
+        coin.append(face(true),face(false));coins.append(coin);
+      }
+    }
     host.querySelector(':scope > .coin-result-overlay')?.remove();
     host.append(node);
-    if(host===document.body)setTimeout(()=>node.remove(),1800);
-    return node;
+    const animations=animate?node.getAnimations({subtree:true}):[];
+    let finished;
+    if(animations.length)finished=Promise.allSettled(animations.map(animation=>animation.finished)).then(reveal);
+    else{reveal();finished=Promise.resolve();}
+    return {node,finished};
   }
   function animateEvents(before,after){
     const events=after.history.slice(before.history.length);
@@ -2313,19 +2330,16 @@ window.PokecaMobileBuild='262';
       firstPlayer=value==='random'?(coinHeads?'you':'ai'):value;
       for(const option of orderButtons){option.setAttribute('aria-pressed',String(option===choice));option.disabled=true;}
       const result=firstPlayer==='you'?'自分が先攻':'自分が後攻';
-      $('opening-order-summary').textContent=(coinHeads===null?'':(coinHeads?'オモテ':'ウラ')+'：')+result;
-      const unlock=()=>{if(next.isConnected&&sheet.open)next.disabled=false;};
+      const unlock=()=>{
+        if(!next.isConnected||!sheet.open)return;
+        $('opening-order-summary').textContent=(coinHeads===null?'':(coinHeads?'オモテ':'ウラ')+'：')+result;
+        next.disabled=false;
+      };
       if(coinHeads!==null){
-        // Render inside the modal's top layer; the same authoritative toss drives
-        // both the animation and the actual first-player choice.
-        const motion=showCoinResults([coinHeads],'先攻・後攻のコイントス',result,$('opening-coin-display'));
-        const animations=motion.getAnimations({subtree:true});
-        if(animations.length){
-          Promise.allSettled(animations.map(animation=>animation.finished)).then(unlock);
-          return;
-        }
-      }
-      unlock();
+        // Keep the result text hidden until the coin has landed.
+        $('opening-order-summary').textContent='コイントス中…';
+        showCoinResults([coinHeads],'先攻・後攻のコイントス',result,$('opening-coin-display')).finished.then(unlock);
+      }else unlock();
     };
     next.onclick=()=>{
       if(!firstPlayer||!next.isConnected||!sheet.open)return;

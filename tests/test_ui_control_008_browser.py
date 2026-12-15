@@ -3,6 +3,7 @@ import asyncio,json,os
 from pathlib import Path
 from playwright.async_api import async_playwright
 from test_fixed_deck_browser_images import session_ca_args
+from browser_opening import capture_coin_spin, assert_coin_spin
 ROOT=Path(__file__).resolve().parents[1]
 FIXTURE=(ROOT/'tests/fixtures/g-base-008-browser.js').read_text()
 async def main():
@@ -149,8 +150,10 @@ async def main():
   assert '相手 バトル場' in await holder.inner_text() and 'ロケット団のニューラ' in await holder.inner_text()
   assert await holder.locator('img:not([hidden])').get_attribute('alt')=='ロケット団のニューラ'
   assert await page.locator('#selection-cards [data-selection-id]').count()==1
-  await page.locator('#selection-cards button').first.tap();await page.locator('#selection-confirm').tap()
-  await page.locator('.coin-result-overlay[data-coin-results="tails"]').wait_for()
+  await page.locator('#selection-cards button').first.tap()
+  await capture_coin_spin(page)
+  await page.locator('#selection-confirm').tap()
+  tails_spin=await assert_coin_spin(page,'tails')
   assert await page.locator('#opponent-active .attached-energy-card').count()==1
   assert await page.evaluate('PokecaMobile.port.getSnapshot().players[1].active.energyCards.length===1')
   assert await page.evaluate('PokecaMobile.port.getSnapshot().history.some(e=>(e.details?.command||e.type)==="COIN_FLIP"&&e.details?.heads===false)')
@@ -171,7 +174,11 @@ async def main():
   tile=page.locator('#selection-cards [data-selection-id="'+energy_id+'"]')
   assert await tile.locator('..').get_attribute('data-holder-id')==bench_mon['id']
   assert 'マシマシラ' in await tile.inner_text()
-  await tile.tap();await page.locator('#selection-confirm').tap()
+  await tile.tap()
+  await capture_coin_spin(page)
+  await page.locator('#selection-confirm').tap()
+  heads_spin=await assert_coin_spin(page,'heads')
+  assert heads_spin['sharedFrames']==tails_spin['sharedFrames'] and heads_spin['faces']==tails_spin['faces']
   await page.wait_for_function('PokecaMobile.port.getSnapshot().players[1].bench[0].energyCards.length===0')
   assert await page.evaluate('PokecaMobile.port.getSnapshot().players[1].active.energyCards.length===1')
   await page.locator('.coin-result-overlay[data-coin-results="heads"]').wait_for()

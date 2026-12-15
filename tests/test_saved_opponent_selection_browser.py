@@ -3,7 +3,7 @@ import asyncio, json, os
 from pathlib import Path
 from collections import Counter
 from playwright.async_api import async_playwright
-from browser_opening import finish_opening
+from browser_opening import finish_opening, capture_coin_spin, assert_coin_spin
 from test_fixed_deck_browser_images import session_ca_args
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -184,14 +184,11 @@ async def main():
   # Force one heads toss in the real UI, then restore the browser CSPRNG.
   await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=0;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
   try:
+   await capture_coin_spin(page)
    await page.locator('[data-opening-order="random"]').tap()
-   assert await page.locator('#opening-order-summary').inner_text()=='オモテ：自分が先攻'
-   motion=page.locator('#opening-coin-display .coin-result-overlay')
-   assert await motion.is_visible()
-   assert await motion.get_attribute('data-coin-results')=='heads'
-   assert await motion.locator('.coin-result-face').inner_text()=='オモテ'
-   assert await motion.locator('.coin-result-face').evaluate("e=>getComputedStyle(e).animationName==='coin-result-turn'&&parseFloat(getComputedStyle(e).animationDuration)>0")
-   assert await motion.evaluate("e=>{const r=e.getBoundingClientRect();return !!e.closest('dialog[open]')&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight;}")
+   heads_spin=await assert_coin_spin(page,'heads',opening=True)
+   await page.wait_for_function("document.getElementById('opening-order-summary').textContent==='オモテ：自分が先攻'")
+   assert await page.locator('#opening-order-next').is_enabled()
 
    assert await order_buttons.evaluate_all('els=>els.every(e=>e.disabled)')
    assert await page.evaluate('window.openingTossCount')==1
@@ -273,14 +270,12 @@ async def main():
   before_id=await page.evaluate('PokecaMobile.port.getSessionId()')
   await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=1;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
   try:
+   await capture_coin_spin(page)
    await page.locator('[data-opening-order="random"]').tap()
-   assert await page.locator('#opening-order-summary').inner_text()=='ウラ：自分が後攻'
-   motion=page.locator('#opening-coin-display .coin-result-overlay')
-   assert await motion.is_visible()
-   assert await motion.get_attribute('data-coin-results')=='tails'
-   assert await motion.locator('.coin-result-face').inner_text()=='ウラ'
-   assert await motion.locator('.coin-result-face').evaluate("e=>getComputedStyle(e).animationName==='coin-result-turn'&&parseFloat(getComputedStyle(e).animationDuration)>0")
-   assert await motion.evaluate("e=>{const r=e.getBoundingClientRect();return !!e.closest('dialog[open]')&&r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight;}")
+   tails_spin=await assert_coin_spin(page,'tails',opening=True)
+   await page.wait_for_function("document.getElementById('opening-order-summary').textContent==='ウラ：自分が後攻'")
+   assert await page.locator('#opening-order-next').is_enabled()
+   assert heads_spin['sharedFrames']==tails_spin['sharedFrames'] and heads_spin['faces']==tails_spin['faces']
 
    assert await page.evaluate('window.openingTossCount')==1
    assert await page.locator('#opening-choices,#opening-start').count()==0
