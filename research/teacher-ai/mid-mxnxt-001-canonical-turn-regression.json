@@ -1,0 +1,196 @@
+{
+  "case": "MID-MXNXT-001",
+  "date": "2026-12-15",
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "source": "b44525ec973c0a88df7e9874c7f95ee3ff9632df",
+  "baseBundleBlob": "df5a66609c20c2b9af862c689ffe516544f1cf58",
+  "evaluatorBlob": "06e10b910a2e999fe248ea5127f7448893796361",
+  "scope": "Isolated JS runtime, base browser bundle loaded with module loader exposed for audit; patched strategy substituted only. Official reference engine createUIPort/runAITurn/chooseAndDispatch with actual evaluator callback and explicit publicTerminalSafety before strategy. Not actual browser worker, Android equivalent, complete match, or CI. Date.now millisecond timer, single run per case, maxActions 12, per-strategy budget 950 ms.",
+  "fixture": "Same cards and seed 123 as production-eval-regression.json. First player AI. Both active Dragapult ex Psychic, AI bench Dragapult ex Fire/Psychic except unready Psychic only, opponent bench Dreepy. Use canonical evolution stack preserving base ID; no hands/discards; six prizes except directwin AI two; opponent damage 260 for sufficient/directwin, otherwise 0. Reallocate physical cards, turn 9, normalEnergyAttached true, clear pending choices, refresh and audit.",
+  "rows": [
+    {
+      "version": "base",
+      "kind": "ready",
+      "turnMs": 95,
+      "maxActionMs": 92,
+      "searchMs": 47,
+      "decisionMs": 31,
+      "dispatchMs": 14,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "actions": [
+        "attack:0"
+      ],
+      "winner": null,
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": null
+    },
+    {
+      "version": "base",
+      "kind": "unready",
+      "turnMs": 60,
+      "maxActionMs": 58,
+      "searchMs": 28,
+      "decisionMs": 18,
+      "dispatchMs": 12,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "actions": [
+        "attack:0"
+      ],
+      "winner": null,
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": null
+    },
+    {
+      "version": "base",
+      "kind": "sufficient",
+      "turnMs": 61,
+      "maxActionMs": 58,
+      "searchMs": 32,
+      "decisionMs": 17,
+      "dispatchMs": 9,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "actions": [
+        "attack:0"
+      ],
+      "winner": null,
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": null
+    },
+    {
+      "version": "base",
+      "kind": "directwin",
+      "turnMs": 29,
+      "maxActionMs": 28,
+      "searchMs": 17,
+      "decisionMs": 3,
+      "dispatchMs": 8,
+      "evaluatorCalls": 0,
+      "evaluatorErrors": 0,
+      "actions": [
+        "attack:0"
+      ],
+      "winner": "ai",
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": "attack_turn"
+    },
+    {
+      "version": "patch",
+      "kind": "ready",
+      "turnMs": 119,
+      "maxActionMs": 75,
+      "searchMs": 59,
+      "decisionMs": 42,
+      "dispatchMs": 16,
+      "evaluatorCalls": 5,
+      "evaluatorErrors": 0,
+      "actions": [
+        "retreat reference-1-61 pay reference-1-100",
+        "attack:1 allocation reference-0-3:6"
+      ],
+      "winner": null,
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": null
+    },
+    {
+      "version": "patch",
+      "kind": "unready",
+      "turnMs": 40,
+      "maxActionMs": 38,
+      "searchMs": 15,
+      "decisionMs": 16,
+      "dispatchMs": 7,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "actions": [
+        "attack:0"
+      ],
+      "winner": null,
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": null
+    },
+    {
+      "version": "patch",
+      "kind": "sufficient",
+      "turnMs": 52,
+      "maxActionMs": 50,
+      "searchMs": 18,
+      "decisionMs": 26,
+      "dispatchMs": 6,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "actions": [
+        "attack:0"
+      ],
+      "winner": null,
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": null
+    },
+    {
+      "version": "patch",
+      "kind": "directwin",
+      "turnMs": 25,
+      "maxActionMs": 23,
+      "searchMs": 14,
+      "decisionMs": 3,
+      "dispatchMs": 6,
+      "evaluatorCalls": 0,
+      "evaluatorErrors": 0,
+      "actions": [
+        "attack:0"
+      ],
+      "winner": "ai",
+      "ok": true,
+      "initialAuditLegal": true,
+      "finalAuditLegal": true,
+      "maxCandidates": 3,
+      "truncated": false,
+      "safetyWin": "attack_turn"
+    }
+  ],
+  "summary": {
+    "completed": 8,
+    "finalLegal": 8,
+    "patchMaxTurnMs": 119,
+    "patchMaxActionMs": 75,
+    "evaluatorErrors": 0,
+    "patchReadyAttackRouteCompleted": true,
+    "terminalSafetyWinBaseAndPatch": true
+  },
+  "limits": [
+    "publicTerminalSafety manually called in policy; does not prove live worker invokes it before expiry",
+    "Direct git access failed DNS; build/test source paths not located via connector searches; no new CI triggered",
+    "Original match replay, real worker Android-equivalent cumulative timings, mandatory regression and generated bundle remain unverified"
+  ],
+  "releaseReady": false
+}
