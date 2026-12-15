@@ -1,0 +1,216 @@
+{
+  "case": "MID-MXNXT-001",
+  "date": "2026-12-15",
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "source": "b44525ec973c0a88df7e9874c7f95ee3ff9632df",
+  "baseBundleBlob": "df5a66609c20c2b9af862c689ffe516544f1cf58",
+  "evaluatorBlob": "06e10b910a2e999fe248ea5127f7448893796361",
+  "scope": "constructed official-reference unit positions, not real match replay or training; isolated JS runtime, base bundle with only strategy module replaced, actual production worker evaluator connected using same evaluate callback and catch fallback; not built browser worker, Android, or CI",
+  "fixture": {
+    "rng": "LCG seed 123, multiplier 1664525, increment 1013904223, uint32 / 4294967296",
+    "turn": 9,
+    "actor": "ai",
+    "cards": [
+      [
+        "ドラメシヤ",
+        4
+      ],
+      [
+        "ドロンチ",
+        4
+      ],
+      [
+        "ドラパルトex",
+        4
+      ],
+      [
+        "スボミー",
+        4
+      ],
+      [
+        "基本炎エネルギー",
+        16
+      ],
+      [
+        "基本超エネルギー",
+        16
+      ],
+      [
+        "ふうせん",
+        4,
+        "48485"
+      ],
+      [
+        "ジジーロン",
+        4,
+        "46570"
+      ],
+      [
+        "コータス",
+        4,
+        "46471"
+      ]
+    ],
+    "construction": "Create reference match; pool each side deck/hand/prizeCards/active/bench; allocate physical cards by name; evolved pokemon retain base physical id and reference, validationBase base, evolutionCards [Drakloak, Dragapult ex], final stats, enteredTurn 1; both active Dragapult ex with Psychic unless noted; AI bench Dragapult ex Fire Psychic, rival bench Dreepy; six prizes except directwin two (move other prizes to discard); empty hands, normalEnergyAttached=true; rival active damage 260 for sufficient/directwin; refresh, audit loadGame, dispatch selected action and follow-up attack. zero has Balloon; two Drampa with Psychic Fire; three Torkoal with Fire Psychic Psychic; insufficient Drampa Psychic; unready bench Psychic only. Private variants reverse both deck and prize orders and set referenceRngState=999. Time limit normally 950ms, timeout test expired immediately."
+  },
+  "results": [
+    {
+      "kind": "zero",
+      "cost": 0,
+      "before": "retreat",
+      "after": "retreat",
+      "ms": 24,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "followMs": 9,
+      "follow": "attack:1 allocation reference-0-3:6",
+      "load": true,
+      "dispatch": true,
+      "followDispatch": true,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    },
+    {
+      "kind": "one",
+      "cost": 1,
+      "before": "attack:0",
+      "after": "retreat",
+      "ms": 19,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "followMs": 8,
+      "follow": "attack:1 allocation reference-0-3:6",
+      "load": true,
+      "dispatch": true,
+      "followDispatch": true,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    },
+    {
+      "kind": "two",
+      "cost": 2,
+      "before": "attack:1",
+      "after": "retreat",
+      "ms": 24,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "followMs": 8,
+      "follow": "attack:1 allocation reference-0-3:6",
+      "load": true,
+      "dispatch": true,
+      "followDispatch": true,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    },
+    {
+      "kind": "three",
+      "cost": 3,
+      "before": "attack:0",
+      "after": "attack:0",
+      "ms": 14,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "followMs": null,
+      "follow": null,
+      "load": true,
+      "dispatch": true,
+      "followDispatch": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    },
+    {
+      "kind": "insufficient",
+      "cost": 2,
+      "before": "attack:0",
+      "after": "attack:0",
+      "ms": 4,
+      "evaluatorCalls": 2,
+      "evaluatorErrors": 0,
+      "followMs": null,
+      "follow": null,
+      "load": true,
+      "dispatch": true,
+      "followDispatch": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    },
+    {
+      "kind": "unready",
+      "cost": 1,
+      "before": "attack:0",
+      "after": "attack:0",
+      "ms": 13,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "followMs": null,
+      "follow": null,
+      "load": true,
+      "dispatch": true,
+      "followDispatch": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    },
+    {
+      "kind": "sufficient",
+      "cost": 1,
+      "before": "attack:0",
+      "after": "attack:0",
+      "ms": 19,
+      "evaluatorCalls": 3,
+      "evaluatorErrors": 0,
+      "followMs": null,
+      "follow": null,
+      "load": true,
+      "dispatch": true,
+      "followDispatch": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    },
+    {
+      "kind": "directwin",
+      "cost": 1,
+      "before": "attack:0",
+      "after": "attack:0",
+      "ms": 2,
+      "evaluatorCalls": 0,
+      "evaluatorErrors": 0,
+      "followMs": null,
+      "follow": null,
+      "load": true,
+      "dispatch": true,
+      "followDispatch": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "privateSame": true,
+      "immediateTimeoutLegal": true
+    }
+  ],
+  "immediateTimeoutDirectWin": {
+    "action": "retreat",
+    "expected": "attack:0",
+    "pass": false,
+    "classification": "not yet compared with baseline under forced immediate expiry; existing early expired return precedes modified code by source inspection"
+  },
+  "excluded": "Initial alternative fixture with wrong evolutionCards order failed REFERENCE_STAGE_CONFLICT on all 5 loads; excluded, corrected stack in final eight. Earlier four constructed positions also executed with production evaluator, but used simplified stack metadata; final eight use corrected canonical structure.",
+  "remaining": [
+    "baseline immediate-timeout comparison and common safety referral if existing",
+    "Android-equivalent worker and cumulative turn timing",
+    "full original match replay if required/available",
+    "existing mandatory regression and generated bundle"
+  ],
+  "releaseReady": false
+}
