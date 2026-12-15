@@ -1,0 +1,57 @@
+{
+  "base": "242eb25aecc5c1ca9b422674a0b7c4016cc9172b",
+  "scope": "isolated canonical bundle with exact source module substitution, no worker or Android validation, not release approved",
+  "results": [
+    {
+      "label": "two knockouts, canonical loss",
+      "ok": true,
+      "ms": 466,
+      "data": {
+        "knockouts": 2
+      }
+    },
+    {
+      "label": "heal changes selection",
+      "ok": true,
+      "ms": 439,
+      "data": {
+        "choice": "play_item",
+        "decisionMs": 9,
+        "knockouts": 1
+      }
+    },
+    {
+      "label": "split 3+3 counters",
+      "ok": true,
+      "ms": 441,
+      "data": {
+        "knockouts": 3
+      }
+    },
+    {
+      "label": "cannot split 4+4",
+      "ok": true,
+      "ms": 426
+    },
+    {
+      "label": "not enough energy",
+      "ok": true,
+      "ms": 328
+    },
+    {
+      "label": "private state refused",
+      "ok": true,
+      "ms": 287
+    },
+    {
+      "label": "private order and deadline",
+      "ok": true,
+      "ms": 337
+    },
+    {
+      "label": "known own terminal win preserved",
+      "ok": true,
+      "ms": 357
+    }
+  ]
+}
