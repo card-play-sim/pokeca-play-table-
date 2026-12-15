@@ -1261,6 +1261,47 @@ function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
     runtime.record(target)?.attacks?.some(m=>m.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&m.cost?.length===1&&after[0].includes(m.cost[0])))return 65;
  return 0;
 }
+
+// Only consider a retreat for the protection role when a public, payable
+// opposing attack can KO it after checkup, and a verified alternative
+// survives the same public direct attack options. Do not infer a hidden
+// energy attachment, or claim that this rules out gust/other replies.
+function protectionRetreatRisk(state,actor,runtime,expired){
+ if(expired())return null;
+ const end=runtime.previewAITerminal(state,actor,{type:'end_turn'},{includeReply:true});
+ if(expired()||end?.outcome||!end?.reply)return null;
+ const reply=end.reply,own=reply.players.find(s=>s.id===actor),foe=reply.players.find(s=>s.id!==actor);
+ if(!own?.active||!foe?.active)return null;
+ const moves=runtime.previewAIOptions(reply,foe.id,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+ let lethal=false;
+ for(const m of moves){
+   if(expired())return null;
+   const hit=runtime.previewAIAttack(reply,foe.id,m,{evaluateKnockout:true,publicEnergyMove:true});
+   if(!hit.exact||!Number.isFinite(hit.damage))return null;
+   if(hit.damage>=hp(own.active))lethal=true;
+ }
+ return {lethal,remaining:hp(own.active),prizes:prizes(own.active)};
+}
+function chooseProtectionRetreat(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||normal?.type!=='end_turn'||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),foe=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!foe?.active||own.prizes<=2||foe.prizes<=2||!runtime.record(own.active)?.abilities?.some(x=>x.plan?.mechanic==='BENCH_NON_RULE_PROTECTION'))return normal;
+ if(legalActions.some(a=>a.type==='attack_turn')||!legalActions.some(a=>a.type==='retreat'))return normal;
+ const base=protectionRetreatRisk(g,actor,runtime,expired);
+ if(!base?.lethal)return normal;
+ let best=null;
+ for(const a of legalActions.filter(a=>a.type==='retreat').slice(0,10)){
+   if(expired())return normal;
+   const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+   if(!next)continue;
+   const risk=protectionRetreatRisk(next,actor,runtime,expired);
+   if(!risk||risk.lethal||risk.prizes>base.prizes)continue;
+   if(!best||risk.remaining>best.remaining)best={a,remaining:risk.remaining};
+ }
+ return expired()?normal:best?.a||normal;
+}
 function chooseMainAttackAttachment(input,normal,runtime,expired){
   const g=input.observation,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -1485,8 +1526,10 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
   const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
   if(counter!==recon)onProgress(counter,{reason:'public_counter_before_attack',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,counter,runtime,expired);
-  if(safe!==counter)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  const sheltered=chooseProtectionRetreat(input,counter,runtime,expired);
+  if(sheltered!==counter)onProgress(sheltered,{reason:'protection_role_retreat',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,sheltered,runtime,expired);
+  if(safe!==sheltered)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
 
