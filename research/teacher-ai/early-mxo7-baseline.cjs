@@ -16,7 +16,7 @@ const name=(n,filter=()=>true)=>{const candidates=records.filter(r=>r.name===n&&
 const grim=name('マリィのオーロンゲex',r=>r.abilities?.some(a=>a.name==='パンクアップ'));
 const punk=grim.abilities.find(a=>a.name==='パンクアップ');
 const morg=name('マリィのギモー'),imp=name('マリィのベロバー'),munk=name('マシマシラ',r=>r.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'));
-const shay=name('シェイミ',r=>r.abilities?.some(a=>a.plan?.mechanic==='BENCH_DAMAGE_PROTECTION'));
+const shay=name('シェイミ',r=>r.abilities?.some(a=>a.plan?.mechanic==='BENCH_NON_RULE_PROTECTION'));
 const yvel=name('イベルタル',r=>r.attacks?.some(a=>a.name==='わしづかみ'));
 const fros=name('ユキメノコ',r=>r.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS')),snor=name('ユキワラシ');
 const bud=name('スボミー',r=>r.attacks?.some(a=>a.name==='むずむずかふん'));
@@ -52,7 +52,7 @@ async function probe(mode,count,manual){
  }
  const old=p().deck.filter(c=>ident(c)===dark.officialCardId);
  const needed=Math.max(0,count-old.length);
- for(let i=0;i<needed;i++)p().deck.push(take(p(),dark));
+ for(let i=0;i<needed;i++){const zone=[p().hand,p().discard,p().prizeCards].find(z=>z.some(c=>ident(c)===dark.officialCardId));assert(zone,'fixture dark resource missing');p().deck.push(zone.splice(zone.findIndex(c=>ident(c)===dark.officialCardId),1)[0]);}
  const actual=p().deck.filter(c=>ident(c)===dark.officialCardId);
  for(const card of actual.slice(count)){p().deck.splice(p().deck.indexOf(card),1);p().discard.push(card);}
  assert.equal(p().deck.filter(c=>ident(c)===dark.officialCardId).length,count);
