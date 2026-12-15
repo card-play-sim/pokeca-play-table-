@@ -1,0 +1,133 @@
+{
+  "case": "MID-MXNXT-001",
+  "date": "2026-12-15",
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "source": "b44525ec973c0a88df7e9874c7f95ee3ff9632df",
+  "scope": "Original committed test assertions executed with in-memory JS compatibility shims for Node fs/vm/assert, plus original generated worker onmessage executed with synchronous importScripts/postMessage shim and exact base bundle or strategy-only substitute. Not Chromium Worker, Android, native Node test runner, or full generated build.",
+  "blobs": {
+    "mobile": "579127026b8ce1a452172a7f488cd6a54127a067",
+    "worker": "47f370ab92b6016170c0cce2904eed50f94855ff",
+    "baseBundle": "df5a66609c20c2b9af862c689ffe516544f1cf58",
+    "turnBudgetTest": "7bb3dfb1788cef2b22e37a59c642ba939f99606c",
+    "terminalTest": "9907ea2c2d0cc8e036232911112b60145c8d9fd0"
+  },
+  "existingTests": [
+    {
+      "version": "base",
+      "path": "tests/ai-pro-turn-budget.test.cjs",
+      "pass": true,
+      "log": "PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added."
+    },
+    {
+      "version": "base",
+      "path": "tests/v260-ai-terminal-safety.test.cjs",
+      "pass": true,
+      "log": "V260_TERMINAL_SAFETY_AND_PRIVATE_RECEIPTS_PASS"
+    },
+    {
+      "version": "patch",
+      "path": "tests/ai-pro-turn-budget.test.cjs",
+      "pass": true,
+      "log": "PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added."
+    },
+    {
+      "version": "patch",
+      "path": "tests/v260-ai-terminal-safety.test.cjs",
+      "pass": true,
+      "log": "V260_TERMINAL_SAFETY_AND_PRIVATE_RECEIPTS_PASS"
+    }
+  ],
+  "workerFixture": "Four canonical legal constructed positions from canonical-turn-regression.json, seed 123, budget 950ms, cold first request, single import reused. No dispatch in this worker test.",
+  "workerRows": [
+    {
+      "version": "base",
+      "kind": "ready",
+      "ms": 185,
+      "action": "attack:0",
+      "reason": "public_strategy",
+      "legal": true,
+      "imports": 1
+    },
+    {
+      "version": "base",
+      "kind": "unready",
+      "ms": 7,
+      "action": "attack:0",
+      "reason": "public_strategy",
+      "legal": true,
+      "imports": 1
+    },
+    {
+      "version": "base",
+      "kind": "sufficient",
+      "ms": 12,
+      "action": "attack:0",
+      "reason": "public_strategy",
+      "legal": true,
+      "imports": 1
+    },
+    {
+      "version": "base",
+      "kind": "directwin",
+      "ms": 3,
+      "action": "attack:0",
+      "reason": "public_terminal_win",
+      "legal": true,
+      "imports": 1
+    },
+    {
+      "version": "patch",
+      "kind": "ready",
+      "ms": 199,
+      "action": "retreat",
+      "reason": "public_mid_retreat",
+      "legal": true,
+      "imports": 1
+    },
+    {
+      "version": "patch",
+      "kind": "unready",
+      "ms": 14,
+      "action": "attack:0",
+      "reason": "public_strategy",
+      "legal": true,
+      "imports": 1
+    },
+    {
+      "version": "patch",
+      "kind": "sufficient",
+      "ms": 23,
+      "action": "attack:0",
+      "reason": "public_strategy",
+      "legal": true,
+      "imports": 1
+    },
+    {
+      "version": "patch",
+      "kind": "directwin",
+      "ms": 3,
+      "action": "attack:0",
+      "reason": "public_terminal_win",
+      "legal": true,
+      "imports": 1
+    }
+  ],
+  "privacyReject": [
+    {
+      "version": "base",
+      "error": "Invalid AI Pro observation"
+    },
+    {
+      "version": "patch",
+      "error": "Invalid AI Pro observation"
+    }
+  ],
+  "mobileSafetySourceReview": "Base mobile.js calls publicTerminalSafety with 120ms scan before chooseProAction for Pro. Proven win yields singleton candidate; chooseProAction uses that candidate without starting worker. This is source inspection plus prior isolated regression, not actual browser integration timing.",
+  "blockers": [
+    "Container git ls-remote DNS failure: Could not resolve host: github.com",
+    "scripts/build-mobile.cjs still not obtainable at base path; no full build or PWA hash verification",
+    "No actual Android-equivalent CPU throttling/browser Worker execution",
+    "No new CI triggered"
+  ],
+  "releaseReady": false
+}
