@@ -7297,7 +7297,7 @@ function publicAcceleration(plan,action){
   !plan.topWindow&&!plan.windowCount&&!plan.selfKnockout&&Array.isArray(action.selections?.energy)&&
   action.selections.energy.length>0;
 }
-function previewAITerminal(observation,actor,action){
+function previewAITerminal(observation,actor,action,{followup=null}={}){
  if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
  const own=player(observation,actor);
@@ -7310,7 +7310,9 @@ function previewAITerminal(observation,actor,action){
  const publicMultiAttack=attack?.commands?.some(command=>['DAMAGE','PLACE_DAMAGE_COUNTERS','KNOCKOUT'].includes(command))&&
   attack.commands.every(command=>publicCommands.includes(command)||command==='KNOCKOUT')&&
   !attack.mechanic?.includes('COIN')&&!action.referenceTrainerCoinStart;
- const eligible=type==='end_turn'||type==='discard_fossil'||
+ // Public counter-transfer can trigger immediate KOs; use opaque prizes.
+ const counter=ability?.mechanic==='ADRENA_BRAIN'&&!ability.ownRocket&&ability.commands?.join(',')==='MOVE_DAMAGE_COUNTERS'&&!action.referenceTrainerCoinStart;
+ const eligible=type==='end_turn'||type==='discard_fossil'||counter||
    ability?.selfKnockout&&ability.commands.every(command=>publicCommands.includes(command))||
    attack&&previewAIAttack(observation,actor,action,{evaluateKnockout:true,publicEnergyMove:true}).exact;
  if(!eligible&&!publicMultiAttack)return null;
@@ -7354,7 +7356,25 @@ function previewAITerminal(observation,actor,action){
   const pending=next.pendingPrizeSelection;
   const taken=own.prizes-player(next,actor).prizes+(pending?.playerId===actor?pending.count:0);
   const knockouts=next.history.slice(observation.history.length).filter(row=>row.type==='knockout');
-  return {outcome,taken,knockouts:knockouts.length};
+  let follow=null;
+  // Only a verified, nonterminal bench KO with unchanged active Pokemon
+  // can be compared against the original attack. No hidden card is supplied.
+  if(counter&&followup&&taken>0&&knockouts.length===1&&!outcome&&next.status==='active'&&
+     !next.pendingPrizeSelection&&!next.pendingReferenceChoice&&next.turnPlayer===actor&&!next.attackUsed&&
+     id(player(next,actor).active)===id(own.active)&&id(opponent(next,actor).active)===id(opponent(observation,actor).active)&&
+     !next.history.slice(observation.history.length).some(e=>privateAIPreviewCommands.has(e.details?.command))){
+   const projected=copy(next);
+   for(const side of projected.players){
+    side.deckCount=side.deck.length;side.handCount=side.hand.length;side.deck=[];side.prizeCards=[];
+    if(side.id!==actor)side.hand=[];
+   }
+   const check=preflight(projected,actor,followup);
+   if(check.handled&&!check.errors.length){
+    const hit=previewAIAttack(projected,actor,followup,{evaluateKnockout:true,publicEnergyMove:true});
+    if(hit.exact&&Number.isFinite(hit.damage))follow={damage:hit.damage,prizes:hit.prizes??0,win:hit.win===true};
+   }
+  }
+  return {outcome,taken,knockouts:knockouts.length,...(follow?{follow}: {})};
  }catch(_){/* The public projection could not resolve this action. */}
  finally{publicAIPreviewGames.delete(next);}
  return null;
