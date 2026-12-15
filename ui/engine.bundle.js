@@ -10225,12 +10225,79 @@ function chooseConditionalGustAlternative(input,normal,runtime,expired,baseline)
  return normal;
 }
 
+// Upper bound only: unknown prizes and unknown deck contents are not observable.
+// Printed starting energy counts minus known cards must never be called an exact deck count.
+function publicEnergyReserveUpper(own,type){
+ const profile=own.strategyDeckProfile;
+ if(profile?.size!==60||!Number.isInteger(profile.energy?.[type]))return null;
+ const known=[...own.hand,...own.discard,...field(own).flatMap(c=>c.energyCards||[])];
+ const counted=new Set(known.filter(c=>c.kind==='energy'&&c.energyType===type).map(id));
+ return Math.max(0,Math.min(own.deckCount??60,profile.energy[type]-counted.size));
+}
+function isDeckEvolutionAcceleration(plan){
+ return plan?.origin==='evolve'&&plan.mechanic==='MASS_ENERGY_ROUTE'&&plan.zone==='deck'&&
+   ['self','own'].includes(plan.target)&&!!plan.type&&!plan.anyEnergy&&!plan.topWindow&&!plan.windowCount&&!plan.heal&&
+   plan.commands?.join(',')==='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK';
+}
+function protectEvolutionAcceleration(input,runtime){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return input;
+ const own=g.players.find(p=>p.id===actor);
+ if(!own||!legalActions.some(a=>a.type==='end_turn'))return input;
+ const kept=legalActions.filter(a=>{
+   if(a.type!=='use_ability')return true;
+   const plan=effectPlan(own,a,runtime);
+   return !isDeckEvolutionAcceleration(plan)||publicEnergyReserveUpper(own,plan.type)!==0;
+ });
+ return kept.length===legalActions.length?input:{...input,legalActions:kept};
+}
+function chooseExpiringEvolutionAcceleration(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ // Initial scope: protect established terminal safety in late positions.
+ if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||own.deckCount<=0)return normal;
+ const candidates=[];let window=false;
+ for(const a of legalActions){
+   if(expired())return normal;
+   if(a.type!=='use_ability'||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)continue;
+   const plan=effectPlan(own,a,runtime),holder=field(own).find(c=>id(c)===a.sourceInstanceId);
+   if(!holder||plan?.origin!=='evolve'||plan.mechanic!=='MASS_ENERGY_ROUTE'||plan.zone!=='deck'||
+      !['self','own'].includes(plan.target)||!plan.type||plan.anyEnergy||plan.topWindow||plan.windowCount||plan.heal||
+      plan.commands?.join(',')!=='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK')continue;
+   window=true;
+   if(publicEnergyReserveUpper(own,plan.type)===0)continue;
+   const eligible=field(own).filter(c=>(plan.target!=='self'||c===holder)&&(!plan.team||(c.species||c.name).startsWith(plan.team+'の'))&&(!plan.holderType||c.types?.includes(plan.holderType)));
+   const value=eligible.reduce((best,c)=>{
+     const supply=runtime.energyUnits(c).filter(u=>u.includes(plan.type)).length;
+     const need=Math.max(0,...(c.attacks||[]).map(m=>Array.isArray(m.cost)?m.cost.filter(t=>t===plan.type).length-supply:0));
+     return Math.max(best,need*(c===own.active?2:1));
+   },0);
+   if(value>0)candidates.push({a,value});
+ }
+ if(!window)return normal;
+ // Resolve public terminal outcomes, including deterministic splash damage.
+ // An unresolved attack is not assumed harmless.
+ let uncertain=false;
+ for(const move of legalActions.filter(a=>a.type==='attack_turn')){
+   if(expired())return normal;
+   const hit=runtime.previewAIAttack(g,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+   const terminal=runtime.previewAITerminal(g,actor,move);
+   if(terminal?.outcome==='win'||hit.exact&&hit.win)return move;
+   if(!hit.exact&&!terminal)uncertain=true;
+ }
+ return expired()||uncertain||!candidates.length?normal:candidates.sort((a,b)=>b.value-a.value)[0].a;
+}
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
-  input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
+  input=protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime);
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
+  const expiring=chooseExpiringEvolutionAcceleration(input,normal,runtime,expired);
+  if(expiring!==normal){onProgress(expiring,{reason:'expiring_evolution_acceleration',transitions:0,depth:0});return expiring;}
   // Evaluate free development searches before a non-winning attack or pass.
   const g=input.observation,actor=g.turnPlayer;
   if(!g.pendingReferenceChoice&&!g.pendingPrizeSelection&&!Object.hasOwn(g,'referenceRngState')&&
