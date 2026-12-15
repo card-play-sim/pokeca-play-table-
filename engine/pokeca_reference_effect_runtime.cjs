@@ -7384,16 +7384,37 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
  try{
   execute(next,actor,action);
   afterAction(next,observation,actor,action);
-  // Taking the entire remaining prize pile has no discretionary outcome.
+  // Full-pile selection remains deterministic. For reply forecasting only,
+  // also resolve a mandatory partial selection when every slot is opaque
+  // and the current attack is waiting only for the prize count.
+  let partialPrizeResolved=false;
   for(let i=0;i<2;i++){
    const pending=next.pendingPrizeSelection;
-   if(!pending||pending.count!==player(next,pending.playerId).prizes)break;
+   if(!pending)break;
    const recipient=player(next,pending.playerId);
-   const slots=recipient.prizeSlots.flatMap((slot,i)=>slot?[i]:[]);
+   let slots=recipient.prizeSlots?.flatMap((slot,i)=>slot?[i]:[])||[];
+   if(pending.count!==recipient.prizes){
+    if(!includeReply||pending.playerId!==actor||next.turnPlayer!==actor||
+       next.referenceAttackTurnPending!==actor||next.pendingReferenceChoice||
+       next.referenceHandResetAfterPrize||!Number.isSafeInteger(pending.count)||
+       pending.count<=0||pending.count>=recipient.prizes||
+       next.players.some(side=>side.faceUpPrizes?.some(Boolean)||Object.values(side.referenceFaceUpPrizes||{}).some(Boolean))||
+       recipient.prizeCards.length!==recipient.prizes||slots.length!==recipient.prizes)break;
+    const ids=new Set(recipient.prizeCards.map(c=>id(c)));
+    if(ids.size!==recipient.prizes||recipient.prizeCards.some(c=>c.kind!=='unknown'||!id(c)?.startsWith('ai-preview:'+recipient.id+':prize:'))||
+       new Set(slots.map(i=>recipient.prizeSlots[i])).size!==recipient.prizes||
+       slots.some(i=>!ids.has(recipient.prizeSlots[i])))break;
+    slots=slots.slice(0,pending.count);
+    partialPrizeResolved=true;
+   }
    const before=copy(next);
    functions().Core.takeSelectedPrizes(next,recipient.id,slots);
    afterAction(next,before,recipient.id,{type:'take_prizes',slots});
   }
+  // Do not infer a result from a chance-dependent or hidden effect after
+  // taking arbitrary opaque slots. Ordinary automatic draw uses opaque cards.
+  if(partialPrizeResolved&&next.history.slice(observation.history.length).some(e=>
+     privateAIPreviewCommands.has(e.details?.command)||e.details?.command==='CHECKUP_COIN_FLIP'))return null;
   let outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
   // For simultaneous KOs the remaining mandatory prize count, not card
   // identity, determines the two public victory conditions.

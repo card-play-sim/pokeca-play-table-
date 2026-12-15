@@ -1,0 +1,87 @@
+{
+  "base": "491c0bf92e0b12bdc13cdbef0fe0c211cd349d00",
+  "scope": "Source-function V8 regression with mock dependencies; not canonical integration, Worker or Android validation; no release approval",
+  "passed": 14,
+  "total": 14,
+  "before": {
+    "reply": false,
+    "selectionCalls": 0
+  },
+  "after": {
+    "reply": true,
+    "selectionCalls": 1,
+    "taken": 1
+  },
+  "results": [
+    {
+      "label": "partial opaque prize",
+      "reply": true,
+      "calls": 1
+    },
+    {
+      "label": "two partial prizes",
+      "reply": true,
+      "calls": 1
+    },
+    {
+      "label": "full prize win",
+      "reply": false,
+      "calls": 1
+    },
+    {
+      "label": "nonreply path unchanged",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "faceup prize refused",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "pending promotion refused",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "hand reset refused",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "wrong prize owner refused",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "no attack continuation refused",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "bad slot mapping refused",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "invalid count refused",
+      "reply": false,
+      "calls": 0
+    },
+    {
+      "label": "later choice not guessed",
+      "reply": false,
+      "calls": 1
+    },
+    {
+      "label": "checkup coin not guessed",
+      "reply": false,
+      "calls": 1
+    },
+    {
+      "label": "private effect not guessed",
+      "reply": false,
+      "calls": 1
+    }
+  ]
+}
