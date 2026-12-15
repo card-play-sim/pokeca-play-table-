@@ -1,0 +1,23 @@
+name: EARLY-MXO7 baseline and evolution ability gateway
+on:
+  push:
+    branches: [research/ai-early-mxo7]
+    paths: ['research/teacher-ai/early-mxo7-baseline.cjs', '.github/workflows/early-mxo7-research.yml']
+permissions:
+  contents: read
+concurrency:
+  group: early-mxo7-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Inspect compiled effect and canonical policy baseline
+        run: |
+          node --check research/teacher-ai/early-mxo7-baseline.cjs
+          node research/teacher-ai/early-mxo7-baseline.cjs
