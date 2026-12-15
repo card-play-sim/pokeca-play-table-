@@ -2,9 +2,23 @@
 async function runMidWorkerRegression(){
  const P=window.Pokeca,copy=x=>JSON.parse(JSON.stringify(x)),assert=(ok,msg)=>{if(!ok)throw Error(msg)};
  const cards=[["ドラメシヤ",4,"pokemon"],["ドロンチ",4,"pokemon"],["ドラパルトex",4,"pokemon"],["マシマシラ",4,"pokemon"],["基本超エネルギー",20,"energy"],["基本悪エネルギー",24,"energy"]].map(([name,count,category])=>({name,count,category}));
+ // Record the exact generated print binding. A valid alternate print may be
+ // used for this constructed fixture only if the canonical energy adapter can
+ // read its official type. Do not change catalog, adapter, or test expectations.
+ const catalog=P.getReferenceEffectCatalog({includeExtensions:true}),referenceIds={},energyBindings=[];
+ for(const [name,type] of [["基本超エネルギー","超"],["基本悪エネルギー","悪"]]){
+  const key=String(catalog.defaultValidationReferences[name]||"");
+  const candidates=catalog.records.filter(r=>r.deckName===name&&r.category==="energy");
+  const inspect=r=>({id:r.officialCardId,name:r.name,codepoints:Array.from(r.name||"",c=>c.codePointAt(0)),basicEnergyType:r.facts?.basicEnergyType??null,mechanic:r.mainPlan?.mechanic??null});
+  const valid=r=>r.mainPlan?.mechanic==="BASIC_ENERGY"&&(r.facts?.basicEnergyType||r.name.match(/^基本([炎超悪])エネルギー$/)?.[1])===type;
+  const selected=candidates.find(r=>String(r.officialCardId)===key&&valid(r))||candidates.find(valid);
+  const diagnostic={name,defaultId:key,candidates:candidates.map(inspect),selected:selected?.officialCardId??null};
+  assert(selected,"GENERATED_ENERGY_BINDING_INVALID "+JSON.stringify(diagnostic));
+  referenceIds[name]=String(selected.officialCardId);energyBindings.push(diagnostic);
+ }
  function fixture(kind){
   let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  const g=P.createReferenceValidationMatch({decks:[{id:"a",cards},{id:"b",cards}]},{rng,firstPlayer:"ai"}).game;
+  const g=P.createReferenceValidationMatch({decks:[{id:"a",cards},{id:"b",cards}]},{rng,firstPlayer:"ai",referenceIds}).game;
   delete g.pendingReferenceChoice;g.turnNumber=17;g.turnPlayer="ai";g.attackUsed=false;
   for(const p of g.players){
    const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=copy(c);for(const k of ["cardId","enteredTurn","damage","energyCards","energies","evolutionStack"])delete a[k];return a});
@@ -40,6 +54,6 @@ async function runMidWorkerRegression(){
   const variant=copy(port.getSnapshot()),opp=variant.players.find(p=>p.id!=="ai");opp.deck.reverse();[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];opp.prizeCards.reverse();
   const v=menu(makePort(variant));assert(JSON.stringify(input.observation)===JSON.stringify(v.observation)&&JSON.stringify(input.legalActions)===JSON.stringify(v.legalActions),"hidden observation changed");
   const changed=await ask(v);assert(!baseline.error&&!changed.error&&JSON.stringify(changed.action)===JSON.stringify(baseline.action),"hidden choice changed");fairness.push("hiddenShuffle");
-  return {rows,fairness,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
+  return {rows,fairness,energyBindings,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
  }finally{worker.terminate()}
 }
