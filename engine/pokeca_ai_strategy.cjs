@@ -1101,6 +1101,66 @@ function chooseTacticalCandidate(input) {
 
 // Preserve the attachment or trainer until a no-cost hand improvement has
 // resolved. Only effects with a known net gain and no payment qualify.
+// MID-MXNXT-002: take a beneficial, deterministic public counter transfer
+// before a nonwinning attack, only if the selected attack remains payable.
+function choosePublicCounterBeforeAttack(input,normal,runtime,expired){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     normal?.type!=='attack_turn'||!legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const attacks=legalActions.filter(a=>a.type==='attack_turn');
+  if(attacks.length>8)return normal;
+  for(const a of attacks){
+    if(expired())return normal;
+    const hit=runtime.previewAIAttack(g,actor,a,opts);
+    if(!hit.exact||hit.win||!Number.isFinite(hit.damage))return normal;
+  }
+  const hit=runtime.previewAIAttack(g,actor,normal,opts);
+  const ko=hit.damage>=hp(enemy.active);
+  const ranked=[];
+  for(const a of legalActions){
+    if(expired())return normal;
+    if(a.type!=='use_ability'||a.referenceTrainerCoinStart)continue;
+    const plan=effectPlan(own,a,runtime);
+    if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||plan.commands?.join(',')!=='MOVE_DAMAGE_COUNTERS')continue;
+    const s=a.selections,from=field(own).find(c=>id(c)===s?.source?.[0]),to=field(enemy).find(c=>id(c)===s?.target?.[0]),n=s?.count;
+    if(!from||!to||s.source.length!==1||s.target.length!==1||!Number.isInteger(n)||n<1||n>3||
+       from.damage<n*10)continue;
+    const lethal=hp(to)<=n*10;
+    const heal=n*10*(from===own.active?1.4:0.8);
+    const pressure=n*10*(to===enemy.active?(ko?0:1):0.75);
+    const newKO=to===enemy.active&&!ko&&hit.damage+n*10>=hp(to);
+    ranked.push({a,from,to,n,lethal,score:heal+pressure+(newKO?70+30*prizes(to):0)+(lethal?100+30*prizes(to):0)});
+  }
+  ranked.sort((a,b)=>b.score-a.score);
+  for(const {a,from,to,n,lethal} of ranked.slice(0,12)){
+    if(expired())return normal;
+    if(lethal){
+      const result=runtime.previewAITerminal(g,actor,a,{followup:normal});
+      if(expired())return normal;
+      if(result?.outcome==='win')return a;
+      if(to!==enemy.active&&!result?.outcome&&result?.knockouts===1&&result.taken>0&&
+         result.follow?.damage>=hit.damage&&(!ko||result.follow.damage>=hp(enemy.active)&&result.follow.prizes>=Math.min(hit.prizes??0,own.prizes-result.taken)))return a;
+      continue;
+    }
+    const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!next||expired())continue;
+    const p=next.players.find(side=>side.id===actor),o=next.players.find(side=>side.id!==actor);
+    if(!p?.active||!o?.active||id(p.active)!==id(own.active)||id(o.active)!==id(enemy.active)||
+       p.prizes!==own.prizes||o.prizes!==enemy.prizes||field(p).length!==field(own).length||field(o).length!==field(enemy).length)continue;
+    if(field(own).some(c=>{const d=field(p).find(x=>id(x)===id(c));return !d||d.damage!==c.damage-(c===from?n*10:0);})||
+       field(enemy).some(c=>{const d=field(o).find(x=>id(x)===id(c));return !d||d.damage!==c.damage+(c===to?n*10:0);}))continue;
+    const check=runtime.preflight(next,actor,normal);
+    if(!check.handled||check.errors.length)continue;
+    const after=runtime.previewAIAttack(next,actor,normal,opts);
+    if(!expired()&&after.exact&&Number.isFinite(after.damage)&&after.damage>=hit.damage&&
+       (!ko||after.damage>=hp(o.active))&&(!ko||(after.prizes??0)>=(hit.prizes??0)))return a;
+  }
+  return normal;
+}
 function chooseFreeDrawBeforeSpend(input,normal,runtime){
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
@@ -1324,7 +1384,9 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   const selected=chooseTreeCandidate(input,prepared,runtime,{expired,evaluate,onProgress,onEvaluate});
   const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
-  return recon;
+  const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
+  if(counter!==recon)onProgress(counter,{reason:'public_counter_before_attack',transitions:0,depth:0});
+  return counter;
 }
 
 module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
