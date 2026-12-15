@@ -1234,6 +1234,97 @@ function conserveSearchBench(input,runtime){
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
 }
 
+// Marginal role readiness, shared with the existing typed-attack attachment
+// comparison. Require visible counter accumulation and counter-transfer roles
+// before giving the lock attacker or counter holder a development premium.
+function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
+ if(!energy||energy.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY'||expired())return 0;
+ const abilities=c=>runtime.record(c)?.abilities||[];
+ const board=field(own);
+ const engine=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility'));
+ const transfer=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket));
+ if(!engine||!transfer)return 0;
+ const before=runtime.energyUnits(target);
+ const after=runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]});
+ if(target===own.active&&hp(target)<=30&&abilities(target).some(x=>x.plan?.mechanic==='BENCH_NON_RULE_PROTECTION')){
+   const next=runtime.previewAITransition(g,own.id,a,{tactical:true});
+   if(next&&!expired()){
+     // Only prioritize an attachment for retreat if a visible attack is
+     // already payable and lethal. Check whether the replacement survives.
+     const reply=futureTurn(g,enemy.id,1);
+     const hits=runtime.previewAIOptions(reply,enemy.id,{attacks:8,preparations:0,publicEnergyMove:true}).moves
+       .map(m=>runtime.previewAIAttack(reply,enemy.id,m,{evaluateKnockout:true,publicEnergyMove:true}));
+     const threat=hits.length&&hits.every(h=>h.exact&&Number.isFinite(h.damage))&&Math.max(...hits.map(h=>h.damage))>=hp(target);
+     if(threat&&!expired()){
+       const moves=runtime.previewAIOptions(next,own.id,{preparations:12,attacks:0,includeEffects:true,tactical:true}).next;
+       const max=Math.max(...hits.map(h=>h.damage));
+       if(moves.some(m=>m.type==='retreat'&&own.bench.some(c=>id(c)===m.benchInstanceId&&hp(c)>max&&prizes(c)<=prizes(target))))return 140;
+     }
+   }
+ }
+ if(energy.energyType==='悪'&&!before.some(u=>u.includes('悪'))&&after.some(u=>u.includes('悪'))&&
+    abilities(target).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket)){
+   const next=runtime.previewAITransition(g,own.id,a,{tactical:true});
+   if(next&&!expired()&&runtime.publicCounterTransferReady(next,own.id,id(target))&&!runtime.publicCounterTransferReady(g,own.id,id(target)))return 100;
+   // Forecast actual canonical checkup instead of awarding a blanket bonus
+   // for any card that prints a counter-transfer ability. Suppression and
+   // unavailable post-checkup positions remain unproven.
+   if(next&&!expired()&&!board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket)&&runtime.energyUnits(c).some(u=>u.includes('悪')))){
+     const end=runtime.previewAITerminal(next,own.id,{type:'end_turn'},{includeReply:true});
+     if(end?.reply&&!end.outcome&&!expired()){
+       const following=futureTurn(end.reply,own.id,1);
+       following.players=following.players.map(p=>({...p,hand:[]}));
+       if(runtime.publicCounterTransferReady(following,own.id,id(target)))return 90;
+     }
+   }
+ }
+ // A one-energy retreat lock is valuable when the public opposing active
+ // has no attached energy. Do not award the bonus for redundant attachments.
+ if(before.length===0&&after.length===1&&runtime.energyUnits(enemy.active).length===0&&
+    runtime.record(target)?.attacks?.some(m=>m.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&m.cost?.length===1&&after[0].includes(m.cost[0])))return 65;
+ return 0;
+}
+
+// Only consider a retreat for the protection role when a public, payable
+// opposing attack can KO it after checkup, and a verified alternative
+// survives the same public direct attack options. Do not infer a hidden
+// energy attachment, or claim that this rules out gust/other replies.
+function protectionRetreatRisk(state,actor,runtime,expired){
+ if(expired())return null;
+ const end=runtime.previewAITerminal(state,actor,{type:'end_turn'},{includeReply:true});
+ if(expired()||end?.outcome||!end?.reply)return null;
+ const reply=end.reply,own=reply.players.find(s=>s.id===actor),foe=reply.players.find(s=>s.id!==actor);
+ if(!own?.active||!foe?.active)return null;
+ const moves=runtime.previewAIOptions(reply,foe.id,{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+ let lethal=false;
+ for(const m of moves){
+   if(expired())return null;
+   const hit=runtime.previewAIAttack(reply,foe.id,m,{evaluateKnockout:true,publicEnergyMove:true});
+   if(!hit.exact||!Number.isFinite(hit.damage))return null;
+   if(hit.damage>=hp(own.active))lethal=true;
+ }
+ return {lethal,remaining:hp(own.active),prizes:prizes(own.active)};
+}
+function chooseProtectionRetreat(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||normal?.type!=='end_turn'||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),foe=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!foe?.active||own.prizes<=2||foe.prizes<=2||!runtime.record(own.active)?.abilities?.some(x=>x.plan?.mechanic==='BENCH_NON_RULE_PROTECTION'))return normal;
+ if(legalActions.some(a=>a.type==='attack_turn')||!legalActions.some(a=>a.type==='retreat'))return normal;
+ const base=protectionRetreatRisk(g,actor,runtime,expired);
+ if(!base?.lethal)return normal;
+ let best=null;
+ for(const a of legalActions.filter(a=>a.type==='retreat').slice(0,10)){
+   if(expired())return normal;
+   const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+   if(!next)continue;
+   const risk=protectionRetreatRisk(next,actor,runtime,expired);
+   if(!risk||risk.lethal||risk.prizes>base.prizes)continue;
+   if(!best||risk.remaining>best.remaining)best={a,remaining:risk.remaining};
+ }
+ return expired()?normal:best?.a||normal;
+}
 function chooseMainAttackAttachment(input,normal,runtime,expired){
   const g=input.observation,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -1287,7 +1378,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         best=Math.max(best,Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1));
       }
     }
-    return best;
+    return Math.max(best,roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired));
   }
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);let damage=0;const knockouts=[];
   for(const a of direct){
@@ -1420,12 +1511,107 @@ function chooseConditionalGustAlternative(input,normal,runtime,expired,baseline)
  return normal;
 }
 
+// Upper bound only: unknown prizes and unknown deck contents are not observable.
+// Printed starting energy counts minus known cards must never be called an exact deck count.
+function publicEnergyReserveUpper(own,type){
+ const profile=own.strategyDeckProfile;
+ if(profile?.size!==60||!Number.isInteger(profile.energy?.[type]))return null;
+ const known=[...own.hand,...own.discard,...field(own).flatMap(c=>c.energyCards||[])];
+ const counted=new Set(known.filter(c=>c.kind==='energy'&&c.energyType===type).map(id));
+ return Math.max(0,Math.min(own.deckCount??60,profile.energy[type]-counted.size));
+}
+function isDeckEvolutionAcceleration(plan){
+ return plan?.origin==='evolve'&&plan.mechanic==='MASS_ENERGY_ROUTE'&&plan.zone==='deck'&&
+   ['self','own'].includes(plan.target)&&!!plan.type&&!plan.anyEnergy&&!plan.topWindow&&!plan.windowCount&&!plan.heal&&
+   plan.commands?.join(',')==='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK';
+}
+function protectEvolutionAcceleration(input,runtime){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return input;
+ const own=g.players.find(p=>p.id===actor);
+ if(!own||!legalActions.some(a=>a.type==='end_turn'))return input;
+ const kept=legalActions.filter(a=>{
+   if(a.type!=='use_ability')return true;
+   const plan=effectPlan(own,a,runtime);
+   return !isDeckEvolutionAcceleration(plan)||publicEnergyReserveUpper(own,plan.type)!==0;
+ });
+ return kept.length===legalActions.length?input:{...input,legalActions:kept};
+}
+function chooseExpiringEvolutionAcceleration(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ // Initial scope: protect established terminal safety in late positions.
+ if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||own.deckCount<=0)return normal;
+ const candidates=[];let window=false;
+ for(const a of legalActions){
+   if(expired())return normal;
+   if(a.type!=='use_ability'||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)continue;
+   const plan=effectPlan(own,a,runtime),holder=field(own).find(c=>id(c)===a.sourceInstanceId);
+   if(!holder||plan?.origin!=='evolve'||plan.mechanic!=='MASS_ENERGY_ROUTE'||plan.zone!=='deck'||
+      !['self','own'].includes(plan.target)||!plan.type||plan.anyEnergy||plan.topWindow||plan.windowCount||plan.heal||
+      plan.commands?.join(',')!=='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK')continue;
+   window=true;
+   if(publicEnergyReserveUpper(own,plan.type)===0)continue;
+   const eligible=field(own).filter(c=>(plan.target!=='self'||c===holder)&&(!plan.team||(c.species||c.name).startsWith(plan.team+'の'))&&(!plan.holderType||c.types?.includes(plan.holderType)));
+   const value=eligible.reduce((best,c)=>{
+     const supply=runtime.energyUnits(c).filter(u=>u.includes(plan.type)).length;
+     const need=Math.max(0,...(c.attacks||[]).map(m=>Array.isArray(m.cost)?m.cost.filter(t=>t===plan.type).length-supply:0));
+     return Math.max(best,need*(c===own.active?2:1));
+   },0);
+   if(value>0)candidates.push({a,value});
+ }
+ if(!window)return normal;
+ // Resolve public terminal outcomes, including deterministic splash damage.
+ // An unresolved attack is not assumed harmless.
+ let uncertain=false;
+ for(const move of legalActions.filter(a=>a.type==='attack_turn')){
+   if(expired())return normal;
+   const hit=runtime.previewAIAttack(g,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+   const terminal=runtime.previewAITerminal(g,actor,move);
+   if(terminal?.outcome==='win'||hit.exact&&hit.win)return move;
+   if(!hit.exact&&!terminal)uncertain=true;
+ }
+ return expired()||uncertain||!candidates.length?normal:candidates.sort((a,b)=>b.value-a.value)[0].a;
+}
+// Hold only an evolution with a known, expiring deck-acceleration ability
+// that would become a checkup-counter target, when it cannot take over the
+// attack this turn and does not need the additional HP to survive checkup.
+// Do not apply this policy to ordinary evolution/draw abilities.
+function holdCounterEvolution(input,runtime){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return input;
+ const own=g.players.find(p=>p.id===actor),foe=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!foe?.active||own.prizes<=2||foe.prizes<=2||!legalActions.some(a=>a.type==='end_turn'))return input;
+ const engine=field(own).filter(c=>runtime.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&a.plan.target==='bothWithAbility'));
+ if(!engine.length||!field(own).some(c=>runtime.record(c)?.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket)))return input;
+ // If a visible switching effect is legal, leave that possible attack line
+ // to the normal evaluator. Hidden search results never establish a route.
+ const switching=legalActions.some(a=>a.type==='retreat'||['play_item','play_supporter','use_ability','use_stadium'].includes(a.type)&&effectPlan(own,a,runtime)?.commands?.includes('SWITCH'));
+ if(switching)return input;
+ const kept=legalActions.filter(a=>{
+   if(a.type!=='evolve')return true;
+   const target=field(own).find(c=>id(c)===a.targetInstanceId),next=own.hand.find(c=>id(c)===a.cardId);
+   if(!target||!next||target===own.active||hp(target)<=60||runtime.record(target)?.abilities?.length)return true;
+   const plan=runtime.record(next)?.abilities?.find(x=>isDeckEvolutionAcceleration(x.plan))?.plan;
+   if(!plan||plan.target!=='own'||!plan.team||plan.limit<2||plan.holderType||plan.holderTypes||plan.holderNames)return true;
+   // Restrict to the counter setup with no other demonstrated switching line.
+   return false;
+ });
+ return kept.length===legalActions.length?input:{...input,legalActions:kept};
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
-  input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
+  input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
+  const expiring=chooseExpiringEvolutionAcceleration(input,normal,runtime,expired);
+  if(expiring!==normal){onProgress(expiring,{reason:'expiring_evolution_acceleration',transitions:0,depth:0});return expiring;}
   // Evaluate free development searches before a non-winning attack or pass.
   const g=input.observation,actor=g.turnPlayer;
   if(!g.pendingReferenceChoice&&!g.pendingPrizeSelection&&!Object.hasOwn(g,'referenceRngState')&&
@@ -1458,8 +1644,11 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
   const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
   if(counter!==recon)onProgress(counter,{reason:'public_counter_before_attack',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,counter,runtime,expired);
-  if(safe!==counter)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  const sheltered=chooseProtectionRetreat(input,counter,runtime,expired);
+  if(sheltered!==counter)onProgress(sheltered,{reason:'protection_role_retreat',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,sheltered,runtime,expired);
+
+  if(safe!==sheltered)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
 
