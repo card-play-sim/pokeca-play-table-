@@ -7,13 +7,16 @@ const colorless = type => type === '無色' || type === 'C';
 const field = side => [side.active, ...side.bench].filter(Boolean);
 
 function deckProfile(cards) {
-  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {} };
+  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [] };
   for (const card of cards) {
     if (card.kind === 'energy') {
       profile.energyCount++;
       if (card.energyType) profile.energy[card.energyType] = (profile.energy[card.energyType] || 0) + 1;
     }
     if (card.kind !== 'pokemon') continue;
+    const route={name:card.species||card.name,from:card.evolvesFrom||null,stage:card.stage??(card.basic?0:1),
+      tera:card.teraBenchProtection===true,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:[...a.cost],damage:Number(a.damage)}))};
+    if(route.name&&!profile.attackRoutes.some(x=>JSON.stringify(x)===JSON.stringify(route)))profile.attackRoutes.push(route);
     if (card.basic) {
       profile.basics++;
       if (card.attacks?.some(a => Array.isArray(a.cost) && a.cost.length <= 1 && Number(a.damage) > 0)) profile.fastBasics++;
@@ -1098,6 +1101,66 @@ function chooseTacticalCandidate(input) {
 
 // Preserve the attachment or trainer until a no-cost hand improvement has
 // resolved. Only effects with a known net gain and no payment qualify.
+// MID-MXNXT-002: take a beneficial, deterministic public counter transfer
+// before a nonwinning attack, only if the selected attack remains payable.
+function choosePublicCounterBeforeAttack(input,normal,runtime,expired){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     normal?.type!=='attack_turn'||!legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const attacks=legalActions.filter(a=>a.type==='attack_turn');
+  if(attacks.length>8)return normal;
+  for(const a of attacks){
+    if(expired())return normal;
+    const hit=runtime.previewAIAttack(g,actor,a,opts);
+    if(!hit.exact||hit.win||!Number.isFinite(hit.damage))return normal;
+  }
+  const hit=runtime.previewAIAttack(g,actor,normal,opts);
+  const ko=hit.damage>=hp(enemy.active);
+  const ranked=[];
+  for(const a of legalActions){
+    if(expired())return normal;
+    if(a.type!=='use_ability'||a.referenceTrainerCoinStart)continue;
+    const plan=effectPlan(own,a,runtime);
+    if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||plan.commands?.join(',')!=='MOVE_DAMAGE_COUNTERS')continue;
+    const s=a.selections,from=field(own).find(c=>id(c)===s?.source?.[0]),to=field(enemy).find(c=>id(c)===s?.target?.[0]),n=s?.count;
+    if(!from||!to||s.source.length!==1||s.target.length!==1||!Number.isInteger(n)||n<1||n>3||
+       from.damage<n*10)continue;
+    const lethal=hp(to)<=n*10;
+    const heal=n*10*(from===own.active?1.4:0.8);
+    const pressure=n*10*(to===enemy.active?(ko?0:1):0.75);
+    const newKO=to===enemy.active&&!ko&&hit.damage+n*10>=hp(to);
+    ranked.push({a,from,to,n,lethal,score:heal+pressure+(newKO?70+30*prizes(to):0)+(lethal?100+30*prizes(to):0)});
+  }
+  ranked.sort((a,b)=>b.score-a.score);
+  for(const {a,from,to,n,lethal} of ranked.slice(0,12)){
+    if(expired())return normal;
+    if(lethal){
+      const result=runtime.previewAITerminal(g,actor,a,{followup:normal});
+      if(expired())return normal;
+      if(result?.outcome==='win')return a;
+      if(to!==enemy.active&&!result?.outcome&&result?.knockouts===1&&result.taken>0&&
+         result.follow?.damage>=hit.damage&&(!ko||result.follow.damage>=hp(enemy.active)&&result.follow.prizes>=Math.min(hit.prizes??0,own.prizes-result.taken)))return a;
+      continue;
+    }
+    const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!next||expired())continue;
+    const p=next.players.find(side=>side.id===actor),o=next.players.find(side=>side.id!==actor);
+    if(!p?.active||!o?.active||id(p.active)!==id(own.active)||id(o.active)!==id(enemy.active)||
+       p.prizes!==own.prizes||o.prizes!==enemy.prizes||field(p).length!==field(own).length||field(o).length!==field(enemy).length)continue;
+    if(field(own).some(c=>{const d=field(p).find(x=>id(x)===id(c));return !d||d.damage!==c.damage-(c===from?n*10:0);})||
+       field(enemy).some(c=>{const d=field(o).find(x=>id(x)===id(c));return !d||d.damage!==c.damage+(c===to?n*10:0);}))continue;
+    const check=runtime.preflight(next,actor,normal);
+    if(!check.handled||check.errors.length)continue;
+    const after=runtime.previewAIAttack(next,actor,normal,opts);
+    if(!expired()&&after.exact&&Number.isFinite(after.damage)&&after.damage>=hit.damage&&
+       (!ko||after.damage>=hp(o.active))&&(!ko||(after.prizes??0)>=(hit.prizes??0)))return a;
+  }
+  return normal;
+}
 function chooseFreeDrawBeforeSpend(input,normal,runtime){
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
@@ -1171,6 +1234,192 @@ function conserveSearchBench(input,runtime){
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
 }
 
+function chooseMainAttackAttachment(input,normal,runtime,expired){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+     !['attach_energy','attach_tool','attack_turn','end_turn'].includes(normal?.type)||
+     !input.legalActions.includes(normal)||Object.hasOwn(g,'referenceRngState')||
+     g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||expired())return normal;
+  const name=c=>c.species||c.name;
+  const visible=field(own).concat(own.hand.filter(c=>c.kind==='pokemon'));
+  const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),
+    tera:runtime.record(c)?.facts?.teraBenchProtection===true,
+    attacks:(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:a.cost,damage:Number(a.damage)}))});
+  const routes=visible.map(descriptor).concat(own.strategyDeckProfile?.attackRoutes||[]);
+  const jam=runtime.record(g.stadium)?.mainPlan?.mechanic==='JAMMING';
+  const discount=tools=>jam?0:(tools||[]).reduce((n,t)=>{const p=runtime.record(t)?.mainPlan;return n+(p?.mechanic==='TOOL_TERA_ANY_COST_DISCOUNT'?p.amount:0)},0);
+  function missing(cost,units){
+    const typed=cost.filter(t=>!colorless(t));let best=cost.length;
+    function visit(i,pool,matched){
+      if(i===typed.length){best=Math.min(best,typed.length-matched+Math.max(0,cost.length-typed.length-pool.length));return}
+      visit(i+1,pool,matched);
+      pool.forEach((unit,j)=>{if(unit.includes(typed[i]))visit(i+1,pool.filter((_,k)=>j!==k),matched+1)});
+    }
+    visit(0,units,0);return best;
+  }
+  function distance(target,r){
+    if(r.name===name(target))return 0;
+    if(r.from===name(target)&&r.stage>(target.stage??0))return 1;
+    if(r.stage===2&&(target.stage??0)===0&&routes.some(m=>m.stage===1&&m.name===r.from&&m.from===name(target)))return 2;
+    return Infinity;
+  }
+  function score(a){
+    const energy=a.type==='attach_energy'?own.hand[a.cardIndex]:null;
+    const tool=a.type==='attach_tool'?own.hand.find(c=>id(c)===a.cardId):null;
+    const target=tool?field(own).find(c=>id(c)===a.targetInstanceId):a.target==='active'?own.active:own.bench[a.target];
+    if(!target||energy&&(!energy.energyType||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')||
+       !energy&&!tool||tool&&runtime.record(tool)?.mainPlan?.mechanic!=='TOOL_TERA_ANY_COST_DISCOUNT')return 0;
+    let best=0;
+    for(const r of routes){
+      if(expired())return 0;
+      const steps=distance(target,r);if(!Number.isFinite(steps))continue;
+      if(steps&&(target.energyCards||[]).some(e=>e.isSpecial||e.special||e.cardType==='SPECIAL_ENERGY'))continue;
+      const before=runtime.energyUnits(target);
+      const after=energy?runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}):before;
+      for(const move of r.attacks){
+        if(!move.cost.every(t=>colorless(t)||['草','炎','水','雷','超','闘','悪','鋼'].includes(t)))continue;
+        const d=r.tera?discount(target.tools):0;
+        const nd=r.tera?discount(tool?[...(target.tools||[]),tool]:target.tools):0;
+        const old=Math.max(0,missing(move.cost,before)-d),next=Math.max(0,missing(move.cost,after)-nd);
+        if(next>=old)continue;
+        best=Math.max(best,Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1));
+      }
+    }
+    return best;
+  }
+  const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);let damage=0;const knockouts=[];
+  for(const a of direct){
+    if(expired())return normal;
+    const h=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
+    if(!h.exact||h.win)return normal;
+    if(h.damage>=hp(enemy.active))knockouts.push({move:a,hit:h});
+    damage=Math.max(damage,h.damage||0);
+  }
+  const ranked=input.legalActions.filter(a=>['attach_energy','attach_tool'].includes(a.type)).map(a=>({a,s:score(a)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  const top=ranked[0];if(!top||top.a===normal||top.s<=score(normal)+0.001||expired())return normal;
+  function immediate(a){
+    const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!next)return null;
+    let best=0,win=false,keptKO=knockouts.length===0;
+    // previewAIOptions deliberately omits attacks requiring selection,
+    // including counter allocations. Revalidate the ORIGINAL public attack
+    // selections on the isolated successor through canonical preflight.
+    const moves=runtime.previewAIOptions(next,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves.slice();
+    for(const move of direct){
+      if(expired())return null;
+      const check=runtime.preflight(next,actor,move);
+      if(check.handled&&!check.errors.length&&!moves.some(m=>JSON.stringify(m)===JSON.stringify(move)))moves.push(move);
+    }
+    for(const move of moves){
+      if(expired())return null;
+      const h=runtime.previewAIAttack(next,actor,move,{evaluateKnockout:true,publicEnergyMove:true});
+      if(h.exact){best=Math.max(best,h.damage||0);win=win||h.win===true;
+        if(knockouts.some(k=>JSON.stringify(k.move)===JSON.stringify(move)&&h.damage>=k.hit.damage&&(h.prizes??0)>=(k.hit.prizes??0)))keptKO=true;}
+    }
+    return {damage:best,win,keptKO};
+  }
+  const next=immediate(top.a);
+  if(!next||!next.keptKO||next.damage<damage||expired())return normal;
+  if(['attach_energy','attach_tool'].includes(normal.type)){
+    const old=immediate(normal);
+    if(!old||old.win&&!next.win||old.damage>next.damage)return normal;
+  }
+  return top.a;
+}
+function chooseReconBeforeClosing(input,normal,runtime,expired){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     !['attack_turn','end_turn'].includes(normal?.type)||!input.legalActions.includes(normal)||
+     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||own.hand.length>=8||!Number.isInteger(own.deckCount)||own.deckCount<5)return normal;
+  // Preserve proven wins and opaque attacks. The real draw/selection is
+  // dispatched by the canonical gateway; no hidden deck is inspected.
+  for(const action of input.legalActions.filter(a=>a.type==='attack_turn')){
+    if(expired())return normal;
+    const hit=runtime.previewAIAttack(g,actor,action,{evaluateKnockout:true,publicEnergyMove:true});
+    if(!hit.exact||hit.win)return normal;
+  }
+  return input.legalActions.find(a=>{
+    if(a.type!=='use_ability'||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)return false;
+    const plan=effectPlan(own,a,runtime);
+    return plan?.mechanic==='RECON'&&plan.commands?.join(',')==='SEARCH_DECK,ADD_TO_HAND,RETURN_TO_DECK';
+  })||normal;
+}
+
+ // END-MXNXT-001: a bounded last-stage veto of a proven public reply win.
+function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    !['attack_turn','end_turn'].includes(normal?.type)||!legalActions.includes(normal)||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const rival=g.players.find(p=>p.id!==actor);
+ if(!rival?.active||rival.prizes>3)return normal;
+ const forecast=(state,a)=>{
+  if(expired())return 'unknown';
+  const hit=runtime.previewAITerminal(state,actor,a,{includeReply:true});
+  if(expired())return 'unknown';
+  if(hit?.outcome==='win')return 'own_win';
+  if(hit?.outcome==='loss')return 'loss';
+  if(!hit?.reply)return 'unknown';
+  const threat=runtime.previewAIReplyThreat(hit.reply,rival.id,{expired});
+  return expired()?'unknown':threat;
+ };
+ const baseline=forecast(g,normal);
+ if(baseline!=='win'&&baseline!=='loss')return chooseConditionalGustAlternative(input,normal,runtime,expired,baseline);
+ const endings=legalActions.filter(a=>a.type==='attack_turn'||a.type==='end_turn');
+ const alternatives=[];
+ for(const a of endings){
+  if(expired())return normal;
+  if(a===normal)continue;
+  const v=forecast(g,a);if(v==='own_win')return a;
+  if(v==='no_direct_win_found')alternatives.push(a);
+ }
+ if(alternatives.length)return alternatives[0];
+ // Prioritize immediate defensive field changes over ordinary attachments.
+ const rank=a=>({retreat:0,play_item:1,play_supporter:1,use_ability:2,evolve:3,attach_energy:4})[a.type]??9;
+ const preparations=legalActions.filter(a=>rank(a)<9).sort((a,b)=>rank(a)-rank(b));
+ for(const a of preparations.slice(0,12)){
+  if(expired())return normal;
+  const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(expired())return normal;
+  if(!next)continue;
+  const moves=runtime.previewAIOptions(next,actor,{attacks:4,preparations:0,publicEnergyMove:true}).moves;
+  if(expired())return normal;
+  for(const m of [...moves,{type:'end_turn'}]){
+   const v=forecast(next,m);
+   if(v==='own_win'||v==='no_direct_win_found')return a;
+  }
+ }
+ return normal;
+}
+
+// Conditional risk is only an attack tie-break, not a reason to pass or sacrifice prizes.
+function chooseConditionalGustAlternative(input,normal,runtime,expired,baseline){
+ if(expired()||baseline!=='no_direct_win_found'||normal?.type!=='attack_turn'||typeof runtime.previewAIConditionalGustThreat!=='function')return normal;
+ const {observation:g,legalActions}=input,actor=g.turnPlayer,rival=g.players.find(p=>p.id!==actor);
+ const endings=legalActions.filter(a=>a!==normal&&a.type==='attack_turn');
+ if(!endings.length)return normal;
+ const first=runtime.previewAITerminal(g,actor,normal,{includeReply:true});
+ if(expired()||first?.outcome||!first?.reply||!Number.isFinite(first.taken))return normal;
+ const risk=runtime.previewAIConditionalGustThreat(first.reply,rival.id,{expired});
+ if(expired()||risk!=='conditional_win')return normal;
+ for(const a of endings.slice(0,4)){
+  if(expired())return normal;
+  const hit=runtime.previewAITerminal(g,actor,a,{includeReply:true});
+  if(expired())return normal;
+  if(hit?.outcome==='win')return a;
+  if(hit?.outcome||!hit?.reply||hit.taken<first.taken||!Number.isFinite(hit.taken))continue;
+  if(runtime.previewAIReplyThreat(hit.reply,rival.id,{expired})!=='no_direct_win_found'||expired())continue;
+  const alt=runtime.previewAIConditionalGustThreat(hit.reply,rival.id,{expired});
+  if(expired())return normal;
+  if(alt==='no_gust_win_found'||alt==='not_applicable')return a;
+ }
+ return normal;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
@@ -1202,8 +1451,17 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
     onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
     return information;
   }
-  return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});
+  const prepared=chooseMainAttackAttachment(input,normal,runtime,expired);
+  if(prepared!==normal)onProgress(prepared,{reason:'typed_main_attack_development',transitions:0,depth:0});
+  const selected=chooseTreeCandidate(input,prepared,runtime,{expired,evaluate,onProgress,onEvaluate});
+  const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
+  if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
+  const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
+  if(counter!==recon)onProgress(counter,{reason:'public_counter_before_attack',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,counter,runtime,expired);
+  if(safe!==counter)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  return safe;
 }
 
-module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
