@@ -1,0 +1,97 @@
+{
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "sourceCommit": "b44525ec973c0a88df7e9874c7f95ee3ff9632df",
+  "scope": "constructed official-reference engine positions; source substituted into base bundle in isolated JS runtime; evaluate constant 0; not production worker or Android; preliminary only",
+  "tests": [
+    {
+      "kind": "ready",
+      "before": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "after": {
+        "type": "retreat",
+        "benchInstanceId": "reference-0-10",
+        "energyIds": [
+          "reference-0-41"
+        ]
+      },
+      "follow": {
+        "type": "attack_turn",
+        "attackIndex": 1,
+        "selections": {
+          "allocation": {
+            "reference-1-62": 6
+          }
+        }
+      },
+      "dispatch": true,
+      "attackDispatch": true,
+      "legal": true,
+      "unchanged": true,
+      "privateSame": true,
+      "pass": true
+    },
+    {
+      "kind": "unready",
+      "before": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "after": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "follow": null,
+      "dispatch": true,
+      "attackDispatch": null,
+      "legal": true,
+      "unchanged": true,
+      "privateSame": true,
+      "pass": true
+    },
+    {
+      "kind": "sufficient",
+      "before": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "after": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "follow": null,
+      "dispatch": true,
+      "attackDispatch": null,
+      "legal": true,
+      "unchanged": true,
+      "privateSame": true,
+      "pass": true
+    },
+    {
+      "kind": "directwin",
+      "before": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "after": {
+        "type": "attack_turn",
+        "attackIndex": 0
+      },
+      "follow": null,
+      "dispatch": true,
+      "attackDispatch": null,
+      "legal": true,
+      "unchanged": true,
+      "privateSame": true,
+      "pass": true
+    }
+  ],
+  "unverified": [
+    "full replay",
+    "production evaluator",
+    "Android speed",
+    "existing mandatory regression",
+    "generated bundle"
+  ]
+}
