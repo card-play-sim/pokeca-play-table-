@@ -1,0 +1,35 @@
+{
+  "base": "108c433502008f5b468d24be97f282a63f1f72ed",
+  "main": "242eb25aecc5c1ca9b422674a0b7c4016cc9172b",
+  "scope": "In-memory incremental reconstruction only. Existing unchanged card data and manifest hashes reused; no complete official evidence compilation, physical Android/browser test, or release gate.",
+  "checks": {
+    "baselineBundleSha256MatchesManifest": true,
+    "baselineManifestReproduced": true,
+    "workerGeneratedSourceCheck": true,
+    "sevenSourceModulesMatch": true,
+    "canonicalPlansMatch": true,
+    "candidateSyntax": true,
+    "newPwaGeneratorCheck": true,
+    "changedAssetUrls": [
+      "./ui/engine.bundle.js?build=261"
+    ]
+  },
+  "expected": {
+    "bundleSha256": "9365de1ee9cf96260f4cb63f388c6c50cabc6b114d18a1abb3104ffaed97ff54",
+    "serviceWorkerSha256": "665a6b312fb104db7b9bc370e78f16904d3e1cb8e4f44ab078c44c417cea9600",
+    "cache": "pokeca-first-playable-v261-c4cfc32fbfcc06b0"
+  },
+  "blockers": [
+    "Local git HTTPS DNS cannot resolve github.com",
+    "Connector create_blob for full candidate returned h2 protocol error; no generated files saved",
+    "No workflow dispatch action exposed; existing workflow triggers are not this research branch"
+  ],
+  "reproduce": [
+    "node scripts/sync-reference-effects.cjs",
+    "node scripts/build-pwa-release.cjs",
+    "node scripts/sync-reference-effects.cjs --check",
+    "node scripts/build-pwa-release.cjs --check",
+    "sha256sum ui/engine.bundle.js sw.js"
+  ],
+  "next": "Use actual repository checkout to run full generators and compare hashes; if different diagnose, do not force expected values. Commit only actual generated files after verification and continue Chromium Worker/full-turn timing and full regressions."
+}
