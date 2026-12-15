@@ -1,0 +1,37 @@
+{
+  "base": "ef7b31aeb105b1ba3bcf23deea11792977d9defd",
+  "main": "242eb25aecc5c1ca9b422674a0b7c4016cc9172b",
+  "scope": "In-memory candidate, exact two source modules inserted with sync-reference-effects.cjs put convention; official full generator not executed; no bundle/PWA deployment or physical Android/browser certification.",
+  "moduleChecks": [
+    {
+      "name": "pokeca_ai_strategy",
+      "oldMatches": false,
+      "newMatches": true
+    },
+    {
+      "name": "pokeca_reference_effect_runtime",
+      "oldMatches": false,
+      "newMatches": true
+    }
+  ],
+  "unchangedOutsideModules": true,
+  "syntax": "PASS",
+  "referenceBundleSourceSync": "PASS (existing checker executed against in-memory files)",
+  "canonicalRegression": {
+    "passed": 12,
+    "total": 12,
+    "workerMockMs": 33,
+    "privateRejected": true,
+    "legalAction": "attach_energy",
+    "notes": "Existing integrated harness executed in isolated V8 with mocked fs and worker transport, not a browser worker."
+  },
+  "originalBundleLength": 8577663,
+  "candidateBundleLength": 8592420,
+  "remaining": [
+    "Run official node scripts/sync-reference-effects.cjs",
+    "Run node scripts/build-pwa-release.cjs and both --check gates",
+    "Run actual Chromium Worker and Android-equivalent full-turn tests",
+    "Full legal/fairness integration regression and release handoff"
+  ],
+  "blocker": "Local runtime git HTTPS DNS unavailable; connector can read source but cannot directly mount checkout in local Chromium environment."
+}
