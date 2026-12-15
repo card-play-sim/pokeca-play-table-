@@ -2,7 +2,7 @@ name: EARLY-MXNXT-001 typed attack development research
 on:
   push:
     branches: [research/ai-early-mxnxt-001]
-    paths: ['.github/workflows/early-mxnxt-001-research.yml']
+    paths: ['.github/workflows/early-mxnxt-001-research.yml', 'research/teacher-ai/early-mxnxt-001.cjs']
 permissions:
   contents: read
 concurrency:
