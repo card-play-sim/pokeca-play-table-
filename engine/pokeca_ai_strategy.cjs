@@ -1368,7 +1368,7 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
   return expired()?'unknown':threat;
  };
  const baseline=forecast(g,normal);
- if(baseline!=='win'&&baseline!=='loss')return normal;
+ if(baseline!=='win'&&baseline!=='loss')return chooseConditionalGustAlternative(input,normal,runtime,expired,baseline);
  const endings=legalActions.filter(a=>a.type==='attack_turn'||a.type==='end_turn');
  const alternatives=[];
  for(const a of endings){
@@ -1392,6 +1392,30 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
    const v=forecast(next,m);
    if(v==='own_win'||v==='no_direct_win_found')return a;
   }
+ }
+ return normal;
+}
+
+// Conditional risk is only an attack tie-break, not a reason to pass or sacrifice prizes.
+function chooseConditionalGustAlternative(input,normal,runtime,expired,baseline){
+ if(expired()||baseline!=='no_direct_win_found'||normal?.type!=='attack_turn'||typeof runtime.previewAIConditionalGustThreat!=='function')return normal;
+ const {observation:g,legalActions}=input,actor=g.turnPlayer,rival=g.players.find(p=>p.id!==actor);
+ const endings=legalActions.filter(a=>a!==normal&&a.type==='attack_turn');
+ if(!endings.length)return normal;
+ const first=runtime.previewAITerminal(g,actor,normal,{includeReply:true});
+ if(expired()||first?.outcome||!first?.reply||!Number.isFinite(first.taken))return normal;
+ const risk=runtime.previewAIConditionalGustThreat(first.reply,rival.id,{expired});
+ if(expired()||risk!=='conditional_win')return normal;
+ for(const a of endings.slice(0,4)){
+  if(expired())return normal;
+  const hit=runtime.previewAITerminal(g,actor,a,{includeReply:true});
+  if(expired())return normal;
+  if(hit?.outcome==='win')return a;
+  if(hit?.outcome||!hit?.reply||hit.taken<first.taken||!Number.isFinite(hit.taken))continue;
+  if(runtime.previewAIReplyThreat(hit.reply,rival.id,{expired})!=='no_direct_win_found'||expired())continue;
+  const alt=runtime.previewAIConditionalGustThreat(hit.reply,rival.id,{expired});
+  if(expired())return normal;
+  if(alt==='no_gust_win_found'||alt==='not_applicable')return a;
  }
  return normal;
 }

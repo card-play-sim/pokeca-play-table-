@@ -1,0 +1,125 @@
+{
+  "base": "7a67f5ce2055acd11a6b672f5e665ab5824d3b90",
+  "scope": "V8 isolated source functions with mocked dependencies; not canonical engine or Worker integration or release approval",
+  "passed": 21,
+  "total": 21,
+  "results": [
+    {
+      "label": "conditional only",
+      "outcome": "conditional_win",
+      "calls": 1
+    },
+    {
+      "label": "no hand",
+      "outcome": "not_applicable",
+      "calls": 0
+    },
+    {
+      "label": "supporter used",
+      "outcome": "not_applicable",
+      "calls": 0
+    },
+    {
+      "label": "supporter locked",
+      "outcome": "not_applicable",
+      "calls": 0
+    },
+    {
+      "label": "immune target",
+      "outcome": "no_gust_win_found",
+      "calls": 0
+    },
+    {
+      "label": "coin gate",
+      "outcome": "unknown",
+      "calls": 0
+    },
+    {
+      "label": "no bench",
+      "outcome": "not_applicable",
+      "calls": 0
+    },
+    {
+      "label": "private state",
+      "outcome": "unknown",
+      "calls": 0
+    },
+    {
+      "label": "attack not winning",
+      "outcome": "no_gust_win_found",
+      "calls": 1
+    },
+    {
+      "label": "attack unresolved",
+      "outcome": "unknown",
+      "calls": 1
+    },
+    {
+      "label": "budget exhausted",
+      "outcome": "unknown",
+      "calls": 0
+    },
+    {
+      "label": "deadline after attack",
+      "outcome": "unknown",
+      "calls": 1
+    },
+    {
+      "label": "equal prize attack avoids risk",
+      "changed": true
+    },
+    {
+      "label": "fewer prizes preserved",
+      "changed": false
+    },
+    {
+      "label": "never pass",
+      "changed": false
+    },
+    {
+      "label": "own win preserved",
+      "changed": false
+    },
+    {
+      "label": "alternative immediate win",
+      "changed": true
+    },
+    {
+      "label": "public threat not accepted",
+      "changed": false
+    },
+    {
+      "label": "unknown alternative not accepted",
+      "changed": false
+    },
+    {
+      "label": "deadline fallback",
+      "changed": false
+    },
+    {
+      "label": "unknown baseline unchanged",
+      "changed": false
+    }
+  ],
+  "regressions": [
+    {
+      "path": "tests/end-mxnxt-001-deadline-unit.cjs",
+      "passed": 11
+    },
+    {
+      "path": "tests/end-mxnxt-001-partial-prize-unit.cjs",
+      "passed": 14
+    },
+    {
+      "path": "tests/end-mxnxt-001-self-ko-reply-unit.cjs",
+      "passed": 14
+    }
+  ],
+  "limitations": [
+    "conditional hand assumption",
+    "one gust then direct attack",
+    "equal or higher prize tie-break",
+    "no hypothetical discard identity",
+    "canonical integration and timing pending"
+  ]
+}

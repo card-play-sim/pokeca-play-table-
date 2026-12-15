@@ -7395,6 +7395,42 @@ function previewAIReplyThreatWithAbilities(observation,actor,{expired=()=>false,
  return unknown||expired()?'unknown':'no_direct_win_found';
 }
 
+// Conditional public gust: one unknown hand card is hypothetically a Boss-like supporter.
+function previewAIConditionalGustThreat(observation,actor,{expired=()=>false,limit=24}={}){
+ if(expired()||!observation?.referenceEffectValidation||observation.status!=='active'||observation.phase!=='main'||
+    observation.turnPlayer!==actor||observation.attackUsed||observation.pendingReferenceChoice||observation.pendingPrizeSelection||
+    Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return 'unknown';
+ const p=player(observation,actor),o=opponent(observation,actor);
+ if(!p.active||!o.active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120)return 'unknown';
+ if(!p.handCount||!o.bench.length||observation.turnNumber===1||p.turnLimits?.supporterUsed||
+    observation.referenceSupporterLock?.some(x=>x.playerId===actor&&x.turnNumber===observation.turnNumber))return 'not_applicable';
+ if(trainerCoinActive(observation,actor))return 'unknown';
+ const budget={remaining:limit};
+ let unknown=false;
+ for(const target of o.bench){
+  if(expired()||budget.remaining<=0)return 'unknown';
+  if(trainerEffectBlocked(observation,actor,target,'supporter'))continue;
+  budget.remaining--;
+  const g=copy(observation),own=player(g,actor),other=opponent(g,actor);
+  try{
+   // Canonical switch primitive; no invented hand or discard identity.
+   const before=copy(g);
+   chooseBenchSwitch(g,actor,other,id(target));
+   own.handCount--;
+   own.turnLimits||={};own.turnLimits.supporterUsed=true;
+   if(g.pendingReferenceChoice||g.pendingPrizeSelection||g.status!=='active'||
+      g.turnPlayer!==actor||id(other.active)!==id(target)||
+      field(own).some(c=>enabledAbilities(g,c).some(a=>a.plan?.mechanic==='PASSIVE_OPPONENT_SWITCH_REACTION'))||
+      g.history.slice(before.history.length).some(e=>privateAIPreviewCommands.has(e.details?.command))) {unknown=true;continue;}
+   const v=previewAIReplyThreat(g,actor,{expired,limit,budget});
+   if(expired())return 'unknown';
+   if(v==='win')return 'conditional_win';
+   if(v==='unknown')unknown=true;
+  }catch(_){unknown=true;}
+ }
+ return unknown||expired()?'unknown':'no_gust_win_found';
+}
+
 function previewAITerminal(observation,actor,action,{followup=null,includeReply=false,includeContinuation=false}={}){
  if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
@@ -7699,4 +7735,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAIReplyThreat:previewAIReplyThreatWithAbilities,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithAbilities,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
