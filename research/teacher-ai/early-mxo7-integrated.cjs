@@ -17,7 +17,10 @@ for(const x of [marker,end,anchor,'function chooseTeacherProCandidate(input,',' 
 const patched=source.replace(marker,()=>role+marker).replace(end,()=>"    return Math.max(best,roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired));\n  }\n  const direct=input.legalActions").replace(anchor,()=>addition).replace('if(safe!==counter)onProgress(safe,','if(safe!==sheltered)onProgress(safe,').replace('function chooseTeacherProCandidate(input,',defer+'\nfunction chooseTeacherProCandidate(input,').replace('  input=protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime);','  input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);');
 
 assert.equal(bundle.split(source).length,2);
-const baseline=make(bundle),candidate=make(bundle.replace(source,()=>patched));let e=baseline;
+const runtimeSource=fs.readFileSync('engine/pokeca_reference_effect_runtime.cjs','utf8'),runtimeAnchor=" const m=effect?.plan?.mechanic;\n if(m==='SWITCH_SELF_ATTACK'",runtimeInsert=" const m=effect?.plan?.mechanic;\n // AI completion of a legally initiated typed whole-deck evolution search.\n // This is the resolver boundary: no identities or exact deck counts are\n // returned to policy. Manual selections and non-evolution routes unchanged.\n if(actor==='ai'&&action.type==='use_ability'&&m==='MASS_ENERGY_ROUTE'){\n  const plan=effect.plan;\n  if(plan.origin==='evolve'&&plan.zone==='deck'&&plan.target==='own'&&plan.team&&plan.type&&plan.multi&&plan.limit>=2&&\n     plan.commands?.join(',')==='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK'&&\n     !plan.anyEnergy&&!plan.topWindow&&!plan.windowCount&&!plan.holderType&&!plan.holderTypes&&!plan.holderNames&&!plan.holderNameContains&&!plan.holderPrism&&!plan.toolName&&!plan.oneEach&&!plan.allHolders&&!plan.heal&&!plan.selfKnockout&&!plan.opponentEnergyLimit&&!plan.distinctEnergyTypes){\n   const poolRequest=option.requests?.find(q=>q.key==='energy'&&q.unorderedDeckSearch);\n   if(poolRequest){\n    const pool=[...poolRequest.candidates].filter(c=>massRouteEnergyEligible(c,plan)).sort((a,b)=>String(id(a)).localeCompare(String(id(b))));\n    const targets=massRouteTargets(g,p,card,plan);\n    // Only demand for actual printed, single-type attacks is counted.\n    const need=c=>{\n     const units=energyUnits(c).filter(u=>u.includes(plan.type)).length;\n     const cost=Math.max(0,...(record(c)?.attacks||[]).filter(a=>a.cost?.length&&a.cost.every(t=>t===plan.type)&&Number(a.damage)>0&&!a.plan?.costOverride).map(a=>a.cost.length));\n     return Math.max(0,cost-units);\n    };\n    const allocations=[];\n    const limit=Math.min(poolRequest.max,plan.limit,pool.length);\n    const current=targets.includes(card)?need(card):0;\n    for(let i=0;i<Math.min(limit,current);i++)allocations.push(card);\n    // A future copy in the known starting list is not a known deck identity.\n    // Retain at least two remaining basic energy for another acceleration\n    // whenever another evolution may still be available.\n    const line=record(card)?.facts.evolvesFrom;\n    const total=p.strategyDeckProfile?.evolutionLines?.[line];\n    const spent=[...field(p),...p.discard].filter(c=>record(c)?.name===record(card)?.name).length;\n    const reserve=!Number.isInteger(total)||total>spent?2:0;\n    const extra=Math.min(limit-allocations.length,Math.max(0,pool.length-allocations.length-reserve));\n    const ordered=targets.filter(c=>c!==card).sort((a,b)=>Number(b===p.active)-Number(a===p.active)||need(b)-need(a)||String(id(a)).localeCompare(String(id(b))));\n    let n=0;\n    for(const target of ordered){for(let k=0;k<need(target)&&n<extra;k++,n++)allocations.push(target);}\n    action.selections||={};action.selections.energy=pool.slice(0,allocations.length).map(id);\n    for(let i=0;i<poolRequest.max;i++)action.selections['attachTo'+i]=allocations[i]?[id(allocations[i])]:[];\n   }\n  }\n }\n if(m==='SWITCH_SELF_ATTACK'";
+assert.equal(runtimeSource.split(runtimeAnchor).length,2);assert.equal(bundle.split(runtimeSource).length,2);
+const runtimePatched=runtimeSource.replace(runtimeAnchor,()=>runtimeInsert);
+const baseline=make(bundle),candidate=make(bundle.replace(source,()=>patched).replace(runtimeSource,()=>runtimePatched));let e=baseline;
 const records=e.getReferenceEffectCatalog({includeExtensions:true}).records;
 const name=(n,filter=()=>true)=>{const candidates=records.filter(r=>r.name===n&&filter(r));const r=candidates.find(r=>r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan))||candidates[0];assert(r,'missing '+n);return r;};
 const grim=name('マリィのオーロンゲex',r=>r.abilities?.some(a=>a.name==='パンクアップ'));
@@ -82,19 +85,64 @@ async function hold(mode){
  }
  return {mode,chosen,first:first.a.type,ms:first.ms,follow,retreat:input.legalActions.some(a=>a.type==='retreat')};
 }
+async function resources(count,benchEvolution){
+ const x=setup(),{p,q,place,take,turn,act,evolve}=x;
+ place(p(),imp);place(q(),yvel);evolve(morg,4);
+ const firstHolder=p().active;
+ // Set an additional Marnie line on bench; actual search completion must
+ // not merely allocate to the first listed eligible Pokemon.
+ let other=p().bench.find(c=>ident(c)===imp.officialCardId);
+ if(!other){
+  const c=take(p(),imp);p().hand.push(c);
+  if(p().bench.length===5){const excess=p().bench.pop();p().deck.push(excess);}
+  turn('ai',6);act('ai',a=>a.type==='bench_basic'&&a.cardId===c.id);other=p().bench.find(c=>ident(c)===imp.officialCardId);
+ }
+ if(benchEvolution){turn('ai',8);const ev=take(p(),morg);p().hand.push(ev);act('ai',a=>a.type==='evolve'&&a.cardId===ev.id&&a.targetInstanceId===other.id);}
+ const selectedHolder=benchEvolution?other:firstHolder;
+ const deckEnergy=p().deck.filter(c=>ident(c)===dark.officialCardId);
+ assert(deckEnergy.length>=count);
+ for(const c of deckEnergy.slice(count)){p().deck.splice(p().deck.indexOf(c),1);p().discard.push(c);}
+ turn('ai',10);const ev=take(p(),grim);p().hand.push(ev);
+ act('ai',a=>a.type==='evolve'&&a.cardId===ev.id&&a.targetInstanceId===selectedHolder.id);
+ const input=e.getAIPolicyOptions(x.g,'ai'),ability=input.legalActions.find(a=>a.type==='use_ability'&&a.abilityId===punk.effectId);
+ assert(ability,'fixture must have a legal evolution trigger');
+ const first=choose(e,x.g);
+ const swapped=JSON.parse(JSON.stringify(x.g));for(const side of swapped.players){side.deck.reverse();side.prizeCards.reverse();}
+ assert.deepEqual(e.getAIPolicyOptions(swapped,'ai'),input);
+ assert.deepEqual(choose(e,swapped).a,first.a);
+ // Isolate legal activation and test the production completion path,
+ // independently of whether current board strategy selects this ability.
+ const result=await e.chooseAndDispatch(x.port,'ai',()=>ability);
+ assert(result.ok&&result.transitionAudit?.ok,JSON.stringify(result.errors));
+ const holder=[p().active,...p().bench].find(c=>c.id===selectedHolder.id);
+ const total=[p().active,...p().bench].reduce((n,c)=>n+c.energyCards.length,0);
+ return {count,benchEvolution,holderEnergy:holder.energyCards.length,total,remaining:p().deck.filter(c=>ident(c)===dark.officialCardId).length,ms:first.ms,policy:first.a.type};
+}
 (async()=>{
  const rows=[];
  for(const mode of ['hold','attack','danger','noEngine','switch']){
    e=baseline;const b=await hold(mode);
-   e=candidate;const c=await hold(mode);
-   rows.push({mode,baseline:b,candidate:c});
+   e=candidate;const c=await hold(mode);rows.push({mode,baseline:b,candidate:c});
  }
  console.log('MXO7_002_COMPARE',JSON.stringify(rows,null,2));
  for(const {mode,baseline:b,candidate:c} of rows){
-   if(mode==='hold'){assert(!c.chosen,JSON.stringify(c));}
-   if(mode==='attack'){assert(c.chosen&&c.follow.some(a=>a.punk)&&c.follow.some(a=>a.type==='attack_turn'),JSON.stringify(c));}
+   if(mode==='hold')assert(!c.chosen,JSON.stringify(c));
+   if(mode==='attack')assert(c.chosen&&c.follow.some(a=>a.punk)&&c.follow.some(a=>a.type==='attack_turn'),JSON.stringify(c));
    if(['danger','noEngine','switch'].includes(mode))assert.equal(c.chosen,b.chosen,JSON.stringify(c));
    assert(c.ms<=5000&&c.follow.every(a=>a.ms<=5000)&&c.ms+c.follow.reduce((n,a)=>n+a.ms,0)<=10000);
  }
- console.log('MXO7_002_RESEARCH_PASS');
+ const allocation=[];
+ for(const [count,bench] of [[0,false],[1,false],[2,false],[3,false],[5,false],[5,true]]){
+   e=baseline;const b=await resources(count,bench);
+   e=candidate;const c=await resources(count,bench);
+   allocation.push({baseline:b,candidate:c});
+ }
+ console.log('MXO7_003_COMPARE',JSON.stringify(allocation,null,2));
+ for(const {candidate:c} of allocation){
+   assert.equal(c.holderEnergy,Math.min(c.count,2),JSON.stringify(c));
+   assert.equal(c.total+c.remaining,c.count,JSON.stringify(c));
+   if(c.count>=4)assert(c.remaining>=2,JSON.stringify(c));
+   assert(c.ms<=5000);
+ }
+ console.log('MXO7_002_003_RESEARCH_PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
