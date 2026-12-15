@@ -1,0 +1,105 @@
+{
+  "case": "MID-MXNXT-001",
+  "date": "2026-12-15",
+  "matchId": "match-mxnxtx54-cijecmz31s",
+  "log": "pokeca-reference-match-log-2026-12-15T00-15-02-393Z-match-mxnxtx54-cijecmz31s.json",
+  "schemaVersion": 2,
+  "aiPolicyVersion": "teacher-pro-public-v2",
+  "winner": "you",
+  "events": 435,
+  "aiDecisions": 46,
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "source": "b44525ec973c0a88df7e9874c7f95ee3ff9632df",
+  "aiDirectDamage": [
+    {
+      "turn": 5,
+      "damage": 70,
+      "event": 92
+    },
+    {
+      "turn": 7,
+      "damage": 70,
+      "event": 108
+    },
+    {
+      "turn": 9,
+      "damage": 70,
+      "event": 142
+    },
+    {
+      "turn": 11,
+      "damage": 70,
+      "event": 202
+    },
+    {
+      "turn": 13,
+      "damage": 70,
+      "event": 242
+    },
+    {
+      "turn": 15,
+      "damage": 70,
+      "event": 350
+    },
+    {
+      "turn": 17,
+      "damage": 70,
+      "event": 390
+    },
+    {
+      "turn": 19,
+      "damage": 70,
+      "event": 420
+    }
+  ],
+  "retreatDecisionTurns": [
+    5
+  ],
+  "maxRecordedTurnThinkMs": 2300,
+  "relevantEvents": [
+    {
+      "turn": 11,
+      "event": 201,
+      "summary": "Psychic attachment to Dreepy"
+    },
+    {
+      "turn": 15,
+      "event": 300,
+      "summary": "Fire attachment to Dragapult ex"
+    },
+    {
+      "turn": 15,
+      "event": 311,
+      "summary": "Energy attached, target not exported"
+    },
+    {
+      "turn": 15,
+      "event": 313,
+      "summary": "Crispin supporter"
+    },
+    {
+      "turn": 15,
+      "event": 349,
+      "summary": "Evolution Dragapult ex"
+    },
+    {
+      "turn": 17,
+      "event": 388,
+      "summary": "Evolution Dragapult ex"
+    },
+    {
+      "turn": 17,
+      "event": 389,
+      "summary": "Dark attachment to Munkidori"
+    }
+  ],
+  "limitations": [
+    "Log is event summaries and decision diagnostics only, not replay snapshot or action payloads.",
+    "No initial deck order, complete state, physical instance IDs for attachments/evolutions, legal action menus, or retreat-cost/attack-availability proofs.",
+    "Some summaries use base Pokemon name for evolved cards; cannot infer exact active identity from that alone.",
+    "Cannot prove which individual Dragapult ex had Fire and Psychic or legal retreat available on turns 15/17/19.",
+    "No full original match replay performed; previous constructed engine fixtures remain separate evidence."
+  ],
+  "conclusion": "Repeated 70 damage and no 200 damage confirmed in original match; root-cause hypothesis consistent but not conclusively established for original positions. Do not claim full replay. Additional original decision snapshot would be required.",
+  "releaseReady": false
+}
