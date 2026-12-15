@@ -1128,17 +1128,24 @@ function choosePublicCounterBeforeAttack(input,normal,runtime,expired){
     if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||plan.commands?.join(',')!=='MOVE_DAMAGE_COUNTERS')continue;
     const s=a.selections,from=field(own).find(c=>id(c)===s?.source?.[0]),to=field(enemy).find(c=>id(c)===s?.target?.[0]),n=s?.count;
     if(!from||!to||s.source.length!==1||s.target.length!==1||!Number.isInteger(n)||n<1||n>3||
-       from.damage<n*10||hp(to)<=n*10)continue;
-    // Direct ability KOs involve pending prizes/promotions and are outside
-    // the canonical nonterminal projection. Never fabricate their result.
+       from.damage<n*10)continue;
+    const lethal=hp(to)<=n*10;
     const heal=n*10*(from===own.active?1.4:0.8);
     const pressure=n*10*(to===enemy.active?(ko?0:1):0.75);
     const newKO=to===enemy.active&&!ko&&hit.damage+n*10>=hp(to);
-    ranked.push({a,from,to,n,score:heal+pressure+(newKO?70+30*prizes(to):0)});
+    ranked.push({a,from,to,n,lethal,score:heal+pressure+(newKO?70+30*prizes(to):0)+(lethal?100+30*prizes(to):0)});
   }
   ranked.sort((a,b)=>b.score-a.score);
-  for(const {a,from,to,n} of ranked.slice(0,12)){
+  for(const {a,from,to,n,lethal} of ranked.slice(0,12)){
     if(expired())return normal;
+    if(lethal){
+      const result=runtime.previewAITerminal(g,actor,a,{followup:normal});
+      if(expired())return normal;
+      if(result?.outcome==='win')return a;
+      if(to!==enemy.active&&!result?.outcome&&result?.knockouts===1&&result.taken>0&&
+         result.follow?.damage>=hit.damage&&(!ko||result.follow.damage>=hp(enemy.active)&&result.follow.prizes>=Math.min(hit.prizes??0,own.prizes-result.taken)))return a;
+      continue;
+    }
     const next=runtime.previewAITransition(g,actor,a,{tactical:true});
     if(!next||expired())continue;
     const p=next.players.find(side=>side.id===actor),o=next.players.find(side=>side.id!==actor);
