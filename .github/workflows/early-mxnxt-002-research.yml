@@ -1,0 +1,23 @@
+name: EARLY-MXNXT-002 recon opportunity research
+on:
+  push:
+    branches: [research/ai-early-mxnxt-002]
+    paths: ['research/teacher-ai/early-mxnxt-002.cjs', '.github/workflows/early-mxnxt-002-research.yml']
+permissions:
+  contents: read
+concurrency:
+  group: early-mxnxt-002-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare canonical engine before and after
+        run: |
+          node --check research/teacher-ai/early-mxnxt-002.cjs
+          node research/teacher-ai/early-mxnxt-002.cjs
