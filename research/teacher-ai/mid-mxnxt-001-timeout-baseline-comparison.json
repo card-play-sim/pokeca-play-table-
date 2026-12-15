@@ -1,0 +1,72 @@
+{
+  "case": "MID-MXNXT-001",
+  "date": "2026-12-15",
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "source": "b44525ec973c0a88df7e9874c7f95ee3ff9632df",
+  "baseBundleBlob": "df5a66609c20c2b9af862c689ffe516544f1cf58",
+  "evaluatorBlob": "06e10b910a2e999fe248ea5127f7448893796361",
+  "scope": "Independent baseline vs patched strategy forced-expiry comparison; canonical reference engine loaded from saved base bundle, patched strategy substituted only; actual evaluator callback with catch fallback. Constructed similar position, not original match or production browser worker; audit legal, no dispatch tested in this comparison.",
+  "fixture": {
+    "seed": 123,
+    "rng": "uint32 LCG 1664525/1013904223",
+    "manifest": "identical card lists as mid-mxnxt-001-production-eval-regression.json; firstPlayer ai; pool each side deck/hand/prizeCards/active/bench, take first card by name; active evolved Dragapult ex on both sides preserving base physical identity, validationBase base, evolutionCards [Drakloak, Dragapult ex], Psychic energy; AI bench evolved Dragapult ex Fire/Psychic, rival bench Dreepy; rival active damage 260; AI 2 prizes, opponent 6; take prize cards from remaining pool, rest deck; hands and discards empty; normalEnergyAttached true; turn 9 actor ai; refresh; clear pending choices",
+    "audit": {
+      "legal": true,
+      "errors": []
+    }
+  },
+  "legalActions": [
+    {
+      "type": "attack_turn",
+      "attackIndex": 0
+    },
+    {
+      "type": "retreat",
+      "benchInstanceId": "reference-1-61",
+      "energyIds": [
+        "reference-1-100"
+      ]
+    },
+    {
+      "type": "end_turn"
+    }
+  ],
+  "results": [
+    {
+      "version": "base",
+      "forcedExpiry": true,
+      "action": "retreat",
+      "reason": "public_strategy",
+      "expectedWinningAction": false
+    },
+    {
+      "version": "patch",
+      "forcedExpiry": true,
+      "action": "retreat",
+      "reason": "public_strategy",
+      "expectedWinningAction": false
+    },
+    {
+      "version": "base",
+      "forcedExpiry": false,
+      "action": "attack_turn:0",
+      "reason": "public_terminal_win",
+      "expectedWinningAction": true
+    },
+    {
+      "version": "patch",
+      "forcedExpiry": false,
+      "action": "attack_turn:0",
+      "reason": "public_terminal_win",
+      "expectedWinningAction": true
+    }
+  ],
+  "conclusion": "Existing shared early-expiry path reproduces same missed direct win on baseline and patch. No regression attributable to MID-MXNXT-001 in this specific comparison. Forced-expiry strategic choice is still unsafe relative to guaranteed-win priority; live publicTerminalSafety/worker fallback behavior not established by this test. Refer common safety issue to endgame/shared safety owner, do not change out-of-scope code.",
+  "remaining": [
+    "Android-equivalent worker/cumulative turn timing",
+    "mandatory regression and regenerated bundle",
+    "original match replay if available",
+    "live shared terminal safety and timeout fallback verification"
+  ],
+  "releaseReady": false
+}
