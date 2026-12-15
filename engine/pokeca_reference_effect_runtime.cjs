@@ -6595,6 +6595,44 @@ function completeAction(g,actor,option){
  const card=option.copyResolutionCard||(action.type==='attach_energy'?p.hand[action.cardIndex]:action.cardId?p.hand.find(c=>id(c)===action.cardId):action.sourceInstanceId?[...field(p),...p.hand].find(c=>id(c)===action.sourceInstanceId):p.active);
  const effect=option.copyResolutionEffect||(action.type==='attack_turn'?attackForAction(g,card,action):action.type==='use_ability'?record(card)?.abilities.find(a=>a.effectId===action.abilityId):{plan:record(card)?.mainPlan});
  const m=effect?.plan?.mechanic;
+ // AI completion of a legally initiated typed whole-deck evolution search.
+ // This is the resolver boundary: no identities or exact deck counts are
+ // returned to policy. Manual selections and non-evolution routes unchanged.
+ if(actor==='ai'&&action.type==='use_ability'&&m==='MASS_ENERGY_ROUTE'){
+  const plan=effect.plan;
+  if(plan.origin==='evolve'&&plan.zone==='deck'&&plan.target==='own'&&plan.team&&plan.type&&plan.multi&&plan.limit>=2&&
+     plan.commands?.join(',')==='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK'&&
+     !plan.anyEnergy&&!plan.topWindow&&!plan.windowCount&&!plan.holderType&&!plan.holderTypes&&!plan.holderNames&&!plan.holderNameContains&&!plan.holderPrism&&!plan.toolName&&!plan.oneEach&&!plan.allHolders&&!plan.heal&&!plan.selfKnockout&&!plan.opponentEnergyLimit&&!plan.distinctEnergyTypes){
+   const poolRequest=option.requests?.find(q=>q.key==='energy'&&q.unorderedDeckSearch);
+   if(poolRequest){
+    const pool=[...poolRequest.candidates].filter(c=>massRouteEnergyEligible(c,plan)).sort((a,b)=>String(id(a)).localeCompare(String(id(b))));
+    const targets=massRouteTargets(g,p,card,plan);
+    // Only demand for actual printed, single-type attacks is counted.
+    const need=c=>{
+     const units=energyUnits(c).filter(u=>u.includes(plan.type)).length;
+     const cost=Math.max(0,...(record(c)?.attacks||[]).filter(a=>a.cost?.length&&a.cost.every(t=>t===plan.type)&&Number(a.damage)>0&&!a.plan?.costOverride).map(a=>a.cost.length));
+     return Math.max(0,cost-units);
+    };
+    const allocations=[];
+    const limit=Math.min(poolRequest.max,plan.limit,pool.length);
+    const current=targets.includes(card)?need(card):0;
+    for(let i=0;i<Math.min(limit,current);i++)allocations.push(card);
+    // A future copy in the known starting list is not a known deck identity.
+    // Retain at least two remaining basic energy for another acceleration
+    // whenever another evolution may still be available.
+    const line=record(card)?.facts.evolvesFrom;
+    const total=p.strategyDeckProfile?.evolutionLines?.[line];
+    const spent=[...field(p),...p.discard].filter(c=>record(c)?.name===record(card)?.name).length;
+    const reserve=!Number.isInteger(total)||total>spent?2:0;
+    const extra=Math.min(limit-allocations.length,Math.max(0,pool.length-allocations.length-reserve));
+    const ordered=targets.filter(c=>c!==card).sort((a,b)=>Number(b===p.active)-Number(a===p.active)||need(b)-need(a)||String(id(a)).localeCompare(String(id(b))));
+    let n=0;
+    for(const target of ordered){for(let k=0;k<need(target)&&n<extra;k++,n++)allocations.push(target);}
+    action.selections||={};action.selections.energy=pool.slice(0,allocations.length).map(id);
+    for(let i=0;i<poolRequest.max;i++)action.selections['attachTo'+i]=allocations[i]?[id(allocations[i])]:[];
+   }
+  }
+ }
  if(m==='SWITCH_SELF_ATTACK'&&effect.plan.optional&&p.bench.length)action.targetIds=[id(p.bench[0])];
  if(m==='MASS_ATTACHED_ENERGY_MOVE'&&effect.plan.anyCount){
   const {pool}=attachedMovePool(p,opponent(g,actor),card,effect.plan);
