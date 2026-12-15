@@ -1,0 +1,126 @@
+name: END-MXNXT-001 targeted complete turn timing
+on:
+  push:
+    branches: [research/end-mxnxt-001-public-reply]
+    paths: ['.github/workflows/end-mxnxt-001-turn-timing.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: end-mxnxt-001-turn-timing
+  cancel-in-progress: false
+jobs:
+  full-turn:
+    if: github.ref == 'refs/heads/research/end-mxnxt-001-public-reply'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c54f9ac33c860d265a2153b3e897234e2c5a32c
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: end-mxnxt-001-build-worker-evidence
+          run-id: 49558016025
+          github-token: ${{ github.token }}
+          path: /tmp/end-validated
+      - name: Restore exact previously validated generated files
+        run: |
+          set -euo pipefail
+          tar -xzf /tmp/end-validated/generated-files.tar.gz
+          sha256sum -c /tmp/end-validated/generated-sha256.txt
+          mkdir -p artifacts/end-mxnxt-001-turn
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          bash scripts/install-ci-chromium.sh
+      - name: Measure complete turns with the already validated browser Worker
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/end-mxnxt-http.log 2>&1 &
+          python <<'PY'
+          import json,time,urllib.request
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          root='http://127.0.0.1:8765'
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen(root+'/ui/teacher-pro-worker.js',timeout=1).close()
+                  break
+              except OSError:
+                  time.sleep(.25)
+          else:
+              raise RuntimeError('local server unavailable')
+          src=Path('tests/end-mxnxt-001-public-reply.cjs').read_text(encoding='utf-8')
+          fixture='const e=window.Pokeca;\n'+src[src.index('const rs='):src.index('const rows=[]')]
+          js=r'''async (fixtureSource) => {
+            const fixture=new Function(fixtureSource+'\nreturn fixture;')();
+            let w;
+            let requestId=0;
+            const request=(observation,legalActions,budgetMs,timeoutMs)=>new Promise((resolve,reject)=>{
+              const id=++requestId,start=performance.now();
+              const cleanup=()=>{clearTimeout(timer);w.removeEventListener('message',receive);w.removeEventListener('error',failed);};
+              const receive=e=>{if(e.data.requestId!==id||!e.data.done)return;cleanup();resolve({...e.data,ms:performance.now()-start});};
+              const failed=e=>{cleanup();reject(Error(e.message));};
+              const timer=setTimeout(()=>{cleanup();reject(Error('Worker exceeded 5-second action limit'));},timeoutMs);
+              w.addEventListener('message',receive);w.addEventListener('error',failed);
+              w.postMessage({requestId:id,observation,legalActions,build:'260',budgetMs});
+            });
+            const rows=[];
+            for(const [damages,remaining] of [[[10],2],[[40,40],3],[[30,30],3]]){
+              const f=fixture(damages,remaining);
+              const turn=f.get().turnNumber,started=performance.now(),actions=[];
+              w=new Worker('/ui/teacher-pro-worker.js');
+              try {
+                for(let i=0;i<64;i++){
+                  const g=f.get(),actor=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
+                  if(g.status!=='active'||actor!=='ai'||g.turnNumber!==turn)break;
+                  const actionStarted=performance.now(),q=Pokeca.getAIPolicyOptions(g,'ai');
+                  const remainingMs=10000-(performance.now()-started);
+                  if(remainingMs<=0||!q.legalActions.length)throw Error('Turn deadline or no legal action');
+                  const before=JSON.stringify(g),m=await request(q.observation,q.legalActions,Math.min(950,Math.max(1,remainingMs-100)),Math.min(5000,remainingMs));
+                  if(m.error||JSON.stringify(f.get())!==before)throw Error(m.error||'state mutation');
+                  const action=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(m.action));
+                  if(!action)throw Error('Worker returned non-legal action');
+                  f.act('ai',action);
+                  const ms=performance.now()-actionStarted;
+                  if(ms>5000)throw Error('Action exceeds 5 seconds');
+                  actions.push({action:action.type,ms,workerMs:m.ms});
+                }
+                const g=f.get(),actor=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer,ms=performance.now()-started;
+                if(!actions.length||ms>10000||(g.status==='active'&&actor==='ai'&&g.turnNumber===turn))throw Error('Turn did not finish within budget');
+                rows.push({damages,remaining,ms,actions,ended:g.status!=='active'||g.turnNumber!==turn||actor!=='ai',status:g.status,turnAfter:g.turnNumber});
+              } finally {w.terminate();}
+            }
+            return {rows};
+          }'''
+          reports={}
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True)
+              for mode in ('desktop','mobile-emulation'):
+                  context=browser.new_context(**(p.devices['Pixel 7'] if mode=='mobile-emulation' else {}))
+                  page=context.new_page()
+                  page.route(root+'/__end_worker_test__.html',lambda route: route.fulfill(status=200,content_type='text/html; charset=utf-8',body='<!doctype html><meta charset="UTF-8"><title>END Worker</title>'))
+                  page.goto(root+'/__end_worker_test__.html')
+                  assert page.evaluate('document.characterSet')=='UTF-8'
+                  page.add_script_tag(url=root+'/ui/engine.bundle.js')
+                  if mode=='mobile-emulation':
+                      cdp=context.new_cdp_session(page)
+                      cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
+                  reports[mode]=page.evaluate(js,fixture)
+                  reports[mode]['scope']='Real Chromium Worker, Pixel 7 viewport and 4x page CPU throttle; not calibrated physical Android or guaranteed Worker-target throttle' if mode=='mobile-emulation' else 'Real desktop Chromium Worker'
+                  Path('artifacts/end-mxnxt-001-turn/full-turn-report.json').write_text(json.dumps(reports,indent=2,ensure_ascii=False),encoding='utf-8')
+                  context.close()
+              browser.close()
+          print(json.dumps(reports,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: end-mxnxt-001-full-turn-evidence
+          path: artifacts/end-mxnxt-001-turn/
+          if-no-files-found: warn
+          retention-days: 14
