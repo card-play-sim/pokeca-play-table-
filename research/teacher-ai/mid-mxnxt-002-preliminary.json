@@ -1,0 +1,171 @@
+{
+  "case": "MID-MXNXT-002",
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "source": "b5f388c20df93392fa79f541c00768390c097273",
+  "baseBundleBlob": "df5a66609c20c2b9af862c689ffe516544f1cf58",
+  "scope": "Constructed reference-engine fixtures, base generated bundle loaded in isolated JS with patched strategy module; evaluate callback stub returns 0, not actual Worker evaluator, browser, Android, complete replay or CI.",
+  "fixture": {
+    "cards": [
+      {
+        "name": "ドラメシヤ",
+        "count": 4,
+        "category": "pokemon"
+      },
+      {
+        "name": "ドロンチ",
+        "count": 4,
+        "category": "pokemon"
+      },
+      {
+        "name": "ドラパルトex",
+        "count": 4,
+        "category": "pokemon"
+      },
+      {
+        "name": "マシマシラ",
+        "count": 4,
+        "category": "pokemon"
+      },
+      {
+        "name": "基本超エネルギー",
+        "count": 20,
+        "category": "energy"
+      },
+      {
+        "name": "基本悪エネルギー",
+        "count": 24,
+        "category": "energy"
+      }
+    ],
+    "seed": 123,
+    "turn": 17,
+    "description": "Both active Dragapult ex with Psychic; each bench Munkidori with Darkness except noDark Psychic; AI active damage 60 except noDamage; opposing active damage 230 combo / 260 win; AI two prizes in win, otherwise six; canonical audit and dispatch."
+  },
+  "rows": [
+    {
+      "kind": "normal",
+      "before": "attack_turn",
+      "after": "use_ability",
+      "reason": "public_counter_before_attack",
+      "ms": 35,
+      "audit": true,
+      "selectedLegal": true,
+      "unchanged": true,
+      "loaded": true,
+      "dispatch": true,
+      "damageAfter": 30,
+      "following": "attack_turn",
+      "followOK": true,
+      "finalAudit": true,
+      "privateSame": null
+    },
+    {
+      "kind": "combo",
+      "before": "use_ability",
+      "after": "use_ability",
+      "reason": "teacher_tree",
+      "ms": 25,
+      "audit": true,
+      "selectedLegal": true,
+      "unchanged": true,
+      "loaded": true,
+      "dispatch": true,
+      "damageAfter": 30,
+      "following": "attack_turn",
+      "followOK": true,
+      "finalAudit": true,
+      "privateSame": null
+    },
+    {
+      "kind": "noDamage",
+      "before": "attack_turn",
+      "after": "attack_turn",
+      "reason": "public_strategy",
+      "ms": 8,
+      "audit": true,
+      "selectedLegal": true,
+      "unchanged": true,
+      "loaded": true,
+      "dispatch": true,
+      "damageAfter": null,
+      "following": null,
+      "followOK": null,
+      "finalAudit": true,
+      "privateSame": null
+    },
+    {
+      "kind": "noDark",
+      "before": "attack_turn",
+      "after": "attack_turn",
+      "reason": "public_strategy",
+      "ms": 7,
+      "audit": true,
+      "selectedLegal": true,
+      "unchanged": true,
+      "loaded": true,
+      "dispatch": true,
+      "damageAfter": null,
+      "following": null,
+      "followOK": null,
+      "finalAudit": true,
+      "privateSame": null
+    },
+    {
+      "kind": "win",
+      "before": "attack_turn",
+      "after": "attack_turn",
+      "reason": "public_terminal_win",
+      "ms": 5,
+      "audit": true,
+      "selectedLegal": true,
+      "unchanged": true,
+      "loaded": true,
+      "dispatch": true,
+      "damageAfter": null,
+      "following": null,
+      "followOK": null,
+      "finalAudit": true,
+      "privateSame": null
+    },
+    {
+      "kind": "timeout",
+      "before": "attack_turn",
+      "after": "attack_turn",
+      "reason": "public_strategy",
+      "ms": 11,
+      "audit": true,
+      "selectedLegal": true,
+      "unchanged": true,
+      "loaded": true,
+      "dispatch": true,
+      "damageAfter": null,
+      "following": null,
+      "followOK": null,
+      "finalAudit": true,
+      "privateSame": null
+    },
+    {
+      "kind": "private",
+      "before": "attack_turn",
+      "after": "use_ability",
+      "reason": "public_counter_before_attack",
+      "ms": 30,
+      "audit": true,
+      "selectedLegal": true,
+      "unchanged": true,
+      "loaded": true,
+      "dispatch": true,
+      "damageAfter": 30,
+      "following": "attack_turn",
+      "followOK": true,
+      "finalAudit": true,
+      "privateSame": true
+    }
+  ],
+  "pass": true,
+  "limits": [
+    "Direct ability KOs deliberately excluded pending prize/promote handling.",
+    "Original full match state unavailable.",
+    "No full build, CI, Android or production evaluator validation."
+  ]
+}
