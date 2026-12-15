@@ -1,0 +1,26 @@
+name: EARLY-MXNXT-001 typed attack development research
+on:
+  push:
+    branches: [research/ai-early-mxnxt-001]
+    paths: ['.github/workflows/early-mxnxt-001-research.yml']
+permissions:
+  contents: read
+concurrency:
+  group: early-mxnxt-001-research
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.ref == 'refs/heads/research/ai-early-mxnxt-001'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare canonical engine before and after in memory
+        run: |
+          node --check research/teacher-ai/early-mxnxt-001.cjs
+          node research/teacher-ai/early-mxnxt-001.cjs
