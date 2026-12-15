@@ -57,6 +57,7 @@ function setup(){
  const evolve=(r,t)=>{turn('ai',t);const c=take(p(),r);p().hand.push(c);return act('ai',a=>a.type==='evolve'&&a.cardId===c.id&&a.targetInstanceId===p().active.id)};
  return {get g(){return g},p,q,take,place,port,turn,act,evolve};
 }
+const browserCases=[];
 async function hold(mode){
  const x=setup(),{p,q,place,take,turn,act,evolve}=x;
  place(p(),imp);place(q(),yvel);evolve(morg,4);turn('ai',6);
@@ -76,6 +77,7 @@ async function hold(mode){
  const input=e.getAIPolicyOptions(x.g,'ai');
  assert(input.legalActions.some(a=>a.type==='evolve'&&a.cardId===ev.id));
  const first=choose(e,x.g);
+ if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode:'002-'+mode,step:0,input,expected:first.a});
  const changed=JSON.parse(JSON.stringify(x.g));for(const side of changed.players){side.deck.reverse();side.prizeCards.reverse();}
  const foe=changed.players.find(s=>s.id==='you');if(foe.hand.length&&foe.deck.length)[foe.hand[0],foe.deck[0]]=[foe.deck[0],foe.hand[0]];
  assert.equal(JSON.stringify(e.getAIPolicyOptions(changed,'ai')),JSON.stringify(input));assert.equal(JSON.stringify(choose(e,changed).a),JSON.stringify(first.a));
@@ -84,7 +86,9 @@ async function hold(mode){
  const follow=[];
  if(e===candidate&&mode==='attack'&&chosen){
   for(let i=0;i<12&&x.g.status==='active';i++){
-   const next=choose(e,x.g);const r=await e.chooseAndDispatch(x.port,'ai',()=>next.a);assert(r.ok&&r.transitionAudit?.ok,JSON.stringify(r.errors));
+   const next=choose(e,x.g);
+   if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode:'002-'+mode,step:i+1,input:e.getAIPolicyOptions(x.g,'ai'),expected:next.a});
+   const r=await e.chooseAndDispatch(x.port,'ai',()=>next.a);assert(r.ok&&r.transitionAudit?.ok,JSON.stringify(r.errors));
    follow.push({type:next.a.type,punk:next.a.abilityId===punk.effectId,ms:next.ms});
    if(['attack_turn','end_turn'].includes(next.a.type))break;
   }
@@ -113,6 +117,7 @@ async function resources(count,benchEvolution){
  const input=e.getAIPolicyOptions(x.g,'ai'),ability=input.legalActions.find(a=>a.type==='use_ability'&&a.abilityId===punk.effectId);
  assert(ability,'fixture must have a legal evolution trigger');
  const first=choose(e,x.g);
+ if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode:'003-'+count+'-'+benchEvolution,step:0,input,expected:first.a});
  const swapped=JSON.parse(JSON.stringify(x.g));for(const side of swapped.players){side.deck.reverse();side.prizeCards.reverse();}
  assert.deepEqual(e.getAIPolicyOptions(swapped,'ai'),input);
  assert.deepEqual(choose(e,swapped).a,first.a);
@@ -161,7 +166,7 @@ async function roles(mode){
    q().active.damage=q().active.hp-1;q().deck.push(...q().bench.splice(0));
  }
  const input=e.getAIPolicyOptions(x.g,'ai'),first=choose(e,x.g);
- if(false)browserCases.push({mode,step:0,input,expected:first.a});
+ if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode:'001-'+mode,step:0,input,expected:first.a});
  const target=first.a.target==='active'?p().active:p().bench[first.a.target];
  const chosenName=target?.species||target?.name;
  const altered=JSON.parse(JSON.stringify(x.g));for(const side of altered.players){side.deck.reverse();side.prizeCards.reverse();}
@@ -173,7 +178,7 @@ async function roles(mode){
  if(e===candidate&&['roles','retreat'].includes(mode)){
    for(let i=0;i<12&&x.g.status==='active';i++){
      const next=choose(e,x.g),a=next.a;
-     if(false)browserCases.push({mode,step:i+1,input:e.getAIPolicyOptions(x.g,'ai'),expected:a});
+     if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode:'001-'+mode,step:i+1,input:e.getAIPolicyOptions(x.g,'ai'),expected:a});
      const result=await e.chooseAndDispatch(x.port,'ai',()=>a);
      assert(result.ok&&result.transitionAudit?.ok,JSON.stringify(result.errors));
      follow.push({type:a.type,source:a.sourceInstanceId,ms:next.ms,active:p().active?.name,remaining:p().active?.hp-p().active?.damage});
@@ -208,7 +213,7 @@ async function probe(mode,count,manual){
  const isPunk=a=>a.type==='use_ability'&&a.abilityId===punk.effectId;
  const ability=input.legalActions.find(isPunk);
  const first=choose(e,x.g);
- if(false)browserCases.push({mode:mode+'-'+count,step:0,input,expected:first.a});
+ if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode:'004-'+mode+'-'+count,step:0,input,expected:first.a});
  const altered=JSON.parse(before);for(const p of altered.players){p.deck.reverse();p.prizeCards.reverse();}const rival=altered.players.find(p=>p.id==='you');if(rival.hand.length&&rival.deck.length)[rival.hand[0],rival.deck[0]]=[rival.deck[0],rival.hand[0]];
  assert.equal(JSON.stringify(e.getAIPolicyOptions(altered,'ai')),JSON.stringify(input));assert.equal(JSON.stringify(choose(e,altered).a),JSON.stringify(first.a));
  assert.equal(JSON.stringify(x.g),before);
@@ -226,7 +231,7 @@ async function probe(mode,count,manual){
  if(e===candidate&&mode==='normal'&&count===2){
    for(let i=0;i<12;i++){
      const next=choose(e,x.g),a=next.a;
-     if(false)browserCases.push({mode:mode+'-'+count,step:i+1,input:e.getAIPolicyOptions(x.g,'ai'),expected:a});
+     if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode:'004-'+mode+'-'+count,step:i+1,input:e.getAIPolicyOptions(x.g,'ai'),expected:a});
      const result=await e.chooseAndDispatch(port,'ai',()=>a);
      assert(result.ok&&result.transitionAudit?.ok,JSON.stringify(result.errors));
      follow.push({type:a.type,ms:next.ms,attackIndex:a.attackIndex});
@@ -238,6 +243,16 @@ async function probe(mode,count,manual){
 }
 
 (async()=>{
+ if(process.env.EARLY_BROWSER_FIXTURES){
+   e=candidate;
+   for(const mode of ['hold','attack','danger','noEngine','switch'])await hold(mode);
+   for(const [count,bench] of [[0,false],[1,false],[2,false],[3,false],[5,false],[5,true]])await resources(count,bench);
+   for(const mode of ['roles','anticipate','powered','retreat','safeShaymin','noEngine','win'])await roles(mode);
+   for(const [mode,count] of [['normal',2],['normal',1],['normal',0],['knownZero',0],['suppressed',2],['win',2]])await probe(mode,count,false);
+   assert.equal(browserCases.length,33);
+   fs.writeFileSync(process.env.EARLY_BROWSER_FIXTURES,JSON.stringify(browserCases));
+   return;
+ }
  const rows=[];
  for(const mode of ['hold','attack','danger','noEngine','switch']){
    e=baseline;const b=await hold(mode);
