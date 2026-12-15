@@ -72,9 +72,13 @@ jobs:
               for mode in ('desktop','mobile-emulation'):
                   context=browser.new_context(**(p.devices['Pixel 7'] if mode=='mobile-emulation' else {}))
                   page=context.new_page()
-                  page.goto(root+'/research/teacher-ai/mid-mxnxt-002-real-worker.js')
+                  # Explicit UTF-8 HTML, not a navigation to a JS resource.
+                  page.route(root+'/__mid_worker_test__.html',lambda route: route.fulfill(status=200,content_type='text/html; charset=utf-8',body='<!doctype html><html><head><meta charset="UTF-8"><title>MID Worker</title></head><body></body></html>'))
+                  page.goto(root+'/__mid_worker_test__.html')
+                  assert page.evaluate('document.characterSet')=='UTF-8'
                   page.add_script_tag(url=root+'/ui/engine.bundle.js?build=261')
                   page.add_script_tag(url=root+'/research/teacher-ai/mid-mxnxt-002-real-worker.js')
+                  assert page.evaluate("Pokeca.getReferenceEffectCatalog().records.some(r => r.officialCardId == '49463' && r.name === '\\u57fa\\u672c\\u8d85\\u30a8\\u30cd\\u30eb\\u30ae\\u30fc')"), 'UTF-8 card identity mismatch'
                   if mode=='mobile-emulation':
                       cdp=context.new_cdp_session(page)
                       cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
