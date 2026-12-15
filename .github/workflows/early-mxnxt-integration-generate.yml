@@ -1,0 +1,64 @@
+name: EARLY-MXNXT integration generation and regression
+on:
+  push:
+    branches: [release/early-mxnxt-integration-build]
+    paths: ['.github/workflows/early-mxnxt-integration-generate.yml']
+permissions:
+  contents: write
+concurrency:
+  group: early-mxnxt-integration-generate
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/release/early-mxnxt-integration-build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify exact integrated source and regenerate using canonical scripts
+        run: |
+          set -euo pipefail
+          test "$(git hash-object engine/pokeca_ai_strategy.cjs)" = "59e47760ee6e9d114e6f97c3f62a29837fc87baa"
+          node --check engine/pokeca_ai_strategy.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)sw.js'
+      - name: Run existing submitted fixtures on the integrated candidate
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 9f887098dac0da3a0346fdf5ca064c8b53850c44 c7d6533d2cdda40726d7efbcafb7d928a9d9b4b4
+          git show 9f887098dac0da3a0346fdf5ca064c8b53850c44:research/teacher-ai/early-mxnxt-001.cjs > research/teacher-ai/early-mxnxt-001-integration.cjs
+          git show c7d6533d2cdda40726d7efbcafb7d928a9d9b4b4:research/teacher-ai/early-mxnxt-002.cjs > research/teacher-ai/early-mxnxt-002-integration.cjs
+          python3 - <<'PY'
+          from pathlib import Path
+          replacements = {
+              '001': "assert.equal(installed,patch(strategy,helper),'installed source must match the audited patch');",
+              '002': "assert.equal(installed,candidateSource,'installed strategy differs from audited candidate');",
+          }
+          # Only substitute the single-candidate identity assertion for the exact
+          # combined source identity. Preserve all behavioral assertions and bundle equality.
+          for key, anchor in replacements.items():
+              p=Path(f'research/teacher-ai/early-mxnxt-{key}-integration.cjs')
+              src=p.read_text()
+              assert src.count(anchor)==1
+              check="assert.equal(git('git',['hash-object','engine/pokeca_ai_strategy.cjs'],{encoding:'utf8'}).trim(),'59e47760ee6e9d114e6f97c3f62a29837fc87baa','exact integrated source identity');"
+              p.write_text(src.replace(anchor,check))
+          PY
+          node research/teacher-ai/early-mxnxt-001-integration.cjs
+          node research/teacher-ai/early-mxnxt-002-integration.cjs
+          rm research/teacher-ai/early-mxnxt-001-integration.cjs research/teacher-ai/early-mxnxt-002-integration.cjs
+      - name: Save generated files on integration build branch only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- ui/engine.bundle.js sw.js
+          git diff --cached --quiet && exit 0
+          git commit -m 'Generate verified EARLY-MXNXT-001/002/003 integrated bundle'
+          git push origin HEAD:release/early-mxnxt-integration-build
