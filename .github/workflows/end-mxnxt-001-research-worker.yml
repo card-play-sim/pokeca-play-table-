@@ -1,0 +1,131 @@
+name: END-MXNXT-001 canonical build and Worker regression
+on:
+  push:
+    branches: [research/end-mxnxt-001-public-reply]
+    paths: ['.github/workflows/end-mxnxt-001-research-worker.yml']
+permissions:
+  contents: read
+concurrency:
+  group: end-mxnxt-001-research-worker
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/research/end-mxnxt-001-public-reply'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify complete official input and exact compiler outputs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/end-mxnxt-001
+          git diff --exit-code 431bc9efe02c103ca837e9568dd28485a791f7e7 HEAD -- . ':(exclude).github/workflows/end-mxnxt-001-research-worker.yml'
+          node scripts/build-effect-extensions.cjs --check | tee artifacts/end-mxnxt-001/extension-check.json
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-teacher-browser.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node scripts/check-reference-bundle-sync.cjs
+          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)ui/teacher-pro-worker.js' ':(exclude)sw.js' ':(exclude)data/reference-effects/plans.json'
+          sha256sum ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json data/effect-extensions/compiled.json > artifacts/end-mxnxt-001/generated-sha256.txt
+          git diff --stat > artifacts/end-mxnxt-001/generated-diff.txt
+          tar -czf artifacts/end-mxnxt-001/generated-files.tar.gz ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json
+      - name: Existing canonical and safety regressions
+        run: |
+          set -euo pipefail
+          for t in tests/end-mxnxt-001-*-unit.cjs tests/end-mxnxt-001-canonical-integrated.cjs tests/ai-pro-turn-budget.test.cjs tests/v260-ai-terminal-safety.test.cjs tests/reference-runtime-source-parity.test.cjs tests/reference-effect-cross-family-rejection.test.cjs tests/control-005-effect-matrix.test.cjs; do
+            echo "=== $t ===" | tee -a artifacts/end-mxnxt-001/node-regression.log
+            node "$t" | tee -a artifacts/end-mxnxt-001/node-regression.log
+          done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          bash scripts/install-ci-chromium.sh
+      - name: Actual generated Chromium Worker and private observation rejection
+        run: |
+          set -euo pipefail
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/end-mxnxt-http.log 2>&1 &
+          python <<'PY'
+          import json,time,urllib.request
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          root='http://127.0.0.1:8765'
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen(root+'/ui/teacher-pro-worker.js',timeout=1).close()
+                  break
+              except OSError:
+                  time.sleep(.25)
+          else:
+              raise RuntimeError('local server unavailable')
+          src=Path('tests/end-mxnxt-001-public-reply.cjs').read_text(encoding='utf-8')
+          fixture='const e=window.Pokeca;\n'+src[src.index('const rs='):src.index('const rows=[]')]
+          js=r'''async (fixtureSource) => {
+            const fixture=new Function(fixtureSource+'\nreturn fixture;')();
+            const w=new Worker('/ui/teacher-pro-worker.js');
+            let requestId=0;
+            const request=(observation,legalActions)=>new Promise((resolve,reject)=>{
+              const id=++requestId,start=performance.now();
+              const cleanup=()=>{clearTimeout(timer);w.removeEventListener('message',receive);w.removeEventListener('error',failed);};
+              const receive=e=>{if(e.data.requestId!==id||!e.data.done)return;cleanup();resolve({...e.data,ms:performance.now()-start});};
+              const failed=e=>{cleanup();reject(Error(e.message));};
+              const timer=setTimeout(()=>{cleanup();reject(Error('Worker exceeded 5-second action limit'));},5000);
+              w.addEventListener('message',receive);w.addEventListener('error',failed);
+              w.postMessage({requestId:id,observation,legalActions,build:'260',budgetMs:950});
+            });
+            const rows=[];
+            try {
+              for(const [damages,remaining] of [[[10],2],[[40,40],3],[[30,30],3]]){
+                const f=fixture(damages,remaining),q=Pokeca.getAIPolicyOptions(f.get(),'ai');
+                const before=JSON.stringify(f.get()),m=await request(q.observation,q.legalActions);
+                if(m.error||JSON.stringify(f.get())!==before)throw Error(m.error||'state mutation');
+                const action=q.legalActions.find(a=>JSON.stringify(a)===JSON.stringify(m.action));
+                if(!action)throw Error('Worker returned non-legal action');
+                f.act('ai',action);
+                rows.push({damages,remaining,ms:m.ms,action:action.type,legalDispatch:true});
+              }
+              const f=fixture([10],2),q=Pokeca.getAIPolicyOptions(f.get(),'ai');
+              const variants=[{...q.observation,referenceRngState:1},
+                {...q.observation,players:q.observation.players.map(p=>p.id==='you'?{...p,hand:[{id:'secret'}]}:p)},
+                {...q.observation,players:q.observation.players.map(p=>p.id==='you'?{...p,prizeCards:[{id:'secret'}]}:p)}];
+              for(const obs of variants){const m=await request(obs,q.legalActions);if(!m.error)throw Error('private observation accepted');}
+              return {rows,privateRejected:variants.length};
+            } finally {w.terminate();}
+          }'''
+          reports={}
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True)
+              for mode in ('desktop','mobile-emulation'):
+                  context=browser.new_context(**(p.devices['Pixel 7'] if mode=='mobile-emulation' else {}))
+                  page=context.new_page()
+                  page.route(root+'/__end_worker_test__.html',lambda route: route.fulfill(status=200,content_type='text/html; charset=utf-8',body='<!doctype html><meta charset="UTF-8"><title>END Worker</title>'))
+                  page.goto(root+'/__end_worker_test__.html')
+                  assert page.evaluate('document.characterSet')=='UTF-8'
+                  page.add_script_tag(url=root+'/ui/engine.bundle.js')
+                  if mode=='mobile-emulation':
+                      cdp=context.new_cdp_session(page)
+                      cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
+                  reports[mode]=page.evaluate(js,fixture)
+                  reports[mode]['scope']='Real Chromium Worker, Pixel 7 viewport and 4x page CPU throttle; not calibrated physical Android or guaranteed Worker-target throttle' if mode=='mobile-emulation' else 'Real desktop Chromium Worker'
+                  Path('artifacts/end-mxnxt-001/browser-report.json').write_text(json.dumps(reports,indent=2,ensure_ascii=False),encoding='utf-8')
+                  context.close()
+              browser.close()
+          print(json.dumps(reports,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: end-mxnxt-001-build-worker-evidence
+          path: artifacts/end-mxnxt-001/
+          if-no-files-found: warn
+          retention-days: 14
