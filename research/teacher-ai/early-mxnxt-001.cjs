@@ -26,6 +26,7 @@ function choose(e,g){
  assert(!Object.hasOwn(input.observation,'referenceRngState'));assert(!input.observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!=='ai'&&(p.hand?.length||p.strategyDeckProfile)));
  return {a,receipts,ms:Date.now()-start};
 }
+const browserCases=[];
 async function fixture(e,mode){
  const rec=e.getReferenceEffectCatalog({includeExtensions:true}).records;
  const entries=[['45770',4],['45771',3],['45772',3],['45746',2],['49412',2],['46033',1],['49463',15],['49460',15],['49465',15]];
@@ -73,6 +74,10 @@ async function fixture(e,mode){
  // Resolve RECON through actual engine dispatch, then require the expected attachment.
  for(let step=0;step<8;step++){
    const row=choose(e,g);
+   if(process.env.EARLY_BROWSER_FIXTURES&&step===0){
+     const input=e.getAIPolicyOptions(g,'ai');
+     browserCases.push({mode,input,expected:row.a});
+   }
    // In the improved reserve cases, reorder both hidden decks/prizes and
    // replace one opponent hand card with one of their hidden deck cards.
    // The projected menu and selected action must remain identical.
@@ -121,6 +126,11 @@ assert.equal(generated,bundle.replace(strategy,()=>installed),'only the audited 
 const old=make(bundle),candidate=make(generated);
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 (async()=>{
+ if(process.env.EARLY_BROWSER_FIXTURES){
+   for(const mode of ['basic','stage1','win','benchKO','benchPressure'])await fixture(candidate,mode);
+   fs.writeFileSync(process.env.EARLY_BROWSER_FIXTURES,JSON.stringify(browserCases));
+   return;
+ }
  const rows=[];for(const mode of ['basic','basicHidden','basicHiddenReverse','stage1','stage2','noFlame','crystal','win','benchKO','benchPressure'])rows.push({mode,baseline:await fixture(old,mode),candidate:await fixture(candidate,mode)});
  console.log(JSON.stringify(rows,null,2));
  for(const {mode,candidate:c} of rows){
