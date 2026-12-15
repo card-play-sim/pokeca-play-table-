@@ -10,12 +10,17 @@ function choose(e,g){
  return {a,receipts,ms:Date.now()-start};
 }
 
-const source=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8'),bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+const git=require('node:child_process').execFileSync,base='4f0f30f513945c06c08fdec01d70f4988cd57bb2';
+try{git('git',['cat-file','-e',base]);}catch{git('git',['fetch','--depth=1','origin',base],{stdio:'inherit'});}
+const source=git('git',['show',base+':engine/pokeca_ai_strategy.cjs'],{encoding:'utf8'}),bundle=git('git',['show',base+':ui/engine.bundle.js'],{encoding:'utf8',maxBuffer:128*1024*1024});
 const helper="// Upper bound only: unknown prizes and unknown deck contents are not observable.\n// Printed starting energy counts minus known cards must never be called an exact deck count.\nfunction publicEnergyReserveUpper(own,type){\n const profile=own.strategyDeckProfile;\n if(profile?.size!==60||!Number.isInteger(profile.energy?.[type]))return null;\n const known=[...own.hand,...own.discard,...field(own).flatMap(c=>c.energyCards||[])];\n const counted=new Set(known.filter(c=>c.kind==='energy'&&c.energyType===type).map(id));\n return Math.max(0,Math.min(own.deckCount??60,profile.energy[type]-counted.size));\n}\nfunction isDeckEvolutionAcceleration(plan){\n return plan?.origin==='evolve'&&plan.mechanic==='MASS_ENERGY_ROUTE'&&plan.zone==='deck'&&\n   ['self','own'].includes(plan.target)&&!!plan.type&&!plan.anyEnergy&&!plan.topWindow&&!plan.windowCount&&!plan.heal&&\n   plan.commands?.join(',')==='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK';\n}\nfunction protectEvolutionAcceleration(input,runtime){\n const {observation:g,legalActions}=input,actor=g?.turnPlayer;\n if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||\n    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return input;\n const own=g.players.find(p=>p.id===actor);\n if(!own||!legalActions.some(a=>a.type==='end_turn'))return input;\n const kept=legalActions.filter(a=>{\n   if(a.type!=='use_ability')return true;\n   const plan=effectPlan(own,a,runtime);\n   return !isDeckEvolutionAcceleration(plan)||publicEnergyReserveUpper(own,plan.type)!==0;\n });\n return kept.length===legalActions.length?input:{...input,legalActions:kept};\n}\nfunction chooseExpiringEvolutionAcceleration(input,normal,runtime,expired){\n const {observation:g,legalActions}=input,actor=g?.turnPlayer;\n if(expired()||!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||\n    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;\n const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);\n // Initial scope: protect established terminal safety in late positions.\n if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||own.deckCount<=0)return normal;\n const candidates=[];let window=false;\n for(const a of legalActions){\n   if(expired())return normal;\n   if(a.type!=='use_ability'||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)continue;\n   const plan=effectPlan(own,a,runtime),holder=field(own).find(c=>id(c)===a.sourceInstanceId);\n   if(!holder||plan?.origin!=='evolve'||plan.mechanic!=='MASS_ENERGY_ROUTE'||plan.zone!=='deck'||\n      !['self','own'].includes(plan.target)||!plan.type||plan.anyEnergy||plan.topWindow||plan.windowCount||plan.heal||\n      plan.commands?.join(',')!=='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK')continue;\n   window=true;\n   if(publicEnergyReserveUpper(own,plan.type)===0)continue;\n   const eligible=field(own).filter(c=>(plan.target!=='self'||c===holder)&&(!plan.team||(c.species||c.name).startsWith(plan.team+'の'))&&(!plan.holderType||c.types?.includes(plan.holderType)));\n   const value=eligible.reduce((best,c)=>{\n     const supply=runtime.energyUnits(c).filter(u=>u.includes(plan.type)).length;\n     const need=Math.max(0,...(c.attacks||[]).map(m=>Array.isArray(m.cost)?m.cost.filter(t=>t===plan.type).length-supply:0));\n     return Math.max(best,need*(c===own.active?2:1));\n   },0);\n   if(value>0)candidates.push({a,value});\n }\n if(!window)return normal;\n // Resolve public terminal outcomes, including deterministic splash damage.\n // An unresolved attack is not assumed harmless.\n let uncertain=false;\n for(const move of legalActions.filter(a=>a.type==='attack_turn')){\n   if(expired())return normal;\n   const hit=runtime.previewAIAttack(g,actor,move,{evaluateKnockout:true,publicEnergyMove:true});\n   const terminal=runtime.previewAITerminal(g,actor,move);\n   if(terminal?.outcome==='win'||hit.exact&&hit.win)return move;\n   if(!hit.exact&&!terminal)uncertain=true;\n }\n return expired()||uncertain||!candidates.length?normal:candidates.sort((a,b)=>b.value-a.value)[0].a;\n}";
 const anchor="  if(expired())return normal;\n  // Evaluate free development searches before a non-winning attack or pass.";
 assert.equal(source.split(anchor).length,2);assert.equal(bundle.split(source).length,2);
 const patched=source.replace(anchor,()=>"  if(expired())return normal;\n  const expiring=chooseExpiringEvolutionAcceleration(input,normal,runtime,expired);\n  if(expiring!==normal){onProgress(expiring,{reason:'expiring_evolution_acceleration',transitions:0,depth:0});return expiring;}\n  // Evaluate free development searches before a non-winning attack or pass.").replace('function chooseTeacherProCandidate(input,',helper+'\nfunction chooseTeacherProCandidate(input,').replace('  input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);','  input=protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime);');
-const baseline=make(bundle),candidate=make(bundle.replace(source,()=>patched));
+const installed=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8'),generated=fs.readFileSync('ui/engine.bundle.js','utf8');
+assert.equal(installed,patched,'installed strategy differs from approved candidate');
+assert.equal(generated,bundle.replace(source,()=>installed),'unexpected generated changes');
+const baseline=make(bundle),candidate=make(generated);
 let e=baseline;
 const records=e.getReferenceEffectCatalog({includeExtensions:true}).records;
 const name=(n,filter=()=>true)=>{const candidates=records.filter(r=>r.name===n&&filter(r));const r=candidates.find(r=>r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan))||candidates[0];assert(r,'missing '+n);return r;};
@@ -85,7 +90,18 @@ async function probe(mode,count,manual){
     attackMenu:e.getAIPolicyOptions(x.g,'ai').legalActions.filter(a=>a.type==='attack_turn').map(a=>a.attackIndex),
     nextPunk:e.getAIPolicyOptions(x.g,'ai').legalActions.some(isPunk)};
  }
- return {mode,count,manual,compiled:!!punk.plan,window:p().active.referenceEvolutionWindow,ability:!!ability,first:{type:first.a.type,punk:isPunk(first.a),ms:first.ms,reason:first.receipts.map(r=>r.r.reason)},execution};
+ const follow=[];
+ if(e===candidate&&mode==='normal'&&count===2){
+   for(let i=0;i<12;i++){
+     const next=choose(e,x.g),a=next.a;
+     const result=await e.chooseAndDispatch(port,'ai',()=>a);
+     assert(result.ok&&result.transitionAudit?.ok,JSON.stringify(result.errors));
+     follow.push({type:a.type,ms:next.ms,attackIndex:a.attackIndex});
+     if(a.type==='attack_turn'||a.type==='end_turn')break;
+   }
+   assert.equal(follow.at(-1)?.type,'attack_turn',JSON.stringify(follow));
+ }
+ return {mode,count,manual,compiled:!!punk.plan,window:p().active.referenceEvolutionWindow,ability:!!ability,first:{type:first.a.type,punk:isPunk(first.a),ms:first.ms,reason:first.receipts.map(r=>r.r.reason)},execution,follow,status:x.g.status,winner:x.g.winner};
 }
 async function roles(mode){
  const x=setup(),{p,q,place,take,turn,act,evolve}=x;
@@ -120,8 +136,8 @@ async function roles(mode){
      if(count===2)assert(c.execution.attackMenu.includes(0),'attack after acceleration must be legal');
    }
    if(['knownZero','suppressed','win'].includes(mode))assert(!c.first.punk,JSON.stringify(c));
-   if(mode==='win')assert.equal(c.first.type,'attack_turn');
-   assert(c.first.ms<=5000);
+   if(mode==='win'){assert.equal(c.first.type,'attack_turn');assert.equal(c.winner,'ai');}
+   assert(c.first.ms<=5000&&c.follow.every(a=>a.ms<=5000)&&c.first.ms+c.follow.reduce((n,a)=>n+a.ms,0)<=10000);
  }
  assert(rows.some(r=>!r.baseline.first.punk&&r.candidate.first.punk&&r.count>0));
  console.log('MXO7_004_RESEARCH_PASS');
