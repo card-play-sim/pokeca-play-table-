@@ -9779,6 +9779,26 @@ function conserveSearchBench(input,runtime){
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
 }
 
+function chooseReconBeforeClosing(input,normal,runtime,expired){
+  const g=input.observation,actor=g?.turnPlayer;
+  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     !['attack_turn','end_turn'].includes(normal?.type)||!input.legalActions.includes(normal)||
+     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||own.hand.length>=8||!Number.isInteger(own.deckCount)||own.deckCount<5)return normal;
+  // Preserve proven wins and opaque attacks. The real draw/selection is
+  // dispatched by the canonical gateway; no hidden deck is inspected.
+  for(const action of input.legalActions.filter(a=>a.type==='attack_turn')){
+    if(expired())return normal;
+    const hit=runtime.previewAIAttack(g,actor,action,{evaluateKnockout:true,publicEnergyMove:true});
+    if(!hit.exact||hit.win)return normal;
+  }
+  return input.legalActions.find(a=>{
+    if(a.type!=='use_ability'||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)return false;
+    const plan=effectPlan(own,a,runtime);
+    return plan?.mechanic==='RECON'&&plan.commands?.join(',')==='SEARCH_DECK,ADD_TO_HAND,RETURN_TO_DECK';
+  })||normal;
+}
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime);
@@ -9810,7 +9830,10 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
     onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
     return information;
   }
-  return chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});
+  const selected=chooseTreeCandidate(input,normal,runtime,{expired,evaluate,onProgress,onEvaluate});
+  const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
+  if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
+  return recon;
 }
 
 module.exports = { chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
