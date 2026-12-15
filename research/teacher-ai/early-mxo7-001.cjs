@@ -53,6 +53,7 @@ function setup(){
  const evolve=(r,t)=>{turn('ai',t);const c=take(p(),r);p().hand.push(c);return act('ai',a=>a.type==='evolve'&&a.cardId===c.id&&a.targetInstanceId===p().active.id)};
  return {get g(){return g},p,q,take,place,port,turn,act,evolve};
 }
+const browserCases=[];
 async function roles(mode){
  const x=setup(),{p,q,place,take,turn,act,evolve}=x;
  place(p(),imp);place(q(),yvel);evolve(morg,4);turn('ai',6);
@@ -89,6 +90,7 @@ async function roles(mode){
    q().active.damage=q().active.hp-1;q().deck.push(...q().bench.splice(0));
  }
  const input=e.getAIPolicyOptions(x.g,'ai'),first=choose(e,x.g);
+ if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode,step:0,input,expected:first.a});
  const target=first.a.target==='active'?p().active:p().bench[first.a.target];
  const chosenName=target?.species||target?.name;
  const altered=JSON.parse(JSON.stringify(x.g));for(const side of altered.players){side.deck.reverse();side.prizeCards.reverse();}
@@ -100,6 +102,7 @@ async function roles(mode){
  if(e===candidate&&['roles','retreat'].includes(mode)){
    for(let i=0;i<12&&x.g.status==='active';i++){
      const next=choose(e,x.g),a=next.a;
+     if(process.env.EARLY_BROWSER_FIXTURES)browserCases.push({mode,step:i+1,input:e.getAIPolicyOptions(x.g,'ai'),expected:a});
      const result=await e.chooseAndDispatch(x.port,'ai',()=>a);
      assert(result.ok&&result.transitionAudit?.ok,JSON.stringify(result.errors));
      follow.push({type:a.type,source:a.sourceInstanceId,ms:next.ms,active:p().active?.name,remaining:p().active?.hp-p().active?.damage});
@@ -109,6 +112,13 @@ async function roles(mode){
  return {mode,follow,first:{type:first.a.type,target:chosenName,ms:first.ms,reason:first.receipts.map(r=>r.r.reason)},attachmentTargets:input.legalActions.filter(a=>a.type==='attach_energy').map(a=>a.target==='active'?p().active.name:p().bench[a.target]?.name),counterReady:afterAttach.some(a=>a.type==='use_ability'&&a.sourceInstanceId===m.id),retreatReady:afterAttach.some(a=>a.type==='retreat'),status:x.g.status,winner:x.g.winner};
 }
 (async()=>{
+ if(process.env.EARLY_BROWSER_FIXTURES){
+   e=candidate;
+   for(const mode of ['roles','powered','retreat','noEngine','win'])await roles(mode);
+   assert.equal(browserCases.length,10);
+   fs.writeFileSync(process.env.EARLY_BROWSER_FIXTURES,JSON.stringify(browserCases));
+   return;
+ }
  const rows=[];
  for(const mode of ['roles','powered','retreat','noEngine','win']){
    e=baseline;const b=await roles(mode);

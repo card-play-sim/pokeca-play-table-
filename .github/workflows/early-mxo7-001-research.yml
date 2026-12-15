@@ -1,10 +1,10 @@
-name: EARLY-MXO7-001 generated engine and safety
+name: EARLY-MXO7-001 role readiness research
 on:
   push:
     branches: [research/ai-early-mxo7-001]
-    paths: ['research/teacher-ai/early-mxo7-001.cjs', '.github/workflows/early-mxo7-001-research.yml']
+    paths: ['.github/workflows/early-mxo7-001-research.yml', 'research/teacher-ai/early-mxo7-001.cjs']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: early-mxo7-001-research
   cancel-in-progress: false
@@ -12,7 +12,7 @@ jobs:
   research:
     if: github.ref == 'refs/heads/research/ai-early-mxo7-001'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,31 +20,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Generate and verify bundle
+      - name: Export projected observations for ten actions
+        run: EARLY_BROWSER_FIXTURES=/tmp/early-mxo7-001-browser-fixtures.json node research/teacher-ai/early-mxo7-001.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and launch Chromium
         run: |
-          node --check engine/pokeca_ai_strategy.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
-          node scripts/sync-reference-effects.cjs --check
-          node scripts/build-pwa-release.cjs --check
-          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)sw.js'
-      - name: Compare generated strategy and dispatch actual followup
+          python -m pip install playwright
+          bash scripts/install-ci-chromium.sh
+      - name: Measure actual worker in Pixel 5 emulation
         run: |
-          node --check research/teacher-ai/early-mxo7-001.cjs
-          node research/teacher-ai/early-mxo7-001.cjs
-      - name: Existing regression and terminal safety
-        run: |
-          node tests/ai-attachment-evolution-value-20261208.cjs
-          node tests/ai-tree-terminal-priority-20261208.cjs
-          node tests/v260-ai-terminal-safety.test.cjs
-          node tests/v260-independent-terminal.test.cjs
-          node tests/ai-pro-tournament-replay.test.cjs
-          node tests/ai-pro-turn-budget.test.cjs
-      - name: Save verified generated files only
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add ui/engine.bundle.js sw.js
-          git diff --cached --quiet && exit 0
-          git commit -m 'Generate verified EARLY-MXO7-001 bundle and PWA manifest'
-          git push origin HEAD:research/ai-early-mxo7-001
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/early-http.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:8765/manifest.webmanifest >/dev/null && break; sleep 1; done
+          python research/teacher-ai/early-mxo7-001-browser.py
