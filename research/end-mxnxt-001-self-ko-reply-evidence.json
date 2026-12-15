@@ -1,0 +1,130 @@
+{
+  "base": "8d0e40a4487b9bc86f698df07c872aff9ad04907",
+  "scope": "V8 source-function unit checks with mock dependencies; no canonical engine or Worker integration; continuation implementation pending dedicated integration verification",
+  "passed": 14,
+  "total": 14,
+  "results": [
+    {
+      "label": "direct win preserved",
+      "outcome": "win",
+      "calls": [
+        "direct"
+      ]
+    },
+    {
+      "label": "ability then attack",
+      "outcome": "win",
+      "calls": [
+        "direct",
+        "preflight",
+        "terminal",
+        "follow"
+      ]
+    },
+    {
+      "label": "ability itself wins",
+      "outcome": "win",
+      "calls": [
+        "direct",
+        "preflight",
+        "terminal"
+      ]
+    },
+    {
+      "label": "self KO loses",
+      "outcome": "no_direct_win_found",
+      "calls": [
+        "direct",
+        "preflight",
+        "terminal"
+      ]
+    },
+    {
+      "label": "simultaneous draw",
+      "outcome": "no_direct_win_found",
+      "calls": [
+        "direct",
+        "preflight",
+        "terminal"
+      ]
+    },
+    {
+      "label": "illegal ability",
+      "outcome": "no_direct_win_found",
+      "calls": [
+        "direct",
+        "preflight"
+      ]
+    },
+    {
+      "label": "unknown followup",
+      "outcome": "unknown",
+      "calls": [
+        "direct",
+        "preflight",
+        "terminal"
+      ]
+    },
+    {
+      "label": "nonwinning followup",
+      "outcome": "unknown",
+      "calls": [
+        "direct",
+        "preflight",
+        "terminal",
+        "follow"
+      ]
+    },
+    {
+      "label": "private input refused",
+      "outcome": "unknown",
+      "calls": [
+        "direct"
+      ]
+    },
+    {
+      "label": "nonpublic target refused",
+      "outcome": "unknown",
+      "calls": [
+        "direct"
+      ]
+    },
+    {
+      "label": "nonmatching effect excluded",
+      "outcome": "no_direct_win_found",
+      "calls": [
+        "direct"
+      ]
+    },
+    {
+      "label": "budget exhausted",
+      "outcome": "unknown",
+      "calls": [
+        "direct"
+      ]
+    },
+    {
+      "label": "deadline after preflight",
+      "outcome": "unknown",
+      "calls": [
+        "direct",
+        "preflight"
+      ]
+    },
+    {
+      "label": "deadline after ability",
+      "outcome": "unknown",
+      "calls": [
+        "direct",
+        "preflight",
+        "terminal"
+      ]
+    }
+  ],
+  "limitations": [
+    "one public self-KO ability only",
+    "shared 24 candidate cap",
+    "no unknown hand or discretionary promotion",
+    "no canonical speed measurements"
+  ]
+}

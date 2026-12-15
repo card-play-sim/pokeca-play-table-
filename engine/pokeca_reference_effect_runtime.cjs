@@ -7300,7 +7300,7 @@ function publicAcceleration(plan,action){
 
  // END-MXNXT-001. Scope: public, currently payable direct attacks only.
  // Absence of a proof is not safety against an unknown hand or ability.
-function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24}={}){
+function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24,budget={remaining:limit}}={}){
  if(!observation?.referenceEffectValidation||observation.turnPlayer!==actor||observation.status!=='active'||
     observation.pendingReferenceChoice||observation.pendingPrizeSelection||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return 'unknown';
@@ -7309,8 +7309,8 @@ function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24}={})
  p.hand=Array.from({length:p.handCount},(_,i)=>({id:'ai-reply-hand:'+i,kind:'unknown'}));
  let used=0,unknown=false;
  const check=a=>{
-  if(expired()||used>=limit){unknown=true;return false;}
-  used++;
+  if(expired()||used>=limit||budget.remaining<=0){unknown=true;return false;}
+  used++;budget.remaining--;
   const pre=preflight(g,actor,a);
   if(expired()||!pre.handled){unknown=true;return false;}
   if(pre.errors.length)return false;
@@ -7342,14 +7342,60 @@ function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24}={})
   if(interrupted||expired())return 'unknown';
   rows.sort((a,b)=>b.score-a.score);
   for(const row of rows){
-   if(expired()||used>=limit){unknown=true;break;}
+   if(expired()||used>=limit||budget.remaining<=0){unknown=true;break;}
    if(check({...base,selections:{allocation:row.allocation}}))return 'win';
   }
  }
  return unknown||expired()?'unknown':'no_direct_win_found';
 }
 
-function previewAITerminal(observation,actor,action,{followup=null,includeReply=false}={}){
+// END-MXNXT-001: one public self-KO counter ability, then a payable attack.
+// Both branches share the proof budget; no hypothetical hand or second ability.
+function previewAIReplyThreatWithAbilities(observation,actor,{expired=()=>false,limit=24}={}){
+ const budget={remaining:limit};
+ const direct=previewAIReplyThreat(observation,actor,{expired,limit,budget});
+ if(direct==='win'||expired())return expired()?'unknown':direct;
+ if(!observation?.referenceEffectValidation||observation.turnPlayer!==actor||observation.status!=='active'||
+    observation.pendingReferenceChoice||observation.pendingPrizeSelection||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return 'unknown';
+ const g=copy(observation),p=player(g,actor),o=opponent(g,actor);
+ if(!p.active||!o.active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120)return 'unknown';
+ p.hand=Array.from({length:p.handCount},(_,i)=>({id:'ai-reply-hand:'+i,kind:'unknown'}));
+ let unknown=direct==='unknown';
+ for(const holder of field(p))for(const effect of enabledAbilities(g,holder)){
+  if(expired())return 'unknown';
+  const plan=effect.plan;
+  if(plan?.mechanic!=='MASS_PLACE_COUNTERS'||plan.selfKnockout!==true||
+     plan.commands?.join(',')!=='ADD_STATE,PLACE_DAMAGE_COUNTERS'||plan.target!=='choice'||
+     plan.predicate||plan.discardSourceEnergy)continue;
+  const req=requests(g,actor,holder,effect);
+  if(req.length!==1||req[0].key!=='target'||req[0].kind!=='CARD'||req[0].min!==1||req[0].max!==1){unknown=true;continue;}
+  for(const target of req[0].candidates){
+   if(expired()||budget.remaining<=0)return 'unknown';
+   if(!field(o).some(mon=>id(mon)===id(target))){unknown=true;continue;}
+   budget.remaining--;
+   const a={type:'use_ability',sourceInstanceId:id(holder),abilityId:effect.effectId,selections:{target:[id(target)]}};
+   const pre=preflight(g,actor,a);
+   if(expired())return 'unknown';
+   if(!pre?.handled){unknown=true;continue;}
+   if(pre.errors.length)continue;
+   const hit=previewAITerminal(g,actor,a,{includeContinuation:true});
+   if(expired())return 'unknown';
+   if(!hit){unknown=true;continue;}
+   if(hit.outcome==='win')return 'win';
+   if(hit.outcome==='loss'||hit.outcome==='draw')continue;
+   if(!hit.continuation){unknown=true;continue;}
+   const follow=previewAIReplyThreat(hit.continuation,actor,{expired,limit,budget});
+   if(expired())return 'unknown';
+   if(follow==='win')return 'win';
+   // More than one ability could still be required; do not prove safety.
+   unknown=true;
+  }
+ }
+ return unknown||expired()?'unknown':'no_direct_win_found';
+}
+
+function previewAITerminal(observation,actor,action,{followup=null,includeReply=false,includeContinuation=false}={}){
  if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
  const own=player(observation,actor);
@@ -7387,6 +7433,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
   // Full-pile selection remains deterministic. For reply forecasting only,
   // also resolve a mandatory partial selection when every slot is opaque
   // and the current attack is waiting only for the prize count.
+  const publicSelfCounter=ability?.mechanic==='MASS_PLACE_COUNTERS'&&ability.selfKnockout===true&&ability.commands?.join(',')==='ADD_STATE,PLACE_DAMAGE_COUNTERS'&&ability.target==='choice'&&!ability.predicate&&!ability.discardSourceEnergy;
   let partialPrizeResolved=false;
   for(let i=0;i<2;i++){
    const pending=next.pendingPrizeSelection;
@@ -7394,8 +7441,9 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
    const recipient=player(next,pending.playerId);
    let slots=recipient.prizeSlots?.flatMap((slot,i)=>slot?[i]:[])||[];
    if(pending.count!==recipient.prizes){
-    if(!includeReply||pending.playerId!==actor||next.turnPlayer!==actor||
-       next.referenceAttackTurnPending!==actor||next.pendingReferenceChoice||
+    const replyPrize=includeReply&&pending.playerId===actor&&next.referenceAttackTurnPending===actor;
+    const abilityPrize=includeContinuation&&publicSelfCounter&&!next.attackUsed;
+    if(!(replyPrize||abilityPrize)||next.turnPlayer!==actor||next.pendingReferenceChoice||
        next.referenceHandResetAfterPrize||!Number.isSafeInteger(pending.count)||
        pending.count<=0||pending.count>=recipient.prizes||
        next.players.some(side=>side.faceUpPrizes?.some(Boolean)||Object.values(side.referenceFaceUpPrizes||{}).some(Boolean))||
@@ -7413,7 +7461,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
   }
   // Do not infer a result from a chance-dependent or hidden effect after
   // taking arbitrary opaque slots. Ordinary automatic draw uses opaque cards.
-  if(partialPrizeResolved&&next.history.slice(observation.history.length).some(e=>
+  if((partialPrizeResolved||includeContinuation&&publicSelfCounter)&&next.history.slice(observation.history.length).some(e=>
      privateAIPreviewCommands.has(e.details?.command)||e.details?.command==='CHECKUP_COIN_FLIP'))return null;
   let outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
   // For simultaneous KOs the remaining mandatory prize count, not card
@@ -7456,7 +7504,17 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
     side.deck=[];side.prizeCards=[];side.hand=[];delete side.strategyDeckProfile;
    }
   }
-  return {outcome,taken,knockouts:knockouts.length,...(follow?{follow}: {}),...(reply?{reply}:{})};
+  let continuation=null;
+  if(includeContinuation&&publicSelfCounter&&!outcome&&next.status==='active'&&next.turnPlayer===actor&&
+     next.turnNumber===observation.turnNumber&&!next.attackUsed&&!next.pendingReferenceChoice&&!next.pendingPrizeSelection&&
+     !next.referenceAttackTurnPending&&!Object.hasOwn(next,'referenceRngState')){
+   continuation=copy(next);
+   for(const side of continuation.players){
+    side.deckCount=side.deck.length;side.handCount=side.hand.length;
+    side.deck=[];side.prizeCards=[];side.hand=[];delete side.strategyDeckProfile;
+   }
+  }
+  return {outcome,taken,knockouts:knockouts.length,...(follow?{follow}: {}),...(reply?{reply}:{}),...(continuation?{continuation}:{})};
  }catch(_){/* The public projection could not resolve this action. */}
  finally{publicAIPreviewGames.delete(next);}
  return null;
@@ -7641,4 +7699,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAIReplyThreat,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAIReplyThreat:previewAIReplyThreatWithAbilities,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
