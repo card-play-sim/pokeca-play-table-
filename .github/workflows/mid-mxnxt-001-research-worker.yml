@@ -1,0 +1,100 @@
+name: MID-MXNXT-001 research build and real Worker
+on:
+  push:
+    branches: [research/ai-mid-mxnxt-001]
+    paths:
+      - '.github/workflows/mid-mxnxt-001-research-worker.yml'
+      - 'research/teacher-ai/mid-mxnxt-001-real-worker.js'
+permissions:
+  contents: read
+concurrency:
+  group: mid-mxnxt-001-research-worker
+  cancel-in-progress: false
+jobs:
+  build-worker:
+    if: github.ref == 'refs/heads/research/ai-mid-mxnxt-001'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Existing canonical generators and parity checks
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-teacher-browser.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node scripts/check-reference-bundle-sync.cjs
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const b=fs.readFileSync('ui/engine.bundle.js','utf8');
+          for(const n of ['pokeca_ai_port','pokeca_ai_strategy','pokeca_reference_effect_runtime']){
+            const m='"'+n+'":function(require,module,exports){\n',a=b.indexOf(m)+m.length,e=b.indexOf('\n},"pokeca_',a);
+            assert(a>=m.length&&e>a,n);
+            assert.equal(b.slice(a,e).trimEnd(),fs.readFileSync('engine/'+n+'.cjs','utf8').trimEnd(),n);
+          }
+          NODE
+          node tests/ai-pro-turn-budget.test.cjs
+          node tests/v260-ai-terminal-safety.test.cjs
+          mkdir -p artifacts/mid-mxnxt-001
+          sha256sum ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json > artifacts/mid-mxnxt-001/generated-sha256.txt
+          git diff --stat > artifacts/mid-mxnxt-001/generated-diff.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          bash scripts/install-ci-chromium.sh
+      - name: Actual Chromium Worker and canonical dispatch
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/mid-mxnxt-http.log 2>&1 &
+          python <<'PY'
+          import json,time,urllib.request
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          root='http://127.0.0.1:8765'
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen(root+'/ui/teacher-pro-worker.js',timeout=1).close()
+                  break
+              except OSError:
+                  time.sleep(.25)
+          else:
+              raise RuntimeError('local server unavailable')
+          reports={}
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True)
+              for mode in ('desktop','mobile-emulation'):
+                  context=browser.new_context(**(p.devices['Pixel 7'] if mode=='mobile-emulation' else {}))
+                  page=context.new_page()
+                  # Explicit UTF-8 HTML, not a navigation to a JS resource.
+                  page.route(root+'/__mid_worker_test__.html',lambda route: route.fulfill(status=200,content_type='text/html; charset=utf-8',body='<!doctype html><html><head><meta charset="UTF-8"><title>MID Worker</title></head><body></body></html>'))
+                  page.goto(root+'/__mid_worker_test__.html')
+                  assert page.evaluate('document.characterSet')=='UTF-8'
+                  page.add_script_tag(url=root+'/ui/engine.bundle.js?build=261')
+                  page.add_script_tag(url=root+'/research/teacher-ai/mid-mxnxt-001-real-worker.js')
+                  assert page.evaluate("Pokeca.getReferenceEffectCatalog().records.some(r => r.officialCardId == '49463' && r.name === '\\u57fa\\u672c\\u8d85\\u30a8\\u30cd\\u30eb\\u30ae\\u30fc')"), 'UTF-8 card identity mismatch'
+                  if mode=='mobile-emulation':
+                      cdp=context.new_cdp_session(page)
+                      cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
+                  reports[mode]=page.evaluate('runMidWorkerRegression()')
+                  reports[mode]['scope']='Real Chromium Worker; mobile viewport and 4x page-target CPU throttle, not calibrated Android hardware or guaranteed Worker-target throttle.' if mode=='mobile-emulation' else 'Real desktop Chromium Worker.'
+                  Path('artifacts/mid-mxnxt-001/browser-report.json').write_text(json.dumps(reports,indent=2,ensure_ascii=False))
+                  context.close()
+              browser.close()
+          print(json.dumps(reports,indent=2,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mid-mxnxt-001-build-worker-evidence
+          path: artifacts/mid-mxnxt-001/
+          if-no-files-found: warn
+          retention-days: 14
