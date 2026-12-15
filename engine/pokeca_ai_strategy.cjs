@@ -1234,6 +1234,33 @@ function conserveSearchBench(input,runtime){
   return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
 }
 
+// Marginal role readiness, shared with the existing typed-attack attachment
+// comparison. Require visible counter accumulation and counter-transfer roles
+// before giving the lock attacker or counter holder a development premium.
+function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
+ if(!energy||energy.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY'||expired())return 0;
+ const abilities=c=>runtime.record(c)?.abilities||[];
+ const board=field(own);
+ const engine=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility'));
+ const transfer=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket));
+ if(!engine||!transfer)return 0;
+ const before=runtime.energyUnits(target);
+ const after=runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]});
+ if(target===own.active&&hp(target)<=30&&abilities(target).some(x=>x.plan?.mechanic==='BENCH_NON_RULE_PROTECTION')){
+   const next=runtime.previewAITransition(g,own.id,a,{tactical:true});
+   if(next&&!expired()&&runtime.previewAIOptions(next,own.id,{preparations:12,attacks:0,includeEffects:true,tactical:true}).next.some(m=>m.type==='retreat'))return 140;
+ }
+ if(energy.energyType==='悪'&&!before.some(u=>u.includes('悪'))&&after.some(u=>u.includes('悪'))&&
+    abilities(target).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket)){
+   const next=runtime.previewAITransition(g,own.id,a,{tactical:true});
+   if(next&&!expired()&&runtime.publicCounterTransferReady(next,own.id,id(target))&&!runtime.publicCounterTransferReady(g,own.id,id(target)))return 100;
+ }
+ // A one-energy retreat lock is valuable when the public opposing active
+ // has no attached energy. Do not award the bonus for redundant attachments.
+ if(before.length===0&&after.length===1&&runtime.energyUnits(enemy.active).length===0&&
+    runtime.record(target)?.attacks?.some(m=>m.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&m.cost?.length===1&&after[0].includes(m.cost[0])))return 65;
+ return 0;
+}
 function chooseMainAttackAttachment(input,normal,runtime,expired){
   const g=input.observation,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -1287,7 +1314,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         best=Math.max(best,Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1));
       }
     }
-    return best;
+    return Math.max(best,roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired));
   }
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);let damage=0;const knockouts=[];
   for(const a of direct){

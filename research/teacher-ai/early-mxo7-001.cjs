@@ -10,13 +10,18 @@ function choose(e,g){
  return {a,receipts,ms:Date.now()-start};
 }
 
-const source=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8'),bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
+const git=require('node:child_process').execFileSync,base='4f0f30f513945c06c08fdec01d70f4988cd57bb2';
+try{git('git',['cat-file','-e',base]);}catch{git('git',['fetch','--depth=1','origin',base],{stdio:'inherit'});}
+const source=git('git',['show',base+':engine/pokeca_ai_strategy.cjs'],{encoding:'utf8'}),bundle=git('git',['show',base+':ui/engine.bundle.js'],{encoding:'utf8',maxBuffer:128*1024*1024});
 const helper="// Marginal role readiness, shared with the existing typed-attack attachment\n// comparison. Require visible counter accumulation and counter-transfer roles\n// before giving the lock attacker or counter holder a development premium.\nfunction roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){\n if(!energy||energy.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY'||expired())return 0;\n const abilities=c=>runtime.record(c)?.abilities||[];\n const board=field(own);\n const engine=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility'));\n const transfer=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket));\n if(!engine||!transfer)return 0;\n const before=runtime.energyUnits(target);\n const after=runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]});\n if(target===own.active&&hp(target)<=30&&abilities(target).some(x=>x.plan?.mechanic==='BENCH_NON_RULE_PROTECTION')){\n   const next=runtime.previewAITransition(g,own.id,a,{tactical:true});\n   if(next&&!expired()&&runtime.previewAIOptions(next,own.id,{preparations:12,attacks:0,includeEffects:true,tactical:true}).next.some(m=>m.type==='retreat'))return 140;\n }\n if(energy.energyType==='悪'&&!before.some(u=>u.includes('悪'))&&after.some(u=>u.includes('悪'))&&\n    abilities(target).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket)){\n   const next=runtime.previewAITransition(g,own.id,a,{tactical:true});\n   if(next&&!expired()&&runtime.publicCounterTransferReady(next,own.id,id(target))&&!runtime.publicCounterTransferReady(g,own.id,id(target)))return 100;\n }\n // A one-energy retreat lock is valuable when the public opposing active\n // has no attached energy. Do not award the bonus for redundant attachments.\n if(before.length===0&&after.length===1&&runtime.energyUnits(enemy.active).length===0&&\n    runtime.record(target)?.attacks?.some(m=>m.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&m.cost?.length===1&&after[0].includes(m.cost[0])))return 65;\n return 0;\n}\n";
 const marker="function chooseMainAttackAttachment(input,normal,runtime,expired){",old="    let best=0;\n    for(const r of routes){",end="    return best;\n  }\n  const direct=input.legalActions";
 for(const a of [marker,old,end])assert.equal(source.split(a).length,2);
 const patched=source.replace(marker,()=>helper+marker).replace(old,()=>old).replace(end,()=>"    return Math.max(best,roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired));\n  }\n  const direct=input.legalActions");
 assert.equal(bundle.split(source).length,2);
-const baseline=make(bundle),candidate=make(bundle.replace(source,()=>patched));
+const installed=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8'),generated=fs.readFileSync('ui/engine.bundle.js','utf8');
+assert.equal(installed,patched,'installed strategy differs from approved candidate');
+assert.equal(generated,bundle.replace(source,()=>installed),'unexpected generated changes');
+const baseline=make(bundle),candidate=make(generated);
 let e=baseline;
 const records=e.getReferenceEffectCatalog({includeExtensions:true}).records;
 const name=(n,filter=()=>true)=>{const candidates=records.filter(r=>r.name===n&&filter(r));const r=candidates.find(r=>r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan))||candidates[0];assert(r,'missing '+n);return r;};
@@ -83,7 +88,18 @@ async function roles(mode){
  const foe=altered.players.find(s=>s.id==='you');if(foe.hand.length&&foe.deck.length)[foe.hand[0],foe.deck[0]]=[foe.deck[0],foe.hand[0]];
  assert.equal(JSON.stringify(e.getAIPolicyOptions(altered,'ai')),JSON.stringify(input));assert.equal(JSON.stringify(choose(e,altered).a),JSON.stringify(first.a));
  const result=await e.chooseAndDispatch(x.port,'ai',()=>first.a);assert(result.ok&&result.transitionAudit?.ok,JSON.stringify(result.errors));
- return {mode,first:{type:first.a.type,target:chosenName,ms:first.ms,reason:first.receipts.map(r=>r.r.reason)},attachmentTargets:input.legalActions.filter(a=>a.type==='attach_energy').map(a=>a.target==='active'?p().active.name:p().bench[a.target]?.name),counterReady:e.getAIPolicyOptions(x.g,'ai').legalActions.some(a=>a.type==='use_ability'&&a.sourceInstanceId===m.id),retreatReady:e.getAIPolicyOptions(x.g,'ai').legalActions.some(a=>a.type==='retreat'),status:x.g.status,winner:x.g.winner};
+ const afterAttach=e.getAIPolicyOptions(x.g,'ai').legalActions;
+ const follow=[];
+ if(e===candidate&&['roles','retreat'].includes(mode)){
+   for(let i=0;i<12&&x.g.status==='active';i++){
+     const next=choose(e,x.g),a=next.a;
+     const result=await e.chooseAndDispatch(x.port,'ai',()=>a);
+     assert(result.ok&&result.transitionAudit?.ok,JSON.stringify(result.errors));
+     follow.push({type:a.type,source:a.sourceInstanceId,ms:next.ms});
+     if(a.type==='attack_turn'||a.type==='end_turn')break;
+   }
+ }
+ return {mode,follow,first:{type:first.a.type,target:chosenName,ms:first.ms,reason:first.receipts.map(r=>r.r.reason)},attachmentTargets:input.legalActions.filter(a=>a.type==='attach_energy').map(a=>a.target==='active'?p().active.name:p().bench[a.target]?.name),counterReady:afterAttach.some(a=>a.type==='use_ability'&&a.sourceInstanceId===m.id),retreatReady:afterAttach.some(a=>a.type==='retreat'),status:x.g.status,winner:x.g.winner};
 }
 (async()=>{
  const rows=[];
@@ -99,7 +115,9 @@ async function roles(mode){
    if(mode==='retreat')assert(c.first.type==='attach_energy'&&c.first.target===shay.name&&c.retreatReady,JSON.stringify(c));
    if(mode==='noEngine')assert.equal(JSON.stringify([c.first.type,c.first.target]),JSON.stringify([b.first.type,b.first.target]));
    if(mode==='win')assert(c.first.type==='attack_turn'&&c.winner==='ai',JSON.stringify(c));
-   assert(c.first.ms<=5000);
+   if(mode==='roles')assert(c.follow.some(a=>a.type==='use_ability'),JSON.stringify(c));
+   if(mode==='retreat')assert(c.follow.some(a=>a.type==='retreat'),JSON.stringify(c));
+   assert(c.first.ms<=5000&&c.follow.every(a=>a.ms<=5000)&&c.first.ms+c.follow.reduce((n,a)=>n+a.ms,0)<=10000);
  }
  console.log('MXO7_001_RESEARCH_PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
