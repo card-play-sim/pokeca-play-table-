@@ -1,0 +1,78 @@
+{
+  "case": "END-MXNXT-001",
+  "status": "RESEARCH_VALIDATED_FOR_INTEGRATION",
+  "mainAtReview": "242eb25aecc5c1ca9b422674a0b7c4016cc9172b",
+  "testedSource": "1c54f9ac33c860d265a2153b3e897234e2c5a32c",
+  "fullTurnWorkflow": "33407b041f8e27261f848de3bc2a2149739278a5",
+  "branch": "research/end-mxnxt-001-public-reply",
+  "engineFiles": [
+    "engine/pokeca_ai_strategy.cjs",
+    "engine/pokeca_reference_effect_runtime.cjs"
+  ],
+  "scope": "public next-turn terminal risk, conditional gust risk, partial prizes and public self-KO ability continuation, bounded deadline and private-state rejection",
+  "canonical": {
+    "run": 49558016025,
+    "job": 152589744883,
+    "artifact": 16886409287,
+    "artifactSha256": "98d3a2754841f6968ef167843b74368655e8b077f39be1ce56473383b6341a87",
+    "accepted": 6270,
+    "unchangedBlocked": 87,
+    "canonicalCases": 12,
+    "crossFamilySeeds": 64,
+    "rejected": 1644,
+    "legalAfterRejection": 2211,
+    "realWorkerLegal": 6,
+    "privateRejected": 6,
+    "generatedFiles": "artifact generated-files.tar.gz and generated-sha256.txt; not checked into branch",
+    "maxWorkerRequestMs": 265.2
+  },
+  "fullTurn": {
+    "run": 49558830867,
+    "job": 152592618448,
+    "artifact": 16888935183,
+    "artifactSha256": "6421f830511aafa8e185e3e94802bcbf1ba41326030696c06c98863500021a3c",
+    "shaChecks": 5,
+    "turnsCompleted": 6,
+    "legalActions": 20,
+    "desktopTurnMs": [
+      361.7,
+      356.4,
+      357.9
+    ],
+    "mobileTurnMs": [
+      708.6,
+      652.5,
+      660.5
+    ],
+    "maxActionMs": 522.4,
+    "limits": {
+      "actionMs": 5000,
+      "turnMs": 10000
+    },
+    "scope": "Real Chromium Worker, Pixel 7 viewport and 4x page-target CPU throttling; not physical Android or guaranteed Worker-target throttling. Three fixtures per mode, not general win rate or exhaustive timing."
+  },
+  "integration": {
+    "overlap": [
+      "chooseTeacherProCandidate in engine/pokeca_ai_strategy.cjs",
+      "previewAITerminal in engine/pokeca_reference_effect_runtime.cjs"
+    ],
+    "instruction": "Preserve independently validated early/mid changes, resolve conflicts without wholesale overwrite, use canonical generators for combined sources, run existing mandatory release gates on integrated head; no duplicate research CI. Artifact expiration 2026-12-29; retain evidence before expiration.",
+    "reproduce": [
+      "node scripts/build-effect-extensions.cjs --check",
+      "node scripts/sync-reference-effects.cjs",
+      "node scripts/build-teacher-browser.cjs",
+      "node scripts/build-pwa-release.cjs",
+      "node scripts/sync-reference-effects.cjs --check",
+      "node scripts/build-teacher-browser.cjs --check",
+      "node scripts/build-pwa-release.cjs --check",
+      "node scripts/check-reference-bundle-sync.cjs"
+    ],
+    "limitations": [
+      "Physical Android untested; broader combined regression and Pages verification are publication-team gates.",
+      "Research workflows and evidence files are not necessary production runtime changes.",
+      "Existing 87 BLOCKED extension results reproduced, not newly playable.",
+      "Generated files are stored in CI artifact, not committed to branch; final integrated artifacts must be generated from combined sources."
+    ]
+  },
+  "publication": false
+}
