@@ -1,20 +1,35 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_302933265241330C:cdd959dbd9333a7ad16b66b420eea89b97815e8b8a4c13080b4d64ae3d22f713",
   "taskFingerprint": "cdd959dbd9333a7ad16b66b420eea89b97815e8b8a4c13080b4d64ae3d22f713",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "6b1ead59-2457-4a7a-8e57-6a71388bd880",
-  "status": "BLOCKED",
+  "executionFingerprint": "9d344435afc82a181f61e442ae1e0361d3cd3cd24aeb5482b1e5a622eb2278c2",
+  "attemptId": "3b7a0dd1-762a-4467-b141-e8b1f7dc2261",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "50691:ability:ライフバインド:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "id": "50691",
+          "seed": 70,
+          "counts": {
+            "actions": 12,
+            "parity": 2,
+            "rollbacks": 4,
+            "restores": 2
+          },
+          "activePrevented": true,
+          "benchHealed": 20,
+          "ownHealed": 20
+        }
       }
     ]
   },
-  "checksum": "5a17b45ec14e7c648c6b8ce75f075d0aa4d6727b34f725e122516931bffd488a"
+  "checksum": "f0775ca8822559a4f204df2739b1fb59d12b0ad7b354e6c38a266e8e4db11b40"
 }
