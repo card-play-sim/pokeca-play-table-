@@ -9,6 +9,7 @@ function choose(e,g){
  assert(!Object.hasOwn(input.observation,'referenceRngState'));assert(!input.observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!=='ai'&&(p.hand?.length||p.strategyDeckProfile)));
  return {a,receipts,ms:Date.now()-start};
 }
+const browserCases=[];
 async function fixture(e,mode){
  const rec=e.getReferenceEffectCatalog({includeExtensions:true}).records;
  const suppressor=rec.find(r=>r.category==='pokemon'&&r.facts?.basic&&r.abilities?.some(a=>a.plan?.mechanic==='ACTIVE_OPPONENT_ABILITY_SUPPRESSION')&&r.attacks?.every(a=>a.plan));
@@ -57,6 +58,9 @@ async function fixture(e,mode){
  const sequence=[];let attack=false,damage=null,hiddenInvariant=null,finished=false;
  for(let i=0;i<8;i++){
    const row=choose(e,g),a=row.a,recon=isRecon(a);
+   if(process.env.EARLY_BROWSER_FIXTURES){
+     browserCases.push({mode,step:i,input:e.getAIPolicyOptions(g,'ai'),expected:a});
+   }
    if(i===0&&['attack','double'].includes(mode)){
      const altered=JSON.parse(JSON.stringify(g));
      for(const side of altered.players){side.deck.reverse();side.prizeCards.reverse();}
@@ -96,6 +100,12 @@ assert.equal(installed,candidateSource,'installed strategy differs from audited 
 assert.equal(generated,bundle.replace(source,()=>installed),'unexpected generated bundle differences');
 const old=make(bundle),candidate=make(generated);
 (async()=>{
+ if(process.env.EARLY_BROWSER_FIXTURES){
+   for(const mode of ['attack','double','pass','used','disabled','lowDeck','win'])await fixture(candidate,mode);
+   assert.equal(browserCases.length,12);
+   fs.writeFileSync(process.env.EARLY_BROWSER_FIXTURES,JSON.stringify(browserCases));
+   return;
+ }
  const rows=[];
  for(const mode of ['attack','double','pass','used','disabled','lowDeck','win'])rows.push({mode,baseline:await fixture(old,mode),candidate:await fixture(candidate,mode)});
  console.log(JSON.stringify(rows,null,2));
