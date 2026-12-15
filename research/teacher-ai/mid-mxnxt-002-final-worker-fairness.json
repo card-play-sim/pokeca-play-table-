@@ -1,0 +1,193 @@
+{
+  "case": "MID-MXNXT-002",
+  "base": "3840926263df9c4dcf7a1b066d5b0d54a3e65f03",
+  "tested": "37b893a968bddc43e2da4d50df9cec02e01e445e",
+  "scope": "Actual generated v261 worker handler and evaluator in isolated V8 with importScripts/postMessage shims; exact base ui/engine.bundle.js with three module substitutions from tested commit; canonical controller dispatch and audit. Date.now millisecond clock. No actual browser Worker, native build, Android or CI.",
+  "fixture": {
+    "seed": 123,
+    "rng": "LCG 1664525,1013904223 unsigned 32-bit",
+    "turn": 17,
+    "firstPlayer": "ai",
+    "cards": [
+      [
+        "ドラメシヤ",
+        4
+      ],
+      [
+        "ドロンチ",
+        4
+      ],
+      [
+        "ドラパルトex",
+        4
+      ],
+      [
+        "マシマシラ",
+        4
+      ],
+      [
+        "基本超エネルギー",
+        20
+      ],
+      [
+        "基本悪エネルギー",
+        24
+      ]
+    ],
+    "construction": "Both sides active Dragapult ex with Psychic, one bench Munkidori with Darkness (AI Psychic for noDark). Active damage AI 60 except noDamage=0, enemy 260 combo/attackWin, 300 activeKO, otherwise 0; opponent bench damage 90 combo/benchKO/win/attackWin, otherwise 0. Hand 4, prizes 6 except AI win=1 and attackWin=2. Canonical refresh, audit, getAIPolicyOptions; worker build 261 budget 900ms; actual chosen action dispatched, second decision and dispatch if ability leaves AI turn. Constructed fixture, not tournament benchmark."
+  },
+  "loadMs": 280,
+  "imports": 1,
+  "rows": [
+    {
+      "kind": "combo",
+      "action": "use_ability",
+      "ms": 98,
+      "followMs": 6,
+      "taken": 3,
+      "winner": "ai",
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true,
+      "follow": "attack_turn",
+      "followLegal": true,
+      "followDispatch": true
+    },
+    {
+      "kind": "benchKO",
+      "action": "use_ability",
+      "ms": 60,
+      "followMs": 22,
+      "taken": 1,
+      "winner": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true,
+      "follow": "attack_turn",
+      "followLegal": true,
+      "followDispatch": true
+    },
+    {
+      "kind": "win",
+      "action": "use_ability",
+      "ms": 46,
+      "followMs": null,
+      "taken": 1,
+      "winner": "ai",
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true
+    },
+    {
+      "kind": "attackWin",
+      "action": "attack_turn",
+      "ms": 6,
+      "followMs": null,
+      "taken": 2,
+      "winner": "ai",
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true
+    },
+    {
+      "kind": "noDamage",
+      "action": "attack_turn",
+      "ms": 27,
+      "followMs": null,
+      "taken": 0,
+      "winner": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true
+    },
+    {
+      "kind": "noDark",
+      "action": "attack_turn",
+      "ms": 28,
+      "followMs": null,
+      "taken": 0,
+      "winner": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true
+    },
+    {
+      "kind": "activeKO",
+      "action": "use_ability",
+      "ms": 60,
+      "followMs": 25,
+      "taken": 2,
+      "winner": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true,
+      "follow": "attack_turn",
+      "followLegal": true,
+      "followDispatch": true
+    },
+    {
+      "kind": "normal",
+      "action": "use_ability",
+      "ms": 81,
+      "followMs": 21,
+      "taken": 0,
+      "winner": null,
+      "legal": true,
+      "inputUnchanged": true,
+      "dispatch": true,
+      "finalAudit": true,
+      "follow": "attack_turn",
+      "followLegal": true,
+      "followDispatch": true
+    }
+  ],
+  "fairness": [
+    {
+      "key": "opponentHand",
+      "rejected": true,
+      "error": "Invalid AI Pro observation"
+    },
+    {
+      "key": "opponentDeck",
+      "rejected": true,
+      "error": "Invalid AI Pro observation"
+    },
+    {
+      "key": "prizeCards",
+      "rejected": true,
+      "error": "Invalid AI Pro observation"
+    },
+    {
+      "key": "referenceRngState",
+      "rejected": true,
+      "error": "Invalid AI Pro observation"
+    },
+    {
+      "key": "opponentProfile",
+      "rejected": true,
+      "error": "Invalid AI Pro observation"
+    },
+    {
+      "key": "hiddenShuffle",
+      "sameObservation": true,
+      "sameLegal": true,
+      "sameAction": true,
+      "audit": true,
+      "method": "reverse opponent deck and prizes, exchange one opponent hand card with one deck card; preserve public counts"
+    }
+  ],
+  "pass": true,
+  "releaseReady": false,
+  "limitations": [
+    "No actual browser Worker or Android throttling; isolated bundle parse/load separately timed; importScripts simulated.",
+    "Nonterminal active KO with multiple promotion options remains untested; activeKO row selected nonlethal bench counter transfer then attack.",
+    "No formal build or required CI; no main or Pages changes."
+  ]
+}
