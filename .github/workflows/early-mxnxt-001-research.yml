@@ -4,7 +4,7 @@ on:
     branches: [research/ai-early-mxnxt-001]
     paths: ['.github/workflows/early-mxnxt-001-research.yml', 'research/teacher-ai/early-mxnxt-001.cjs']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: early-mxnxt-001-research
   cancel-in-progress: false
@@ -20,23 +20,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Generate and check research bundle and PWA
+      - name: Verify previously generated bundle and PWA
         run: |
           node --check engine/pokeca_ai_strategy.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-pwa-release.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
-          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)sw.js'
-      - name: Verify actual generated bundle against baseline
+      - name: Targeted existing safety, ordering and budget regressions
+        run: |
+          node tests/ai-attachment-evolution-value-20261208.cjs
+          node tests/ai-tree-terminal-priority-20261208.cjs
+          node tests/v260-ai-terminal-safety.test.cjs
+          node tests/v260-independent-terminal.test.cjs
+          node tests/ai-pro-tournament-replay.test.cjs
+          node tests/ai-pro-turn-budget.test.cjs
+      - name: Verify actual generated bundle, hidden-state invariance and measured action sequence
         run: |
           node --check research/teacher-ai/early-mxnxt-001.cjs
           node research/teacher-ai/early-mxnxt-001.cjs
-      - name: Save only verified generated files on research branch
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add ui/engine.bundle.js sw.js
-          git diff --cached --quiet && exit 0
-          git commit -m 'Generate verified EARLY-MXNXT-001 research bundle and PWA manifest'
-          git push origin HEAD:research/ai-early-mxnxt-001

@@ -73,9 +73,22 @@ async function fixture(e,mode){
  // Resolve RECON through actual engine dispatch, then require the expected attachment.
  for(let step=0;step<8;step++){
    const row=choose(e,g);
+   // In the improved reserve cases, reorder both hidden decks/prizes and
+   // replace one opponent hand card with one of their hidden deck cards.
+   // The projected menu and selected action must remain identical.
+   let hiddenInvariant=null;
+   if(['benchKO','benchPressure'].includes(mode)&&step===0){
+     const altered=JSON.parse(JSON.stringify(g));
+     for(const side of altered.players){side.deck.reverse();side.prizeCards.reverse();}
+     const foe=altered.players.find(x=>x.id==='you');
+     if(foe.hand.length&&foe.deck.length)[foe.hand[0],foe.deck[0]]=[foe.deck[0],foe.hand[0]];
+     assert.equal(JSON.stringify(e.getAIPolicyOptions(altered,'ai')),JSON.stringify(e.getAIPolicyOptions(g,'ai')));
+     assert.equal(JSON.stringify(choose(e,altered).a),JSON.stringify(row.a));
+     hiddenInvariant=true;
+   }
    const selected=row.a.type==='attach_energy'?p().hand[row.a.cardIndex].energyType:null;
    const legal=e.getAIPolicyOptions(g,'ai').legalActions;
-   const receipt={mode,type:row.a.type,target:row.a.target??null,targetName:row.a.type==='attach_energy'?(row.a.target==='active'?p().active:p().bench[row.a.target])?.name:null,selected,ms:row.ms,progress:row.receipts.map(x=>x.r.reason),legal:legal.map(a=>({type:a.type,energy:a.type==='attach_energy'?p().hand[a.cardIndex].energyType:null,target:a.target}))};
+   const receipt={mode,hiddenInvariant,type:row.a.type,target:row.a.target??null,targetName:row.a.type==='attach_energy'?(row.a.target==='active'?p().active:p().bench[row.a.target])?.name:null,selected,ms:row.ms,progress:row.receipts.map(x=>x.r.reason),legal:legal.map(a=>({type:a.type,energy:a.type==='attach_energy'?p().hand[a.cardIndex].energyType:null,target:a.target}))};
    const wasPending=Boolean(g.pendingReferenceChoice);
    const result=await e.chooseAndDispatch(port,'ai',()=>row.a);assert(result.ok,JSON.stringify(result.errors));receipt.audit=result.transitionAudit?.ok??null;assert(receipt.audit===true);
    sequence.push(receipt);
@@ -117,6 +130,8 @@ const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
    if(mode==='noFlame')assert(c.selected!=='炎');
    if(mode==='crystal'||mode==='win')assert(c.type==='attack_turn',JSON.stringify(c));
    assert(c.sequence.every(step=>step.audit===true&&step.ms<=5000),JSON.stringify(c));
+   if(['benchKO','benchPressure'].includes(mode))assert(c.hiddenInvariant===true&&c.followup?.audit===true&&c.followup.ms<=5000,JSON.stringify(c));
+   assert(c.sequence.reduce((sum,step)=>sum+step.ms,0)+(c.followup?.ms||0)<=10000,JSON.stringify(c));
  }
  // A regression-only pass is not evidence that the new code improves play.
  assert(rows.some(({mode,baseline:b,candidate:c})=>['basic','basicHidden','basicHiddenReverse','stage1','stage2','benchKO','benchPressure'].includes(mode)&&c.selected==='炎'&&(b.selected!=='炎'||b.target!==c.target)),'No changed energy decision demonstrated');
