@@ -141,4 +141,20 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  add('public counter exposure: deadline preserves original evaluation',!earlyCounterExposure(observation,own,foe,exposed,runtime,()=>true));
  add('public counter exposure: observation unchanged',JSON.stringify(observation)===clean);
 
+
+ // Test a concrete preparation score for the known self-sacrifice evolution.
+ // Verify that a useful multi-prize target makes the preparation more valuable;
+ // evolution itself does not grant permission to sacrifice it.
+ const {preparationRank,strategyFor}=require('../../engine/pokeca_ai_strategy.cjs');
+ const p=g.players.find(p=>p.id==='ai'),q=g.players.find(p=>p.id==='you');
+ const get=(side,r)=>{const index=side.deck.findIndex(c=>c.validationReference?.officialCardId===r.officialCardId);assert(index>=0,r.name);return side.deck.splice(index,1)[0];};
+ const lower=get(p,dusk);Object.assign(lower,{cardId:lower.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});p.bench.push(lower);
+ p.hand.push(get(p,clops));
+ const evoInput=E.getAIPolicyOptions(g,'ai'),evo=evoInput.legalActions.find(a=>a.type==='evolve'&&a.targetInstanceId===lower.id);
+ assert(evo,'legal sacrificial evolution must exist');
+ const evoScore=(o)=>{const own=o.players.find(p=>p.id==='ai'),foe=o.players.find(p=>p.id==='you');return preparationRank(o,own,foe,evo,strategyFor(o,own,foe),runtime)};
+ const targetState=JSON.parse(JSON.stringify(evoInput.observation)),target=targetState.players.find(p=>p.id==='you').active;
+ target.damage=target.hp-40;
+ add('counter evolution: visible multi-prize knockout increases legal preparation value',evoScore(targetState)>evoScore(evoInput.observation));
+
 console.log(JSON.stringify(results,null,2));if(results.some(r=>!r.pass))process.exitCode=1;
