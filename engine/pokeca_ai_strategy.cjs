@@ -1831,6 +1831,133 @@ function choosePublicCounterEngine(input,closing,normal,runtime,expired=()=>fals
  return expired()?normal:best;
 }
 
+// MID-MXO7-003: compare a closing attack with one visible retreat route.
+// No future opponent action is claimed known. Use the canonical end-turn
+// projection, including checkup and prize resolution, rather than printed
+// damage for splash attacks or an assumed successful retreat.
+function choosePublicControlExit(input,normal,runtime,expired=()=>false){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    !legalActions.includes(normal)||!['attack_turn','end_turn','retreat'].includes(normal.type)||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||!own.bench.length)return normal;
+ const abilities=c=>runtime.record(c)?.abilities||[];
+ const engine=c=>abilities(c).some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&a.plan.target==='bothWithAbility');
+ const powered=c=>abilities(c).some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket)&&runtime.energyUnits(c).some(u=>u.includes('悪'));
+ const controlBoard=field(own).some(engine)&&field(own).some(powered);
+ const opts={evaluateKnockout:true,publicEnergyMove:true};
+ const attacks=legalActions.filter(a=>a.type==='attack_turn');
+ const retreats=legalActions.filter(a=>a.type==='retreat');
+ if(!retreats.length||attacks.length>8||retreats.length>12)return normal;
+ const attackOption=(state,a)=>{
+  const p=state.players.find(x=>x.id===actor);
+  return runtime.pokemonActions(state,actor,id(p.active)).find(x=>x.kind==='attack'&&x.action.attackIndex===a.attackIndex&&
+   (x.action.toolAttackId||null)===(a.toolAttackId||null)&&(x.action.evolutionAttackId||null)===(a.evolutionAttackId||null));
+ };
+ // Preserve other disruption mechanisms (e.g. item lock) and unknown
+ // attack effects; this is not a blanket printed-damage override.
+ const optionsFor=state=>{
+  const p=state.players.find(x=>x.id===actor),out=[];
+  for(const option of runtime.pokemonActions(state,actor,id(p.active))){
+   if(expired()||out.length>=8)break;
+   if(option.kind!=='attack'||option.requests?.some(q=>q.hiddenUntilActivation))continue;
+   const plan=option.referenceEffect?.plan;
+   if(!plan)continue;
+   if(!option.requests?.length||plan.mechanic==='ATTACK_SPLASH_DAMAGE'&&option.requests.length===1&&option.requests[0].kind==='POKEMON'){
+    const a=runtime.completeAction(state,actor,option);
+    if(!runtime.preflight(state,actor,a).errors.length)out.push(a);
+    // Include each visible splash target, bounded by the same menu cap.
+    if(plan.mechanic==='ATTACK_SPLASH_DAMAGE')for(const c of option.requests?.[0]?.candidates||[]){
+     if(expired()||out.length>=8)break;
+     const target=c.instanceId||id(c);
+     if(!target)continue;
+     const alt={...a,targetIds:[target]};
+     if(!out.some(x=>JSON.stringify(x)===JSON.stringify(alt))&&!runtime.preflight(state,actor,alt).errors.length)out.push(alt);
+    }
+   }
+  }
+  return out;
+ };
+ const evaluate=(state,a,payment=0)=>{
+  if(expired())return null;
+  const option=a.type==='attack_turn'?attackOption(state,a):null;
+  const mechanic=option?.referenceEffect?.plan?.mechanic;
+  if(a.type==='attack_turn'&&!mechanic)return null;
+  if(a.type==='attack_turn'&&!['RETREAT_LOCK_ATTACK','VANILLA_DAMAGE','ATTACK_SPLASH_DAMAGE'].includes(mechanic))return null;
+  if(a.type==='attack_turn'&&mechanic!=='ATTACK_SPLASH_DAMAGE'){
+   const h=runtime.previewAIAttack(state,actor,a,opts);
+   if(!h.exact||!Number.isFinite(h.damage))return null;
+  }
+  const end=runtime.previewAITerminal(state,actor,a,{includeReply:true});
+  if(expired()||!end||end.outcome==='loss'||end.outcome==='draw')return null;
+  if(end.outcome==='win')return {win:true,taken:end.taken||0,damage:0,locked:false,score:100000};
+  if(!end.reply)return null;
+  const p=end.reply.players.find(x=>x.id===actor),o=end.reply.players.find(x=>x.id!==actor);
+  if(!p?.active||!o?.active)return null;
+  const before=state.players.find(x=>x.id!==actor);
+  const taken=state.players.find(x=>x.id===actor).prizes-p.prizes;
+  if(taken<0||taken!==(end.taken??taken))return null;
+  if(runtime.previewAIReplyThreat(end.reply,enemy.id,{expired,limit:12})!=='no_direct_win_found'||expired())return null;
+  const damage=field(before).reduce((v,c)=>{
+   const after=field(o).find(x=>id(x)===id(c));
+   return v+Math.max(0,after?after.damage-c.damage:hp(c));
+  },0);
+  const ownLoss=enemy.prizes-o.prizes;
+  if(ownLoss>0||field(own).some(c=>!field(p).some(x=>id(x)===id(c))))return null;
+  const locked=controlBoard&&own.prizes>enemy.prizes&&mechanic==='RETREAT_LOCK_ATTACK'&&
+   id(o.active)===id(before.active)&&o.active.referenceCannotRetreatTurn===end.reply.turnNumber&&
+   runtime.energyUnits(o.active).length===0&&
+   (runtime.record(o.active)?.attacks||[]).length>0&&
+   runtime.record(o.active).attacks.every(x=>Array.isArray(x.cost)&&x.cost.length>=2&&!x.plan?.costOverride)&&
+   field(p).some(powered);
+  return {win:false,taken,damage,locked,score:90*taken+Math.min(300,damage)*0.45-payment*12};
+ };
+ // Never displace any directly proven winning attack, even when the
+ // upstream tree returned a different nonterminal action.
+ for(const a of attacks){
+  if(expired())return normal;
+  const h=runtime.previewAIAttack(g,actor,a,opts);
+  if(h.exact&&h.win)return a;
+ }
+ const current=normal.type==='retreat'?null:evaluate(g,normal);
+ if(normal.type!=='retreat'&&!current)return normal;
+ if(current?.win)return normal;
+ // Outside a checkup-control deck, this supplemental rule only addresses
+ // a stranded active on a pass; generic attack exchanges belong to prior work.
+ if(!controlBoard&&normal.type!=='end_turn')return normal;
+ let stay=current,stayAction=normal;
+ if(controlBoard&&normal.type==='retreat'){
+  for(const a of attacks){
+   if(expired())return normal;
+   const row=evaluate(g,a);
+   if(row?.win)return a;
+   if(row?.locked&&(!stay||row.score>stay.score)){stay=row;stayAction=a;}
+  }
+  if(!stay?.locked)return normal;
+ }
+ let best=null;
+ for(const a of retreats){
+  if(expired())return normal;
+  const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(!state)continue;
+  for(const move of optionsFor(state)){
+   if(expired())return normal;
+   const row=evaluate(state,move,a.energyIds?.length||0);
+   if(!row)continue;
+   if(row.win)return a;
+   if(stay?.locked){
+    // Keep the proven lock in a losing prize race unless the attack
+    // route yields at least two additional prizes now.
+    if(row.taken<stay.taken+2)continue;
+   }else if(row.taken<=stay.taken&&row.damage<stay.damage+100)continue;
+   if(row.score>stay.score+20&&(!best||row.score>best.score))best={a,...row};
+  }
+ }
+ if(expired())return normal;
+ return best?.a||stayAction;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
@@ -1875,8 +2002,10 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   if(engineCounter!==counter)onProgress(engineCounter,{reason:'public_counter_engine',transitions:0,depth:0});
   const control=choosePublicControlRoute(input,engineCounter,runtime,expired);
   if(control!==engineCounter)onProgress(control,{reason:'public_control_route',transitions:0,depth:0});
-  const sheltered=chooseProtectionRetreat(input,control,runtime,expired);
-  if(sheltered!==control)onProgress(sheltered,{reason:'protection_role_retreat',transitions:0,depth:0});
+  const exit=choosePublicControlExit(input,control,runtime,expired);
+  if(exit!==control)onProgress(exit,{reason:'public_control_exit',transitions:0,depth:0});
+  const sheltered=chooseProtectionRetreat(input,exit,runtime,expired);
+  if(sheltered!==exit)onProgress(sheltered,{reason:'protection_role_retreat',transitions:0,depth:0});
   const safe=choosePublicNextTurnSafety(input,sheltered,runtime,expired);
 
   if(safe!==sheltered)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
