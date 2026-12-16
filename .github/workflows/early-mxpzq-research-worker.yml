@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/early-mxpzq-research-worker.yml'
       - 'research/teacher-ai/early-mxpzq-real-worker.js'
+      - 'research/teacher-ai/early-mxpzq-integrated.cjs'
+      - 'engine/pokeca_ai_strategy.cjs'
 permissions:
   contents: read
 concurrency:
