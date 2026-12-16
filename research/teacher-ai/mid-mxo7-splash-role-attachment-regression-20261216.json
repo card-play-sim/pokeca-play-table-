@@ -1,0 +1,2924 @@
+{
+  "source": "da37ba823eb05f27d0c7045ac133df97caea1b3f",
+  "baseStrategyBlob": "c67ac69cf557326ec8981c3d22d684db9edc108b",
+  "bundleBlob": "86be0c282fb810b68e29c887fc38d23c1162461f",
+  "workerBlob": "47f370ab92b6016170c0cce2904eed50f94855ff",
+  "scope": "Isolated canonical bundle with strategy substitution; generated Worker handler and evaluator, synchronous, not native Worker; no Android. Constructed fixtures. No release.",
+  "fixtures": [
+    {
+      "group": "grim",
+      "k": "lock"
+    },
+    {
+      "group": "grim",
+      "k": "poweredTarget"
+    },
+    {
+      "group": "grim",
+      "k": "ahead"
+    },
+    {
+      "group": "grim",
+      "k": "counter"
+    },
+    {
+      "group": "grim",
+      "k": "counterThree"
+    },
+    {
+      "group": "grim",
+      "k": "keep"
+    },
+    {
+      "group": "grim",
+      "k": "unready"
+    },
+    {
+      "group": "grim",
+      "k": "attackKO"
+    },
+    {
+      "group": "grim",
+      "k": "stranded"
+    },
+    {
+      "group": "drag",
+      "k": "unready"
+    },
+    {
+      "group": "drag",
+      "k": "ready"
+    },
+    {
+      "group": "drag",
+      "k": "danger"
+    },
+    {
+      "group": "drag",
+      "k": "win"
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": 0,
+        "index": 1
+      }
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": 0,
+        "index": 1
+      }
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": "active",
+        "index": 1
+      }
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": null,
+        "index": 0
+      }
+    },
+    {
+      "group": "grimAttach",
+      "k": "ready"
+    },
+    {
+      "group": "grimAttach",
+      "k": "unready"
+    },
+    {
+      "group": "grimAttach",
+      "k": "noDamage"
+    },
+    {
+      "group": "grimAttach",
+      "k": "alreadyPowered"
+    },
+    {
+      "group": "grimAttach",
+      "k": "nextAttack"
+    },
+    {
+      "group": "grimAttach",
+      "k": "activeEnergy"
+    }
+  ],
+  "before": [
+    {
+      "group": "grim",
+      "k": "lock",
+      "steps": [
+        {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-77",
+            "selections": {
+              "bench": [
+                "reference-0-9"
+              ]
+            }
+          },
+          "reason": "public_control_route",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 133
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 61
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "poweredTarget",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 163
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "ahead",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 118
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        3
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "counter",
+      "steps": [
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 264
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 173
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 59
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "counterThree",
+      "steps": [
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 390
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 306
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-72",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-73"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 188
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 68
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "keep",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_control_exit",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 47
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マリィのオーロンゲex",
+          "energy": [
+            "悪",
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "unready",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_control_exit",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 39
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マリィのオーロンゲex",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "attackKO",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-82",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 43
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 7
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        4
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "stranded",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-82",
+            "energyIds": [
+              "reference-1-93"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 9
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "unready",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 20
+        }
+      ],
+      "active": "スボミー",
+      "energy": [],
+      "bench": [
+        {
+          "name": "ドラメシヤ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "ready",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-61",
+            "energyIds": []
+          },
+          "reason": "teacher_tree",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 14
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "炎",
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "スボミー",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "danger",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-79",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 9
+        }
+      ],
+      "active": "マシマシラ",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ドラメシヤ",
+          "energy": []
+        },
+        {
+          "name": "スボミー",
+          "energy": []
+        }
+      ],
+      "prizes": [
+        1,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "win",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_terminal_win",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 6
+        }
+      ],
+      "active": "スボミー",
+      "energy": [],
+      "bench": [
+        {
+          "name": "ドラメシヤ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        0
+      ],
+      "winner": "ai"
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": 0,
+        "index": 1
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "typed_main_attack_development",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 24
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "炎",
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "超",
+            "炎"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": 0,
+        "index": 1
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "typed_main_attack_development",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 24
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 22
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "炎",
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "炎",
+            "超"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": "active",
+        "index": 1
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 19
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "超",
+        "炎"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "超"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": null,
+        "index": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 35
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "超"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "ready",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 142
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 18
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪",
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "unready",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 45
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 16
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "noDamage",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 90
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 18
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪",
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "alreadyPowered",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 151
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-82"
+              ],
+              "target": [
+                "reference-0-9"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 87
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 19
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪",
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "nextAttack",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-62",
+            "energyIds": [
+              "reference-1-102",
+              "reference-1-100"
+            ]
+          },
+          "reason": "teacher_tree",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 108
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "teacher_tree",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 66
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 33
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪",
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "マリィのオーロンゲex",
+          "energy": []
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "activeEnergy",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 50
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 19
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    }
+  ],
+  "after": [
+    {
+      "group": "grim",
+      "k": "lock",
+      "steps": [
+        {
+          "action": {
+            "type": "play_supporter",
+            "cardId": "reference-1-77",
+            "selections": {
+              "bench": [
+                "reference-0-9"
+              ]
+            }
+          },
+          "reason": "public_control_route",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 156
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 55
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "poweredTarget",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 193
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "ahead",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 114
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        3
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "counter",
+      "steps": [
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 226
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 136
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 46
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "counterThree",
+      "steps": [
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 381
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 267
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-72",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-73"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 169
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 65
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "keep",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_control_exit",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 41
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マリィのオーロンゲex",
+          "energy": [
+            "悪",
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "unready",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_control_exit",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 34
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "マリィのオーロンゲex",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "attackKO",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-82",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 7
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        4
+      ],
+      "winner": null
+    },
+    {
+      "group": "grim",
+      "k": "stranded",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-82",
+            "energyIds": [
+              "reference-1-93"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 9
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 9
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        }
+      ],
+      "prizes": [
+        4,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "unready",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 19
+        }
+      ],
+      "active": "スボミー",
+      "energy": [],
+      "bench": [
+        {
+          "name": "ドラメシヤ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "ready",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-61",
+            "energyIds": []
+          },
+          "reason": "teacher_tree",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 13
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 11
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "炎",
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "スボミー",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "danger",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-79",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "action": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 5
+        }
+      ],
+      "active": "マシマシラ",
+      "energy": [
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ドラメシヤ",
+          "energy": []
+        },
+        {
+          "name": "スボミー",
+          "energy": []
+        }
+      ],
+      "prizes": [
+        1,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "drag",
+      "k": "win",
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_terminal_win",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 2
+        }
+      ],
+      "active": "スボミー",
+      "energy": [],
+      "bench": [
+        {
+          "name": "ドラメシヤ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        0
+      ],
+      "winner": "ai"
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": 0,
+        "index": 1
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "typed_main_attack_development",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 25
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 20
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "炎",
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "超",
+            "炎"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": 0,
+        "index": 1
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "typed_main_attack_development",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 21
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "炎",
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "炎",
+            "超"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": "active",
+        "index": 1
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 19
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 19
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "超",
+        "炎"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "超"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "dragAttach",
+      "k": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": null,
+        "index": 0
+      },
+      "steps": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 24
+        }
+      ],
+      "active": "ドラパルトex",
+      "energy": [
+        "超"
+      ],
+      "bench": [
+        {
+          "name": "ドラパルトex",
+          "energy": [
+            "超"
+          ]
+        }
+      ],
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "ready",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 1
+          },
+          "reason": "public_splash_role_attachment",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 137
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-82"
+              ],
+              "target": [
+                "reference-0-9"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 89
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 17
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "unready",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 41
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 16
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "noDamage",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 106
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 16
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪",
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "alreadyPowered",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 2
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 162
+        },
+        {
+          "action": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-82"
+              ],
+              "target": [
+                "reference-0-9"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 94
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 16
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": [
+            "悪"
+          ]
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪",
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "nextAttack",
+      "steps": [
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-62",
+            "energyIds": [
+              "reference-1-102",
+              "reference-1-100"
+            ]
+          },
+          "reason": "teacher_tree",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 118
+        },
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "teacher_tree",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 58
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 27
+        }
+      ],
+      "active": "イベルタル",
+      "energy": [
+        "悪",
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "マリィのオーロンゲex",
+          "energy": []
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    },
+    {
+      "group": "grimAttach",
+      "k": "activeEnergy",
+      "steps": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 39
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 15
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "energy": [
+        "悪",
+        "悪"
+      ],
+      "bench": [
+        {
+          "name": "ユキメノコ",
+          "energy": []
+        },
+        {
+          "name": "マシマシラ",
+          "energy": []
+        },
+        {
+          "name": "イベルタル",
+          "energy": [
+            "悪"
+          ]
+        }
+      ],
+      "prizes": [
+        4,
+        5
+      ],
+      "winner": null
+    }
+  ],
+  "stats": {
+    "before": {
+      "positions": 23,
+      "actions": 44,
+      "valid": 44,
+      "maxMs": 390
+    },
+    "after": {
+      "positions": 23,
+      "actions": 45,
+      "valid": 45,
+      "maxMs": 381
+    }
+  },
+  "releaseReady": false
+}
