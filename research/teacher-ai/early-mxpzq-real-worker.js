@@ -30,6 +30,15 @@ async function runEarlyWorkerRegression(){
    if(kind==="development")p.bench.forEach(c=>c.evolvedTurn=turn);
   }
   p.prizeCards=pool.splice(-6);p.deck=pool;p.discard=[];g.turnPlayer="ai";g.turnNumber=turn;delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;g.attackUsed=false;g.retreatUsed=false;p.normalEnergyAttached=false;p.turnLimits={supporterUsed:false,abilityUses:{}};
+  if(kind==="chain"){
+   // Exclude an immediate single-basic board-out win: the purpose of this
+   // scenario is completing the stronger attack against a surviving rival.
+   const q=g.players.find(x=>x.id==="you");
+   const pool=[q.active,...q.bench,...q.hand,...q.deck,...q.prizeCards].map(c=>{const x={...c};for(const k of ["cardId","damage","enteredTurn","energyCards","energies","evolvedTurn"])delete x[k];return x});
+   const take=name=>{const i=pool.findIndex(c=>c.name===name);assert(i>=0,"opponent missing "+name);return pool.splice(i,1)[0]};
+   const field=name=>{const c=take(name);return {...c,cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]}};
+   q.active=field("ドラパルトex");q.bench=[field("ドラメシヤ")];q.prizeCards=pool.splice(-6);q.hand=pool.splice(0,5);q.deck=pool;q.discard=[];
+  }
   let live=g;const port=P.createUIPort({getGame:()=>live,setGame:x=>live=x});assert(port.loadGame(g).ok,"load "+kind);
   return port;
  }
@@ -68,7 +77,7 @@ async function runEarlyWorkerRegression(){
    for(let i=0;i<12;i++){
     const input=menu(chain),a=await choose(input,mode,"chain "+i);
     await apply(chain,a,"chain "+i);actions.push(a.type);
-    if(a.type==="attack_turn"){attack=true;break;}
+    if(a.type==="attack_turn"){attack=true;const own=input.observation.players.find(p=>p.id==="ai");assert(own.active.name==="ドラパルトex"&&own.active.attacks[a.attackIndex]?.name==="ファントムダイブ",mode+" wrong attack "+JSON.stringify({actions,active:own.active.name,attack:own.active.attacks[a.attackIndex]?.name,energy:own.active.energies}));break;}
     if(a.type==="end_turn")break;
    }
    const elapsed=performance.now()-start;
