@@ -7,13 +7,16 @@ const colorless = type => type === '無色' || type === 'C';
 const field = side => [side.active, ...side.bench].filter(Boolean);
 
 function deckProfile(cards) {
-  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [] };
+  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [], openingRoles: {counter:0,checkup:0,control:0} };
   for (const card of cards) {
     if (card.kind === 'energy') {
       profile.energyCount++;
       if (card.energyType) profile.energy[card.energyType] = (profile.energy[card.energyType] || 0) + 1;
     }
     if (card.kind !== 'pokemon') continue;
+    if(card.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket))profile.openingRoles.counter++;
+    if(card.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'))profile.openingRoles.checkup++;
+    if(card.attacks?.some(a=>a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&a.cost?.length===1))profile.openingRoles.control++;
     const route={name:card.species||card.name,from:card.evolvesFrom||null,stage:card.stage??(card.basic?0:1),
       tera:card.teraBenchProtection===true,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:[...a.cost],damage:Number(a.damage)}))};
     if(route.name&&!profile.attackRoutes.some(x=>JSON.stringify(x)===JSON.stringify(route)))profile.attackRoutes.push(route);
@@ -36,7 +39,9 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
  const leads=c=>routes.some(r=>r.attacks?.length&&(r.name===name(c)||r.from===name(c)||routes.some(m=>m.from===name(c)&&m.name===r.from)));
  const lock=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='ITEM_LOCK'&&a.cost?.length===0);
  const quick=c=>Math.max(0,...(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=1&&a.cost.every(t=>t==='C'||t==='無色'||hand.some(e=>e.kind==='energy'&&!e.isSpecial&&e.energyType===t))).map(a=>Number(a.damage)||0));
- const counter=c=>plans(c).some(p=>p.mechanic==='ADRENA_BRAIN');
+ const counter=c=>plans(c).some(p=>p.mechanic==='ADRENA_BRAIN'&&!p.ownRocket);
+ const control=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&a.cost?.length===1);
+ const counterEngine=(profile.openingRoles?.counter||0)>0&&((profile.openingRoles?.checkup||0)>0||(profile.openingRoles?.control||0)>0);
  const repeat=c=>plans(c).some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic));
  const entry=c=>plans(c).some(p=>String(p.mechanic||'').startsWith('ABILITY_ENTRY')||p.fromHand===true||p.trigger==='PLAY_FROM_HAND');
  const usefulEvolution=c=>hand.some(x=>x.kind==='pokemon'&&x.evolvesFrom===name(c));
@@ -54,7 +59,11 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   let s=0;
   if(evolution)s=Math.max(s,n===0?(main?85:64)+(usefulEvolution(c)?12:0):n===1&&evolution>=2?(main?72:48):0);
   if(!evolution&&main)s=Math.max(s,n===0?72:n===1?54:0);
-  if(counter(c))s=Math.max(s,n===0?68:n===1&&(supply['悪']||0)>=2?57:0);
+  if(counter(c))s=Math.max(s,n===0?(counterEngine?76:68):n===1&&(supply['悪']||0)>=2?(counterEngine?74:57):0);
+  if(control(c)&&counterEngine&&!n)s=Math.max(s,74);
+  // An uncovered necessary line in the opening hand is exposed to future
+  // hand disruption. Secure it without treating all duplicate basics as useful.
+  if(!n&&!entry(c)&&(evolution||repeat(c)||counter(c)&&counterEngine)&&hand.filter(x=>name(x)===name(c)).length===1)s+=6;
   if(repeat(c))s=Math.max(s,n===0?76:0);
   if(!goingFirst&&lock(c)&&!n)s=Math.max(s,33);
   if(quick(c)>=50&&!n)s=Math.max(s,50);
@@ -66,7 +75,10 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   const ranked=remaining.map(c=>({c,s:score(c)})).sort((a,b)=>b.s-a.s);
   const best=ranked[0];
   if(best.s<45&&selected.length)break;
-  if(selected.length===4&&best.s<72)break;
+  // An unused hand-entry effect may require a slot next turn. Only an
+  // especially valuable development line may displace that reservation.
+  const reservedEntry=remaining.some(c=>entry(c)&&c!==best.c);
+  if(selected.length===4&&best.s<(reservedEntry?86:72))break;
   if(best.s<45&&!selected.length){
    // Keep a reserve against an opening knockout, even without a mature role.
    ranked.sort((a,b)=>(prize(a.c)-prize(b.c))||Number(entry(a.c))-Number(entry(b.c))||(b.c.hp||0)-(a.c.hp||0));
