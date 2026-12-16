@@ -187,3 +187,34 @@ const morg=get(grim.facts.evolvesFrom,r=>connectedPokemon(r)),imp=get(morg.facts
  b.resolvePrizes();assert.equal(b.get().winner,'you');
  console.log('END_MXO7_CURSED_BOMB_PUBLIC_PASS');
 }
+
+ // Bench evolution and paid retreat, using only public active energy.
+{
+ const b=board([entry(imp,4),entry(morg,4),entry(grim,4),entry(dark,48)],[entry(body,4),entry(heal,4),entry(psychic,52)]);
+ b.turn('you',3);const holderId=id(b.bench('you',imp));
+ b.evolve('you',morg,5,holderId);
+ const retreatCost=imp.facts.retreatCost;
+ assert(Number.isInteger(retreatCost)&&retreatCost>0);
+ for(let i=0;i<retreatCost;i++)b.attach('you',dark,7+i*2);
+ b.turn('ai',14);const target=b.bench('ai',body);target.damage=target.hp-30;b.prizes('you',2);
+ const before=JSON.stringify(b.get()),y=forecast(b),replyBefore=JSON.stringify(y.reply);
+ assert.notEqual(y.threat,'win','unseen bench evolution is not a terminal proof');
+ assert.equal(R.previewAIConditionalEvolutionThreat(y.reply,'you',{limit:24}),'conditional_win','bench evolution and verified retreat');
+ const unpaid=JSON.parse(replyBefore),active=unpaid.players.find(p=>p.id==='you').active;
+ active.energyCards=[];active.energies=[];
+ assert.notEqual(R.previewAIConditionalEvolutionThreat(unpaid,'you',{limit:24}),'conditional_win','no assumed switch card or unpaid retreat');
+ assert.equal(JSON.stringify(y.reply),replyBefore);
+ assert.equal(JSON.stringify(b.get()),before);
+ b.act('ai',y.pass);b.evolve('you',grim,15,holderId);
+ const p=b.side('you'),effect=grim.abilities.find(a=>a.plan?.origin==='evolve'&&a.plan?.mechanic==='MASS_ENERGY_ROUTE');
+ assert(effect);const plan=effect.plan,energy=p.deck.filter(c=>c.energyType==='悪').slice(0,plan.limit);
+ assert(energy.length>=2);
+ const selections={energy:energy.map(id)};
+ if(plan.target!=='self')for(let i=0;i<(plan.multi?energy.length:1);i++)selections['attachTo'+i]=[holderId];
+ b.act('you',{type:'use_ability',sourceInstanceId:holderId,abilityId:effect.effectId,selections});
+ b.act('you',E.getLegalActions(b.get(),'you').actions.find(a=>a.type==='retreat'&&a.benchInstanceId===holderId));
+ const attackIndex=grim.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE');
+ b.act('you',E.getLegalActions(b.get(),'you').actions.find(a=>a.type==='attack_turn'&&a.attackIndex===attackIndex&&a.targetIds?.includes(id(target))));
+ b.resolvePrizes();assert.equal(b.get().winner,'you');
+ console.log('END_MXO7_BENCH_EVOLUTION_RETREAT_PASS');
+}
