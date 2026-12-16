@@ -7482,7 +7482,7 @@ function previewAIReplyThreatWithCounters(observation,actor,{expired=()=>false,l
   if(expired())return 'unknown';
   if(!pre?.handled){uncertain=true;continue;}
   if(pre.errors.length)continue;
-  if(depth>=2){uncertain=true;continue;}
+  if(depth>=3){uncertain=true;continue;}
   const hit=previewAITerminal(g,actor,a,{includeContinuation:true,strictPublic:true});
   if(expired())return 'unknown';
   if(!hit){uncertain=true;continue;}
