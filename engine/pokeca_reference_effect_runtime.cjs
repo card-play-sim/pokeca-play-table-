@@ -6573,24 +6573,46 @@ function completeAction(g,actor,option){
    }
    // The resolver already receives the eligible own-deck search pool.
    // Do not expose identities or shuffled positions to the policy.
-   if(actor==='ai'&&action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch'&&r.key==='cards'){
-    const roster=field(p);
+   const stadiumSearch=action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch';
+   const developmentSearch=r.unorderedDeckSearch&&sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('ADD_TO_HAND')&&
+      candidates.every(c=>['pokemon','energy'].includes(c.kind));
+   if(actor==='ai'&&r.key==='cards'&&(stadiumSearch||developmentSearch)){
+    const roster=field(p),discarded=new Set([...(action.selections?.discard||[]),...(action.selections?.discardCost||[])]);
+    const held=p.hand.filter(c=>!discarded.has(id(c))&&id(c)!==id(source));
+    const profile=p.strategyDeckProfile||{},routes=profile.attackRoutes||[];
     const rank=c=>{
      const facts=record(c)?.facts||{},name=c.species||c.name;
-     const copies=p.hand.filter(h=>(h.species||h.name)===name).length;
+     const copies=held.filter(h=>(h.species||h.name)===name).length;
+     if(c.kind==='energy'&&c.energyType){
+      const have=held.filter(h=>h.kind==='energy'&&h.energyType===c.energyType).length;
+      let need=0;
+      for(const mon of roster){
+       const species=mon.species||mon.name;
+       for(const route of routes){
+        if(route.name!==species&&route.from!==species&&!routes.some(m=>m.from===species&&m.name===route.from))continue;
+        const attached=energyUnits(mon).filter(u=>u.includes(c.energyType)).length;
+        for(const attack of route.attacks||[])need=Math.max(need,attack.cost.filter(t=>t===c.energyType).length-attached-have);
+       }
+      }
+      return need>0?60+need*5:Math.max(0,20-have*10);
+     }
      const targets=roster.filter(h=>(h.species||h.name)===facts.evolvesFrom);
      if(targets.length>copies){
       const ready=targets.filter(h=>g.turnNumber>2&&h.enteredTurn<g.turnNumber&&h.evolvedTurn!==g.turnNumber).length;
       return (ready>copies?100:70)+(facts.stage||0)*10;
      }
+     // Preserve the next stage of an already committed evolution line.
+     if(!stadiumSearch&&facts.evolvesFrom&&copies===0&&held.some(h=>h.evolvesFrom&&
+       (h.species||h.name)===facts.evolvesFrom&&roster.some(mon=>(mon.species||mon.name)===h.evolvesFrom)))return 65;
      if(facts.basic&&p.bench.length<benchLimit(g,p)){
       const inPlay=roster.filter(h=>(h.species||h.name)===name).length;
-      const lines=p.strategyDeckProfile?.evolutionLines?.[name]||0;
+      const lines=profile.evolutionLines?.[name]||0;
       return Math.max(0,35+Math.min(lines,4)*3-inPlay*12-copies*15);
      }
      return 0;
     };
-    candidates=[...r.candidates].sort((a,b)=>rank(b)-rank(a)||(String(id(a))<String(id(b))?-1:String(id(a))>String(id(b))?1:0));
+    const values=new Map(candidates.map(c=>[id(c),rank(c)]));
+    candidates=[...candidates].sort((a,b)=>values.get(id(b))-values.get(id(a))||(String(id(a))<String(id(b))?-1:String(id(a))>String(id(b))?1:0));
    }
    for(const candidate of candidates){
     if(eligible.length>=r.max)break;
@@ -6699,7 +6721,7 @@ function completeAction(g,actor,option){
   const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates,types=new Set(),chosen=candidates.filter(c=>{if(types.has(c.energyType))return false;types.add(c.energyType);return true;}).slice(0,2);
   action.selections.cards=chosen.map(id);action.selections.toHand=chosen.slice(0,1).map(id);action.selections.attachTo=chosen.length>1?[id(p.active)]:[];
  }
- if(m==='HILDA'){const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates;action.selections.cards=[candidates.find(c=>c.kind==='pokemon'&&!record(c).facts.basic),candidates.find(c=>c.kind==='energy')].filter(Boolean).map(id);}
+ if(m==='HILDA'&&actor!=='ai'){const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates;action.selections.cards=[candidates.find(c=>c.kind==='pokemon'&&!record(c).facts.basic),candidates.find(c=>c.kind==='energy')].filter(Boolean).map(id);}
  if(m==='BROCK'){const candidates=requests(g,actor,card,effect).find(r=>r.key==='cards').candidates,basics=candidates.filter(c=>record(c).facts.basic).slice(0,2);action.selections.cards=basics.length?basics.map(id):candidates.slice(0,1).map(id);}
  if(m==='ENERGY_SWITCH'){
   const source=field(p).find(c=>(c.energyCards||[]).some(e=>id(e)===action.selections.energy[0]));action.selections.attachTo=field(p).filter(c=>c!==source).slice(0,1).map(id);
