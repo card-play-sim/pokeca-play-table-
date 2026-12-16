@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-16",
+  "source": "cee7a3e8066e458e872f5436508d96e72ce71d23",
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "prior": "f91db2b8a6b02293bf193c8101ef72a5b4a738c9",
+  "fixture": "function fixture(kind){let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const cards=[[\"ドラメシヤ\",4],[\"ドロンチ\",4],[\"ドラパルトex\",4],[\"スボミー\",4],[\"マシマシラ\",4],[\"基本炎エネルギー\",14],[\"基本超エネルギー\",14],[\"基本悪エネルギー\",12]].map(([name,count])=>({name,count,category:name.includes(\"エネルギー\")?\"energy\":\"pokemon\"}));const g=P.createReferenceValidationMatch({decks:[{id:\"a\",cards},{id:\"b\",cards}]},{rng,firstPlayer:\"ai\"}).game;delete g.pendingReferenceChoice;g.turnNumber=11;g.turnPlayer=\"ai\";g.attackUsed=false;g.manualPrizeSelection=false;for(const p of g.players){const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=JSON.parse(JSON.stringify(c));for(const k of [\"cardId\",\"enteredTurn\",\"damage\",\"energyCards\",\"energies\",\"evolutionCards\",\"validationBase\"])delete a[k];return a});const take=n=>{const i=pool.findIndex(c=>c.name===n);if(i<0)throw Error(n);return pool.splice(i,1)[0]};function f(n,types=[],damage=0){const evo=n===\"ドラパルトex\",base=take(evo?\"ドラメシヤ\":n),stack=evo?[take(\"ドロンチ\"),take(n)]:[],top=evo?stack.at(-1):base;return {...top,id:base.id,cardId:base.id,validationReference:base.validationReference,...(evo?{validationBase:base,evolutionCards:stack}:{}),damage,enteredTurn:1,energyCards:types.map(t=>take(\"基本\"+t+\"エネルギー\")),energies:types,tools:[]}}const ai=p.id===\"ai\";p.active=ai?f(\"スボミー\"):f(\"ドラパルトex\",kind===\"danger\"?[\"炎\",\"超\"]:[],kind===\"win\"?310:0);p.bench=ai?[kind===\"ready\"?f(\"ドラパルトex\",[\"炎\",\"超\"]):f(\"ドラメシヤ\"),f(\"マシマシラ\",[\"悪\"])]:[f(\"ドラメシヤ\"),f(\"スボミー\")];p.hand=[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];if(ai&&kind===\"win\"){p.discard=p.prizeCards.splice(2);p.prizes=2;}if(!ai&&kind===\"danger\"){p.discard=p.prizeCards.splice(1);p.prizes=1;}p.deck=pool;p.normalEnergyAttached=true;}return g;}",
+  "scope": "Canonical base bundle with strategy module substituted; generated Worker synchronous shim, canonical UIPort dispatch, synthetic decks for regression only.",
+  "before": {
+    "unready": [
+      "retreat Munkidori",
+      "end_turn"
+    ],
+    "ready": [
+      "retreat Dragapult ex",
+      "attack 1"
+    ],
+    "win": [
+      "attack 0",
+      "win"
+    ],
+    "danger": [
+      "retreat Munkidori",
+      "end_turn"
+    ]
+  },
+  "rows": [
+    {
+      "kind": "unready",
+      "actions": [
+        {
+          "type": "attack_turn",
+          "index": 0,
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "unchanged": true
+        }
+      ],
+      "lock": true,
+      "winner": null,
+      "pass": true
+    },
+    {
+      "kind": "ready",
+      "actions": [
+        {
+          "type": "retreat",
+          "target": "ドラパルトex",
+          "reason": "teacher_tree",
+          "ok": true,
+          "legal": true,
+          "unchanged": true
+        },
+        {
+          "type": "attack_turn",
+          "index": 1,
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "unchanged": true
+        }
+      ],
+      "lock": false,
+      "winner": null,
+      "pass": true
+    },
+    {
+      "kind": "win",
+      "actions": [
+        {
+          "type": "attack_turn",
+          "index": 0,
+          "reason": "public_terminal_win",
+          "ok": true,
+          "legal": true,
+          "unchanged": true
+        }
+      ],
+      "lock": false,
+      "winner": "ai",
+      "pass": true
+    },
+    {
+      "kind": "danger",
+      "actions": [
+        {
+          "type": "retreat",
+          "target": "マシマシラ",
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "unchanged": true
+        },
+        {
+          "type": "end_turn",
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "unchanged": true
+        }
+      ],
+      "lock": false,
+      "winner": null,
+      "pass": true
+    }
+  ],
+  "limitations": [
+    "Danger case preserves prior retreat, not proven to prevent loss against optimal opponent.",
+    "No native browser or Android, no general timing or full-match claim.",
+    "No guarantee under expired budget, unknown requested attack selections conservatively preserve existing decision."
+  ],
+  "releaseReady": false
+}
