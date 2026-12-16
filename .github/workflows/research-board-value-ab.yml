@@ -1,0 +1,33 @@
+name: Research board value A B smoke
+on:
+  push:
+    branches: [research/board-value-ab-20261217]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [A, B]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test research/teacher-ai/teacher-public-board-b.test.cjs
+      - name: Tournament smoke
+        run: |
+          if [ "${{ matrix.mode }}" = B ]; then
+            node research/teacher-ai/teacher-public-benchmark.cjs 4 0 --holdout --board-b
+          else
+            node research/teacher-ai/teacher-public-benchmark.cjs 4 0 --holdout
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: board-value-${{ matrix.mode }}
+          path: artifacts/teacher-public*
+          if-no-files-found: warn
