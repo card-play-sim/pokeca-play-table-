@@ -81,6 +81,18 @@ function getLegalActions(game,playerId,{maxCandidates=2000}={}){
    // Enumerate visible single-energy moves instead of only the gateway's
    // default selection. Every choice still passes canonical Adapter.accepts.
    const plan=option.referenceEffect?.plan;
+   // END-MXO7: preserve each legal, visible single bench splash target.
+   // The default completed action alone cannot express an alternative.
+   if(option.action.type==='attack_turn'&&['ATTACK_SPLASH_DAMAGE','ACTIVE_AND_BENCH_DAMAGE'].includes(plan?.mechanic)&&option.requests?.length===1){
+    const req=option.requests[0];
+    if(req.kind==='POKEMON'&&req.key==='targetIds'&&req.min===1&&req.max===1&&!req.hiddenUntilActivation&&
+       req.candidates.every(c=>game.players.some(side=>side.id!==playerId&&side.bench.some(mon=>idOf(mon)===(c.instanceId||idOf(c)))))){
+     for(const target of req.candidates){
+      if(truncated)break;
+      add({...option.action,targetIds:[target.instanceId||idOf(target)]},option.requests);
+     }
+    }
+   }
    if(option.action.type==='use_ability'&&plan?.mechanic==='ADRENA_BRAIN'&&!plan.ownRocket){
     const source=option.requests?.find(r=>r.key==='source'),target=option.requests?.find(r=>r.key==='target');
     const enemies=game.players.filter(s=>s.id!==playerId).flatMap(s=>[s.active,...s.bench]).filter(Boolean);
