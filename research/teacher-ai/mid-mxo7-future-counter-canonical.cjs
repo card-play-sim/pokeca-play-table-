@@ -98,3 +98,32 @@ function splash(kind,expected){
 const rows=[test('checkup',true),test('noCheckup',false),test('lethal',false)];
 const splashRows=[splash('splashFuture',true),splash('splashNoCheckup',false),splash('splashCurrent',true),splash('splashUnready',false),splash('splashPayableReply',false)];
 console.log(JSON.stringify({rows,splashRows,scope:'canonical runtime with isolated test-only exports, constructed fixtures; not native Android'},null,2));
+
+
+function itemLockFixture(kind){let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const cards=[["ドラメシヤ",4],["ドロンチ",4],["ドラパルトex",4],["スボミー",4],["マシマシラ",4],["基本炎エネルギー",14],["基本超エネルギー",14],["基本悪エネルギー",12]].map(([name,count])=>({name,count,category:name.includes("エネルギー")?"energy":"pokemon"}));const g=P.createReferenceValidationMatch({decks:[{id:"a",cards},{id:"b",cards}]},{rng,firstPlayer:"ai"}).game;delete g.pendingReferenceChoice;g.turnNumber=11;g.turnPlayer="ai";g.attackUsed=false;g.manualPrizeSelection=false;for(const p of g.players){const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=JSON.parse(JSON.stringify(c));for(const k of ["cardId","enteredTurn","damage","energyCards","energies","evolutionCards","validationBase"])delete a[k];return a});const take=n=>{const i=pool.findIndex(c=>c.name===n);if(i<0)throw Error(n);return pool.splice(i,1)[0]};function f(n,types=[],damage=0){const evo=n==="ドラパルトex",base=take(evo?"ドラメシヤ":n),stack=evo?[take("ドロンチ"),take(n)]:[],top=evo?stack.at(-1):base;return {...top,id:base.id,cardId:base.id,validationReference:base.validationReference,...(evo?{validationBase:base,evolutionCards:stack}:{}),damage,enteredTurn:1,energyCards:types.map(t=>take("基本"+t+"エネルギー")),energies:types,tools:[]}}const ai=p.id==="ai";p.active=ai?f("スボミー"):f("ドラパルトex",kind==="danger"?["炎","超"]:kind==="avoidableDanger"?["超"]:[],kind==="win"?310:0);p.bench=ai?[kind==="ready"?f("ドラパルトex",["炎","超"]):f("ドラメシヤ"),f("マシマシラ",["悪"])]:[f("ドラメシヤ"),f("スボミー")];p.hand=[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];if(ai&&kind==="win"){p.discard=p.prizeCards.splice(2);p.prizes=2;}if(!ai&&["danger","avoidableDanger"].includes(kind)){p.discard=p.prizeCards.splice(1);p.prizes=1;}p.deck=pool;p.normalEnergyAttached=true;if(Array.isArray(p.prizeSlots))p.prizeSlots=p.prizeCards.map(c=>c.id||c.cardId);}return g;}
+function dangerProof(kind){
+ const g=itemLockFixture(kind),input=P.getAIPolicyOptions(g,'ai'),o=input.observation,rows=[];
+ const threat=(state,a)=>{
+  const proof=runtime.previewAITerminal(state,'ai',a,{includeReply:true});
+  if(proof?.outcome)return proof.outcome==='loss'?'win':proof.outcome==='win'?'own_win':'unknown';
+  return proof?.reply?runtime.previewAIReplyThreat(proof.reply,'you',{limit:100}):'unknown';
+ };
+ for(const a of input.legalActions){
+  if(a.type==='attack_turn'||a.type==='end_turn')rows.push({type:a.type,threat:threat(o,a)});
+  else if(a.type==='retreat'){
+   const next=runtime.previewAITransition(o,'ai',a,{tactical:true});
+   assert(next,kind+' retreat projection');
+   const own=next.players.find(p=>p.id==='ai');
+   const moves=runtime.previewAIOptions(next,'ai',{attacks:8,preparations:0,publicEnergyMove:true}).moves;
+   for(const m of [...moves,{type:'end_turn'}])rows.push({type:'retreat',target:own.active.name,ending:m.type,threat:threat(next,m)});
+  }else throw Error(kind+' untested preparation '+JSON.stringify(a));
+ }
+ console.log('MID_MXO7_DANGER_PROOF',JSON.stringify({kind,rows}));
+ if(kind==='danger')assert(rows.length>2&&rows.every(r=>r.threat==='win'),kind+' forced loss not proven '+JSON.stringify(rows));
+ else {
+  assert(rows.filter(r=>r.type!=='retreat').every(r=>r.threat==='win'),kind+' stay loss not proven '+JSON.stringify(rows));
+  assert(rows.some(r=>r.target==='マシマシラ'&&r.threat==='no_direct_win_found'),kind+' safe public retreat not proven '+JSON.stringify(rows));
+ }
+}
+dangerProof('danger');
+dangerProof('avoidableDanger');
