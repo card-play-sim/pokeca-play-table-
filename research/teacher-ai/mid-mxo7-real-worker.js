@@ -1,5 +1,5 @@
 'use strict';
-async function runMidWorkerRegression(){
+async function runMidWorkerRegression(policy='teacher'){
  const P=window.Pokeca,copy=x=>JSON.parse(JSON.stringify(x)),assert=(ok,msg)=>{if(!ok)throw Error(msg)};
  const cards=[["ドラメシヤ",4,"pokemon"],["ドロンチ",4,"pokemon"],["ドラパルトex",4,"pokemon"],["マシマシラ",4,"pokemon"],["基本超エネルギー",20,"energy"],["基本悪エネルギー",24,"energy"]].map(([name,count,category])=>({name,count,category}));
  // Record the exact generated print binding. A valid alternate print may be
@@ -62,8 +62,16 @@ function grimFixture(kind){
  return g;
 }
  function makePort(g){let game=null;const port=P.createUIPort({getGame:()=>game,setGame:x=>game=x});const loaded=port.loadGame(g);assert(loaded.ok,JSON.stringify(loaded));return port}
- const started=performance.now(),worker=new Worker("/ui/teacher-pro-worker.js?build=261");let seq=0;
- const ask=input=>new Promise((resolve,reject)=>{const id=++seq,t=performance.now(),timer=setTimeout(()=>reject(Error("worker timeout "+id)),5000);worker.onerror=e=>{clearTimeout(timer);reject(Error(e.message))};worker.onmessage=({data})=>{if(data.requestId!==id||!data.done)return;clearTimeout(timer);resolve({...data,ms:performance.now()-t})};worker.postMessage({requestId:id,observation:input.observation,legalActions:input.legalActions,build:"261",budgetMs:950})});
+ const started=performance.now(),worker=policy==='teacher'?new Worker("/ui/teacher-pro-worker.js?build=261"):null;let seq=0;
+ const askWorker=input=>new Promise((resolve,reject)=>{const id=++seq,t=performance.now(),timer=setTimeout(()=>reject(Error("worker timeout "+id)),5000);worker.onerror=e=>{clearTimeout(timer);reject(Error(e.message))};worker.onmessage=({data})=>{if(data.requestId!==id||!data.done)return;clearTimeout(timer);resolve({...data,ms:performance.now()-t})};worker.postMessage({requestId:id,observation:input.observation,legalActions:input.legalActions,build:"261",budgetMs:950})});
+ const ask=async input=>{
+  if(worker)return askWorker(input);
+  const start=performance.now();
+  const original=input.legalActions.filter(a=>a.type!=='draw');
+  const gate=P.publicTerminalSafety(input.observation,'ai',original,{expired:()=>performance.now()-start>=120});
+  const action=gate.win||P.chooseTacticalCandidate({observation:input.observation,legalActions:gate.actions});
+  return {action,ms:performance.now()-start};
+ };
  const menu=port=>P.getAIPolicyOptions(port.getSnapshot(),"ai");
  function dispatch(port,input,r,expected,kind){assert(!r.error&&r.action?.type===expected,kind+" "+JSON.stringify(r));assert(input.legalActions.some(a=>JSON.stringify(a)===JSON.stringify(r.action)),kind+" illegal");const d=port.dispatch("ai",r.action,{origin:"AI"});assert(d.ok,kind+" "+JSON.stringify(d.errors))}
  try{
@@ -106,11 +114,11 @@ function grimFixture(kind){
   for(const key of ["opponentHand","opponentDeck","prizeCards","referenceRngState","opponentProfile"]){
    const v=copy(input),opp=v.observation.players.find(p=>p.id!=="ai");
    if(key==="opponentHand")opp.hand=[{id:"hidden"}];if(key==="opponentDeck")opp.deck=[{id:"hidden"}];if(key==="prizeCards")opp.prizeCards=[{id:"hidden"}];if(key==="referenceRngState")v.observation.referenceRngState=123;if(key==="opponentProfile")opp.strategyDeckProfile={size:60};
-   const result=await ask(v);assert(result.error==="Invalid AI Pro observation",key+" privacy");fairness.push(key);
+   const result=await ask(v);assert(worker?result.error==="Invalid AI Pro observation":result.action?.type==="end_turn",key+" privacy");fairness.push(key);
   }
   const variant=copy(port.getSnapshot()),opp=variant.players.find(p=>p.id!=="ai");opp.deck.reverse();[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];opp.prizeCards.reverse();
   const v=menu(makePort(variant));assert(JSON.stringify(input.observation)===JSON.stringify(v.observation)&&JSON.stringify(input.legalActions)===JSON.stringify(v.legalActions),"hidden observation changed");
   const changed=await ask(v);assert(!baseline.error&&!changed.error&&JSON.stringify(changed.action)===JSON.stringify(baseline.action),"hidden choice changed");fairness.push("hiddenShuffle");
-  return {rows,grimRows,fairness,energyBindings,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
- }finally{worker.terminate()}
+  return {policy,rows,grimRows,fairness,energyBindings,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
+ }finally{worker?.terminate()}
 }
