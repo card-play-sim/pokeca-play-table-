@@ -1,0 +1,80 @@
+{
+  "case": "MID-MXO7-002",
+  "date": "2026-12-16",
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "source": "39de1f811aea37576c32205b4ce38dd403c260ab",
+  "scope": "Actual committed strategy source compiled and helper invoked with a mocked runtime. The mock models damage transfer and reply status, not real card execution. No canonical engine, original-match replay, browser, Android or multi-turn outcome proof.",
+  "results": [
+    {
+      "name": "protect at-risk powered holder and pressure enemy holder",
+      "pass": true
+    },
+    {
+      "name": "two checkup sources",
+      "pass": true
+    },
+    {
+      "name": "prefer bench over locked active",
+      "pass": true
+    },
+    {
+      "name": "existing nonlethal target improved",
+      "pass": true
+    },
+    {
+      "name": "second holder after first use",
+      "pass": true
+    },
+    {
+      "name": "no legal counter transfer",
+      "pass": true
+    },
+    {
+      "name": "no checkup engine",
+      "pass": true
+    },
+    {
+      "name": "private enemy hand refused",
+      "pass": true
+    },
+    {
+      "name": "projection fails",
+      "pass": true
+    },
+    {
+      "name": "immediate reply win rejected",
+      "pass": true
+    },
+    {
+      "name": "direct win preserved",
+      "pass": true
+    },
+    {
+      "name": "attack damage loss rejected",
+      "pass": true
+    },
+    {
+      "name": "existing lethal action preserved",
+      "pass": true
+    },
+    {
+      "name": "expired",
+      "pass": true
+    }
+  ],
+  "passed": 14,
+  "total": 14,
+  "policy": [
+    "Rank existing legal nonlethal ADRENA_BRAIN routes; preserve prior terminal/KO choice.",
+    "Prefer endangered own holder, powered opposing holder, attack KO threshold and bench pressure; retain proven active lock where possible.",
+    "Use printed checkup amount and visible powered holder count as rank estimates only; canonical transition and end-of-turn reply must be validated before selection.",
+    "Bound to eight candidate projections and respect deadline; no unknown-hand inference.",
+    "Reevaluate the next legal action on later decisions, not double-use one holder."
+  ],
+  "remaining": [
+    "Canonical integration and actual checkup from one/two Froslass, sequential 1–3 holders, enemy return routes and terminal regression.",
+    "Tree-selected counter actions not yet covered by helper entry; current closing must be attack/end turn.",
+    "Full multi-turn strategy, all-deck attack switching, additional route generation if legal menu omits targets, original log exact legality, real Worker/Android speed."
+  ],
+  "releaseReady": false
+}
