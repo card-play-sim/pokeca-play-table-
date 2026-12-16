@@ -19,7 +19,7 @@ const monkey=get('マシマシラ',r=>r.abilities?.some(a=>a.plan?.mechanic==='A
 const dark=get('基本悪エネルギー'),psychic=get('基本超エネルギー');
 const body=by('45770'),heal=by('45430');
 assert(body?.facts.basic&&heal?.mainPlan);
-function fixture({two=true,damage=true}={}){
+function fixture({two=true,damage=true,holderCount=two?2:1,sourceDamage=30,healing=true}={}){
  let seed=123;
  const built=E.createReferenceValidationMatch({decks:[
   {id:'opp',name:'opp',cards:[entry(monkey,4),entry(body,4),entry(dark,52)]},
@@ -35,12 +35,12 @@ function fixture({two=true,damage=true}={}){
  function attach(actor,holder,r){const c=pull(actor,r),p=side(actor);p.hand.push(c);p.normalEnergyAttached=false;const a=E.getLegalActions(g,actor).actions.find(x=>x.type==='attach_energy'&&x.cardIndex===p.hand.indexOf(c)&&(x.target==='active'?id(p.active):id(p.bench[x.target]))===holder);act(actor,a);}
  function turn(actor,n){g.turnPlayer=actor;g.referenceTurnOwner=actor;g.turnNumber=n;g.phase='main';g.attackUsed=false;}
  turn('ai',14);const ownTarget=bench('ai',body);side('ai').bench.find(c=>id(c)===ownTarget).damage=damage?body.facts.hp-60:0;
- const potion=pull('ai',heal);side('ai').hand.push(potion);
+ if(healing){const potion=pull('ai',heal);side('ai').hand.push(potion);}
  turn('you',15);const holders=[];if(side('you').active.validationReference.officialCardId===monkey.officialCardId)holders.push(id(side('you').active));
- while(holders.length<(two?2:1))holders.push(bench('you',monkey));
+ while(holders.length<holderCount)holders.push(bench('you',monkey));
  for(const holder of holders)attach('you',holder,dark);
  // Supply exactly six damage counters from two different visible bodies.
- for(const holder of holders){const c=[side('you').active,...side('you').bench].find(c=>id(c)===holder);c.damage=30;}
+ for(const holder of holders){const c=[side('you').active,...side('you').bench].find(c=>id(c)===holder);c.damage=sourceDamage;}
  const p=side('you');const rest=p.prizeCards.splice(1);p.hand.push(...rest);p.prizes=1;if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(s=>p.prizeCards.some(c=>id(c)===s)?s:null);
  // Clear prior-turn use markers via the actual turn transition where possible:
  // all abilities are unused, and no hidden card is required by the forecast.
@@ -62,6 +62,17 @@ for(const [label,a] of [['standard',chosenStd],['pro',chosenPro]]){
 }
 assert.equal(JSON.stringify(f.get()),before);
 const single=fixture({two:false});assert.notEqual(forecast(single).threat,'win','one transfer cannot prove the same win');
+const triple=fixture({holderCount:3,sourceDamage:20});
+const tripleReply=forecast(triple);
+assert.equal(tripleReply.threat,'win','three sequential transfers can prove the same 60-counter loss');
+const twoShort=fixture({holderCount:2,sourceDamage:20});
+assert.notEqual(forecast(twoShort).threat,'win','two 20-damage transfers do not suffice');
+const unavoidable=fixture({healing:false}),unavoidableReply=forecast(unavoidable);
+assert.equal(unavoidableReply.threat,'win');
+const onlyPass={...unavoidableReply.q,legalActions:[unavoidableReply.pass]};
+assert.equal(E.chooseTacticalCandidate(onlyPass),unavoidableReply.pass);
+assert.equal(E.chooseTeacherProCandidate(onlyPass,{expired:()=>false,evaluate:()=>0,onProgress:()=>{}}),unavoidableReply.pass);
+console.log('END_MXO7_THREE_COUNTER_AND_NO_ALTERNATIVE_PASS');
 assert.equal(R.previewAIReplyThreat({...x.reply,referenceRngState:1},'you'),'unknown');
 assert.equal(R.previewAIReplyThreat(x.reply,'you',{expired:()=>true}),'unknown');
 // Actual legal opponent sequence after the unsafe pass.
