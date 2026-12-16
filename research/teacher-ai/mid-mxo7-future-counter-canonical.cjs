@@ -68,6 +68,15 @@ function splash(kind,expected){
  assert(normal,kind+' legal original');
  const start=performance.now(),chosen=strategy.preservePublicSplashRoleAttachment(input,normal,runtime,()=>false),ms=performance.now()-start;
  assert(input.legalActions.includes(chosen),kind+' legal choice');
+ if(chosen.target!==(expected?target:old)){
+  const o=input.observation,foe=o.players.find(p=>p.id!=='ai');
+  const a=input.legalActions.find(a=>a.type==='attach_energy'&&a.target===target);
+  const n=runtime.previewAITransition(o,'ai',a,{tactical:true});
+  const end=n&&runtime.previewAITerminal(n,'ai',{type:'end_turn'},{includeReply:true});
+  const gain=strategy.roleAttachmentGain(o,own,foe,a,own.bench[target],own.hand[a.cardIndex],runtime,()=>false);
+  const replyDiagnostics=r=>r?.reply?{threat:runtime.previewAIReplyThreat(r.reply,foe.id,{expired:()=>false}),future:strategy.futureCounterReadyAfterPublicReply(r.reply,'ai',id(own.bench[target]),runtime,()=>false),options:runtime.pokemonActions(r.reply,foe.id,id(r.reply.players.find(p=>p.id===foe.id).active)).filter(x=>x.kind==='attack').map(x=>({requests:x.requests?.length,preflight:runtime.preflight(r.reply,foe.id,x.action)}))}:null;
+  console.error(JSON.stringify({kind,gain,end:replyDiagnostics(end),attacks:input.legalActions.filter(x=>x.type==='attack_turn').map(x=>({action:x,preview:runtime.previewAIAttack(o,'ai',x,{evaluateKnockout:true,publicEnergyMove:true}),reply:replyDiagnostics(n&&runtime.previewAITerminal(n,'ai',x,{includeReply:true}))}))}));
+ }
  assert.equal(chosen.target,expected?target:old,kind+' actual splash guard target');
  assert.equal(strategy.preservePublicSplashRoleAttachment(input,normal,runtime,()=>true),normal,kind+' timeout fallback');
  assert.equal(JSON.stringify(g),pristine,kind+' live state unchanged');
