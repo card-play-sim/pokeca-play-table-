@@ -1249,10 +1249,14 @@ function futureCounterReadyAfterPublicReply(reply,actor,holderId,runtime,expired
   if(options.length>6)return false;
   const moves=[{type:'end_turn'}];
   for(const o of options){
-    if(expired()||o.requests?.length||o.action?.referenceTrainerCoinStart||
-       o.referenceEffect?.plan?.mechanic?.includes('COIN'))return false;
+    if(expired())return false;
     const check=runtime.preflight(reply,foe.id,o.action);
     if(!check?.handled)return false;
+    // Canonical preflight checks attack payment before target selection.
+    // An unaffordable attack is not a public reply even if it has requests.
+    if(check.errors.length===1&&check.errors[0]==='INSUFFICIENT_VERIFIED_ENERGY')continue;
+    if(o.requests?.length||o.action?.referenceTrainerCoinStart||
+       o.referenceEffect?.plan?.mechanic?.includes('COIN'))return false;
     if(!check.errors.length)moves.push(o.action);
   }
   for(const action of moves){
