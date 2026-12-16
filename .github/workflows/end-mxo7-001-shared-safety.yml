@@ -41,6 +41,59 @@ jobs:
           set -euo pipefail
           node tests/v260-ai-terminal-safety.test.cjs | tee artifacts/end-mxo7-001/terminal.log
           node tests/ai-pro-turn-budget.test.cjs | tee artifacts/end-mxo7-001/budget.log
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Real Chromium worker and standard policy timing
+        run: |
+          set -euo pipefail
+          pip install playwright==1.56.0
+          python <<'PY' | tee artifacts/end-mxo7-001/chromium.log
+          import functools, http.server, json, os, shutil, threading
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          fixture=json.loads(Path('artifacts/end-mxo7-001/worker-input.json').read_text())
+          class Quiet(http.server.SimpleHTTPRequestHandler):
+              def log_message(self,*args): pass
+          server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(Path.cwd())))
+          threading.Thread(target=server.serve_forever,daemon=True).start()
+          chrome=next((x for x in (os.getenv('CHROMIUM_EXECUTABLE'),shutil.which('google-chrome'),shutil.which('chromium'),shutil.which('chromium-browser')) if x),None)
+          assert chrome, 'CI runner Chromium executable missing'
+          with sync_playwright() as p:
+              browser=p.chromium.launch(executable_path=chrome,args=['--no-sandbox'])
+              page=browser.new_page()
+              page.goto('http://127.0.0.1:'+str(server.server_port)+'/ui/engine.bundle.js')
+              page.add_script_tag(url='/ui/engine.bundle.js')
+              result=page.evaluate("""async fixture=>{
+                const {observation,legalActions,expected}=fixture;
+                const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+                const before=JSON.stringify(observation);
+                const worker=new Worker('/ui/teacher-pro-worker.js');
+                const standard=[],pro=[];
+                try{
+                  for(let i=1;i<=3;i++){
+                    let t=performance.now(),a=Pokeca.chooseTacticalCandidate({observation,legalActions});
+                    standard.push({ms:performance.now()-t,legal:legalActions.some(x=>same(x,a)),safe:same(a,expected)});
+                    t=performance.now();
+                    const r=await new Promise((resolve,reject)=>{
+                      const timer=setTimeout(()=>reject(Error('worker timeout')),5000);
+                      worker.onmessage=({data})=>{if(data.requestId===i&&data.done){clearTimeout(timer);resolve(data);}};
+                      worker.onerror=e=>{clearTimeout(timer);reject(Error(e.message));};
+                      worker.postMessage({requestId:i,observation,legalActions,build:'999',budgetMs:950});
+                    });
+                    if(r.error)throw Error(r.error);
+                    pro.push({ms:performance.now()-t,legal:legalActions.some(x=>same(x,r.action)),safe:same(r.action,expected)});
+                  }
+                  return {standard,pro,unchanged:before===JSON.stringify(observation)};
+                }finally{worker.terminate();}
+              }""",fixture)
+              browser.close()
+          server.shutdown()
+          print(json.dumps(result),flush=True)
+          assert result['unchanged']
+          assert all(x['legal'] and x['safe'] and x['ms']<5000 for x in result['standard']+result['pro']),result
+          Path('artifacts/end-mxo7-001/chromium-timing.json').write_text(json.dumps(result,indent=2))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
