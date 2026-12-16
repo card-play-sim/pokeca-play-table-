@@ -341,6 +341,10 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
       const projected=Math.max(0,...next.map(c=>power({...c,energyCards:target.energyCards||[]})));
       const recon=runtime.record(evolved)?.abilities?.some(a=>['RECON','DASH','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic));
       future=Math.min(22,Math.max(0,projected-power(target))*0.18)+(recon?12:0);
+      const counter=runtime.record(evolved)?.abilities?.find(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.selfKnockout===true&&a.plan.target==='choice'&&!a.plan.predicate);
+      // Preparing a known sacrificial support line is not authorization to
+      // use it: value it only for a visible knockout target and with reserves.
+      if(counter&&own.bench.length>=2&&opponent.prizes>2&&field(opponent).some(c=>hp(c)<=counter.plan.amount*10&&prizes(c)>=2))future+=18;
     }
     return 31 + Math.max(-26, Math.min(45, gain)) + Math.min(33, Math.max(0, evolved.hp - target.hp) * 0.3) +
       (deck === 'evolution' && opening ? 18 : 0)+future;
@@ -1610,6 +1614,34 @@ function chooseProtectionRetreat(input,normal,runtime,expired){
  }
  return expired()?normal:best?.a||normal;
 }
+// Public single-ability exposure of an early reserve. No unknown evolution,
+// attachment, or opponent hand identity is credited. This is a soft planning
+// penalty, never a proof of defeat or a reason to bypass the terminal gate.
+function earlyCounterExposure(g,own,enemy,target,runtime,expired){
+ if(g.turnNumber>8||target===own.active||hp(target)<=0||hp(target)>130||expired())return false;
+ const reply=futureTurn(g,enemy.id,1);
+ for(const holder of field(enemy)){
+  for(const effect of runtime.record(holder)?.abilities||[]){
+   if(expired())return false;
+   const p=effect.plan;
+   if(p?.mechanic==='MASS_PLACE_COUNTERS'&&p.selfKnockout===true&&p.target==='choice'&&!p.predicate&&!p.discardSourceEnergy&&p.amount*10>=hp(target)){
+    const a={type:'use_ability',sourceInstanceId:id(holder),abilityId:effect.effectId,selections:{target:[id(target)]}};
+    const checked=runtime.preflight(reply,enemy.id,a);
+    if(checked.handled&&!checked.errors.length)return true;
+   }
+   if(p?.mechanic==='ADRENA_BRAIN'&&!p.ownRocket&&hp(target)<=30){
+    for(const source of field(enemy)){
+     const count=Math.min(3,Math.floor((source.damage||0)/10));
+     if(count*10<hp(target)||expired())continue;
+     const a={type:'use_ability',sourceInstanceId:id(holder),abilityId:effect.effectId,selections:{source:[id(source)],target:[id(target)],count}};
+     const checked=runtime.preflight(reply,enemy.id,a);
+     if(checked.handled&&!checked.errors.length)return true;
+    }
+   }
+  }
+ }
+ return false;
+}
 function chooseMainAttackAttachment(input,normal,runtime,expired){
   const g=input.observation,actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -1678,7 +1710,10 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         best=Math.max(best,gain);
       }
     }
-    return Math.max(best,roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired));
+    const role=roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired);
+    const value=Math.max(best,role);
+    if(value>0&&energy&&g.turnNumber<=8&&target!==own.active&&earlyCounterExposure(g,own,enemy,target,runtime,expired))return value*0.2;
+    return value;
   }
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);let damage=0;const knockouts=[];
   for(const a of direct){
@@ -2544,5 +2579,5 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
