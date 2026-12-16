@@ -8,7 +8,7 @@ const runtimeStart=fs.readFileSync('ui/engine.bundle.js','utf8');
 const marker='})();\n';
 assert(runtimeStart.endsWith(marker));
 const ctx2={window:{},performance,console,setTimeout};
-vm.runInNewContext(runtimeStart.slice(0,-marker.length)+"window.__endRuntime=req('pokeca_reference_effect_runtime');})();\n",ctx2);
+vm.runInNewContext(runtimeStart.slice(0,-marker.length)+"window.__endRuntime=req('pokeca_reference_effect_runtime');window.__endStrategy=req('pokeca_ai_strategy');})();\n",ctx2);
 const E=ctx2.window.Pokeca,R=ctx2.window.__endRuntime;
 const all=E.getReferenceEffectCatalog({includeExtensions:true}).records;
 const get=(name,pred=()=>true)=>{const r=all.find(x=>x.name===name&&pred(x));assert(r,'missing '+name);return r;};
@@ -217,4 +217,40 @@ const morg=get(grim.facts.evolvesFrom,r=>connectedPokemon(r)),imp=get(morg.facts
  b.act('you',E.getLegalActions(b.get(),'you').actions.find(a=>a.type==='attack_turn'&&a.attackIndex===attackIndex&&a.targetIds?.includes(id(target))));
  b.resolvePrizes();assert.equal(b.get().winner,'you');
  console.log('END_MXO7_BENCH_EVOLUTION_RETREAT_PASS');
+}
+
+ // Equal-prize attack alternatives: remove the visible evolution threat
+ // instead of a different bench target. Both choices are canonical.
+{
+ const b=board([entry(imp,4),entry(morg,4),entry(grim,4),entry(dark,24),entry(psychic,24)],[entry(imp,4),entry(morg,4),entry(grim,4),entry(dark,48)]);
+ b.evolve('you',morg,3);b.evolve('you',grim,5);
+ b.turn('you',7);const holderId=id(b.bench('you',imp));const otherId=id(b.bench('you',imp));
+ b.evolve('you',morg,9,holderId);
+ for(let i=0;i<grim.facts.retreatCost;i++)b.attach('you',psychic,11+i*2);
+ b.evolve('ai',morg,3);b.evolve('ai',grim,5);
+ for(let i=0;i<grim.attacks.find(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE').cost.length;i++)b.attach('ai',dark,7+i*2);
+ b.turn('ai',18);const vulnerable=b.bench('ai',imp);vulnerable.damage=vulnerable.hp-30;
+ const own=b.side('ai'),opp=b.side('you');
+ own.active.damage=own.active.hp-180;
+ for(const mon of opp.bench.filter(c=>[holderId,otherId].includes(id(c))))mon.damage=mon.hp-30;
+ b.prizes('you',2);
+ const before=JSON.stringify(b.get()),q=E.getAIPolicyOptions(b.get(),'ai'),attackIndex=grim.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE');
+ const unsafe=q.legalActions.find(a=>a.type==='attack_turn'&&a.attackIndex===attackIndex&&a.targetIds?.includes(otherId));
+ const safe=q.legalActions.find(a=>a.type==='attack_turn'&&a.attackIndex===attackIndex&&a.targetIds?.includes(holderId));
+ assert(unsafe&&safe,'canonical equal prize attack choices');
+ const u=R.previewAITerminal(q.observation,'ai',unsafe,{includeReply:true}),v=R.previewAITerminal(q.observation,'ai',safe,{includeReply:true});
+ assert(u?.reply&&v?.reply&&u.taken===v.taken);
+ assert.equal(R.previewAIConditionalEvolutionThreat(u.reply,'you'),'conditional_win');
+ assert.notEqual(R.previewAIConditionalEvolutionThreat(v.reply,'you'),'conditional_win');
+ const restricted={...q,legalActions:[unsafe,safe]};
+ assert.equal(ctx2.window.__endStrategy.choosePublicNextTurnSafety(restricted,unsafe,R),safe,'shared guard vetoes risky equal-prize attack');
+ const t=performance.now(),std=E.chooseTacticalCandidate(restricted),stdMs=performance.now()-t;
+ const t2=performance.now(),pro=E.chooseTeacherProCandidate(restricted,{expired:()=>false,evaluate:()=>0,onProgress:()=>{}}),proMs=performance.now()-t2;
+ assert.equal(std,safe,'standard policy chooses safe attack');
+ assert.equal(pro,safe,'pro policy chooses safe attack');
+ assert.equal(JSON.stringify(b.get()),before);
+ assert(stdMs<5000&&proMs<5000,'single action budget');
+ fs.mkdirSync('artifacts/end-mxo7-001',{recursive:true});
+ fs.writeFileSync('artifacts/end-mxo7-001/worker-input.json',JSON.stringify({observation:q.observation,legalActions:[unsafe,safe],expected:safe}));
+ console.log('END_MXO7_BOTH_POLICY_CONDITIONAL_ATTACK_PASS',JSON.stringify({stdMs,proMs}));
 }
