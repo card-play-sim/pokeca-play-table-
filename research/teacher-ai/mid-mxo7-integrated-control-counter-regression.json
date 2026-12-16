@@ -1,0 +1,1030 @@
+{
+  "date": "2026-12-16",
+  "source": "e027846d8dec09b1cd34071de2820229789b66dc",
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "fixture": "function fixture(kind){let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const cards=[[\"イベルタル\",4,\"47773\"],[\"ユキメノコ\",4,\"45724\"],[\"ユキワラシ\",4,\"45722\"],[\"マシマシラ\",4,\"45746\"],[\"ボスの指令\",4,\"50853\"],[\"マリィのベロバー\",4,\"47257\"],[\"マリィのギモー\",4,\"47258\"],[\"マリィのオーロンゲex\",4,\"47259\"],[\"基本悪エネルギー\",24,\"49465\"],[\"基本水エネルギー\",4,\"49461\"]].map(([name,count,referenceOfficialCardId])=>({name,count,referenceOfficialCardId,category:name.includes(\"エネルギー\")?\"energy\":name===\"ボスの指令\"?\"supporter\":\"pokemon\"}));const g=P.createReferenceValidationMatch({decks:[{id:\"a\",cards},{id:\"b\",cards}]},{rng,firstPlayer:\"ai\"}).game;delete g.pendingReferenceChoice;g.turnNumber=17;g.turnPlayer=\"ai\";g.attackUsed=false;g.manualPrizeSelection=false;for(const p of g.players){const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=JSON.parse(JSON.stringify(c));for(const k of [\"cardId\",\"enteredTurn\",\"damage\",\"energyCards\",\"energies\",\"evolutionCards\",\"validationBase\"])delete a[k];return a});const take=n=>{const i=pool.findIndex(c=>c.name===n);if(i<0)throw Error(n);return pool.splice(i,1)[0]};function f(n,types=[],damage=0){const evo=n===\"マリィのオーロンゲex\"?[\"マリィのベロバー\",\"マリィのギモー\",n]:n===\"ユキメノコ\"?[\"ユキワラシ\",n]:[n],a=evo.map(take),base=a[0],top=a.at(-1);return {...top,id:base.id,cardId:base.id,validationReference:base.validationReference,...(a.length>1?{validationBase:base,evolutionCards:a.slice(1),evolvedTurn:5}:{}),damage,enteredTurn:1,energyCards:types.map(t=>take(\"基本\"+t+\"エネルギー\")),energies:types,tools:[]}}const ai=p.id===\"ai\",stranded=[\"stranded\",\"cantRetreat\"].includes(kind),lock=[\"lock\",\"poweredTarget\",\"ahead\"].includes(kind),counter=[\"counter\",\"counterThree\",\"multi1\",\"multi2\"].includes(kind);\nif(ai){p.active=stranded?f(\"ユキメノコ\",kind===\"stranded\"?[\"悪\"]:[]):f(\"イベルタル\",[\"悪\"]);p.bench=[...(stranded?[]:[f(\"ユキメノコ\")]),f(\"マシマシラ\",[\"悪\"],counter?(kind.startsWith(\"multi\")?30:60):0)];if(counter||lock)p.bench.push(f(\"マシマシラ\",[\"悪\"],counter?(kind.startsWith(\"multi\")?20:30):0));if(kind===\"counterThree\")p.bench.push(f(\"マシマシラ\",[\"悪\"],30));if(!counter&&!lock)p.bench.push(f(\"マリィのオーロンゲex\",kind===\"unready\"?[\"悪\"]:[\"悪\",\"悪\"]));p.hand=lock?[take(\"ボスの指令\")]:[];}else{p.active=stranded||kind===\"attackKO\"?f(\"マリィのオーロンゲex\",[],kind===\"attackKO\"?160:0):lock?f(\"イベルタル\",[\"悪\"]):kind===\"multi1\"?f(\"イベルタル\"):f(\"ユキメノコ\");p.bench=[f(\"マシマシラ\",[\"悪\"],kind===\"doubleKO\"?90:kind.startsWith(\"multi\")?20:counter?10:0),f(\"イベルタル\")];if(lock||kind===\"attackKO\")p.bench.push(f(\"ユキメノコ\",kind===\"poweredTarget\"?[\"水\"]:[]));p.hand=[];}\np.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];const prizes=ai?(kind===\"finish\"?1:kind===\"ahead\"?3:6):4;p.discard=p.prizeCards.splice(prizes);p.prizes=prizes;p.deck=pool;p.normalEnergyAttached=true;}return g;}",
+  "scope": "Reconstructed prior synthetic explicit-print fixtures, canonical bundle with strategy replacement, synchronous original Worker handler, UIPort dispatch. No native Chromium. Actor determined by pending choice before turnPlayer.",
+  "rows": [
+    {
+      "kind": "lock",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "play_supporter",
+            "cardId": "reference-1-77",
+            "selections": {
+              "bench": [
+                "reference-0-9"
+              ]
+            }
+          },
+          "reason": "public_control_route",
+          "ok": true,
+          "legal": true,
+          "ms": 127
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 67
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          20,
+          20
+        ],
+        "enemyCounter": [
+          20
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "poweredTarget",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 125
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "イベルタル",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          20,
+          20
+        ],
+        "enemyCounter": [
+          20
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "ahead",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 99
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "イベルタル",
+        "prizes": [
+          3,
+          4
+        ],
+        "ownCounter": [
+          20,
+          20
+        ],
+        "enemyCounter": [
+          20
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "counter",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 198
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 118
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 46
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          20,
+          50
+        ],
+        "enemyCounter": [
+          90
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "counterThree",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 317
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 246
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-72",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-73"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 138
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 57
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          5,
+          4
+        ],
+        "ownCounter": [
+          20,
+          20,
+          50
+        ],
+        "enemyCounter": []
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "keep",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_control_exit",
+          "ok": true,
+          "legal": true,
+          "ms": 35
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          20
+        ],
+        "enemyCounter": [
+          20
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "finish",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-82",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 27
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_terminal_win",
+          "ok": true,
+          "legal": true,
+          "ms": 3
+        }
+      ],
+      "first": {
+        "turn": 17,
+        "winner": "ai",
+        "actor": "ai",
+        "prizes": [
+          0,
+          4
+        ],
+        "ownCounter": [
+          0
+        ],
+        "enemyCounter": [
+          30
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "doubleKO",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_control_exit",
+          "ok": true,
+          "legal": true,
+          "ms": 37
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          5,
+          4
+        ],
+        "ownCounter": [
+          20
+        ],
+        "enemyCounter": []
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "unready",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_control_exit",
+          "ok": true,
+          "legal": true,
+          "ms": 33
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          20
+        ],
+        "enemyCounter": [
+          20
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "attackKO",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-82",
+            "energyIds": []
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 32
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 6
+        }
+      ],
+      "first": {
+        "turn": 17,
+        "winner": null,
+        "pending": "PROMOTE",
+        "actor": "you",
+        "prizes": [
+          4,
+          4
+        ],
+        "ownCounter": [
+          0
+        ],
+        "enemyCounter": [
+          30
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "stranded",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-82",
+            "energyIds": [
+              "reference-1-93"
+            ]
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 7
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0,
+            "targetIds": [
+              "reference-0-15"
+            ]
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 6
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "enemyActive": "マリィのオーロンゲex",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          10
+        ],
+        "enemyCounter": [
+          40
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "cantRetreat",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "end_turn"
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 4
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "enemyActive": "マリィのオーロンゲex",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          10
+        ],
+        "enemyCounter": [
+          10
+        ]
+      },
+      "reply": null,
+      "second": null,
+      "pass": true
+    },
+    {
+      "kind": "multi1",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 199
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-73"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 2
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 82
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 46
+        },
+        {
+          "actor": "you",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-15",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-0-15"
+              ],
+              "target": [
+                "reference-1-75"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "scripted opponent transfer",
+          "ok": true,
+          "legal": true,
+          "ms": 0
+        },
+        {
+          "actor": "you",
+          "a": {
+            "type": "end_turn"
+          },
+          "reason": "scripted opponent pass",
+          "ok": true,
+          "legal": true,
+          "ms": 0
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 250
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 132
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-3"
+              ],
+              "count": 2
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 81
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 51
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "イベルタル",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          10,
+          10
+        ],
+        "enemyCounter": [
+          80
+        ]
+      },
+      "reply": {
+        "turn": 19,
+        "winner": null,
+        "actor": "ai",
+        "lock": 18,
+        "enemyActive": "イベルタル",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          50,
+          20
+        ],
+        "enemyCounter": [
+          60
+        ]
+      },
+      "second": {
+        "turn": 20,
+        "winner": null,
+        "actor": "you",
+        "lock": 20,
+        "enemyActive": "イベルタル",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          10,
+          30
+        ],
+        "enemyCounter": [
+          100
+        ]
+      },
+      "pass": true
+    },
+    {
+      "kind": "multi2",
+      "actions": [
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 181
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-73"
+              ],
+              "target": [
+                "reference-0-15"
+              ],
+              "count": 2
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 84
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 40
+        },
+        {
+          "actor": "you",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-0-15",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-0-15"
+              ],
+              "target": [
+                "reference-1-75"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "scripted opponent transfer",
+          "ok": true,
+          "legal": true,
+          "ms": 0
+        },
+        {
+          "actor": "you",
+          "a": {
+            "type": "end_turn"
+          },
+          "reason": "scripted opponent pass",
+          "ok": true,
+          "legal": true,
+          "ms": 0
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-75",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-0"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 203
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "use_ability",
+            "sourceInstanceId": "reference-1-73",
+            "abilityId": "reference-45746-ability-0",
+            "selections": {
+              "source": [
+                "reference-1-75"
+              ],
+              "target": [
+                "reference-0-0"
+              ],
+              "count": 3
+            }
+          },
+          "reason": "public_counter_engine",
+          "ok": true,
+          "legal": true,
+          "ms": 147
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 78
+        },
+        {
+          "actor": "ai",
+          "a": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "ok": true,
+          "legal": true,
+          "ms": 46
+        }
+      ],
+      "first": {
+        "turn": 18,
+        "winner": null,
+        "actor": "you",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          20,
+          20
+        ],
+        "enemyCounter": [
+          90
+        ]
+      },
+      "reply": {
+        "turn": 19,
+        "winner": null,
+        "actor": "ai",
+        "lock": 18,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          70,
+          40
+        ],
+        "enemyCounter": [
+          80
+        ]
+      },
+      "second": {
+        "turn": 20,
+        "winner": null,
+        "actor": "you",
+        "lock": 20,
+        "enemyActive": "ユキメノコ",
+        "prizes": [
+          6,
+          4
+        ],
+        "ownCounter": [
+          30,
+          60
+        ],
+        "enemyCounter": [
+          100
+        ]
+      },
+      "pass": true
+    }
+  ],
+  "limitations": [
+    "Scripted opponent counter transfer and pass, not optimal opponent.",
+    "AttackKO stops at opponent mandatory promotion; no opponent turn simulated for that case.",
+    "No actual logged game replay or win-rate claim.",
+    "Timings are isolated JS wall clock only."
+  ],
+  "releaseReady": false
+}
