@@ -6562,6 +6562,15 @@ function completeAction(g,actor,option){
    // A whole-deck search reveals eligible identities, not their shuffled positions.
    // Keep explicitly bounded top/bottom windows and the manual selection UI unchanged.
    let candidates=r.unorderedDeckSearch?[...r.candidates].sort((a,b)=>{const x=String(id(a)),y=String(id(b));return x<y?-1:x>y?1:0;}):r.candidates;
+   // Select costs solely from visible own hand; private deck order/contents
+   // cannot affect which resource is discarded to initiate a search.
+   const source=p.hand.find(c=>id(c)===action.cardId),sourcePlan=source&&record(source)?.mainPlan;
+   if(actor==='ai'&&['discard','discardCost'].includes(r.key)&&!r.hiddenUntilActivation&&
+      sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('DISCARD')&&
+      candidates.every(c=>p.hand.some(h=>id(h)===id(c)))){
+    const value=require('./pokeca_ai_strategy').discardResourceCost;
+    candidates=[...candidates].sort((a,b)=>value(p,p.hand.find(h=>id(h)===id(a)),source,{record})-value(p,p.hand.find(h=>id(h)===id(b)),source,{record}));
+   }
    // The resolver already receives the eligible own-deck search pool.
    // Do not expose identities or shuffled positions to the policy.
    if(actor==='ai'&&action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch'&&r.key==='cards'){
