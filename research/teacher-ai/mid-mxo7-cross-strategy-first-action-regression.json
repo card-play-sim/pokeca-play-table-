@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-16",
+  "case": [
+    "MID-MXO7-001",
+    "MID-MXO7-002",
+    "MID-MXO7-003"
+  ],
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "strategyCommit": "fde1359e2392d7febddf67fa53bf13397b4125c9",
+  "parentEvidence": "b1d955778cfe841ccc78019ebcf929c43e473c35",
+  "baseBundleBlob": "86be0c282fb810b68e29c887fc38d23c1162461f",
+  "scope": "Canonical browser bundle executed in isolated V8 JS, strategy module replaced in memory, actual generated Worker and evaluator executed with synchronous importScripts/postMessage shim and Date.now clock; Pokeca.createReferenceValidationMatch, createUIPort.loadGame and dispatch. Not real Worker/Chromium, official build, or a whole game.",
+  "fixture": {
+    "seed": 123,
+    "rng": "uint32 LCG 1664525/1013904223",
+    "decks": [
+      [
+        "ドラメシヤ",
+        4
+      ],
+      [
+        "ドロンチ",
+        4
+      ],
+      [
+        "ドラパルトex",
+        4
+      ],
+      [
+        "スボミー",
+        4
+      ],
+      [
+        "マシマシラ",
+        4
+      ],
+      [
+        "基本炎エネルギー",
+        14
+      ],
+      [
+        "基本超エネルギー",
+        14
+      ],
+      [
+        "基本悪エネルギー",
+        12
+      ]
+    ],
+    "construction": "Two identical synthetic regression decks with canonical default reference prints; not training data. AI turn 11; pending mulligan cleared, manualPrizeSelection=false; rebuild each side from physical card pool, evolved Dragapult retains base validation reference/id and validationBase with ordered evolutionCards. All Pokemon entered turn 1, evolution turn 5, six prizes, no hand, normal attachment spent; opponent active unpowered Dragapult ex and bench Dreepy and Budew. AI active ready Dragapult ex (fire+psychic), bench Dreepy and dark Munkidori by default. Budew case: active Budew instead, exchange case: active Dragapult ex with two psychic and bench ready Dragapult ex; counter case: opposing active 150 damage, opposing Dreepy 40 damage, own Munkidori 30 damage."
+  },
+  "results": [
+    {
+      "kind": "dragapult",
+      "before": "attack_turn index 1 allocation reference-0-3:6",
+      "after": "same",
+      "legal": true,
+      "dispatch": true,
+      "inputUnchanged": true,
+      "nextTurn": 12
+    },
+    {
+      "kind": "budew",
+      "before": "retreat to Munkidori",
+      "after": "same",
+      "legal": true,
+      "dispatch": true,
+      "inputUnchanged": true,
+      "nextTurn": 11,
+      "strategyStatus": "needs follow-up; no prior baseline behavior restored or new regression established"
+    },
+    {
+      "kind": "exchange",
+      "before": "attack_turn index 0",
+      "after": "same",
+      "legal": true,
+      "dispatch": true,
+      "inputUnchanged": true,
+      "nextTurn": 12,
+      "strategyStatus": "needs follow-up; ready bench Dragapult not chosen"
+    },
+    {
+      "kind": "counter",
+      "before": "use_ability Munkidori, count 3, target reference-0-15",
+      "after": "same",
+      "legal": true,
+      "dispatch": true,
+      "inputUnchanged": true,
+      "nextTurn": 11,
+      "strategyStatus": "first counter action only; subsequent attack not tested"
+    }
+  ],
+  "privacy": {
+    "opponentHandInjected": "Invalid AI Pro observation"
+  },
+  "legalDispatches": 4,
+  "unchangedInputCount": 4,
+  "limitations": [
+    "No speed measurement claimed; injected clock Date.now; Worker shim only.",
+    "One chosen action per position; counter chain, Budew item lock and main attacker transition not established; no new strategy change.",
+    "Prior MID-MXNXT-001/002 full suites, timeout, terminal and broader privacy regression remain unverified in this run.",
+    "No native Chromium, build or PWA verification; no production release."
+  ],
+  "releaseReady": false
+}
