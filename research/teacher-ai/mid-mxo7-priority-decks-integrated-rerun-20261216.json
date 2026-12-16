@@ -1,0 +1,406 @@
+{
+  "source": "b4157f6575593d3763146f361f76e2b1e4d1a0c9",
+  "scope": "Current research strategy substituted into canonical bundle; original generated Worker message handler and evaluator executed synchronously with local clock, canonical UIPort dispatch. Synthetic regression fixtures from earlier saved evidence; no native Worker/browser/Android. No new strategy edits or variable attack candidate applied.",
+  "rows": [
+    {
+      "group": "オーロンゲ",
+      "kind": "lock",
+      "steps": [
+        {
+          "type": "play_supporter",
+          "target": null,
+          "reason": "public_control_route",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 131
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 71
+        }
+      ],
+      "active": "イベルタル",
+      "enemyActive": "ユキメノコ",
+      "prizes": [
+        6,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "poweredTarget",
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 144
+        }
+      ],
+      "active": "イベルタル",
+      "enemyActive": "イベルタル",
+      "prizes": [
+        6,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "ahead",
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 137
+        }
+      ],
+      "active": "イベルタル",
+      "enemyActive": "イベルタル",
+      "prizes": [
+        3,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "counter",
+      "steps": [
+        {
+          "type": "use_ability",
+          "target": null,
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 253
+        },
+        {
+          "type": "use_ability",
+          "target": null,
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 196
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 60
+        }
+      ],
+      "active": "イベルタル",
+      "enemyActive": "ユキメノコ",
+      "prizes": [
+        6,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "counterThree",
+      "steps": [
+        {
+          "type": "use_ability",
+          "target": null,
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 370
+        },
+        {
+          "type": "use_ability",
+          "target": null,
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 332
+        },
+        {
+          "type": "use_ability",
+          "target": null,
+          "reason": "public_counter_engine",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 205
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 78
+        }
+      ],
+      "active": "イベルタル",
+      "enemyActive": "ユキメノコ",
+      "prizes": [
+        5,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "keep",
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_control_exit",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 42
+        }
+      ],
+      "active": "イベルタル",
+      "enemyActive": "ユキメノコ",
+      "prizes": [
+        6,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "unready",
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_control_exit",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 38
+        }
+      ],
+      "active": "イベルタル",
+      "enemyActive": "ユキメノコ",
+      "prizes": [
+        6,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "attackKO",
+      "steps": [
+        {
+          "type": "retreat",
+          "target": "マリィのオーロンゲex",
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 51
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 8
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "prizes": [
+        4,
+        4
+      ],
+      "winner": null,
+      "turn": "ai"
+    },
+    {
+      "group": "オーロンゲ",
+      "kind": "stranded",
+      "steps": [
+        {
+          "type": "retreat",
+          "target": "マリィのオーロンゲex",
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 11
+        }
+      ],
+      "active": "マリィのオーロンゲex",
+      "enemyActive": "マリィのオーロンゲex",
+      "prizes": [
+        6,
+        4
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "ドラパルト",
+      "kind": "unready",
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 18
+        }
+      ],
+      "active": "スボミー",
+      "enemyActive": "ドラパルトex",
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "ドラパルト",
+      "kind": "ready",
+      "steps": [
+        {
+          "type": "retreat",
+          "target": "ドラパルトex",
+          "reason": "teacher_tree",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 14
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 14
+        }
+      ],
+      "active": "ドラパルトex",
+      "enemyActive": "ドラパルトex",
+      "prizes": [
+        6,
+        6
+      ],
+      "winner": null,
+      "turn": "you"
+    },
+    {
+      "group": "ドラパルト",
+      "kind": "win",
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "target": null,
+          "reason": "public_terminal_win",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 3
+        }
+      ],
+      "active": "スボミー",
+      "prizes": [
+        0,
+        6
+      ],
+      "winner": "ai",
+      "turn": "ai"
+    },
+    {
+      "group": "ドラパルト",
+      "kind": "danger",
+      "steps": [
+        {
+          "type": "retreat",
+          "target": "マシマシラ",
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 23
+        },
+        {
+          "type": "end_turn",
+          "target": null,
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 7
+        }
+      ],
+      "active": "マシマシラ",
+      "enemyActive": "ドラパルトex",
+      "prizes": [
+        6,
+        1
+      ],
+      "winner": null,
+      "turn": "you"
+    }
+  ],
+  "releaseReady": false
+}
