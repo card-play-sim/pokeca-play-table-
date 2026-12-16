@@ -26,7 +26,7 @@ function fixture(kind){
   const field=(r,n=0,damage=0)=>{const c=take(r),energyCards=Array.from({length:n},()=>take(dark));return {...c,cardId:id(c),damage,enteredTurn:3,energyCards,energies:energyCards.map(e=>e.energyType)}};
   const own=p.id==='ai';
   if(kind.startsWith('splash')){
-   p.active=field(grim,own?(kind==='splashUnready'?1:2):0,own&&kind==='splashCurrent'?30:0);
+   p.active=field(grim,own?(kind==='splashUnready'?1:2):(kind==='splashPayableReply'?2:0),own&&kind==='splashCurrent'?30:0);
    p.bench=own?[...(kind==='splashNoCheckup'?[]:[field(f)]),field(m),field(y,1)]:[field(y)];
   }else{
    p.active=field(y,own?1:kind==='lethal'?1:0,own&&kind==='lethal'?y.facts.hp-10:0);
@@ -83,6 +83,12 @@ function splash(kind,expected){
  const next=runtime.previewAITransition(input.observation,'ai',chosen,{tactical:true});
  assert(next,kind+' canonical attachment');
  const attacks=input.legalActions.filter(a=>a.type==='attack_turn');
+ if(kind==='splashFuture'||kind==='splashPayableReply'){
+  const hit=runtime.previewAITerminal(next,'ai',attacks[0],{includeReply:true});
+  assert(hit?.reply,kind+' reply projection');
+  const foe=hit.reply.turnPlayer;
+  assert.equal(runtime.previewAIReplyThreat(hit.reply,foe,{expired:()=>false}),kind==='splashFuture'?'no_direct_win_found':'unknown',kind+' conservative reply forecast');
+ }
  if(kind!=='splashUnready'){
   assert(attacks.length,kind+' attacks exist');
   assert(attacks.some(a=>{const pre=runtime.preflight(next,'ai',a);return pre.handled&&!pre.errors.length&&runtime.previewAITerminal(next,'ai',a)}),kind+' retained payable canonical attack');
@@ -90,5 +96,5 @@ function splash(kind,expected){
  return {kind,expected,chosen:chosen.target,original:old,ms};
 }
 const rows=[test('checkup',true),test('noCheckup',false),test('lethal',false)];
-const splashRows=[splash('splashFuture',true),splash('splashNoCheckup',false),splash('splashCurrent',true),splash('splashUnready',false)];
+const splashRows=[splash('splashFuture',true),splash('splashNoCheckup',false),splash('splashCurrent',true),splash('splashUnready',false),splash('splashPayableReply',false)];
 console.log(JSON.stringify({rows,splashRows,scope:'canonical runtime with isolated test-only exports, constructed fixtures; not native Android'},null,2));
