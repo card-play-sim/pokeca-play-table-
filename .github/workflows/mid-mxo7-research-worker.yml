@@ -7,6 +7,8 @@ on:
       - 'research/teacher-ai/mid-mxo7-real-worker.js'
       - 'research/teacher-ai/mid-mxo7-future-counter-canonical.cjs'
       - 'engine/pokeca_ai_strategy.cjs'
+      - 'engine/pokeca_reference_effect_runtime.cjs'
+      - 'research/teacher-ai/mid-mxo7-standard-early-regression.cjs'
 permissions:
   contents: read
 concurrency:
@@ -51,6 +53,10 @@ jobs:
           set -euo pipefail
           node research/teacher-ai/mid-mxo7-future-counter-canonical.cjs | tee artifacts/mid-mxo7/future-counter.json
           node tests/v260-ai-terminal-safety.test.cjs
+      - name: Four early cases through public standard policy
+        run: |
+          set -euo pipefail
+          node research/teacher-ai/mid-mxo7-standard-early-regression.cjs | tee artifacts/mid-mxo7/standard-early.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -90,6 +96,8 @@ jobs:
                       cdp=context.new_cdp_session(page)
                       cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
                   reports[mode]=page.evaluate('runMidWorkerRegression()')
+                  reports[mode+'-standard']=page.evaluate("runMidWorkerRegression('standard')")
+                  reports[mode+'-standard']['scope']='Actual public synchronous tactical policy in Chromium; no teacher evaluator or Worker.'
                   reports[mode]['scope']='Real Chromium Worker; mobile viewport and 4x page-target CPU throttle, not calibrated Android hardware or guaranteed Worker-target throttle.' if mode=='mobile-emulation' else 'Real desktop Chromium Worker.'
                   Path('artifacts/mid-mxo7/browser-report.json').write_text(json.dumps(reports,indent=2,ensure_ascii=False))
                   context.close()
