@@ -7533,7 +7533,7 @@ function previewAIConditionalGustThreat(observation,actor,{expired=()=>false,lim
  return unknown||expired()?'unknown':'no_gust_win_found';
 }
 
-// END-MXO7-001: conditional ordinary evolution of the visible active,
+// END-MXO7-001: conditional ordinary evolution of a visible field Pokemon,
 // plus its immediate typed deck-acceleration ability. Hypothetical prints
 // come only from the public catalog, never the opponent's actual hand/deck.
 // The result is deliberately NOT a public terminal proof.
@@ -7541,13 +7541,15 @@ function previewAIConditionalEvolutionThreat(observation,actor,{expired=()=>fals
  if(expired()||!observation?.referenceEffectValidation||observation.status!=='active'||observation.phase!=='main'||
     observation.turnPlayer!==actor||observation.attackUsed||observation.pendingReferenceChoice||observation.pendingPrizeSelection||
     Object.hasOwn(observation,'referenceRngState')||observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return 'unknown';
- const p=player(observation,actor),active=p.active,base=record(active);
- if(!active||!base||!opponent(observation,actor).active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120||
+ const p=player(observation,actor),active=p.active;
+ if(!active||!record(active)||!opponent(observation,actor).active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120||
     !Number.isSafeInteger(p.deckCount)||p.deckCount<0||p.deckCount>60)return 'unknown';
- if(!p.handCount||observation.turnNumber<=2||active.enteredTurn>=observation.turnNumber||
-    active.evolvedTurn===observation.turnNumber||handActionLocked(p,'evolve',observation.turnNumber))return 'not_applicable';
+ if(!p.handCount||observation.turnNumber<=2||handActionLocked(p,'evolve',observation.turnNumber))return 'not_applicable';
  const candidates=[],seen=new Set();
- for(const print of records.values()){
+ for(const holder of field(p)){
+  const base=record(holder);
+  if(!base||holder.enteredTurn>=observation.turnNumber||holder.evolvedTurn===observation.turnNumber)continue;
+  for(const print of records.values()){
   if(expired())return 'unknown';
   if(print.category!=='pokemon'||print.facts.stage!==base.facts.stage+1||print.facts.evolvesFrom!==base.name||
      !print.attacks?.every(a=>connected(a.plan))||!print.abilities?.every(a=>connected(a.plan)))continue;
@@ -7556,9 +7558,10 @@ function previewAIConditionalEvolutionThreat(observation,actor,{expired=()=>fals
     !a.plan.anyEnergy&&!a.plan.topWindow&&!a.plan.windowCount&&!a.plan.selfKnockout&&!a.plan.heal&&
     a.plan.commands?.join(',')==='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK');
   if(!acceleration)continue;
-  const key=JSON.stringify([print.name,print.facts,print.attacks.map(a=>[a.cost,a.damage,a.plan]),acceleration.plan]);
+  const key=JSON.stringify([id(holder),print.name,print.facts,print.attacks.map(a=>[a.cost,a.damage,a.plan]),acceleration.plan]);
   if(seen.has(key))continue;
-  seen.add(key);candidates.push({print,acceleration});
+  seen.add(key);candidates.push({holderId:id(holder),print,acceleration});
+  }
  }
  if(!candidates.length)return 'not_applicable';
  const budget={remaining:Math.max(0,Math.min(24,limit))};
@@ -7575,18 +7578,38 @@ function previewAIConditionalEvolutionThreat(observation,actor,{expired=()=>fals
   delete g.referenceEffectPreview;return g;
  };
  let uncertain=false;
- for(const {print,acceleration} of candidates){
+ // The only extra switch route here is a verified ordinary retreat, paid by
+ // the visible active. Unknown switch cards are not assumed or examined.
+ const evaluate=(state,holderId)=>{
+  const direct=previewAIReplyThreatWithCounters(redact(copy(state)),actor,{expired,limit,budget});
+  if(expired()||direct==='win')return expired()?'unknown':direct;
+  const g=redact(copy(state)),side=player(g,actor);
+  if(id(side.active)===holderId)return direct;
+  if(!side.bench.some(c=>id(c)===holderId))return 'unknown';
+  side.hand=opaque('hand',side.handCount);
+  const retreat=pokemonActions(g,actor,id(side.active)).find(a=>a.kind==='retreat'&&a.action.benchInstanceId===holderId)?.action;
+  if(!retreat)return direct;
+  if(expired()||budget.remaining<=0)return 'unknown';
+  budget.remaining--;
+  const next=previewAITransition(g,actor,retreat,{tactical:true});
+  if(!next||expired())return 'unknown';
+  const reply=previewAIReplyThreatWithCounters(redact(next),actor,{expired,limit,budget});
+  if(expired()||reply==='unknown'||direct==='unknown'&&reply!=='win')return 'unknown';
+  return reply;
+ };
+ for(const {holderId,print,acceleration} of candidates){
   if(expired()||budget.remaining<=0)return 'unknown';
   budget.remaining--;
   const g=copy(observation),own=player(g,actor),card=physical(print,'ai-evo-hypothesis:evolution');
   own.hand=[card,...opaque('hand',p.handCount-1)];
-  const a={type:'evolve',cardId:id(card),targetInstanceId:id(active)};
+  const a={type:'evolve',cardId:id(card),targetInstanceId:holderId};
   const next=previewAITransition(g,actor,a,{tactical:true});
   if(expired())return 'unknown';
   if(!next){uncertain=true;continue;}
-  const evolved=player(next,actor),plan=acceleration.plan;
+  const evolved=player(next,actor),holder=field(evolved).find(c=>id(c)===holderId),plan=acceleration.plan;
+  if(!holder){uncertain=true;continue;}
   // Without the energy search the evolved Pokemon may already be ready.
-  const direct=previewAIReplyThreatWithCounters(redact(copy(next)),actor,{expired,limit,budget});
+  const direct=evaluate(next,holderId);
   if(expired())return 'unknown';
   if(direct==='win')return 'conditional_win';
   if(direct==='unknown')uncertain=true;
@@ -7596,14 +7619,14 @@ function previewAIConditionalEvolutionThreat(observation,actor,{expired=()=>fals
   if(!energy){uncertain=true;continue;}
   const max=Math.min(p.deckCount,massRouteLimit(opponent(next,actor),plan),3);
   if(!Number.isInteger(max)||max<=0)continue;
-  if(!massRouteTargets(next,evolved,evolved.active,plan).includes(evolved.active)){uncertain=true;continue;}
+  if(!massRouteTargets(next,evolved,holder,plan).includes(holder)){uncertain=true;continue;}
   // Assume up to the printed limit of matching basic Energy in an otherwise
   // opaque deck. Only the deterministic search/attachment is simulated.
   const branch=copy(next),bp=player(branch,actor);
   bp.deck=[...Array.from({length:max},(_,i)=>physical(energy,'ai-evo-hypothesis:energy:'+i)),...opaque('deck',p.deckCount-max)];
   const ids=bp.deck.slice(0,max).map(id),selections={energy:ids};
-  if(plan.target!=='self')for(let i=0;i<(plan.multi?max:1);i++)selections['attachTo'+i]=[id(bp.active)];
-  const move={type:'use_ability',sourceInstanceId:id(bp.active),abilityId:acceleration.effectId,selections};
+  if(plan.target!=='self')for(let i=0;i<(plan.multi?max:1);i++)selections['attachTo'+i]=[holderId];
+  const move={type:'use_ability',sourceInstanceId:holderId,abilityId:acceleration.effectId,selections};
   const pre=preflight(branch,actor,move);
   if(expired())return 'unknown';
   if(!pre?.handled||pre.errors.length){uncertain=true;continue;}
@@ -7614,8 +7637,7 @@ function previewAIConditionalEvolutionThreat(observation,actor,{expired=()=>fals
    if(branch.status!=='active'||branch.turnPlayer!==actor||branch.pendingReferenceChoice||branch.pendingPrizeSelection||
       branch.history.slice(next.history.length).some(e=>['DRAW','REVEAL','COIN_FLIP','CHECKUP_COIN_FLIP'].includes(e.details?.command))){uncertain=true;continue;}
    bp.deckCount=bp.deck.length;bp.handCount=bp.hand.length;
-   const reply=redact(branch);
-   const hit=previewAIReplyThreatWithCounters(reply,actor,{expired,limit,budget});
+   const hit=evaluate(branch,holderId);
    if(expired())return 'unknown';
    if(hit==='win')return 'conditional_win';
    if(hit==='unknown')uncertain=true;
