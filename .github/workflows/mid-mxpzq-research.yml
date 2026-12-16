@@ -1,0 +1,44 @@
+name: MID-MXPZQ canonical baseline
+on:
+  push:
+    branches: [research/ai-mid-mxpzq]
+    paths:
+      - '.github/workflows/mid-mxpzq-research.yml'
+      - 'research/teacher-ai/mid-mxpzq-*.cjs'
+      - 'engine/pokeca_ai_strategy.cjs'
+      - 'engine/pokeca_reference_effect_runtime.cjs'
+permissions:
+  contents: read
+concurrency:
+  group: mid-mxpzq-research
+  cancel-in-progress: true
+jobs:
+  canonical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate canonical browser engine
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/check-reference-bundle-sync.cjs
+      - name: Reproduce counter exposure and gust purpose on canonical menus
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/mid-mxpzq
+          node research/teacher-ai/mid-mxpzq-baseline.cjs | tee artifacts/mid-mxpzq/baseline.jsonl
+      - name: Preserve terminal safety
+        run: node tests/v260-ai-terminal-safety.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mid-mxpzq-baseline
+          path: artifacts/mid-mxpzq/
+          retention-days: 14
