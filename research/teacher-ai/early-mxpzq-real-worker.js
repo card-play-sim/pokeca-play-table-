@@ -82,6 +82,7 @@ async function runEarlyWorkerRegression(){
    }
    const elapsed=performance.now()-start;
    assert(attack&&actions.includes("attach_energy")&&actions.includes("evolve"),mode+" chain incomplete "+JSON.stringify(actions));
+   assert(actions.includes("use_ability")&&actions.indexOf("use_ability")<actions.indexOf("evolve"),mode+" lost pre-evolution ability "+JSON.stringify(actions));
    assert(elapsed<=10000,mode+" turn budget "+elapsed);
    rows.push({mode,label:"chain summary",actions,elapsed});
   }
