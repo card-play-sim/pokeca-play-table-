@@ -1,0 +1,38 @@
+{
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "checkedMain": "943c849f7ed8c737d6e1a2611420ba414456ed4c",
+  "tested": "c7e27fd7bddbec79119950eda67e99efecd4f99b",
+  "evidenceHead": "b44957e5075d197fca0ac3d8c28e5af97a76a833",
+  "mainBuild": "261",
+  "mainChangesSinceBase": [
+    ".github/workflows/unknown-effect-approved-replay.yml",
+    ".github/workflows/unknown-effect-preflight.yml",
+    ".github/workflows/unknown-effect-review-handoff.yml",
+    "scripts/verify-unknown-no-work.py"
+  ],
+  "productionChanges": [
+    {
+      "path": "engine/pokeca_ai_strategy.cjs",
+      "baseBlob": "4ca47b2f008f3a2d4d516d0eaa6887fb246d4a33",
+      "mainBlob": "4ca47b2f008f3a2d4d516d0eaa6887fb246d4a33",
+      "testedBlob": "8b76cc6e6c6aa04c77bf862717d226bb7ca51e45",
+      "headBlob": "8b76cc6e6c6aa04c77bf862717d226bb7ca51e45"
+    },
+    {
+      "path": "engine/pokeca_reference_effect_runtime.cjs",
+      "baseBlob": "3ffbeff9245619289bfa7d87083eaa7ee019519b",
+      "mainBlob": "3ffbeff9245619289bfa7d87083eaa7ee019519b",
+      "testedBlob": "164112ffc207f4067b9052529eb0ef7fbf7b58c2",
+      "headBlob": "164112ffc207f4067b9052529eb0ef7fbf7b58c2"
+    }
+  ],
+  "overlappingFiles": [],
+  "ci": 49725381414,
+  "scope": {
+    "target": "teacher-pro-public-v2",
+    "publicStandard": "ui/mobile.js:2102 calls Pokeca.chooseTacticalCandidate(input); teacher Worker calls chooseTeacherProCandidate; standard integration not proven by target CI",
+    "merge": "No actual merge or release performed; nonoverlapping source files confirmed at checked main",
+    "android": "not measured"
+  },
+  "release": false
+}
