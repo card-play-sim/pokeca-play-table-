@@ -1,0 +1,121 @@
+{
+  "sourceReportedCommit": "c5c2c3457ccd03d6e00e135a3578720b6cb8b6fa",
+  "sourceBlobVerified": "ebb8c9db7d3d426c2c412f2dc3a2d453924df5d4",
+  "baseBlob": "46489ffad3d2fcbf2c9c347eea7f116ce4edeee0",
+  "scope": "Actual new helper executed with stub runtime in V8. Not a canonical engine, native Worker, performance or Android test. Integration path source changes not executed. Branch readback matched blob; direct commit lookup returned HTTP 422.",
+  "cases": [
+    {
+      "name": "pass and attack both ready",
+      "expected": true,
+      "actual": true,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "pass only ready",
+      "expected": true,
+      "actual": true,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "attack prevents readiness",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "pass prevents readiness",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "attack terminal loss",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "unresolved attack",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "selection not enumerated",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "coin not forecast",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "illegal unaffordable attack ignored",
+      "expected": true,
+      "actual": true,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "unknown preflight",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "time expired",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "private hand rejected",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "wrong turn rejected",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "pending selection rejected",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "attack route cap",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    },
+    {
+      "name": "missing active rejected",
+      "expected": false,
+      "actual": false,
+      "unchanged": true,
+      "pass": true
+    }
+  ],
+  "release": false
+}
