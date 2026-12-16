@@ -112,8 +112,10 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  // Explicit public counter-threat regressions, using the real catalog and
  // canonical preflight. The fixture is constructed, not a recovered match.
  const {earlyCounterExposure}=require('../../engine/pokeca_ai_strategy.cjs');
- const runtime=require('../../engine/pokeca_reference_effect_runtime.cjs');
- const E=engine(fs.readFileSync('ui/engine.bundle.js','utf8'));
+ const bundleForTest=fs.readFileSync('ui/engine.bundle.js','utf8');
+ assert(bundleForTest.includes('window.Pokeca={'));
+ const E=engine(bundleForTest.replace('window.Pokeca={','window.Pokeca={__testRuntime:req("pokeca_reference_effect_runtime"),'));
+ const runtime=E.__testRuntime;
  const records=E.getReferenceEffectCatalog({includeExtensions:true}).records;
  const find=(n,pred=()=>true)=>{const r=records.find(r=>r.name===n&&pred(r)&&r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan));assert(r,'missing '+n);return r;};
  const dusk=find('ヨマワル'),clops=find('サマヨール',r=>r.abilities?.some(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.selfKnockout));
