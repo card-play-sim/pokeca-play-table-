@@ -73,7 +73,7 @@ function grimFixture(kind){
   return {action,ms:performance.now()-start};
  };
  const menu=port=>P.getAIPolicyOptions(port.getSnapshot(),"ai");
- function dispatch(port,input,r,expected,kind){assert(!r.error&&r.action?.type===expected,kind+" "+JSON.stringify(r));assert(input.legalActions.some(a=>JSON.stringify(a)===JSON.stringify(r.action)),kind+" illegal");const d=port.dispatch("ai",r.action,{origin:"AI"});assert(d.ok,kind+" "+JSON.stringify(d.errors))}
+ function dispatch(port,input,r,expected,kind){assert(!r.error&&r.action?.type===expected,kind+" "+JSON.stringify(r));assert(input.legalActions.some(a=>JSON.stringify(a)===JSON.stringify(r.action)),kind+" illegal");const d=port.dispatch("ai",r.action,{origin:"AI"});assert(d.ok,kind+" "+JSON.stringify({errors:d.errors,action:r.action,menu:input.legalActions.filter(a=>a.type===r.action.type)}))}
  try{
   const rows=[];
   for(const [kind,expected,taken,winner,follow] of [["combo","use_ability",3,"ai",true],["benchKO","use_ability",1,null,true],["win","use_ability",1,"ai",false],["attackWin","attack_turn",2,"ai",false],["noDamage","attack_turn",0,null,false],["noDark","attack_turn",0,null,false],["activeKO","use_ability",2,null,true],["normal","use_ability",0,null,true]]){
