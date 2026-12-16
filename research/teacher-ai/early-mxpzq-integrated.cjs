@@ -108,4 +108,35 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
 
 
 
+
+ // Explicit public counter-threat regressions, using the real catalog and
+ // canonical preflight. The fixture is constructed, not a recovered match.
+ const {earlyCounterExposure}=require('../../engine/pokeca_ai_strategy.cjs');
+ const runtime=require('../../engine/pokeca_reference_effect_runtime.cjs');
+ const E=engine(fs.readFileSync('ui/engine.bundle.js','utf8'));
+ const records=E.getReferenceEffectCatalog({includeExtensions:true}).records;
+ const find=(n,pred=()=>true)=>{const r=records.find(r=>r.name===n&&pred(r)&&r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan));assert(r,'missing '+n);return r;};
+ const dusk=find('ヨマワル'),clops=find('サマヨール',r=>r.abilities?.some(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.selfKnockout));
+ const skull=find('ヨノワール',r=>r.abilities?.some(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.selfKnockout));
+ const dragon=find('ドラメシヤ'),middle=find('ドロンチ'),boss=find('ドラパルトex');
+ const basicFire=records.find(r=>r.officialCardId==='49460'),basicPsy=records.find(r=>r.officialCardId==='49463');
+ const entries=[[dusk,4],[clops,3],[skull,2],[dragon,4],[middle,4],[boss,3],[basicFire,20],[basicPsy,20]].map(([r,count])=>({name:r.deckName,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
+ let threatSeed=123;const match=E.createReferenceValidationMatch({decks:[{id:'t1',name:'constructed',cards:entries},{id:'t2',name:'constructed',cards:entries}]},{rng:()=>((threatSeed=(Math.imul(threatSeed,1664525)+1013904223)>>>0)/4294967296),firstPlayer:'you',firstDeck:0});
+ assert(match.ok,JSON.stringify(match.errors));const g=match.game;
+ for(const p of g.players){
+  const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const x={...c};for(const k of ['cardId','damage','enteredTurn','energyCards','energies','evolvedTurn'])delete x[k];return x});
+  const take=r=>{const i=pool.findIndex(c=>c.validationReference?.officialCardId===r.officialCardId);assert(i>=0,r.name);return pool.splice(i,1)[0]};
+  const field=r=>{const c=take(r);return {...c,cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]}};
+  p.active=field(boss);p.bench=p.id==='ai'?[field(dragon),field(middle)]:[field(clops),field(dragon)];p.hand=[];p.prizeCards=pool.splice(-6);p.deck=pool;p.discard=[];p.prizes=6;
+  p.normalEnergyAttached=false;p.turnLimits={supporterUsed:false,abilityUses:{}};
+ }
+ g.turnPlayer='ai';g.turnNumber=6;g.attackUsed=false;delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;
+ const observation=E.getAIPolicyOptions(g,'ai').observation,own=observation.players.find(p=>p.id==='ai'),foe=observation.players.find(p=>p.id==='you');
+ const exposed=own.bench[0];exposed.damage=Math.max(0,exposed.hp-40);
+ const clean=JSON.stringify(observation);
+ add('public counter exposure: known legal Cursed Blast threatens damaged reserve',earlyCounterExposure(observation,own,foe,exposed,runtime,()=>false));
+ add('public counter exposure: healthy reserve is not classified as a certain single-ability loss',!earlyCounterExposure(observation,own,foe,own.bench[1],runtime,()=>false));
+ add('public counter exposure: deadline preserves original evaluation',!earlyCounterExposure(observation,own,foe,exposed,runtime,()=>true));
+ add('public counter exposure: observation unchanged',JSON.stringify(observation)===clean);
+
 console.log(JSON.stringify(results,null,2));if(results.some(r=>!r.pass))process.exitCode=1;
