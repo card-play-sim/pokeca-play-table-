@@ -1,0 +1,45 @@
+{
+  "case": [
+    "MID-MXO7-001",
+    "MID-MXO7-003"
+  ],
+  "date": "2026-12-16",
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "source": "df2ed28c2549a2485500c07794fd4592d1877fcf",
+  "scope": "Preliminary source syntax execution and isolated helper tests using a mocked reference runtime. No actual reference-engine dispatch, original match replay, browser, Android, or CI. Not release ready.",
+  "passed": 14,
+  "total": 14,
+  "tests": [
+    "behind: boss to unpowered checkup target",
+    "already active suitable target: attack without boss",
+    "ahead: no gust detour",
+    "target already powered",
+    "strong direct attack preserved",
+    "no powered transfer holder",
+    "no lock effect in canonical projection",
+    "no public counter readiness",
+    "unsafe projected reply",
+    "boss without followup attack",
+    "stranded active: retreat to payable attack",
+    "retreat unavailable",
+    "private hand refused",
+    "expired: preserve normal"
+  ],
+  "design": [
+    "Gate on own checkup-counter engine and already dark-powered counter transfer holder; no early development change.",
+    "Consider boss only when behind; require zero-energy checkup target with printed cost >=2, legal projected attack, exact nonlethal damage, actual projected retreat restriction, no immediately proved reply win, counter-transfer readiness.",
+    "Prefer existing suitable active target instead of spending supporter.",
+    "Keep known strong (>=100 damage), KO, exact victory or unknown attacks; threshold is a preliminary heuristic, not a proven optimal decision.",
+    "For stranded active on a closing pass, consider one legal retreat with payable control or strong attack; no general all-deck switch implementation yet.",
+    "Bounded candidate count, expiry checks, reject unprojected private zones."
+  ],
+  "remaining": [
+    "Canonical engine construction/dispatch and original log correlation (turn16 legal actions not established).",
+    "Check interaction with latest main, previous MID-MXNXT-001 separately saved retreat logic, and MID-MXNXT-002 counter-before-attack; no wholesale merge.",
+    "MID-MXO7-002 multi-turn counter transfer scoring, multiple holders, enemy transfer, keeping trapped target alive, exact KO and direct attack regression.",
+    "001 target escape estimation beyond visible board; hidden hand cannot be inferred. Route requiring both retreat and Boss not yet covered.",
+    "003 generalize comparison of control vs attack including payable weak attacks; current candidate restricted to own checkup/transfer board and no payable attack for retreat.",
+    "Canonical terminal priority/timeout tests including shared early-expiry issue, fairness, build, real Chromium, speed, mandatory integration checks."
+  ],
+  "releaseReady": false
+}
