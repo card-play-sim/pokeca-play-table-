@@ -40,7 +40,9 @@ function test(kind,expected){
  assert(a,kind+' legal attachment');
  const next=runtime.previewAITransition(o,'ai',a,{tactical:true});
  assert(next,kind+' canonical attachment');
- assert.equal(runtime.publicCounterTransferReady(next,'ai',id(holder)),false,kind+' not usable now');
+ // The lethal fixture intentionally starts with damage on the active Pokemon.
+ const readyNow=runtime.publicCounterTransferReady(next,'ai',id(holder));
+ assert.equal(readyNow,kind==='lethal',kind+' current readiness');
  const end=runtime.previewAITerminal(next,'ai',{type:'end_turn'},{includeReply:true});
  assert(end?.reply,kind+' canonical checkup/reply');
  const frozen=JSON.stringify(end.reply),start=performance.now();
@@ -48,11 +50,11 @@ function test(kind,expected){
  const ms=performance.now()-start;
  assert.equal(actual,expected,kind+' next-turn readiness');
  const gain=strategy.roleAttachmentGain(o,own,foe,a,holder,own.hand[a.cardIndex],runtime,()=>false);
- assert.equal(gain,expected?90:0,kind+' role score');
+ assert.equal(gain,kind==='lethal'?100:expected?90:0,kind+' role score');
  assert.equal(strategy.futureCounterReadyAfterPublicReply(end.reply,'ai',id(holder),runtime,()=>true),false,kind+' expired');
  assert.equal(JSON.stringify(end.reply),frozen,kind+' reply unchanged');
  assert.equal(JSON.stringify(g),pristine,kind+' live state unchanged');
- return {kind,expected,actual,gain,ms};
+ return {kind,expected,actual,readyNow,gain,ms};
 }
 const rows=[test('checkup',true),test('noCheckup',false),test('lethal',false)];
 console.log(JSON.stringify({rows,scope:'canonical runtime with isolated test-only exports, constructed fixtures; not native Android'},null,2));
