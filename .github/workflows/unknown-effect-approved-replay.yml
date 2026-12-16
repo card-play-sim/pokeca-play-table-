@@ -31,8 +31,40 @@ permissions:
   contents: read
   actions: read
 jobs:
-  entry:
+  handoff-route:
     if: >-
+      github.ref == 'refs/heads/main' && github.event_name == 'workflow_run' &&
+      github.event.workflow_run.path == '.github/workflows/unknown-effect-review-handoff.yml' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      no_work: ${{ steps.route.outputs.no_work }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check trusted review handoff job outcome
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HANDOFF_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          [[ "$HANDOFF_RUN" =~ ^[1-9][0-9]{0,19}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$HANDOFF_RUN/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/handoff-jobs.json"
+          python scripts/verify-unknown-no-work.py --self-test
+          no_work="$(python scripts/verify-unknown-no-work.py handoff "$RUNNER_TEMP/handoff-jobs.json")"
+          echo "no_work=$no_work" >> "$GITHUB_OUTPUT"
+          if [ "$no_work" = true ]; then
+            echo 'NO_WORK: no review receipt; replay and proposal skipped.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+  entry:
+    needs: handoff-route
+    if: >-
+      always() && !cancelled() &&
+      (github.event_name != 'workflow_run' || (needs.handoff-route.result == 'success' && needs.handoff-route.outputs.no_work == 'false')) &&
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner && !inputs.release_only) ||
         (github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/unknown-effect-review-handoff.yml' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository) ||

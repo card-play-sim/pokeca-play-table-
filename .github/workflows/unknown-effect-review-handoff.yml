@@ -13,7 +13,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  handoff:
+  origin-check:
     if: >-
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) ||
@@ -22,6 +22,10 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      run: ${{ steps.origin.outputs.run }}
+      sha: ${{ steps.origin.outputs.sha }}
+      no_work: ${{ steps.route.outputs.no_work }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,10 +44,34 @@ jobs:
           sha="$(jq -er '.head_sha' "$RUNNER_TEMP/origin.json")"
           [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
           printf 'run=%s\nsha=%s\n' "$ORIGIN_RUN" "$sha" >> "$GITHUB_OUTPUT"
+      - name: Check trusted quarantine job outcome
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGIN_RUN: ${{ steps.origin.outputs.run }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ORIGIN_RUN/jobs?filter=latest&per_page=100" > "$RUNNER_TEMP/origin-jobs.json"
+          python scripts/verify-unknown-no-work.py --self-test
+          no_work="$(python scripts/verify-unknown-no-work.py quarantine "$RUNNER_TEMP/origin-jobs.json")"
+          echo "no_work=$no_work" >> "$GITHUB_OUTPUT"
+          if [ "$no_work" = true ]; then
+            echo 'NO_WORK: no review candidate; no handoff receipt generated.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+  handoff:
+    needs: origin-check
+    if: needs.origin-check.result == 'success' && needs.origin-check.outputs.no_work == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: local-unknown-effect-quarantine
-          run-id: ${{ steps.origin.outputs.run }}
+          run-id: ${{ needs.origin-check.outputs.run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/review-input
       - uses: actions/setup-node@v4
@@ -51,8 +79,8 @@ jobs:
           node-version: '22'
       - name: Validate evidence as inert data only
         env:
-          ORIGIN_SHA: ${{ steps.origin.outputs.sha }}
-          ORIGIN_RUN: ${{ steps.origin.outputs.run }}
+          ORIGIN_SHA: ${{ needs.origin-check.outputs.sha }}
+          ORIGIN_RUN: ${{ needs.origin-check.outputs.run }}
         run: |
           python scripts/verify-unknown-quarantine-handoff.py --self-test
           python scripts/verify-unknown-quarantine-handoff.py "$RUNNER_TEMP/review-input" "$ORIGIN_SHA" "$ORIGIN_RUN" "$RUNNER_TEMP/review-handoff.json"

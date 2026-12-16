@@ -46,6 +46,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          python scripts/verify-unknown-no-work.py --self-test
           node --check scripts/local-unknown-effect-generator.cjs
           node tests/local-unknown-effect-generator.test.cjs
           node scripts/verify-reviewed-official-scope.cjs --self-test
