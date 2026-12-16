@@ -1,5 +1,5 @@
 'use strict';
-window.PokecaMobileBuild='261';
+window.PokecaMobileBuild='262';
 (() => {
   const $=id=>document.getElementById(id), clone=x=>JSON.parse(JSON.stringify(x));
   const idOf=c=>c?.id || c?.cardId;
@@ -1577,19 +1577,38 @@ window.PokecaMobileBuild='261';
     try{const animation=el.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(calc(-50% + '+(b.x+b.width/2-a.x-a.width/2)+'px),calc(-50% + '+(b.y+b.height/2-a.y-a.height/2)+'px))',opacity:1}],{duration:420,easing:'ease-in-out'});animation.finished.catch(()=>{}).finally(()=>el.remove());}catch(_){el.remove();metrics.animationErrors++;}
   }
   // Present only the authoritative coin outcomes, never generate a second toss for an effect.
-  function showCoinResults(results,label='コイントス',suffix=''){
+  function showCoinResults(results,label='コイントス',suffix='',host=document.body){
     if(!results.length)return;
     const node=document.createElement('div');node.className='coin-result-overlay';
     node.setAttribute('role','status');node.setAttribute('aria-live','polite');
-    node.dataset.coinResults=results.map(v=>v?'heads':'tails').join(',');
     const heading=document.createElement('strong');heading.textContent=label;node.append(heading);
-    const coins=document.createElement('div');coins.className='coin-result-faces';
-    for(const heads of results){const face=document.createElement('span');face.className='coin-result-face';face.dataset.face=heads?'heads':'tails';face.textContent=heads?'オモテ':'ウラ';coins.append(face);}
-    node.append(coins);
-    if(suffix){const detail=document.createElement('span');detail.textContent=suffix;node.append(detail);}
-    if(animationsEnabled&&!matchMedia('(prefers-reduced-motion: reduce)').matches)node.classList.add('coin-result-motion');
-    document.querySelector('.coin-result-overlay')?.remove();
-    document.body.append(node);setTimeout(()=>node.remove(),1800);
+    const coins=document.createElement('div');coins.className='coin-result-faces';node.append(coins);
+    const face=heads=>{const el=document.createElement('span');el.className='coin-result-face';el.dataset.face=heads?'heads':'tails';el.textContent=heads?'オモテ':'ウラ';return el;};
+    const animate=animationsEnabled&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reveal=()=>{
+      node.classList.remove('coin-result-motion');
+      coins.removeAttribute('aria-hidden');coins.replaceChildren(...results.map(face));
+      node.dataset.coinResults=results.map(v=>v?'heads':'tails').join(',');
+      if(suffix){const detail=document.createElement('span');detail.textContent=suffix;node.append(detail);}
+      if(host===document.body)setTimeout(()=>node.remove(),1150);
+    };
+    if(animate){
+      node.classList.add('coin-result-motion');coins.setAttribute('aria-hidden','true');
+      // Every toss starts with the same two physical faces and the same spin.
+      // Only the final landing angle depends on the authoritative outcome.
+      for(const heads of results){
+        const coin=document.createElement('span');coin.className='coin-result-coin';
+        coin.style.setProperty('--coin-landing',heads?'1080deg':'900deg');
+        coin.append(face(true),face(false));coins.append(coin);
+      }
+    }
+    host.querySelector(':scope > .coin-result-overlay')?.remove();
+    host.append(node);
+    const animations=animate?node.getAnimations({subtree:true}):[];
+    let finished;
+    if(animations.length)finished=Promise.allSettled(animations.map(animation=>animation.finished)).then(reveal);
+    else{reveal();finished=Promise.resolve();}
+    return {node,finished};
   }
   function animateEvents(before,after){
     const events=after.history.slice(before.history.length);
@@ -2301,7 +2320,7 @@ window.PokecaMobileBuild='261';
     // Diagnostic fixtures keep their explicit first-player behavior.
     if(validationUI)return prepareReferenceOpening(manifest,firstDeck,referenceIds,aiProfile,'you');
     let firstPlayer=null,coinHeads=null;
-    openSheet('対戦準備：先攻・後攻',`<section class="opening-order-row" aria-labelledby="opening-order-title"><strong id="opening-order-title">先攻・後攻を決める</strong><div class="opening-order-options" role="group" aria-label="開始順"><button type="button" data-opening-order="you" aria-pressed="false"><strong>先攻</strong><small>自分から</small></button><button type="button" data-opening-order="ai" aria-pressed="false"><strong>後攻</strong><small>相手から</small></button><button type="button" data-opening-order="random" aria-pressed="false"><strong>ランダム</strong><small>コイントス</small></button></div><p id="opening-order-summary" role="status" aria-live="polite">開始順を選んでください。</p><button type="button" id="opening-order-next" class="primary" disabled>配置へ進む</button></section>`);
+    openSheet('対戦準備：先攻・後攻',`<section class="opening-order-row" aria-labelledby="opening-order-title"><strong id="opening-order-title">先攻・後攻を決める</strong><div class="opening-order-options" role="group" aria-label="開始順"><button type="button" data-opening-order="you" aria-pressed="false"><strong>先攻</strong><small>自分から</small></button><button type="button" data-opening-order="ai" aria-pressed="false"><strong>後攻</strong><small>相手から</small></button><button type="button" data-opening-order="random" aria-pressed="false"><strong>ランダム</strong><small>コイントス</small></button></div><div id="opening-coin-display" class="opening-coin-display"></div><p id="opening-order-summary" role="status" aria-live="polite">開始順を選んでください。</p><button type="button" id="opening-order-next" class="primary" disabled>配置へ進む</button></section>`);
     const orderButtons=[...$('sheet-content').querySelectorAll('[data-opening-order]')],next=$('opening-order-next');
     for(const choice of orderButtons)choice.onclick=()=>{
       if(firstPlayer!==null||!next.isConnected||!sheet.open)return;
@@ -2310,8 +2329,17 @@ window.PokecaMobileBuild='261';
       coinHeads=value==='random'?(crypto.getRandomValues(new Uint32Array(1))[0]&1)===0:null;
       firstPlayer=value==='random'?(coinHeads?'you':'ai'):value;
       for(const option of orderButtons){option.setAttribute('aria-pressed',String(option===choice));option.disabled=true;}
-      $('opening-order-summary').textContent=(coinHeads===null?'':(coinHeads?'オモテ':'ウラ')+'：')+(firstPlayer==='you'?'自分が先攻':'自分が後攻');
-      next.disabled=false;
+      const result=firstPlayer==='you'?'自分が先攻':'自分が後攻';
+      const unlock=()=>{
+        if(!next.isConnected||!sheet.open)return;
+        $('opening-order-summary').textContent=(coinHeads===null?'':(coinHeads?'オモテ':'ウラ')+'：')+result;
+        next.disabled=false;
+      };
+      if(coinHeads!==null){
+        // Keep the result text hidden until the coin has landed.
+        $('opening-order-summary').textContent='コイントス中…';
+        showCoinResults([coinHeads],'先攻・後攻のコイントス',result,$('opening-coin-display')).finished.then(unlock);
+      }else unlock();
     };
     next.onclick=()=>{
       if(!firstPlayer||!next.isConnected||!sheet.open)return;

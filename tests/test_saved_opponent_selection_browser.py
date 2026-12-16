@@ -3,7 +3,7 @@ import asyncio, json, os
 from pathlib import Path
 from collections import Counter
 from playwright.async_api import async_playwright
-from browser_opening import finish_opening
+from browser_opening import finish_opening, capture_coin_spin, assert_coin_spin
 from test_fixed_deck_browser_images import session_ca_args
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -184,8 +184,12 @@ async def main():
   # Force one heads toss in the real UI, then restore the browser CSPRNG.
   await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=0;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
   try:
+   await capture_coin_spin(page)
    await page.locator('[data-opening-order="random"]').tap()
-   assert await page.locator('#opening-order-summary').inner_text()=='オモテ：自分が先攻'
+   heads_spin=await assert_coin_spin(page,'heads',opening=True)
+   await page.wait_for_function("document.getElementById('opening-order-summary').textContent==='オモテ：自分が先攻'")
+   assert await page.locator('#opening-order-next').is_enabled()
+
    assert await order_buttons.evaluate_all('els=>els.every(e=>e.disabled)')
    assert await page.evaluate('window.openingTossCount')==1
    assert await page.locator('#opening-choices,#opening-start').count()==0
@@ -199,6 +203,7 @@ async def main():
   assert await compact.is_visible()
   assert await compact.locator('#opening-order-summary').inner_text()=='開始順：オモテ / 自分が先攻'
   assert await compact.locator('[data-opening-order]').count()==0
+  assert await page.locator('#opening-coin-display').count()==0
   assert await page.evaluate('PokecaMobile.port.getSnapshot()')==before
   tiles=compact.locator('[data-opening-card]')
   assert await tiles.count()==7
@@ -265,8 +270,13 @@ async def main():
   before_id=await page.evaluate('PokecaMobile.port.getSessionId()')
   await page.evaluate("""()=>{const original=crypto.getRandomValues.bind(crypto);window.openingTossCount=0;crypto.getRandomValues=a=>{if(a instanceof Uint32Array&&a.length===1){window.openingTossCount++;a[0]=1;return a;}return original(a);};window.restoreOpeningCrypto=()=>{crypto.getRandomValues=original;};}""")
   try:
+   await capture_coin_spin(page)
    await page.locator('[data-opening-order="random"]').tap()
-   assert await page.locator('#opening-order-summary').inner_text()=='ウラ：自分が後攻'
+   tails_spin=await assert_coin_spin(page,'tails',opening=True)
+   await page.wait_for_function("document.getElementById('opening-order-summary').textContent==='ウラ：自分が後攻'")
+   assert await page.locator('#opening-order-next').is_enabled()
+   assert heads_spin['sharedFrames']==tails_spin['sharedFrames'] and heads_spin['faces']==tails_spin['faces']
+
    assert await page.evaluate('window.openingTossCount')==1
    assert await page.locator('#opening-choices,#opening-start').count()==0
    await page.locator('#opening-order-next').tap()
@@ -294,6 +304,8 @@ async def main():
   await start.tap()
   await page.locator('#opening-order-next').wait_for()
   await page.locator('[data-opening-order="you"]').tap()
+  assert await page.locator('#opening-order-next').is_enabled()
+  assert await page.locator('#opening-coin-display .coin-result-overlay').count()==0
   await finish_opening(page,bench=False)
   await page.wait_for_function('document.getElementById("turn-label").textContent.includes("AIプロ")&&document.getElementById("save-status").textContent==="自動保存済"',timeout=90000)
   read_pro="""async()=>{const id=PokecaMobile.port.getSessionId();const e=await PokecaStorage.createIndexedMatchStore(localStorage).read(id);return e.uiAIPro||null;}"""
@@ -331,7 +343,7 @@ async def main():
           'unplayableOpponentRejected':True,'mirrorMatchSelectable':True,'fiveColumnOpponentGrid':True,'randomEligibleOnly':True,'blindRandomDrawAtConfirmation':True,
           'humanDeck':fixture['you']['id'],'opponentDeck':fixture['ai']['id'],
           'bothDecks60VerifiedOfficialPrints':True,'opponentNotFixedDeck':True,
-          'openedRealMatch':True,'openingHeadsBeforePlacement':True,'openingTailsBeforePlacement':True,'aiStartsOnlyAfterCommit':True,'savedSessionExactAfterReload':True,
+          'openedRealMatch':True,'openingHeadsBeforePlacement':True,'openingTailsBeforePlacement':True,'openingCoinMotionHeadsAndTails':True,'manualOrderNoCoinMotion':True,'aiStartsOnlyAfterCommit':True,'savedSessionExactAfterReload':True,
           'savedDecksUnchanged':True,'aiProActualWorkerAndRestore':True,'aiProTurnbarNoClipping':True,'javascriptErrors':errors,
           'physicalAndroidVerified':False}
   (ROOT/'artifacts').mkdir(exist_ok=True)
