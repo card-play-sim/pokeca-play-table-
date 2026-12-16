@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('ui/engine.bundle.js','utf8');
 function once(s,from,to){assert.equal(s.split(from).length,2,'test hook anchor '+from);return s.replace(from,to)}
-let code=once(source,'module.exports = { choosePublicNextTurnSafety','module.exports = { futureCounterReadyAfterPublicReply, roleAttachmentGain, choosePublicNextTurnSafety');
+let code=once(source,'module.exports = { choosePublicNextTurnSafety','module.exports = { futureCounterReadyAfterPublicReply, roleAttachmentGain, preservePublicSplashRoleAttachment, choosePublicNextTurnSafety');
 code=once(code,'window.Pokeca={','window.__midTest={runtime:req("pokeca_reference_effect_runtime"),strategy:req("pokeca_ai_strategy")};window.Pokeca={');
 const ctx={window:{},performance,console,setTimeout};
 vm.runInNewContext(code,ctx,{timeout:30000});
@@ -10,11 +10,11 @@ const P=ctx.window.Pokeca,{runtime,strategy}=ctx.window.__midTest;
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c.id||c.cardId;
 const catalog=P.getReferenceEffectCatalog({includeExtensions:true});
 const byId=i=>{const r=catalog.records.find(r=>String(r.officialCardId)===i);assert(r,'print '+i);return r};
-const y=byId('47773'),f=byId('45724'),m=byId('45746');
+const y=byId('47773'),f=byId('45724'),m=byId('45746'),grim=byId('47259');
 const dark=catalog.records.find(r=>r.category==='energy'&&r.mainPlan?.mechanic==='BASIC_ENERGY'&&(r.facts?.basicEnergyType==='悪'||r.name==='基本悪エネルギー'));
 assert(dark,'basic dark');
-const cards=[y,f,m,dark].map((r,i)=>({name:r.deckName,category:r.category,count:i===3?48:4,referenceOfficialCardId:r.officialCardId}));
-const referenceIds=Object.fromEntries([y,f,m,dark].map(r=>[r.deckName,String(r.officialCardId)]));
+const cards=[y,f,m,grim,dark].map((r,i)=>({name:r.deckName,category:r.category,count:i===4?44:4,referenceOfficialCardId:r.officialCardId}));
+const referenceIds=Object.fromEntries([y,f,m,grim,dark].map(r=>[r.deckName,String(r.officialCardId)]));
 function fixture(kind){
  let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const built=P.createReferenceValidationMatch({decks:[{id:'a',cards},{id:'b',cards}]},{rng,firstPlayer:'ai',referenceIds});
@@ -27,6 +27,10 @@ function fixture(kind){
   const own=p.id==='ai';
   p.active=field(y,own?1:kind==='lethal'?1:0,own&&kind==='lethal'?y.facts.hp-10:0);
   p.bench=own?[field(m,0),...(kind==='noCheckup'?[]:[field(f)])]:[field(y)];
+  if(kind.startsWith('splash')){
+   p.active=field(grim,own?(kind==='splashUnready'?1:2):0,own&&kind==='splashCurrent'?30:0);
+   p.bench=own?[...(kind==='splashNoCheckup'?[]:[field(f)]),field(m),field(y,1)]:[field(y)];
+  }
   p.hand=own?[take(dark)]:[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];p.deck=pool;p.normalEnergyAttached=false;
   p.turnLimits={supporterUsed:false,abilityUses:{}};
   if(Array.isArray(p.prizeSlots))p.prizeSlots=p.prizeCards.map(id);
@@ -56,5 +60,25 @@ function test(kind,expected){
  assert.equal(JSON.stringify(g),pristine,kind+' live state unchanged');
  return {kind,expected,actual,readyNow,gain,ms};
 }
+function splash(kind,expected){
+ const g=fixture(kind),pristine=JSON.stringify(g),input=P.getAIPolicyOptions(g,'ai'),own=input.observation.players.find(p=>p.id==='ai');
+ const old=own.bench.findIndex(c=>c.name===y.name),target=own.bench.findIndex(c=>c.name===m.name);
+ const normal=input.legalActions.find(a=>a.type==='attach_energy'&&a.target===old);
+ assert(normal,kind+' legal original');
+ const start=performance.now(),chosen=strategy.preservePublicSplashRoleAttachment(input,normal,runtime,()=>false),ms=performance.now()-start;
+ assert(input.legalActions.includes(chosen),kind+' legal choice');
+ assert.equal(chosen.target,expected?target:old,kind+' actual splash guard target');
+ assert.equal(strategy.preservePublicSplashRoleAttachment(input,normal,runtime,()=>true),normal,kind+' timeout fallback');
+ assert.equal(JSON.stringify(g),pristine,kind+' live state unchanged');
+ const next=runtime.previewAITransition(input.observation,'ai',chosen,{tactical:true});
+ assert(next,kind+' canonical attachment');
+ const attacks=input.legalActions.filter(a=>a.type==='attack_turn');
+ if(kind!=='splashUnready'){
+  assert(attacks.length,kind+' attacks exist');
+  assert(attacks.some(a=>{const pre=runtime.preflight(next,'ai',a);return pre.handled&&!pre.errors.length&&runtime.previewAITerminal(next,'ai',a)}),kind+' retained payable canonical attack');
+ }
+ return {kind,expected,chosen:chosen.target,original:old,ms};
+}
 const rows=[test('checkup',true),test('noCheckup',false),test('lethal',false)];
-console.log(JSON.stringify({rows,scope:'canonical runtime with isolated test-only exports, constructed fixtures; not native Android'},null,2));
+const splashRows=[splash('splashFuture',true),splash('splashNoCheckup',false),splash('splashCurrent',true),splash('splashUnready',false)];
+console.log(JSON.stringify({rows,splashRows,scope:'canonical runtime with isolated test-only exports, constructed fixtures; not native Android'},null,2));
