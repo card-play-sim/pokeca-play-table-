@@ -2020,6 +2020,11 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
+  // Mandatory bounded direct-win check before the optional search deadline.
+  // Use only the public legal menu and canonical terminal proof; never guess a win.
+  const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
+  const proven=require('./pokeca_ai_port').publicTerminalSafety(input.observation,input.observation.turnPlayer,direct);
+  if(proven.win){onProgress(proven.win,{reason:'public_terminal_win',transitions:0,depth:0});return proven.win;}
   const normal=chooseStrategicCandidate(input,true);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
