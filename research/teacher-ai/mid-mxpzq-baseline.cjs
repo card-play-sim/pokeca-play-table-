@@ -4,7 +4,10 @@ const source=fs.readFileSync('ui/engine.bundle.js','utf8');
 const marker='window.Pokeca={';
 assert.equal(source.split(marker).length,2);
 const ctx={window:{},performance,console,setTimeout};
-vm.runInNewContext(source.replace(marker,'window.__mxpzq={runtime:req("pokeca_reference_effect_runtime"),strategy:req("pokeca_ai_strategy")};'+marker),ctx,{timeout:30000});
+const exportMarker='module.exports = { earlyCounterExposure,';
+assert.equal(source.split(exportMarker).length,2,'strategy export marker');
+const instrumented=source.replace(exportMarker,'module.exports = { choosePublicCounterExposure, choosePublicGustPurpose, earlyCounterExposure,');
+vm.runInNewContext(instrumented.replace(marker,'window.__mxpzq={runtime:req("pokeca_reference_effect_runtime"),strategy:req("pokeca_ai_strategy")};'+marker),ctx,{timeout:30000});
 const P=ctx.window.Pokeca,{runtime,strategy}=ctx.window.__mxpzq;
 const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c?.id||c?.cardId;
 const catalog=P.getReferenceEffectCatalog({includeExtensions:true});
@@ -33,7 +36,7 @@ function fixture(kind){
   };
   const ai=p.id==='ai';
   if(kind.startsWith('boss')){
-   p.active=ai?field('マシマシラ',kind==='bossProductive'?['悪']:[]):field('ドラパルトex',['炎','超']);
+   p.active=ai?(kind==='bossProductive'?field('ドロンチ',['炎','超']):field('マシマシラ')):field('ドラパルトex',['炎','超']);
    p.bench=ai?[field('ドロンチ',kind==='bossRetreatAttack'?['炎','超']:[]),field('ドラメシヤ')]:[field('マシマシラ',['悪'],kind==='bossProductive'||kind==='bossRetreatAttack'?90:0),field('スボミー')];
    if(ai&&kind==='bossRetreatAttack') {p.active.energyCards=[take('基本悪エネルギー')];p.active.energies=['悪'];}
    p.hand=ai?[take('ボスの指令'),take('リーリエの決心')]:[];
@@ -43,7 +46,7 @@ function fixture(kind){
    p.hand=ai?[take('ボスの指令')]:[];
   }else{
    p.active=ai?field('ドロンチ',['炎','超']):field('マシマシラ',kind==='counterUnpowered'?[]:['悪'],kind==='counterKO'?90:0);
-   p.bench=ai?[field('ドラメシヤ',[],kind==='counterHealthy'?0:records['ドラメシヤ'].facts.hp-30),field('スボミー')]:[field('ドラパルトex')];
+   p.bench=ai?[field('ドラメシヤ',[],kind==='counterHealthy'?0:records['ドラメシヤ'].facts.hp-30),field(kind==='counterHealthy'?'ドロンチ':'スボミー')]:[field('ドラパルトex')];
    p.hand=[];
   }
   p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];p.deck=pool;p.normalEnergyAttached=true;
@@ -103,3 +106,32 @@ for(const kind of ['counterRisk','counterHealthy','counterUnpowered','counterKO'
  console.log('MXPZQ_BASELINE',JSON.stringify({kind,active:own.active.name,enemy:foe.active.name,chosen:describe(o,chosen),ms,alternatives,menu:candidates.map(a=>describe(o,a))}));
 }
 console.log('MXPZQ_BASELINE_DIAGNOSTICS_COMPLETE');
+
+ // Direct canonical-menu regression: the initial policy often uses Recon
+ // before an attack, so baseline diagnostics alone do not test the new hook.
+ const checks=[];
+ function check(kind,expected,{timeout=false,change=false}={}){
+  const game=fixture(kind),input=P.getAIPolicyOptions(game,'ai'),o=input.observation;
+  const before=JSON.stringify(input),own=o.players.find(p=>p.id==='ai'),foe=o.players.find(p=>p.id==='you');
+  const normal=kind.startsWith('boss')?input.legalActions.find(a=>a.type==='play_supporter'&&runtime.record(own.hand.find(c=>id(c)===a.cardId))?.mainPlan?.mechanic==='BOSS'&&a.selections?.bench?.includes(id(foe.bench[0]))):input.legalActions.find(a=>a.type==='attack_turn');
+  assert(normal,kind+' canonical candidate');
+  const hook=kind.startsWith('boss')?strategy.choosePublicGustPurpose:strategy.choosePublicCounterExposure;
+  const start=performance.now(),chosen=hook(input,normal,runtime,()=>timeout);
+  const ms=performance.now()-start;
+  assert(input.legalActions.includes(chosen),kind+' canonical action');
+  assert.equal(JSON.stringify(input),before,kind+' input mutation');
+  assert.equal(chosen.type,expected,kind+' selection');
+  if(change)assert.notEqual(chosen,normal,kind+' override missing');else assert.equal(chosen,normal,kind+' unintended override');
+  if(kind==='bossNoPurpose'&&change)assert.equal(own.hand.find(c=>id(c)===chosen.cardId)?.name,'リーリエの決心');
+  checks.push({kind,timeout,expected,actual:describe(o,chosen),ms});
+ }
+ check('counterRisk','end_turn',{change:true});
+ check('counterHealthy','attack_turn');
+ check('counterUnpowered','attack_turn');
+ check('counterKO','attack_turn');
+ check('counterRisk','attack_turn',{timeout:true});
+ check('bossNoPurpose','play_supporter',{change:true});
+ check('bossProductive','play_supporter');
+ check('bossRetreatAttack','play_supporter');
+ check('bossNoPurpose','play_supporter',{timeout:true});
+ console.log('MXPZQ_ASSERTED_HOOKS',JSON.stringify(checks));
