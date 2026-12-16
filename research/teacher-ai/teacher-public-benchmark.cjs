@@ -3,9 +3,10 @@ const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const {gzipSync}=require('node:zlib');
 const assert=require('node:assert/strict');
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
-const {evaluatePublicBoardB}=require('./teacher-public-board-b.cjs');
+const {evaluatePublicBoardB,evaluatePublicBoardC}=require('./teacher-public-board-b.cjs');
 // Default A is unchanged; B is opt-in and writes separate artifacts.
-const boardMode=process.argv.includes('--board-b')?'B':'A';
+const boardMode=process.argv.includes('--board-c')?'C':process.argv.includes('--board-b')?'B':'A';
+const evaluationStats={calls:0,errors:0,nonzero:0,stages:{},firstError:null};
 const {loadTournamentDecks}=require('./teacher-real-match-smoke.cjs');
 // Prespecified holdout sources from ai/tournament-benchmark-fixtures-20261207.
 const holdoutSources=[
@@ -19,7 +20,7 @@ const E=context.window.Pokeca;
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const actorOf=s=>s.pendingPrizeSelection?.playerId||s.pendingReferenceChoice?.playerId||s.turnPlayer;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const evaluate=(state,id)=>{try{return (boardMode==='B'?evaluatePublicBoardB(state,id):evaluateTeacherBoard(state,id)).value;}catch{return 0;}};
+const evaluate=(state,id)=>{evaluationStats.calls++;try{const r=(boardMode==='C'?evaluatePublicBoardC(state,id):boardMode==='B'?evaluatePublicBoardB(state,id):evaluateTeacherBoard(state,id));if(r.value!==0)evaluationStats.nonzero++;if(r.stage)evaluationStats.stages[r.stage]=(evaluationStats.stages[r.stage]||0)+1;return r.value;}catch(e){evaluationStats.errors++;evaluationStats.firstError??=String(e);return 0;}};
 const stats=values=>{
  const times=values.slice().sort((a,b)=>a-b);
  const q=p=>times[Math.ceil(times.length*p)-1]??null;
@@ -120,12 +121,12 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
 async function main(){
  const args=process.argv.slice(2);
  const holdout=args.includes('--holdout');
- const [count='4',start='0']=args.filter(a=>a!=='--holdout'&&a!=='--board-b');
+ const [count='4',start='0']=args.filter(a=>a!=='--holdout'&&a!=='--board-b'&&a!=='--board-c');
  const requested=Number(count),offset=Number(start);
  assert(Number.isSafeInteger(requested)&&requested>0&&requested%4===0);
  assert(Number.isSafeInteger(offset)&&offset>=0&&offset%4===0);
  const decks=await loadTournamentDecks(holdout?holdoutSources:undefined);
- const out='artifacts/teacher-public'+(holdout?'-holdout':'')+(boardMode==='B'?'-board-b':'');
+ const out='artifacts/teacher-public'+(holdout?'-holdout':'')+(boardMode==='A'?'':'-board-'+boardMode.toLowerCase());
  fs.mkdirSync(out,{recursive:true});
  const matches=[];
  for(let i=offset;i<offset+requested;i++){
@@ -144,7 +145,7 @@ async function main(){
   unfinished:rows.filter(m=>!m.finished).length
  });
  const allTurns=matches.flatMap(m=>m.turns);
- const report={boardMode,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
+ const report={boardMode,evaluationStats,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
   timing:{pro:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),standard:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},

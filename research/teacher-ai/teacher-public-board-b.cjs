@@ -83,4 +83,16 @@ function evaluatePublicBoardB(state,actor,{resolveUnits}={}){
   coverage:{ownUnknownPokemon:own.unknownPokemon,opponentUnknownPokemon:opp.unknownPokemon,ownEvolutionUnknown:own.evolutionUnknown,opponentEvolutionUnknown:true},
   annotationApproved:false,adoptionApproved:false};
 }
-module.exports={evaluatePublicBoardB};
+// C1: stage-sensitive weights for the six measured terms only.
+// Unimplemented control and future-win terms are not fabricated.
+const stageWeights={early:[5,6,4,25,25,25],middle:[10,9,6,25,15,10],late:[15,6,4,20,5,5]};
+function evaluatePublicBoardC(state,actor,options={}){
+ const base=evaluatePublicBoardB(state,actor,options);
+ const own=side(state.players.find(p=>p.id===actor),true,options.resolveUnits);
+ const opp=side(state.players.find(p=>p.id!==actor),false,options.resolveUnits);
+ const stage=Math.min(own.prizes,opp.prizes)<=2?'late':Math.min(own.prizes,opp.prizes)<=4||Math.max(own.active,opp.active)>=.6?'middle':'early';
+ const keys=['prize','survival','hp','active','reserves','evolution'],old=[.45,.15,.08,.14,.14,.04],weights=stageWeights[stage];
+ const terms=Object.fromEntries(keys.map((k,i)=>[k,base.terms[k]/old[i]*weights[i]/100]));
+ return {...base,stage,terms,value:clamp(Object.values(terms).reduce((a,b)=>a+b,0),-.95,.95),unimplementedWeight:100-weights.reduce((a,b)=>a+b,0)};
+}
+module.exports={evaluatePublicBoardB,evaluatePublicBoardC};
