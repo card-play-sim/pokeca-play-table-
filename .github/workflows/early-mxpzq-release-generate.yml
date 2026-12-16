@@ -1,0 +1,68 @@
+name: EARLY-MXPZQ release canonical generation
+on:
+  push:
+    branches: [release/early-mxpzq-build]
+    paths: ['.github/workflows/early-mxpzq-release-generate.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: early-mxpzq-release-generate
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/release/early-mxpzq-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify audited source and canonical generation
+        run: |
+          set -euo pipefail
+          test "$(git hash-object engine/pokeca_ai_strategy.cjs)" = "53c5b0c4be99489aeb56a9138c66153113af4f35"
+          test "$(git hash-object engine/pokeca_reference_effect_runtime.cjs)" = "f5ef943d590c956961ef9d76a6bf417ad37fa15e"
+          test "$(git hash-object engine/pokeca_ai_port.cjs)" = "a4809b63e35e864c3d7e5a73793146279e94cab0"
+          test "$(git hash-object engine/pokeca_reference_validation_adapter.cjs)" = "bbf796f7de260de532292f098e4218b0a752e5ae"
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-teacher-browser.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node scripts/check-reference-bundle-sync.cjs
+          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)ui/teacher-pro-worker.js' ':(exclude)sw.js' ':(exclude)data/reference-effects/plans.json'
+      - uses: actions/download-artifact@v4
+        with:
+          name: early-mxpzq-build-worker-evidence
+          run-id: 49783792890
+          github-token: ${{ github.token }}
+          path: /tmp/audited-early-mxpzq
+      - name: Verify exact four generated SHA256 and source parity
+        run: |
+          set -euo pipefail
+          test "$(wc -l < /tmp/audited-early-mxpzq/generated-sha256.txt)" -eq 4
+          sha256sum -c /tmp/audited-early-mxpzq/generated-sha256.txt
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const b=fs.readFileSync('ui/engine.bundle.js','utf8');
+          for(const n of ['pokeca_ai_port','pokeca_ai_strategy','pokeca_reference_effect_runtime']){
+            const m='"'+n+'":function(require,module,exports){\n',a=b.indexOf(m)+m.length,e=b.indexOf('\n},"pokeca_',a);
+            assert(a>=m.length&&e>a,n);
+            assert.equal(b.slice(a,e).trimEnd(),fs.readFileSync('engine/'+n+'.cjs','utf8').trimEnd(),n);
+          }
+          NODE
+      - name: Save generated product files on build branch only
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Generate exact verified EARLY-MXPZQ product files'
+          git push origin HEAD:release/early-mxpzq-build
