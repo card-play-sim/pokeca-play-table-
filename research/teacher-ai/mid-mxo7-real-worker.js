@@ -110,6 +110,48 @@ function grimFixture(kind){
    const total=performance.now()-t;assert(steps.every(s=>s.ms<=5000)&&total<=10000,kind+' speed');
    grimRows.push({kind,steps,total});
   }
+  const additionalRows=[];
+  if(!worker){
+   function controlFixture(kind){let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const cards=[["イベルタル",4,"47773"],["ユキメノコ",4,"45724"],["ユキワラシ",4,"45722"],["マシマシラ",4,"45746"],["ボスの指令",4,"50853"],["マリィのベロバー",4,"47257"],["マリィのギモー",4,"47258"],["マリィのオーロンゲex",4,"47259"],["基本悪エネルギー",24,"49465"],["基本水エネルギー",4,"49461"]].map(([name,count,referenceOfficialCardId])=>({name,count,referenceOfficialCardId,category:name.includes("エネルギー")?"energy":name==="ボスの指令"?"supporter":"pokemon"}));const g=P.createReferenceValidationMatch({decks:[{id:"a",cards},{id:"b",cards}]},{rng,firstPlayer:"ai"}).game;delete g.pendingReferenceChoice;g.turnNumber=17;g.turnPlayer="ai";g.attackUsed=false;g.manualPrizeSelection=false;for(const p of g.players){const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=JSON.parse(JSON.stringify(c));for(const k of ["cardId","enteredTurn","damage","energyCards","energies","evolutionCards","validationBase"])delete a[k];return a});const take=n=>{const i=pool.findIndex(c=>c.name===n);if(i<0)throw Error(n);return pool.splice(i,1)[0]};function f(n,types=[],damage=0){const evo=n==="マリィのオーロンゲex"?["マリィのベロバー","マリィのギモー",n]:n==="ユキメノコ"?["ユキワラシ",n]:[n],a=evo.map(take),base=a[0],top=a.at(-1);return {...top,id:base.id,cardId:base.id,validationReference:base.validationReference,...(a.length>1?{validationBase:base,evolutionCards:a.slice(1),evolvedTurn:5}:{}),damage,enteredTurn:1,energyCards:types.map(t=>take("基本"+t+"エネルギー")),energies:types,tools:[]}}const ai=p.id==="ai",stranded=["stranded","cantRetreat"].includes(kind),lock=["lock","poweredTarget","ahead"].includes(kind),counter=["counter","counterThree","multi1","multi2"].includes(kind);
+if(ai){p.active=stranded?f("ユキメノコ",kind==="stranded"?["悪"]:[]):f("イベルタル",["悪"]);p.bench=[...(stranded?[]:[f("ユキメノコ")]),f("マシマシラ",["悪"],counter?(kind.startsWith("multi")?30:60):0)];if(counter||lock)p.bench.push(f("マシマシラ",["悪"],counter?(kind.startsWith("multi")?20:30):0));if(kind==="counterThree")p.bench.push(f("マシマシラ",["悪"],30));if(!counter&&!lock)p.bench.push(f("マリィのオーロンゲex",kind==="unready"?["悪"]:["悪","悪"]));p.hand=lock?[take("ボスの指令")]:[];}else{p.active=stranded||kind==="attackKO"?f("マリィのオーロンゲex",[],kind==="attackKO"?160:0):lock?f("イベルタル",["悪"]):kind==="multi1"?f("イベルタル"):f("ユキメノコ");p.bench=[f("マシマシラ",["悪"],kind==="doubleKO"?90:kind.startsWith("multi")?20:counter?10:0),f("イベルタル")];if(lock||kind==="attackKO")p.bench.push(f("ユキメノコ",kind==="poweredTarget"?["水"]:[]));p.hand=[];}
+p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];const prizes=ai?(kind==="finish"?1:kind==="ahead"?3:6):4;p.discard=p.prizeCards.splice(prizes);p.prizes=prizes;p.deck=pool;p.normalEnergyAttached=true;if(Array.isArray(p.prizeSlots))p.prizeSlots=p.prizeCards.map(c=>c.id||c.cardId);}return g;}
+function itemLockFixture(kind){let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const cards=[["ドラメシヤ",4],["ドロンチ",4],["ドラパルトex",4],["スボミー",4],["マシマシラ",4],["基本炎エネルギー",14],["基本超エネルギー",14],["基本悪エネルギー",12]].map(([name,count])=>({name,count,category:name.includes("エネルギー")?"energy":"pokemon"}));const g=P.createReferenceValidationMatch({decks:[{id:"a",cards},{id:"b",cards}]},{rng,firstPlayer:"ai"}).game;delete g.pendingReferenceChoice;g.turnNumber=11;g.turnPlayer="ai";g.attackUsed=false;g.manualPrizeSelection=false;for(const p of g.players){const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=JSON.parse(JSON.stringify(c));for(const k of ["cardId","enteredTurn","damage","energyCards","energies","evolutionCards","validationBase"])delete a[k];return a});const take=n=>{const i=pool.findIndex(c=>c.name===n);if(i<0)throw Error(n);return pool.splice(i,1)[0]};function f(n,types=[],damage=0){const evo=n==="ドラパルトex",base=take(evo?"ドラメシヤ":n),stack=evo?[take("ドロンチ"),take(n)]:[],top=evo?stack.at(-1):base;return {...top,id:base.id,cardId:base.id,validationReference:base.validationReference,...(evo?{validationBase:base,evolutionCards:stack}:{}),damage,enteredTurn:1,energyCards:types.map(t=>take("基本"+t+"エネルギー")),energies:types,tools:[]}}const ai=p.id==="ai";p.active=ai?f("スボミー"):f("ドラパルトex",kind==="danger"?["炎","超"]:[],kind==="win"?310:0);p.bench=ai?[kind==="ready"?f("ドラパルトex",["炎","超"]):f("ドラメシヤ"),f("マシマシラ",["悪"])]:[f("ドラメシヤ"),f("スボミー")];p.hand=[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];if(ai&&kind==="win"){p.discard=p.prizeCards.splice(2);p.prizes=2;}if(!ai&&kind==="danger"){p.discard=p.prizeCards.splice(1);p.prizes=1;}p.deck=pool;p.normalEnergyAttached=true;if(Array.isArray(p.prizeSlots))p.prizeSlots=p.prizeCards.map(c=>c.id||c.cardId);}return g;}
+   for(const [group,build,kinds] of [['control',controlFixture,['lock','poweredTarget','ahead','counter','counterThree','keep','unready','attackKO','stranded','cantRetreat','finish','doubleKO']],['itemLock',itemLockFixture,['unready','ready','win','danger']]]){
+    for(const kind of kinds){
+     const t=performance.now(),port=makePort(build(kind)),steps=[];
+     for(let i=0;i<12;i++){
+      const g=port.getSnapshot(),actor=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
+      if(actor!=='ai'||g.status!=='active')break;
+      const q=menu(port),frozen=JSON.stringify(q),r=await ask(q);
+      assert(r.action&&!r.error&&JSON.stringify(q)===frozen,group+' '+kind+' invalid decision');
+      dispatch(port,q,r,r.action.type,group+' '+kind);
+      steps.push({type:r.action.type,attackIndex:r.action.attackIndex??null,ms:r.ms});
+      if(r.action.type==='attack_turn'||r.action.type==='end_turn')break;
+     }
+     const after=port.getSnapshot(),own=after.players.find(p=>p.id==='ai'),enemy=after.players.find(p=>p.id!=='ai');
+     const types=steps.map(s=>s.type),label=group+' '+kind+' '+JSON.stringify({steps,active:own.active?.name,enemy:enemy.active?.name,prizes:own.prizes,winner:after.winner});
+     assert(types.length&&steps.every(s=>s.ms<=5000)&&performance.now()-t<=10000,label);
+     if(group==='control'){
+      if(kind==='lock')assert(types.includes('play_supporter')&&enemy.active?.name==='ユキメノコ'&&enemy.active.referenceCannotRetreatTurn===after.turnNumber,label);
+      if(['poweredTarget','ahead'].includes(kind))assert(!types.includes('play_supporter'),label);
+      if(kind==='counter')assert(types.filter(x=>x==='use_ability').length>=2,label);
+      if(kind==='counterThree')assert(types.filter(x=>x==='use_ability').length>=3&&own.prizes<=5,label);
+      if(['keep','unready'].includes(kind))assert(!types.includes('retreat')&&types.includes('attack_turn'),label);
+      if(['attackKO','stranded','finish'].includes(kind))assert(types.includes('retreat')&&types.includes('attack_turn')&&own.active?.name==='マリィのオーロンゲex',label);
+      if(kind==='attackKO')assert(own.prizes<=4,label);
+      if(kind==='finish')assert(after.winner==='ai',label);
+      if(kind==='cantRetreat')assert(types.at(-1)==='end_turn',label);
+      if(kind==='doubleKO')assert(own.prizes<=5,label);
+     }else{
+      if(kind==='unready')assert(!types.includes('retreat')&&types.includes('attack_turn')&&own.active?.name==='スボミー',label);
+      if(kind==='ready')assert(types.includes('retreat')&&steps.some(x=>x.type==='attack_turn'&&x.attackIndex===1)&&own.active?.name==='ドラパルトex',label);
+      if(kind==='win')assert(after.winner==='ai',label);
+      if(kind==='danger')assert(types.includes('retreat')&&own.active?.name==='マシマシラ',label);
+     }
+     additionalRows.push({group,kind,steps,active:own.active?.name,enemy:enemy.active?.name,prizes:own.prizes,winner:after.winner,total:performance.now()-t});
+    }
+   }
+  }
   const port=makePort(fixture("combo")),input=menu(port),baseline=await ask(input),fairness=[];
   for(const key of ["opponentHand","opponentDeck","prizeCards","referenceRngState","opponentProfile"]){
    const v=copy(input),opp=v.observation.players.find(p=>p.id!=="ai");
@@ -119,6 +161,6 @@ function grimFixture(kind){
   const variant=copy(port.getSnapshot()),opp=variant.players.find(p=>p.id!=="ai");opp.deck.reverse();[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];opp.prizeCards.reverse();
   const v=menu(makePort(variant));assert(JSON.stringify(input.observation)===JSON.stringify(v.observation)&&JSON.stringify(input.legalActions)===JSON.stringify(v.legalActions),"hidden observation changed");
   const changed=await ask(v);assert(!baseline.error&&!changed.error&&JSON.stringify(changed.action)===JSON.stringify(baseline.action),"hidden choice changed");fairness.push("hiddenShuffle");
-  return {policy,rows,grimRows,fairness,energyBindings,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
+  return {policy,rows,grimRows,additionalRows,fairness,energyBindings,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
  }finally{worker?.terminate()}
 }
