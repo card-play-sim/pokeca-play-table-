@@ -311,8 +311,17 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const target = field(own).find(c => id(c) === action.targetInstanceId);
     if (!target || !evolved) return 0;
     const gain = power({ ...evolved, energyCards: target.energyCards }) - power(target);
+    // The next known stage and newly available recurring hand supply
+    // count as development, not an invented draw or future legal evolution.
+    let future=0;
+    if(g.turnNumber<=8&&!finishing){
+      const next=own.hand.filter(c=>c.kind==='pokemon'&&c.evolvesFrom===(evolved.species||evolved.name));
+      const projected=Math.max(0,...next.map(c=>power({...c,energyCards:target.energyCards||[]})));
+      const recon=runtime.record(evolved)?.abilities?.some(a=>['RECON','DASH','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic));
+      future=Math.min(22,Math.max(0,projected-power(target))*0.18)+(recon?12:0);
+    }
     return 31 + Math.max(-26, Math.min(45, gain)) + Math.min(33, Math.max(0, evolved.hp - target.hp) * 0.3) +
-      (deck === 'evolution' && opening ? 18 : 0);
+      (deck === 'evolution' && opening ? 18 : 0)+future;
   }
   if (action.type === 'retreat') {
     const replacement = own.bench.find(c => id(c) === action.benchInstanceId);
@@ -1574,7 +1583,22 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         const nd=r.tera?discount(tool?[...(target.tools||[]),tool]:target.tools):0;
         const old=Math.max(0,missing(move.cost,before)-d),next=Math.max(0,missing(move.cost,after)-nd);
         if(next>=old)continue;
-        best=Math.max(best,Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1));
+        let gain=Math.min(300,move.damage)*(1/(1+steps+next)-1/(1+steps+old))*(target===own.active?1.15:1);
+        // One evolution and one manual attachment can be prepared in parallel.
+        // Only stages already in our hand establish a known two-turn route.
+        // Unknown draws stay unknown; the existing profile-based score remains.
+        if(g.turnNumber<=8&&steps>0){
+          const held=own.hand.filter(c=>c.kind==='pokemon');
+          const finalHeld=held.some(c=>name(c)===r.name&&c.evolvesFrom===r.from);
+          const intermediate=steps===1||held.some(c=>name(c)===r.from&&c.evolvesFrom===name(target));
+          if(finalHeld&&intermediate){
+            const horizon=Math.max(steps,next);
+            const readyProgress=old<move.cost.length?1:0;
+            const lowHP=hp(target)<=30;
+            if(horizon<=2&&!lowHP)gain+=Math.min(24,8+8*readyProgress+(next===0?8:0));
+          }
+        }
+        best=Math.max(best,gain);
       }
     }
     return Math.max(best,roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired));
