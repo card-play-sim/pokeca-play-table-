@@ -1,0 +1,315 @@
+{
+  "source": "c9e28dee49c1a030569fcbd8e10d6d9e74524925",
+  "date": "2026-12-16",
+  "scope": "Same synthetic fixture and canonical bundle strategy substitution as previous evidence; original generated Worker handler synchronous shim, UIPort dispatch. No native browser/Android/full match/training.",
+  "criteria": "With empty hand, spent attachment, unpowered opponent, legal retreat and powered bench, retreat followed by actual attack. No-retreat cases only check legality, not recovery.",
+  "rows": [
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎",
+          "超"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "retreat",
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "retreat",
+          "payment": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 21
+        },
+        {
+          "type": "attack_turn",
+          "index": 1,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 20
+        }
+      ],
+      "winner": null,
+      "eligible": true,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [],
+        "bench": "ジジーロン",
+        "benchEnergy": [
+          "超",
+          "炎"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "retreat",
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "retreat",
+          "payment": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "type": "attack_turn",
+          "index": 1,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 20
+        }
+      ],
+      "winner": null,
+      "eligible": true,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [],
+        "bench": "コータス",
+        "benchEnergy": [
+          "炎",
+          "超",
+          "超"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "retreat",
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "retreat",
+          "payment": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "type": "attack_turn",
+          "index": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 15
+        }
+      ],
+      "winner": null,
+      "eligible": true,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ジジーロン",
+        "energy": [],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎",
+          "超"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "retreat",
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "retreat",
+          "payment": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 12
+        },
+        {
+          "type": "attack_turn",
+          "index": 1,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 21
+        }
+      ],
+      "winner": null,
+      "eligible": true,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ジジーロン",
+        "energy": [],
+        "bench": "ジジーロン",
+        "benchEnergy": [
+          "超",
+          "炎"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "retreat",
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "retreat",
+          "payment": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 11
+        },
+        {
+          "type": "attack_turn",
+          "index": 1,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 22
+        }
+      ],
+      "winner": null,
+      "eligible": true,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ジジーロン",
+        "energy": [],
+        "bench": "コータス",
+        "benchEnergy": [
+          "炎",
+          "超",
+          "超"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "retreat",
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "retreat",
+          "payment": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 10
+        },
+        {
+          "type": "attack_turn",
+          "index": 0,
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 10
+        }
+      ],
+      "winner": null,
+      "eligible": true,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "コータス",
+        "energy": [],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎",
+          "超"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "end_turn",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 8
+        }
+      ],
+      "winner": null,
+      "eligible": false,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "コータス",
+        "energy": [],
+        "bench": "ジジーロン",
+        "benchEnergy": [
+          "超",
+          "炎"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "end_turn",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 5
+        }
+      ],
+      "winner": null,
+      "eligible": false,
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "コータス",
+        "energy": [],
+        "bench": "コータス",
+        "benchEnergy": [
+          "炎",
+          "超",
+          "超"
+        ],
+        "balloon": true
+      },
+      "menu": [
+        "end_turn"
+      ],
+      "a": [
+        {
+          "type": "end_turn",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 8
+        }
+      ],
+      "winner": null,
+      "eligible": false,
+      "pass": true
+    }
+  ],
+  "releaseReady": false
+}
