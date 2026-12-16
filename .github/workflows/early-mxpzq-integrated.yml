@@ -1,0 +1,53 @@
+name: EARLY-MXPZQ integrated research
+on:
+  push:
+    branches: [research/ai-early-mxpzq]
+    paths:
+      - 'engine/**'
+      - 'research/teacher-ai/early-mxpzq-integrated.cjs'
+      - '.github/workflows/early-mxpzq-integrated.yml'
+permissions:
+  contents: read
+concurrency:
+  group: early-mxpzq-integrated
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.ref == 'refs/heads/research/ai-early-mxpzq'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Generate synchronized candidate only
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - name: Integrated early policy and legal gateway
+        run: node research/teacher-ai/early-mxpzq-integrated.cjs
+      - name: Opening, early action, and terminal safety regressions
+        run: |
+          node tests/reference-effect-opening-actions.test.cjs
+          node tests/reference-effect-opening-rejection.test.cjs
+          node tests/ai-attachment-evolution-value-20261208.cjs
+          node tests/ai-self-attach-draw-order-20261208.cjs
+          node tests/v260-ai-terminal-safety.test.cjs
+          node tests/reference-runtime-source-parity.test.cjs
+      - name: Preserve exact candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: early-mxpzq-candidate
+          path: |
+            engine/pokeca_ai_strategy.cjs
+            engine/pokeca_reference_effect_runtime.cjs
+            engine/pokeca_reference_validation_adapter.cjs
+            ui/engine.bundle.js
+            sw.js
+          retention-days: 14
