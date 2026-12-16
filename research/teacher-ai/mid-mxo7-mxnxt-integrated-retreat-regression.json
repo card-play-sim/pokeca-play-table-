@@ -1,0 +1,120 @@
+{
+  "date": "2026-12-16",
+  "case": [
+    "MID-MXNXT-001",
+    "MID-MXO7-001",
+    "MID-MXO7-002",
+    "MID-MXO7-003"
+  ],
+  "source": "42527c9bee618ac55b27896033530e04e53c0dc7",
+  "priorValidatedSource": "research/ai-mid-mxnxt-001",
+  "test": "research/teacher-ai/mid-mxnxt-001-real-worker.js (original prior-branch script)",
+  "scope": "Original prior regression script executed unchanged using synchronous Worker shim; base canonical bundle with candidate strategy module substituted in memory; original generated worker handler and evaluator, Date.now clock, no real timers/native browser. Timings illustrative only.",
+  "rows": [
+    {
+      "kind": "zero",
+      "action": "retreat",
+      "cost": 0,
+      "attackIndex": 1,
+      "ms": 193,
+      "followMs": 15,
+      "total": 327,
+      "taken": 0,
+      "winner": null
+    },
+    {
+      "kind": "one",
+      "action": "retreat",
+      "cost": 1,
+      "attackIndex": 1,
+      "ms": 38,
+      "followMs": 8,
+      "total": 127,
+      "taken": 0,
+      "winner": null
+    },
+    {
+      "kind": "two",
+      "action": "retreat",
+      "cost": 2,
+      "attackIndex": 1,
+      "ms": 21,
+      "followMs": 12,
+      "total": 102,
+      "taken": 0,
+      "winner": null
+    },
+    {
+      "kind": "three",
+      "action": "attack_turn",
+      "cost": null,
+      "attackIndex": 0,
+      "ms": 27,
+      "followMs": null,
+      "total": 64,
+      "taken": 0,
+      "winner": null
+    },
+    {
+      "kind": "insufficient",
+      "action": "attack_turn",
+      "cost": null,
+      "attackIndex": 0,
+      "ms": 5,
+      "followMs": null,
+      "total": 32,
+      "taken": 0,
+      "winner": null
+    },
+    {
+      "kind": "unready",
+      "action": "attack_turn",
+      "cost": null,
+      "attackIndex": 0,
+      "ms": 19,
+      "followMs": null,
+      "total": 49,
+      "taken": 0,
+      "winner": null
+    },
+    {
+      "kind": "sufficient",
+      "action": "attack_turn",
+      "cost": null,
+      "attackIndex": 0,
+      "ms": 22,
+      "followMs": null,
+      "total": 59,
+      "taken": 2,
+      "winner": null
+    },
+    {
+      "kind": "directwin",
+      "action": "attack_turn",
+      "cost": null,
+      "attackIndex": 0,
+      "ms": 4,
+      "followMs": null,
+      "total": 32,
+      "taken": 2,
+      "winner": "ai"
+    }
+  ],
+  "fairness": [
+    "opponentHand",
+    "opponentDeck",
+    "prizeCards",
+    "referenceRngState",
+    "opponentProfile",
+    "hiddenShuffle"
+  ],
+  "pass": true,
+  "limits": [
+    "MID-MXO7 current-code control/counter suites not yet rerun after integration",
+    "Forced timeout safety remains unresolved",
+    "Budew unready preservation not yet fixed",
+    "No Chromium, formal build, PWA, or Android real device test",
+    "No match performance or win rate claims"
+  ],
+  "releaseReady": false
+}
