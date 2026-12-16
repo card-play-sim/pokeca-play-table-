@@ -96,7 +96,7 @@ function board(oppCards,ownCards){
  const act=(a,m)=>{assert(m,'missing move');const q=port.dispatch(a,m);assert(q.ok,JSON.stringify(q.errors));};
  const pull=(a,r)=>{const p=side(a);for(const z of [p.hand,p.deck]){const i=z.findIndex(c=>c.validationReference?.officialCardId===r.officialCardId);if(i>=0){const c=z.splice(i,1)[0];p.hand.push(c);return c;}}throw Error('missing fixture '+r.name);};
  const turn=(a,n)=>{g.turnPlayer=a;g.referenceTurnOwner=a;g.turnNumber=n;g.phase='main';g.attackUsed=false;};
- const evolve=(a,r,n)=>{turn(a,n);const c=pull(a,r);act(a,E.getLegalActions(g,a).actions.find(x=>x.type==='evolve'&&x.cardId===id(c)&&x.targetInstanceId===id(side(a).active)));};
+ const evolve=(a,r,n,targetId=id(side(a).active))=>{turn(a,n);const c=pull(a,r);act(a,E.getLegalActions(g,a).actions.find(x=>x.type==='evolve'&&x.cardId===id(c)&&x.targetInstanceId===targetId));};
  const attach=(a,r,n)=>{turn(a,n);const c=pull(a,r);side(a).normalEnergyAttached=false;act(a,E.getLegalActions(g,a).actions.find(x=>x.type==='attach_energy'&&x.target==='active'&&x.cardIndex===side(a).hand.indexOf(c)));};
  const bench=(a,r)=>{const c=pull(a,r);act(a,E.getLegalActions(g,a).actions.find(x=>x.type==='bench_basic'&&x.cardId===id(c)));return side(a).bench.at(-1);};
  const prizes=(a,n)=>{const p=side(a),rest=p.prizeCards.splice(n);p.hand.push(...rest);p.prizes=n;if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(s=>p.prizeCards.some(c=>id(c)===s)?s:null);};
@@ -139,4 +139,51 @@ const morg=get(grim.facts.evolvesFrom,r=>connectedPokemon(r)),imp=get(morg.facts
  const y=forecast(b);assert.equal(y.threat,'win','phantom dive preserved');
  b.act('ai',y.pass);const a={type:'attack_turn',attackIndex:1,selections:{allocation:{[id(target)]:6}}};b.act('you',a);b.resolvePrizes();assert.equal(b.get().winner,'you');
  console.log('END_MXO7_PHANTOM_DIVE_PASS');
+}
+
+ // Dedicated regression for conditional evolution; public catalog hypothesis only.
+{
+ const b=board([entry(imp,4),entry(morg,4),entry(grim,4),entry(dark,48)],[entry(body,4),entry(heal,4),entry(psychic,52)]);
+ b.evolve('you',morg,3);
+ b.turn('ai',14);const target=b.bench('ai',body);target.damage=target.hp-30;b.prizes('you',2);
+ const before=JSON.stringify(b.get()),y=forecast(b),replyBefore=JSON.stringify(y.reply);
+ assert.notEqual(y.threat,'win','unseen evolution must not become a public proof');
+ assert.equal(R.previewAIConditionalEvolutionThreat(y.reply,'you',{limit:24}),'conditional_win','ordinary evolution and typed acceleration conditional threat');
+ assert.equal(JSON.stringify(y.reply),replyBefore,'hypothesis must not change public input');
+ assert.equal(JSON.stringify(b.get()),before,'hypothesis must not change live board');
+ assert.equal(R.previewAIConditionalEvolutionThreat(y.reply,'you',{expired:()=>true}),'unknown');
+ assert.equal(R.previewAIConditionalEvolutionThreat({...y.reply,referenceRngState:1},'you'),'unknown');
+ const noHand=JSON.parse(replyBefore);noHand.players.find(p=>p.id==='you').handCount=0;
+ assert.equal(R.previewAIConditionalEvolutionThreat(noHand,'you'),'not_applicable');
+ const newEntry=JSON.parse(replyBefore);newEntry.players.find(p=>p.id==='you').active.enteredTurn=newEntry.turnNumber;
+ assert.equal(R.previewAIConditionalEvolutionThreat(newEntry,'you'),'not_applicable');
+ // Execute the actual evolution and acceleration with explicitly known cards.
+ b.act('ai',y.pass);b.evolve('you',grim,15);
+ const p=b.side('you'),effect=grim.abilities.find(a=>a.plan?.origin==='evolve'&&a.plan?.mechanic==='MASS_ENERGY_ROUTE');
+ assert(effect);const plan=effect.plan,energy=p.deck.filter(c=>c.energyType==='悪').slice(0,plan.limit);
+ assert(energy.length>=2,'fixture deck has sufficient energy');
+ const selections={energy:energy.map(id)};
+ if(plan.target!=='self')for(let i=0;i<(plan.multi?energy.length:1);i++)selections['attachTo'+i]=[id(p.active)];
+ b.act('you',{type:'use_ability',sourceInstanceId:id(p.active),abilityId:effect.effectId,selections});
+ const attackIndex=grim.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE');
+ b.act('you',E.getLegalActions(b.get(),'you').actions.find(a=>a.type==='attack_turn'&&a.attackIndex===attackIndex&&a.targetIds?.includes(id(target))));
+ b.resolvePrizes();assert.equal(b.get().winner,'you');
+ console.log('END_MXO7_EVOLUTION_ACCELERATION_CONDITIONAL_PASS');
+}
+ // A visible self-KO counter ability must preserve the existing terminal proof.
+{
+ const dusk=get('ヨノワール',r=>connectedPokemon(r)&&r.abilities.some(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.selfKnockout));
+ const clops=get(dusk.facts.evolvesFrom,r=>connectedPokemon(r)),skull=get(clops.facts.evolvesFrom,r=>r.facts.basic&&connectedPokemon(r));
+ const b=board([entry(skull,4),entry(clops,4),entry(dusk,4),entry(psychic,48)],[entry(body,4),entry(heal,4),entry(psychic,52)]);
+ b.turn('you',3);const holderId=id(b.bench('you',skull));
+ b.evolve('you',clops,5,holderId);b.evolve('you',dusk,7,holderId);
+ b.turn('ai',14);const target=b.bench('ai',body);target.damage=target.hp-10;b.prizes('you',1);
+ const before=JSON.stringify(b.get()),y=forecast(b);
+ assert.equal(y.threat,'win','visible self-KO counter ability proves win');
+ assert.equal(JSON.stringify(b.get()),before);
+ b.act('ai',y.pass);
+ const effect=dusk.abilities.find(a=>a.plan?.mechanic==='MASS_PLACE_COUNTERS'&&a.plan.selfKnockout);
+ b.act('you',{type:'use_ability',sourceInstanceId:holderId,abilityId:effect.effectId,selections:{target:[id(target)]}});
+ b.resolvePrizes();assert.equal(b.get().winner,'you');
+ console.log('END_MXO7_CURSED_BOMB_PUBLIC_PASS');
 }
