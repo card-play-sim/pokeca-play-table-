@@ -1,0 +1,1526 @@
+{
+  "source": "2d61999e5ad17786b0531651cab08667f4437f15",
+  "bundleBlob": "86be0c282fb810b68e29c887fc38d23c1162461f",
+  "strategyBlob": "a4bab6073403c3371abedfe3d66167afea5c493e",
+  "scope": "Canonical UIPort and runtime. Forced first retreat is a targeted guard regression, not a discovered full-policy failure. Full strategy directly invoked with constant evaluator, not Worker or device. Synthetic fixtures only. No release.",
+  "candidateInsertion": "\n// A selected retreat also needs a terminal check. Veto only when every\n// enumerated closing action after it is proven losing and a legal direct\n// attack avoids the currently provable reply. Unknown routes never count\n// as loss; hands, stadiums and usable preparations stay outside this guard.\nfunction guardPublicRetreatReply(input,normal,runtime,expired,forecast){\n const {observation:g,legalActions}=input,actor=g.turnPlayer;\n const own=g.players.find(p=>p.id===actor);\n if(expired()||own.hand.length||g.stadium||\n    legalActions.some(a=>!['retreat','attack_turn','end_turn'].includes(a.type)))return normal;\n const direct=legalActions.filter(a=>a.type==='attack_turn');\n if(!direct.length||direct.length>8)return normal;\n const next=runtime.previewAITransition(g,actor,normal,{tactical:true});\n if(expired()||!next)return normal;\n const side=next.players.find(p=>p.id===actor);\n if(!side?.active)return normal;\n const options=field(side).flatMap(c=>runtime.pokemonActions(next,actor,id(c)));\n if(expired()||options.some(o=>o.kind==='ability'||o.kind==='retreat'&&!runtime.preflight(next,actor,o.action).errors.length))return normal;\n const moves=options.filter(o=>o.kind==='attack'&&o.action.type==='attack_turn');\n if(moves.length>8||moves.some(o=>o.requests?.length))return normal;\n const endings=[...moves.map(o=>o.action).filter(a=>!runtime.preflight(next,actor,a).errors.length),{type:'end_turn'}];\n for(const a of endings){\n  const v=forecast(next,a);\n  if(expired()||!['win','loss'].includes(v))return normal;\n }\n let best=null;\n for(const a of direct){\n  const v=forecast(g,a);\n  if(expired())return normal;\n  if(v==='own_win')return a;\n  if(v==='no_direct_win_found'){\n   const p=runtime.previewAITerminal(g,actor,a);\n   const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});\n   if(expired())return normal;\n   const rank=1000*(p?.taken||0)+(hit?.exact&&Number.isFinite(hit.damage)?hit.damage:0);\n   if(!best||rank>best.rank)best={a,rank};\n  }\n }\n return best?.a||normal;\n}\n",
+  "forced": [
+    {
+      "active": "ドラパルトex",
+      "damage": 0,
+      "enemyEnergy": [
+        "炎"
+      ],
+      "old": "retreat",
+      "new": "attack_turn",
+      "index": 1,
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 24,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": null,
+        "status": "active"
+      }
+    },
+    {
+      "active": "ドラパルトex",
+      "damage": 60,
+      "enemyEnergy": [
+        "炎"
+      ],
+      "old": "retreat",
+      "new": "attack_turn",
+      "index": 1,
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 19,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": null,
+        "status": "active"
+      }
+    },
+    {
+      "active": "ドラパルトex",
+      "damage": 0,
+      "enemyEnergy": [
+        "炎",
+        "超"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 17,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    },
+    {
+      "active": "ドラパルトex",
+      "damage": 60,
+      "enemyEnergy": [
+        "炎",
+        "超"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 15,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    },
+    {
+      "active": "ジジーロン",
+      "damage": 0,
+      "enemyEnergy": [
+        "炎"
+      ],
+      "old": "retreat",
+      "new": "attack_turn",
+      "index": 1,
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 22,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": null,
+        "status": "active"
+      }
+    },
+    {
+      "active": "ジジーロン",
+      "damage": 60,
+      "enemyEnergy": [
+        "炎"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 12,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    },
+    {
+      "active": "ジジーロン",
+      "damage": 0,
+      "enemyEnergy": [
+        "炎",
+        "超"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 20,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    },
+    {
+      "active": "ジジーロン",
+      "damage": 60,
+      "enemyEnergy": [
+        "炎",
+        "超"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 20,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    },
+    {
+      "active": "コータス",
+      "damage": 0,
+      "enemyEnergy": [
+        "炎"
+      ],
+      "old": "retreat",
+      "new": "attack_turn",
+      "index": 0,
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 14,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": null,
+        "status": "active"
+      }
+    },
+    {
+      "active": "コータス",
+      "damage": 60,
+      "enemyEnergy": [
+        "炎"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 8,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    },
+    {
+      "active": "コータス",
+      "damage": 0,
+      "enemyEnergy": [
+        "炎",
+        "超"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 11,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    },
+    {
+      "active": "コータス",
+      "damage": 60,
+      "enemyEnergy": [
+        "炎",
+        "超"
+      ],
+      "old": "retreat",
+      "new": "retreat",
+      "legal": true,
+      "unchanged": true,
+      "timeout": true,
+      "privateInvariant": true,
+      "ms": 13,
+      "oldActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      },
+      "newActual": {
+        "steps": [
+          {
+            "type": "retreat",
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 0,
+            "ok": true
+          },
+          {
+            "type": "attack_turn",
+            "index": 1,
+            "ok": true
+          }
+        ],
+        "winner": "you",
+        "status": "finished"
+      }
+    }
+  ],
+  "full": [
+    {
+      "active": "ドラパルトex",
+      "bench": "ドラパルトex",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 31,
+      "newMs": 27,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ドラパルトex",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 30,
+      "newMs": 31,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ドラパルトex",
+      "damage": 60,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 24,
+      "newMs": 24,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ドラパルトex",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 31,
+      "newMs": 34,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ドラパルトex",
+      "damage": 120,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 27,
+      "newMs": 28,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ドラパルトex",
+      "damage": 120,
+      "e": 2,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 46,
+      "newMs": 64,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ジジーロン",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 44,
+      "newMs": 48,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ジジーロン",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 67,
+      "newMs": 56,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ジジーロン",
+      "damage": 60,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 26,
+      "newMs": 23,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ジジーロン",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 43,
+      "newMs": 44,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ジジーロン",
+      "damage": 120,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 25,
+      "newMs": 23,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "ジジーロン",
+      "damage": 120,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 46,
+      "newMs": 50,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "コータス",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 24,
+      "newMs": 25,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "コータス",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 36,
+      "newMs": 35,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "コータス",
+      "damage": 60,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 22,
+      "newMs": 22,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "コータス",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 35,
+      "newMs": 35,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "コータス",
+      "damage": 120,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 26,
+      "newMs": 22,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "コータス",
+      "damage": 120,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 40,
+      "newMs": 41,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "スボミー",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 26,
+      "newMs": 29,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "スボミー",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 39,
+      "newMs": 38,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "スボミー",
+      "damage": 60,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 26,
+      "newMs": 26,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "スボミー",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 38,
+      "newMs": 37,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "スボミー",
+      "damage": 120,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 28,
+      "newMs": 29,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ドラパルトex",
+      "bench": "スボミー",
+      "damage": 120,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 34,
+      "newMs": 38,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ドラパルトex",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 31,
+      "newMs": 33,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ドラパルトex",
+      "damage": 0,
+      "e": 2,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 48,
+      "newMs": 42,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ドラパルトex",
+      "damage": 60,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 13,
+      "newMs": 13,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ドラパルトex",
+      "damage": 60,
+      "e": 2,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 12,
+      "newMs": 15,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ジジーロン",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 27,
+      "newMs": 28,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ジジーロン",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 52,
+      "newMs": 51,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ジジーロン",
+      "damage": 60,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 32,
+      "newMs": 32,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "ジジーロン",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 47,
+      "newMs": 40,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "コータス",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 24,
+      "newMs": 26,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "コータス",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 45,
+      "newMs": 42,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "コータス",
+      "damage": 60,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 32,
+      "newMs": 27,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "コータス",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 39,
+      "newMs": 38,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "スボミー",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 30,
+      "newMs": 29,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "スボミー",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 41,
+      "newMs": 40,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "スボミー",
+      "damage": 60,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 29,
+      "newMs": 29,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "ジジーロン",
+      "bench": "スボミー",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 38,
+      "newMs": 31,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ドラパルトex",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 17,
+      "newMs": 18,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ドラパルトex",
+      "damage": 0,
+      "e": 2,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 29,
+      "newMs": 30,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ドラパルトex",
+      "damage": 60,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 22,
+      "newMs": 23,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ドラパルトex",
+      "damage": 60,
+      "e": 2,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 27,
+      "newMs": 26,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ドラパルトex",
+      "damage": 120,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 22,
+      "newMs": 20,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ドラパルトex",
+      "damage": 120,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 28,
+      "newMs": 30,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ジジーロン",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 20,
+      "newMs": 22,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ジジーロン",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 43,
+      "newMs": 44,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ジジーロン",
+      "damage": 60,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 26,
+      "newMs": 24,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ジジーロン",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 42,
+      "newMs": 37,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ジジーロン",
+      "damage": 120,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 29,
+      "newMs": 28,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "ジジーロン",
+      "damage": 120,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 33,
+      "newMs": 32,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "コータス",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 17,
+      "newMs": 18,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "コータス",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 30,
+      "newMs": 30,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "コータス",
+      "damage": 60,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 22,
+      "newMs": 20,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "コータス",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 28,
+      "newMs": 38,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "コータス",
+      "damage": 120,
+      "e": 1,
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 22,
+      "newMs": 27,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "コータス",
+      "damage": 120,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 28,
+      "newMs": 26,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "スボミー",
+      "damage": 0,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 15,
+      "newMs": 14,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "スボミー",
+      "damage": 0,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 26,
+      "newMs": 27,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "スボミー",
+      "damage": 60,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 20,
+      "newMs": 21,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "スボミー",
+      "damage": 60,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 23,
+      "newMs": 22,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "スボミー",
+      "damage": 120,
+      "e": 1,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 22,
+      "newMs": 21,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "active": "コータス",
+      "bench": "スボミー",
+      "damage": 120,
+      "e": 2,
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 23,
+      "newMs": 21,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "kind": "unready",
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 20,
+      "newMs": 19,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "kind": "ready",
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 16,
+      "newMs": 17,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "kind": "win",
+      "old": "attack_turn",
+      "new": "attack_turn",
+      "oldMs": 2,
+      "newMs": 1,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    },
+    {
+      "kind": "danger",
+      "old": "retreat",
+      "new": "retreat",
+      "oldMs": 22,
+      "newMs": 23,
+      "same": true,
+      "legal": true,
+      "unchanged": true
+    }
+  ],
+  "releaseReady": false
+}
