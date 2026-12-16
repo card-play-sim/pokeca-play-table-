@@ -2017,6 +2017,35 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
   return choice;
 }
 
+// Preserve a verified item-lock attack over a retreat to an unready attacker.
+function preserveItemLockAttack(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||normal?.type!=='retreat'||!legalActions.includes(normal)||!g?.referenceEffectValidation||
+    g.pendingReferenceChoice||g.pendingPrizeSelection||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active)return normal;
+ const lock=legalActions.find(a=>a.type==='attack_turn'&&!a.toolAttackId&&!a.evolutionAttackId&&
+   runtime.record(own.active)?.attacks?.[a.attackIndex]?.plan?.mechanic==='ITEM_LOCK');
+ if(!lock)return normal;
+ const next=runtime.previewAITransition(g,actor,normal,{tactical:true});
+ if(!next||expired())return normal;
+ const active=next.players.find(p=>p.id===actor)?.active;
+ if(!active)return normal;
+ for(const o of runtime.pokemonActions(next,actor,id(active))){
+  if(expired())return normal;
+  if(o.kind!=='attack'||o.action.type!=='attack_turn')continue;
+  if(o.requests?.length)return normal; // Unknown selection may permit an attack.
+  if(!runtime.preflight(next,actor,o.action).errors.length)return normal;
+ }
+ const proof=runtime.previewAITerminal(g,actor,lock,{includeReply:true});
+ if(expired()||!proof||proof.outcome==='loss'||proof.outcome==='draw')return normal;
+ if(proof.outcome==='win')return lock;
+ if(!proof.reply||!proof.reply.referenceItemLock?.some(x=>x.playerId===enemy.id&&x.turnNumber===proof.reply.turnNumber))return normal;
+ if(runtime.previewAIReplyThreat(proof.reply,enemy.id,{expired,limit:24})!=='no_direct_win_found'||expired())return normal;
+ return lock;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
@@ -2025,7 +2054,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
   const proven=require('./pokeca_ai_port').publicTerminalSafety(input.observation,input.observation.turnPlayer,direct);
   if(proven.win){onProgress(proven.win,{reason:'public_terminal_win',transitions:0,depth:0});return proven.win;}
-  const normal=chooseStrategicCandidate(input,true);
+  const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true),runtime,expired);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
   const expiring=chooseExpiringEvolutionAcceleration(input,normal,runtime,expired);
@@ -2072,9 +2101,11 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   if(exit!==control)onProgress(exit,{reason:'public_control_exit',transitions:0,depth:0});
   const sheltered=chooseProtectionRetreat(input,exit,runtime,expired);
   if(sheltered!==exit)onProgress(sheltered,{reason:'protection_role_retreat',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,sheltered,runtime,expired);
+  const preserved=preserveItemLockAttack(input,sheltered,runtime,expired);
+  if(preserved!==sheltered)onProgress(preserved,{reason:'public_item_lock_preservation',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,preserved,runtime,expired);
 
-  if(safe!==sheltered)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  if(safe!==preserved)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
 
