@@ -83,4 +83,19 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  add('opening: reserve prevents lone active when another basic is available',chooseOpeningPlacement([a,filler,energy,trainer],profile,true).benchIds.length===1);
  add('opening: input unchanged',JSON.stringify({hand,profile})===before);
 
+ // Role-rich counter/control deck: full bench can be strategically correct.
+ const main2=mon('main2','other-main');
+ const main2e=mon('main2e','other-evo',{basic:false,stage:1,evolvesFrom:'other-main',attacks:[{cost:['悪','悪'],damage:180}],abilities:[{plan:{mechanic:'PASSIVE_CHECKUP_COUNTERS'}}]});
+ const brain=id=>mon(id,'counter',{abilities:[{plan:{mechanic:'ADRENA_BRAIN'}}]});
+ const control=mon('control','control',{attacks:[{cost:['悪'],damage:30,plan:{mechanic:'RETREAT_LOCK_ATTACK'}}]});
+ const roleHand=[wall,a,main2,brain('brain1'),brain('brain2'),control,trainer];
+ const dark=[{id:'dark1',kind:'energy',energyType:'悪'},{id:'dark2',kind:'energy',energyType:'悪'}];
+ const roleProfile=deckProfile([...roleHand,...stages,main2e,...dark]);
+ const wide=chooseOpeningPlacement(roleHand,roleProfile,false);
+ add('opening counter-control: all five necessary bench roles deployed',wide.activeId==='wall'&&wide.benchIds.length===5&&['a','main2','brain1','brain2','control'].every(x=>wide.benchIds.includes(x)));
+ const entryHand=[wall,a,main2,brain('brain1'),brain('brain2'),control,entry];
+ const held=chooseOpeningPlacement(entryHand,deckProfile([...entryHand,...stages,main2e,...dark]),false);
+ add('opening counter-control: preserve entry effect and usable slot',held.benchIds.length===4&&!held.benchIds.includes('entry'));
+
+
 console.log(JSON.stringify(results,null,2));if(results.some(r=>!r.pass))process.exitCode=1;
