@@ -1,0 +1,365 @@
+{
+  "source": "c7e27fd7bddbec79119950eda67e99efecd4f99b",
+  "run": 49725381414,
+  "job": 153178526712,
+  "conclusion": "success",
+  "modes": {
+    "desktop": {
+      "dragRows": [
+        {
+          "kind": "combo",
+          "action": "use_ability",
+          "ms": 261.59999999999127,
+          "followMs": 1.4000000000087311,
+          "taken": 3,
+          "winner": "ai",
+          "total": 358.6999999999971
+        },
+        {
+          "kind": "benchKO",
+          "action": "use_ability",
+          "ms": 20.29999999998836,
+          "followMs": 14.200000000011642,
+          "taken": 1,
+          "winner": null,
+          "total": 88.10000000000582
+        },
+        {
+          "kind": "win",
+          "action": "use_ability",
+          "ms": 16.19999999999709,
+          "followMs": null,
+          "taken": 1,
+          "winner": "ai",
+          "total": 41.69999999999709
+        },
+        {
+          "kind": "attackWin",
+          "action": "attack_turn",
+          "ms": 1.3000000000029104,
+          "followMs": null,
+          "taken": 2,
+          "winner": "ai",
+          "total": 23.80000000000291
+        },
+        {
+          "kind": "noDamage",
+          "action": "attack_turn",
+          "ms": 9.39999999999418,
+          "followMs": null,
+          "taken": 0,
+          "winner": null,
+          "total": 28.69999999999709
+        },
+        {
+          "kind": "noDark",
+          "action": "attack_turn",
+          "ms": 10.60000000000582,
+          "followMs": null,
+          "taken": 0,
+          "winner": null,
+          "total": 29.59999999999127
+        },
+        {
+          "kind": "activeKO",
+          "action": "use_ability",
+          "ms": 20.09999999999127,
+          "followMs": 11.099999999991269,
+          "taken": 2,
+          "winner": null,
+          "total": 70.10000000000582
+        },
+        {
+          "kind": "normal",
+          "action": "use_ability",
+          "ms": 25.30000000000291,
+          "followMs": 9.19999999999709,
+          "taken": 0,
+          "winner": null,
+          "total": 73.10000000000582
+        }
+      ],
+      "grimRows": [
+        {
+          "kind": "splashFuture",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 1,
+              "ms": 38.89999999999418
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 12
+            }
+          ],
+          "total": 121.40000000000873
+        },
+        {
+          "kind": "splashCurrent",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 1,
+              "ms": 47.19999999999709
+            },
+            {
+              "type": "use_ability",
+              "target": null,
+              "ms": 21.29999999998836
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 8
+            }
+          ],
+          "total": 168.1999999999971
+        },
+        {
+          "kind": "splashNoCheckup",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 1,
+              "ms": 19.59999999999127
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 3.8999999999941792
+            }
+          ],
+          "total": 67.80000000000291
+        },
+        {
+          "kind": "splashUnready",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": "active",
+              "ms": 10.39999999999418
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 4.69999999999709
+            }
+          ],
+          "total": 58.59999999999127
+        },
+        {
+          "kind": "splashPayableReply",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 2,
+              "ms": 37
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 4.899999999994179
+            }
+          ],
+          "total": 96.60000000000582
+        }
+      ],
+      "fairness": [
+        "opponentHand",
+        "opponentDeck",
+        "prizeCards",
+        "referenceRngState",
+        "opponentProfile",
+        "hiddenShuffle"
+      ],
+      "pass": true,
+      "maxMs": 261.59999999999127,
+      "maxTotal": 358.6999999999971,
+      "actions": 23,
+      "scope": "Real desktop Chromium Worker."
+    },
+    "mobile-emulation": {
+      "dragRows": [
+        {
+          "kind": "combo",
+          "action": "use_ability",
+          "ms": 279.3999999999942,
+          "followMs": 3.6999999999970896,
+          "taken": 3,
+          "winner": "ai",
+          "total": 667
+        },
+        {
+          "kind": "benchKO",
+          "action": "use_ability",
+          "ms": 24.70000000001164,
+          "followMs": 18.20000000001164,
+          "taken": 1,
+          "winner": null,
+          "total": 266.1999999999971
+        },
+        {
+          "kind": "win",
+          "action": "use_ability",
+          "ms": 20.30000000000291,
+          "followMs": null,
+          "taken": 1,
+          "winner": "ai",
+          "total": 126.30000000000291
+        },
+        {
+          "kind": "attackWin",
+          "action": "attack_turn",
+          "ms": 2.3000000000029104,
+          "followMs": null,
+          "taken": 2,
+          "winner": "ai",
+          "total": 99.39999999999418
+        },
+        {
+          "kind": "noDamage",
+          "action": "attack_turn",
+          "ms": 11,
+          "followMs": null,
+          "taken": 0,
+          "winner": null,
+          "total": 92
+        },
+        {
+          "kind": "noDark",
+          "action": "attack_turn",
+          "ms": 10.700000000011642,
+          "followMs": null,
+          "taken": 0,
+          "winner": null,
+          "total": 92.80000000000291
+        },
+        {
+          "kind": "activeKO",
+          "action": "use_ability",
+          "ms": 22.20000000001164,
+          "followMs": 11.099999999991269,
+          "taken": 2,
+          "winner": null,
+          "total": 198.3000000000029
+        },
+        {
+          "kind": "normal",
+          "action": "use_ability",
+          "ms": 26.09999999999127,
+          "followMs": 9.5,
+          "taken": 0,
+          "winner": null,
+          "total": 191
+        }
+      ],
+      "grimRows": [
+        {
+          "kind": "splashFuture",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 1,
+              "ms": 43.80000000000291
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 14.10000000000582
+            }
+          ],
+          "total": 327
+        },
+        {
+          "kind": "splashCurrent",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 1,
+              "ms": 49.10000000000582
+            },
+            {
+              "type": "use_ability",
+              "target": null,
+              "ms": 22.30000000000291
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 9.10000000000582
+            }
+          ],
+          "total": 449.8999999999942
+        },
+        {
+          "kind": "splashNoCheckup",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 1,
+              "ms": 19.89999999999418
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 4.100000000005821
+            }
+          ],
+          "total": 210.1999999999971
+        },
+        {
+          "kind": "splashUnready",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": "active",
+              "ms": 10.89999999999418
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 5.600000000005821
+            }
+          ],
+          "total": 188.5
+        },
+        {
+          "kind": "splashPayableReply",
+          "steps": [
+            {
+              "type": "attach_energy",
+              "target": 2,
+              "ms": 34.19999999999709
+            },
+            {
+              "type": "attack_turn",
+              "target": null,
+              "ms": 6
+            }
+          ],
+          "total": 265.70000000001164
+        }
+      ],
+      "fairness": [
+        "opponentHand",
+        "opponentDeck",
+        "prizeCards",
+        "referenceRngState",
+        "opponentProfile",
+        "hiddenShuffle"
+      ],
+      "pass": true,
+      "maxMs": 279.3999999999942,
+      "maxTotal": 667,
+      "actions": 23,
+      "scope": "Real Chromium Worker; mobile viewport and 4x page-target CPU throttle, not calibrated Android hardware or guaranteed Worker-target throttle."
+    }
+  },
+  "canonicalCases": 8,
+  "parity": true,
+  "terminalSafety": true,
+  "release": false,
+  "limitations": "Constructed boards; native Chromium Worker, not calibrated Android; no full-match win-rate claim."
+}
