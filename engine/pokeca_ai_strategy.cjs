@@ -1440,11 +1440,52 @@ function chooseReconBeforeClosing(input,normal,runtime,expired){
   })||normal;
 }
 
+
+// A selected retreat also needs a terminal check. Veto only when every
+// enumerated closing action after it is proven losing and a legal direct
+// attack avoids the currently provable reply. Unknown routes never count
+// as loss; hands, stadiums and usable preparations stay outside this guard.
+function guardPublicRetreatReply(input,normal,runtime,expired,forecast){
+ const {observation:g,legalActions}=input,actor=g.turnPlayer;
+ const own=g.players.find(p=>p.id===actor);
+ if(expired()||own.hand.length||g.stadium||
+    legalActions.some(a=>!['retreat','attack_turn','end_turn'].includes(a.type)))return normal;
+ const direct=legalActions.filter(a=>a.type==='attack_turn');
+ if(!direct.length||direct.length>8)return normal;
+ const next=runtime.previewAITransition(g,actor,normal,{tactical:true});
+ if(expired()||!next)return normal;
+ const side=next.players.find(p=>p.id===actor);
+ if(!side?.active)return normal;
+ const options=field(side).flatMap(c=>runtime.pokemonActions(next,actor,id(c)));
+ if(expired()||options.some(o=>o.kind==='ability'||o.kind==='retreat'&&!runtime.preflight(next,actor,o.action).errors.length))return normal;
+ const moves=options.filter(o=>o.kind==='attack'&&o.action.type==='attack_turn');
+ if(moves.length>8||moves.some(o=>o.requests?.length))return normal;
+ const endings=[...moves.map(o=>o.action).filter(a=>!runtime.preflight(next,actor,a).errors.length),{type:'end_turn'}];
+ for(const a of endings){
+  const v=forecast(next,a);
+  if(expired()||!['win','loss'].includes(v))return normal;
+ }
+ let best=null;
+ for(const a of direct){
+  const v=forecast(g,a);
+  if(expired())return normal;
+  if(v==='own_win')return a;
+  if(v==='no_direct_win_found'){
+   const p=runtime.previewAITerminal(g,actor,a);
+   const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
+   if(expired())return normal;
+   const rank=1000*(p?.taken||0)+(hit?.exact&&Number.isFinite(hit.damage)?hit.damage:0);
+   if(!best||rank>best.rank)best={a,rank};
+  }
+ }
+ return best?.a||normal;
+}
+
  // END-MXNXT-001: a bounded last-stage veto of a proven public reply win.
 function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
-    !['attack_turn','end_turn'].includes(normal?.type)||!legalActions.includes(normal)||
+    !['attack_turn','end_turn','retreat'].includes(normal?.type)||!legalActions.includes(normal)||
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
  const rival=g.players.find(p=>p.id!==actor);
  if(!rival?.active||rival.prizes>3)return normal;
@@ -1458,6 +1499,7 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
   const threat=runtime.previewAIReplyThreat(hit.reply,rival.id,{expired});
   return expired()?'unknown':threat;
  };
+ if(normal.type==='retreat')return guardPublicRetreatReply(input,normal,runtime,expired,forecast);
  const baseline=forecast(g,normal);
  if(baseline!=='win'&&baseline!=='loss')return chooseConditionalGustAlternative(input,normal,runtime,expired,baseline);
  const endings=legalActions.filter(a=>a.type==='attack_turn'||a.type==='end_turn');
