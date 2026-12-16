@@ -1237,6 +1237,33 @@ function conserveSearchBench(input,runtime){
 // Marginal role readiness, shared with the existing typed-attack attachment
 // comparison. Require visible counter accumulation and counter-transfer roles
 // before giving the lock attacker or counter holder a development premium.
+// Forecast only canonical public pass/direct attack paths, not an opponent's hidden hand.
+function futureCounterReadyAfterPublicReply(reply,actor,holderId,runtime,expired){
+  if(expired()||!reply?.referenceEffectValidation||reply.pendingReferenceChoice||reply.pendingPrizeSelection||
+     reply.turnPlayer===actor||Object.hasOwn(reply,'referenceRngState')||
+     reply.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return false;
+  const foe=reply.players.find(p=>p.id===reply.turnPlayer);
+  const own=reply.players.find(p=>p.id===actor);
+  if(!foe?.active||!own?.active)return false;
+  const options=runtime.pokemonActions(reply,foe.id,foe.active.id||foe.active.cardId).filter(o=>o.kind==='attack');
+  if(options.length>6)return false;
+  const moves=[{type:'end_turn'}];
+  for(const o of options){
+    if(expired()||o.requests?.length||o.action?.referenceTrainerCoinStart||
+       o.referenceEffect?.plan?.mechanic?.includes('COIN'))return false;
+    const check=runtime.preflight(reply,foe.id,o.action);
+    if(!check?.handled)return false;
+    if(!check.errors.length)moves.push(o.action);
+  }
+  for(const action of moves){
+    if(expired())return false;
+    const result=runtime.previewAITerminal(reply,foe.id,action,{includeReply:true});
+    if(expired()||!result?.reply||result.outcome||result.reply.turnPlayer!==actor||
+       !runtime.publicCounterTransferReady(result.reply,actor,holderId))return false;
+  }
+  return !expired();
+}
+
 function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
  if(!energy||energy.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY'||expired())return 0;
  const abilities=c=>runtime.record(c)?.abilities||[];
@@ -1271,11 +1298,7 @@ function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
    // unavailable post-checkup positions remain unproven.
    if(next&&!expired()&&!board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket)&&runtime.energyUnits(c).some(u=>u.includes('悪')))){
      const end=runtime.previewAITerminal(next,own.id,{type:'end_turn'},{includeReply:true});
-     if(end?.reply&&!end.outcome&&!expired()){
-       const following=futureTurn(end.reply,own.id,1);
-       following.players=following.players.map(p=>({...p,hand:[]}));
-       if(runtime.publicCounterTransferReady(following,own.id,id(target)))return 90;
-     }
+     if(end?.reply&&!end.outcome&&futureCounterReadyAfterPublicReply(end.reply,own.id,id(target),runtime,expired))return 90;
    }
  }
  // A one-energy retreat lock is valuable when the public opposing active
@@ -2131,15 +2154,20 @@ function preservePublicSplashRoleAttachment(input,normal,runtime,expired){
  for(const a of legalActions.filter(a=>a.type==='attach_energy'&&a.target!=='active'&&a!==normal&&a.cardIndex===normal.cardIndex).slice(0,5)){
    if(expired())return normal;
    const target=own.bench[a.target];
-   if(!target||roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired)<100)continue;
+   if(!target)continue;
+   const gain=roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired);
+   if(gain!==90&&gain!==100)continue;
    const next=runtime.previewAITransition(g,actor,a,{tactical:true});
-   if(!next||!runtime.publicCounterTransferReady(next,actor,id(target))||runtime.publicCounterTransferReady(g,actor,id(target)))continue;
+   if(!next||runtime.publicCounterTransferReady(g,actor,id(target)))continue;
+   if(gain===100&&!runtime.publicCounterTransferReady(next,actor,id(target)))continue;
+   if(gain===90&&runtime.publicCounterTransferReady(next,actor,id(target)))continue;
    let safe=true;
    for(let i=0;i<direct.length;i++){
      if(expired())return normal;
      const move=direct[i],pre=runtime.preflight(next,actor,move);
      const hit=runtime.previewAITerminal(next,actor,move,{includeReply:true}),base=results[i];
      if(!pre.handled||pre.errors.length||!hit||hit.outcome!==base.outcome||hit.taken!==base.taken||hit.knockouts!==base.knockouts||Boolean(hit.reply)!==Boolean(base.reply)){safe=false;break;}
+     if(gain===90&&(!hit.reply||!futureCounterReadyAfterPublicReply(hit.reply,actor,id(target),runtime,expired))){safe=false;break;}
      if(hit.reply){
        const shape=x=>x.players.map(p=>[p.id,p.prizes,field(p).map(c=>[id(c),c.damage,c.hp])]);
        if(JSON.stringify(shape(hit.reply))!==JSON.stringify(shape(base.reply))||
