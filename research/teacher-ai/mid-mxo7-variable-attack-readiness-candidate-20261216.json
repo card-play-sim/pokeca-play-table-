@@ -1,0 +1,158 @@
+{
+  "source": "c7c628330e7545cb87b912a218c0179e2bdcabb6",
+  "scope": "Executed original and proposed chooseMainAttackAttachment function with a controlled synthetic runtime stub; not canonical engine, not real Worker, not full-match. No strategy source changed. Candidate readiness score is a heuristic, not actual damage or survival; roleAttachmentGain isolated as zero.",
+  "knownOfficialPrint": "https://www.pokemon-card.com/card-search/details.php/card/45199",
+  "originalDescriptor": "  const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),\n    tera:runtime.record(c)?.facts?.teraBenchProtection===true,\n    attacks:(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:a.cost,damage:Number(a.damage)}))});\n",
+  "candidateDescriptor": "  const basicCount=field(own).reduce((n,c)=>n+(c.energyCards||[]).filter(e=>e.kind==='energy'&&!e.isSpecial&&!e.special&&e.cardType!=='SPECIAL_ENERGY'&&['草','炎','水','雷','超','闘','悪','鋼'].includes(e.energyType)).length,0);\n  const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),\n    tera:runtime.record(c)?.facts?.teraBenchProtection===true,\n    attacks:(c.attacks||[]).flatMap((a,i)=>{\n      if(!Array.isArray(a.cost)||a.cost.length>4||a.plan?.costOverride)return [];\n      const p=runtime.record(c)?.attacks?.[i]?.plan;\n      if(p?.costOverride)return [];\n      if(p?.mechanic==='ATTACK_DISCARD_FIELD_BASIC'&&Number.isFinite(p.unit)&&p.unit>0){\n        // Readiness estimate, not a prediction of actual damage or KO.\n        const damage=Math.min(300,p.unit*(basicCount+1));\n        return damage>=120?[{cost:a.cost,damage}]:[];\n      }\n      return Number(a.damage)>=120?[{cost:a.cost,damage:Number(a.damage)}]:[];\n    })});\n",
+  "rows": [
+    {
+      "name": "変動ワザの不足闘エネを補う",
+      "expected": "attach_energy",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attach_energy",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "不足タイプと異なるエネルギー",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "特殊エネルギーの安易な評価を禁止",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "現在の確定勝利を優先",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "手張り後の現在の攻撃低下を拒否",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "不明な攻撃結果を優先評価しない",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "既に攻撃コスト完成済み",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "固定ダメージの既存育成",
+      "expected": "attach_energy",
+      "before": {
+        "action": "attach_energy",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attach_energy",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "未対応の変動効果を推測しない",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    },
+    {
+      "name": "時間切れは元の合法手を保持",
+      "expected": "attack_turn",
+      "before": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      },
+      "after": {
+        "action": "attack_turn",
+        "legal": true,
+        "unchanged": true
+      }
+    }
+  ],
+  "pass": 10,
+  "total": 10,
+  "releaseReady": false,
+  "next": [
+    "canonical preflight and actual opponent reply with card conservation",
+    "energy consumption and next-turn attack continuity",
+    "check ordering against existing early and mid changes",
+    "native Worker and Android speed"
+  ]
+}
