@@ -7,13 +7,15 @@ const colorless = type => type === '無色' || type === 'C';
 const field = side => [side.active, ...side.bench].filter(Boolean);
 
 function deckProfile(cards) {
-  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [], openingRoles: {counter:0,checkup:0,control:0} };
+  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [], pokemonCopies: {}, openingRoles: {counter:0,checkup:0,control:0} };
   for (const card of cards) {
     if (card.kind === 'energy') {
       profile.energyCount++;
       if (card.energyType) profile.energy[card.energyType] = (profile.energy[card.energyType] || 0) + 1;
     }
     if (card.kind !== 'pokemon') continue;
+    const species=card.species||card.name;
+    if(species)profile.pokemonCopies[species]=(profile.pokemonCopies[species]||0)+1;
     if(card.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket))profile.openingRoles.counter++;
     if(card.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'))profile.openingRoles.checkup++;
     if(card.attacks?.some(a=>a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&a.cost?.length===1))profile.openingRoles.control++;
@@ -270,10 +272,18 @@ function discardResourceCost(own,card,source,runtime){
    const direct=roster.filter(c=>name(c)===evolvesFrom).length;
    const future=roster.filter(c=>(profile.attackRoutes||[]).some(r=>r.name===evolvesFrom&&r.from===name(c))).length;
    const demand=direct+future;
-   if(demand>=copies)return 100+Math.min(3,demand)*10;
-   if(demand)return 56;
-   if(hand.some(c=>name(c)===evolvesFrom))return copies===1?80:48;
-   return copies===1?44:15;
+   const total=profile.pokemonCopies?.[name(card)];
+   const discarded=(own.discard||[]).filter(c=>name(c)===name(card)).length;
+   const committed=roster.reduce((n,c)=>n+Number(name(c)===name(card))+(c.evolutionCards||[]).filter(e=>name(e)===name(card)&&name(c)!==name(card)).length,0);
+   // Only a count bound is known, never which remaining copies are in prizes.
+   const available=Number.isInteger(total)?Math.max(copies,total-discarded-committed):null;
+   const recover=hand.some(c=>c!==card&&runtime.record(c)?.mainPlan?.mechanic==='STRETCHER');
+   const scarce=available!==null&&available<=Math.max(1,demand);
+   const adjustment=(scarce?20:0)-(recover?12:0);
+   if(demand>=copies)return 100+Math.min(3,demand)*10+adjustment;
+   if(demand)return 56+adjustment;
+   if(hand.some(c=>name(c)===evolvesFrom))return (copies===1?80:48)+adjustment;
+   return (copies===1?44:15)+adjustment;
   }
   const inPlay=roster.filter(c=>name(c)===name(card)).length, line=profile.evolutionLines?.[name(card)]||0;
   return line&&inPlay<2&&copies<=2?75:inPlay>=2||copies>2?14:35;
@@ -1204,6 +1214,8 @@ function chooseTacticalCandidate(input) {
     // The early evolution window must precede midgame spending.
     const expiring=chooseExpiringEvolutionAcceleration(input,chosen,runtime,expired);
     if(expiring!==chosen&&input.legalActions.includes(expiring))return expiring;
+    const beforeEvolution=chooseBeforeEvolutionDraw(input,chosen,runtime,expired);
+    if(beforeEvolution!==chosen)return beforeEvolution;
     const information=chooseFreeDrawBeforeSpend(input,chosen,runtime);
     if(information!==chosen&&input.legalActions.includes(information))return information;
     take(preserveItemLockAttack(input,chosen,runtime,expired));
@@ -1377,6 +1389,27 @@ function choosePublicCounterBeforeAttack(input,normal,runtime,expired){
        (!ko||after.damage>=hp(o.active))&&(!ko||(after.prizes??0)>=(hit.prizes??0)))return a;
   }
   return normal;
+}
+function chooseBeforeEvolutionDraw(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    g.turnNumber>8||normal?.type!=='evolve'||!legalActions.includes(normal)||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||own.hand.length>8||own.deckCount<5)return normal;
+ const after=runtime.previewAITransition(g,actor,normal,{tactical:true});
+ if(!after||expired())return normal;
+ for(const a of runtime.previewAIOptions(after,actor,{attacks:8,preparations:0,publicEnergyMove:true}).moves){
+  if(expired())return normal;
+  const hit=runtime.previewAIAttack(after,actor,a,{evaluateKnockout:true,publicEnergyMove:true});
+  if(!hit.exact||hit.win)return normal;
+ }
+ return legalActions.find(a=>{
+  if(a.type!=='use_ability'||a.sourceInstanceId!==normal.targetInstanceId||a.referenceTrainerCoinStart||Object.keys(a.selections||{}).length)return false;
+  const p=effectPlan(own,a,runtime);
+  return p?.mechanic==='RECON'&&p.commands?.join(',')==='SEARCH_DECK,ADD_TO_HAND,RETURN_TO_DECK'||
+   p?.commands?.join(',')==='DRAW'&&((p.mechanic==='DASH'&&own.hand.length<=7)||(p.mechanic==='ABILITY_DRAW_CARDS'&&p.amount<=Math.min(own.deckCount-3,9-own.hand.length)&&p.amount>0));
+ })||normal;
 }
 function chooseFreeDrawBeforeSpend(input,normal,runtime){
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
@@ -2470,6 +2503,8 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
       }
     }
   }
+  const beforeEvolution=chooseBeforeEvolutionDraw(input,normal,runtime,expired);
+  if(beforeEvolution!==normal){onProgress(beforeEvolution,{reason:'draw_before_evolution',transitions:0,depth:0});return beforeEvolution;}
   const information=chooseFreeDrawBeforeSpend(input,normal,runtime);
   if(information!==normal){
     onProgress(information,{reason:'free_information_before_spending',transitions:0,depth:0});
