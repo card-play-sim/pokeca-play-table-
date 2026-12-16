@@ -60,4 +60,27 @@ const base='1bea18f46698c55283c63c39acdfbfc0de9dc52b';
 try{git('git',['cat-file','-e',base]);}catch{git('git',['fetch','--depth=1','origin',base],{stdio:'inherit'});}
 const baseline=engine(git('git',['show',base+':ui/engine.bundle.js'],{encoding:'utf8',maxBuffer:128*1024*1024}));
 const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline,JSON.parse(fs.readFileSync('data/fixed-test-decks.json','utf8')));
+
+ // Deliberate opening-role regression, independent of the two legacy fixture decks.
+ const {chooseOpeningPlacement,deckProfile}=require('../../engine/pokeca_ai_strategy.cjs');
+ const mon=(id,species,extra={})=>({id,species,name:species,kind:'pokemon',basic:true,hp:70,attacks:[],abilities:[],...extra});
+ const wall=mon('wall','wall',{hp:30,attacks:[{cost:[],damage:10,plan:{mechanic:'ITEM_LOCK'}}]});
+ const a=mon('a','main'),b=mon('b','main');
+ const entry=mon('entry','entry',{hp:120,abilities:[{plan:{mechanic:'ABILITY_ENTRY_DRAW',fromHand:true}}]});
+ const filler=mon('filler','filler');
+ const energy={id:'energy',kind:'energy',energyType:'炎'};
+ const trainer={id:'trainer',kind:'trainer'};
+ const stages=[mon('stage1','stage1',{basic:false,stage:1,evolvesFrom:'main'}),mon('stage1b','stage1',{basic:false,stage:1,evolvesFrom:'main'}),mon('stage2','stage2',{basic:false,stage:2,evolvesFrom:'stage1',attacks:[{cost:['炎','超'],damage:200}]})];
+ const hand=[entry,filler,a,b,wall,energy,trainer],profile=deckProfile([...hand,...stages]);
+ const before=JSON.stringify({hand,profile});
+ const second=chooseOpeningPlacement(hand,profile,false);
+ const first=chooseOpeningPlacement(hand,profile,true);
+ const add=(label,pass)=>results.push({label,pass:!!pass});
+ add('opening second: lock wall active, two main lines prepared',second.activeId==='wall'&&second.benchIds.includes('a')&&second.benchIds.includes('b'));
+ add('opening: reserve entry ability and unneeded filler',!second.benchIds.includes('entry')&&!second.benchIds.includes('filler')&&second.benchIds.length===2);
+ add('opening first: preserve hand-entry role when alternative exists',first.activeId!=='entry'&&!first.benchIds.includes('entry'));
+ add('opening: single eligible basic is legal',chooseOpeningPlacement([entry,energy,trainer],profile,false).activeId==='entry');
+ add('opening: reserve prevents lone active when another basic is available',chooseOpeningPlacement([a,filler,energy,trainer],profile,true).benchIds.length===1);
+ add('opening: input unchanged',JSON.stringify({hand,profile})===before);
+
 console.log(JSON.stringify(results,null,2));if(results.some(r=>!r.pass))process.exitCode=1;
