@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-16",
+  "case": "MID-MXO7 cross-strategy multi-action regression",
+  "parent": "d751a73cac7b11592d5a1dd10c91af1d6743222f",
+  "strategySource": "fde1359e2392d7febddf67fa53bf13397b4125c9",
+  "scope": "Base canonical bundle with strategy replaced in memory; original generated Worker handler/evaluator in synchronous isolated V8 shim; official reference UIPort load and dispatch, not native browser.",
+  "fixture": "Same seeded 60-card synthetic regression mirror decks and physical pool construction as mid-mxo7-cross-strategy-first-action-regression.json. Run to end of AI turn or finished match (cap 6 actions). For budewReady use active Budew and ready bench Dragapult. For exchangeWin use same exchange fixture with AI 2 prizes and full-HP opposing Dragapult (not a proven win fixture). Counter uses own Munkidori 30 damage, opposing Dragapult 150 and Dreepy 40 damage.",
+  "results": [
+    {
+      "kind": "budew",
+      "base": [
+        "retreat to Munkidori",
+        "end_turn"
+      ],
+      "patched": [
+        "retreat to Munkidori",
+        "end_turn"
+      ],
+      "prizes": 0,
+      "strategicPass": false
+    },
+    {
+      "kind": "budewReady",
+      "base": [
+        "retreat to Dragapult ex",
+        "attack_turn 1"
+      ],
+      "patched": [
+        "retreat to Dragapult ex",
+        "attack_turn 1"
+      ],
+      "prizes": 0,
+      "strategicPass": true
+    },
+    {
+      "kind": "exchange",
+      "base": [
+        "attack_turn 0"
+      ],
+      "patched": [
+        "attack_turn 0"
+      ],
+      "prizes": 0,
+      "strategicPass": false
+    },
+    {
+      "kind": "exchangeWin",
+      "base": [
+        "attack_turn 0"
+      ],
+      "patched": [
+        "attack_turn 0"
+      ],
+      "prizes": 0,
+      "strategicPass": null,
+      "note": "Not an actual guaranteed win position; opponent full HP; no terminal guarantee tested."
+    },
+    {
+      "kind": "counter",
+      "base": [
+        "use_ability count 3",
+        "attack_turn 1"
+      ],
+      "patched": [
+        "use_ability count 3",
+        "attack_turn 1"
+      ],
+      "prizes": 4,
+      "winner": "ai",
+      "strategicPass": true
+    }
+  ],
+  "legalDispatched": 16,
+  "inputsUnchanged": 16,
+  "branchInspection": {
+    "prior": "research/ai-mid-mxnxt-001",
+    "priorCI": "b9bc188561f9b6d66fe69b2a512a23ab2b3f18b0",
+    "handoff": "research/teacher-ai/mid-mxnxt-001-handoff.md",
+    "priorFunction": "choosePublicMidRetreat",
+    "presentInPrior": true,
+    "presentInCurrent": false,
+    "counterFunctionPresent": true,
+    "note": "Prior handoff describes approved research Worker tests but unresolved forced timeout safety. No duplicate code, no merge, no PR created. Missing function is a concrete integration gap; causal effect in this fixture has not been verified by inserting it."
+  },
+  "limitations": [
+    "No native Chromium or formal build run, no timing claims, no training performed.",
+    "Budew preservation requires separate investigation; no new regression proven.",
+    "Prior MID-MXNXT-001 missing from current research source; integration and safety checks required before release."
+  ],
+  "releaseReady": false
+}
