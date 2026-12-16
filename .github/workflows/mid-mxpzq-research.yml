@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/mid-mxpzq-research.yml'
       - 'research/teacher-ai/mid-mxpzq-*.cjs'
+      - 'research/teacher-ai/mid-mxpzq-real-worker.js'
       - 'engine/pokeca_ai_strategy.cjs'
       - 'engine/pokeca_reference_effect_runtime.cjs'
 permissions:
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   canonical:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,6 +37,53 @@ jobs:
           node research/teacher-ai/mid-mxpzq-baseline.cjs | tee artifacts/mid-mxpzq/baseline.jsonl
       - name: Preserve terminal safety
         run: node tests/v260-ai-terminal-safety.test.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright
+          bash scripts/install-ci-chromium.sh
+      - name: Actual Chromium Worker and canonical dispatch
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 > /tmp/mid-mxnxt-http.log 2>&1 &
+          python <<'PY'
+          import json,time,urllib.request
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+          root='http://127.0.0.1:8765'
+          for _ in range(40):
+              try:
+                  urllib.request.urlopen(root+'/ui/teacher-pro-worker.js',timeout=1).close()
+                  break
+              except OSError:
+                  time.sleep(.25)
+          else:
+              raise RuntimeError('local server unavailable')
+          reports={}
+          with sync_playwright() as p:
+              browser=p.chromium.launch(headless=True)
+              for mode in ('desktop','mobile-emulation'):
+                  context=browser.new_context(**(p.devices['Pixel 7'] if mode=='mobile-emulation' else {}))
+                  page=context.new_page()
+                  # Explicit UTF-8 HTML, not a navigation to a JS resource.
+                  page.route(root+'/__mid_worker_test__.html',lambda route: route.fulfill(status=200,content_type='text/html; charset=utf-8',body='<!doctype html><html><head><meta charset="UTF-8"><title>MID Worker</title></head><body></body></html>'))
+                  page.goto(root+'/__mid_worker_test__.html')
+                  assert page.evaluate('document.characterSet')=='UTF-8'
+                  page.add_script_tag(url=root+'/ui/engine.bundle.js?build=261')
+                  page.add_script_tag(url=root+'/research/teacher-ai/mid-mxpzq-real-worker.js')
+                  assert page.evaluate("Pokeca.getReferenceEffectCatalog().records.some(r => r.officialCardId == '49463' && r.name === '\\u57fa\\u672c\\u8d85\\u30a8\\u30cd\\u30eb\\u30ae\\u30fc')"), 'UTF-8 card identity mismatch'
+                  if mode=='mobile-emulation':
+                      cdp=context.new_cdp_session(page)
+                      cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
+                  reports[mode]=page.evaluate('runMidWorkerRegression()')
+                  reports[mode+'-standard']=page.evaluate("runMidWorkerRegression('standard')")
+                  reports[mode+'-standard']['scope']='Actual public synchronous tactical policy in Chromium; no teacher evaluator or Worker.'
+                  reports[mode]['scope']='Real Chromium Worker; mobile viewport and 4x page-target CPU throttle, not calibrated Android hardware or guaranteed Worker-target throttle.' if mode=='mobile-emulation' else 'Real desktop Chromium Worker.'
+                  Path('artifacts/mid-mxpzq/browser-report.json').write_text(json.dumps(reports,indent=2,ensure_ascii=False))
+                  context.close()
+              browser.close()
+          print(json.dumps(reports,indent=2,ensure_ascii=False))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
