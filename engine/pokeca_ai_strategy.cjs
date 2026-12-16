@@ -1091,7 +1091,7 @@ function chooseTacticalCandidate(input) {
     take(choosePublicSplashCounter(input,chosen,runtime,expired));
     take(choosePublicCounterEngine(input,closing,chosen,runtime,expired));
     take(choosePublicControlRoute(input,chosen,runtime,expired));
-    take(choosePublicControlExit(input,chosen,runtime,expired));
+    take(choosePublicControlExit(input,chosen,runtime,expired,true));
     take(chooseProtectionRetreat(input,chosen,runtime,expired));
     take(preserveItemLockAttack(input,chosen,runtime,expired));
     take(preservePublicSplashRoleAttachment(input,chosen,runtime,expired));
@@ -1993,7 +1993,7 @@ function choosePublicCounterEngine(input,closing,normal,runtime,expired=()=>fals
 // No future opponent action is claimed known. Use the canonical end-turn
 // projection, including checkup and prize resolution, rather than printed
 // damage for splash attacks or an assumed successful retreat.
-function choosePublicControlExit(input,normal,runtime,expired=()=>false){
+function choosePublicControlExit(input,normal,runtime,expired=()=>false,allowPromotionReplies=false){
  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
     !legalActions.includes(normal)||!['attack_turn','end_turn','retreat'].includes(normal.type)||
@@ -2047,16 +2047,20 @@ function choosePublicControlExit(input,normal,runtime,expired=()=>false){
    const h=runtime.previewAIAttack(state,actor,a,opts);
    if(!h.exact||!Number.isFinite(h.damage))return null;
   }
-  const end=runtime.previewAITerminal(state,actor,a,{includeReply:true});
+  const end=runtime.previewAITerminal(state,actor,a,{includeReply:true,includePromotionReplies:allowPromotionReplies});
   if(expired()||!end||end.outcome==='loss'||end.outcome==='draw')return null;
   if(end.outcome==='win')return {win:true,taken:end.taken||0,damage:0,locked:false,score:100000};
-  if(!end.reply)return null;
-  const p=end.reply.players.find(x=>x.id===actor),o=end.reply.players.find(x=>x.id!==actor);
+  const replies=end.reply?[end.reply]:allowPromotionReplies?end.promotionReplies:null;
+  if(!replies?.length)return null;
+  const rows=[];
+  for(const reply of replies){
+  if(expired())return null;
+  const p=reply.players.find(x=>x.id===actor),o=reply.players.find(x=>x.id!==actor);
   if(!p?.active||!o?.active)return null;
   const before=state.players.find(x=>x.id!==actor);
   const taken=state.players.find(x=>x.id===actor).prizes-p.prizes;
   if(taken<0||taken!==(end.taken??taken))return null;
-  if(runtime.previewAIReplyThreat(end.reply,enemy.id,{expired,limit:12})!=='no_direct_win_found'||expired())return null;
+  if(runtime.previewAIReplyThreat(reply,enemy.id,{expired,limit:12})!=='no_direct_win_found'||expired())return null;
   const damage=field(before).reduce((v,c)=>{
    const after=field(o).find(x=>id(x)===id(c));
    return v+Math.max(0,after?after.damage-c.damage:hp(c));
@@ -2064,12 +2068,14 @@ function choosePublicControlExit(input,normal,runtime,expired=()=>false){
   const ownLoss=enemy.prizes-o.prizes;
   if(ownLoss>0||field(own).some(c=>!field(p).some(x=>id(x)===id(c))))return null;
   const locked=controlBoard&&own.prizes>enemy.prizes&&mechanic==='RETREAT_LOCK_ATTACK'&&
-   id(o.active)===id(before.active)&&o.active.referenceCannotRetreatTurn===end.reply.turnNumber&&
+   id(o.active)===id(before.active)&&o.active.referenceCannotRetreatTurn===reply.turnNumber&&
    runtime.energyUnits(o.active).length===0&&
    (runtime.record(o.active)?.attacks||[]).length>0&&
    runtime.record(o.active).attacks.every(x=>Array.isArray(x.cost)&&x.cost.length>=2&&!x.plan?.costOverride)&&
    field(p).some(powered);
-  return {win:false,taken,damage,locked,score:90*taken+Math.min(300,damage)*0.45-payment*12};
+  rows.push({win:false,taken,damage,locked,score:90*taken+Math.min(300,damage)*0.45-payment*12});
+  }
+  return rows.reduce((worst,row)=>row.score<worst.score?row:worst);
  };
  // Never displace any directly proven winning attack, even when the
  // upstream tree returned a different nonterminal action.
