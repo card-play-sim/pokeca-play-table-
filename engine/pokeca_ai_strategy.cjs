@@ -1088,6 +1088,7 @@ function chooseTacticalCandidate(input) {
     take(chooseReconBeforeClosing(input,chosen,runtime,expired));
     const closing=chosen;
     take(choosePublicCounterBeforeAttack(input,closing,runtime,expired));
+    take(choosePublicSplashCounter(input,chosen,runtime,expired));
     take(choosePublicCounterEngine(input,closing,chosen,runtime,expired));
     take(choosePublicControlRoute(input,chosen,runtime,expired));
     take(choosePublicControlExit(input,chosen,runtime,expired));
@@ -1144,6 +1145,53 @@ function chooseTacticalBase(input,expired=()=>false) {
 // resolved. Only effects with a known net gain and no payment qualify.
 // MID-MXNXT-002: take a beneficial, deterministic public counter transfer
 // before a nonwinning attack, only if the selected attack remains payable.
+// A deterministic selected splash attack is not scalar-exact. Preserve its
+// full canonical outcome instead of treating an unknown scalar as zero.
+function choosePublicSplashCounter(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||normal?.type!=='attack_turn'||normal.referenceTrainerCoinStart||
+    !legalActions.includes(normal)||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active||!own.active.damage)return normal;
+ const plan=runtime.record(own.active)?.attacks?.[normal.attackIndex]?.plan;
+ if(normal.toolAttackId||normal.evolutionAttackId||plan?.mechanic!=='ATTACK_SPLASH_DAMAGE'||plan.commands?.join(',')!=='DAMAGE')return normal;
+ const base=runtime.previewAITerminal(g,actor,normal,{includeReply:true});
+ if(expired()||!base||base.outcome||!base.reply)return normal;
+ // Only non-KO transfer from the active, with a surviving enemy target.
+ // Compare the same attack selections and the full public reply.
+ const candidates=legalActions.filter(a=>{
+  const s=a.selections,p=effectPlan(own,a,runtime);
+  return a.type==='use_ability'&&!a.referenceTrainerCoinStart&&p?.mechanic==='ADRENA_BRAIN'&&!p.ownRocket&&
+   p.commands?.join(',')==='MOVE_DAMAGE_COUNTERS'&&s?.source?.length===1&&s.source[0]===id(own.active)&&
+   s.target?.length===1&&Number.isInteger(s.count)&&s.count>=1&&s.count<=3&&own.active.damage>=s.count*10&&
+   field(enemy).some(c=>id(c)===s.target[0]&&hp(c)>s.count*10);
+ }).sort((a,b)=>b.selections.count-a.selections.count).slice(0,12);
+ for(const a of candidates){
+  if(expired())return normal;
+  const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+  if(!next||expired())continue;
+  const p=next.players.find(s=>s.id===actor),o=next.players.find(s=>s.id!==actor),n=a.selections.count*10;
+  if(p.prizes!==own.prizes||o.prizes!==enemy.prizes||id(p.active)!==id(own.active)||id(o.active)!==id(enemy.active)||
+    field(p).length!==field(own).length||field(o).length!==field(enemy).length||
+    field(own).some(c=>field(p).find(x=>id(x)===id(c))?.damage!==c.damage-(c===own.active?n:0))||
+    field(enemy).some(c=>field(o).find(x=>id(x)===id(c))?.damage!==c.damage+(id(c)===a.selections.target[0]?n:0)))continue;
+  const pre=runtime.preflight(next,actor,normal);
+  if(!pre?.handled||pre.errors.length)continue;
+  const hit=runtime.previewAITerminal(next,actor,normal,{includeReply:true});
+  if(expired()||!hit||hit.outcome||!hit.reply||hit.taken!==base.taken||hit.knockouts!==base.knockouts)continue;
+  const beforeOwn=base.reply.players.find(s=>s.id===actor),afterOwn=hit.reply.players.find(s=>s.id===actor);
+  const beforeEnemy=base.reply.players.find(s=>s.id!==actor),afterEnemy=hit.reply.players.find(s=>s.id!==actor);
+  if(beforeOwn.prizes!==afterOwn.prizes||beforeEnemy.prizes!==afterEnemy.prizes||
+    id(beforeOwn.active)!==id(afterOwn.active)||id(beforeEnemy.active)!==id(afterEnemy.active)||
+    field(beforeOwn).length!==field(afterOwn).length||field(beforeEnemy).length!==field(afterEnemy).length||
+    field(beforeOwn).some(c=>{const d=field(afterOwn).find(x=>id(x)===id(c));return !d||d.damage>c.damage;})||
+    field(beforeEnemy).some(c=>{const d=field(afterEnemy).find(x=>id(x)===id(c));return !d||d.damage<c.damage;}))continue;
+  if(runtime.previewAIReplyThreat(hit.reply,enemy.id,{expired})==='no_direct_win_found'&&!expired())return a;
+ }
+ return normal;
+}
+
 function choosePublicCounterBeforeAttack(input,normal,runtime,expired){
   const {observation:g,legalActions}=input,actor=g?.turnPlayer;
   if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
