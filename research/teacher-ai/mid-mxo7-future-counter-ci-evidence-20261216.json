@@ -1,0 +1,77 @@
+{
+  "source": "955030d43ff005552cfce173e5023eb4e2e96264",
+  "run": 49725141365,
+  "job": 153177745345,
+  "conclusion": "success",
+  "canonical": {
+    "cases": [
+      {
+        "kind": "checkup",
+        "gain": 90,
+        "ms": 2.234484
+      },
+      {
+        "kind": "noCheckup",
+        "gain": 0,
+        "ms": 1.093131
+      },
+      {
+        "kind": "lethal",
+        "gain": 100,
+        "future": false,
+        "ms": 6.862203
+      },
+      {
+        "kind": "splashFuture",
+        "chosen": 1,
+        "original": 2,
+        "ms": 20.52133
+      },
+      {
+        "kind": "splashNoCheckup",
+        "chosen": 1,
+        "original": 1,
+        "ms": 3.600425
+      },
+      {
+        "kind": "splashCurrent",
+        "chosen": 1,
+        "original": 2,
+        "ms": 11.345753
+      },
+      {
+        "kind": "splashUnready",
+        "chosen": 2,
+        "original": 2,
+        "ms": 0.035083
+      },
+      {
+        "kind": "splashPayableReply",
+        "chosen": 2,
+        "original": 2,
+        "ms": 8.344809
+      }
+    ],
+    "scope": "Constructed fixtures, canonical runtime and isolated test-only strategy exports; not full native Worker for splash guard."
+  },
+  "worker": {
+    "desktop": {
+      "cases": 8,
+      "actions": 12,
+      "fairness": 6,
+      "maxMs": 395.9,
+      "maxFixtureMs": 541.9
+    },
+    "mobileEmulation": {
+      "cases": 8,
+      "actions": 12,
+      "fairness": 6,
+      "maxMs": 440,
+      "maxFixtureMs": 1141.5
+    },
+    "scope": "Real Chromium Worker, existing Dragapult/counter-transfer fixtures, not calibrated Android."
+  },
+  "parity": true,
+  "terminalSafety": true,
+  "release": false
+}
