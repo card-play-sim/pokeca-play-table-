@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs'),git=require('node:child_process').execFileSync;
+const fs=require('node:fs'),git=require('node:child_process').execFileSync,assert=require('node:assert/strict');
 function engine(src){const box={};new Function("window","self","globalThis","performance",src)(box,box,box,{now:()=>Date.now()});return box.Pokeca}
 function run(e,baseline,manifest){
  const results=[],check=(value,label)=>{results.push({label,pass:!!value});};
