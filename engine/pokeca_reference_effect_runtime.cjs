@@ -7362,6 +7362,12 @@ function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24,budg
    ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
   const req=requests(g,actor,p.active,effect);
   if(!req.length){if(check(base))return 'win';continue;}
+  // Selection-dependent attacks cannot be replies when canonical preflight
+  // has already proved their energy payment impossible. Never suppress an
+  // unknown or a payable selection-dependent attack.
+  const payment=preflight(g,actor,base);
+  if(expired())return 'unknown';
+  if(payment?.handled&&payment.errors.length===1&&payment.errors[0]==='INSUFFICIENT_VERIFIED_ENERGY')continue;
   if(effect.plan?.mechanic!=='PHANTOM'||req.length!==1||req[0].kind!=='COUNTERS'||req[0].key!=='allocation'){
    unknown=true;continue;
   }
@@ -7469,7 +7475,7 @@ function previewAIConditionalGustThreat(observation,actor,{expired=()=>false,lim
  return unknown||expired()?'unknown':'no_gust_win_found';
 }
 
-function previewAITerminal(observation,actor,action,{followup=null,includeReply=false,includeContinuation=false}={}){
+function previewAITerminal(observation,actor,action,{followup=null,includeReply=false,includeContinuation=false,includePromotionReplies=false}={}){
  if(!observation?.referenceEffectValidation||Object.hasOwn(observation,'referenceRngState')||
     observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
  const own=player(observation,actor);
@@ -7578,6 +7584,41 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
     side.deck=[];side.prizeCards=[];side.hand=[];delete side.strategyDeckProfile;
    }
   }
+  // Optional bounded proof for a forced opposing promotion after a public
+  // attack. All visible replacement choices must resolve; never choose one
+  // on the opponent's behalf or inspect an actual prize/hand/deck identity.
+  let promotionReplies=null;
+  const choice=next.pendingReferenceChoice;
+  if(includePromotionReplies&&includeReply&&!outcome&&type==='attack_turn'&&
+     next.status==='active'&&!next.pendingPrizeSelection&&choice?.kind==='PROMOTE'&&
+     choice.playerId===opponent(next,actor).id&&next.referenceAttackTurnPending===actor&&
+     Array.isArray(choice.options)&&choice.options.length>0&&choice.options.length<=5&&
+     !next.referenceHandResetAfterPrize&&!Object.hasOwn(next,'referenceRngState')&&
+     !next.history.slice(observation.history.length).some(e=>privateAIPreviewCommands.has(e.details?.command)||e.details?.command==='CHECKUP_COIN_FLIP')){
+   const rows=[];
+   for(const target of choice.options){
+    const branch=copy(next),before=copy(branch),who=choice.playerId;
+    const a={type:'resolve_reference_choice',benchInstanceId:target};
+    publicAIPreviewGames.add(branch);
+    try{
+     if(!player(branch,who).bench.some(c=>id(c)===target))break;
+     const check=preflight(branch,who,a);
+     if(!check?.handled||check.errors.length)break;
+     execute(branch,who,a);
+     afterAction(branch,before,who,a);
+     if(branch.status!=='active'||branch.turnPlayer!==who||branch.turnNumber!==observation.turnNumber+1||
+       branch.pendingReferenceChoice||branch.pendingPrizeSelection||Object.hasOwn(branch,'referenceRngState')||
+       branch.history.slice(before.history.length).some(e=>privateAIPreviewCommands.has(e.details?.command)||e.details?.command==='CHECKUP_COIN_FLIP'))break;
+     for(const side of branch.players){
+      side.deckCount=side.deck.length;side.handCount=side.hand.length;
+      side.deck=[];side.prizeCards=[];side.hand=[];delete side.strategyDeckProfile;
+     }
+     rows.push(branch);
+    }catch(_){break;}
+    finally{publicAIPreviewGames.delete(branch);}
+   }
+   if(rows.length===choice.options.length)promotionReplies=rows;
+  }
   let continuation=null;
   if(includeContinuation&&publicSelfCounter&&!outcome&&next.status==='active'&&next.turnPlayer===actor&&
      next.turnNumber===observation.turnNumber&&!next.attackUsed&&!next.pendingReferenceChoice&&!next.pendingPrizeSelection&&
@@ -7588,7 +7629,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
     side.deck=[];side.prizeCards=[];side.hand=[];delete side.strategyDeckProfile;
    }
   }
-  return {outcome,taken,knockouts:knockouts.length,...(follow?{follow}: {}),...(reply?{reply}:{}),...(continuation?{continuation}:{})};
+  return {outcome,taken,knockouts:knockouts.length,...(follow?{follow}: {}),...(reply?{reply}:{}),...(promotionReplies?{promotionReplies}:{}),...(continuation?{continuation}:{})};
  }catch(_){/* The public projection could not resolve this action. */}
  finally{publicAIPreviewGames.delete(next);}
  return null;
