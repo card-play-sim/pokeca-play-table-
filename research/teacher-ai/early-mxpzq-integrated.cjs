@@ -97,5 +97,15 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  const held=chooseOpeningPlacement(entryHand,deckProfile([...entryHand,...stages,main2e,...dark]),false);
  add('opening counter-control: preserve entry effect and usable slot',held.benchIds.length===4&&!held.benchIds.includes('entry'));
 
+ const {discardResourceCost}=require('../../engine/pokeca_ai_strategy.cjs');
+ const final=stages[2], stretcher={id:'recover',name:'recover',kind:'trainer'}, search={id:'search',name:'search',kind:'trainer'};
+ const rr={record:c=>c===stretcher?{mainPlan:{mechanic:'STRETCHER'}}:null};
+ const baseOwn={active:a,bench:[],hand:[final,search],discard:[],strategyDeckProfile:{...profile,pokemonCopies:{stage2:3}}};
+ const scarceOwn={...baseOwn,discard:[{...final,id:'lost1'},{...final,id:'lost2'}]};
+ const recoveryOwn={...scarceOwn,hand:[...scarceOwn.hand,stretcher]};
+ add('resource: known lost copies increase last evolution protection',discardResourceCost(scarceOwn,final,search,rr)>discardResourceCost(baseOwn,final,search,rr));
+ add('resource: visible recovery moderately reduces cost without removing protection',discardResourceCost(recoveryOwn,final,search,rr)<discardResourceCost(scarceOwn,final,search,rr)&&discardResourceCost(recoveryOwn,final,search,rr)>80);
+
+
 
 console.log(JSON.stringify(results,null,2));if(results.some(r=>!r.pass))process.exitCode=1;
