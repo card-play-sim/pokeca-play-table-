@@ -1,0 +1,184 @@
+{
+  "date": "2026-12-16",
+  "case": "MID-MXO7/MXNXT integrated direct terminal timeout regression",
+  "source": "83cd6c7e50c22dbadd70162327436c1ed2d8ec32",
+  "previous": "8d3daacd329d460afc94b94a74ed716d6c08c679",
+  "baseBundle": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "bundleBlob": "86be0c282fb810b68e29c887fc38d23c1162461f",
+  "workerBlob": "47f370ab92b6016170c0cce2904eed50f94855ff",
+  "fixture": "research/ai-mid-mxnxt-001:research/teacher-ai/mid-mxnxt-001-real-worker.js fixture(kind), unchanged",
+  "method": "Substitute candidate strategy into original canonical bundle in isolated JS; run original Worker handler via synchronous shim. Artificial performance.now advances by fixed step each call; budget 950; load fixture via canonical UIPort, assert returned action in public legal menu and successful dispatch. No real Worker or transport.",
+  "before": {
+    "passed": 11,
+    "total": 12,
+    "failed": {
+      "kind": "directwin",
+      "clockStep": 1000,
+      "action": "retreat",
+      "winner": null,
+      "legal": true,
+      "dispatched": true
+    }
+  },
+  "after": {
+    "passed": 17,
+    "total": 17,
+    "originalMatrixPassed": 12,
+    "additionalFirstActionRegressionPassed": 5,
+    "legalDispatch": 17,
+    "rows": [
+      [
+        "directwin",
+        1,
+        "attack_turn",
+        0,
+        "ai",
+        3
+      ],
+      [
+        "directwin",
+        25,
+        "attack_turn",
+        0,
+        "ai",
+        2
+      ],
+      [
+        "directwin",
+        100,
+        "attack_turn",
+        0,
+        "ai",
+        2
+      ],
+      [
+        "directwin",
+        1000,
+        "attack_turn",
+        0,
+        "ai",
+        2
+      ],
+      [
+        "unready",
+        1,
+        "attack_turn",
+        0,
+        null,
+        31
+      ],
+      [
+        "unready",
+        25,
+        "attack_turn",
+        0,
+        null,
+        15
+      ],
+      [
+        "unready",
+        100,
+        "attack_turn",
+        0,
+        null,
+        5
+      ],
+      [
+        "unready",
+        1000,
+        "attack_turn",
+        0,
+        null,
+        5
+      ],
+      [
+        "two",
+        1,
+        "retreat",
+        null,
+        null,
+        24
+      ],
+      [
+        "two",
+        25,
+        "retreat",
+        null,
+        null,
+        20
+      ],
+      [
+        "two",
+        100,
+        "attack_turn",
+        1,
+        null,
+        10
+      ],
+      [
+        "two",
+        1000,
+        "attack_turn",
+        1,
+        null,
+        8
+      ],
+      [
+        "zero",
+        1,
+        "retreat",
+        null,
+        null,
+        10
+      ],
+      [
+        "one",
+        1,
+        "retreat",
+        null,
+        null,
+        16
+      ],
+      [
+        "three",
+        1,
+        "attack_turn",
+        0,
+        null,
+        19
+      ],
+      [
+        "insufficient",
+        1,
+        "attack_turn",
+        0,
+        null,
+        6
+      ],
+      [
+        "sufficient",
+        1,
+        "attack_turn",
+        0,
+        null,
+        28
+      ]
+    ],
+    "columns": [
+      "fixture",
+      "syntheticClockStep",
+      "firstAction",
+      "attackIndex",
+      "winner",
+      "illustrativeWallMs"
+    ]
+  },
+  "limitations": [
+    "Mandatory terminal check capped at first 8 attack actions; no proof for omitted actions, unresolved effects or nonattack wins.",
+    "Does not prove general immediate-loss avoidance, safe partial-tree fallback, actual hard timeout or main-thread cancellation; no claim of full deadline safety.",
+    "Retreat regression here asserts first action only, not follow-up attack or payment count.",
+    "Budew preservation and integrated MXO7 control/counter regression remain open.",
+    "No native Chromium Worker, build/PWA, Android or performance guarantee."
+  ],
+  "releaseReady": false
+}
