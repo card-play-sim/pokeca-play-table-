@@ -7470,7 +7470,7 @@ function previewAIReplyThreatWithCounters(observation,actor,{expired=()=>false,l
    for(let count=max;count>=1;count--){
     const a={type:'use_ability',sourceInstanceId:id(holder),abilityId:effect.effectId,selections:{source:[id(source)],target:[id(target)],count}};
     const ko=(target.damage||0)+count*10>=target.hp;
-    candidates.push({a,score:(ko?1000+100*(target.prizeCount??1):0)+(target===o.active?40:0)+count*10});
+    candidates.push({a,score:(ko?1000+100*(target.prizeCount??1):0)-4*Math.max(0,target.hp-(target.damage||0)-count*10)+(target===o.active?1:0)+count*10});
    }
   }
  }
