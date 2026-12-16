@@ -1196,6 +1196,10 @@ function chooseTacticalCandidate(input) {
     if(information!==chosen&&input.legalActions.includes(information))return information;
     take(preserveItemLockAttack(input,chosen,runtime,expired));
     take(chooseMainAttackAttachment(input,chosen,runtime,expired));
+    if(!expired()&&chosen?.type==='attach_energy'&&g.turnNumber<=8){
+      const first=chooseFreeDrawBeforeSpend(input,chosen,runtime);
+      if(first!==chosen&&input.legalActions.includes(first))return first;
+    }
     take(choosePublicMidRetreat(input,chosen,runtime,expired));
     take(chooseReconBeforeClosing(input,chosen,runtime,expired));
     const closing=chosen;
@@ -1372,7 +1376,14 @@ function chooseFreeDrawBeforeSpend(input,normal,runtime){
   if(!own?.active||!enemy?.active||own.prizes<=1||enemy.prizes<=1)return normal;
   const hand=own.hand.length,deck=own.deckCount;
   const attachment=normal.type==='attach_energy';
-  if(hand>(attachment?8:5)||!Number.isInteger(deck)||deck<5||legalActions.some(a=>a.type==='attack_turn'))return normal;
+  if(hand>(attachment?8:5)||!Number.isInteger(deck)||deck<5)return normal;
+  const attacks=legalActions.filter(a=>a.type==='attack_turn');
+  const reconBeforeEarlyAttachment=attachment&&g.turnNumber<=8&&attacks.length>0;
+  if(attacks.length&&!reconBeforeEarlyAttachment)return normal;
+  if(reconBeforeEarlyAttachment&&attacks.some(a=>{
+    const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true});
+    return !hit.exact||hit.win||hit.damage>=hp(enemy.active);
+  }))return normal;
   // Don't displace a proven winning deterministic trainer continuation.
   if(normal.type!=='end_turn'){
     const after=runtime.previewAITransition(g,actor,normal,{tactical:true});
@@ -1391,6 +1402,7 @@ function chooseFreeDrawBeforeSpend(input,normal,runtime){
     const draw=commands?.length===1&&commands[0]==='DRAW';
     const selectTop=attachment&&plan?.mechanic==='RECON'&&
       commands?.join(',')==='SEARCH_DECK,ADD_TO_HAND,RETURN_TO_DECK';
+    if(reconBeforeEarlyAttachment&&!selectTop)continue;
     const amount=selectTop?1:!draw?0:plan.mechanic==='DASH'?2:plan.mechanic==='ABILITY_DRAW_CARDS'?plan.amount:
       plan.mechanic==='HAND_LIMIT_DRAW_ABILITY'?plan.limit-hand:0;
     if(!Number.isInteger(amount)||amount<1||deck-amount<3||hand+amount>(attachment?9:8))continue;
@@ -2453,6 +2465,13 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   }
   const prepared=chooseMainAttackAttachment(input,normal,runtime,expired);
   if(prepared!==normal)onProgress(prepared,{reason:'typed_main_attack_development',transitions:0,depth:0});
+  if(!expired()&&prepared?.type==='attach_energy'&&g.turnNumber<=8){
+    const first=chooseFreeDrawBeforeSpend(input,prepared,runtime);
+    if(first!==prepared){
+      onProgress(first,{reason:'early_recon_before_attachment',transitions:0,depth:0});
+      return first;
+    }
+  }
   const mid=choosePublicMidRetreat(input,prepared,runtime,expired);
   if(mid!==prepared)onProgress(mid,{reason:'public_mid_retreat',transitions:0,depth:0});
   const selected=chooseTreeCandidate(input,mid,runtime,{expired,evaluate,onProgress,onEvaluate});
