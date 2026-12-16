@@ -1,0 +1,518 @@
+{
+  "source": "285975844c2ac6051315aa3c47f5a64479bb98ea",
+  "scope": "Fetched canonical browser bundle and substituted research strategy module in isolated JavaScript execution; actual canonical UIPort load and dispatch; no Worker/browser/Android or full match. Synthetic fixed board fixtures, not training data. Original and candidate functions directly invoked with real policy observation and runtime; full selection pipeline not tested.",
+  "rows": [
+    {
+      "name": "主力きぜつ・後続準備",
+      "before": {
+        "load": true,
+        "steps": [
+          {
+            "id": "ai",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "ok": true
+          },
+          {
+            "id": "you",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-1-72": 6
+                }
+              }
+            },
+            "ok": true
+          }
+        ],
+        "unchanged": true,
+        "active": {
+          "name": "タケルライコex",
+          "energy": [
+            "雷"
+          ],
+          "damage": 60
+        },
+        "bench": [],
+        "turn": "you"
+      },
+      "after": {
+        "load": true,
+        "steps": [
+          {
+            "id": "ai",
+            "a": {
+              "type": "attach_energy",
+              "cardIndex": 0,
+              "target": 0
+            },
+            "ok": true
+          },
+          {
+            "id": "ai",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "ok": true
+          },
+          {
+            "id": "you",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-1-72": 6
+                }
+              }
+            },
+            "ok": true
+          }
+        ],
+        "unchanged": true,
+        "active": {
+          "name": "タケルライコex",
+          "energy": [
+            "雷",
+            "闘"
+          ],
+          "damage": 60
+        },
+        "bench": [],
+        "turn": "you"
+      }
+    },
+    {
+      "name": "主力生存・後続準備",
+      "before": {
+        "load": true,
+        "steps": [
+          {
+            "id": "ai",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "ok": true
+          },
+          {
+            "id": "you",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-1-72": 6
+                }
+              }
+            },
+            "ok": true
+          }
+        ],
+        "unchanged": true,
+        "active": {
+          "name": "ドラパルトex",
+          "energy": [
+            "炎",
+            "超"
+          ],
+          "damage": 200
+        },
+        "bench": [
+          {
+            "name": "タケルライコex",
+            "energy": [
+              "雷"
+            ],
+            "damage": 60
+          }
+        ],
+        "turn": "ai",
+        "nextStrongAttack": [
+          {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "hit": {
+              "damage": 200,
+              "exact": true,
+              "prizes": 2,
+              "win": false
+            }
+          }
+        ]
+      },
+      "after": {
+        "load": true,
+        "steps": [
+          {
+            "id": "ai",
+            "a": {
+              "type": "attach_energy",
+              "cardIndex": 0,
+              "target": 0
+            },
+            "ok": true
+          },
+          {
+            "id": "ai",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "ok": true
+          },
+          {
+            "id": "you",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-1-72": 6
+                }
+              }
+            },
+            "ok": true
+          }
+        ],
+        "unchanged": true,
+        "active": {
+          "name": "ドラパルトex",
+          "energy": [
+            "炎",
+            "超"
+          ],
+          "damage": 200
+        },
+        "bench": [
+          {
+            "name": "タケルライコex",
+            "energy": [
+              "雷",
+              "闘"
+            ],
+            "damage": 60
+          }
+        ],
+        "turn": "ai",
+        "nextStrongAttack": [
+          {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "hit": {
+              "damage": 200,
+              "exact": true,
+              "prizes": 2,
+              "win": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "相手攻撃未完成",
+      "before": {
+        "load": true,
+        "steps": [
+          {
+            "id": "ai",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "ok": true
+          },
+          {
+            "id": "you",
+            "a": {
+              "type": "end_turn"
+            },
+            "ok": true
+          }
+        ],
+        "unchanged": true,
+        "active": {
+          "name": "ドラパルトex",
+          "energy": [
+            "炎",
+            "超"
+          ],
+          "damage": 150
+        },
+        "bench": [
+          {
+            "name": "タケルライコex",
+            "energy": [
+              "雷"
+            ],
+            "damage": 0
+          }
+        ],
+        "turn": "ai",
+        "nextStrongAttack": [
+          {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "hit": {
+              "damage": 200,
+              "exact": true,
+              "prizes": 2,
+              "win": false
+            }
+          }
+        ]
+      },
+      "after": {
+        "load": true,
+        "steps": [
+          {
+            "id": "ai",
+            "a": {
+              "type": "attach_energy",
+              "cardIndex": 0,
+              "target": 0
+            },
+            "ok": true
+          },
+          {
+            "id": "ai",
+            "a": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "ok": true
+          },
+          {
+            "id": "you",
+            "a": {
+              "type": "end_turn"
+            },
+            "ok": true
+          }
+        ],
+        "unchanged": true,
+        "active": {
+          "name": "ドラパルトex",
+          "energy": [
+            "炎",
+            "超"
+          ],
+          "damage": 150
+        },
+        "bench": [
+          {
+            "name": "タケルライコex",
+            "energy": [
+              "雷",
+              "闘"
+            ],
+            "damage": 0
+          }
+        ],
+        "turn": "ai",
+        "nextStrongAttack": [
+          {
+            "action": {
+              "type": "attack_turn",
+              "attackIndex": 1,
+              "selections": {
+                "allocation": {
+                  "reference-0-3": 6
+                }
+              }
+            },
+            "hit": {
+              "damage": 200,
+              "exact": true,
+              "prizes": 2,
+              "win": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "payments": [
+    {
+      "enemyDamage": 180,
+      "load": true,
+      "normalCount": 4,
+      "choiceCount": 2,
+      "hit": {
+        "damage": 140,
+        "exact": true,
+        "energyAfterAttack": {
+          "field": true,
+          "energyIds": [
+            "reference-1-88",
+            "reference-1-98"
+          ]
+        },
+        "prizes": 2,
+        "win": false
+      },
+      "actual": {
+        "ok": true,
+        "active": [
+          "雷",
+          "闘"
+        ],
+        "bench": [
+          []
+        ]
+      },
+      "unchanged": true
+    },
+    {
+      "enemyDamage": 110,
+      "load": true,
+      "normalCount": 4,
+      "choiceCount": 3,
+      "hit": {
+        "damage": 210,
+        "exact": true,
+        "energyAfterAttack": {
+          "field": true,
+          "energyIds": [
+            "reference-1-88",
+            "reference-1-98",
+            "reference-1-111"
+          ]
+        },
+        "prizes": 2,
+        "win": false
+      },
+      "actual": {
+        "ok": true,
+        "active": [
+          "闘"
+        ],
+        "bench": [
+          []
+        ]
+      },
+      "unchanged": true
+    },
+    {
+      "enemyDamage": 40,
+      "load": true,
+      "normalCount": 4,
+      "choiceCount": 4,
+      "hit": {
+        "damage": 280,
+        "exact": true,
+        "energyAfterAttack": {
+          "field": true,
+          "energyIds": [
+            "reference-1-111",
+            "reference-1-100",
+            "reference-1-88",
+            "reference-1-98"
+          ]
+        },
+        "prizes": 2,
+        "win": false
+      },
+      "actual": {
+        "ok": true,
+        "active": [],
+        "bench": [
+          []
+        ]
+      },
+      "unchanged": true
+    },
+    {
+      "enemyDamage": 0,
+      "load": true,
+      "normalCount": 4,
+      "choiceCount": 4,
+      "hit": {
+        "damage": 280,
+        "exact": true,
+        "energyAfterAttack": {
+          "field": true,
+          "energyIds": [
+            "reference-1-111",
+            "reference-1-100",
+            "reference-1-88",
+            "reference-1-98"
+          ]
+        }
+      },
+      "actual": {
+        "ok": true,
+        "active": [],
+        "bench": [
+          []
+        ]
+      },
+      "unchanged": true
+    }
+  ],
+  "localFunctionTimingMs": [
+    1,
+    3,
+    0,
+    1,
+    0,
+    1
+  ],
+  "releaseReady": false
+}
