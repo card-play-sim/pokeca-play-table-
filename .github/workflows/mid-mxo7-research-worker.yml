@@ -48,6 +48,7 @@ jobs:
           git diff --stat > artifacts/mid-mxo7/generated-diff.txt
       - name: Canonical next-turn role and existing terminal regression
         run: |
+          set -euo pipefail
           node research/teacher-ai/mid-mxo7-future-counter-canonical.cjs | tee artifacts/mid-mxo7/future-counter.json
           node tests/v260-ai-terminal-safety.test.cjs
       - uses: actions/setup-python@v5
