@@ -1,0 +1,182 @@
+{
+  "case": [
+    "MID-MXO7-001",
+    "MID-MXO7-002",
+    "MID-MXO7-003"
+  ],
+  "date": "2026-12-16",
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "source": "f050bf675f5327cc4614ae6f00d59beef35cfe9c",
+  "baseBundleBlob": "86be0c282fb810b68e29c887fc38d23c1162461f",
+  "scope": "Original base canonical browser bundle in isolated JS; only strategy source replaced, exact original generated Worker onmessage/evaluator with synchronous importScripts/postMessage shim; real reference UIPort load/dispatch. Not native browser Worker, rebuilt bundle/PWA, Android, exact original match replay or full game.",
+  "fixture": {
+    "seed": 123,
+    "rng": "uint32 LCG 1664525/1013904223",
+    "turn": 17,
+    "actor": "ai",
+    "decks": [
+      [
+        "イベルタル",
+        4,
+        "47773"
+      ],
+      [
+        "ユキメノコ",
+        4,
+        "45724"
+      ],
+      [
+        "ユキワラシ",
+        4,
+        "45722"
+      ],
+      [
+        "マシマシラ",
+        4,
+        "45746"
+      ],
+      [
+        "ボスの指令",
+        4,
+        "50853"
+      ],
+      [
+        "マリィのベロバー",
+        4,
+        "47257"
+      ],
+      [
+        "マリィのギモー",
+        4,
+        "47258"
+      ],
+      [
+        "マリィのオーロンゲex",
+        4,
+        "47259"
+      ],
+      [
+        "基本悪エネルギー",
+        24,
+        "49465"
+      ],
+      [
+        "基本水エネルギー",
+        4,
+        "49461"
+      ]
+    ],
+    "construction": "Create reference match with firstPlayer ai and explicit print IDs; pool each side active/bench/hand/deck/prizes, take first by name. Evolved Pokemon retain base id/validationReference/validationBase and ordered evolutionCards. AI active Yveltal dark, bench Froslass and 2 powered Munkidori, enemy active Yveltal dark, bench Froslass and powered Munkidori; AI prizes 6, enemy 4, extra prizes discard. AI Boss only in lock/poweredTarget/ahead; other hands empty, normalEnergyAttached=true. Counter cases: enemy active Froslass, bench powered Munkidori damage 10 and Yveltal; own powered Munkidori damages 60,30 (third 30 in counterThree). Stranded/cantRetreat: own active Froslass with dark/none, bench 2 powered Munkidori and Yveltal with 3 dark, enemy active unpowered Marnie Grimmsnarl ex, bench Froslass and powered Munkidori. poweredTarget: enemy Froslass has water. ahead: AI prizes 3."
+  },
+  "results": [
+    {
+      "kind": "lock",
+      "base": "attack_turn:0",
+      "patch": "Boss to Froslass -> attack_turn:0",
+      "ms": [
+        94,
+        35
+      ],
+      "after": {
+        "turn": 18,
+        "lock": 18,
+        "ownMunkidoriDamage": [
+          20,
+          20
+        ],
+        "enemyMunkidoriDamage": [
+          20
+        ]
+      }
+    },
+    {
+      "kind": "counter",
+      "base": "transfer to active Froslass",
+      "patch": "two different holders transfer 3 each from same endangered holder to enemy Munkidori -> lock attack",
+      "ms": [
+        240,
+        190,
+        41
+      ],
+      "after": {
+        "turn": 18,
+        "lock": 18,
+        "ownMunkidoriDamage": [
+          20,
+          50
+        ],
+        "enemyMunkidoriDamage": [
+          90
+        ]
+      }
+    },
+    {
+      "kind": "counterThree",
+      "base": "transfer to active Froslass",
+      "patch": "three distinct holders transfer 3 each to enemy Munkidori -> lock attack -> checkup KO enemy Munkidori",
+      "ms": [
+        349,
+        302,
+        271,
+        38
+      ],
+      "after": {
+        "turn": 18,
+        "lock": 18,
+        "ownMunkidoriDamage": [
+          20,
+          20,
+          50
+        ],
+        "enemyMunkidoriOnBench": false
+      }
+    },
+    {
+      "kind": "stranded",
+      "base": "retreat to Yveltal",
+      "patch": "same -> attack_turn:1",
+      "ms": [
+        20,
+        22
+      ]
+    },
+    {
+      "kind": "cantRetreat",
+      "base": "end_turn",
+      "patch": "end_turn",
+      "ms": [
+        5
+      ]
+    },
+    {
+      "kind": "poweredTarget",
+      "base": "attack_turn:0",
+      "patch": "attack_turn:0",
+      "ms": [
+        73
+      ]
+    },
+    {
+      "kind": "ahead",
+      "base": "attack_turn:0",
+      "patch": "attack_turn:0",
+      "ms": [
+        64
+      ]
+    }
+  ],
+  "allInputUnchanged": true,
+  "allDispatchedActionsInLegalMenu": true,
+  "successfulDispatches": 14,
+  "totalDispatchedActions": 14,
+  "maxIsolatedActionMs": 349,
+  "maxSumOfRecordedDecisionMs": 960,
+  "limitations": [
+    "7 constructed positions; baseline improved for lock and counter target, no new improvement shown for stranded/cantRetreat (existing tree already succeeds).",
+    "Three-holder enemy KO verified by disappearance after checkup; prize delta not recorded in this run.",
+    "Opponent counter return not played; one/two Froslass totals only checkup demonstrated with two; no multi-turn outcome or calibrated performance guarantee.",
+    "Preliminary helper originally skipped a tree-selected ability; f050bf67 fixes it; previous 39de1f81 actual Worker shim comparison showed no change for counter case.",
+    "Need full MID-MXO7-003 control-to-attack comparison, prior MID-MXNXT-001/MID-MXNXT-002 integration, exact terminal/timeout and privacy regressions, actual Chromium, canonical generated bundle/PWA, original turn16 legal action verification if data available."
+  ],
+  "releaseReady": false
+}
