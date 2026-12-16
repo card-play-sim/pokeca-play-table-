@@ -1,0 +1,232 @@
+{
+  "case": [
+    "MID-MXO7-003",
+    "MID-MXO7-002"
+  ],
+  "date": "2026-12-16",
+  "base": "16d8f4ffe2a41a563a8ab3a90df614d582735c4c",
+  "source": "fde1359e2392d7febddf67fa53bf13397b4125c9",
+  "scope": "Actual base reference engine browser bundle, strategy source replaced in memory, original Worker onmessage and evaluator with synchronous importScripts/postMessage shim. Actual canonical UIPort load/dispatch. Not rebuilt bundle, real browser Worker, Android, full match, or original-log replay.",
+  "fixture": "Same 60-card explicit-print mirror decks and seeded pool/evolution construction as mid-mxo7-canonical-worker-shim-regression.json. Exit cases: own active dark Yveltal, Froslass, powered Munkidori, ready Grimmsnarl ex (except unready 1 dark); opponent active unpowered Froslass, powered Munkidori and Yveltal. Own prizes 6 enemy 4; finish own 1; doubleKO enemy Munkidori damage 90; attackKO enemy active unpowered Grimmsnarl ex damage 160, additional Froslass bench; stranded/cantRetreat own active Froslass with 1 dark/none, ready Grimmsnarl ex bench, opponent active Grimmsnarl ex. No hands, normal attachment spent, turn 17.",
+  "exitResults": [
+    {
+      "kind": "keep",
+      "before": "retreat to Grimmsnarl ex",
+      "after": "Yveltal lock attack",
+      "ms": [
+        42
+      ],
+      "enemyActive": "Froslass",
+      "lock": 18,
+      "prizes": [
+        6,
+        4
+      ]
+    },
+    {
+      "kind": "finish",
+      "before": "retreat to Grimmsnarl ex",
+      "after": "same, Shadow Bullet",
+      "ms": [
+        22,
+        3
+      ],
+      "winner": "ai",
+      "prizes": [
+        0,
+        4
+      ]
+    },
+    {
+      "kind": "doubleKO",
+      "before": "retreat to Grimmsnarl ex",
+      "after": "Yveltal lock attack",
+      "ms": [
+        39
+      ],
+      "enemyActive": "Froslass",
+      "lock": 18,
+      "prizes": [
+        5,
+        4
+      ],
+      "note": "Existing checkup already takes one prize; retreat needs 2 additional prizes to abandon lock in this heuristic."
+    },
+    {
+      "kind": "unready",
+      "before": "retreat to Grimmsnarl ex",
+      "after": "Yveltal lock attack",
+      "ms": [
+        41
+      ],
+      "lock": 18,
+      "prizes": [
+        6,
+        4
+      ]
+    },
+    {
+      "kind": "attackKO",
+      "before": "retreat to Grimmsnarl ex",
+      "after": "same, Shadow Bullet",
+      "ms": [
+        26,
+        3
+      ],
+      "prizes": [
+        4,
+        4
+      ]
+    },
+    {
+      "kind": "stranded",
+      "before": "retreat to Grimmsnarl ex",
+      "after": "same, Shadow Bullet",
+      "ms": [
+        8,
+        3
+      ],
+      "prizes": [
+        6,
+        4
+      ]
+    },
+    {
+      "kind": "cantRetreat",
+      "before": "pass",
+      "after": "pass",
+      "ms": [
+        5
+      ],
+      "prizes": [
+        6,
+        4
+      ]
+    }
+  ],
+  "exitDispatches": 10,
+  "exitAllLegal": true,
+  "exitInputsUnchanged": true,
+  "multiTurnFixture": "Own active Yveltal with 1 dark, bench Froslass + two powered Munkidori damage 30 and 20. Opponent active unpowered Yveltal (one Froslass case) or Froslass (two case), bench powered Munkidori damage 20 and Yveltal; both hands empty. Opponent scripted legal response: transfer up to 3 counters from its own Munkidori to most damaged AI Munkidori, then pass. Next AI turn determined by unmodified production Worker handler with patched strategy. Not optimal opponent policy.",
+  "multiTurn": [
+    {
+      "froslassCount": 1,
+      "actions": 9,
+      "opponentTransfer": 3,
+      "afterFirstAIAttack": {
+        "aiDamage": [
+          10,
+          10
+        ],
+        "enemyDamage": [
+          80
+        ]
+      },
+      "afterOpponentTransfer": {
+        "aiDamage": [
+          40,
+          10
+        ],
+        "enemyDamage": [
+          50
+        ]
+      },
+      "afterOpponentPass": {
+        "aiDamage": [
+          50,
+          20
+        ],
+        "enemyDamage": [
+          60
+        ]
+      },
+      "afterSecondAIAttack": {
+        "aiDamage": [
+          10,
+          30
+        ],
+        "enemyDamage": [
+          100
+        ],
+        "lock": 20,
+        "prizes": [
+          6,
+          4
+        ]
+      },
+      "aiDecisionMs": [
+        171,
+        72,
+        27,
+        204,
+        101,
+        89,
+        32
+      ]
+    },
+    {
+      "froslassCount": 2,
+      "actions": 9,
+      "opponentTransfer": 3,
+      "afterFirstAIAttack": {
+        "aiDamage": [
+          20,
+          20
+        ],
+        "enemyDamage": [
+          90
+        ]
+      },
+      "afterOpponentTransfer": {
+        "aiDamage": [
+          50,
+          20
+        ],
+        "enemyDamage": [
+          60
+        ]
+      },
+      "afterOpponentPass": {
+        "aiDamage": [
+          70,
+          40
+        ],
+        "enemyDamage": [
+          80
+        ]
+      },
+      "afterSecondAIAttack": {
+        "aiDamage": [
+          30,
+          60
+        ],
+        "enemyDamage": [
+          100
+        ],
+        "lock": 20,
+        "prizes": [
+          6,
+          4
+        ]
+      },
+      "aiDecisionMs": [
+        168,
+        80,
+        40,
+        232,
+        142,
+        74,
+        41
+      ]
+    }
+  ],
+  "multiTurnAllLegal": true,
+  "multiTurnSuccessfulDispatches": 18,
+  "limitations": [
+    "Control exit thresholds: 2 additional prizes to abandon a verified lock while behind, 100 damage gain otherwise, 90 per prize and 12 per retreat payment; preliminary heuristic, not proven optimal.",
+    "No new improvement in attackKO/finish/stranded: old AI already selected correct attack route; keep/unready/doubleKO show changed choices.",
+    "Both multi-turn positions retained all AI Munkidori and re-applied lock; no prize gain or comeback demonstrated. Opponent used one scripted transfer and pass, not optimal reply or switching/attachment search.",
+    "Need MID-MXNXT-001/002 integration, Budew item-lock and Dragapult direct attack regressions, broader all-deck exit test, safety/timeout/privacy, full build and real Chromium, original turn16 legality."
+  ],
+  "releaseReady": false
+}
