@@ -574,7 +574,27 @@ function chooseStrategicCandidate(input, tactical = false) {
       if (strategy.phase === 'finish' && !state && action.type !== 'bench_basic') score *= 0.8;
       if (score > best.score + (strategy.phase === 'finish' ? 15 : 8)) best = { action, score };
     }
-    return tactical ? reserveBeforeAttack(g, actor, best.action, preparations, runtime) : best.action;
+    // An expensive search must compete with an available multi-stage
+    // search supporter. Both outcomes remain unknown until actual resolution.
+    let selected=best.action;
+    if(g.turnNumber<=8&&strategy.phase!=='finish'&&!attacks.length&&
+       selected?.type==='play_item'&&!selected.referenceTrainerCoinStart){
+      const plan=effectPlan(own,selected,runtime);
+      const costIds=[...(selected.selections?.discard||[]),...(selected.selections?.discardCost||[])];
+      const source=own.hand.find(c=>id(c)===selected.cardId);
+      const cost=costIds.reduce((n,ident)=>{
+        const card=own.hand.find(c=>id(c)===ident);
+        return n+(card?discardResourceCost(own,card,source,runtime):0);
+      },0);
+      const missingStage=field(own).some(c=>(strategy.profile.evolutionLines?.[c.species||c.name]||0)>0&&
+        !own.hand.some(h=>h.kind==='pokemon'&&h.evolvesFrom===(c.species||c.name)));
+      if(cost>=95&&missingStage&&plan?.commands?.includes('SEARCH_DECK')&&plan.commands.includes('DISCARD')){
+        const alternative=legalActions.find(a=>a.type==='play_supporter'&&!a.referenceTrainerCoinStart&&
+          effectPlan(own,a,runtime)?.mechanic==='SUPPORTER_SEARCH_BY_STAGE');
+        if(alternative)selected=alternative;
+      }
+    }
+    return tactical ? reserveBeforeAttack(g, actor, selected, preparations, runtime) : selected;
   } catch {
     return normal;
   }
