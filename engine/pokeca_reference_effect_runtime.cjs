@@ -7439,6 +7439,82 @@ function previewAIReplyThreatWithAbilities(observation,actor,{expired=()=>false,
  return unknown||expired()?'unknown':'no_direct_win_found';
 }
 
+
+// END-MXO7-001: public counter transfer sequences and deterministic checkup.
+// Keep the existing self-KO/direct proof; do not invent an opponent's evolution,
+// energy in deck, or supporter. A truncated search is UNKNOWN, not safe.
+function previewAICombinedReplyThreat(observation,actor,{expired=()=>false,limit=32,maxDepth=3}={}){
+ const direct=previewAIReplyThreatWithAbilities(observation,actor,{expired});
+ if(direct==='win'||expired())return expired()?'unknown':direct;
+ if(!observation?.referenceEffectValidation||observation.turnPlayer!==actor||observation.status!=='active'||
+    observation.pendingReferenceChoice||observation.pendingPrizeSelection||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return 'unknown';
+ if(!Number.isSafeInteger(limit)||limit<1||!Number.isSafeInteger(maxDepth)||maxDepth<0)return 'unknown';
+ const budget={remaining:Math.min(64,limit)},seen=new Set();
+ const step=(state,depth,initial)=>{
+  if(expired()||budget.remaining<=0)return 'unknown';
+  const p=player(state,actor),o=opponent(state,actor);
+  if(!p.active||!o.active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120)return 'unknown';
+  let unknown=initial?direct==='unknown':false;
+  if(!initial){
+   const v=previewAIReplyThreat(state,actor,{expired,limit:Math.min(12,budget.remaining),budget});
+   if(expired())return 'unknown';
+   if(v==='win')return 'win';
+   unknown=v==='unknown';
+  }
+  const checkup=state.players.some(side=>field(side).some(c=>
+    c.statusCondition||enabledAbilities(state,c).some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS')));
+  const g=copy(state),own=player(g,actor),other=opponent(g,actor);
+  own.hand=Array.from({length:own.handCount},(_,i)=>({id:'ai-reply-hand:'+i,kind:'unknown'}));
+  if(checkup){
+   if(expired()||budget.remaining<=0)return 'unknown';
+   budget.remaining--;
+   const hit=previewAITerminal(g,actor,{type:'end_turn'},{includeReply:true});
+   if(expired())return 'unknown';
+   if(hit?.outcome==='win')return 'win';
+   if(!hit||(!hit.outcome&&!hit.reply))unknown=true;
+  }
+  const rows=[];
+  for(const holder of field(own))for(const effect of enabledAbilities(g,holder)){
+   const plan=effect.plan;
+   if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||plan.commands?.join(',')!=='MOVE_DAMAGE_COUNTERS')continue;
+   for(const source of field(own))for(const target of field(other)){
+    const max=Math.min(3,Math.floor((source.damage||0)/10));
+    for(let count=max;count>=1;count--){
+     if(expired())return 'unknown';
+     const a={type:'use_ability',sourceInstanceId:id(holder),abilityId:effect.effectId,selections:{source:[id(source)],target:[id(target)],count}};
+     const pre=preflight(g,actor,a);
+     if(!pre?.handled){unknown=true;continue;}
+     if(pre.errors.length)continue;
+     const left=target.hp-(target.damage||0)-count*10;
+     rows.push({a,rank:(left<=0?1000*(target.prizeCount??1):0)-Math.max(0,left)+count});
+    }
+   }
+  }
+  if(rows.length&&depth>=maxDepth)return 'unknown';
+  rows.sort((a,b)=>b.rank-a.rank);
+  for(const {a} of rows){
+   if(expired()||budget.remaining<=0)return 'unknown';
+   budget.remaining--;
+   const hit=previewAITerminal(g,actor,a,{includeContinuation:true});
+   if(expired())return 'unknown';
+   if(hit?.outcome==='win')return 'win';
+   if(hit?.outcome==='loss'||hit?.outcome==='draw')continue;
+   if(!hit?.continuation){unknown=true;continue;}
+   // Include ability-use flags, damage, prizes and field state; never merge
+   // distinct legal routes merely because the visible damage totals match.
+   const k=JSON.stringify(hit.continuation);
+   if(seen.has(k)){unknown=true;continue;}
+   seen.add(k);
+   const v=step(hit.continuation,depth+1,false);
+   if(v==='win')return 'win';
+   if(v==='unknown')unknown=true;
+  }
+  return unknown||expired()?'unknown':'no_direct_win_found';
+ };
+ return step(observation,0,true);
+}
+
 // Conditional public gust: one unknown hand card is hypothetically a Boss-like supporter.
 function previewAIConditionalGustThreat(observation,actor,{expired=()=>false,limit=24}={}){
  if(expired()||!observation?.referenceEffectValidation||observation.status!=='active'||observation.phase!=='main'||
@@ -7514,6 +7590,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
   // also resolve a mandatory partial selection when every slot is opaque
   // and the current attack is waiting only for the prize count.
   const publicSelfCounter=ability?.mechanic==='MASS_PLACE_COUNTERS'&&ability.selfKnockout===true&&ability.commands?.join(',')==='ADD_STATE,PLACE_DAMAGE_COUNTERS'&&ability.target==='choice'&&!ability.predicate&&!ability.discardSourceEnergy;
+  const publicAbilityContinuation=publicSelfCounter||counter;
   let partialPrizeResolved=false;
   for(let i=0;i<2;i++){
    const pending=next.pendingPrizeSelection;
@@ -7521,8 +7598,8 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
    const recipient=player(next,pending.playerId);
    let slots=recipient.prizeSlots?.flatMap((slot,i)=>slot?[i]:[])||[];
    if(pending.count!==recipient.prizes){
-    const replyPrize=includeReply&&pending.playerId===actor&&next.referenceAttackTurnPending===actor;
-    const abilityPrize=includeContinuation&&publicSelfCounter&&!next.attackUsed;
+    const replyPrize=includeReply&&next.referenceAttackTurnPending===actor;
+    const abilityPrize=includeContinuation&&publicAbilityContinuation&&!next.attackUsed;
     if(!(replyPrize||abilityPrize)||next.turnPlayer!==actor||next.pendingReferenceChoice||
        next.referenceHandResetAfterPrize||!Number.isSafeInteger(pending.count)||
        pending.count<=0||pending.count>=recipient.prizes||
@@ -7541,7 +7618,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
   }
   // Do not infer a result from a chance-dependent or hidden effect after
   // taking arbitrary opaque slots. Ordinary automatic draw uses opaque cards.
-  if((partialPrizeResolved||includeContinuation&&publicSelfCounter)&&next.history.slice(observation.history.length).some(e=>
+  if((partialPrizeResolved||includeReply||includeContinuation&&publicAbilityContinuation)&&next.history.slice(observation.history.length).some(e=>
      privateAIPreviewCommands.has(e.details?.command)||e.details?.command==='CHECKUP_COIN_FLIP'))return null;
   let outcome=next.status==='finished'?(next.winner===null?'draw':next.winner===actor?'win':'loss'):null;
   // For simultaneous KOs the remaining mandatory prize count, not card
@@ -7620,7 +7697,7 @@ function previewAITerminal(observation,actor,action,{followup=null,includeReply=
    if(rows.length===choice.options.length)promotionReplies=rows;
   }
   let continuation=null;
-  if(includeContinuation&&publicSelfCounter&&!outcome&&next.status==='active'&&next.turnPlayer===actor&&
+  if(includeContinuation&&publicAbilityContinuation&&!outcome&&next.status==='active'&&next.turnPlayer===actor&&
      next.turnNumber===observation.turnNumber&&!next.attackUsed&&!next.pendingReferenceChoice&&!next.pendingPrizeSelection&&
      !next.referenceAttackTurnPending&&!Object.hasOwn(next,'referenceRngState')){
    continuation=copy(next);
@@ -7814,4 +7891,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithAbilities,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAICombinedReplyThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithAbilities,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};

@@ -1604,7 +1604,9 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
     !['attack_turn','end_turn','retreat'].includes(normal?.type)||!legalActions.includes(normal)||
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
  const rival=g.players.find(p=>p.id!==actor);
- if(!rival?.active||rival.prizes>3)return normal;
+ if(!rival?.active)return normal;
+ const publicCounterRisk=typeof runtime.previewAICombinedReplyThreat==='function'&&g.players.some(p=>field(p).some(c=>c.statusCondition||runtime.record(c)?.abilities?.some(a=>['ADRENA_BRAIN','PASSIVE_CHECKUP_COUNTERS'].includes(a.plan?.mechanic))));
+ if(rival.prizes>3&&!publicCounterRisk)return normal;
  const forecast=(state,a)=>{
   if(expired())return 'unknown';
   const hit=runtime.previewAITerminal(state,actor,a,{includeReply:true});
@@ -1612,7 +1614,7 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
   if(hit?.outcome==='win')return 'own_win';
   if(hit?.outcome==='loss')return 'loss';
   if(!hit?.reply)return 'unknown';
-  const threat=runtime.previewAIReplyThreat(hit.reply,rival.id,{expired});
+  const threat=(publicCounterRisk?runtime.previewAICombinedReplyThreat:runtime.previewAIReplyThreat)(hit.reply,rival.id,{expired});
   return expired()?'unknown':threat;
  };
  if(normal.type==='retreat')return guardPublicRetreatReply(input,normal,runtime,expired,forecast);
