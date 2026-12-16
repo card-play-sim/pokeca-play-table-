@@ -1,6 +1,6 @@
 'use strict';
 const R=require('./pokeca_reference_effect_runtime');
-const {deckProfile}=require('./pokeca_ai_strategy');
+const {deckProfile,chooseOpeningPlacement}=require('./pokeca_ai_strategy');
 const copy=x=>JSON.parse(JSON.stringify(x));
 function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlayer='you',startingActive={},startingBench={}}={}){
  if(manifest?.decks?.length!==2||![0,1].includes(firstDeck))throw Error('REFERENCE_DECK_SCHEMA');
@@ -28,9 +28,28 @@ function create(manifest,{rng=Math.random,firstDeck=0,referenceIds={},firstPlaye
   });
  }));
  if(decks.some(d=>d.length!==60))throw Error('REFERENCE_DECK_COUNT');
- const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench});
+ // The AI uses only its own seven opening cards and registered deck composition.
+ // Manual/test choices override the policy. Neither mulligans nor prize/RNG order changes.
+ const strategicAI=startingActive?.ai===undefined&&startingBench?.ai===undefined;
+ const result=require('./pokeca_match_setup').createMatchFromVerifiedDecks({you:decks[0],ai:decks[1],rng,firstPlayer,maxOpeningAttempts:100,autoBenchBasics:true,startingActive,startingBench:strategicAI?{...startingBench,ai:[]}:startingBench});
  if(!result.ok)return result;
  const g=result.game;
+ if(strategicAI){
+  const side=g.players.find(p=>p.id==='ai');
+  const openingActive=decks[1].find(c=>c.id===side.active.id);
+  if(!openingActive||side.bench.length||side.hand.length!==6)throw Error('AI_OPENING_STATE');
+  const seven=[copy(openingActive),...side.hand];
+  const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||R.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
+  const choice=chooseOpeningPlacement(seven,deckProfile(decks[1]),firstPlayer==='ai',activeAllowed);
+  const active=seven.find(c=>c.id===choice?.activeId&&activeAllowed(c));
+  const bench=(choice?.benchIds||[]).map(id=>seven.find(c=>c.id===id&&c.kind==='pokemon'&&c.basic===true));
+  const ids=new Set([active?.id,...bench.map(c=>c?.id)]);
+  if(!active||bench.some(c=>!c)||bench.length>5||ids.size!==bench.length+1)throw Error('AI_OPENING_SELECTION');
+  const asPokemon=c=>({...c,cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});
+  side.active=asPokemon(active);side.bench=bench.map(asPokemon);
+  side.hand=seven.filter(c=>!ids.has(c.id));
+ }
+
  for(const [i,side] of g.players.entries())side.strategyDeckProfile=deckProfile(decks[i]);
  g.referenceEffectValidation={schemaVersion:1,sourceDeckIds:order.map(i=>manifest.decks[i].id),adoptedPrints:0,referenceIds:copy({...R.catalog.defaultValidationReferences,...referenceIds}),coverageComplete:false};
  // Seed the persisted effect RNG once after opening setup, independently of AI decisions.
