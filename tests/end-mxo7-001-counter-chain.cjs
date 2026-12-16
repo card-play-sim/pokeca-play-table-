@@ -22,8 +22,8 @@ assert(body?.facts.basic&&heal?.mainPlan);
 function fixture({two=true,damage=true}={}){
  let seed=123;
  const built=E.createReferenceValidationMatch({decks:[
-  {id:'own',name:'own',cards:[entry(body,4),entry(heal,4),entry(psychic,52)]},
-  {id:'opp',name:'opp',cards:[entry(monkey,4),entry(body,4),entry(dark,52)]}
+  {id:'opp',name:'opp',cards:[entry(monkey,4),entry(body,4),entry(dark,52)]},
+  {id:'own',name:'own',cards:[entry(body,4),entry(heal,4),entry(psychic,52)]}
  ]},{rng:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},firstPlayer:'you',firstDeck:0});
  assert(built.ok,JSON.stringify(built.errors));
  let g=built.game;g.pendingReferenceChoice=null;g.turnNumber=14;g.phase='main';g.turnPlayer='ai';g.referenceTurnOwner='ai';
