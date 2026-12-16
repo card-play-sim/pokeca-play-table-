@@ -28,6 +28,54 @@ function deckProfile(cards) {
   return profile;
 }
 
+function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind==='pokemon'&&c.basic===true){
+ const name=c=>c.species||c.name;
+ const plans=c=>(c.abilities||[]).map(a=>a.plan).filter(Boolean);
+ const routes=profile.attackRoutes||[], supply=profile.energy||{};
+ const copies=c=>profile.evolutionLines?.[name(c)]||0;
+ const leads=c=>routes.some(r=>r.attacks?.length&&(r.name===name(c)||r.from===name(c)||routes.some(m=>m.from===name(c)&&m.name===r.from)));
+ const lock=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='ITEM_LOCK'&&a.cost?.length===0);
+ const quick=c=>Math.max(0,...(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=1&&a.cost.every(t=>t==='C'||t==='無色'||hand.some(e=>e.kind==='energy'&&!e.isSpecial&&e.energyType===t))).map(a=>Number(a.damage)||0));
+ const counter=c=>plans(c).some(p=>p.mechanic==='ADRENA_BRAIN');
+ const repeat=c=>plans(c).some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic));
+ const entry=c=>plans(c).some(p=>String(p.mechanic||'').startsWith('ABILITY_ENTRY')||p.fromHand===true||p.trigger==='PLAY_FROM_HAND');
+ const usefulEvolution=c=>hand.some(x=>x.kind==='pokemon'&&x.evolvesFrom===name(c));
+ const prize=c=>c.prizeCount??1;
+ const activeScore=c=>Math.min(c.hp||0,220)*0.16-(prize(c)-1)*19+
+  (goingFirst?0:lock(c)?100:Math.min(52,quick(c)*0.65))+
+  (leads(c)&&!copies(c)?18:0)-(copies(c)&&hand.some(x=>x!==c&&activeAllowed(x))?15:0)-
+  (entry(c)?20:0)-(counter(c)||repeat(c)?15:0);
+ const active=hand.filter(activeAllowed).sort((a,b)=>activeScore(b)-activeScore(a))[0];
+ if(!active)return null;
+ const remaining=hand.filter(c=>c!==active&&c.kind==='pokemon'&&c.basic===true);
+ const selected=[], count=c=>[active,...selected].filter(x=>name(x)===name(c)).length;
+ function score(c){
+  const n=count(c),evolution=copies(c),main=leads(c);
+  let s=0;
+  if(evolution)s=Math.max(s,n===0?(main?85:64)+(usefulEvolution(c)?12:0):n===1&&evolution>=2?(main?72:48):0);
+  if(!evolution&&main)s=Math.max(s,n===0?72:n===1?54:0);
+  if(counter(c))s=Math.max(s,n===0?68:n===1&&(supply['悪']||0)>=2?57:0);
+  if(repeat(c))s=Math.max(s,n===0?76:0);
+  if(!goingFirst&&lock(c)&&!n)s=Math.max(s,33);
+  if(quick(c)>=50&&!n)s=Math.max(s,50);
+  if(entry(c))s-=45;
+  if(prize(c)>1&&!main&&!evolution&&!repeat(c))s-=18;
+  return s;
+ }
+ while(selected.length<5&&remaining.length){
+  const ranked=remaining.map(c=>({c,s:score(c)})).sort((a,b)=>b.s-a.s);
+  const best=ranked[0];
+  if(best.s<45&&selected.length)break;
+  if(selected.length===4&&best.s<72)break;
+  if(best.s<45&&!selected.length){
+   // Keep a reserve against an opening knockout, even without a mature role.
+   ranked.sort((a,b)=>(prize(a.c)-prize(b.c))||Number(entry(a.c))-Number(entry(b.c))||(b.c.hp||0)-(a.c.hp||0));
+  }
+  const chosen=ranked[0].c;selected.push(chosen);remaining.splice(remaining.indexOf(chosen),1);
+ }
+ return {activeId:active.id||active.cardId,benchIds:selected.map(c=>c.id||c.cardId)};
+}
+
 function strategyFor(g, own, opponent) {
   const profile = own.strategyDeckProfile?.size === 60 && own.strategyDeckProfile.energy && own.strategyDeckProfile.evolutionLines
     ? own.strategyDeckProfile : deckProfile([...field(own), ...own.hand, ...own.discard]);
@@ -2351,5 +2399,5 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
