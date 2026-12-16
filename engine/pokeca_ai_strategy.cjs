@@ -1713,7 +1713,7 @@ function choosePublicControlRoute(input,normal,runtime,expired=()=>false){
 function choosePublicCounterEngine(input,closing,normal,runtime,expired=()=>false){
  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
-    !legalActions.includes(closing)||!legalActions.includes(normal)||!['attack_turn','end_turn'].includes(closing.type)||
+    !legalActions.includes(closing)||!legalActions.includes(normal)||
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
  if(!own?.active||!enemy?.active)return normal;
@@ -1729,6 +1729,22 @@ function choosePublicCounterEngine(input,closing,normal,runtime,expired=()=>fals
   if(expired())return normal;
   const h=runtime.previewAIAttack(g,actor,a,opts);
   if(!h.exact||h.win||!Number.isFinite(h.damage))return normal;
+ }
+ // The tree can already select a counter ability. Rank its target
+ // against the same best visible exact attack (or pass) rather than
+ // skipping the engine policy simply because the tree chose a preparation.
+ if(!['attack_turn','end_turn'].includes(closing.type)){
+  const plan=effectPlan(own,closing,runtime);
+  if(closing.type!=='use_ability'||plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||closing.referenceTrainerCoinStart)return normal;
+  let best=null;
+  for(const a of attacks){
+   if(expired())return normal;
+   const h=runtime.previewAIAttack(g,actor,a,opts);
+   const value=attackReward(h,enemy.active,own.prizes);
+   if(!best||value>best.value)best={a,value};
+  }
+  closing=best?.a||legalActions.find(a=>a.type==='end_turn');
+  if(!closing)return normal;
  }
  const baseHit=closing.type==='attack_turn'?runtime.previewAIAttack(g,actor,closing,opts):null;
  const base=runtime.previewAITerminal(g,actor,closing,{includeReply:true});
