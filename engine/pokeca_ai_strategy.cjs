@@ -1058,7 +1058,48 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   return candidates.find(a=>a.sourceInstanceId===id(own.active))||normal;
 }
 
+// Standard play retains its existing tactical baseline and does not invoke
+// the teacher evaluator, Worker search, or a paid/network service.
 function chooseTacticalCandidate(input) {
+  const g=input.observation,actor=g?.turnPlayer;
+  if(!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection)return chooseTacticalBase(input);
+  if(Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))
+    return input.legalActions.find(a=>a.type==='end_turn')||input.legalActions[0];
+  const clock=()=>typeof performance!=='undefined'?performance.now():Date.now();
+  const started=clock(),expired=()=>clock()-started>=900;
+  const runtime=require('./pokeca_reference_effect_runtime');
+  // Keep the canonical terminal gate before early/midgame preferences.
+  const gate=require('./pokeca_ai_port').publicTerminalSafety(g,actor,input.legalActions,{expired:()=>clock()-started>=120});
+  if(gate.win)return gate.win;
+  input={...input,legalActions:gate.actions};
+  input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
+  let chosen=chooseTacticalBase(input,expired);
+  const take=a=>{if(input.legalActions.includes(a))chosen=a;};
+  try{
+    if(expired())return chosen;
+    // The early evolution window must precede midgame spending.
+    const expiring=chooseExpiringEvolutionAcceleration(input,chosen,runtime,expired);
+    if(expiring!==chosen&&input.legalActions.includes(expiring))return expiring;
+    const information=chooseFreeDrawBeforeSpend(input,chosen,runtime);
+    if(information!==chosen&&input.legalActions.includes(information))return information;
+    take(preserveItemLockAttack(input,chosen,runtime,expired));
+    take(chooseMainAttackAttachment(input,chosen,runtime,expired));
+    take(choosePublicMidRetreat(input,chosen,runtime,expired));
+    take(chooseReconBeforeClosing(input,chosen,runtime,expired));
+    const closing=chosen;
+    take(choosePublicCounterBeforeAttack(input,closing,runtime,expired));
+    take(choosePublicCounterEngine(input,closing,chosen,runtime,expired));
+    take(choosePublicControlRoute(input,chosen,runtime,expired));
+    take(choosePublicControlExit(input,chosen,runtime,expired));
+    take(chooseProtectionRetreat(input,chosen,runtime,expired));
+    take(preserveItemLockAttack(input,chosen,runtime,expired));
+    take(preservePublicSplashRoleAttachment(input,chosen,runtime,expired));
+    take(choosePublicNextTurnSafety(input,chosen,runtime,expired));
+  }catch(_){/* retain the last canonical legal decision */}
+  return chosen;
+}
+
+function chooseTacticalBase(input,expired=()=>false) {
   // Proven deterministic winning copy attacks outrank further preparation.
   try{
     const g=input.observation,runtime=require('./pokeca_reference_effect_runtime');
@@ -1094,7 +1135,7 @@ function chooseTacticalCandidate(input) {
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
-    return development!==normal?development:chooseTreeCandidate(input,normal,runtime);
+    return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired});
   }catch{return normal;}
 }
 
