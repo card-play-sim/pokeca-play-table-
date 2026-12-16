@@ -1,0 +1,50 @@
+name: END-MXO7-001 shared public terminal forecast regression
+on:
+  push:
+    branches: [research/end-mxo7-001-shared-safety]
+    paths: ['.github/workflows/end-mxo7-001-shared-safety.yml','engine/pokeca_reference_effect_runtime.cjs','engine/pokeca_ai_strategy.cjs','tests/end-mxo7-001-counter-chain.cjs']
+permissions:
+  contents: read
+concurrency:
+  group: end-mxo7-001-shared-safety
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/research/end-mxo7-001-shared-safety'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build using existing canonical generators
+        run: |
+          set -euo pipefail
+          node --check engine/pokeca_reference_effect_runtime.cjs
+          node --check engine/pokeca_ai_strategy.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/check-reference-bundle-sync.cjs
+          mkdir -p artifacts/end-mxo7-001
+          sha256sum ui/engine.bundle.js ui/teacher-pro-worker.js sw.js > artifacts/end-mxo7-001/generated-sha256.txt
+      - name: Shared standard and pro policy counter-chain fixture
+        run: |
+          set -euo pipefail
+          node tests/end-mxo7-001-counter-chain.cjs | tee artifacts/end-mxo7-001/counter-chain.log
+      - name: Existing terminal and privacy regression
+        run: |
+          set -euo pipefail
+          node tests/v260-ai-terminal-safety.test.cjs | tee artifacts/end-mxo7-001/terminal.log
+          node tests/ai-pro-turn-budget.test.cjs | tee artifacts/end-mxo7-001/budget.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: end-mxo7-001-shared-safety-evidence
+          path: artifacts/end-mxo7-001/
+          if-no-files-found: warn
+          retention-days: 14
