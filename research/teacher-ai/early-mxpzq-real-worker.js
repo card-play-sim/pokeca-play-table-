@@ -61,6 +61,37 @@ async function runEarlyWorkerRegression(){
   const r=await P.chooseAndDispatch(port,"ai",()=>a);
   assert(r.ok&&r.transitionAudit?.ok===true,label+" dispatch "+JSON.stringify(r.errors));return r;
  }
+ function roleSetup(kind){
+  const record=(n,pred=()=>true)=>{
+   const rec=catalog.records.find(r=>r.name===n&&pred(r)&&r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan));
+   assert(rec,"missing role print "+n);return rec;
+  };
+  const imp=record("マリィのベロバー"),morg=record("マリィのギモー"),grim=record("マリィのオーロンゲex",r=>r.abilities?.some(a=>a.name==="パンクアップ"));
+  const monkey=record("マシマシラ",r=>r.abilities?.some(a=>a.plan?.mechanic==="ADRENA_BRAIN"));
+  const snow=record("ユキメノコ",r=>r.abilities?.some(a=>a.plan?.mechanic==="PASSIVE_CHECKUP_COUNTERS"));
+  const snor=record("ユキワラシ"),shay=record("シェイミ",r=>r.abilities?.some(a=>a.plan?.mechanic==="BENCH_NON_RULE_PROTECTION"));
+  const yvel=record("イベルタル",r=>r.attacks?.some(a=>a.name==="わしづかみ"));
+  const dark=catalog.records.find(r=>r.officialCardId==="49465"),psychic=catalog.records.find(r=>r.officialCardId==="49463");
+  assert(dark&&psychic,"missing role energy");
+  const cards=[[imp,4],[morg,3],[grim,3],[monkey,4],[snow,3],[snor,3],[shay,2],[yvel,2],[dark,18],[psychic,18]].map(([r,count])=>({name:r.deckName,category:r.category,count,referenceOfficialCardId:r.officialCardId}));
+  const built=P.createReferenceValidationMatch({decks:[{id:"role-a",name:"constructed",cards},{id:"role-b",name:"constructed",cards}]},{rng:()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),firstDeck:0,firstPlayer:"you"});
+  assert(built.ok,"role creation "+JSON.stringify(built.errors));let g=built.game;
+  for(const p of g.players){
+   const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const x={...c};for(const k of ["cardId","damage","enteredTurn","energyCards","energies","evolvedTurn"])delete x[k];return x});
+   const take=r=>{const i=pool.findIndex(c=>c.validationReference?.officialCardId===r.officialCardId);assert(i>=0,"role missing "+r.name);return pool.splice(i,1)[0]};
+   const mon=r=>{const c=take(r);return {...c,cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]}};
+   if(p.id==="ai"){
+    p.active=mon(kind==="hold"?shay:morg);
+    p.bench=kind==="hold"?[mon(morg),mon(monkey),mon(snow)]:[mon(monkey),mon(snow),mon(shay),mon(yvel)];
+    p.hand=kind==="hold"?[take(grim)]:[take(dark)];
+    if(kind!=="hold")p.bench[0].damage=10;
+   }else{p.active=mon(yvel);p.bench=[mon(morg)];p.hand=[];}
+   p.prizeCards=pool.splice(-6);p.deck=pool;p.discard=[];p.prizes=6;
+   p.normalEnergyAttached=false;p.turnLimits={supporterUsed:false,abilityUses:{}};
+  }
+  delete g.pendingReferenceChoice;delete g.pendingPrizeSelection;g.turnPlayer="ai";g.turnNumber=6;g.attackUsed=false;g.retreatUsed=false;
+  const port=P.createUIPort({getGame:()=>g,setGame:x=>g=x});assert(port.loadGame(g).ok,"role load "+kind);return port;
+ }
  try{
   for(const mode of ["standard","pro"]){
    const costly=setup("costly"),ci=menu(costly),a=await choose(ci,mode,"protect search resources");
@@ -124,6 +155,17 @@ async function runEarlyWorkerRegression(){
    }
    assert(firstAttack&&secondAttack,mode+" reserve attacks did not continue "+JSON.stringify(reserveActions));
    rows.push({mode,label:"two-turn reserve summary",actions:reserveActions,elapsed:performance.now()-reserveStart});
+
+   const role=roleSetup("attach"),ri=menu(role),ra=await choose(ri,mode,"counter-role dark attachment");
+   assert(ra.type==="attach_energy"&&ra.target===0,mode+" counter role priority "+JSON.stringify(ra));
+   await apply(role,ra,"counter-role attach");
+   assert(menu(role).legalActions.some(a=>a.type==="use_ability"&&a.sourceInstanceId===role.getSnapshot().players.find(p=>p.id==="ai").bench[0].id),mode+" counter role not live");
+   const hold=roleSetup("hold"),hi=menu(hold);
+   assert(hi.legalActions.some(a=>a.type==="evolve"),mode+" hold fixture missing evolution");
+   const ha=await choose(hi,mode,"preserve counter engine evolution");
+   assert(ha.type!=="evolve",mode+" evolved before attack route");
+   await apply(hold,ha,"hold evolution");
+
   }
   const port=setup("development"),input=menu(port),fairness=[];
   for(const key of ["opponentHand","opponentDeck","prizeCards","referenceRngState","opponentProfile"]){
