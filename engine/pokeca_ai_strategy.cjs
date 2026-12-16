@@ -248,6 +248,36 @@ function knownEvolutionAttachmentGain(own,target,energy,power){
   }
   return gain;
 }
+function discardResourceCost(own,card,source,runtime){
+ const name=c=>c?.species||c?.name, roster=[own.active,...(own.bench||[])].filter(Boolean);
+ const hand=(own.hand||[]).filter(c=>c!==source&&c.id!==source?.id), profile=own.strategyDeckProfile||{};
+ const copies=hand.filter(c=>name(c)===name(card)).length;
+ const evolvesFrom=card.evolvesFrom;
+ if(card.kind==='pokemon'){
+  if(evolvesFrom){
+   const direct=roster.filter(c=>name(c)===evolvesFrom).length;
+   const future=roster.filter(c=>(profile.attackRoutes||[]).some(r=>r.name===evolvesFrom&&r.from===name(c))).length;
+   const demand=direct+future;
+   if(demand>=copies)return 100+Math.min(3,demand)*10;
+   if(demand)return 56;
+   if(hand.some(c=>name(c)===evolvesFrom))return copies===1?80:48;
+   return copies===1?44:15;
+  }
+  const inPlay=roster.filter(c=>name(c)===name(card)).length, line=profile.evolutionLines?.[name(card)]||0;
+  return line&&inPlay<2&&copies<=2?75:inPlay>=2||copies>2?14:35;
+ }
+ if(card.kind==='energy'){
+  const same=hand.filter(c=>c.kind==='energy'&&c.energyType===card.energyType).length;
+  return !own.normalEnergyAttached&&same<=1?75:same<=1?50:18;
+ }
+ const plan=runtime.record(card)?.mainPlan;
+ const commands=plan?.commands||[];
+ if(commands.includes('SEARCH_DECK')&&roster.some(c=>(profile.evolutionLines?.[name(c)]||0)>0&&!hand.some(h=>h.evolvesFrom===name(c))))return copies<=1?82:36;
+ if(card.cardType==='SUPPORTER')return copies<=1?58:20;
+ if(commands.includes('DRAW')&&hand.length<=5)return copies<=1?60:24;
+ return copies>1?10:28;
+}
+
 function preparationRank(g, own, opponent, action, strategy, runtime) {
   const { phase, deck, profile, behind } = strategy;
   const opening = phase === 'setup', finishing = phase === 'finish';
@@ -313,7 +343,12 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   const healing = commands.includes('HEAL_DAMAGE') ? Math.min(26, (own.active.damage || 0) * 0.3) : 0;
   const disruption = behind && finishing && commands.includes('RETURN_TO_DECK') && opponent.handCount >= 4 ? 20 : 0;
   const cost = (action.type === 'play_supporter' ? 18 : 0) +
-    (commands.includes('DISCARD') ? (action.selections?.discard?.length || 0) * 7 : 0);
+    (commands.includes('DISCARD') ? (action.selections?.discard?.length || 0) * 7 : 0) +
+     (commands.includes('SEARCH_DECK') && commands.includes('DISCARD') ?
+       [...(action.selections?.discard||[]),...(action.selections?.discardCost||[])].reduce((sum,ident)=>{
+        const card=own.hand.find(c=>id(c)===ident),source=own.hand.find(c=>id(c)===action.cardId);
+        return sum+(card?discardResourceCost(own,card,source,runtime)*0.48:0);
+       },0):0);
   return Math.max(0, draw + search + energy + pressure + healing + disruption - cost);
 }
 
@@ -2399,5 +2434,5 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
