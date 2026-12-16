@@ -84,3 +84,59 @@ for(const holder of f.holders){
 const g=f.get();if(g.pendingPrizeSelection){const p=g.players.find(p=>p.id===g.pendingPrizeSelection.playerId),slots=p.prizeSlots.flatMap((s,i)=>s?[i]:[]).slice(0,g.pendingPrizeSelection.count);f.act(p.id,{type:'take_prizes',slots});}
 assert.equal(f.get().winner,'you');
 console.log('END_MXO7_COUNTER_CHAIN_BOTH_AI_PASS');
+
+
+ // Canonical board fixtures for attack splash and checkup; not a recovered match log.
+function board(oppCards,ownCards){
+ let seed=123;
+ const built=E.createReferenceValidationMatch({decks:[{id:'opp',name:'opp',cards:oppCards},{id:'own',name:'own',cards:ownCards}]},{rng:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},firstPlayer:'you',firstDeck:0});
+ assert(built.ok,JSON.stringify(built.errors));let g=built.game;g.pendingReferenceChoice=null;
+ const port=E.createUIPort({getGame:()=>g,setGame:v=>g=v});
+ const side=a=>g.players.find(p=>p.id===a);
+ const act=(a,m)=>{assert(m,'missing move');const q=port.dispatch(a,m);assert(q.ok,JSON.stringify(q.errors));};
+ const pull=(a,r)=>{const p=side(a);for(const z of [p.hand,p.deck]){const i=z.findIndex(c=>c.validationReference?.officialCardId===r.officialCardId);if(i>=0){const c=z.splice(i,1)[0];p.hand.push(c);return c;}}throw Error('missing fixture '+r.name);};
+ const turn=(a,n)=>{g.turnPlayer=a;g.referenceTurnOwner=a;g.turnNumber=n;g.phase='main';g.attackUsed=false;};
+ const evolve=(a,r,n)=>{turn(a,n);const c=pull(a,r);act(a,E.getLegalActions(g,a).actions.find(x=>x.type==='evolve'&&x.cardId===id(c)&&x.targetInstanceId===id(side(a).active)));};
+ const attach=(a,r,n)=>{turn(a,n);const c=pull(a,r);side(a).normalEnergyAttached=false;act(a,E.getLegalActions(g,a).actions.find(x=>x.type==='attach_energy'&&x.target==='active'&&x.cardIndex===side(a).hand.indexOf(c)));};
+ const bench=(a,r)=>{const c=pull(a,r);act(a,E.getLegalActions(g,a).actions.find(x=>x.type==='bench_basic'&&x.cardId===id(c)));return side(a).bench.at(-1);};
+ const prizes=(a,n)=>{const p=side(a),rest=p.prizeCards.splice(n);p.hand.push(...rest);p.prizes=n;if(p.prizeSlots)p.prizeSlots=p.prizeSlots.map(s=>p.prizeCards.some(c=>id(c)===s)?s:null);};
+ const resolvePrizes=()=>{for(let i=0;i<3&&g.pendingPrizeSelection;i++){const p=side(g.pendingPrizeSelection.playerId),slots=p.prizeSlots.flatMap((s,i)=>s?[i]:[]).slice(0,g.pendingPrizeSelection.count);act(p.id,{type:'take_prizes',slots});}};
+ return {get:()=>g,act,side,turn,evolve,attach,bench,prizes,resolvePrizes};
+}
+const connectedPokemon=r=>r.attacks?.every(a=>a.plan)&&r.abilities?.every(a=>a.plan);
+const fros=get('ユキメノコ',r=>connectedPokemon(r)&&r.abilities.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'));
+const snow=get(fros.facts.evolvesFrom,r=>r.facts.basic&&connectedPokemon(r));
+{
+ const b=board([entry(snow,4),entry(fros,4),entry(dark,52)],[entry(monkey,4),entry(heal,4),entry(psychic,52)]);
+ b.evolve('you',fros,3);b.turn('ai',14);b.side('ai').active.damage=b.side('ai').active.hp-20;
+ b.prizes('you',1);
+ const y=forecast(b);assert.equal(y.threat,'win','next checkup is a public winning route');
+ b.act('ai',y.pass);assert.equal(b.side('ai').active.hp-b.side('ai').active.damage,10);
+ b.act('you',{type:'end_turn'});b.resolvePrizes();assert.equal(b.get().winner,'you','canonical checkup win');
+ console.log('END_MXO7_CHECKUP_REPLY_PASS');
+}
+const grim=get('マリィのオーロンゲex',r=>connectedPokemon(r)&&r.attacks.some(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE'));
+const morg=get(grim.facts.evolvesFrom,r=>connectedPokemon(r)),imp=get(morg.facts.evolvesFrom,r=>r.facts.basic&&connectedPokemon(r));
+{
+ const b=board([entry(imp,4),entry(morg,4),entry(grim,4),entry(dark,48)],[entry(body,4),entry(heal,4),entry(psychic,52)]);
+ b.evolve('you',morg,3);b.evolve('you',grim,5);
+ const attackIndex=grim.attacks.findIndex(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE');
+ assert.equal(Number(grim.attacks[attackIndex].damage),180);assert.equal(grim.attacks[attackIndex].plan.benchDamage,30);
+ for(let i=0;i<grim.attacks[attackIndex].cost.length;i++)b.attach('you',dark,7+i*2);
+ b.turn('ai',14);const target=b.bench('ai',body);target.damage=target.hp-30;b.prizes('you',2);
+ const y=forecast(b);assert.equal(y.threat,'win','180 plus 30 splash must predict two prizes');
+ b.act('ai',y.pass);
+ const a=E.getLegalActions(b.get(),'you').actions.find(a=>a.type==='attack_turn'&&a.attackIndex===attackIndex&&a.targetIds?.includes(id(target)));
+ b.act('you',a);b.resolvePrizes();assert.equal(b.get().winner,'you','actual splash wins');
+ console.log('END_MXO7_GRIMMSNARL_SPLASH_PASS');
+}
+{
+ const drak=by('45771'),drag=by('45772'),fire=get('基本炎エネルギー');
+ assert(drak&&drag);
+ const b=board([entry(body,4),entry(drak,4),entry(drag,4),entry(fire,24),entry(psychic,24)],[entry(body,4),entry(heal,4),entry(psychic,52)]);
+ b.evolve('you',drak,3);b.evolve('you',drag,5);b.attach('you',fire,7);b.attach('you',psychic,9);
+ b.turn('ai',14);const target=b.bench('ai',body);target.damage=target.hp-60;b.prizes('you',2);
+ const y=forecast(b);assert.equal(y.threat,'win','phantom dive preserved');
+ b.act('ai',y.pass);const a={type:'attack_turn',attackIndex:1,selections:{allocation:{[id(target)]:6}}};b.act('you',a);b.resolvePrizes();assert.equal(b.get().winner,'you');
+ console.log('END_MXO7_PHANTOM_DIVE_PASS');
+}
