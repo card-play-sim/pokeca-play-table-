@@ -7481,6 +7481,53 @@ function previewAIReplyThreatWithAbilities(observation,actor,{expired=()=>false,
 // END-MXO7-001: bounded public counter-transfer chains. Every transition
 // goes through the canonical engine, with no guessed evolution/hand identity.
 // A truncated branch is unknown, never a proof that the position is safe.
+// Shared public counter menu: used by the existing terminal search and
+// the nonterminal prize-exposure comparison. No hidden card identities.
+function publicCounterReplyCandidates(g,actor,expired){
+ const p=player(g,actor),o=opponent(g,actor);
+ const candidates=[];
+ for(const holder of field(p))for(const effect of enabledAbilities(g,holder)){
+  const plan=effect.plan;
+  if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||plan.commands?.join(',')!=='MOVE_DAMAGE_COUNTERS'||used(p,holder,effect))continue;
+  for(const source of field(p))for(const target of field(o)){
+   if(expired())return null;
+   const max=Math.min(3,Math.floor((source.damage||0)/10));
+   for(let count=max;count>=1;count--){
+    const a={type:'use_ability',sourceInstanceId:id(holder),abilityId:effect.effectId,selections:{source:[id(source)],target:[id(target)],count}};
+    const ko=(target.damage||0)+count*10>=target.hp;
+    candidates.push({a,ko,score:(ko?1000+100*(target.prizeCount??1):0)-4*Math.max(0,target.hp-(target.damage||0)-count*10)+(target===o.active?1:0)+count*10});
+   }
+  }
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+
+ return candidates;
+}
+// Narrow proof of prizes immediately exposed to one legal counter transfer.
+// Return null for an incomplete proof, never interpret it as safety.
+function previewAICounterReplyPrizeRisk(observation,actor,{expired=()=>false,limit=12}={}){
+ if(expired()||!observation?.referenceEffectValidation||observation.turnPlayer!==actor||observation.status!=='active'||
+    observation.pendingReferenceChoice||observation.pendingPrizeSelection||Object.hasOwn(observation,'referenceRngState')||
+    observation.players.some(p=>p.deck?.length||p.prizeCards?.length||p.hand?.length||p.strategyDeckProfile))return null;
+ const g=copy(observation),p=player(g,actor);
+ if(!p.active||!opponent(g,actor).active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120)return null;
+ p.hand=Array.from({length:p.handCount},(_,i)=>({id:'ai-reply-hand:'+i,kind:'unknown'}));
+ const all=publicCounterReplyCandidates(g,actor,expired);
+ if(!all)return null;
+ let taken=0,used=0;
+ for(const {a,ko} of all){
+  if(!ko)continue;
+  if(expired()||used++>=limit)return null;
+  const pre=preflight(g,actor,a);
+  if(!pre?.handled)return null;
+  if(pre.errors.length)continue;
+  const result=previewAITerminal(g,actor,a,{strictPublic:true});
+  if(expired()||!result||!Number.isFinite(result.taken))return null;
+  taken=Math.max(taken,result.taken);
+ }
+ return {taken};
+}
+
 function previewAIReplyThreatWithCounters(observation,actor,{expired=()=>false,limit=24,budget={remaining:limit},depth=0}={}){
  if(expired()||!observation?.referenceEffectValidation||observation.turnPlayer!==actor||observation.status!=='active'||
     observation.pendingReferenceChoice||observation.pendingPrizeSelection||Object.hasOwn(observation,'referenceRngState')||
@@ -7491,21 +7538,8 @@ function previewAIReplyThreatWithCounters(observation,actor,{expired=()=>false,l
  if(!p.active||!o.active||!Number.isSafeInteger(p.handCount)||p.handCount<0||p.handCount>120)return 'unknown';
  p.hand=Array.from({length:p.handCount},(_,i)=>({id:'ai-reply-hand:'+i,kind:'unknown'}));
  let uncertain=direct==='unknown';
- const candidates=[];
- for(const holder of field(p))for(const effect of enabledAbilities(g,holder)){
-  const plan=effect.plan;
-  if(plan?.mechanic!=='ADRENA_BRAIN'||plan.ownRocket||plan.commands?.join(',')!=='MOVE_DAMAGE_COUNTERS'||used(p,holder,effect))continue;
-  for(const source of field(p))for(const target of field(o)){
-   if(expired())return 'unknown';
-   const max=Math.min(3,Math.floor((source.damage||0)/10));
-   for(let count=max;count>=1;count--){
-    const a={type:'use_ability',sourceInstanceId:id(holder),abilityId:effect.effectId,selections:{source:[id(source)],target:[id(target)],count}};
-    const ko=(target.damage||0)+count*10>=target.hp;
-    candidates.push({a,score:(ko?1000+100*(target.prizeCount??1):0)-4*Math.max(0,target.hp-(target.damage||0)-count*10)+(target===o.active?1:0)+count*10});
-   }
-  }
- }
- candidates.sort((a,b)=>b.score-a.score);
+ const candidates=publicCounterReplyCandidates(g,actor,expired);
+ if(!candidates)return 'unknown';
  for(const {a} of candidates){
   if(expired()||budget.remaining<=0)return 'unknown';
   budget.remaining--;
@@ -8018,4 +8052,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={previewAICounterReplyPrizeRisk,previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
