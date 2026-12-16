@@ -1,0 +1,58 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('ui/engine.bundle.js','utf8');
+function once(s,from,to){assert.equal(s.split(from).length,2,'test hook anchor '+from);return s.replace(from,to)}
+let code=once(source,'module.exports = { choosePublicNextTurnSafety','module.exports = { futureCounterReadyAfterPublicReply, roleAttachmentGain, choosePublicNextTurnSafety');
+code=once(code,'window.Pokeca={','window.__midTest={runtime:req("pokeca_reference_effect_runtime"),strategy:req("pokeca_ai_strategy")};window.Pokeca={');
+const ctx={window:{},performance,console,setTimeout};
+vm.runInNewContext(code,ctx,{timeout:30000});
+const P=ctx.window.Pokeca,{runtime,strategy}=ctx.window.__midTest;
+const copy=x=>JSON.parse(JSON.stringify(x)),id=c=>c.id||c.cardId;
+const catalog=P.getReferenceEffectCatalog({includeExtensions:true});
+const byId=i=>{const r=catalog.records.find(r=>String(r.officialCardId)===i);assert(r,'print '+i);return r};
+const y=byId('47773'),f=byId('45724'),m=byId('45746');
+const dark=catalog.records.find(r=>r.category==='energy'&&r.mainPlan?.mechanic==='BASIC_ENERGY'&&(r.facts?.basicEnergyType==='悪'||r.name==='基本悪エネルギー'));
+assert(dark,'basic dark');
+const cards=[y,f,m,dark].map((r,i)=>({name:r.deckName,category:r.category,count:i===3?48:4,referenceOfficialCardId:r.officialCardId}));
+const referenceIds=Object.fromEntries([y,f,m,dark].map(r=>[r.deckName,String(r.officialCardId)]));
+function fixture(kind){
+ let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const built=P.createReferenceValidationMatch({decks:[{id:'a',cards},{id:'b',cards}]},{rng,firstPlayer:'ai',referenceIds});
+ assert(built.ok,JSON.stringify(built.errors));const g=built.game;
+ delete g.pendingReferenceChoice;g.turnNumber=17;g.turnPlayer='ai';g.referenceTurnOwner='ai';g.attackUsed=false;
+ for(const p of g.players){
+  const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards,...p.discard].filter(Boolean).map(c=>{const a=copy(c);for(const k of ['cardId','enteredTurn','damage','energyCards','energies','evolutionStack'])delete a[k];return a});
+  const take=r=>{const i=pool.findIndex(c=>String(c.validationReference?.officialCardId)===String(r.officialCardId));assert(i>=0,r.name);return pool.splice(i,1)[0]};
+  const field=(r,n=0,damage=0)=>{const c=take(r),energyCards=Array.from({length:n},()=>take(dark));return {...c,cardId:id(c),damage,enteredTurn:3,energyCards,energies:energyCards.map(e=>e.energyType)}};
+  const own=p.id==='ai';
+  p.active=field(y,own?1:kind==='lethal'?1:0,own&&kind==='lethal'?y.facts.hp-10:0);
+  p.bench=own?[field(m,0),...(kind==='noCheckup'?[]:[field(f)])]:[field(y)];
+  p.hand=own?[take(dark)]:[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];p.deck=pool;p.normalEnergyAttached=false;
+  p.turnLimits={supporterUsed:false,abilityUses:{}};
+  if(Array.isArray(p.prizeSlots))p.prizeSlots=p.prizeCards.map(id);
+ }
+ return g;
+}
+function test(kind,expected){
+ const g=fixture(kind),pristine=JSON.stringify(g);
+ const input=P.getAIPolicyOptions(g,'ai'),o=input.observation,own=o.players.find(p=>p.id==='ai'),foe=o.players.find(p=>p.id!=='ai');
+ const holder=own.bench.find(c=>c.name===m.name),a=input.legalActions.find(x=>x.type==='attach_energy'&&x.target===own.bench.indexOf(holder));
+ assert(a,kind+' legal attachment');
+ const next=runtime.previewAITransition(o,'ai',a,{tactical:true});
+ assert(next,kind+' canonical attachment');
+ assert.equal(runtime.publicCounterTransferReady(next,'ai',id(holder)),false,kind+' not usable now');
+ const end=runtime.previewAITerminal(next,'ai',{type:'end_turn'},{includeReply:true});
+ assert(end?.reply,kind+' canonical checkup/reply');
+ const frozen=JSON.stringify(end.reply),start=performance.now();
+ const actual=strategy.futureCounterReadyAfterPublicReply(end.reply,'ai',id(holder),runtime,()=>false);
+ const ms=performance.now()-start;
+ assert.equal(actual,expected,kind+' next-turn readiness');
+ const gain=strategy.roleAttachmentGain(o,own,foe,a,holder,own.hand[a.cardIndex],runtime,()=>false);
+ assert.equal(gain,expected?90:0,kind+' role score');
+ assert.equal(strategy.futureCounterReadyAfterPublicReply(end.reply,'ai',id(holder),runtime,()=>true),false,kind+' expired');
+ assert.equal(JSON.stringify(end.reply),frozen,kind+' reply unchanged');
+ assert.equal(JSON.stringify(g),pristine,kind+' live state unchanged');
+ return {kind,expected,actual,gain,ms};
+}
+const rows=[test('checkup',true),test('noCheckup',false),test('lethal',false)];
+console.log(JSON.stringify({rows,scope:'canonical runtime with isolated test-only exports, constructed fixtures; not native Android'},null,2));
