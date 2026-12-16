@@ -7362,6 +7362,12 @@ function previewAIReplyThreat(observation,actor,{expired=()=>false,limit=24,budg
    ...(effect.evolutionAttackId?{evolutionAttackId:effect.evolutionAttackId}:{})};
   const req=requests(g,actor,p.active,effect);
   if(!req.length){if(check(base))return 'win';continue;}
+  // Selection-dependent attacks cannot be replies when canonical preflight
+  // has already proved their energy payment impossible. Never suppress an
+  // unknown or a payable selection-dependent attack.
+  const payment=preflight(g,actor,base);
+  if(expired())return 'unknown';
+  if(payment?.handled&&payment.errors.length===1&&payment.errors[0]==='INSUFFICIENT_VERIFIED_ENERGY')continue;
   if(effect.plan?.mechanic!=='PHANTOM'||req.length!==1||req[0].kind!=='COUNTERS'||req[0].key!=='allocation'){
    unknown=true;continue;
   }
