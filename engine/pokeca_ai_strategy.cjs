@@ -1609,7 +1609,7 @@ function choosePublicNextTurnSafety(input,normal,runtime,expired=()=>false){
  if(rival.prizes>3&&!publicCounterRisk)return normal;
  const forecast=(state,a)=>{
   if(expired())return 'unknown';
-  const hit=runtime.previewAITerminal(state,actor,a,{includeReply:true});
+  const hit=runtime.previewAITerminal(state,actor,a,{includeReply:true,strictPublic:publicCounterRisk});
   if(expired())return 'unknown';
   if(hit?.outcome==='win')return 'own_win';
   if(hit?.outcome==='loss')return 'loss';

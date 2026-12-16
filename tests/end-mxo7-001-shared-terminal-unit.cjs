@@ -23,7 +23,7 @@ function run(g,{checkup=false,expired=()=>false,limit=32,maxDepth=3,blocked=fals
   if(target.damage>=target.hp)return {outcome:'win'};
   own.hand=[];return {continuation:next};
  };
- const fn=new Function('previewAIReplyThreatWithAbilities','previewAIReplyThreat','copy','player','opponent','field','id','enabledAbilities','preflight','previewAITerminal',src.slice(start,end)+'\nreturn previewAICombinedReplyThreat;')(()=> 'no_direct_win_found',()=> 'no_direct_win_found',copy,player,opponent,field,id,enabledAbilities,preflight,previewAITerminal);
+ const fn=new Function('previewAIReplyThreatWithAbilities','previewAIReplyThreat','copy','player','opponent','field','id','enabledAbilities','used','preflight','previewAITerminal',src.slice(start,end)+'\nreturn previewAICombinedReplyThreat;')(()=> 'no_direct_win_found',()=> 'no_direct_win_found',copy,player,opponent,field,id,enabledAbilities,(_p,c)=>!!c.used,preflight,previewAITerminal);
  return fn(g,'r',{expired,limit,maxDepth});
 }
 const g=fixture(),before=JSON.stringify(g);
