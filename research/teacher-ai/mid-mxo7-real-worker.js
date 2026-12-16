@@ -31,6 +31,36 @@ async function runMidWorkerRegression(){
    p.deck=pool;p.normalEnergyAttached=true;
   }return g;
  }
+ const ident=c=>c.id||c.cardId;
+ const grimById=i=>{const r=catalog.records.find(r=>String(r.officialCardId)===i);assert(r,'print '+i);return r};
+const y=grimById('47773'),f=grimById('45724'),m=grimById('45746'),grim=grimById('47259');
+const dark=catalog.records.find(r=>r.category==='energy'&&r.mainPlan?.mechanic==='BASIC_ENERGY'&&(r.facts?.basicEnergyType==='悪'||r.name==='基本悪エネルギー'));
+assert(dark,'basic dark');
+const grimCards=[y,f,m,grim,dark].map((r,i)=>({name:r.deckName,category:r.category,count:i===4?44:4,referenceOfficialCardId:r.officialCardId}));
+const grimReferenceIds=Object.fromEntries([y,f,m,grim,dark].map(r=>[r.deckName,String(r.officialCardId)]));
+function grimFixture(kind){
+ let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const built=P.createReferenceValidationMatch({decks:[{id:'a',cards:grimCards},{id:'b',cards:grimCards}]},{rng,firstPlayer:'ai',referenceIds:grimReferenceIds});
+ assert(built.ok,JSON.stringify(built.errors));const g=built.game;
+ delete g.pendingReferenceChoice;g.turnNumber=17;g.turnPlayer='ai';g.referenceTurnOwner='ai';g.attackUsed=false;
+ for(const p of g.players){
+  const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards,...p.discard].filter(Boolean).map(c=>{const a=copy(c);for(const k of ['cardId','enteredTurn','damage','energyCards','energies','evolutionStack'])delete a[k];return a});
+  const take=r=>{const i=pool.findIndex(c=>String(c.validationReference?.officialCardId)===String(r.officialCardId));assert(i>=0,r.name);return pool.splice(i,1)[0]};
+  const field=(r,n=0,damage=0)=>{const c=take(r),energyCards=Array.from({length:n},()=>take(dark));return {...c,cardId:ident(c),damage,enteredTurn:3,energyCards,energies:energyCards.map(e=>e.energyType)}};
+  const own=p.id==='ai';
+  if(kind.startsWith('splash')){
+   p.active=field(grim,own?(kind==='splashUnready'?1:2):(kind==='splashPayableReply'?2:0),own&&kind==='splashCurrent'?30:0);
+   p.bench=own?[...(kind==='splashNoCheckup'?[]:[field(f)]),field(m),field(y,1)]:[field(y)];
+  }else{
+   p.active=field(y,own?1:kind==='lethal'?1:0,own&&kind==='lethal'?y.facts.hp-10:0);
+   p.bench=own?[field(m,0),...(kind==='noCheckup'?[]:[field(f)])]:[field(y)];
+  }
+  p.hand=own?[take(dark)]:[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];p.deck=pool;p.normalEnergyAttached=false;
+  p.turnLimits={supporterUsed:false,abilityUses:{}};
+  if(Array.isArray(p.prizeSlots))p.prizeSlots=p.prizeCards.map(ident);
+ }
+ return g;
+}
  function makePort(g){let game=null;const port=P.createUIPort({getGame:()=>game,setGame:x=>game=x});const loaded=port.loadGame(g);assert(loaded.ok,JSON.stringify(loaded));return port}
  const started=performance.now(),worker=new Worker("/ui/teacher-pro-worker.js?build=261");let seq=0;
  const ask=input=>new Promise((resolve,reject)=>{const id=++seq,t=performance.now(),timer=setTimeout(()=>reject(Error("worker timeout "+id)),5000);worker.onerror=e=>{clearTimeout(timer);reject(Error(e.message))};worker.onmessage=({data})=>{if(data.requestId!==id||!data.done)return;clearTimeout(timer);resolve({...data,ms:performance.now()-t})};worker.postMessage({requestId:id,observation:input.observation,legalActions:input.legalActions,build:"261",budgetMs:950})});
@@ -45,6 +75,33 @@ async function runMidWorkerRegression(){
    const total=performance.now()-t;assert(r.ms<=5000&&(!f||f.ms<=5000)&&total<=10000,kind+" speed");
    rows.push({kind,action:r.action.type,ms:r.ms,followMs:f?.ms??null,taken,winner,total});
   }
+  const grimRows=[];
+  for(const kind of ['splashFuture','splashCurrent','splashNoCheckup','splashUnready','splashPayableReply']){
+   const t=performance.now(),port=makePort(grimFixture(kind)),input=menu(port),frozen=JSON.stringify(input);
+   const own=input.observation.players.find(p=>p.id==='ai'),target=own.bench.findIndex(c=>c.name==='マシマシラ');
+   const r=await ask(input);
+   assert(JSON.stringify(input)===frozen,kind+' input changed');
+   if(['splashFuture','splashCurrent'].includes(kind))assert(r.action?.type==='attach_energy'&&r.action.target===target,kind+' expected role attachment '+JSON.stringify(r));
+   if(kind==='splashUnready')assert(r.action?.type==='attach_energy'&&r.action.target==='active',kind+' expected active development '+JSON.stringify(r));
+   assert(!r.error&&r.action,kind+' invalid decision');
+   const steps=[];
+   let q=input,chosen=r;
+   for(let i=0;i<5;i++){
+    const action=chosen.action;
+    dispatch(port,q,chosen,action.type,kind+' step '+i);
+    steps.push({type:action.type,target:action.target??null,ms:chosen.ms});
+    if(action.type==='attack_turn'||action.type==='end_turn')break;
+    q=menu(port);chosen=await ask(q);
+    assert(!chosen.error&&chosen.action,kind+' missing followup');
+   }
+   assert(steps.at(-1)?.type==='attack_turn',kind+' failed to maintain current attack '+JSON.stringify(steps));
+   if(kind==='splashCurrent')assert(steps.some(s=>s.type==='use_ability'),kind+' unused current counter transfer');
+   const after=port.getSnapshot(),side=after.players.find(p=>p.id==='ai');
+   if(kind==='splashFuture'||kind==='splashCurrent')assert(side.bench.find(c=>c.name==='マシマシラ')?.energyCards.some(e=>e.energyType==='悪'),kind+' attachment absent after dispatch');
+   makePort(after);
+   const total=performance.now()-t;assert(steps.every(s=>s.ms<=5000)&&total<=10000,kind+' speed');
+   grimRows.push({kind,steps,total});
+  }
   const port=makePort(fixture("combo")),input=menu(port),baseline=await ask(input),fairness=[];
   for(const key of ["opponentHand","opponentDeck","prizeCards","referenceRngState","opponentProfile"]){
    const v=copy(input),opp=v.observation.players.find(p=>p.id!=="ai");
@@ -54,6 +111,6 @@ async function runMidWorkerRegression(){
   const variant=copy(port.getSnapshot()),opp=variant.players.find(p=>p.id!=="ai");opp.deck.reverse();[opp.hand[0],opp.deck[0]]=[opp.deck[0],opp.hand[0]];opp.prizeCards.reverse();
   const v=menu(makePort(variant));assert(JSON.stringify(input.observation)===JSON.stringify(v.observation)&&JSON.stringify(input.legalActions)===JSON.stringify(v.legalActions),"hidden observation changed");
   const changed=await ask(v);assert(!baseline.error&&!changed.error&&JSON.stringify(changed.action)===JSON.stringify(baseline.action),"hidden choice changed");fairness.push("hiddenShuffle");
-  return {rows,fairness,energyBindings,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
+  return {rows,grimRows,fairness,energyBindings,firstRoundTripMs:rows[0].ms,elapsedMs:performance.now()-started,pass:true};
  }finally{worker.terminate()}
 }
