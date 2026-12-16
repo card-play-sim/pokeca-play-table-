@@ -1,0 +1,551 @@
+{
+  "source": "0eb9fc7b4a4597ccdee0a0c93e8333327e3873e6",
+  "bundleBlob": "86be0c282fb810b68e29c887fc38d23c1162461f",
+  "strategyBlob": "a4bab6073403c3371abedfe3d66167afea5c493e",
+  "fixturePath": "research/teacher-ai/mid-mxo7-item-lock-preservation-regression.json",
+  "scope": "Canonical bundle UIPort dispatch and public runtime terminal preview; current research strategy module direct invocation with constant evaluation callback (not full Worker). Synthetic fixtures, not training data. No new strategy edit. Alternative routes evaluated against currently payable public attacks only; no guarantee against hidden resources or all opponent replies.",
+  "rows": [
+    {
+      "kind": "danger",
+      "name": "スボミー",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 2
+    },
+    {
+      "kind": "danger",
+      "name": "ドラメシヤ",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 2
+    },
+    {
+      "kind": "danger",
+      "name": "マシマシラ",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 2
+    },
+    {
+      "kind": "danger",
+      "name": "pass",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 2
+    },
+    {
+      "kind": "noEnergy",
+      "name": "スボミー",
+      "threat": "no_direct_win_found",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        }
+      ],
+      "winner": null,
+      "status": "active",
+      "prizes": [
+        [
+          "you",
+          1
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 0
+    },
+    {
+      "kind": "noEnergy",
+      "name": "ドラメシヤ",
+      "threat": "no_direct_win_found",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        }
+      ],
+      "winner": null,
+      "status": "active",
+      "prizes": [
+        [
+          "you",
+          1
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 0
+    },
+    {
+      "kind": "noEnergy",
+      "name": "マシマシラ",
+      "threat": "no_direct_win_found",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        }
+      ],
+      "winner": null,
+      "status": "active",
+      "prizes": [
+        [
+          "you",
+          1
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 0
+    },
+    {
+      "kind": "noEnergy",
+      "name": "pass",
+      "threat": "no_direct_win_found",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "end_turn",
+          "ok": true
+        }
+      ],
+      "winner": null,
+      "status": "active",
+      "prizes": [
+        [
+          "you",
+          1
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 0
+    },
+    {
+      "kind": "oneEnergy",
+      "name": "スボミー",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 1
+    },
+    {
+      "kind": "oneEnergy",
+      "name": "ドラメシヤ",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 1
+    },
+    {
+      "kind": "oneEnergy",
+      "name": "マシマシラ",
+      "threat": "no_direct_win_found",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        }
+      ],
+      "winner": null,
+      "status": "active",
+      "prizes": [
+        [
+          "you",
+          1
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "ai",
+      "opponentAttacks": 1
+    },
+    {
+      "kind": "oneEnergy",
+      "name": "pass",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 1
+    },
+    {
+      "kind": "knockout",
+      "name": "スボミー",
+      "threat": null,
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "attack_turn",
+          "attackIndex": 0,
+          "ok": true
+        }
+      ],
+      "winner": null,
+      "status": "active",
+      "prizes": [
+        [
+          "you",
+          1
+        ],
+        [
+          "ai",
+          4
+        ]
+      ],
+      "turn": "ai",
+      "opponentAttacks": 0
+    },
+    {
+      "kind": "knockout",
+      "name": "ドラメシヤ",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 2
+    },
+    {
+      "kind": "knockout",
+      "name": "マシマシラ",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "retreat",
+          "ok": true
+        },
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 2
+    },
+    {
+      "kind": "knockout",
+      "name": "pass",
+      "threat": "win",
+      "unchanged": true,
+      "steps": [
+        {
+          "type": "end_turn",
+          "ok": true
+        },
+        {
+          "type": "attack_turn",
+          "attackIndex": 1,
+          "ok": true
+        }
+      ],
+      "winner": "you",
+      "status": "finished",
+      "prizes": [
+        [
+          "you",
+          0
+        ],
+        [
+          "ai",
+          6
+        ]
+      ],
+      "turn": "you",
+      "opponentAttacks": 2
+    }
+  ],
+  "policyRows": [
+    {
+      "kind": "danger",
+      "choice": "retreat",
+      "target": "マシマシラ",
+      "legal": true,
+      "unchanged": true,
+      "ms": 58
+    },
+    {
+      "kind": "noEnergy",
+      "choice": "attack_turn",
+      "attackIndex": 0,
+      "legal": true,
+      "unchanged": true,
+      "ms": 19
+    },
+    {
+      "kind": "oneEnergy",
+      "choice": "retreat",
+      "target": "マシマシラ",
+      "legal": true,
+      "unchanged": true,
+      "ms": 24
+    },
+    {
+      "kind": "knockout",
+      "choice": "attack_turn",
+      "attackIndex": 0,
+      "legal": true,
+      "unchanged": true,
+      "ms": 19
+    }
+  ],
+  "releaseReady": false
+}
