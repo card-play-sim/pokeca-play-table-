@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/local-unknown-effect-generator.yml'
       - 'scripts/local-unknown-effect-generator.cjs'
+      - 'scripts/unknown-worklist-empty.cjs'
       - 'tests/local-unknown-effect-generator.test.cjs'
       - 'scripts/verify-unknown-quarantine-receipt.py'
       - 'scripts/verify-unknown-quarantine-browser.py'
@@ -16,6 +17,10 @@ on:
       - 'ui/app-update.js'
       - 'sw.js'
       - 'tests/pwa-release.test.cjs'
+  pull_request:
+    paths:
+      - '.github/workflows/local-unknown-effect-generator.yml'
+      - 'scripts/unknown-worklist-empty.cjs'
   workflow_dispatch:
   schedule:
     - cron: '17 * * * *'
@@ -23,10 +28,23 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: ${{ (github.ref == 'refs/heads/automation/reviewed-composition-first-20261128' || github.ref == 'refs/heads/automation/reviewed-composition-repair-20261128') && 'reviewed-composition-qualification' || 'local-unknown-effect-generator' }}
+  group: ${{ github.event_name == 'pull_request' && format('unknown-empty-worklist-pr-{0}', github.event.pull_request.number) || (github.ref == 'refs/heads/automation/reviewed-composition-first-20261128' || github.ref == 'refs/heads/automation/reviewed-composition-repair-20261128') && 'reviewed-composition-qualification' || 'local-unknown-effect-generator' }}
   cancel-in-progress: false
 jobs:
+  empty-worklist-contract:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/unknown-worklist-empty.cjs --self-test
   scheduled-completion:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -54,7 +72,7 @@ jobs:
           fi
   synthesize:
     needs: scheduled-completion
-    if: always() && !cancelled() && needs.scheduled-completion.outputs.stop != 'true' && github.repository == 'card-play-sim/pokeca-play-table-' && github.event.repository.visibility == 'public'
+    if: always() && !cancelled() && needs.scheduled-completion.outputs.stop != 'true' && github.event_name != 'pull_request' && github.repository == 'card-play-sim/pokeca-play-table-' && github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
@@ -69,6 +87,7 @@ jobs:
           node-version: '22'
       - name: Verify generator boundaries and restore exact source checkpoint
         run: |
+          node scripts/unknown-worklist-empty.cjs --self-test
           node tests/local-unknown-effect-generator.test.cjs
           node tests/pwa-release.test.cjs
           python scripts/verify-unknown-quarantine-receipt.py --self-test
@@ -125,7 +144,17 @@ jobs:
           done
           echo "MODEL_HISTORY_PATH=$history" >> "$GITHUB_ENV"
           cp "$history" "$RUNNER_TEMP/model-artifacts/history.json"
+      - name: Recognize an explicitly empty restored worklist
+        id: empty-worklist
+        run: |
+          set -euo pipefail
+          empty="$(node scripts/unknown-worklist-empty.cjs "$RUNNER_TEMP/unknown-worklist.json")"
+          echo "empty=$empty" >> "$GITHUB_OUTPUT"
+          if [ "$empty" = true ]; then
+            echo 'NO_WORK: restored checkpoint has zero unfinished prints and zero effect groups. No candidate or completion receipt produced; public audit remains mandatory.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Choose evidence-verified reviewed route before model setup
+        if: steps.empty-worklist.outputs.empty != 'true'
         run: |
           set -euo pipefail
           if [ "$MODEL_REVIEWED_ONLY" = 1 ]; then
@@ -141,7 +170,7 @@ jobs:
             *) echo "Invalid route probe output" >&2; exit 1 ;;
           esac
       - name: Build pinned local CPU inference and verify public model bytes
-        if: env.MODEL_REVIEWED_ONLY != '1'
+        if: steps.empty-worklist.outputs.empty != 'true' && env.MODEL_REVIEWED_ONLY != '1'
         run: |
           git clone --depth 1 --branch b10488 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama"
           cmake -S "$RUNNER_TEMP/llama" -B "$RUNNER_TEMP/llama-build" -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF
@@ -150,6 +179,7 @@ jobs:
           printf '%s  %s\n' '509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c' "$RUNNER_TEMP/model.gguf" | sha256sum -c -
           docker pull node:22-bookworm
       - name: Generate candidate source and retry failed engine checks in isolated offline tree
+        if: steps.empty-worklist.outputs.empty != 'true'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/model-artifacts"
