@@ -25,11 +25,12 @@ function fixture(kind){
   const take=r=>{const i=pool.findIndex(c=>String(c.validationReference?.officialCardId)===String(r.officialCardId));assert(i>=0,r.name);return pool.splice(i,1)[0]};
   const field=(r,n=0,damage=0)=>{const c=take(r),energyCards=Array.from({length:n},()=>take(dark));return {...c,cardId:id(c),damage,enteredTurn:3,energyCards,energies:energyCards.map(e=>e.energyType)}};
   const own=p.id==='ai';
-  p.active=field(y,own?1:kind==='lethal'?1:0,own&&kind==='lethal'?y.facts.hp-10:0);
-  p.bench=own?[field(m,0),...(kind==='noCheckup'?[]:[field(f)])]:[field(y)];
   if(kind.startsWith('splash')){
    p.active=field(grim,own?(kind==='splashUnready'?1:2):0,own&&kind==='splashCurrent'?30:0);
    p.bench=own?[...(kind==='splashNoCheckup'?[]:[field(f)]),field(m),field(y,1)]:[field(y)];
+  }else{
+   p.active=field(y,own?1:kind==='lethal'?1:0,own&&kind==='lethal'?y.facts.hp-10:0);
+   p.bench=own?[field(m,0),...(kind==='noCheckup'?[]:[field(f)])]:[field(y)];
   }
   p.hand=own?[take(dark)]:[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];p.deck=pool;p.normalEnergyAttached=false;
   p.turnLimits={supporterUsed:false,abilityUses:{}};
