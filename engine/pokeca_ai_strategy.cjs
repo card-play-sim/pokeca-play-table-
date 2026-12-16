@@ -2088,6 +2088,69 @@ function preserveItemLockAttack(input,normal,runtime,expired){
  return lock;
 }
 
+
+// For fixed public splash attacks, the scalar attack preview can be unknown
+// even though the canonical terminal transition can prove the outcome.
+// Only redirect an existing bench attachment of the SAME basic energy to a
+// newly usable counter-transfer role, without sacrificing a payable attack.
+function preservePublicSplashRoleAttachment(input,normal,runtime,expired){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+    normal?.type!=='attach_energy'||normal.target==='active'||!legalActions.includes(normal)||
+    Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ const old=own?.bench[normal.target],energy=own?.hand[normal.cardIndex];
+ if(!old||!own.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||!energy||energy.kind!=='energy'||
+    energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')return normal;
+ const record=runtime.record(old),units=runtime.energyUnits(old);
+ if(!record||record.abilities?.length||!record.facts?.basic||!units.length||
+    units.length<(record.facts.retreatCost??Infinity)||
+    !record.attacks?.length||record.attacks.some(m=>!['VANILLA_DAMAGE','RETREAT_LOCK_ATTACK'].includes(m.plan?.mechanic)))return normal;
+ const payable=(cost,pool)=>{
+  if(!Array.isArray(cost)||cost.length>4)return false;
+  const typed=cost.filter(t=>!colorless(t));
+  const match=(i,left)=>i===typed.length?left.length>=cost.length-typed.length:
+    left.some((u,j)=>u.includes(typed[i])&&match(i+1,left.filter((_,k)=>j!==k)));
+  return match(0,pool);
+ };
+ const added=runtime.energyUnits({...old,energyCards:[...(old.energyCards||[]),energy]});
+ if(!record.attacks.some(m=>payable(m.cost,units))||
+    record.attacks.some(m=>!payable(m.cost,units)&&payable(m.cost,added))||
+    own.strategyDeckProfile?.evolutionLines?.[old.species||old.name]||
+    own.hand.some(c=>c.evolvesFrom===(old.species||old.name)))return normal;
+ const direct=legalActions.filter(a=>a.type==='attack_turn');
+ if(!direct.length||direct.length>8||!direct.every(a=>{
+   const plan=runtime.record(own.active)?.attacks?.[a.attackIndex]?.plan;
+   return plan?.mechanic==='ATTACK_SPLASH_DAMAGE'&&plan.commands?.join(',')==='DAMAGE'&&!a.referenceTrainerCoinStart;
+ }))return normal;
+ if(!direct.some(a=>!runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true,publicEnergyMove:true}).exact))return normal;
+ const before=runtime.previewAITransition(g,actor,normal,{tactical:true});
+ if(!before||expired())return normal;
+ const results=direct.map(a=>runtime.previewAITerminal(before,actor,a,{includeReply:true}));
+ if(expired()||results.some(r=>!r||r.outcome))return normal;
+ for(const a of legalActions.filter(a=>a.type==='attach_energy'&&a.target!=='active'&&a!==normal&&a.cardIndex===normal.cardIndex).slice(0,5)){
+   if(expired())return normal;
+   const target=own.bench[a.target];
+   if(!target||roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired)<100)continue;
+   const next=runtime.previewAITransition(g,actor,a,{tactical:true});
+   if(!next||!runtime.publicCounterTransferReady(next,actor,id(target))||runtime.publicCounterTransferReady(g,actor,id(target)))continue;
+   let safe=true;
+   for(let i=0;i<direct.length;i++){
+     if(expired())return normal;
+     const move=direct[i],pre=runtime.preflight(next,actor,move);
+     const hit=runtime.previewAITerminal(next,actor,move,{includeReply:true}),base=results[i];
+     if(!pre.handled||pre.errors.length||!hit||hit.outcome!==base.outcome||hit.taken!==base.taken||hit.knockouts!==base.knockouts||Boolean(hit.reply)!==Boolean(base.reply)){safe=false;break;}
+     if(hit.reply){
+       const shape=x=>x.players.map(p=>[p.id,p.prizes,field(p).map(c=>[id(c),c.damage,c.hp])]);
+       if(JSON.stringify(shape(hit.reply))!==JSON.stringify(shape(base.reply))||
+          runtime.previewAIReplyThreat(hit.reply,enemy.id,{expired})!=='no_direct_win_found'){safe=false;break;}
+     }
+   }
+   if(safe&&!expired())return a;
+ }
+ return normal;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
@@ -2145,9 +2208,11 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   if(sheltered!==exit)onProgress(sheltered,{reason:'protection_role_retreat',transitions:0,depth:0});
   const preserved=preserveItemLockAttack(input,sheltered,runtime,expired);
   if(preserved!==sheltered)onProgress(preserved,{reason:'public_item_lock_preservation',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,preserved,runtime,expired);
+  const role=preservePublicSplashRoleAttachment(input,preserved,runtime,expired);
+  if(role!==preserved)onProgress(role,{reason:'public_splash_role_attachment',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,role,runtime,expired);
 
-  if(safe!==preserved)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  if(safe!==role)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
 
