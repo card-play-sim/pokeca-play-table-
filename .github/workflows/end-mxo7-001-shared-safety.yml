@@ -2,7 +2,7 @@ name: END-MXO7-001 shared public terminal forecast regression
 on:
   push:
     branches: [research/end-mxo7-001-shared-safety]
-    paths: ['.github/workflows/end-mxo7-001-shared-safety.yml','engine/pokeca_reference_effect_runtime.cjs','engine/pokeca_ai_strategy.cjs','tests/end-mxo7-001-counter-chain.cjs']
+    paths: ['.github/workflows/end-mxo7-001-shared-safety.yml','engine/pokeca_reference_effect_runtime.cjs','engine/pokeca_ai_strategy.cjs','engine/pokeca_ai_port.cjs','tests/end-mxo7-001-counter-chain.cjs']
 permissions:
   contents: read
 concurrency:
