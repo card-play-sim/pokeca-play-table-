@@ -1,0 +1,385 @@
+{
+  "source": "c934392ecf5269ed976dc97e1972bbe873e1c185",
+  "date": "2026-12-16",
+  "scope": "Synthetic isolated canonical bundle with strategy module replaced, synchronous generated Worker shim and UIPort dispatch. No real Worker, Android, full match or training.",
+  "fixture": "function fixture(kind){\n let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);\n const cards=[[\"ドラメシヤ\",4,\"pokemon\"],[\"ドロンチ\",4,\"pokemon\"],[\"ドラパルトex\",4,\"pokemon\"],[\"スボミー\",4,\"pokemon\"],[\"基本炎エネルギー\",16,\"energy\"],[\"基本超エネルギー\",16,\"energy\"],[\"ふうせん\",4,\"tool\",\"48485\"],[\"ジジーロン\",4,\"pokemon\",\"46570\"],[\"コータス\",4,\"pokemon\",\"46471\"]].map(([name,count,category,referenceOfficialCardId])=>({name,count,category,...(referenceOfficialCardId?{referenceOfficialCardId}:{})}));\n const g=P.createReferenceValidationMatch({decks:[{id:\"a\",cards},{id:\"b\",cards}]},{rng,firstPlayer:\"ai\"}).game;\n delete g.pendingReferenceChoice;g.turnNumber=9;g.turnPlayer=\"ai\";g.attackUsed=false;\n for(const p of g.players){\n  const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=copy(c);for(const k of [\"cardId\",\"enteredTurn\",\"damage\",\"energyCards\",\"energies\",\"evolutionCards\",\"validationBase\"])delete a[k];return a});\n  const take=name=>{const i=pool.findIndex(c=>c.name===name);if(i<0)throw Error(name);return pool.splice(i,1)[0]};\n  function field(name,types=[],damage=0,balloon=false){\n   const evo=name===\"ドラパルトex\",base=take(evo?\"ドラメシヤ\":name),stack=evo?[take(\"ドロンチ\"),take(name)]:[],top=evo?stack.at(-1):base;\n   const energyCards=types.map(type=>take(\"基本\"+type+\"エネルギー\"));\n   return {...top,id:base.id,cardId:base.id,validationReference:base.validationReference,...(evo?{validationBase:copy(base),evolutionCards:stack}:{}),damage,enteredTurn:1,energyCards,energies:types,tools:balloon?[take(\"ふうせん\")]:[]};\n  }\n  const ai=p.id===\"ai\";\n  p.active=ai?field(kind.active,kind.energy,kind.damage||0,kind.balloon||false):field(\"ドラパルトex\",kind.enemyEnergy||[],kind.enemyDamage||0);\n  p.bench=[ai?field(kind.bench,kind.benchEnergy):field(\"ドラメシヤ\")];\n  p.hand=ai?(kind.hand||[]).map(t=>take('基本'+t+'エネルギー')):[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];\n  if(ai&&kind===\"directwin\"){p.discard=p.prizeCards.splice(2);p.prizes=2;}\n  p.deck=pool;p.normalEnergyAttached=!ai;\n }\n return g;\n}\n",
+  "extraFixture": "function fixture(kind){\n let seed=123;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);\n const cards=[[\"ドラメシヤ\",4,\"pokemon\"],[\"ドロンチ\",4,\"pokemon\"],[\"ドラパルトex\",4,\"pokemon\"],[\"タケルライコex\",4,\"pokemon\",\"45199\"],[\"オーガポン いしずえのめんex\",4,\"pokemon\",\"45756\"],[\"キチキギスex\",4,\"pokemon\",\"45913\"],[\"基本炎エネルギー\",8,\"energy\"],[\"基本超エネルギー\",8,\"energy\"],[\"基本闘エネルギー\",8,\"energy\"],[\"基本雷エネルギー\",8,\"energy\"],[\"基本悪エネルギー\",4,\"energy\"]].map(([name,count,category,referenceOfficialCardId])=>({name,count,category,...(referenceOfficialCardId?{referenceOfficialCardId}:{})}));\n const g=P.createReferenceValidationMatch({decks:[{id:\"a\",cards},{id:\"b\",cards}]},{rng,firstPlayer:\"ai\"}).game;\n delete g.pendingReferenceChoice;g.turnNumber=9;g.turnPlayer=\"ai\";g.attackUsed=false;\n for(const p of g.players){\n  const pool=[p.active,...p.bench,...p.hand,...p.deck,...p.prizeCards].map(c=>{const a=copy(c);for(const k of [\"cardId\",\"enteredTurn\",\"damage\",\"energyCards\",\"energies\",\"evolutionCards\",\"validationBase\"])delete a[k];return a});\n  const take=name=>{const i=pool.findIndex(c=>c.name===name);if(i<0)throw Error(name);return pool.splice(i,1)[0]};\n  function field(name,types=[],damage=0,balloon=false){\n   const evo=name===\"ドラパルトex\",base=take(evo?\"ドラメシヤ\":name),stack=evo?[take(\"ドロンチ\"),take(name)]:[],top=evo?stack.at(-1):base;\n   const energyCards=types.map(type=>take(\"基本\"+type+\"エネルギー\"));\n   return {...top,id:base.id,cardId:base.id,validationReference:base.validationReference,...(evo?{validationBase:copy(base),evolutionCards:stack}:{}),damage,enteredTurn:1,energyCards,energies:types,tools:balloon?[take(\"ふうせん\")]:[]};\n  }\n  const ai=p.id===\"ai\";\n  p.active=ai?field(kind.active,kind.energy,kind.damage||0,kind.balloon||false):field(\"ドラパルトex\",kind.enemyEnergy||[],kind.enemyDamage||0);\n  p.bench=[ai?field(kind.bench,kind.benchEnergy):field(\"ドラメシヤ\")];\n  p.hand=ai?(kind.hand||[]).map(t=>take('基本'+t+'エネルギー')):[];p.prizeCards=pool.splice(0,6);p.prizes=6;p.discard=[];\n  if(ai&&kind===\"directwin\"){p.discard=p.prizeCards.splice(2);p.prizes=2;}\n  p.deck=pool;p.normalEnergyAttached=!ai;\n }\n return g;\n}\n",
+  "rows": [
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": 0,
+        "index": 1
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "typed_main_attack_development",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 57
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 30
+        }
+      ],
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": 0,
+        "index": 1
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "typed_main_attack_development",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 36
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 30
+        }
+      ],
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": "active",
+        "index": 1
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 31
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 30
+        }
+      ],
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [
+          "炎",
+          "超"
+        ],
+        "bench": "ジジーロン",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": null,
+        "index": 1
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 41
+        }
+      ],
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ジジーロン",
+        "energy": [
+          "超",
+          "炎"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "炎"
+        ],
+        "target": 0,
+        "index": 1
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 34
+        },
+        {
+          "action": {
+            "type": "retreat",
+            "benchInstanceId": "reference-1-62",
+            "energyIds": [
+              "reference-1-93",
+              "reference-1-86"
+            ]
+          },
+          "reason": "public_mid_retreat",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 30
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 16
+        }
+      ],
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "コータス",
+        "energy": [
+          "炎",
+          "超",
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "炎"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": 0,
+        "index": 0
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 26
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 28
+        }
+      ],
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "コータス",
+        "benchEnergy": [
+          "炎",
+          "超"
+        ],
+        "hand": [
+          "炎",
+          "超"
+        ],
+        "target": "active",
+        "index": 1
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attach_energy",
+            "cardIndex": 0,
+            "target": "active"
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 43
+        },
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 1,
+            "selections": {
+              "allocation": {
+                "reference-0-3": 6
+              }
+            }
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 31
+        }
+      ],
+      "pass": true
+    },
+    {
+      "kind": {
+        "active": "ドラパルトex",
+        "energy": [
+          "超"
+        ],
+        "bench": "ドラパルトex",
+        "benchEnergy": [
+          "超"
+        ],
+        "hand": [
+          "超"
+        ],
+        "target": null,
+        "index": 0
+      },
+      "a": [
+        {
+          "action": {
+            "type": "attack_turn",
+            "attackIndex": 0
+          },
+          "reason": "public_strategy",
+          "legal": true,
+          "unchanged": true,
+          "ok": true,
+          "ms": 41
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "extra": [],
+  "extraCriteria": "Exploratory legality only; no strategic pass asserted.",
+  "releaseReady": false
+}
