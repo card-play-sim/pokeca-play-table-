@@ -1958,6 +1958,65 @@ function choosePublicControlExit(input,normal,runtime,expired=()=>false){
  return best?.a||stayAction;
 }
 
+// MID-MXNXT-001: compare a legal retreat and its actually payable attack
+// against the best visible direct attack. Do not relax the generic tree guard.
+function choosePublicMidRetreat(input,normal,runtime,expired){
+  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
+     !['attack_turn','end_turn'].includes(normal?.type)||!legalActions.includes(normal)||
+     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+  if(!own?.active||!enemy?.active||strategyFor(g,own,enemy).phase!=='exchange')return normal;
+  const retreats=legalActions.filter(a=>a.type==='retreat'&&Array.isArray(a.energyIds));
+  const direct=legalActions.filter(a=>a.type==='attack_turn');
+  if(!retreats.length||!direct.length||direct.length>8)return normal;
+  const opts={evaluateKnockout:true,publicEnergyMove:true};
+  const assess=(state,move)=>{
+    if(expired()||runtime.preflight(state,actor,move).errors.length)return null;
+    const hit=runtime.previewAIAttack(state,actor,move,opts);
+    if(!hit.exact||!Number.isFinite(hit.damage))return null;
+    const proof=runtime.previewAITerminal(state,actor,move);
+    if(!proof||proof.outcome==='loss'||proof.outcome==='draw')return null;
+    const rival=state.players.find(p=>p.id!==actor);
+    const ko=hit.damage>=hp(rival.active);
+    const taken=Math.max(0,proof.taken||0,ko?(hit.prizes||0):0);
+    // Count only proven additional prizes from bench effects, not guessed KOs.
+    const extra=Math.max(0,(proof.taken||0)-(ko?(hit.prizes||0):0));
+    const score=proof.outcome==='win'?10000:publicExchange(state,actor,{...hit,win:false},runtime,{probes:4,terminalThreats:true})+52*extra;
+    return {score,taken,ko,win:proof.outcome==='win'};
+  };
+  let base=null, directKO=false, directTaken=0;
+  for(const move of direct){
+    const row=assess(g,move);
+    if(!row||expired()||row.win)return normal;
+    directKO=directKO||row.ko;directTaken=Math.max(directTaken,row.taken);
+    if(!base||row.score>base.score)base=row;
+  }
+  let best=base.score+20,choice=normal;
+  // Fixed bound: at most six legal payment/target alternatives.
+  for(const a of retreats.slice(0,6)){
+    if(expired())return choice;
+    const state=runtime.previewAITransition(g,actor,a,{tactical:true});
+    if(!state)continue;
+    const active=state.players.find(p=>p.id===actor).active;
+    const options=runtime.pokemonActions(state,actor,id(active)).filter(o=>o.action.type==='attack_turn').slice(0,8);
+    for(const option of options){
+      if(expired())return choice;
+      const requests=option.requests||[];
+      if(requests.length&&(option.referenceEffect?.plan?.mechanic!=='PHANTOM'||requests.some(r=>r.hiddenUntilActivation||r.key!=='allocation')))continue;
+      const move=runtime.completeAction(state,actor,option);
+      const row=assess(state,move);
+      if(!row||expired())continue;
+      if(row.win)return a;
+      // A direct knockout is not traded for the same number of prizes.
+      if(directKO&&row.taken<=directTaken)continue;
+      const score=row.score-24*a.energyIds.length;
+      if(score>best&&score>-600){best=score;choice=a;}
+    }
+  }
+  return choice;
+}
+
 function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate}){
   const runtime=require('./pokeca_reference_effect_runtime');
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
@@ -1993,7 +2052,9 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   }
   const prepared=chooseMainAttackAttachment(input,normal,runtime,expired);
   if(prepared!==normal)onProgress(prepared,{reason:'typed_main_attack_development',transitions:0,depth:0});
-  const selected=chooseTreeCandidate(input,prepared,runtime,{expired,evaluate,onProgress,onEvaluate});
+  const mid=choosePublicMidRetreat(input,prepared,runtime,expired);
+  if(mid!==prepared)onProgress(mid,{reason:'public_mid_retreat',transitions:0,depth:0});
+  const selected=chooseTreeCandidate(input,mid,runtime,{expired,evaluate,onProgress,onEvaluate});
   const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
   const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
