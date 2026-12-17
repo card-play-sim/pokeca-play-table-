@@ -795,17 +795,45 @@ function evaluatePublicBoardB(state,actor,{resolveUnits}={}){
   coverage:{ownUnknownPokemon:own.unknownPokemon,opponentUnknownPokemon:opp.unknownPokemon,ownEvolutionUnknown:own.evolutionUnknown,opponentEvolutionUnknown:true},
   annotationApproved:false,adoptionApproved:false};
 }
-// C1: stage-sensitive weights for the six measured terms only.
-// Unimplemented control and future-win terms are not fabricated.
-const stageWeights={early:[5,6,4,25,25,25],middle:[10,9,6,25,15,10],late:[15,6,4,20,5,5]};
+// Complete stage weights. Control and prize-route estimates use public field only.
+const stageWeights={early:[5,6,4,25,25,25,10,0],middle:[10,9,6,25,15,10,15,10],late:[15,6,4,20,5,5,15,30]};
+function controlValue(p,q,resolveUnits){
+ const live=[p.active,...p.bench].filter(c=>c&&c.damage<c.hp);
+ let counter=0,check=0,lock=0;
+ for(const c of live){
+  const e=energy(c,resolveUnits);
+  for(const a of c.abilities||[]){
+   const m=a.plan?.mechanic;
+   if(m==='ADRENA_BRAIN'&&!a.plan.ownRocket&&e.units.some(u=>u.includes('悪'))&&c.damage>0)counter+=Math.min(30,c.damage)/30;
+   if(m==='PASSIVE_CHECKUP_COUNTERS')check+=1;
+  }
+  if(c===p.active)for(const a of c.attacks||[]){
+   if(a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&Array.isArray(a.cost)&&!e.unknown&&!deficit(a.cost,e.units)&&q.active&&!readiness(q.active,resolveUnits).ready)lock=1;
+  }
+ }
+ return clamp(.4*Math.min(1,counter/2)+.3*Math.min(1,check)+.3*lock,0,1);
+}
+function routeValue(p,q,resolveUnits){
+ if(!p.active||!q.active)return 0;
+ const e=energy(p.active,resolveUnits);
+ let damage=0;
+ if(!e.unknown)for(const a of p.active.attacks||[]){
+  if(Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&!deficit(a.cost,e.units)&&/^\d+$/.test(String(a.damage))&&!a.plan?.costOverride)damage=Math.max(damage,Number(a.damage));
+ }
+ const remaining=Math.max(1,q.active.hp-q.active.damage);
+ const prize=Math.min(p.prizes,q.active.prizeCount??1);
+ return clamp(Math.min(1,damage/remaining)*prize/Math.max(1,p.prizes),0,1);
+}
 function evaluatePublicBoardC(state,actor,options={}){
  const base=evaluatePublicBoardB(state,actor,options);
- const own=side(state.players.find(p=>p.id===actor),true,options.resolveUnits);
- const opp=side(state.players.find(p=>p.id!==actor),false,options.resolveUnits);
- const stage=options.stage|| (Math.min(own.prizes,opp.prizes)<=2?'late':Math.min(own.prizes,opp.prizes)<=4||Math.max(own.active,opp.active)>=.6?'middle':'early');
+ const p=state.players.find(p=>p.id===actor),q=state.players.find(p=>p.id!==actor);
+ const own=side(p,true,options.resolveUnits),opp=side(q,false,options.resolveUnits);
+ const stage=options.stage||(Math.min(own.prizes,opp.prizes)<=2?'late':Math.min(own.prizes,opp.prizes)<=4||Math.max(own.active,opp.active)>=.6?'middle':'early');
  const keys=['prize','survival','hp','active','reserves','evolution'],old=[.45,.15,.08,.14,.14,.04],weights=stageWeights[stage];
  const terms=Object.fromEntries(keys.map((k,i)=>[k,base.terms[k]/old[i]*weights[i]/100]));
- return {...base,stage,terms,value:clamp(Object.values(terms).reduce((a,b)=>a+b,0),-.95,.95),unimplementedWeight:100-weights.reduce((a,b)=>a+b,0)};
+ terms.control=(controlValue(p,q,options.resolveUnits)-controlValue(q,p,options.resolveUnits))*weights[6]/100;
+ terms.futureWin=(routeValue(p,q,options.resolveUnits)-routeValue(q,p,options.resolveUnits))*weights[7]/100;
+ return {...base,stage,terms,value:clamp(Object.values(terms).reduce((a,b)=>a+b,0),-.95,.95),unimplementedWeight:0};
 }
 return evaluatePublicBoardC;
 
