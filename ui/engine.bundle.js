@@ -9183,13 +9183,14 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
  const control=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&a.cost?.length===1);
  const counterEngine=(profile.openingRoles?.counter||0)>0&&((profile.openingRoles?.checkup||0)>0||(profile.openingRoles?.control||0)>0);
  const repeat=c=>plans(c).some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic));
- const entry=c=>plans(c).some(p=>String(p.mechanic||'').startsWith('ABILITY_ENTRY')||p.fromHand===true||p.trigger==='PLAY_FROM_HAND');
+ const shield=c=>plans(c).some(p=>p.mechanic==='BENCH_NON_RULE_PROTECTION');
+  const entry=c=>plans(c).some(p=>String(p.mechanic||'').startsWith('ABILITY_ENTRY')||p.fromHand===true||p.trigger==='PLAY_FROM_HAND');
  const usefulEvolution=c=>hand.some(x=>x.kind==='pokemon'&&x.evolvesFrom===name(c));
  const prize=c=>c.prizeCount??1;
  const activeScore=c=>Math.min(c.hp||0,220)*0.16-(prize(c)-1)*19+
   (goingFirst?0:lock(c)?100:Math.min(52,quick(c)*0.65))+
   (leads(c)&&!copies(c)?18:0)-(copies(c)&&hand.some(x=>x!==c&&activeAllowed(x))?15:0)-
-  (entry(c)?20:0)-(counter(c)||repeat(c)?15:0);
+  (entry(c)?20:0)-(counter(c)||repeat(c)||shield(c)?15:0);
  const active=hand.filter(activeAllowed).sort((a,b)=>activeScore(b)-activeScore(a))[0];
  if(!active)return null;
  const remaining=hand.filter(c=>c!==active&&c.kind==='pokemon'&&c.basic===true);
@@ -9208,6 +9209,7 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   if(!goingFirst&&lock(c)&&!n)s=Math.max(s,33);
   if(quick(c)>=50&&!n)s=Math.max(s,50);
   if(entry(c))s-=45;
+   if(shield(c)&&!main&&!evolution)s-=85;
   if(prize(c)>1&&!main&&!evolution&&!repeat(c))s-=18;
   return s;
  }
@@ -9447,6 +9449,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
   if (action.type === 'bench_basic') {
     const card = own.hand.find(c => id(c) === action.cardId);
     if (!card) return 0;
+    if(!finishing&&counterDevelopment(own,card,runtime)&&field(own).filter(c=>runtime.record(c)?.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket)).length<2)return 110;
     const evolves = profile.evolutionLines[card.species || card.name] || 0;
     return (!own.bench.length ? 95 : own.bench.length <= 2 ? 22 : -24) +
       (opening ? 12 : 0) + Math.min(24, power(card) * 0.16) +
@@ -10451,6 +10454,7 @@ function chooseTacticalCandidate(input) {
   if(gate.win)return gate.win;
   input={...input,legalActions:gate.actions};
   input=holdCounterEvolution(protectEvolutionAcceleration(conserveSearchBench(avoidLastPokemonSelfKO(input,runtime),runtime),runtime),runtime);
+  input=conserveProtectionBench(input,runtime);
   let chosen=chooseTacticalBase(input,expired);
   const take=a=>{if(input.legalActions.includes(a))chosen=a;};
   try{
@@ -10717,6 +10721,80 @@ function avoidLastPokemonSelfKO(input,runtime){
 
 // With little time left before deck-out, conserve a bench slot and the next
 // draw when a search-only entry has no visible development role.
+// EARLY-MXQ98: printed public threats, not hidden future draws.
+function supportDeploymentNeeded(g,own,enemy,card,runtime){
+ const abilities=c=>runtime.record(c)?.abilities||[];
+ const protect=c=>c&&abilities(c).some(a=>a.plan?.mechanic==='BENCH_NON_RULE_PROTECTION');
+ const brain=c=>abilities(c).some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket);
+ if(!protect(card)||!own.bench.some(c=>hp(c)>0))return true;
+ if(field(own).some(protect))return false;
+ const targets=own.bench.filter(c=>hp(c)>0&&!runtime.record(c)?.facts?.rulePokemon&&!runtime.record(c)?.facts?.teraBenchProtection);
+ if(!targets.length)return false;
+ const ready=field(own).filter(c=>brain(c)&&runtime.energyUnits(c).some(u=>u.includes('悪'))&&hp(c)>0).length;
+ // Checkup and counter transfer can consume remaining HP before we can heal.
+ // They are risk only, never directly prevented by the bench shield.
+ const checkup= [...field(own),...field(enemy)].reduce((n,c)=>n+abilities(c).filter(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&a.plan.target==='bothWithAbility').reduce((m,a)=>m+10*(a.plan.amount||0),0),0);
+ const rivalTransfer=Math.min(field(enemy).filter(c=>brain(c)&&runtime.energyUnits(c).some(u=>u.includes('悪'))&&hp(c)>0).length*30,field(enemy).reduce((n,c)=>n+(c.damage||0)+(abilities(c).length?checkup:0),0));
+ // A shield which can itself be removed before the opposing attack is
+ // not reliable protection. Keep the last-reserve exception above.
+ if(hp(card)<=checkup+rivalTransfer)return false;
+ const near=(cost,units)=>{
+  if(!Array.isArray(cost)||cost.length>5)return true;
+  const typed=cost.filter(t=>!colorless(t)),assigned=Array(units.length).fill(-1);
+  const match=(i,seen)=>units.some((u,j)=>{
+   if(seen.has(j)||!u.includes(typed[i]))return false;
+   seen.add(j);
+   if(assigned[j]>=0&&!match(assigned[j],seen))return false;
+   assigned[j]=i;return true;
+  });
+  let matched=0;
+  for(let i=0;i<typed.length;i++)if(match(i,new Set()))matched++;
+  return typed.length-matched+Math.max(0,cost.length-typed.length-(units.length-matched))<=1;
+ };
+ for(const foe of field(enemy)){
+  if(hp(foe)<=0)continue;
+  const units=runtime.energyUnits(foe);
+  for(const a of runtime.record(foe)?.attacks||[]){
+   const p=a.plan;
+   if(!p||!near(a.cost,units)&&!p.costOverride)continue;
+   let damage=0;
+   if(p.mechanic==='ATTACK_SPLASH_DAMAGE')damage=p.benchDamage;
+   else if(p.mechanic==='ACTIVE_AND_BENCH_DAMAGE')damage=Number(a.damage);
+   else if(p.mechanic==='ATTACK_SPLASH_OWN_BENCH')continue;
+   else if(['ATTACK_COIN_PER_TARGET','ATTACK_OPTIONAL_TYPED_BENCH_SPREAD','ATTACK_RETURN_ENERGY_SPREAD'].includes(p.mechanic))damage=p.amount;
+   else if(p.mechanic==='ATTACK_NAMED_STADIUM_SPREAD')damage=p.amount; // a future stadium is possible, not certain
+   else if(p.mechanic==='ATTACK_SELECTED_ENERGY_DAMAGE')damage=p.amount??(units.filter(u=>!p.type||u.includes(p.type)).length+1)*p.unit;
+   else if(p.mechanic==='ATTACK_REPEAT_TARGET_DAMAGE')damage=p.unit*(p.count??p.amount??Infinity);
+   else if(p.mechanic==='ATTACK_ZONE_DISCARD_DAMAGE'&&p.mode==='optionalEnergyTarget')damage=Infinity; // unknown hand; do not assert exact damage
+   // BENCH_COUNT_DAMAGE hits the active Pokemon, so it earns no shield credit.
+   if(!(damage>0))continue;
+   const wide=['ATTACK_COIN_PER_TARGET','ATTACK_NAMED_STADIUM_SPREAD','ATTACK_OPTIONAL_TYPED_BENCH_SPREAD'].includes(p.mechanic);
+   if(damage>=40||targets.some(c=>{const unavoidable=(abilities(c).length?checkup:0)+rivalTransfer;return hp(c)>unavoidable&&hp(c)<=damage+unavoidable;})||ready===0||wide&&damage*targets.length>30*ready)return true;
+  }
+ }
+ return false;
+}
+function conserveProtectionBench(input,runtime){
+ const {observation:g,legalActions}=input,actor=g?.turnPlayer;
+ if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
+    !legalActions.some(a=>a.type==='end_turn')||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return input;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
+ if(!own?.active||!enemy?.active)return input;
+ const filtered=legalActions.filter(a=>a.type!=='bench_basic'||supportDeploymentNeeded(g,own,enemy,own.hand.find(c=>id(c)===a.cardId),runtime));
+ return filtered.length===legalActions.length?input:{...input,legalActions:filtered};
+}
+// Preparation credit for the first two distinct counter-transfer roles.
+function counterDevelopment(own,target,runtime){
+ if(!target||!runtime.record(target)?.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket))return false;
+ const profile=own.strategyDeckProfile;
+ const brain=c=>runtime.record(c)?.abilities?.some(a=>a.plan?.mechanic==='ADRENA_BRAIN'&&!a.plan.ownRocket);
+ const checkup=field(own).some(c=>runtime.record(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'));
+ const synergy=checkup||profile?.openingRoles?.checkup>0||profile?.openingRoles?.control>0;
+ const supply=profile?.energy?.['悪']||own.hand.filter(c=>c.kind==='energy'&&c.energyType==='悪'&&!c.isSpecial).length;
+ return synergy&&supply>=2&&field(own).filter(c=>brain(c)&&runtime.energyUnits(c).some(u=>u.includes('悪'))&&hp(c)>0).length<2;
+}
+
 function conserveSearchBench(input,runtime){
   const {observation:g,legalActions}=input;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -10776,6 +10854,7 @@ function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
  const board=field(own);
  const engine=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility'));
  const transfer=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket));
+ if(energy.energyType==='悪'&&target!==own.active&&counterDevelopment(own,target,runtime)&&!runtime.energyUnits(target).some(u=>u.includes('悪'))&&runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}).some(u=>u.includes('悪'))&&hp(target)>30&&!earlyCounterExposure(g,own,enemy,target,runtime,expired))return 95;
  if(!engine||!transfer)return 0;
  const before=runtime.energyUnits(target);
  const after=runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]});
@@ -11753,6 +11832,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);
   const proven=require('./pokeca_ai_port').publicTerminalSafety(input.observation,input.observation.turnPlayer,direct);
   if(proven.win){onProgress(proven.win,{reason:'public_terminal_win',transitions:0,depth:0});return proven.win;}
+  input=conserveProtectionBench(input,runtime);
   const normal=preserveItemLockAttack(input,chooseStrategicCandidate(input,true),runtime,expired);
   onProgress(normal,{reason:'public_strategy',transitions:0,depth:0});
   if(expired())return normal;
@@ -11819,7 +11899,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
 
 },"pokeca_effect_data":function(require,module,exports){
