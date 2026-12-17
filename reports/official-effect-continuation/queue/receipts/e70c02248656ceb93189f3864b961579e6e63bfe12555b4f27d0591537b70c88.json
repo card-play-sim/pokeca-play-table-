@@ -1,20 +1,29 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_2B867B2BEA9DEDA0:31519f9b1376c8b818fd09b469a2cc6b5451617dbae9c7bac60a38766f4f94ed",
   "taskFingerprint": "31519f9b1376c8b818fd09b469a2cc6b5451617dbae9c7bac60a38766f4f94ed",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "ac42a07e-0c67-4aeb-a32d-b805e85adee9",
-  "status": "BLOCKED",
+  "executionFingerprint": "fae95a4a804b2666d46cea9970bb7cfbb64fc635fd05228d35b4b10627c57ffb",
+  "attemptId": "c1dbf3ec-d574-4c00-b2e1-43526a96c7f3",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "47048:attack:ビクトリーシンボル:1",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ATTACK_PRIZE_COUNT_WIN",
+        "commands": [
+          "ADD_STATE"
+        ],
+        "status": "SUCCEEDED",
+        "checks": [
+          "LEGAL_ACTION_OR_PASSIVE_GUARD",
+          "INVALID_ACTION_ROLLBACK",
+          "AI_UI_LEGAL_PARITY",
+          "PHYSICAL_CARD_CONSERVATION",
+          "EXACT_SAVE_RESTORE"
+        ]
       }
     ]
   },
-  "checksum": "1d737a40b4c62daf038ba6fa3550eac5f647b97e0c722eace62b70d54ff6bb83"
+  "checksum": "8e15d71b5c668d7fbacf32a293dac2b76bc2ff10099737ff5c550ff95ffc19f2"
 }
