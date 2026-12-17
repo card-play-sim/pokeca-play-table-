@@ -1599,11 +1599,16 @@ function supportDeploymentNeeded(g,own,enemy,card,runtime){
  const rivalTransfer=Math.min(field(enemy).filter(c=>brain(c)&&runtime.energyUnits(c).some(u=>u.includes('悪'))&&hp(c)>0).length*30,field(enemy).reduce((n,c)=>n+(c.damage||0)+(abilities(c).length?checkup:0),0));
  const near=(cost,units)=>{
   if(!Array.isArray(cost)||cost.length>5)return true;
-  const typed=cost.filter(t=>!colorless(t));
-  const match=(i,pool,missing)=>missing<=1&&(i===typed.length?
-    missing+Math.max(0,cost.length-typed.length-pool.length)<=1:
-    match(i+1,pool,missing+1)||pool.some((u,j)=>u.includes(typed[i])&&match(i+1,pool.filter((_,k)=>j!==k),missing)));
-  return match(0,units,0);
+  const typed=cost.filter(t=>!colorless(t)),assigned=Array(units.length).fill(-1);
+  const match=(i,seen)=>units.some((u,j)=>{
+   if(seen.has(j)||!u.includes(typed[i]))return false;
+   seen.add(j);
+   if(assigned[j]>=0&&!match(assigned[j],seen))return false;
+   assigned[j]=i;return true;
+  });
+  let matched=0;
+  for(let i=0;i<typed.length;i++)if(match(i,new Set()))matched++;
+  return typed.length-matched+Math.max(0,cost.length-typed.length-(units.length-matched))<=1;
  };
  for(const foe of field(enemy)){
   if(hp(foe)<=0)continue;
@@ -1615,9 +1620,15 @@ function supportDeploymentNeeded(g,own,enemy,card,runtime){
    if(p.mechanic==='ATTACK_SPLASH_DAMAGE')damage=p.benchDamage;
    else if(p.mechanic==='ACTIVE_AND_BENCH_DAMAGE')damage=Number(a.damage);
    else if(p.mechanic==='ATTACK_SPLASH_OWN_BENCH')continue;
-   else if(p.commands?.includes('DAMAGE')&&(/BENCH|SPREAD|TARGET_DAMAGE/.test(p.mechanic)))damage=p.benchDamage??p.amount??Infinity;
+   else if(['ATTACK_COIN_PER_TARGET','ATTACK_OPTIONAL_TYPED_BENCH_SPREAD','ATTACK_RETURN_ENERGY_SPREAD'].includes(p.mechanic))damage=p.amount;
+   else if(p.mechanic==='ATTACK_NAMED_STADIUM_SPREAD')damage=p.amount; // a future stadium is possible, not certain
+   else if(p.mechanic==='ATTACK_SELECTED_ENERGY_DAMAGE')damage=p.amount??(units.filter(u=>!p.type||u.includes(p.type)).length+1)*p.unit;
+   else if(p.mechanic==='ATTACK_REPEAT_TARGET_DAMAGE')damage=p.unit*(p.count??p.amount??Infinity);
+   else if(p.mechanic==='ATTACK_ZONE_DISCARD_DAMAGE'&&p.mode==='optionalEnergyTarget')damage=Infinity; // unknown hand; do not assert exact damage
+   // BENCH_COUNT_DAMAGE hits the active Pokemon, so it earns no shield credit.
    if(!(damage>0))continue;
-   if(damage>=40||targets.some(c=>hp(c)<=damage+(abilities(c).length?checkup:0)+rivalTransfer)||ready===0)return true;
+   const wide=['ATTACK_COIN_PER_TARGET','ATTACK_NAMED_STADIUM_SPREAD','ATTACK_OPTIONAL_TYPED_BENCH_SPREAD'].includes(p.mechanic);
+   if(damage>=40||targets.some(c=>hp(c)<=damage+(abilities(c).length?checkup:0)+rivalTransfer)||ready===0||wide&&damage*targets.length>30*ready)return true;
   }
  }
  return false;
