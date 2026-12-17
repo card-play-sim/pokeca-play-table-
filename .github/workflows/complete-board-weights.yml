@@ -3,7 +3,7 @@ on:
   push:
     branches: [release/complete-board-weights-20261218]
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -31,8 +31,3 @@ jobs:
             ui/engine.bundle.js
             ui/teacher-pro-worker.js
             sw.js
-      - run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-          git add ui/engine.bundle.js ui/teacher-pro-worker.js sw.js
-          git diff --cached --quiet || (git commit -m "Build complete board weights release assets" && git push)
