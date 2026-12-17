@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [A, B, C]
+        mode: [C, D]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,7 +20,9 @@ jobs:
       - run: node --test research/teacher-ai/teacher-public-board-b.test.cjs
       - name: Tournament smoke
         run: |
-          if [ "${{ matrix.mode }}" = C ]; then
+          if [ "${{ matrix.mode }}" = D ]; then
+            node research/teacher-ai/teacher-public-benchmark.cjs 4 0 --holdout --board-d
+          elif [ "${{ matrix.mode }}" = C ]; then
             node research/teacher-ai/teacher-public-benchmark.cjs 4 0 --holdout --board-c
           elif [ "${{ matrix.mode }}" = B ]; then
             node research/teacher-ai/teacher-public-benchmark.cjs 4 0 --holdout --board-b
