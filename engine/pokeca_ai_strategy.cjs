@@ -1597,6 +1597,9 @@ function supportDeploymentNeeded(g,own,enemy,card,runtime){
  // They are risk only, never directly prevented by the bench shield.
  const checkup= [...field(own),...field(enemy)].reduce((n,c)=>n+abilities(c).filter(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&a.plan.target==='bothWithAbility').reduce((m,a)=>m+10*(a.plan.amount||0),0),0);
  const rivalTransfer=Math.min(field(enemy).filter(c=>brain(c)&&runtime.energyUnits(c).some(u=>u.includes('悪'))&&hp(c)>0).length*30,field(enemy).reduce((n,c)=>n+(c.damage||0)+(abilities(c).length?checkup:0),0));
+ // A shield which can itself be removed before the opposing attack is
+ // not reliable protection. Keep the last-reserve exception above.
+ if(hp(card)<=checkup+rivalTransfer)return false;
  const near=(cost,units)=>{
   if(!Array.isArray(cost)||cost.length>5)return true;
   const typed=cost.filter(t=>!colorless(t)),assigned=Array(units.length).fill(-1);
@@ -1628,7 +1631,7 @@ function supportDeploymentNeeded(g,own,enemy,card,runtime){
    // BENCH_COUNT_DAMAGE hits the active Pokemon, so it earns no shield credit.
    if(!(damage>0))continue;
    const wide=['ATTACK_COIN_PER_TARGET','ATTACK_NAMED_STADIUM_SPREAD','ATTACK_OPTIONAL_TYPED_BENCH_SPREAD'].includes(p.mechanic);
-   if(damage>=40||targets.some(c=>hp(c)<=damage+(abilities(c).length?checkup:0)+rivalTransfer)||ready===0||wide&&damage*targets.length>30*ready)return true;
+   if(damage>=40||targets.some(c=>{const unavoidable=(abilities(c).length?checkup:0)+rivalTransfer;return hp(c)>unavoidable&&hp(c)<=damage+unavoidable;})||ready===0||wide&&damage*targets.length>30*ready)return true;
   }
  }
  return false;
