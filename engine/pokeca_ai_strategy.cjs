@@ -2391,7 +2391,8 @@ function choosePublicCounterEngine(input,closing,normal,runtime,expired=()=>fals
   if(runtime.previewAIReplyThreat(end.reply,enemy.id,{expired,limit:12})!=='no_direct_win_found'||expired())return null;
   // Account for the next legal holder on a fresh decision, rather than
   // spending the same ability twice or assuming the opponent passes.
-  return row.score;
+  const saved=base.reply?field(rp).filter(c=>!field(base.reply.players.find(x=>x.id===actor)).some(x=>id(x)===id(c))).reduce((v,c)=>v+prizes(c),0):0;
+  return row.score+saved*1000;
  };
  let best=normal,bestScore=0;
  if(current){
