@@ -1,20 +1,34 @@
 {
   "jobId": "OFFICIAL_SHARED_EFFECT_C223228FB7430928:92b726dc5d87e81bfa07c123814d3baf1a3b6b48b668ca5d559626c3443c049d",
   "taskFingerprint": "92b726dc5d87e81bfa07c123814d3baf1a3b6b48b668ca5d559626c3443c049d",
-  "executionFingerprint": "c072e802ff0ec59c12f8615bdbcce21a6e5316eb69612923710e5c511ad92974",
-  "attemptId": "879bad5f-bdb2-43bf-a265-c4f6fd6b0ac0",
-  "status": "BLOCKED",
+  "executionFingerprint": "4673b83d19e632e10665c8547ac92928f5ff353dc4af1b565b2456f45f294709",
+  "attemptId": "3d8a906c-6b68-4e9e-9c0a-a6c05728d350",
+  "status": "SUCCEEDED",
   "result": {
-    "status": "BLOCKED",
+    "status": "SUCCEEDED",
     "stage": "REGISTERED_ENGINE_INTEGRATION_CHECK_NOT_NEW_SEMANTIC_APPROVAL",
-    "reason": "REVIEW_CASE_RESULTS",
     "cases": [
       {
         "slot": "45274:ability:きんきゅうしんか:0",
-        "status": "BLOCKED",
-        "reason": "OFFICIAL_REFERENCE_NOT_REGISTERED"
+        "mechanic": "ABILITY_SELF_EVOLUTION",
+        "commands": [
+          "SEARCH_DECK",
+          "EVOLVE",
+          "SHUFFLE_DECK"
+        ],
+        "status": "SUCCEEDED",
+        "details": {
+          "scenarios": [
+            {
+              "allowed": false
+            },
+            {
+              "allowed": true
+            }
+          ]
+        }
       }
     ]
   },
-  "checksum": "900dc1c5c77ddd888ac38d78e1fdca050e18cbc1b712be02c08f4ba1c6111b4d"
+  "checksum": "65f2a06d23ce7171410e3a8b6d6ca407617bf75cfbf27e038cf224df75c4fcaf"
 }
