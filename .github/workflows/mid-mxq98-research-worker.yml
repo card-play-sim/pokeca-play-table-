@@ -6,6 +6,7 @@ on:
       - '.github/workflows/mid-mxq98-research-worker.yml'
       - 'research/teacher-ai/mid-mxo7-real-worker.js'
       - 'research/teacher-ai/mid-mxo7-future-counter-canonical.cjs'
+      - 'research/teacher-ai/mid-mxq98-survival.cjs'
       - 'engine/pokeca_ai_strategy.cjs'
       - 'engine/pokeca_reference_effect_runtime.cjs'
       - 'research/teacher-ai/mid-mxo7-standard-early-regression.cjs'
@@ -48,6 +49,8 @@ jobs:
           mkdir -p artifacts/mid-mxq98
           sha256sum ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json > artifacts/mid-mxq98/generated-sha256.txt
           git diff --stat > artifacts/mid-mxq98/generated-diff.txt
+      - name: Fifth report survival fixtures
+        run: node research/teacher-ai/mid-mxq98-survival.cjs
       - name: Baseline comparison on current main
         run: |
           git fetch --depth=1 origin main
