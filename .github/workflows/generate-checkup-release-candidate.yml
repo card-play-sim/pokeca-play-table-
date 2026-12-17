@@ -1,0 +1,32 @@
+name: Generate checkup scope release candidate
+on:
+  push:
+    branches: [staging/checkup-knockout-turn-scope-20261217]
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reproduce locally verified release tree on isolated output branch
+        run: |
+          cp .github/checkup-author.patch /tmp/checkup-author.patch
+          git fetch --depth=1 origin ae97382c9a4cdcb1ce9aaf1cc9d32d3ae18e154c
+          git checkout --detach ae97382c9a4cdcb1ce9aaf1cc9d32d3ae18e154c
+          git apply --check /tmp/checkup-author.patch
+          git apply /tmp/checkup-author.patch
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-pwa-release.cjs
+          node tests/checkup-knockout-turn-scope.test.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          git add engine/pokeca_reference_effect_runtime.cjs index.html sw.js ui/engine.bundle.js ui/mobile.js tests/checkup-knockout-turn-scope.test.cjs
+          test "$(git write-tree)" = a330a200dc7b7228e8d99fdb7d3e3170dfa7f1f5
+          git -c user.name=release-generator -c user.email=release-generator@users.noreply.github.com commit -m "Generate checked candidate: distinguish Pokemon Checkup knockouts"
+          git push origin HEAD:refs/heads/generated/checkup-knockout-turn-scope-20261217
