@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('ui/engine.bundle.js','utf8');
 function once(s,from,to){assert.equal(s.split(from).length,2,'test hook anchor '+from);return s.replace(from,to)}
-let code=once(source,'module.exports = { choosePublicNextTurnSafety','module.exports = { futureCounterReadyAfterPublicReply, roleAttachmentGain, preservePublicSplashRoleAttachment, choosePublicNextTurnSafety');
+let code=once(source,'module.exports = { supportDeploymentNeeded,','module.exports = { futureCounterReadyAfterPublicReply, roleAttachmentGain, preservePublicSplashRoleAttachment, choosePublicCounterEngine, holdCounterEvolution, choosePublicControlExit, supportDeploymentNeeded,');
 code=once(code,'window.Pokeca={','window.__midTest={runtime:req("pokeca_reference_effect_runtime"),strategy:req("pokeca_ai_strategy")};window.Pokeca={');
 const ctx={window:{},performance,console,setTimeout};
 vm.runInNewContext(code,ctx,{timeout:30000});
