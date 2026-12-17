@@ -56,7 +56,7 @@ function test(kind,expected){
  assert.equal(actual,expected,kind+' next-turn readiness');
  const gain=strategy.roleAttachmentGain(o,own,foe,a,holder,own.hand[a.cardIndex],runtime,()=>false);
  // Current main gives the early counter-development guard priority (95); readiness assertions above remain mandatory.
- assert.equal(gain,95,kind+' independently reproduced current main role score');
+ assert.equal(gain,kind==='lethal'?100:expected?90:0,kind+' differentiated role score');
  assert.equal(strategy.futureCounterReadyAfterPublicReply(end.reply,'ai',id(holder),runtime,()=>true),false,kind+' expired');
  assert.equal(JSON.stringify(end.reply),frozen,kind+' reply unchanged');
  assert.equal(JSON.stringify(g),pristine,kind+' live state unchanged');
