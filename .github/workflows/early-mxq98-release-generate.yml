@@ -1,0 +1,67 @@
+name: EARLY-MXQ98 atomic release generation
+on:
+  push:
+    branches: [release/early-mxq98-build]
+    paths: ['.github/workflows/early-mxq98-release-generate.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/release/early-mxq98-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify audited source and regenerate
+        run: |
+          set -euo pipefail
+          test "$(git hash-object engine/pokeca_ai_strategy.cjs)" = "99767595e711e14501ce2df9ad1b59ddab3c6f6c"
+          node scripts/build-effect-extensions.cjs --check
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-teacher-browser.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node scripts/check-reference-bundle-sync.cjs
+          git diff --exit-code -- . ':(exclude)ui/engine.bundle.js' ':(exclude)ui/teacher-pro-worker.js' ':(exclude)sw.js' ':(exclude)data/reference-effects/plans.json'
+      - uses: actions/download-artifact@v4
+        with:
+          name: early-mxq98-build-worker-evidence
+          run-id: 50047961039
+          github-token: ${{ github.token }}
+          path: /tmp/audited-early-mxq98
+      - name: Verify exact audited product bytes
+        run: |
+          set -euo pipefail
+          manifest=/tmp/audited-early-mxq98/artifacts/early-mxq98/generated-sha256.txt
+          test "$(wc -l < "$manifest")" -eq 4
+          sha256sum -c "$manifest"
+          cmp engine/pokeca_ai_strategy.cjs /tmp/audited-early-mxq98/engine/pokeca_ai_strategy.cjs
+          cmp ui/engine.bundle.js /tmp/audited-early-mxq98/ui/engine.bundle.js
+          cmp ui/teacher-pro-worker.js /tmp/audited-early-mxq98/ui/teacher-pro-worker.js
+          cmp sw.js /tmp/audited-early-mxq98/sw.js
+      - name: Save atomic clean product branch only
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "e3c4b148945157ae638340866718f8254d37782b"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git worktree add -b release/early-mxq98 /tmp/early-mxq98-product e3c4b148945157ae638340866718f8254d37782b
+          for f in engine/pokeca_ai_strategy.cjs ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json; do
+            cp "$f" "/tmp/early-mxq98-product/$f"
+          done
+          cd /tmp/early-mxq98-product
+          git add -- engine/pokeca_ai_strategy.cjs ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json
+          git diff --cached --stat
+          git commit -m 'EARLY-MXQ98 001/002 exact audited production release'
+          git rev-parse HEAD
+          git push origin HEAD:refs/heads/release/early-mxq98
