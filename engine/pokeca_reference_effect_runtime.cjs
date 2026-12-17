@@ -786,8 +786,23 @@ function resolveAbilityKnockouts(g,actor,plan){
 function typedKnockoutRecord(r,type){
  return r?.category==='pokemon'&&(type==='rocket'?r.name.startsWith('ロケット団の'):type==='mega'&&r.facts.rulePokemon===true&&r.facts.prizeCount===3&&r.name.startsWith('メガ')&&r.name.endsWith('ex'));
 }
+// Checkup belongs to neither player's turn even though the turn counter has
+// not advanced yet. Legacy saves did not annotate knockout phase; their
+// public Checkup effect receipts still establish the same history boundary.
+function previousOpponentTurnKnockouts(g,actor){
+ const turn=g.turnNumber-1,result=[];
+ let inCheckup=false;
+ for(const e of g.history){
+  if(e.turnNumber!==turn)continue;
+  const d=e.details;
+  if(e.type==='effect_command'&&(d?.command==='CHECKUP_COIN_FLIP'||['POKEMON_CHECKUP_POISON','POKEMON_CHECKUP_BURN','PASSIVE_CHECKUP_COUNTERS'].includes(d?.mechanic)))inCheckup=true;
+  if(e.type==='knockout'&&d?.knockoutPhase==='pokemon_checkup')inCheckup=true;
+  if(!inCheckup&&e.type==='knockout'&&d?.targetPlayerId===actor)result.push(e);
+ }
+ return result;
+}
 function wasTypedKnockout(g,actor,type){
- return g.history.some(e=>e.turnNumber===g.turnNumber-1&&e.type==='knockout'&&e.details?.targetPlayerId===actor&&typeof e.details.referenceKnockoutInstanceId==='string'&&typedKnockoutRecord(records.get(String(e.details.referenceKnockoutPrintId)),type));
+ return previousOpponentTurnKnockouts(g,actor).some(e=>typeof e.details.referenceKnockoutInstanceId==='string'&&typedKnockoutRecord(records.get(String(e.details.referenceKnockoutPrintId)),type));
 }
 
 // Require the actual knockout, not merely damage, a counter effect, or a
@@ -808,7 +823,7 @@ function wasAttackDamageKnockout(g,actor,opponentId,team){
  }
  return false;
 }
-function wasKnockedOut(g,actor){return g.history.some(e=>e.turnNumber===g.turnNumber-1&&e.type==='knockout'&&e.details?.targetPlayerId===actor);}
+function wasKnockedOut(g,actor){return previousOpponentTurnKnockouts(g,actor).length>0;}
 function enabledAbilities(g,card){return record(card)?.abilities.filter(a=>connected(a.plan)&&abilityEnabled(g,card,a))||[];}
  // A continuous type ability is field-only. All callers use the current state,
  // not a cached card.types value that can survive movement or suppression.
@@ -6443,7 +6458,11 @@ function completeReferenceTurn(g,actor){
    }
    if(hasSpecialCondition(mon,'PARALYZED')&&p.id===actor)recover('PARALYZED');
   }
-  if(applyCheckupAbilities(g)||changed)functions().Core.resolveKnockouts(g,actor);
+  if(applyCheckupAbilities(g)||changed){
+   const start=g.history.length;
+   functions().Core.resolveKnockouts(g,actor);
+   for(const e of g.history.slice(start))if(e.type==='knockout')e.details.knockoutPhase='pokemon_checkup';
+  }
  }
  if(g.status==='finished'){delete g.referenceCheckupTurn;delete g.referenceAttackTurnPending;return;}
  if(g.pendingReferenceChoice||g.pendingPrizeSelection||queueZeroDiscard(g)){g.referenceAttackTurnPending=actor;return;}
