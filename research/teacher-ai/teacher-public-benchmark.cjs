@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {evaluatePublicBoardB,evaluatePublicBoardC}=require('./teacher-public-board-b.cjs');
 // Default A is unchanged; B is opt-in and writes separate artifacts.
-const boardMode=process.argv.includes('--board-d')?'D':process.argv.includes('--board-c')?'C':process.argv.includes('--board-b')?'B':'A';
+const boardMode=process.argv.includes('--board-e')?'E':process.argv.includes('--board-d')?'D':process.argv.includes('--board-c')?'C':process.argv.includes('--board-b')?'B':'A';
 const selectionStats={decisions:0,treeProposals:0,treeRetained:0,treeOverridden:0,changedFromStrategy:0,reasons:{}};
 const evaluationStats={calls:0,errors:0,nonzero:0,stages:{},firstError:null};
 const {loadTournamentDecks}=require('./teacher-real-match-smoke.cjs');
@@ -16,13 +16,19 @@ const holdoutSources=[
 ];
 const bundle=fs.readFileSync('ui/engine.bundle.js','utf8');
 const context={window:{},performance,setTimeout};
-vm.runInNewContext(bundle,context);
+let experimentalBundle=bundle;
+if(boardMode==='E'){
+ const old='if(pro)bestScore=Math.max(bestScore,root.score+12);';
+ assert.equal(bundle.split(old).length,2,'expected exactly one tree threshold');
+ experimentalBundle=bundle.replace(old,'if(pro)bestScore=Math.max(baseline+18,root.score+3);');
+}
+vm.runInNewContext(experimentalBundle,context);
 const E=context.window.Pokeca;
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const actorOf=s=>s.pendingPrizeSelection?.playerId||s.pendingReferenceChoice?.playerId||s.turnPlayer;
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const evaluate=(state,id,stage)=>{evaluationStats.calls++;try{const r=((boardMode==='C'||boardMode==='D')?evaluatePublicBoardC(state,id,{stage}):boardMode==='B'?evaluatePublicBoardB(state,id):evaluateTeacherBoard(state,id));if(r.value!==0)evaluationStats.nonzero++;if(r.stage)evaluationStats.stages[r.stage]=(evaluationStats.stages[r.stage]||0)+1;return r.value*(boardMode==='D'?2:1);}catch(e){evaluationStats.errors++;evaluationStats.firstError??=String(e);return 0;}};
-const evaluatorFor=q=>{if(boardMode!=='D')return evaluate;let stage;try{stage=evaluatePublicBoardC(q.observation,q.observation.turnPlayer).stage;}catch{}return (state,id)=>evaluate(state,id,stage);};
+const evaluate=(state,id,stage)=>{evaluationStats.calls++;try{const r=((boardMode==='C'||['D','E'].includes(boardMode))?evaluatePublicBoardC(state,id,{stage}):boardMode==='B'?evaluatePublicBoardB(state,id):evaluateTeacherBoard(state,id));if(r.value!==0)evaluationStats.nonzero++;if(r.stage)evaluationStats.stages[r.stage]=(evaluationStats.stages[r.stage]||0)+1;return r.value*(boardMode==='D'?2:1);}catch(e){evaluationStats.errors++;evaluationStats.firstError??=String(e);return 0;}};
+const evaluatorFor=q=>{if(!['D','E'].includes(boardMode))return evaluate;let stage;try{stage=evaluatePublicBoardC(q.observation,q.observation.turnPlayer).stage;}catch{}return (state,id)=>evaluate(state,id,stage);};
 const stats=values=>{
  const times=values.slice().sort((a,b)=>a-b);
  const q=p=>times[Math.ceil(times.length*p)-1]??null;
@@ -124,7 +130,7 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
 async function main(){
  const args=process.argv.slice(2);
  const holdout=args.includes('--holdout');
- const [count='4',start='0']=args.filter(a=>a!=='--holdout'&&a!=='--board-b'&&a!=='--board-c'&&a!=='--board-d');
+ const [count='4',start='0']=args.filter(a=>a!=='--holdout'&&a!=='--board-b'&&a!=='--board-c'&&a!=='--board-d'&&a!=='--board-e');
  const requested=Number(count),offset=Number(start);
  assert(Number.isSafeInteger(requested)&&requested>0&&requested%4===0);
  assert(Number.isSafeInteger(offset)&&offset>=0&&offset%4===0);
@@ -148,7 +154,7 @@ async function main(){
   unfinished:rows.filter(m=>!m.finished).length
  });
  const allTurns=matches.flatMap(m=>m.turns);
- const report={boardMode,evaluationStats,selectionStats,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
+ const report={boardMode,experimentalBundleSha256:crypto.createHash('sha256').update(experimentalBundle).digest('hex'),evaluationStats,selectionStats,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
   timing:{pro:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),standard:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
