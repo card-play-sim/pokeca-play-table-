@@ -1716,7 +1716,7 @@ function roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired){
  const board=field(own);
  const engine=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility'));
  const transfer=board.some(c=>abilities(c).some(x=>x.plan?.mechanic==='ADRENA_BRAIN'&&!x.plan.ownRocket));
- if(energy.energyType==='悪'&&target!==own.active&&counterDevelopment(own,target,runtime)&&!runtime.energyUnits(target).some(u=>u.includes('悪'))&&runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}).some(u=>u.includes('悪'))&&hp(target)>30&&!earlyCounterExposure(g,own,enemy,target,runtime,expired))return 95;
+ if(g.turnNumber<=8&&!engine&&energy.energyType==='悪'&&target!==own.active&&counterDevelopment(own,target,runtime)&&!runtime.energyUnits(target).some(u=>u.includes('悪'))&&runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]}).some(u=>u.includes('悪'))&&hp(target)>30&&!earlyCounterExposure(g,own,enemy,target,runtime,expired))return 95;
  if(!engine||!transfer)return 0;
  const before=runtime.energyUnits(target);
  const after=runtime.energyUnits({...target,energyCards:[...(target.energyCards||[]),energy]});
