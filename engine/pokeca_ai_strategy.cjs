@@ -2342,7 +2342,9 @@ function choosePublicCounterEngine(input,closing,normal,runtime,expired=()=>fals
   const {from,to,n}=row;
   if(keepLock&&to===enemy.active)continue;
   const nearKO=hp(from)<=printedCheckup+enemyCapacity&&hp(from)+n>printedCheckup+enemyCapacity;
-  const heal=n*(powered(from)?1.5:1)+(nearKO?90+20*prizes(from):0);
+  const checkupRisk=abilities(from).length>0&&hp(from)<=printedCheckup;
+  const checkupSaved=checkupRisk&&hp(from)+n>printedCheckup;
+  const heal=n*(powered(from)?1.5:1)+(nearKO?90+20*prizes(from):0)+(checkupSaved?600+100*prizes(from):checkupRisk?80:0);
   const focus=powered(to)?45:brain(to)?25:0;
   const finish=hp(to)-n<=ownCapacity+printedCheckup?25:0;
   const attackSetup=baseHit&&to===enemy.active&&baseHit.damage<hp(to)&&baseHit.damage+n>=hp(to)?100:0;
@@ -2415,7 +2417,8 @@ function choosePublicControlExit(input,normal,runtime,expired=()=>false,allowPro
  const opts={evaluateKnockout:true,publicEnergyMove:true};
  const attacks=legalActions.filter(a=>a.type==='attack_turn');
  const retreats=legalActions.filter(a=>a.type==='retreat');
- if(!retreats.length||attacks.length>8||retreats.length>12)return normal;
+ const switches=own.active.referenceCannotRetreatTurn===g.turnNumber?legalActions.filter(a=>['play_item','play_supporter','use_ability','use_stadium'].includes(a.type)&&effectPlan(own,a,runtime)?.commands?.includes('SWITCH')):[];
+ if((!retreats.length&&!switches.length)||attacks.length>8||retreats.length+switches.length>12)return normal;
  const attackOption=(state,a)=>{
   const p=state.players.find(x=>x.id===actor);
   return runtime.pokemonActions(state,actor,id(p.active)).find(x=>x.kind==='attack'&&x.action.attackIndex===a.attackIndex&&
@@ -2509,7 +2512,7 @@ function choosePublicControlExit(input,normal,runtime,expired=()=>false,allowPro
   if(!stay?.locked)return normal;
  }
  let best=null;
- for(const a of retreats){
+ for(const a of [...retreats,...switches]){
   if(expired())return normal;
   const state=runtime.previewAITransition(g,actor,a,{tactical:true});
   if(!state)continue;
