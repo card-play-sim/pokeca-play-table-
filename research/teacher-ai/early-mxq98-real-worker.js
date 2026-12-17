@@ -82,11 +82,11 @@ async function runEarlyWorkerRegression(){
    const mon=r=>{const c=take(r);return {...c,cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]}};
    if(p.id==="ai"){
     p.active=mon(kind==="hold"?shay:morg);
-    p.bench=kind==="hold"?[mon(morg),mon(monkey),mon(snow)]:kind==="second"?[mon(monkey),mon(monkey),mon(snow),mon(yvel)]:kind==="place"?[mon(monkey),mon(snow)]:[mon(monkey),mon(snow),mon(shay),mon(yvel)];
-    p.hand=kind==="hold"?[take(grim)]:kind==="place"?[take(monkey),take(shay)]:[take(dark)];
+    p.bench=kind==="hold"?[mon(morg),mon(monkey),mon(snow)]:kind==="second"?[mon(monkey),mon(monkey),mon(snow),mon(yvel)]:(kind==="place"||kind==="needed")?[mon(monkey),mon(snow)]:[mon(monkey),mon(snow),mon(shay),mon(yvel)];
+    p.hand=kind==="hold"?[take(grim)]:kind==="place"?[take(monkey),take(shay)]:kind==="needed"?[take(shay)]:[take(dark)];
     if(kind==="second"){p.bench[0].energyCards=[take(dark)];p.bench[0].energies=["悪"];}
     if(kind!=="hold")p.bench[0].damage=10;
-   }else{p.active=mon(kind==="place"?morg:yvel);p.bench=[mon(imp)];p.hand=[];}
+   }else{p.active=mon(kind==="needed"?grim:kind==="place"?morg:yvel);p.bench=[mon(imp)];p.hand=[];if(kind==="needed"){p.active.energyCards=[take(dark),take(dark)];p.active.energies=["悪","悪"];}}
    p.prizeCards=pool.splice(-6);p.deck=pool;p.discard=[];p.prizes=6;
    p.normalEnergyAttached=false;p.turnLimits={supporterUsed:false,abilityUses:{}};
   }
@@ -157,6 +157,9 @@ async function runEarlyWorkerRegression(){
    assert(firstAttack&&secondAttack,mode+" reserve attacks did not continue "+JSON.stringify(reserveActions));
    rows.push({mode,label:"two-turn reserve summary",actions:reserveActions,elapsed:performance.now()-reserveStart});
 
+   const needed=roleSetup("needed"),ni=menu(needed),na=await choose(ni,mode,"required shield with unpowered counter and real splash");
+   assert(na.type==="bench_basic"&&ni.observation.players.find(p=>p.id==="ai").hand.find(c=>c.id===na.cardId)?.name==="シェイミ",mode+" missed needed shield "+JSON.stringify(na));
+   await apply(needed,na,"required shield");
    const place=roleSetup("place"),pi=menu(place),pa=await choose(pi,mode,"prioritize second counter over unneeded shield");
    assert(pa.type==="bench_basic"&&pi.observation.players.find(p=>p.id==="ai").hand.find(c=>c.id===pa.cardId)?.name==="マシマシラ",mode+" second counter placement "+JSON.stringify(pa));
    await apply(place,pa,"second counter placement");
