@@ -48,6 +48,20 @@ jobs:
           mkdir -p artifacts/mid-mxq98
           sha256sum ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json > artifacts/mid-mxq98/generated-sha256.txt
           git diff --stat > artifacts/mid-mxq98/generated-diff.txt
+      - name: Baseline comparison on current main
+        run: |
+          git fetch --depth=1 origin main
+          git worktree add --detach /tmp/mxq98-main FETCH_HEAD
+          mkdir -p /tmp/mxq98-main/research/teacher-ai
+          cp research/teacher-ai/mid-mxo7-future-counter-canonical.cjs /tmp/mxq98-main/research/teacher-ai/
+          cd /tmp/mxq98-main
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          set +e
+          node research/teacher-ai/mid-mxo7-future-counter-canonical.cjs > "$GITHUB_WORKSPACE/artifacts/mid-mxq98/main-baseline.txt" 2>&1
+          status=$?
+          cat "$GITHUB_WORKSPACE/artifacts/mid-mxq98/main-baseline.txt"
+          echo "MAIN_BASELINE_EXIT=$status"
       - name: Canonical next-turn role and existing terminal regression
         run: |
           set -euo pipefail
