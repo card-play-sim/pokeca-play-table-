@@ -158,6 +158,7 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  add('counter evolution: visible multi-prize knockout increases legal preparation value',evoScore(targetState)>evoScore(evoInput.observation));
 
 
+{
  // Report 5: canonical catalog cards plus controlled threshold variations.
  // These are constructed regressions, not a reconstruction of the log.
  const strategy=require('../../engine/pokeca_ai_strategy.cjs');
@@ -191,4 +192,5 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  add('report 5: high damage preserves legal shield',strategy.conserveProtectionBench(i5,shadow(40)).legalActions.includes(a5));
  add('report 5: immutable public observation',JSON.stringify(i5)===before5);
 
+}
 console.log(JSON.stringify(results,null,2));if(results.some(r=>!r.pass))process.exitCode=1;
