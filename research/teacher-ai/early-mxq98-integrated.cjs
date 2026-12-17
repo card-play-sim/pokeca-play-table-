@@ -167,9 +167,10 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  const snow=find('ユキメノコ',r=>r.abilities.some(a=>a.plan.mechanic==='PASSIVE_CHECKUP_COUNTERS'));
  const grim=find('マリィのオーロンゲex');
  const dark=records.find(r=>r.officialCardId==='49465');
- const bind=(r,ident)=>({id:ident,cardId:ident,name:r.name,species:r.name,kind:'pokemon',basic:!!r.facts.basic,hp:r.facts.hp||100,damage:0,energyCards:[],energies:[],attacks:r.attacks,abilities:r.abilities,validationReference:{officialCardId:r.officialCardId}});
+ const ref=r=>({officialCardId:r.officialCardId,officialName:r.name,set:r.set,cardNumber:r.cardNumber,sourceSha256:r.source.sha256,imageSourceUrl:r.imageSourceUrl,adopted:false});
+ const bind=(r,ident)=>({id:ident,cardId:ident,name:r.deckName,species:r.name,kind:'pokemon',basic:!!r.facts.basic,hp:r.facts.hp||100,damage:0,energyCards:[],energies:[],attacks:r.attacks,abilities:r.abilities,validationReference:ref(r)});
  const shield=bind(shay,'shield'),m1=bind(brain,'m1'),m2=bind(brain,'m2'),ice=bind(snow,'ice'),baseMon=bind(dragon,'dragon'),op=bind(grim,'grim');
- m1.energyCards=[{id:'dark',kind:'energy',energyType:'悪',validationReference:{officialCardId:dark.officialCardId}}];m1.energies=['悪'];
+ m1.energyCards=[{id:'dark',kind:'energy',name:dark.deckName,energyType:'悪',validationReference:ref(dark)}];m1.energies=['悪'];
  const own5={id:'ai',active:baseMon,bench:[m1],hand:[shield,m2],discard:[],prizes:6,strategyDeckProfile:{size:60,energy:{悪:8},openingRoles:{counter:2,checkup:1},evolutionLines:{}}};
  const enemy5={id:'you',active:op,bench:[],hand:[],discard:[],prizes:6};
  const g5={referenceEffectValidation:true,turnPlayer:'ai',turnNumber:5,players:[own5,enemy5]};
