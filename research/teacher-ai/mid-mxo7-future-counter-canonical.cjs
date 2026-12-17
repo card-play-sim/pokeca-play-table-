@@ -127,3 +127,26 @@ function dangerProof(kind){
 }
 dangerProof('danger');
 dangerProof('avoidableDanger');
+
+function mxq98Survival(nF,nM){
+ const g=fixture('checkup'),p=g.players.find(x=>x.id==='ai');
+ const take=r=>{const i=p.deck.findIndex(c=>String(c.validationReference?.officialCardId)===String(r.officialCardId));assert(i>=0,r.name);return p.deck.splice(i,1)[0]};
+ const make=(r,energy=0,damage=0)=>{const c=take(r);return {...c,cardId:id(c),enteredTurn:3,damage,energyCards:Array.from({length:energy},()=>take(dark)),energies:Array(energy).fill('悪')}};
+ const holder=p.bench.find(c=>c.name===m.name);holder.energyCards=[take(dark)];holder.energies=['悪'];holder.damage=m.facts.hp-10;
+ for(let i=1;i<nF;i++)p.bench.push(make(f));
+ for(let i=1;i<nM;i++)p.bench.push(make(m,1));
+ const input=P.getAIPolicyOptions(g,'ai'),o=input.observation,pass=input.legalActions.find(a=>a.type==='end_turn');
+ assert(pass,'legal pass');
+ const moves=input.legalActions.filter(a=>a.type==='use_ability'&&a.selections?.source?.[0]===id(holder));
+ assert(moves.length,'legal rescue menu');
+ const frozen=JSON.stringify(g),start=performance.now();
+ const chosen=strategy.choosePublicCounterEngine(input,pass,pass,runtime,()=>false);
+ assert(input.legalActions.includes(chosen),'legal selection');
+ assert.equal(chosen.selections?.source?.[0],id(holder),'MXQ98 endangered holder priority');
+ const next=runtime.previewAITransition(o,'ai',chosen,{tactical:true});
+ assert(next,'canonical rescue transition');
+ assert.equal(JSON.stringify(g),frozen,'live state unchanged');
+ assert.equal(strategy.choosePublicCounterEngine(input,pass,pass,runtime,()=>true),pass,'timeout');
+ return {nF,nM,ms:performance.now()-start};
+}
+console.log('MID_MXQ98_SURVIVAL',JSON.stringify([1,2].flatMap(f=>[1,2,3].map(m=>mxq98Survival(f,m)))));
