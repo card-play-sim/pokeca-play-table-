@@ -2161,7 +2161,17 @@ function holdCounterEvolution(input,runtime){
  const kept=legalActions.filter(a=>{
    if(a.type!=='evolve')return true;
    const target=field(own).find(c=>id(c)===a.targetInstanceId),next=own.hand.find(c=>id(c)===a.cardId);
-   if(!target||!next||target===own.active||hp(target)<=60||runtime.record(target)?.abilities?.length)return true;
+   if(!target||!next)return true;
+   const passive=c=>(runtime.record(c)?.abilities||[]).filter(x=>x.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'&&x.plan.target==='bothWithAbility').reduce((n,x)=>n+Math.max(0,Number(x.plan.amount)||0)*10,0);
+   const extra=passive(next)-passive(target);
+   if(extra>0){
+    const total=field(own).concat(field(foe)).reduce((n,c)=>n+passive(c),0);
+    const endangered=field(own).filter(c=>c!==target&&runtime.record(c)?.abilities?.length&&hp(c)>total&&hp(c)<=total+extra);
+    // Only suppress when the additional passive creates a new immediate
+    // own knockout and no currently legal counter move can rescue that card.
+    if(endangered.some(c=>!legalActions.some(m=>m.type==='use_ability'&&effectPlan(own,m,runtime)?.mechanic==='ADRENA_BRAIN'&&m.selections?.source?.[0]===id(c)&&hp(c)+10*Number(m.selections.count)>total+extra)))return false;
+   }
+   if(target===own.active||hp(target)<=60||runtime.record(target)?.abilities?.length)return true;
    const plan=runtime.record(next)?.abilities?.find(x=>isDeckEvolutionAcceleration(x.plan))?.plan;
    if(!plan||plan.target!=='own'||!plan.team||plan.limit<2||plan.holderType||plan.holderTypes||plan.holderNames)return true;
    // Restrict to the counter setup with no other demonstrated switching line.
