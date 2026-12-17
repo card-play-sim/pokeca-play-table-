@@ -6,6 +6,7 @@ const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {evaluatePublicBoardB,evaluatePublicBoardC}=require('./teacher-public-board-b.cjs');
 // Default A is unchanged; B is opt-in and writes separate artifacts.
 const boardMode=process.argv.includes('--board-c')?'C':process.argv.includes('--board-b')?'B':'A';
+const selectionStats={decisions:0,treeProposals:0,treeRetained:0,treeOverridden:0,changedFromStrategy:0,reasons:{}};
 const evaluationStats={calls:0,errors:0,nonzero:0,stages:{},firstError:null};
 const {loadTournamentDecks}=require('./teacher-real-match-smoke.cjs');
 // Prespecified holdout sources from ai/tournament-benchmark-fixtures-20261207.
@@ -70,19 +71,20 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
    const candidates=withoutDraw.length?withoutDraw:input.legalActions;
    const q={...input,legalActions:candidates};
    const start=performance.now(),allowance=Math.min(950,Math.max(0,10000-turn.ms-input.menuMs));
-   let action,receipt={reason:'standard_tactical'},evaluated=[];
+   let action,receipt={reason:'standard_tactical'},evaluated=[],treeProposal=null,strategyProposal=null;
    const branches=new Map();
    if(pro){
     action=candidates.find(a=>a.type==='attack_turn')||candidates.find(a=>a.type==='end_turn')||candidates[0];
     receipt={reason:'safe_legal_action'};
     if(allowance>0&&candidates.length>1){
      action=E.chooseTeacherProCandidate(q,{expired:()=>performance.now()-start>=allowance,evaluate,onProgress:(candidate,why)=>{
-      evaluated.push({candidate, ...why});receipt=why;
+      evaluated.push({candidate, ...why});receipt=why;if(why.reason==='teacher_tree')treeProposal=candidate;if(why.reason==='public_strategy')strategyProposal=candidate;
      },onEvaluate:(candidate,score,state,depth)=>{
       const key=JSON.stringify(candidate);
       if(!branches.has(key)||branches.get(key).score<score)branches.set(key,{score,state,depth});
      }});
     }
+   if(pro){selectionStats.decisions++;if(treeProposal){selectionStats.treeProposals++;if(same(treeProposal,action))selectionStats.treeRetained++;else selectionStats.treeOverridden++;}if(strategyProposal&&!same(strategyProposal,action))selectionStats.changedFromStrategy++;selectionStats.reasons[receipt.reason]=(selectionStats.reasons[receipt.reason]||0)+1;}
    }else action=E.chooseTacticalCandidate(q);
    const thinkMs=input.menuMs+performance.now()-start;
    turn.ms+=thinkMs;turn.actions++;turns.set(turnKey,turn);
@@ -145,7 +147,7 @@ async function main(){
   unfinished:rows.filter(m=>!m.finished).length
  });
  const allTurns=matches.flatMap(m=>m.turns);
- const report={boardMode,evaluationStats,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
+ const report={boardMode,evaluationStats,selectionStats,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
   timing:{pro:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),standard:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
