@@ -192,6 +192,17 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
  add('report 5: only unnecessary shield removed',!filtered5.legalActions.includes(a5)&&filtered5.legalActions.includes(b5)&&filtered5.legalActions.includes(end5));
  add('report 5: high damage preserves legal shield',strategy.conserveProtectionBench(i5,shadow(40)).legalActions.includes(a5));
  add('report 5: immutable public observation',JSON.stringify(i5)===before5);
+ add('active-only bench-count damage does not trigger shield',!needed(120,'BENCH_COUNT_DAMAGE'));
+ const splash=records.find(r=>r.attacks?.some(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE'&&a.plan.benchDamage>=40&&a.cost?.length<=4));
+ assert(splash,'catalog 40+ bench damage record');
+ const hit=splash.attacks.find(a=>a.plan?.mechanic==='ATTACK_SPLASH_DAMAGE'&&a.plan.benchDamage>=40&&a.cost?.length<=4);
+ const oldEnemy=enemy5.active, actual=bind(splash,'actual-splash');
+ actual.energyCards=hit.cost.map((type,n)=>{
+  const c=records.find(r=>r.name==='基本'+(type==='無色'?'悪':type)+'エネルギー'&&r.mainPlan?.mechanic==='BASIC_ENERGY');
+  assert(c,'energy print '+type);return {id:'energy'+n,kind:'energy',name:c.deckName,energyType:type==='無色'?'悪':type,validationReference:ref(c)};
+ });
+ enemy5.active=actual;add('real catalog 40+ bench attack retains legal protection',strategy.supportDeploymentNeeded(g5,own5,enemy5,shield,runtime));enemy5.active=oldEnemy;
+
 
 }
 console.log(JSON.stringify(results,null,2));if(results.some(r=>!r.pass))process.exitCode=1;
