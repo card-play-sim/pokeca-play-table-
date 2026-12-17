@@ -809,9 +809,10 @@ return evaluatePublicBoardC;
 })();
 function weightedEvaluator(g){let stage;try{stage=publicWeightedBoard(g,g.turnPlayer).stage;}catch{}return (state,id)=>{try{return publicWeightedBoard(state,id,{stage}).value;}catch{return 0;}};}
 function chooseTreeCandidate(input,normal,runtime,{
-  iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,onProgress=()=>{},onEvaluate=null
+  iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,standardWeighted=false,onProgress=()=>{},onEvaluate=null
 }={}){
-  const pro=typeof evaluate==='function';
+  const weighted=typeof evaluate==='function';
+  const pro=weighted&&!standardWeighted;
   const {observation:g,legalActions}=input;
   const actor=g?.turnPlayer;
   if(!g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||
@@ -841,7 +842,7 @@ function chooseTreeCandidate(input,normal,runtime,{
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   const transitions=new WeakMap();
-  const initialValue=pro?evaluate(g,actor):0;
+  const initialValue=weighted?evaluate(g,actor):0;
   function make(state,first,depth,cost,committed=false){
     const side=state.players.find(p=>p.id===actor),rival=state.players.find(p=>p.id!==actor);
     const option=depth===0?{moves:direct,next:legalActions}:runtime.previewAIOptions(state,actor,{attacks:8,preparations:16,includeEffects:true,tactical:true,publicEnergyMove:true,diverse:true});
@@ -853,7 +854,7 @@ function chooseTreeCandidate(input,normal,runtime,{
       if(keys.has(key))return false;keys.add(key);return true;
     });
     const actions=diverseTreeBranches(unique,depth===0?8:5);
-    const board=pro?240*(evaluate(state,actor)-initialValue):0;
+    const board=weighted?240*(evaluate(state,actor)-initialValue):0;
     let score=board-cost,proved=false,win=false;
     for(const move of option.moves){
       if(expired())break;
@@ -1381,7 +1382,7 @@ function chooseTacticalBase(input,expired=()=>false) {
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
-    return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired,evaluate:weightedEvaluator(input.observation)});
+    return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired,evaluate:weightedEvaluator(input.observation),standardWeighted:true});
   }catch{return normal;}
 }
 
