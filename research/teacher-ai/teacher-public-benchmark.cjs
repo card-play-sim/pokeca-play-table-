@@ -6,6 +6,7 @@ const {evaluateTeacherBoard}=require('./teacher-board-value.cjs');
 const {evaluatePublicBoardB,evaluatePublicBoardC}=require('./teacher-public-board-b.cjs');
 // Default A is unchanged; B is opt-in and writes separate artifacts.
 const boardMode=process.argv.includes('--board-e')?'E':process.argv.includes('--board-d')?'D':process.argv.includes('--board-c')?'C':process.argv.includes('--board-b')?'B':'A';
+const branchStats={decisionsWithBranches:0,distinctFirstActions:0,legalCandidates:0,byType:{},bestRejected:0};
 const selectionStats={decisions:0,treeProposals:0,treeRetained:0,treeOverridden:0,changedFromStrategy:0,reasons:{}};
 const evaluationStats={calls:0,errors:0,nonzero:0,stages:{},firstError:null};
 const {loadTournamentDecks}=require('./teacher-real-match-smoke.cjs');
@@ -91,7 +92,7 @@ async function play({decks,seed,firstPlayer,proSeat,audit}){
       if(!branches.has(key)||branches.get(key).score<score)branches.set(key,{score,state,depth});
      }});
     }
-   if(pro){selectionStats.decisions++;if(treeProposal){selectionStats.treeProposals++;if(same(treeProposal,action))selectionStats.treeRetained++;else selectionStats.treeOverridden++;}if(strategyProposal&&!same(strategyProposal,action))selectionStats.changedFromStrategy++;selectionStats.reasons[receipt.reason]=(selectionStats.reasons[receipt.reason]||0)+1;}
+   if(pro){branchStats.legalCandidates+=candidates.length;if(branches.size){branchStats.decisionsWithBranches++;branchStats.distinctFirstActions+=branches.size;const best=[...branches.entries()].sort((a,b)=>b[1].score-a[1].score)[0];if(best[0]!==JSON.stringify(action))branchStats.bestRejected++;for(const k of branches.keys()){const type=JSON.parse(k).type;branchStats.byType[type]=(branchStats.byType[type]||0)+1;}}selectionStats.decisions++;if(treeProposal){selectionStats.treeProposals++;if(same(treeProposal,action))selectionStats.treeRetained++;else selectionStats.treeOverridden++;}if(strategyProposal&&!same(strategyProposal,action))selectionStats.changedFromStrategy++;selectionStats.reasons[receipt.reason]=(selectionStats.reasons[receipt.reason]||0)+1;}
    }else action=E.chooseTacticalCandidate(q);
    const thinkMs=input.menuMs+performance.now()-start;
    turn.ms+=thinkMs;turn.actions++;turns.set(turnKey,turn);
@@ -154,7 +155,7 @@ async function main(){
   unfinished:rows.filter(m=>!m.finished).length
  });
  const allTurns=matches.flatMap(m=>m.turns);
- const report={boardMode,experimentalBundleSha256:crypto.createHash('sha256').update(experimentalBundle).digest('hex'),evaluationStats,selectionStats,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
+ const report={boardMode,branchStats,experimentalBundleSha256:crypto.createHash('sha256').update(experimentalBundle).digest('hex'),evaluationStats,selectionStats,bundleSha256:crypto.createHash('sha256').update(bundle).digest('hex'),
   decks:decks.map(({id,name,sourceRef,htmlSha256})=>({id,name,sourceRef,htmlSha256})),offset,requested,attempted:matches.length,
   result:tally(matches),deckResults:decks.map((d,i)=>({id:d.id,...tally(matches.filter(m=>m.proSeat===['you','ai'][i]))})),
   timing:{pro:stats(allTurns.filter(t=>t.pro).map(t=>t.ms)),standard:stats(allTurns.filter(t=>!t.pro).map(t=>t.ms))},
