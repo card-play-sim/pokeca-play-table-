@@ -202,6 +202,12 @@ const results=run(engine(fs.readFileSync('ui/engine.bundle.js','utf8')),baseline
   assert(c,'energy print '+type);return {id:'energy'+n,kind:'energy',name:c.deckName,energyType:type==='無色'?'悪':type,validationReference:ref(c)};
  });
  enemy5.active=actual;add('real catalog 40+ bench attack retains legal protection',strategy.supportDeploymentNeeded(g5,own5,enemy5,shield,runtime));enemy5.active=oldEnemy;
+ const r1=bind(brain,'r1'),r2=bind(brain,'r2'),s1=bind(snow,'s1'),s2=bind(snow,'s2');
+ [r1,r2].forEach((c,n)=>{c.damage=30;c.energyCards=[{...savedEnergy[0],id:'renergy'+n}];});
+ enemy5.bench=[r1,r2,s1,s2];
+ add('counter and checkup exposure: avoid shield that can be removed before attack',!needed(40));
+ enemy5.bench=[];
+
 
 
 }
