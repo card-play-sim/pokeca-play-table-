@@ -11,6 +11,14 @@ window.PokecaMobileBuild='263';
   const esc=x=>String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const symbols={'水':'💧','炎':'🔥','草':'✦','超':'◉','悪':'◐','雷':'ϟ','闘':'◆','鋼':'⬡'};
   let proConfig=null,proSession=null,proReceipts=[],proWorker=null;
+  let standardReceiptSession=null,standardReceipts=[];
+  function standardChoice(input,session){
+    const action=Pokeca.chooseTacticalCandidate(input);
+    if(standardReceiptSession!==session){standardReceiptSession=session;standardReceipts=[];}
+    const receipt=Pokeca.getStrategicDecisionReceipt?.(action);
+    if(receipt)standardReceipts.push({turnNumber:input.observation.turnNumber,...receipt});
+    return action;
+  }
   const proVersion='teacher-pro-public-v2';
   const isProMatch=()=>proConfig?.version===proVersion&&proSession===port?.getSessionId();
   function proResumeSnapshot(){const snapshot=port.getResumeSnapshot();if(isProMatch())snapshot.uiAIPro={...clone(proConfig),receipts:clone(proReceipts)};return snapshot;}
@@ -1750,7 +1758,7 @@ window.PokecaMobileBuild='263';
     const practice=s.mode==='practice'&&!s.referenceEffectValidation;
     const kind=s.referenceEffectValidation?'reference-match':practice?'practice':'test-match';
     const date=new Date().toISOString(),stamp=date.replace(/[:.]/g,'-');
-    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,aiMode:isProMatch()?'pro':'standard',...(isProMatch()?{aiPolicyVersion:proVersion,aiDecisions:clone(proReceipts)}:{}),mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
+    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,aiMode:isProMatch()?'pro':'standard',...(isProMatch()?{aiPolicyVersion:proVersion,aiDecisions:clone(proReceipts)}:{aiDecisions:standardReceiptSession===port.getSessionId()?clone(standardReceipts):[]}),mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
     return {text:JSON.stringify(log,null,2),filename:'pokeca-'+kind+'-log-'+stamp+'-'+matchId+'.json',practice};
   }
   function downloadMatchLog(){
@@ -2118,10 +2126,10 @@ window.PokecaMobileBuild='263';
           if(safety.win&&!isProMatch())return safety.win;
           const input={legalActions:candidates,observation};
           if(isProMatch())return chooseProAction(observation,candidates,session,menuMs);
-          if(!showAITraining)return Pokeca.chooseTacticalCandidate(input);
+          if(!showAITraining)return standardChoice(input,session);
           if(aiTraining.trialMatch(port.getSessionId())&&typeof Pokeca.choosePreparationCandidate==='function')return Pokeca.choosePreparationCandidate(input);
           const profile=aiTraining.matchProfile(port.getSessionId());
-          if(!profile.evolution&&!profile.bench&&!profile.energy)return Pokeca.chooseTacticalCandidate(input);
+          if(!profile.evolution&&!profile.bench&&!profile.energy)return standardChoice(input,session);
           return aiTraining.choose(input,profile);
         }
       });
