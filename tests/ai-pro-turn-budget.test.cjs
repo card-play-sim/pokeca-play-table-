@@ -61,5 +61,10 @@ vm.runInContext(source.slice(start,end)+'\nproConfig={version:proVersion,turnNum
  workerBehavior='late';
  assert.equal(await choice([ability,attack,endTurn],15),attack,'dispatch after the deadline uses the legal fallback');
  assert.equal(terminated,3,'late Worker was discarded');
+ // Prior strategic intent is optional, sanitized to a current destination only.
+ vm.runInContext("proReceipts.push({strategy:{plan:{primary:{destination:'known-route',targetId:'not-sent',private:'not-sent'}}}});proConfig.thinkMs=0;",context);
+ workerBehavior='complete';
+ await choice([ability,attack,endTurn],0);
+ assert.equal(JSON.stringify(posted.at(-1).priorStrategy),JSON.stringify({destination:'known-route'}));
  console.log('PASS: existing turn-budget regression updated for requestId and projected observation; privacy rejection added.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -76,7 +76,7 @@ window.PokecaMobileBuild='263';
           const remaining=deadline-performance.now();
           if(remaining<=0){finish(true);return;}
           timer=setTimeout(()=>finish(true),remaining);
-          try{worker.postMessage({requestId,observation,legalActions:candidates,priorStrategy:priorStrategy(proReceipts.at(-1)),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
+          try{worker.postMessage({requestId,observation,legalActions:candidates,...(priorStrategy(proReceipts.at(-1))?{priorStrategy:priorStrategy(proReceipts.at(-1))}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
           catch{finish(true);}
         });
       }catch{stopProWorker();}
