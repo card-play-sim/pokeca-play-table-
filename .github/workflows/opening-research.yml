@@ -2,38 +2,42 @@ name: Opening research
 on:
   push:
     branches: [research/search-draw-expectation-20261219]
+    paths: [.github/workflows/opening-research.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  measure:
+  regenerate:
+    if: github.ref == 'refs/heads/research/search-draw-expectation-20261219'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          node tests/opening-expectation.test.cjs
+      - name: Generate and verify
+        run: |
           node scripts/sync-reference-effects.cjs
           node scripts/build-teacher-browser.cjs
           node scripts/build-pwa-release.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-teacher-browser.cjs --check
           node scripts/build-pwa-release.cjs --check
-          node tests/board-phase-readiness.test.cjs
-          node tests/shared-strategy-objectives.test.cjs
-          node tests/standard-strategy-evidence.test.cjs
-          node tests/ai-decision-quality.test.cjs
-          node tests/v260-ai-terminal-safety.test.cjs
-      - run: node tests/late-opening.test.cjs
-        id: delayed
-      - uses: actions/checkout@v4
-        with:
-          ref: 1812b7dd5748fc3f86dc8fd2ba58e8fbd980dd85
-          path: baseline
-      - uses: actions/checkout@v4
-        with:
-          ref: c5f4f8f4509015f531776d90bcd876567d30aa4a
-          path: previous
-      - run: node research/opening.cjs
+      - name: Commit generated files only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git status --porcelain
+          git add ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json
+          git diff --cached --stat
+          if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+            echo "Unexpected unstaged generated changes"
+            git diff --stat
+            exit 1
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m 'Regenerate research runtime and PWA manifest'
+            git push origin HEAD:refs/heads/research/search-draw-expectation-20261219
+          fi
+          git rev-parse HEAD
