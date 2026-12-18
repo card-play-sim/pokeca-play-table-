@@ -899,7 +899,7 @@ function objectiveFor(p,{profile=p.strategyDeckProfile,resolveUnits,opponent}={}
  const reserveNeed=readyCount<2?1:0;
  const evolving=live.filter(c=>(profile?.evolutionLines?.[c.species||c.name]||0)>0).length;
  const drawEngines=live.filter(c=>(c.abilities||[]).some(a=>['RECON','DASH','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic))).length;
- const operational=readyCount>=2||(readyCount>=1&&evolving>0&&drawEngines>0);
+ const operational=controlReady||readyCount>=2||(readyCount>=1&&(evolving>0||drawEngines>0));
  const endPressure=clamp((4-p.prizes)/3,0,1);
  const opponentPressure=opponent?clamp((4-opponent.prizes)/3,0,1):0;
  // All three abilities remain active; a lost attacker increases development
