@@ -20,11 +20,19 @@ jobs:
           node tests/board-phase-readiness.test.cjs
           node tests/complete-board-weights.test.cjs
           node tests/shared-strategy-objectives.test.cjs
-          node scripts/sync-reference-effects.cjs
-          node scripts/build-teacher-browser.cjs
-          node scripts/build-pwa-release.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
+      - name: Reject intentionally stale bundle
+        run: |
+          cp ui/engine.bundle.js /tmp/strategy-bundle.original
+          trap 'cp /tmp/strategy-bundle.original ui/engine.bundle.js' EXIT
+          printf '\\n// stale fixture\\n' >> ui/engine.bundle.js
+          if node scripts/sync-reference-effects.cjs --check >/tmp/stale-check.log 2>&1; then
+            echo "Stale bundle unexpectedly accepted"
+            exit 1
+          fi
+          cat /tmp/stale-check.log
+          grep -q REFERENCE_BUNDLE_STALE /tmp/stale-check.log
       - name: Canonical regression and public safety
         run: |
           node tests/reference-runtime-source-parity.test.cjs
