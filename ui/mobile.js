@@ -11,9 +11,21 @@ window.PokecaMobileBuild='263';
   const esc=x=>String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const symbols={'水':'💧','炎':'🔥','草':'✦','超':'◉','悪':'◐','雷':'ϟ','闘':'◆','鋼':'⬡'};
   let proConfig=null,proSession=null,proReceipts=[],proWorker=null;
+  let standardReceiptSession=null,standardReceipts=[];
+  function standardChoice(input,session){
+    if(standardReceiptSession!==session){standardReceiptSession=session;standardReceipts=[];}
+    const action=Pokeca.chooseTacticalCandidate({...input,priorStrategy:priorStrategy(standardReceipts.at(-1))});
+    const receipt=Pokeca.getStrategicDecisionReceipt?.(action);
+    if(receipt){standardReceipts.push({turnNumber:input.observation.turnNumber,...receipt});if(standardReceipts.length>2000)standardReceipts.shift();}
+    return action;
+  }
+  function priorStrategy(receipt){
+    const destination=(receipt?.strategy||receipt)?.plan?.primary?.destination;
+    return typeof destination==='string'&&destination.length<=100?{destination}:undefined;
+  }
   const proVersion='teacher-pro-public-v2';
   const isProMatch=()=>proConfig?.version===proVersion&&proSession===port?.getSessionId();
-  function proResumeSnapshot(){const snapshot=port.getResumeSnapshot();if(isProMatch())snapshot.uiAIPro={...clone(proConfig),receipts:clone(proReceipts)};return snapshot;}
+  function proResumeSnapshot(){const snapshot=port.getResumeSnapshot();if(isProMatch())snapshot.uiAIPro={...clone(proConfig),receipts:clone(proReceipts)};else if(standardReceiptSession===port.getSessionId())snapshot.uiAIStrategy={receipts:clone(standardReceipts)};return snapshot;}
   function validProConfig(config){return [proVersion,'teacher-pro-20261210-v1'].includes(config?.version);}
   let proRequestId=0;
   function stopProWorker(){proWorker?.terminate();proWorker=null;}
@@ -64,7 +76,7 @@ window.PokecaMobileBuild='263';
           const remaining=deadline-performance.now();
           if(remaining<=0){finish(true);return;}
           timer=setTimeout(()=>finish(true),remaining);
-          try{worker.postMessage({requestId,observation,legalActions:candidates,build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
+          try{worker.postMessage({requestId,observation,legalActions:candidates,...(priorStrategy(proReceipts.at(-1))?{priorStrategy:priorStrategy(proReceipts.at(-1))}:{}),build:window.PokecaMobileBuild,budgetMs:Math.max(0,deadline-performance.now())});}
           catch{finish(true);}
         });
       }catch{stopProWorker();}
@@ -1750,7 +1762,7 @@ window.PokecaMobileBuild='263';
     const practice=s.mode==='practice'&&!s.referenceEffectValidation;
     const kind=s.referenceEffectValidation?'reference-match':practice?'practice':'test-match';
     const date=new Date().toISOString(),stamp=date.replace(/[:.]/g,'-');
-    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,aiMode:isProMatch()?'pro':'standard',...(isProMatch()?{aiPolicyVersion:proVersion,aiDecisions:clone(proReceipts)}:{}),mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
+    const log={schemaVersion:2,matchId,exportedAt:date,matchKind:kind,aiMode:isProMatch()?'pro':'standard',...(isProMatch()?{aiPolicyVersion:proVersion,aiDecisions:clone(proReceipts)}:{aiDecisions:standardReceiptSession===port.getSessionId()?clone(standardReceipts):[]}),mode:s.mode,status:s.status,winner:s.winner,events:s.history.map((e,i)=>({turnNumber:e.turnNumber,player:e.player,type:e.type,summary:eventText(e,i,context)}))};
     return {text:JSON.stringify(log,null,2),filename:'pokeca-'+kind+'-log-'+stamp+'-'+matchId+'.json',practice};
   }
   function downloadMatchLog(){
@@ -2115,13 +2127,13 @@ window.PokecaMobileBuild='263';
           const safety=Pokeca.publicTerminalSafety(observation,'ai',originalCandidates,{expired:()=>performance.now()-gateStarted>=120});
           const candidates=safety.actions;
           menuMs+=performance.now()-gateStarted;
-          if(safety.win&&!isProMatch())return safety.win;
+          if(safety.win&&!isProMatch())return standardChoice({legalActions:[safety.win],observation},session);
           const input={legalActions:candidates,observation};
           if(isProMatch())return chooseProAction(observation,candidates,session,menuMs);
-          if(!showAITraining)return Pokeca.chooseTacticalCandidate(input);
+          if(!showAITraining)return standardChoice(input,session);
           if(aiTraining.trialMatch(port.getSessionId())&&typeof Pokeca.choosePreparationCandidate==='function')return Pokeca.choosePreparationCandidate(input);
           const profile=aiTraining.matchProfile(port.getSessionId());
-          if(!profile.evolution&&!profile.bench&&!profile.energy)return Pokeca.chooseTacticalCandidate(input);
+          if(!profile.evolution&&!profile.bench&&!profile.energy)return standardChoice(input,session);
           return aiTraining.choose(input,profile);
         }
       });
@@ -2993,14 +3005,16 @@ window.PokecaMobileBuild='263';
   function restoreLiveGame(snapshot){
     const config=snapshot.uiAIPro;
     if(config&&!validProConfig(config))return {ok:false,errors:['AIプロの保存形式を照合できません']};
-    const previous={config:proConfig,session:proSession,receipts:proReceipts};
+    const previous={config:proConfig,session:proSession,receipts:proReceipts,standardSession:standardReceiptSession,standardReceipts};
     proConfig=config?{version:proVersion,
       turnNumber:Number.isSafeInteger(config.turnNumber)?config.turnNumber:null,
       thinkMs:Number.isFinite(config.thinkMs)&&config.thinkMs>=0?config.thinkMs:0}:null;proSession=config?snapshot.matchId:null;proReceipts=config&&Array.isArray(config.receipts)?clone(config.receipts):[];
+    standardReceiptSession=!config?snapshot.matchId:null;
+    standardReceipts=!config&&Array.isArray(snapshot.uiAIStrategy?.receipts)?clone(snapshot.uiAIStrategy.receipts.filter(r=>r?.schema===1||r?.schema===2).slice(-2000)):[];
     const result=port.restoreSession(snapshot);
     if(result.ok)Pokeca.markLiveCoinGame(game);
-    if(result.ok){if(config)proSession=port.getSessionId();render();}
-    else{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;}
+    if(result.ok){if(config)proSession=port.getSessionId();else standardReceiptSession=port.getSessionId();render();}
+    else{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;standardReceiptSession=previous.standardSession;standardReceipts=previous.standardReceipts;}
     return result;
   }
   port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});

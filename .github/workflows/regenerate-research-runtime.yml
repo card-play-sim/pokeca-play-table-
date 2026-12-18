@@ -1,0 +1,49 @@
+name: Regenerate research runtime
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/board-readiness-phase-20261218]
+    paths: [.github/workflows/regenerate-research-runtime.yml]
+permissions:
+  contents: write
+  actions: write
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/research/board-readiness-phase-20261218'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/board-readiness-phase-20261218
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate and verify
+        run: |
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-teacher-browser.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - name: Commit generated files only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git status --porcelain
+          git add ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json
+          git diff --cached --stat
+          if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+            echo "Unexpected unstaged generated changes"
+            git diff --stat
+            exit 1
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m 'Regenerate research runtime and PWA manifest'
+            git push origin HEAD:refs/heads/research/board-readiness-phase-20261218
+          fi
+          git rev-parse HEAD
+      - name: Dispatch normal qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run shared-strategy-research-20261218.yml --ref research/board-readiness-phase-20261218

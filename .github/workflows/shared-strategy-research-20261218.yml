@@ -1,0 +1,83 @@
+name: Shared strategy research qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/board-readiness-phase-20261218]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/research/board-readiness-phase-20261218'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate isolated research runtime
+        run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node --check ui/mobile.js
+          node tests/board-phase-readiness.test.cjs
+          node tests/complete-board-weights.test.cjs
+          node tests/shared-strategy-objectives.test.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - name: Reject intentionally stale bundle
+        run: |
+          cp ui/engine.bundle.js /tmp/strategy-bundle.original
+          trap 'cp /tmp/strategy-bundle.original ui/engine.bundle.js' EXIT
+          sed -i 's/function strategicDecisionSummary(/function strategicDecisionSummary(\/\* stale fixture \*\//' ui/engine.bundle.js
+          ! cmp -s /tmp/strategy-bundle.original ui/engine.bundle.js
+          if node scripts/sync-reference-effects.cjs --check >/tmp/stale-check.log 2>&1; then
+            echo "Stale bundle unexpectedly accepted"
+            exit 1
+          fi
+          cat /tmp/stale-check.log
+          grep -q REFERENCE_BUNDLE_STALE /tmp/stale-check.log
+      - name: Standard strategy evidence
+        run: node tests/standard-strategy-evidence.test.cjs
+      - name: Canonical regression and public safety
+        run: |
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
+          node tests/control-005-effect-matrix.test.cjs
+          node tests/ai-decision-quality.test.cjs
+          node tests/ai-decision-replay.test.cjs
+          node tests/ai-energy-policy.test.cjs
+          node tests/v260-ai-terminal-safety.test.cjs
+          node tests/v260-independent-terminal.test.cjs
+          node tests/ai-pro-turn-budget.test.cjs
+          node tests/ai-pro-tournament-replay.test.cjs
+          node tests/ai-pro-last-pokemon-self-ko.test.cjs
+      - name: Real tournament match
+        run: node research/teacher-ai/teacher-real-match-smoke.cjs
+        env:
+          TEACHER_SEAT: ai
+          FIRST_PLAYER: ai
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser for isolated qualification
+        run: |
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Actual Standard and Pro tournament matches in Chromium
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/strategy-server.log 2>&1 &
+          python tests/test_shared_strategy_live_browser.py
+      - name: Existing Chromium regression
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/strategy-server.log 2>&1 &
+          python tests/test_reference_match_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: research-runtime-and-evidence
+          path: |
+            ui/engine.bundle.js
+            ui/teacher-pro-worker.js
+            sw.js
+            artifacts/teacher-pro/
+          retention-days: 7

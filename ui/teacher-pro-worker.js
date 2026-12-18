@@ -61,7 +61,7 @@ module.exports={evaluateTeacherBoard};
  return module.exports.evaluateTeacherBoard;
 })();
 let loadedBuild;
-self.onmessage=({data:{requestId,observation,legalActions,build,budgetMs}})=>{
+self.onmessage=({data:{requestId,observation,legalActions,priorStrategy,build,budgetMs}})=>{
  try{
   const actor=observation.pendingPrizeSelection?.playerId||observation.pendingReferenceChoice?.playerId||observation.turnPlayer;
   if(!/^\d+$/.test(build)||observation.status!=='active'||actor!=='ai'||
@@ -82,7 +82,7 @@ self.onmessage=({data:{requestId,observation,legalActions,build,budgetMs}})=>{
    best={action,receipt};
    self.postMessage({requestId,...best});
   };
-  const action=Pokeca.chooseTeacherProCandidate({observation,legalActions},{
+  const action=Pokeca.chooseTeacherProCandidate({observation,legalActions,priorStrategy},{
    expired:()=>performance.now()>=deadline,
    evaluate:(state,id)=>{
     try{return evaluateTeacherBoard(state,id).value;}catch{return 0;}
