@@ -1,5 +1,7 @@
 """Production Standard and Pro policy match, actual Chromium worker, verified tournament decks."""
 import asyncio
+import hashlib
+import time
 import json
 import os
 import re
@@ -100,10 +102,51 @@ async def main():
             page = await context.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
+            diagnostic = {"pageerror": errors, "console": [], "requestfailed": [], "responses": [], "timeline": [], "artifact_sha256": "35057c68e09e803cdb06cf800308e6c118999257753aa9c1459d4cdb4abe4434", "local_policy_note": "Local URLBlocklist blocked navigation; not evidence of CI failure", "root": str(ROOT)}
+            diagnostic["disk_sha256"] = hashlib.sha256((ROOT / "ui/engine.bundle.js").read_bytes()).hexdigest()
+            page.on("console", lambda m: diagnostic["console"].append({"type": m.type, "text": m.text}))
+            page.on("requestfailed", lambda q: diagnostic["requestfailed"].append({"url": q.url, "failure": q.failure}))
+            response_tasks = []
+            async def record_response(response):
+                row = {"url": response.url, "status": response.status}
+                diagnostic["responses"].append(row)
+                try:
+                    body = await response.body()
+                    row.update(bytes=len(body), sha256=hashlib.sha256(body).hexdigest())
+                    row["matches_artifact"] = row["sha256"] == diagnostic["artifact_sha256"]
+                except Exception as e:
+                    row["error"] = str(e)
+            def on_response(response):
+                if response.url.split("?")[0].endswith("/ui/engine.bundle.js"):
+                    response_tasks.append(asyncio.create_task(record_response(response)))
+            page.on("response", on_response)
+            started = time.monotonic()
+            async def sample():
+                while True:
+                    row = {"seconds": round(time.monotonic()-started, 3)}
+                    try:
+                        row.update(await page.evaluate("() => ({pokeca: typeof window.Pokeca, receipt: typeof window.Pokeca?.getStrategicDecisionReceipt})"))
+                    except Exception as e:
+                        row["error"] = str(e)
+                    diagnostic["timeline"].append(row)
+                    await asyncio.sleep(1)
+            sampler = asyncio.create_task(sample())
             await page.route(URL+"/shared-strategy-test.html", lambda route: route.fulfill(content_type="text/html",body='<html><script src="/ui/engine.bundle.js"></script></html>'))
             try:
                 await page.goto(URL+"/shared-strategy-test.html")
-                await page.wait_for_function("window.Pokeca && Pokeca.getStrategicDecisionReceipt")
+                try:
+                    await page.wait_for_function("window.Pokeca && Pokeca.getStrategicDecisionReceipt")
+                    diagnostic["ready_seconds"] = time.monotonic()-started
+                except Exception as e:
+                    diagnostic["wait_error"] = str(e)
+                    raise
+                finally:
+                    sampler.cancel()
+                    await asyncio.gather(sampler, return_exceptions=True)
+                    if response_tasks:
+                        await asyncio.gather(*response_tasks, return_exceptions=True)
+                    print("SHARED_STARTUP_DIAGNOSTIC", json.dumps(diagnostic, ensure_ascii=False), flush=True)
+                    (output.parent / f"shared-startup-{seed}.json").write_text(json.dumps(diagnostic, ensure_ascii=False, indent=2))
                 report = await asyncio.wait_for(page.evaluate(SCRIPT,{"decks":order,"seed":seed,"first":first,"source":policy_source,"build":build}),timeout=360)
                 reports.append(report)
                 output.write_text(json.dumps(reports,ensure_ascii=False,indent=2))
@@ -115,6 +158,8 @@ async def main():
                 assert report["maxActionMs"]<=5000, "action speed budget exceeded"
                 assert report["maxTurnMs"]<=10000, "turn speed budget exceeded"
             finally:
+                sampler.cancel()
+                await asyncio.gather(sampler, return_exceptions=True)
                 await context.close()
         await browser.close()
 
