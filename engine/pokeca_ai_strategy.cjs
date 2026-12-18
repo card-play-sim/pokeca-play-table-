@@ -896,10 +896,10 @@ function objectiveFor(p,{profile=p.strategyDeckProfile,resolveUnits,opponent}={}
  // an item-lock opener in a deck with a known damage route is not completion.
  const controlReady=peak===0&&live.some(c=>(c.attacks||[]).some(a=>
    ['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic)&&payable(c,a)));
- const operational=readyCount>0||controlReady;
  const reserveNeed=readyCount<2?1:0;
  const evolving=live.filter(c=>(profile?.evolutionLines?.[c.species||c.name]||0)>0).length;
  const drawEngines=live.filter(c=>(c.abilities||[]).some(a=>['RECON','DASH','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic))).length;
+ const operational=readyCount>=2||(readyCount>=1&&evolving>0&&drawEngines>0);
  const endPressure=clamp((4-p.prizes)/3,0,1);
  const opponentPressure=opponent?clamp((4-opponent.prizes)/3,0,1):0;
  // All three abilities remain active; a lost attacker increases development
@@ -907,6 +907,7 @@ function objectiveFor(p,{profile=p.strategyDeckProfile,resolveUnits,opponent}={}
  const raw={setup:0.25+(operational?0.15:1.5)+.45*reserveNeed+.2*Math.min(2,evolving),
   exchange:0.25+(operational?1.2:.35)+.25*Math.min(2,drawEngines),
   finish:0.15+1.5*endPressure+.7*opponentPressure};
+ if(readyCount===1)raw.setup=Math.max(raw.setup,raw.exchange);
  const total=Object.values(raw).reduce((a,b)=>a+b,0);
  const priorities=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,v/total]));
  const phase=!operational?'setup':p.prizes<=2?'finish':'exchange';
@@ -1462,7 +1463,7 @@ function strategicDecisionSummary(input,action,runtime,reason){
  if(!own?.active||!enemy?.active)return null;
  const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy),objective=strategy.objective;
  const publicRoute=r=>r?{species:r.species===r.targetId?null:r.species,destination:r.destination===r.targetId?null:r.destination,steps:r.steps,missingEnergy:r.missingEnergy,knownStages:r.knownStages}:null;
- const plan={primary:publicRoute(strategy.plan.primary),backup:publicRoute(strategy.plan.backup),control:strategy.plan.control,draw:strategy.plan.draw,continuity:strategy.plan.continuity};
+ const plan={primary:publicRoute(strategy.plan?.primary),backup:publicRoute(strategy.plan?.backup),control:strategy.plan?.control,draw:strategy.plan?.draw,continuity:strategy.plan?.continuity};
  const itemLock=action.type==='attack_turn'&&runtime.record(own.active)?.attacks?.[action.attackIndex]?.plan?.mechanic==='ITEM_LOCK';
  return {schema:2,...objective,plan,action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
 }
@@ -1531,7 +1532,7 @@ function chooseTacticalBase(input,expired=()=>false) {
   }catch(_){/* preserve existing legal policy */}
   try{const runtime=require('./pokeca_reference_effect_runtime');const route=chooseRepeatedEnergyLookahead(input,runtime);if(route)return route;}catch(_){/* retain existing policy */}
   try{input=filterRepeatedEnergyMoves(input,require('./pokeca_reference_effect_runtime'));}catch(_){/* fail open to canonical legal choices */}
-  const normal=chooseStrategicCandidate(input);
+  const normal=chooseStrategicCandidate(input,true);
   if(input.observation?.pendingReferenceChoice){
     try{return choosePublicCopyCandidate(input,normal,require('./pokeca_reference_effect_runtime'));}catch(_){return normal;}
   }
