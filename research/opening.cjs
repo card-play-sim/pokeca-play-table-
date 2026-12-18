@@ -22,11 +22,12 @@ async function step(m,id,fn){
  assert(result.ok&&!result.aiDiagnostic.truncated,JSON.stringify(result.errors));
 }
 async function scenarios(decks){
- for(const seat of seats){
+ for(const pair of [decks,[...decks].reverse()]){
+ const seat="ai";
  let count=0;
- for(let seed=730011;seed<730111&&count<2;seed++){
-  const m=start(decks,seed,seat),q=m.input(seat),own=q.observation.players.find(p=>p.id===seat);
-  const b=q.legalActions.find(a=>a.type==='bench_basic');
+ for(let seed=1100;seed<900000&&count<2;seed+=7919){
+  const m=start(pair,seed,seat),q=m.input(seat),own=q.observation.players.find(p=>p.id===seat);
+  const b=q.legalActions.find(a=>a.type==='bench_basic'&&/ドラメシヤ|タケルライコ/.test(own.hand.find(c=>c.id===a.cardId)?.name||own.hand[a.cardIndex]?.name));
   if(!b||!own.hand.some(c=>c.kind==='energy'))continue;
   const index=own.bench.length;
   await step(m,seat,()=>b);
