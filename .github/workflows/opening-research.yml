@@ -26,3 +26,17 @@ jobs:
           node tests/standard-strategy-evidence.test.cjs
           node tests/ai-decision-quality.test.cjs
           node tests/v260-ai-terminal-safety.test.cjs
+      - run: node tests/late-opening.test.cjs
+        id: delayed
+      - if: success() || failure() && steps.delayed.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: 1812b7dd5748fc3f86dc8fd2ba58e8fbd980dd85
+          path: baseline
+      - if: success() || failure() && steps.delayed.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: c5f4f8f4509015f531776d90bcd876567d30aa4a
+          path: previous
+      - if: always() && !cancelled()
+        run: node research/opening.cjs
