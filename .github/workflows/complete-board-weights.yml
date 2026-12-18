@@ -1,0 +1,33 @@
+name: Complete board weights qualification
+on:
+  push:
+    branches: [release/complete-board-weights-20261218]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check engine/pokeca_ai_strategy.cjs
+          node tests/complete-board-weights.test.cjs
+          node scripts/sync-reference-effects.cjs
+          node scripts/build-teacher-browser.cjs
+          node scripts/build-pwa-release.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+          node tests/reference-runtime-source-parity.test.cjs
+          node tests/reference-effect-cross-family-rejection.test.cjs
+          node tests/control-005-effect-matrix.test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-release
+          path: |
+            ui/engine.bundle.js
+            ui/teacher-pro-worker.js
+            sw.js
