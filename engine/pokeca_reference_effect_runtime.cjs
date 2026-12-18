@@ -8061,7 +8061,7 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
    if(includeEffects&&energyTypes.has(card.energyType))continue;
    energyTypes.add(card.energyType);
    const targets=['active'];
-   if(tactical)for(let i=p.bench.length-1;i>=0;i--)targets.push(i);
+   if(tactical&&g.history?.at(-1)?.type==='bench_basic'&&p.bench.length)targets.push(p.bench.length-1);
    for(const target of targets){
     if(next.length>=preparations)break;
     const a={type:'attach_energy',cardIndex:p.hand.indexOf(card),target};

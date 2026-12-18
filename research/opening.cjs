@@ -28,7 +28,6 @@ async function scenarios(decks){
  for(let seed=1100;seed<900000&&count<2;seed+=7919){
   const m=start(pair,seed,seat,{ai:[]}),q=m.input(seat),own=q.observation.players.find(p=>p.id===seat);
   const b=q.legalActions.find(a=>a.type==='bench_basic'&&/ドラメシヤ|タケルライコ/.test(own.hand.find(c=>c.id===a.cardId)?.name||own.hand[a.cardIndex]?.name));
-  if(seed<50000)console.log('FIXTURE',own.hand.map(c=>c.name).join(','),JSON.stringify(q.legalActions.filter(x=>x.type==='bench_basic')));
   if(!b||!own.hand.some(c=>c.kind==='energy'))continue;
   const index=own.bench.length;
   await step(m,seat,()=>b);
@@ -44,15 +43,25 @@ async function scenarios(decks){
  }
 }
 async function measure(decks,other,label){
- const ms=[],results=[];
+ const ms=[],reference=[],results=[];
  for(let seed=730011;seed<753768;seed+=7919)for(const first of seats)for(const seat of seats){
  const m=start(decks,seed,first);
  for(let i=0;i<400&&m.state().status==='active';i++){
   const g=m.state(),id=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
   await step(m,id,q=>{
-   const t=performance.now(),a=(id===seat?current:other).e.chooseTacticalCandidate(q);
-   if(id===seat)ms.push(performance.now()-t);
-   return a;
+   if(id!==seat)return other.e.chooseTacticalCandidate(q);
+   const prior=structuredClone(q);
+   for(const p of prior.observation.players)if(p.strategyDeckProfile)delete p.strategyDeckProfile.inventory;
+   function timed(policy,input,out){
+    const start=performance.now(),choice=policy.e.chooseTacticalCandidate(input);
+    out.push(performance.now()-start);
+    return choice;
+   }
+   const first=ms.length%2===0;
+   if(first)timed(base,prior,reference);
+   const choice=timed(current,q,ms);
+   if(!first)timed(base,prior,reference);
+   return choice;
   });
  }
  assert.equal(m.state().status,'finished');
@@ -60,8 +69,9 @@ async function measure(decks,other,label){
  results.push(w==null?'draw':w===seat?'win':'loss');
  console.log('GAME',label,seed,first,seat,results.at(-1));
  }
+ reference.sort((a,b)=>a-b);
  ms.sort((a,b)=>a-b);
- console.log('SUMMARY',label,JSON.stringify({results,n:ms.length,p95:ms[Math.ceil(ms.length*.95)-1]}));
+ console.log('SUMMARY',label,JSON.stringify({results,referenceP95:reference[Math.ceil(ms.length*.95)-1],n:ms.length,p95:ms[Math.ceil(ms.length*.95)-1]}));
 }
 (async()=>{
  const decks=await loadTournamentDecks();
