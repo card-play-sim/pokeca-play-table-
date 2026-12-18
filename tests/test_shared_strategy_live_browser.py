@@ -135,7 +135,7 @@ async def main():
             try:
                 await page.goto(URL+"/shared-strategy-test.html")
                 try:
-                    await page.wait_for_function("window.Pokeca && Pokeca.getStrategicDecisionReceipt")
+                    await page.wait_for_function("typeof (window.Pokeca && Pokeca.getStrategicDecisionReceipt) === 'function'")
                     diagnostic["ready_seconds"] = time.monotonic()-started
                 except Exception as e:
                     diagnostic["wait_error"] = str(e)
@@ -145,8 +145,7 @@ async def main():
                     await asyncio.gather(sampler, return_exceptions=True)
                     if response_tasks:
                         await asyncio.gather(*response_tasks, return_exceptions=True)
-                    print("SHARED_STARTUP_DIAGNOSTIC", json.dumps(diagnostic, ensure_ascii=False), flush=True)
-                    (output.parent / f"shared-startup-{seed}.json").write_text(json.dumps(diagnostic, ensure_ascii=False, indent=2))
+                    diagnostic["final_types"] = await page.evaluate("() => ({pokeca: typeof window.Pokeca, receipt: typeof window.Pokeca?.getStrategicDecisionReceipt})") if not diagnostic.get("wait_error") else None
                 report = await asyncio.wait_for(page.evaluate(SCRIPT,{"decks":order,"seed":seed,"first":first,"source":policy_source,"build":build}),timeout=360)
                 reports.append(report)
                 output.write_text(json.dumps(reports,ensure_ascii=False,indent=2))
@@ -157,10 +156,19 @@ async def main():
                 assert report["standardReceipts"]>0 and report["proStrategyReceipts"]>0,"actual worker strategy receipts unavailable"
                 assert report["maxActionMs"]<=5000, "action speed budget exceeded"
                 assert report["maxTurnMs"]<=10000, "turn speed budget exceeded"
+            except Exception as e:
+                diagnostic["test_error"] = str(e)
+                raise
             finally:
                 sampler.cancel()
                 await asyncio.gather(sampler, return_exceptions=True)
-                await context.close()
+                try:
+                    if response_tasks:
+                        await asyncio.gather(*response_tasks, return_exceptions=True)
+                    print("SHARED_STARTUP_DIAGNOSTIC", json.dumps(diagnostic, ensure_ascii=False), flush=True)
+                    (output.parent / f"shared-startup-{seed}.json").write_text(json.dumps(diagnostic, ensure_ascii=False, indent=2))
+                finally:
+                    await context.close()
         await browser.close()
 
 if __name__=="__main__":
