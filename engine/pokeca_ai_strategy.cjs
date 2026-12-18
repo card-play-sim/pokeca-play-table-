@@ -32,6 +32,16 @@ function deckProfile(cards) {
       profile.evolutionLines[card.evolvesFrom] = (profile.evolutionLines[card.evolvesFrom] || 0) + 1;
     }
   }
+  const counts=new Map();
+  for(const c of cards){
+    const print=String(c.validationReference?.officialCardId??c.officialCardId??'');
+    if(!print)continue;
+    if(!counts.has(print))counts.set(print,{print,kind:c.kind,name:c.species||c.name,basic:!!c.basic,
+      from:c.evolvesFrom,energyType:c.energyType,hp:c.hp,power:Math.max(0,...(c.attacks||[]).map(a=>Number(a.damage)||0)),count:0});
+    counts.get(print).count++;
+  }
+  if(cards.length===60&&[...counts.values()].reduce((n,c)=>n+c.count,0)===60)
+    profile.inventory=[...counts.values()].sort((a,b)=>a.print.localeCompare(b.print));
   return profile;
 }
 
@@ -597,6 +607,21 @@ function reserveBeforeAttack(g, actor, action, preparations, runtime) {
   return action;
 }
 
+// Conditional continuations are plans, never executable hidden card IDs.
+function openingTerminals(own,outcome){
+ const profile=own.strategyDeckProfile,energy=own.normalEnergyAttached?[]:own.hand.filter(c=>c.kind==='energy');
+ const routes=profile.planningRoutes||[];
+ return outcome.group.filter(c=>c.basic&&c.probability>0&&own.bench.length<5).map(c=>{
+  const names=new Set([c.name]);
+  for(let i=0;i<2;i++)for(const r of routes)if(names.has(r.from))names.add(r.name);
+  const costs=routes.filter(r=>names.has(r.name)).flatMap(r=>r.attacks.filter(a=>a.damage>=100).map(a=>a.cost));
+  const pay=energy.find(e=>costs.some(cost=>cost.includes(e.energyType)||cost.includes('C')||cost.includes('無色')));
+  const actions=[outcome.search?'SEARCH_DECK':'DRAW','bench_basic'];
+  if(pay)actions.push('attach_energy');
+  const terminal={bench:own.bench.length+1,lead:c.name,energy:pay?.energyType,ready:!!pay&&costs.some(cost=>cost.length===1&&[pay.energyType,'C','無色'].includes(cost[0]))};
+  return {actions,terminal,probability:c.probability,value:terminal.ready?104:pay?86:c.value};
+ });
+}
 function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
@@ -626,9 +651,26 @@ function chooseStrategicCandidate(input, tactical = false) {
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
     const preparation = (state, side, rival, action) => preparationRank(state, side, rival, action, strategy, runtime) +
       (context && state === g ? developmentBonus(action, context, runtime) : 0);
-    const ranked = legalActions.map((action, index) => ({
-      action, index, preparation: preparation(g, own, opponent, action)
-    }));
+    const expectations=new Map();
+    const ranked = legalActions.map((action,index)=>{
+      let value=preparation(g,own,opponent,action);
+      if(own.strategyDeckProfile?.inventory&&['play_item','play_supporter','use_ability'].includes(action.type)){
+        const key=action.cardId||JSON.stringify([action.sourceInstanceId,action.abilityId]);
+        if(!expectations.has(key)){
+          const plan=effectPlan(own,action,runtime);
+          const outcome=plan&&runtime.publicExpectation(g,actor,plan);
+          expectations.set(key,0);
+          if(outcome){
+          const lines=openingTerminals(own,outcome);
+          const terminal=lines.reduce((sum,line)=>sum+line.probability*line.value,0);
+          const rest=outcome.group.filter(c=>!c.basic).reduce((n,c)=>n+c.probability*c.value,0);
+          expectations.set(key,(terminal+rest)*strategy.objective.priorities.setup);
+          }
+        }
+        value+=expectations.get(key);
+      }
+      return {action,index,preparation:value};
+    });
     const attacks = ranked.filter(x => x.action.type === 'attack_turn').slice(0, 4);
     const preparations = ranked.filter(x => x.preparation > 0).sort((a, b) => b.preparation - a.preparation || a.index - b.index).slice(0, 5);
     const exchangeBudget = () => tactical ? { probes: 4, terminalThreats: true } : estimate;
@@ -646,12 +688,17 @@ function chooseStrategicCandidate(input, tactical = false) {
         const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true, tactical });
         const positions = [{ state, moves, steps: 1 }];
         const current = state.players.find(side => side.id === actor), rival = state.players.find(side => side.id !== actor);
-        const ordered = next.map(action => ({ action, score: preparationRank(state, current, rival, action, strategy, runtime) }))
+        const ordered = next.map(move => ({ action:move, score: preparationRank(state,current,rival,move,strategy,runtime)+
+          (action.type==='bench_basic'&&move.type==='attach_energy'&&move.target===own.bench.length?1000:0) }))
           .sort((a, b) => b.score - a.score).slice(0, 2);
         for (const { action: followup } of ordered) {
           if (estimate.probes < 4) break;
           estimate.probes--;
           const after = runtime.previewAITransition(state, actor, followup, { tactical });
+          if(after&&action.type==='bench_basic'&&followup.type==='attach_energy'&&followup.target===own.bench.length){
+            const gain=visibleDevelopmentValue(after,actor,runtime)-visibleDevelopmentValue(g,actor,runtime);
+            score=Math.max(score,gain+24*strategy.objective.priorities.setup);
+          }
           if (after) positions.push({ state: after, moves: runtime.previewAIOptions(after, actor, { attacks: 3, preparations: 0 }).moves, steps: 2 });
         }
         const plans = [];
