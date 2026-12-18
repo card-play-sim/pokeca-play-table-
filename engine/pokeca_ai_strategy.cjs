@@ -7,7 +7,7 @@ const colorless = type => type === '無色' || type === 'C';
 const field = side => [side.active, ...side.bench].filter(Boolean);
 
 function deckProfile(cards) {
-  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [], pokemonCopies: {}, openingRoles: {counter:0,checkup:0,control:0} };
+  const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [], planningRoutes: [], pokemonCopies: {}, openingRoles: {counter:0,checkup:0,control:0} };
   for (const card of cards) {
     if (card.kind === 'energy') {
       profile.energyCount++;
@@ -22,6 +22,8 @@ function deckProfile(cards) {
     const route={name:card.species||card.name,from:card.evolvesFrom||null,stage:card.stage??(card.basic?0:1),
       tera:card.teraBenchProtection===true,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:[...a.cost],damage:Number(a.damage)}))};
     if(route.name&&!profile.attackRoutes.some(x=>JSON.stringify(x)===JSON.stringify(route)))profile.attackRoutes.push(route);
+    const planning={name:route.name,from:route.from,stage:route.stage,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&/^\d+$/.test(String(a.damage))&&Number(a.damage)>0&&!a.plan?.costOverride).map(a=>({cost:[...a.cost],damage:Number(a.damage),...(a.plan?.mechanic?{plan:{mechanic:a.plan.mechanic}}:{})}))};
+    if(planning.name&&!profile.planningRoutes.some(x=>JSON.stringify(x)===JSON.stringify(planning)))profile.planningRoutes.push(planning);
     if (card.basic) {
       profile.basics++;
       if (card.attacks?.some(a => Array.isArray(a.cost) && a.cost.length <= 1 && Number(a.damage) > 0)) profile.fastBasics++;
@@ -92,7 +94,66 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
  return {activeId:active.id||active.cardId,benchIds:selected.map(c=>c.id||c.cardId)};
 }
 
-function strategyFor(g, own, opponent, runtime) {
+// Rank concrete own-board routes rather than assigning a fixed role to a
+// species. Committed stages and energy make a route more valuable; a KO
+// removes it automatically. Unseen stages are possibilities, not draws.
+function strategicRoutePlan(own,profile,runtime,prior){
+ const roster=field(own).filter(c=>hp(c)>0),name=c=>c.species||c.name||id(c);
+ const visible=[...roster,...own.hand.filter(c=>c.kind==='pokemon')];
+ const all=visible.map(c=>({name:name(c),from:c.evolvesFrom||null,
+   attacks:c.attacks||[]})).concat(profile.planningRoutes||profile.attackRoutes||[]);
+ const descriptors=[...new Map(all.map(d=>[JSON.stringify([d.name,d.from,(d.attacks||[]).map(a=>[a.cost,a.damage,a.plan?.mechanic,Boolean(a.plan?.costOverride)])]),d])).values()];
+ const supply=profile.energy||{};
+ const missing=(cost,units)=>{
+   const typed=cost.filter(t=>!colorless(t)),assigned=Array(units.length).fill(-1);
+   const place=(i,seen)=>units.some((u,j)=>{
+      if(seen.has(j)||!u.includes(typed[i]))return false;seen.add(j);
+      if(assigned[j]>=0&&!place(assigned[j],seen))return false;
+      assigned[j]=i;return true;
+   });
+   let matches=0;for(let i=0;i<typed.length;i++)if(place(i,new Set()))matches++;
+   return typed.length-matches+Math.max(0,cost.length-typed.length-units.length+matches);
+ };
+ const rows=[];
+ for(const c of roster){
+   let units;
+   try{units=runtime?.energyUnits?runtime.energyUnits(c):(c.energyCards||[]).filter(e=>!e.isSpecial&&e.energyType).map(e=>[e.energyType]);}catch{continue;}
+   if(!Array.isArray(units)||units.some(u=>!Array.isArray(u)))continue;
+   const paths=[{name:name(c),attacks:c.attacks||[],steps:0,held:true}];
+   for(let steps=1;steps<=2;steps++){
+     for(const prev of paths.filter(r=>r.steps===steps-1)){
+       for(const d of descriptors.filter(r=>r.from===prev.name&&r.name!==prev.name)){
+         if(paths.some(r=>r.name===d.name&&r.steps===steps&&r.attacks===d.attacks))continue;
+         paths.push({...d,steps,held:prev.held&&own.hand.some(h=>name(h)===d.name&&h.evolvesFrom===prev.name)});
+       }
+     }
+   }
+   let best=null;
+   for(const route of paths)for(const attack of route.attacks||[]){
+     if(!Array.isArray(attack.cost)||attack.cost.length>4||attack.plan?.costOverride||!/^\d+$/.test(String(attack.damage))||Number(attack.damage)<=0||
+       ['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(attack.plan?.mechanic))continue;
+     const need=missing(attack.cost,units);
+     const unavailable=attack.cost.filter(t=>!colorless(t)&&!supply[t]&&!units.some(u=>u.includes(t))).length;
+     const delay=Math.max(route.steps,need);
+     const score=Math.min(350,Number(attack.damage))/(1+.45*delay+.22*route.steps+.25*Number(!route.held)+.7*unavailable)
+       *(0.7+0.3*hp(c)/Math.max(1,c.hp)) + Math.min(12,units.length*3);
+     // Prior intent only breaks close comparisons. It is validated against
+     // a current own-board route; it cannot introduce any legal action.
+     const retained=typeof prior?.destination==='string'&&prior.destination.length<=100&&prior.destination===route.name;
+     const row={targetId:id(c),species:name(c),destination:route.name,steps:route.steps,missingEnergy:need,damage:Number(attack.damage),knownStages:route.held,score:score*(retained?1.05:1)};
+     if(!best||row.score>best.score)best=row;
+   }
+   if(best)rows.push(best);
+ }
+ rows.sort((a,b)=>b.score-a.score);
+ // Preserve a ready attack and develop a distinct reserve when possible.
+ const primary=rows[0]||null,backup=rows.find(r=>r.targetId!==primary?.targetId)||null;
+ const control=roster.filter(c=>(c.attacks||[]).some(a=>['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic))).map(c=>name(c));
+ const draw=roster.filter(c=>(c.abilities||[]).some(a=>['RECON','DASH','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic))).map(c=>name(c));
+ return {primary,backup,control,draw,continuity:typeof prior?.destination!=='string'?'new':primary?.destination===prior.destination?'maintained':primary?'changed':'unavailable'};
+}
+
+function strategyFor(g, own, opponent, runtime, prior) {
   const profile = own.strategyDeckProfile?.size === 60 && own.strategyDeckProfile.energy && own.strategyDeckProfile.evolutionLines
     ? own.strategyDeckProfile : deckProfile([...field(own), ...own.hand, ...own.discard]);
   const resolveUnits=runtime?.energyUnits?card=>{
@@ -102,7 +163,7 @@ function strategyFor(g, own, opponent, runtime) {
   const phase = objective.phase;
   const deck = profile.evolutions >= 3 && profile.evolutions * 2 >= profile.basics ? 'evolution' :
     profile.fastBasics >= 3 && profile.fastBasics * 2 >= profile.basics ? 'pressure' : 'balanced';
-  return { phase, objective, deck, profile, behind: own.prizes > opponent.prizes };
+  return { phase, objective, plan:strategicRoutePlan(own,profile,runtime,prior), deck, profile, behind: own.prizes > opponent.prizes };
 }
 
 function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
@@ -267,7 +328,7 @@ function knownEvolutionAttachmentGain(own,target,energy,power,profile){
   }
   // Deck composition is known, not the location of any undrawn card.
   // Discount each additional evolution step and never treat it as a legal attack.
-  const routes=profile?.attackRoutes||[];
+  const routes=profile?.planningRoutes||profile?.attackRoutes||[];
   let names=new Set([target.species||target.name]);
   for(let depth=1;depth<=2;depth++){
     const next=routes.filter(r=>names.has(r.from)&&r.name&&!names.has(r.name));
@@ -342,7 +403,9 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     const evolutionGain=knownEvolutionAttachmentGain(own,target,energy,power,profile);
     const growth=Math.min(40,Math.max(0,evolutionGain-Math.max(0,gain))*(0.9+0.45*opening));
     const useful=gain>0.001||evolutionGain>0.001;
-    return Math.min(85, gain * (active ? 2.2 : 1.65)) + growth +
+    const planned=[strategy.plan?.primary,strategy.plan?.backup].find(r=>r?.targetId===id(target));
+    const continuity=useful&&planned?.missingEnergy>0?Math.min(10,Math.max(gain,evolutionGain)*.2):0;
+    return Math.min(85, gain * (active ? 2.2 : 1.65)) + growth + continuity +
       (active && useful ? 12*finishing : 0) +
       (!active && reservePower < 40 && useful ? 22 : 0);
   }
@@ -557,7 +620,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     if (!own?.active || !opponent?.active) return normal;
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
-    const strategy = strategyFor(g,own,opponent,runtime);
+    const strategy = strategyFor(g,own,opponent,runtime,input.priorStrategy);
     const estimate = { probes: 18 };
     const context = tactical ?
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
@@ -819,7 +882,7 @@ function objectiveFor(p,{profile=p.strategyDeckProfile,resolveUnits,opponent}={}
  const ordinary=a=>Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&
    !a.plan?.costOverride&&/^[0-9]+$/.test(String(a.damage))&&Number(a.damage)>0&&
    !['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic);
- const known=(profile?.size===60?profile.attackRoutes||[]:[]).flatMap(r=>r.attacks||[]).filter(ordinary);
+ const known=(profile?.size===60?profile.planningRoutes||profile.attackRoutes||[]:[]).flatMap(r=>r.attacks||[]).filter(ordinary);
  const visibleAttacks=visible.flatMap(c=>c.attacks||[]).filter(ordinary);
  const peak=Math.max(0,...known.map(a=>Number(a.damage)),...visibleAttacks.map(a=>Number(a.damage)));
  const threshold=peak>0?Math.min(120,Math.ceil(peak*.7)):Infinity;
@@ -928,7 +991,7 @@ function chooseTreeCandidate(input,normal,runtime,{
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
-  const strategy=strategyFor(g,own,enemy,runtime),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   const transitions=new WeakMap();
@@ -1397,9 +1460,11 @@ function strategicDecisionSummary(input,action,runtime,reason){
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
  if(!own?.active||!enemy?.active)return null;
- const objective=strategyFor(g,own,enemy,runtime).objective;
+ const strategy=strategyFor(g,own,enemy,runtime,input.priorStrategy),objective=strategy.objective;
+ const publicRoute=r=>r?{species:r.species===r.targetId?null:r.species,destination:r.destination===r.targetId?null:r.destination,steps:r.steps,missingEnergy:r.missingEnergy,knownStages:r.knownStages}:null;
+ const plan={primary:publicRoute(strategy.plan.primary),backup:publicRoute(strategy.plan.backup),control:strategy.plan.control,draw:strategy.plan.draw,continuity:strategy.plan.continuity};
  const itemLock=action.type==='attack_turn'&&runtime.record(own.active)?.attacks?.[action.attackIndex]?.plan?.mechanic==='ITEM_LOCK';
- return {schema:1,...objective,action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
+ return {schema:2,...objective,plan,action:action.type,reason:reason||(itemLock?'maintain_item_lock':action.type==='retreat'?'compare_retreat_exchange':action.type==='attach_energy'?'develop_energy_route':action.type==='evolve'?'develop_evolution_route':'evaluate_public_plan')};
 }
 function getStrategicDecisionReceipt(action){return strategicReceipts.get(action)||null;}
 function chooseTacticalCandidate(input){
@@ -1449,6 +1514,7 @@ function chooseTacticalCandidateCore(input) {
     take(chooseProtectionRetreat(input,chosen,runtime,expired));
     take(preserveItemLockAttack(input,chosen,runtime,expired));
     take(preservePublicSplashRoleAttachment(input,chosen,runtime,expired));
+    take(avoidRedundantControlAttachment(input,chosen,runtime,expired));
     take(choosePublicNextTurnSafety(input,chosen,runtime,expired));
   }catch(_){/* retain the last canonical legal decision */}
   return chosen;
@@ -2694,6 +2760,36 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
 }
 
 // Preserve a verified item-lock attack over a retreat to an unready attacker.
+function avoidRedundantControlAttachment(input,normal,runtime,expired){
+ const g=input.observation,actor=g?.turnPlayer;
+ if(expired()||normal?.type!=='attach_energy'||normal.target!=='active'||!input.legalActions.includes(normal)||
+    !g?.referenceEffectValidation||g.pendingPrizeSelection||g.pendingReferenceChoice||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
+ const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor),target=own?.active;
+ if(!target||!enemy?.active||!own.strategyDeckProfile||own.strategyDeckProfile.size!==60)return normal;
+ const record=runtime.record(target),energy=own.hand[normal.cardIndex];
+ if(!record||record.facts?.retreatCost!==0||record.abilities?.length||!record.attacks?.length||
+    !record.attacks.every(a=>a.cost?.length===0&&a.plan?.mechanic==='ITEM_LOCK')||
+    own.strategyDeckProfile.evolutionLines?.[target.species||target.name]||
+    energy?.kind!=='energy'||energy.isSpecial||energy.special||energy.cardType==='SPECIAL_ENERGY')return normal;
+ // Unknown or shared energy routes are not redundant. Do not spend the
+ // resource merely because manual attachment is still legal.
+ if([...field(own),...own.hand].some(c=>{
+   const r=runtime.record(c);
+   return [r?.mainPlan,...(r?.attacks||[]).map(a=>a.plan),...(r?.abilities||[]).map(a=>a.plan)].some(p=>p?.commands?.includes('MOVE_ENERGY'));
+ }))return normal;
+ const lock=input.legalActions.find(a=>a.type==='attack_turn'&&!a.toolAttackId&&!a.evolutionAttackId&&record.attacks[a.attackIndex]?.plan?.mechanic==='ITEM_LOCK');
+ if(!lock)return normal;
+ const proof=runtime.previewAITerminal(g,actor,lock,{includeReply:true});
+ if(!proof||expired()||proof.outcome==='loss'||proof.outcome==='draw')return normal;
+ if(proof.outcome==='win')return lock;
+ if(!proof.reply||!proof.reply.referenceItemLock?.some(x=>x.playerId===enemy.id&&x.turnNumber===proof.reply.turnNumber))return normal;
+ if(runtime.previewAIReplyThreat(proof.reply,enemy.id,{expired,limit:24})!=='no_direct_win_found'||expired())return normal;
+ // Other development choices were already compared by the normal policy.
+ // Preserve a safe attack if this selected attachment has no proven purpose.
+ return lock;
+}
+
 function preserveItemLockAttack(input,normal,runtime,expired){
  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
  if(expired()||normal?.type!=='retreat'||!legalActions.includes(normal)||!g?.referenceEffectValidation||
@@ -2886,11 +2982,13 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   if(preserved!==sheltered)onProgress(preserved,{reason:'public_item_lock_preservation',transitions:0,depth:0});
   const role=preservePublicSplashRoleAttachment(input,preserved,runtime,expired);
   if(role!==preserved)onProgress(role,{reason:'public_splash_role_attachment',transitions:0,depth:0});
-  const safe=choosePublicNextTurnSafety(input,role,runtime,expired);
+  const conserved=avoidRedundantControlAttachment(input,role,runtime,expired);
+  if(conserved!==role)onProgress(conserved,{reason:'avoid_redundant_control_attachment',transitions:0,depth:0});
+  const safe=choosePublicNextTurnSafety(input,conserved,runtime,expired);
 
-  if(safe!==role)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
+  if(safe!==conserved)onProgress(safe,{reason:'public_next_turn_loss_avoidance',transitions:0,depth:0});
   return safe;
 }
 
-module.exports = { getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
