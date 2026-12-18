@@ -96,6 +96,7 @@ replaceOnceOrPresent("choosePreparationCandidate:req('pokeca_ai_baseline_policy'
 replaceOnceOrPresent("chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,","chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,");
 replaceOnceOrPresent("chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,","chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,");
 replaceOnceOrPresent("chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,","chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,");
+if(!bundle.includes('getStrategicDecisionReceipt:'))bundle=bundle.replace('window.Pokeca={','window.Pokeca={getStrategicDecisionReceipt:req("pokeca_ai_strategy").getStrategicDecisionReceipt,');
 replaceOnceOrPresent(
  "blocked=R.blockers(snapshot,playerId),legal=require('./pokeca_ai_port').getLegalActions(snapshot,playerId);if(blocked.length&&legal.actions.every(a=>a.type==='end_turn'))",
  "blocked=R.blockers(snapshot,playerId);if(blocked.length&&require('./pokeca_ai_port').getLegalActions(snapshot,playerId).actions.every(a=>a.type==='end_turn'))");
