@@ -66,8 +66,13 @@ console.log('PASS 14 opt-in AI preparation fixtures');
  assert.equal(evolutionDeck.evolutionLines.basic,8);
  const own={id:'you',prizes:6,active:mon('attacker',100,60),bench:[mon('backup',80,80)],hand:[],discard:[],strategyDeckProfile:evolutionDeck};
  const rival={id:'ai',prizes:6,active:mon('danger',100,100),bench:[mon('weak',60,10)],hand:[],discard:[]};
- assert.equal(strategyFor({turnNumber:2},own,rival).phase,'setup');
- assert.equal(strategyFor({turnNumber:8},own,rival).phase,'exchange');
+ // Identical board and objective must not change solely because the turn advances.
+ const early=strategyFor({turnNumber:2},own,rival);
+ const later=strategyFor({turnNumber:8},own,rival);
+ assert.equal(early.phase,'exchange');
+ assert.deepEqual(early.objective,later.objective);
+ const stalled={...own,active:basic,bench:[evolved]};
+ assert.equal(strategyFor({turnNumber:8},stalled,rival).phase,'setup');
  assert.equal(strategyFor({turnNumber:8},{...own,prizes:2},rival).phase,'finish');
  assert.equal(strategyFor({turnNumber:2},own,rival).deck,'evolution');
  assert.equal(strategyFor({turnNumber:2},{...own,strategyDeckProfile:fastDeck},rival).deck,'pressure');
