@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +36,8 @@ jobs:
           node tests/v260-ai-terminal-safety.test.cjs
           node tests/v260-independent-terminal.test.cjs
           node tests/ai-pro-turn-budget.test.cjs
+          node tests/ai-pro-tournament-replay.test.cjs
+          node tests/ai-pro-last-pokemon-self-ko.test.cjs
       - name: Real tournament match
         run: node research/teacher-ai/teacher-real-match-smoke.cjs
         env:
