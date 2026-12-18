@@ -7334,6 +7334,55 @@ function previewAIFollowup(observation,actor,action){
 }
 // Bounded search uses public observations only. Only deterministic actions
 // whose entire transition is visible are replayed on an isolated copy.
+// Unordered printed counts only. Never sample, preflight or execute a hidden zone.
+function publicExpectation(g,actor,plan){
+ if(!g?.referenceEffectValidation||g.turnPlayer!==actor||Object.hasOwn(g,'referenceRngState')||
+    g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return null;
+ const own=player(g,actor),profile=own?.strategyDeckProfile;
+ const commands=plan?.commands||[],search=commands.includes('SEARCH_DECK');
+ if(!profile?.inventory||!own.deckCount||(!search&&!commands.includes('DRAW'))||commands.includes('COIN_FLIP'))return null;
+ const left=new Map(profile.inventory.map(row=>[row.print,{...row}]));
+ const visible=[...own.hand,...(own.discard||[]),...field(own).flatMap(c=>[c,...(c.evolutionCards||[]),...(c.energyCards||[]),...(c.tools||[])])];
+ if(g.stadium?.ownerId===actor)visible.push(g.stadium.card||g.stadium);
+ for(const c of visible){
+  const row=left.get(String(c.validationReference?.officialCardId??c.officialCardId));
+  if(row&&row.count>0)row.count--;
+ }
+ const total=[...left.values()].reduce((n,c)=>n+c.count,0);
+ if(!total||total<own.deckCount)return null;
+ const draws=Math.min(own.deckCount,search?own.deckCount:Math.max(1,Number(plan.drawCount||plan.draw||plan.count)||1));
+ function hit(k){
+  let miss=1;
+  for(let i=0;i<Math.min(k,draws);i++)miss*=1-(k<draws?draws:k)/(total-i);
+  return Math.min(1,1-Math.max(0,miss));
+ }
+ const group=[],roster=field(own);
+ for(const c of left.values()){
+  if(!c.count)continue;
+  const type=plan.mechanic||'';
+  if(search){
+   if(/ENERGY/.test(type)?c.kind!=='energy':c.kind!=='pokemon')continue;
+   if((/BASIC|BENCH/.test(type)||plan.basic)&&c.kind==='pokemon'&&!c.basic)continue;
+   if(plan.maxHp&&c.hp>plan.maxHp||plan.energyType&&c.energyType!==plan.energyType)continue;
+  }
+  const line=profile.evolutionLines?.[c.name];
+  const value=c.kind==='energy'?(own.hand.some(x=>x.kind==='energy')?8:42):
+   c.kind!=='pokemon'?0:c.basic?(own.bench.length>=5?0:line||c.power>=120?68:16):
+   roster.some(x=>(x.species||x.name)===c.from)?82:0;
+  if(value)group.push({...c,value});
+ }
+ group.sort((a,b)=>b.value-a.value);
+ // Distribution of the best useful card available, without replacement.
+ let seen=0,prob=0,score=0;
+ for(const c of group){
+  seen+=c.count;
+  const next=hit(seen);
+  c.probability=next-prob;
+  score+=c.value*c.probability;
+  prob=next;
+ }
+ return {score,search,group,total,draws};
+}
 function publicAIPreparation(g,actor,action,tactical=false){
  const p=player(g,actor),other=opponent(g,actor);
  const abilities=side=>field(side).flatMap(c=>enabledAbilities(g,c)).map(a=>a.plan.mechanic);
@@ -8037,4 +8086,4 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
  }
  return {next,moves};
 }
-module.exports={previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};
+module.exports={publicExpectation,previewAIConditionalEvolutionThreat,previewAIConditionalGustThreat,previewAIReplyThreat:previewAIReplyThreatWithCounters,previewAITerminal,previewAICounterTransferMoves,publicCounterTransferReady,isFieldEnergyPaymentAttack,publicFieldEnergyPayments,publicScaledAttackAmount,previewAIDiversePreparations,previewAIRepeatedEnergyMoves,previewAITransition,previewAIOptions,previewAIFollowup,previewAIAttack,previewAIPublicCopy,previewAIPublicCopyWin,publicCopyAIDistance,effectiveTypes,markLiveCoinGame,activeKnockoutPrizeBonus,alternateEvolutionAllowed,openingAttackAllowed,earlyEvolutionAllowed,knockoutBatchDeferred,specialConditions,hasSpecialCondition,addSpecialCondition,removeSpecialCondition,clearSpecialConditions,fossilCandidate,putFossilFromZone,fossilInPlay,fossilStatusImmune,benchLimit,benchAuditLimit,stadiumActions,reduced,promoteReferenceBench,catalog,fullCatalog,referenceRecord:ident=>records.get(String(ident)),record,connected,preflight,handles,execute,refresh,afterAction,onEndTurn,pokemonActions,handOptions,completeAction,blockers,coverage,validateGame,projectView,plannedCommands,statuses,cardInfo,energyUnits,damage,damages,referenceChoiceAction};

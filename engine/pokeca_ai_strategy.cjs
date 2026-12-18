@@ -32,6 +32,16 @@ function deckProfile(cards) {
       profile.evolutionLines[card.evolvesFrom] = (profile.evolutionLines[card.evolvesFrom] || 0) + 1;
     }
   }
+  const counts=new Map();
+  for(const c of cards){
+    const print=String(c.validationReference?.officialCardId??c.officialCardId??'');
+    if(!print)continue;
+    if(!counts.has(print))counts.set(print,{print,kind:c.kind,name:c.species||c.name,basic:!!c.basic,
+      from:c.evolvesFrom,energyType:c.energyType,hp:c.hp,power:Math.max(0,...(c.attacks||[]).map(a=>Number(a.damage)||0)),count:0});
+    counts.get(print).count++;
+  }
+  if(cards.length===60&&[...counts.values()].reduce((n,c)=>n+c.count,0)===60)
+    profile.inventory=[...counts.values()].sort((a,b)=>a.print.localeCompare(b.print));
   return profile;
 }
 
@@ -626,9 +636,17 @@ function chooseStrategicCandidate(input, tactical = false) {
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
     const preparation = (state, side, rival, action) => preparationRank(state, side, rival, action, strategy, runtime) +
       (context && state === g ? developmentBonus(action, context, runtime) : 0);
-    const ranked = legalActions.map((action, index) => ({
-      action, index, preparation: preparation(g, own, opponent, action)
-    }));
+    const expectations=new Map();
+    const ranked = legalActions.map((action,index)=>{
+      let value=preparation(g,own,opponent,action);
+      if(own.strategyDeckProfile?.inventory&&['play_item','play_supporter','use_ability'].includes(action.type)){
+        const plan=effectPlan(own,action,runtime);
+        if(plan&&!expectations.has(plan))expectations.set(plan,runtime.publicExpectation(g,actor,plan));
+        const outcome=expectations.get(plan);
+        if(outcome)value+=outcome.score*strategy.objective.priorities.setup;
+      }
+      return {action,index,preparation:value};
+    });
     const attacks = ranked.filter(x => x.action.type === 'attack_turn').slice(0, 4);
     const preparations = ranked.filter(x => x.preparation > 0).sort((a, b) => b.preparation - a.preparation || a.index - b.index).slice(0, 5);
     const exchangeBudget = () => tactical ? { probes: 4, terminalThreats: true } : estimate;
