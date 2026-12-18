@@ -50,7 +50,11 @@ jobs:
         run: |
           pip install playwright==1.56.0
           bash scripts/install-ci-chromium.sh
-      - name: Chromium match
+      - name: Actual Standard and Pro tournament matches in Chromium
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/strategy-server.log 2>&1 &
+          python tests/test_shared_strategy_live_browser.py
+      - name: Existing Chromium regression
         run: |
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/strategy-server.log 2>&1 &
           python tests/test_reference_match_browser.py
