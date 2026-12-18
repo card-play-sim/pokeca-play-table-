@@ -104,6 +104,7 @@ async def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             diagnostic = {"pageerror": errors, "console": [], "requestfailed": [], "responses": [], "timeline": [], "artifact_sha256": "35057c68e09e803cdb06cf800308e6c118999257753aa9c1459d4cdb4abe4434", "local_policy_note": "Local URLBlocklist blocked navigation; not evidence of CI failure", "root": str(ROOT)}
             diagnostic["disk_sha256"] = hashlib.sha256((ROOT / "ui/engine.bundle.js").read_bytes()).hexdigest()
+            diagnostic["matches_artifact"] = diagnostic["disk_sha256"] == diagnostic["artifact_sha256"]
             page.on("console", lambda m: diagnostic["console"].append({"type": m.type, "text": m.text}))
             page.on("requestfailed", lambda q: diagnostic["requestfailed"].append({"url": q.url, "failure": q.failure}))
             response_tasks = []
@@ -112,8 +113,8 @@ async def main():
                 diagnostic["responses"].append(row)
                 try:
                     body = await response.body()
-                    row.update(bytes=len(body), sha256=hashlib.sha256(body).hexdigest())
-                    row["matches_artifact"] = row["sha256"] == diagnostic["artifact_sha256"]
+                    row.update(bytes=len(body), response_body_sha256=hashlib.sha256(body).hexdigest())
+                    row["disk_matches_artifact"] = diagnostic["matches_artifact"]
                 except Exception as e:
                     row["error"] = str(e)
             def on_response(response):
@@ -131,7 +132,7 @@ async def main():
                     diagnostic["timeline"].append(row)
                     await asyncio.sleep(1)
             sampler = asyncio.create_task(sample())
-            await page.route(URL+"/shared-strategy-test.html", lambda route: route.fulfill(content_type="text/html",body='<html><script src="/ui/engine.bundle.js"></script></html>'))
+            await page.route(URL+"/shared-strategy-test.html", lambda route: route.fulfill(content_type="text/html; charset=utf-8",body='<html><meta charset="utf-8"><script src="/ui/engine.bundle.js"></script></html>'))
             try:
                 await page.goto(URL+"/shared-strategy-test.html")
                 try:
