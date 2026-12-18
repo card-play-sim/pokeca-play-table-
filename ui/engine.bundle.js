@@ -8997,7 +8997,7 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
    if(includeEffects&&energyTypes.has(card.energyType))continue;
    energyTypes.add(card.energyType);
    const targets=['active'];
-   if(tactical)for(let i=p.bench.length-1;i>=0;i--)targets.push(i);
+   if(tactical&&g.history?.at(-1)?.type==='bench_basic'&&p.bench.length)targets.push(p.bench.length-1);
    for(const target of targets){
     if(next.length>=preparations)break;
     const a={type:'attach_energy',cardIndex:p.hand.indexOf(card),target};
@@ -9847,15 +9847,19 @@ function chooseStrategicCandidate(input, tactical = false) {
     const ranked = legalActions.map((action,index)=>{
       let value=preparation(g,own,opponent,action);
       if(own.strategyDeckProfile?.inventory&&['play_item','play_supporter','use_ability'].includes(action.type)){
-        const plan=effectPlan(own,action,runtime);
-        if(plan&&!expectations.has(plan))expectations.set(plan,runtime.publicExpectation(g,actor,plan));
-        const outcome=expectations.get(plan);
-        if(outcome){
+        const key=action.cardId||JSON.stringify([action.sourceInstanceId,action.abilityId]);
+        if(!expectations.has(key)){
+          const plan=effectPlan(own,action,runtime);
+          const outcome=plan&&runtime.publicExpectation(g,actor,plan);
+          expectations.set(key,0);
+          if(outcome){
           const lines=openingTerminals(own,outcome);
           const terminal=lines.reduce((sum,line)=>sum+line.probability*line.value,0);
           const rest=outcome.group.filter(c=>!c.basic).reduce((n,c)=>n+c.probability*c.value,0);
-          value+=(terminal+rest)*strategy.objective.priorities.setup;
+          expectations.set(key,(terminal+rest)*strategy.objective.priorities.setup);
+          }
         }
+        value+=expectations.get(key);
       }
       return {action,index,preparation:value};
     });
