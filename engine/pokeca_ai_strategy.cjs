@@ -2507,7 +2507,7 @@ function choosePublicControlExit(input,normal,runtime,expired=()=>false,allowPro
   if(h.exact&&h.win)return a;
  }
  const current=normal.type==='retreat'?null:evaluate(g,normal);
- if(normal.type!=='retreat'&&!current)return normal;
+ if(normal.type!=='retreat'&&!current&&!switches.length)return normal;
  if(current?.win)return normal;
  // Outside a checkup-control deck, this supplemental rule only addresses
  // a stranded active on a pass; generic attack exchanges belong to prior work.
