@@ -1,0 +1,24 @@
+name: Opening research
+on:
+  push:
+    branches: [research/search-draw-expectation-20261219]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 1812b7dd5748fc3f86dc8fd2ba58e8fbd980dd85
+          path: baseline
+      - uses: actions/checkout@v4
+        with:
+          ref: c5f4f8f4509015f531776d90bcd876567d30aa4a
+          path: previous
+      - run: node research/opening.cjs

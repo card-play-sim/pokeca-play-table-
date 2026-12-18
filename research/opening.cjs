@@ -1,0 +1,70 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const {loadTournamentDecks}=require('./teacher-ai/teacher-real-match-smoke.cjs');
+const seats=['ai','you'];
+function engine(dir){
+ const math=Object.create(Math),ctx={window:{},Math:math,performance,console,setTimeout};
+ vm.runInNewContext(fs.readFileSync(dir+'/ui/engine.bundle.js','utf8'),ctx);
+ return {e:ctx.window.Pokeca,math};
+}
+const current=engine('.'),base=engine('baseline'),old=engine('previous');
+function start(decks,seed,firstPlayer){
+ const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ current.math.random=rng;
+ const e=current.e,b=e.createReferenceValidationMatch({decks},{rng,firstPlayer,firstDeck:0});
+ assert(b.ok);let game=b.game;
+ const port=e.createUIPort({getGame:()=>game,setGame:g=>{game=g;}});
+ assert(port.loadGame(game).ok);
+ return {port,state:()=>game,input:id=>e.getAIPolicyOptions(port.getSnapshot(),id)};
+}
+async function step(m,id,fn){
+ const result=await current.e.chooseAndDispatch(m.port,id,fn);
+ assert(result.ok&&!result.aiDiagnostic.truncated,JSON.stringify(result.errors));
+}
+async function scenarios(decks){
+ for(const seat of seats){
+ let count=0;
+ for(let seed=730011;seed<730111&&count<2;seed++){
+  const m=start(decks,seed,seat),q=m.input(seat),own=q.observation.players.find(p=>p.id===seat);
+  const b=q.legalActions.find(a=>a.type==='bench_basic');
+  if(!b||!own.hand.some(c=>c.kind==='energy'))continue;
+  const index=own.bench.length;
+  await step(m,seat,()=>b);
+  const a=m.input(seat).legalActions.find(x=>x.type==='attach_energy'&&x.target===index);
+  if(!a)continue;
+  await step(m,seat,()=>a);
+  const target=m.state().players.find(p=>p.id===seat).bench[index];
+  assert.equal(target.energyCards.length,1);
+  console.log('ROUTE',seat,seed,target.name,b.type,a.type,current.e.chooseTacticalCandidate(q).type);
+  count++;
+ }
+ assert.equal(count,2);
+ }
+}
+async function measure(decks,other,label){
+ const ms=[],results=[];
+ for(let seed=730011;seed<730014;seed++)for(const first of seats)for(const seat of seats){
+ const m=start(decks,seed,first);
+ for(let i=0;i<400&&m.state().status==='active';i++){
+  const g=m.state(),id=g.pendingPrizeSelection?.playerId||g.pendingReferenceChoice?.playerId||g.turnPlayer;
+  await step(m,id,q=>{
+   const t=performance.now(),a=(id===seat?current:other).e.chooseTacticalCandidate(q);
+   if(id===seat)ms.push(performance.now()-t);
+   return a;
+  });
+ }
+ assert.equal(m.state().status,'finished');
+ const w=m.state().winner;
+ results.push(w==null?'draw':w===seat?'win':'loss');
+ console.log('GAME',label,seed,first,seat,results.at(-1));
+ }
+ ms.sort((a,b)=>a-b);
+ console.log('SUMMARY',label,JSON.stringify({results,n:ms.length,p95:ms[Math.ceil(ms.length*.95)-1]}));
+}
+(async()=>{
+ const decks=await loadTournamentDecks();
+ console.log('DECKS',decks.map(d=>d.htmlSha256));
+ await scenarios(decks);
+ await measure(decks,base,'main');
+ await measure(decks,old,'previous');
+})().catch(e=>{console.error(e);process.exitCode=1;});
