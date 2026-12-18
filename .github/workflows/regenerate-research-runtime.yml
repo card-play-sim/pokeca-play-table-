@@ -30,8 +30,10 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add ui/engine.bundle.js sw.js
-          if ! git diff --quiet; then
+          git status --porcelain
+          git add ui/engine.bundle.js ui/teacher-pro-worker.js sw.js data/reference-effects/plans.json
+          git diff --cached --stat
+          if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
             echo "Unexpected unstaged generated changes"
             git diff --stat
             exit 1
