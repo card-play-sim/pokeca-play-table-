@@ -8060,8 +8060,13 @@ function previewAIOptions(g,actor,{preparations=6,attacks=8,includeEffects=false
   if(basicEnergy(card)&&!p.normalEnergyAttached){
    if(includeEffects&&energyTypes.has(card.energyType))continue;
    energyTypes.add(card.energyType);
-   const a={type:'attach_energy',cardIndex:p.hand.indexOf(card),target:'active'};
-   if(publicAIPreparation(g,actor,a)&&!preflight(g,actor,a).errors.length)next.push(a);
+   const targets=['active'];
+   if(tactical)for(let i=p.bench.length-1;i>=0;i--)targets.push(i);
+   for(const target of targets){
+    if(next.length>=preparations)break;
+    const a={type:'attach_energy',cardIndex:p.hand.indexOf(card),target};
+    if(publicAIPreparation(g,actor,a)&&!preflight(g,actor,a).errors.length)next.push(a);
+   }
   }else if(r?.category==='pokemon'&&!r.facts.basic){
    const a={type:'evolve',cardId:id(card),targetInstanceId:id(p.active)};
    if(publicAIPreparation(g,actor,a)&&!preflight(g,actor,a).errors.length)next.push(a);

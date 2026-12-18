@@ -17,3 +17,16 @@ for(const [p,k,v] of [[g,'referenceRngState',0],[own,'deck',[{}]],[own,'prizeCar
 own.discard.push({officialCardId:'1'});
 assert.equal(run(['DRAW']).score,0);
 console.log('Public expectation and privacy checks passed');
+
+const strategy=fs.readFileSync('engine/pokeca_ai_strategy.cjs','utf8');
+const lines=new Function(strategy.slice(strategy.indexOf('function openingTerminals'),strategy.indexOf('function chooseStrategicCandidate('))+';return openingTerminals')();
+own.discard=[];
+own.strategyDeckProfile.planningRoutes=[{name:'lead',attacks:[{damage:150,cost:['炎']}]}];
+own.hand.push({kind:'energy',energyType:'炎'});
+const route=lines(own,run(['SEARCH_DECK']))[0];
+assert.deepEqual(route.actions,['SEARCH_DECK','bench_basic','attach_energy']);
+assert.equal(route.terminal.ready,true);
+assert.equal(route.probability,.5);
+own.normalEnergyAttached=true;
+assert.equal(lines(own,run(['SEARCH_DECK']))[0].actions.length,2);
+console.log('Conditional terminal route passed');

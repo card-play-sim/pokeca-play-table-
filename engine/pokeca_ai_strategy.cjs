@@ -607,6 +607,21 @@ function reserveBeforeAttack(g, actor, action, preparations, runtime) {
   return action;
 }
 
+// Conditional continuations are plans, never executable hidden card IDs.
+function openingTerminals(own,outcome){
+ const profile=own.strategyDeckProfile,energy=own.normalEnergyAttached?[]:own.hand.filter(c=>c.kind==='energy');
+ const routes=profile.planningRoutes||[];
+ return outcome.group.filter(c=>c.basic&&c.probability>0&&own.bench.length<5).map(c=>{
+  const names=new Set([c.name]);
+  for(let i=0;i<2;i++)for(const r of routes)if(names.has(r.from))names.add(r.name);
+  const costs=routes.filter(r=>names.has(r.name)).flatMap(r=>r.attacks.filter(a=>a.damage>=100).map(a=>a.cost));
+  const pay=energy.find(e=>costs.some(cost=>cost.includes(e.energyType)||cost.includes('C')||cost.includes('無色')));
+  const actions=[outcome.search?'SEARCH_DECK':'DRAW','bench_basic'];
+  if(pay)actions.push('attach_energy');
+  const terminal={bench:own.bench.length+1,lead:c.name,energy:pay?.energyType,ready:!!pay&&costs.some(cost=>cost.length===1&&[pay.energyType,'C','無色'].includes(cost[0]))};
+  return {actions,terminal,probability:c.probability,value:terminal.ready?104:pay?86:c.value};
+ });
+}
 function chooseStrategicCandidate(input, tactical = false) {
   const { observation: g, legalActions } = input;
   const baseline = require('./pokeca_ai_baseline_policy');
@@ -643,7 +658,12 @@ function chooseStrategicCandidate(input, tactical = false) {
         const plan=effectPlan(own,action,runtime);
         if(plan&&!expectations.has(plan))expectations.set(plan,runtime.publicExpectation(g,actor,plan));
         const outcome=expectations.get(plan);
-        if(outcome)value+=outcome.score*strategy.objective.priorities.setup;
+        if(outcome){
+          const lines=openingTerminals(own,outcome);
+          const terminal=lines.reduce((sum,line)=>sum+line.probability*line.value,0);
+          const rest=outcome.group.filter(c=>!c.basic).reduce((n,c)=>n+c.probability*c.value,0);
+          value+=(terminal+rest)*strategy.objective.priorities.setup;
+        }
       }
       return {action,index,preparation:value};
     });
@@ -664,12 +684,17 @@ function chooseStrategicCandidate(input, tactical = false) {
         const { moves, next } = runtime.previewAIOptions(state, actor, { attacks: 3, preparations: 8, includeEffects: true, tactical });
         const positions = [{ state, moves, steps: 1 }];
         const current = state.players.find(side => side.id === actor), rival = state.players.find(side => side.id !== actor);
-        const ordered = next.map(action => ({ action, score: preparationRank(state, current, rival, action, strategy, runtime) }))
+        const ordered = next.map(move => ({ action:move, score: preparationRank(state,current,rival,move,strategy,runtime)+
+          (action.type==='bench_basic'&&move.type==='attach_energy'&&move.target===own.bench.length?1000:0) }))
           .sort((a, b) => b.score - a.score).slice(0, 2);
         for (const { action: followup } of ordered) {
           if (estimate.probes < 4) break;
           estimate.probes--;
           const after = runtime.previewAITransition(state, actor, followup, { tactical });
+          if(after&&action.type==='bench_basic'&&followup.type==='attach_energy'&&followup.target===own.bench.length){
+            const gain=visibleDevelopmentValue(after,actor,runtime)-visibleDevelopmentValue(g,actor,runtime);
+            score=Math.max(score,gain+24*strategy.objective.priorities.setup);
+          }
           if (after) positions.push({ state: after, moves: runtime.previewAIOptions(after, actor, { attacks: 3, preparations: 0 }).moves, steps: 2 });
         }
         const plans = [];
