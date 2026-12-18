@@ -35,9 +35,57 @@ test('save and restore use the existing session contract', () => {
   const restore = source.slice(source.indexOf('  function restoreLiveGame(snapshot){'), source.indexOf('  port=Pokeca.createUIPort'));
   assert.match(restore, /const result=port\.restoreSession\(snapshot\);\s*if\(result\.ok\)Pokeca\.markLiveCoinGame\(game\);/);
   assert.match(restore, /if\(config&&!validProConfig\(config\)\)return \{ok:false/);
-  assert.match(restore, /if\(result\.ok\)\{if\(config\)proSession=port\.getSessionId\(\);render\(\);\}/);
-  assert.match(restore, /else\{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;\}/);
   assert.match(restore, /return result;/);
   assert.match(source,/function proResumeSnapshot\(\)\{const snapshot=port\.getResumeSnapshot\(\);if\(isProMatch\(\)\)snapshot.uiAIPro=/);
   assert.match(source, /if\(!result\.ok\)throw Error/);
+});
+
+test('restore binds only the active policy to the live session and rolls back failed restores', () => {
+  const helpers = source.indexOf('  let proConfig=');
+  const end = source.indexOf('  let proRequestId=', helpers);
+  const start = source.indexOf('  function restoreLiveGame(snapshot){');
+  const stop = source.indexOf('  port=Pokeca.createUIPort', start);
+  assert(helpers >= 0 && end > helpers && start >= 0 && stop > start);
+  const create = new Function('port', 'Pokeca', 'clone', 'game', 'render',
+    source.slice(helpers, end) + source.slice(start, stop) + `
+    return {restoreLiveGame, proResumeSnapshot,
+      state: () => ({proConfig, proSession, proReceipts, standardReceiptSession, standardReceipts})};
+    `);
+  const pro = {version:'teacher-pro-public-v2', turnNumber:5, thinkMs:10, receipts:[{actionType:'attack_turn'}]};
+  const standard = [{schema:1}, {schema:2, action:'bench_basic'}];
+  const saves = [
+    {matchId:'saved-standard', uiAIStrategy:{receipts:[...standard, {schema:99}]}},
+    {matchId:'saved-pro', uiAIPro:pro}
+  ];
+  for (const mode of [0,1]) {
+    let session, ok=true;
+    const events=[];
+    const port = {
+      getSessionId:()=>session,
+      getResumeSnapshot:()=>({}),
+      restoreSession(snapshot) {
+        if (ok) session='live-'+snapshot.matchId;
+        return {ok};
+      }
+    };
+    const api=create(port, {markLiveCoinGame:()=>events.push('mark')}, structuredClone, {},
+      () => events.push(api.proResumeSnapshot()));
+    assert(api.restoreLiveGame(saves[1-mode]).ok);
+    events.length=0;
+    assert(api.restoreLiveGame(saves[mode]).ok);
+    const expected=mode ? {uiAIPro:pro} : {uiAIStrategy:{receipts:standard}};
+    assert.deepEqual(events,['mark',expected], 'correct policy must be available at render time');
+    const before=api.state();
+    assert.equal(before.proSession,mode ? session : null);
+    assert.equal(before.standardReceiptSession,mode ? null : session);
+    assert.deepEqual(before.proReceipts,mode ? pro.receipts : []);
+    assert.deepEqual(before.standardReceipts,mode ? [] : standard);
+
+    events.length=0;
+    ok=false;
+    assert.equal(api.restoreLiveGame(saves[1-mode]).ok,false);
+    assert.deepEqual(events,[], 'failed restore must not mark or render');
+    assert.deepEqual(api.state(),before);
+    assert.deepEqual(api.proResumeSnapshot(),expected);
+  }
 });
