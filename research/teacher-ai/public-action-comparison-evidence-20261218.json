@@ -1,0 +1,136 @@
+{
+  "base": "c5f4f8f4509015f531776d90bcd876567d30aa4a",
+  "bundleSha256": "b6eea13702ea1579300c30dd29b359b97f144891adda77a02b7107e274d18a7c",
+  "scope": "isolated Node canonical engine, single seed, standard AI only for full matches; no production change",
+  "decks": [
+    {
+      "id": "FkVVb5-MGYuvf-5bkFFk",
+      "name": "ドラパルトex／ヨノワール",
+      "sourceRef": "https://hashimu.com/official-events/2927",
+      "htmlSha256": "9a0c0397b3386a4e281f91dedeafa30c4165b39b48c6378fb35eed117f492aa1",
+      "total": 60
+    },
+    {
+      "id": "YD4JG8-MvnmEi-x8xccx",
+      "name": "タケルライコex／ファイアローex",
+      "sourceRef": "https://hashimu.com/official-events/2910",
+      "htmlSha256": "12949de5207951b716196e6a5f5ff1c6e29eaacea01b5cafb924c997e874b585",
+      "total": 60
+    }
+  ],
+  "matches": [
+    {
+      "seed": 730011,
+      "firstPlayer": "you",
+      "trialSeat": "you",
+      "outcome": "win",
+      "actions": 50,
+      "trialActions": 20,
+      "changed": 2,
+      "maxTrialMs": 527.7170669999996,
+      "maxControlMs": 438.526695999999,
+      "maxTrialTurnMs": 715.0501629999999,
+      "reasons": {
+        "retain": 9,
+        "incumbent_unknown": 5,
+        "compared_improvement": 2
+      },
+      "failure": null
+    },
+    {
+      "seed": 730011,
+      "firstPlayer": "you",
+      "trialSeat": "ai",
+      "outcome": "loss",
+      "actions": 40,
+      "trialActions": 19,
+      "changed": 4,
+      "maxTrialMs": 411.99661899999955,
+      "maxControlMs": 591.0108410000012,
+      "maxTrialTurnMs": 683.5481750000017,
+      "reasons": {
+        "retain": 6,
+        "compared_improvement": 4,
+        "incumbent_unknown": 7
+      },
+      "failure": null
+    },
+    {
+      "seed": 730011,
+      "firstPlayer": "ai",
+      "trialSeat": "you",
+      "outcome": "win",
+      "actions": 81,
+      "trialActions": 42,
+      "changed": 0,
+      "maxTrialMs": 1190.8011399999996,
+      "maxControlMs": 479.9768539999968,
+      "maxTrialTurnMs": 1423.862387000001,
+      "reasons": {
+        "incumbent_unknown": 15,
+        "retain": 21
+      },
+      "failure": null
+    },
+    {
+      "seed": 730011,
+      "firstPlayer": "ai",
+      "trialSeat": "ai",
+      "outcome": "loss",
+      "actions": 43,
+      "trialActions": 22,
+      "changed": 3,
+      "maxTrialMs": 286.59067700000014,
+      "maxControlMs": 678.4620219999997,
+      "maxTrialTurnMs": 1158.7713220000005,
+      "reasons": {
+        "retain": 7,
+        "compared_improvement": 3,
+        "incumbent_unknown": 10
+      },
+      "failure": null
+    }
+  ],
+  "controls": [
+    {
+      "seed": 730011,
+      "firstPlayer": "you",
+      "trialSeat": null,
+      "winner": "ai",
+      "outcome": "control",
+      "actions": 77,
+      "trialActions": 0,
+      "changed": 0,
+      "maxTrialMs": 0,
+      "maxControlMs": 1404.858862000001,
+      "maxTrialTurnMs": 0,
+      "reasons": {},
+      "failure": null
+    },
+    {
+      "seed": 730011,
+      "firstPlayer": "ai",
+      "trialSeat": null,
+      "winner": "you",
+      "outcome": "control",
+      "actions": 81,
+      "trialActions": 0,
+      "changed": 0,
+      "maxTrialMs": 0,
+      "maxControlMs": 962.3834949999982,
+      "maxTrialTurnMs": 0,
+      "reasons": {},
+      "failure": null
+    }
+  ],
+  "tests": {
+    "new": "18/18",
+    "existing": [
+      "complete-board-weights.test.cjs",
+      "ai-pro-tournament-replay.test.cjs",
+      "v260-ai-terminal-safety.test.cjs"
+    ],
+    "scope": "all passed locally; no Chromium or Android measurements"
+  },
+  "decision": "No deployment. Two wins/two losses in one seed; one starting configuration changed the winner for either trial seat. 37 of 89 comparison attempts had unknown incumbent; additional comparisons need deterministic route and explicit uncertainty support. Max trial total action latency exceeded one second in one match."
+}

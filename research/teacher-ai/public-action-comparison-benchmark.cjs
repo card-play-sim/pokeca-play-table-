@@ -58,13 +58,13 @@ async function game(decks,seed,firstPlayer,trialSeat){
   }catch(e){failure=String(e.stack||e).slice(0,500);break;}
  }
  if(!failure&&g.status!=='finished')failure='action limit';
- return {seed,firstPlayer,trialSeat,outcome:failure?'unfinished':g.winner===trialSeat?'win':g.winner==null?'draw':'loss',actions,trialActions,changed,maxTrialMs,maxControlMs,maxTrialTurnMs,reasons,failure};
+ return {seed,firstPlayer,trialSeat,winner:g.winner??null,outcome:failure?'unfinished':trialSeat==null?'control':g.winner===trialSeat?'win':g.winner==null?'draw':'loss',actions,trialActions,changed,maxTrialMs,maxControlMs,maxTrialTurnMs,reasons,failure};
 }
 async function main(){
  const decks=await loadTournamentDecks();
  const seed=730011,results=[];
  console.log(JSON.stringify({sha,deckSources:decks.map(({id,sourceRef,htmlSha256})=>({id,sourceRef,htmlSha256}))}));
- for(const first of ['you','ai'])for(const seat of ['you','ai']){
+ for(const first of ['you','ai'])for(const seat of [null,'you','ai']){
   const r=await game(decks,seed,first,seat);results.push(r);console.log(JSON.stringify(r));
  }
  assert(results.every(r=>!r.failure),'incomplete comparison');
