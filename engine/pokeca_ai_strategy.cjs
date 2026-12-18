@@ -92,11 +92,13 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
  return {activeId:active.id||active.cardId,benchIds:selected.map(c=>c.id||c.cardId)};
 }
 
-function strategyFor(g, own, opponent) {
+function strategyFor(g, own, opponent, runtime) {
   const profile = own.strategyDeckProfile?.size === 60 && own.strategyDeckProfile.energy && own.strategyDeckProfile.evolutionLines
     ? own.strategyDeckProfile : deckProfile([...field(own), ...own.hand, ...own.discard]);
-  const phase = Math.min(own.prizes, opponent.prizes) <= 2 ? 'finish' :
-    g.turnNumber <= 4 && own.prizes + opponent.prizes >= 10 ? 'setup' : 'exchange';
+  const resolveUnits=runtime?.energyUnits?card=>{
+    try{return {units:runtime.energyUnits(card),complete:true};}catch{return null;}
+  }:undefined;
+  const phase = publicWeightedBoard.phaseFor(own, {profile,resolveUnits});
   const deck = profile.evolutions >= 3 && profile.evolutions * 2 >= profile.basics ? 'evolution' :
     profile.fastBasics >= 3 && profile.fastBasics * 2 >= profile.basics ? 'pressure' : 'balanced';
   return { phase, deck, profile, behind: own.prizes > opponent.prizes };
@@ -339,7 +341,7 @@ function preparationRank(g, own, opponent, action, strategy, runtime) {
     // The next known stage and newly available recurring hand supply
     // count as development, not an invented draw or future legal evolution.
     let future=0;
-    if(g.turnNumber<=8&&!finishing){
+    if(!finishing){
       const next=own.hand.filter(c=>c.kind==='pokemon'&&c.evolvesFrom===(evolved.species||evolved.name));
       const projected=Math.max(0,...next.map(c=>power({...c,energyCards:target.energyCards||[]})));
       const recon=runtime.record(evolved)?.abilities?.some(a=>['RECON','DASH','ABILITY_DRAW_CARDS','HAND_LIMIT_DRAW_ABILITY'].includes(a.plan?.mechanic));
@@ -542,7 +544,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     if (!own?.active || !opponent?.active) return normal;
     const immediate = baseline.chooseStandardCandidate(input);
     if (immediate !== normal) return immediate;
-    const strategy = strategyFor(g, own, opponent);
+    const strategy = strategyFor(g,own,opponent,runtime);
     const estimate = { probes: 18 };
     const context = tactical && strategy.phase !== 'finish' ?
       developmentContext(g, own, opponent, strategy, legalActions, runtime) : null;
@@ -606,7 +608,7 @@ function chooseStrategicCandidate(input, tactical = false) {
     // An expensive search must compete with an available multi-stage
     // search supporter. Both outcomes remain unknown until actual resolution.
     let selected=best.action;
-    if(g.turnNumber<=8&&strategy.phase!=='finish'&&!attacks.length&&
+    if(strategy.phase!=='finish'&&!attacks.length&&
        selected?.type==='play_item'&&!selected.referenceTrainerCoinStart){
       const plan=effectPlan(own,selected,runtime);
       const costIds=[...(selected.selections?.discard||[]),...(selected.selections?.discardCost||[])];
@@ -796,6 +798,31 @@ function evaluatePublicBoardB(state,actor,{resolveUnits}={}){
   annotationApproved:false,adoptionApproved:false};
 }
 // Complete stage weights. Control and prize-route estimates use public field only.
+// One own-board readiness classifier for strategy and evaluation.
+// This is a planning estimate, not proof of legality or victory.
+function phaseFor(p,{profile=p.strategyDeckProfile,resolveUnits}={}){
+ const live=[p.active,...(p.bench||[])].filter(c=>c&&c.hp>(c.damage||0));
+ const visible=[...live,...(p.hand||[]).filter(c=>c.kind==='pokemon'),...(p.discard||[]).filter(c=>c.kind==='pokemon')];
+ const ordinary=a=>Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&
+   !a.plan?.costOverride&&/^[0-9]+$/.test(String(a.damage))&&Number(a.damage)>0&&
+   !['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic);
+ const known=(profile?.size===60?profile.attackRoutes||[]:[]).flatMap(r=>r.attacks||[]).filter(ordinary);
+ const visibleAttacks=visible.flatMap(c=>c.attacks||[]).filter(ordinary);
+ const peak=Math.max(0,...known.map(a=>Number(a.damage)),...visibleAttacks.map(a=>Number(a.damage)));
+ const threshold=peak>0?Math.min(120,Math.ceil(peak*.7)):Infinity;
+ const payable=(c,a)=>{
+  const e=energy(c,resolveUnits);
+  return Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&!a.plan?.costOverride&&
+   !deficit(a.cost,e.units);
+ };
+ const ready=live.some(c=>(c.attacks||[]).some(a=>ordinary(a)&&Number(a.damage)>=threshold&&payable(c,a)));
+ // A pure control deck can be operational without a main damage attack;
+ // an item-lock opener in a deck with a known damage route is not completion.
+ const controlReady=peak===0&&live.some(c=>(c.attacks||[]).some(a=>
+   ['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic)&&payable(c,a)));
+ if(!ready&&!controlReady)return 'setup';
+ return p.prizes<=2?'finish':'exchange';
+}
 const stageWeights={early:[5,6,4,25,25,25,10,0],middle:[10,9,6,25,15,10,15,10],late:[15,6,4,20,5,5,15,30]};
 function controlValue(p,q,resolveUnits){
  const live=[p.active,...p.bench].filter(c=>c&&c.damage<c.hp);
@@ -828,17 +855,17 @@ function evaluatePublicBoardC(state,actor,options={}){
  const base=evaluatePublicBoardB(state,actor,options);
  const p=state.players.find(p=>p.id===actor),q=state.players.find(p=>p.id!==actor);
  const own=side(p,true,options.resolveUnits),opp=side(q,false,options.resolveUnits);
- const stage=options.stage||(Math.min(own.prizes,opp.prizes)<=2?'late':Math.min(own.prizes,opp.prizes)<=4||Math.max(own.active,opp.active)>=.6?'middle':'early');
+ const stage=options.stage||({setup:'early',exchange:'middle',finish:'late'}[phaseFor(p,options)]);
  const keys=['prize','survival','hp','active','reserves','evolution'],old=[.45,.15,.08,.14,.14,.04],weights=stageWeights[stage];
  const terms=Object.fromEntries(keys.map((k,i)=>[k,base.terms[k]/old[i]*weights[i]/100]));
  terms.control=(controlValue(p,q,options.resolveUnits)-controlValue(q,p,options.resolveUnits))*weights[6]/100;
  terms.futureWin=(routeValue(p,q,options.resolveUnits)-routeValue(q,p,options.resolveUnits))*weights[7]/100;
  return {...base,stage,terms,value:clamp(Object.values(terms).reduce((a,b)=>a+b,0),-.95,.95),unimplementedWeight:0};
 }
-return evaluatePublicBoardC;
+return Object.assign(evaluatePublicBoardC,{phaseFor});
 
 })();
-function weightedEvaluator(g){let stage;try{stage=publicWeightedBoard(g,g.turnPlayer).stage;}catch{}return (state,id)=>{try{return publicWeightedBoard(state,id,{stage}).value;}catch{return 0;}};}
+function weightedEvaluator(g,runtime){let stage;try{const own=g.players.find(p=>p.id===g.turnPlayer),enemy=g.players.find(p=>p.id!==g.turnPlayer);stage={setup:'early',exchange:'middle',finish:'late'}[strategyFor(g,own,enemy,runtime).phase];}catch{}return (state,id)=>{try{return publicWeightedBoard(state,id,{stage}).value;}catch{return 0;}};}
 function chooseTreeCandidate(input,normal,runtime,{
   iterations=32,nodeBudget=48,maxDepth=3,expired=()=>false,evaluate=null,standardWeighted=false,onProgress=()=>{},onEvaluate=null
 }={}){
@@ -869,7 +896,7 @@ function chooseTreeCandidate(input,normal,runtime,{
   const original=normal.type==='attack_turn'?runtime.previewAIAttack(g,actor,normal,opts):null;
   if(original&&(!original.exact||!Number.isFinite(original.damage)))return normal;
   const baseline=original?publicExchange(g,actor,original,runtime,{probes:6,terminalThreats:true}):0;
-  const strategy=strategyFor(g,own,enemy),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
+  const strategy=strategyFor(g,own,enemy,runtime),allowed=new Set(['bench_basic','attach_energy','evolve','retreat','play_item','play_supporter','use_ability']);
   let local=(0x83ad721b^(g.turnNumber||0)^own.hand.length)>>>0,used=0;
   const random=()=>{local=(Math.imul(local,1664525)+1013904223)>>>0;return local/4294967296;};
   const transitions=new WeakMap();
@@ -1082,7 +1109,7 @@ function chooseEarlyPreparationCandidate(input,normal,runtime,{nodeBudget=24}={}
     const h=runtime.previewAIAttack(g,actor,a,opts);
     if(h.exact&&(h.win||h.damage>=hp(enemy.active)))return normal;
   }
-  const strat=strategyFor(g,own,enemy),key=a=>JSON.stringify(a);
+  const strat=strategyFor(g,own,enemy,runtime),key=a=>JSON.stringify(a);
   const safe=a=>allowed.has(a.type)&&!a.referenceTrainerCoinStart;
   const rank=(state,actions)=>{
     const p=state.players.find(x=>x.id===actor),o=state.players.find(x=>x.id!==actor);
@@ -1203,7 +1230,7 @@ function chooseDevelopmentRoute(input,normal,runtime,{nodeBudget=12}={}){
   const holder=normal.type==='attach_energy'?(normal.target==='active'?own.active:own.bench[normal.target]):null;
   const counterSetup=Boolean(holder&&runtime.publicCounterTransferReady&&
     !runtime.publicCounterTransferReady(g,actor,id(holder))&&runtime.publicCounterTransferReady(initial,actor,id(holder)));
-  const strategy=strategyFor(g,own,enemy);
+  const strategy=strategyFor(g,own,enemy,runtime);
   const ranked=legalActions.filter(a=>types.has(a.type)&&a.type!=='end_turn'&&JSON.stringify(a)!==JSON.stringify(normal))
     .map((action,index)=>({action,index,score:preparationRank(g,own,enemy,action,strategy,runtime)}))
     .sort((a,b)=>b.score-a.score||a.index-b.index);
@@ -1320,7 +1347,7 @@ function chooseSelfAttachDrawOrder(input,normal,runtime){
   });
   const sameTarget=candidates.find(a=>a.sourceInstanceId===id(target));
   if(sameTarget)return sameTarget;
-  if(!candidates.length||g.turnNumber>4||own.prizes<=2||enemy.prizes<=2||legalActions.some(a=>a.type==='attack_turn'))return normal;
+  if(!candidates.length||strategyFor(g,own,enemy,runtime).phase!=='setup'||own.prizes<=2||enemy.prizes<=2||legalActions.some(a=>a.type==='attack_turn'))return normal;
   // Different target: do not sacrifice an available attack or develop at the
   // expense of a known evolution line. Never preview a hidden draw.
   const after=runtime.previewAITransition(g,actor,normal,{tactical:true});
@@ -1358,7 +1385,7 @@ function chooseTacticalCandidate(input) {
     if(information!==chosen&&input.legalActions.includes(information))return information;
     take(preserveItemLockAttack(input,chosen,runtime,expired));
     take(chooseMainAttackAttachment(input,chosen,runtime,expired));
-    if(!expired()&&chosen?.type==='attach_energy'&&g.turnNumber<=8){
+    if(!expired()&&chosen?.type==='attach_energy'){
       const first=chooseFreeDrawBeforeSpend(input,chosen,runtime);
       if(first!==chosen&&input.legalActions.includes(first))return first;
     }
@@ -1414,7 +1441,7 @@ function chooseTacticalBase(input,expired=()=>false) {
     const early=chooseEarlyPreparationCandidate(input,normal,runtime);
     if(early!==normal)return early;
     const development=chooseDevelopmentRoute(input,normal,runtime);
-    return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired,evaluate:weightedEvaluator(input.observation),standardWeighted:true});
+    return development!==normal?development:chooseTreeCandidate(input,normal,runtime,{expired,evaluate:weightedEvaluator(input.observation,runtime),standardWeighted:true});
   }catch{return normal;}
 }
 
@@ -1531,7 +1558,7 @@ function choosePublicCounterBeforeAttack(input,normal,runtime,expired){
 function chooseBeforeEvolutionDraw(input,normal,runtime,expired){
  const {observation:g,legalActions}=input,actor=g?.turnPlayer;
  if(expired()||!g?.referenceEffectValidation||g.pendingReferenceChoice||g.pendingPrizeSelection||
-    g.turnNumber>8||normal?.type!=='evolve'||!legalActions.includes(normal)||
+    normal?.type!=='evolve'||!legalActions.includes(normal)||
     Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
  const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
  if(!own?.active||!enemy?.active||own.prizes<=2||enemy.prizes<=2||own.hand.length>8||own.deckCount<5)return normal;
@@ -1561,7 +1588,7 @@ function chooseFreeDrawBeforeSpend(input,normal,runtime){
   const attachment=normal.type==='attach_energy';
   if(hand>(attachment?8:5)||!Number.isInteger(deck)||deck<5)return normal;
   const attacks=legalActions.filter(a=>a.type==='attack_turn');
-  const reconBeforeEarlyAttachment=attachment&&g.turnNumber<=8&&attacks.length>0;
+  const reconBeforeEarlyAttachment=attachment&&attacks.length>0;
   if(attacks.length&&!reconBeforeEarlyAttachment)return normal;
   if(reconBeforeEarlyAttachment&&attacks.some(a=>{
     const hit=runtime.previewAIAttack(g,actor,a,{evaluateKnockout:true});
@@ -1827,7 +1854,7 @@ function chooseProtectionRetreat(input,normal,runtime,expired){
 // attachment, or opponent hand identity is credited. This is a soft planning
 // penalty, never a proof of defeat or a reason to bypass the terminal gate.
 function earlyCounterExposure(g,own,enemy,target,runtime,expired){
- if(g.turnNumber>8||target===own.active||hp(target)<=0||hp(target)>130||expired())return false;
+ if(target===own.active||hp(target)<=0||hp(target)>130||expired())return false;
  const reply=futureTurn(g,enemy.id,1);
  for(const holder of field(enemy)){
   for(const effect of runtime.record(holder)?.abilities||[]){
@@ -1905,7 +1932,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
         // One evolution and one manual attachment can be prepared in parallel.
         // Only stages already in our hand establish a known two-turn route.
         // Unknown draws stay unknown; the existing profile-based score remains.
-        if(g.turnNumber<=8&&steps>0){
+        if(steps>0){
           const held=own.hand.filter(c=>c.kind==='pokemon');
           const finalHeld=held.some(c=>name(c)===r.name&&c.evolvesFrom===r.from);
           const intermediate=steps===1||held.some(c=>name(c)===r.from&&c.evolvesFrom===name(target));
@@ -1921,7 +1948,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
     }
     const role=roleAttachmentGain(g,own,enemy,a,target,energy,runtime,expired);
     const value=Math.max(best,role);
-    if(value>0&&energy&&g.turnNumber<=8&&target!==own.active&&earlyCounterExposure(g,own,enemy,target,runtime,expired))return value*0.2;
+    if(value>0&&energy&&target!==own.active&&earlyCounterExposure(g,own,enemy,target,runtime,expired))return value*0.2;
     return value;
   }
   const direct=input.legalActions.filter(a=>a.type==='attack_turn').slice(0,8);let damage=0;const knockouts=[];
@@ -2566,7 +2593,7 @@ function choosePublicMidRetreat(input,normal,runtime,expired){
      !['attack_turn','end_turn'].includes(normal?.type)||!legalActions.includes(normal)||
      Object.hasOwn(g,'referenceRngState')||g.players.some(p=>p.deck?.length||p.prizeCards?.length||p.id!==actor&&(p.hand?.length||p.strategyDeckProfile)))return normal;
   const own=g.players.find(p=>p.id===actor),enemy=g.players.find(p=>p.id!==actor);
-  if(!own?.active||!enemy?.active||strategyFor(g,own,enemy).phase!=='exchange')return normal;
+  if(!own?.active||!enemy?.active||strategyFor(g,own,enemy,runtime).phase!=='exchange')return normal;
   const retreats=legalActions.filter(a=>a.type==='retreat'&&Array.isArray(a.energyIds));
   const direct=legalActions.filter(a=>a.type==='attack_turn');
   if(!retreats.length||!direct.length||direct.length>8)return normal;
@@ -2757,7 +2784,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   }
   const prepared=chooseMainAttackAttachment(input,normal,runtime,expired);
   if(prepared!==normal)onProgress(prepared,{reason:'typed_main_attack_development',transitions:0,depth:0});
-  if(!expired()&&prepared?.type==='attach_energy'&&g.turnNumber<=8){
+  if(!expired()&&prepared?.type==='attach_energy'){
     const first=chooseFreeDrawBeforeSpend(input,prepared,runtime);
     if(first!==prepared){
       onProgress(first,{reason:'early_recon_before_attachment',transitions:0,depth:0});
@@ -2766,7 +2793,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   }
   const mid=choosePublicMidRetreat(input,prepared,runtime,expired);
   if(mid!==prepared)onProgress(mid,{reason:'public_mid_retreat',transitions:0,depth:0});
-  const selected=chooseTreeCandidate(input,mid,runtime,{expired,evaluate:weightedEvaluator(input.observation),onProgress,onEvaluate});
+  const selected=chooseTreeCandidate(input,mid,runtime,{expired,evaluate:weightedEvaluator(input.observation,runtime),onProgress,onEvaluate});
   const recon=chooseReconBeforeClosing(input,selected,runtime,expired);
   if(recon!==selected)onProgress(recon,{reason:'free_recon_before_closing',transitions:0,depth:0});
   const counter=choosePublicCounterBeforeAttack(input,recon,runtime,expired);
