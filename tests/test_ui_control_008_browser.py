@@ -197,9 +197,18 @@ async def main():
   if await page.locator('[data-bonus-draw="0"]').count():await page.locator('[data-bonus-draw="0"]').tap()
   assert await page.locator('.setup-card[data-setup-card]').count()==7
   await zoom('#setup-hand-cards > :first-child .setup-card-art');assert await page.locator('#setup-confirm').is_disabled();assert await snap()==before
+  # Long-press zoom opens while the finger is still down; the click produced by
+  # lifting the finger must not close it. A later deliberate tap still closes.
+  el=page.locator('#setup-hand-cards > :first-child .setup-card-art');await el.scroll_into_view_if_needed();box=await el.evaluate('e=>{const r=e.getBoundingClientRect();return r.toJSON();}');cdp=await c.new_cdp_session(page)
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}]});await page.wait_for_timeout(600)
+  assert await page.evaluate('document.getElementById("card-zoom").open')
+  await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});await cdp.detach()
+  await page.wait_for_timeout(400);assert await page.evaluate('document.getElementById("card-zoom").open')
+  box=await page.locator('#card-zoom-art').bounding_box();await page.touchscreen.tap(box['x']+4,box['y']+box['height']/2);await page.locator('#card-zoom').wait_for(state='hidden')
+  assert await page.locator('#setup-confirm').is_disabled();assert await snap()==before
   await page.locator('#setup-cancel').tap()
   assert not errors,errors
-  report={'url':page.url,'cases':reports,'stadiumZoomAndOutsideDismiss':True,'toolAttachSwitchRestore':True,'switchTargetsUseVerifiedImages':True,'friendlyHistory':True,'physicalEnergyAttachMoveDiscard':True,'handAbilityDOM':True,'saveReloadExact':True,'galleryZoom':True,'openingZoomNoPlacement':True,'emptyDeckAndTakenPrizes':True,'javascriptErrors':errors,'physicalAndroidVerified':False}
+  report={'url':page.url,'cases':reports,'stadiumZoomAndOutsideDismiss':True,'toolAttachSwitchRestore':True,'switchTargetsUseVerifiedImages':True,'friendlyHistory':True,'physicalEnergyAttachMoveDiscard':True,'handAbilityDOM':True,'saveReloadExact':True,'galleryZoom':True,'openingZoomNoPlacement':True,'setupZoomSurvivesRelease':True,'emptyDeckAndTakenPrizes':True,'javascriptErrors':errors,'physicalAndroidVerified':False}
   (ROOT/'artifacts/ui-control-008-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n');print(json.dumps(report,ensure_ascii=False),flush=True);await b.close()
 if __name__=='__main__':
  try:asyncio.run(main())
