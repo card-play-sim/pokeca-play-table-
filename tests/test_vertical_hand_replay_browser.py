@@ -235,7 +235,8 @@ async def main():
   before_concede=await page.evaluate('PokecaMobile.port.getSnapshot()')
   await page.locator('#concede-match').tap()
   await page.locator('#confirm-ok').tap()
-  await page.locator('#app').wait_for(state='hidden')
+  await page.locator('#battle-result').wait_for(state='visible')
+  assert await page.locator('#battle-result-title').inner_text()=='相手の勝ち'
   after_concede=await page.evaluate('PokecaMobile.port.getSnapshot()')
   assert after_concede['status']=='finished' and after_concede['winner']=='ai'
   assert before_concede['players']==after_concede['players']
