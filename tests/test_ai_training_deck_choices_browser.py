@@ -65,10 +65,13 @@ with sync_playwright() as p:
         assert page.locator("#ai-training-dialog").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
         assert page.locator(".ai-training-choice").evaluate_all("es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.getBoundingClientRect().height>=44&&e.scrollWidth<=e.clientWidth+1)")
         assert page.locator(".ai-training-choice img").evaluate_all("es=>es.length===6&&es.every(e=>getComputedStyle(e).objectFit==='contain'&&e.getBoundingClientRect().width>0)")
+    # Picker art is the deck's representative (main-axis) card, not the
+    # first card returned by cover(); see PokecaSavedDecks.representative.
     assert page.locator('[data-deck-id="general-0"] img').evaluate("""async img=>{
-      const saved=window.PokecaSavedDecks,{cards}=await saved.loadCatalog();
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();
       const deck=saved.read().decks.find(d=>d.id==='general-0');
-      return img.getAttribute('src')===saved.cover(deck,cards)?.url;
+      const rep=saved.representative(deck,cards,plans);
+      return !!rep&&img.getAttribute('src')===rep.url;
     }""")
     page.locator('[data-deck-id="general-1"]').click()
     expect(page.locator('.ai-training-slot[data-slot="0"]')).to_contain_text("保存1")
@@ -93,9 +96,10 @@ with sync_playwright() as p:
         assert page.locator("#ai-specialist-picker-list button").evaluate_all("es=>es.every(e=>e.getBoundingClientRect().width>=44&&e.getBoundingClientRect().height>=44)")
         assert page.locator("#ai-specialist-picker-list img").evaluate_all("es=>es.length===6&&es.every(e=>getComputedStyle(e).objectFit==='contain'&&e.getBoundingClientRect().width>0)")
     assert page.locator('#ai-specialist-picker-list [data-deck-id="general-0"] img').evaluate("""async img=>{
-      const saved=window.PokecaSavedDecks,{cards}=await saved.loadCatalog();
+      const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();
       const deck=saved.read().decks.find(d=>d.id==='general-0');
-      return img.getAttribute('src')===saved.cover(deck,cards)?.url;
+      const rep=saved.representative(deck,cards,plans);
+      return !!rep&&img.getAttribute('src')===rep.url;
     }""")
     page.locator('#ai-specialist-picker-list [data-deck-id="general-3"]').click()
     expect(page.locator('#ai-deck-training-fields [data-slot="0"]')).to_contain_text("保存3")
