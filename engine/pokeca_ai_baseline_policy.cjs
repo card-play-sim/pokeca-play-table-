@@ -30,15 +30,19 @@ function preview(g,p,o,a,{evaluateKnockout=false}={}){
   }catch(_){return unknown;}
  }else{
   const attack=p.active.attacks?.[a.attackIndex],target=o.active;
-  if(!attack||!/^\d+$/.test(String(attack.damage)))return unknown;
-  damage=Number(attack.damage);
+  if(!attack)return unknown;
+  // Symbol notations use the shared planning estimate; only a plain fixed
+  // print can be exact, so estimated damage never proves a knockout.
+  let estimate;try{estimate=(require('./pokeca_ai_strategy.cjs')).printedDamageEstimate(attack);}catch(_){try{estimate=require('./pokeca_ai_strategy').printedDamageEstimate(attack);}catch(__){return unknown;}}
+  if(estimate.kind==='none')return unknown;
+  damage=estimate.damage;
   if(target.referenceProtection?.opponentTurn===g.turnNumber)damage=0;
   else{
    if(target.weakness?.types?.some(t=>p.active.types?.includes(t))&&target.weakness.value==='×2')damage*=2;
    if(target.resistance?.types?.some(t=>p.active.types?.includes(t)))damage=Math.max(0,damage+(Number(String(target.resistance.value).replace('－','-'))||0));
    if(target.referenceDamageReduction?.turn===g.turnNumber)damage=Math.max(0,damage-target.referenceDamageReduction.amount);
   }
-  exact=!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate;
+  exact=estimate.kind==='fixed'&&!attack.plan&&!attack.commands&&!p.active.statusCondition&&!p.active.referenceNextCoinGate;
  }
  const ko=exact&&hp(o.active)>0&&damage>=hp(o.active),prizes=p.prizes??p.prizeCount;
  const win=ko&&(!o.bench?.length||(Number.isInteger(prizes)&&Number.isInteger(o.active.prizeCount)&&o.active.prizeCount>=prizes))&&!(o.active.abilities||[]).length&&!(o.active.tools||[]).length&&!o.active.referenceDelayedPrizeBonus;
