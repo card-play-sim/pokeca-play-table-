@@ -38,6 +38,7 @@
   const validate=(e,id)=>{if(e?.format!=='pokeca-resume'||e.version!==1||e.matchId!==id)throw Error('保存ファイル形式が不正です');return e;};
   return {
    async save(e){validate(e,e?.matchId);await transact('readwrite',os=>os.put(e));return {ok:true,matchId:e.matchId};},
+  async remove(id){await transact('readwrite',os=>os.delete(id));legacy.remove(id);return {ok:true,matchId:id};},
    async read(id){const e=await transact('readonly',os=>os.get(id));if(e)return validate(e,id);return legacy.read(id);},
    async list(){
     const entries=await transact('readonly',os=>os.getAll());
