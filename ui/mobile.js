@@ -1412,6 +1412,14 @@ window.PokecaMobileBuild='263';
       if(compact)$('deck-selection-count').textContent=counterPreview?'選択中 '+([...selectedIds][0]||'0')+'個':'選択中 '+selectedIds.size+' / '+max;
       if(counterPreview)$('counter-move-preview').innerHTML=counterMovePreview(counterPreview,[...selectedIds][0]);
       $('selection-confirm').disabled=selectedIds.size<min;
+      const unitRule=(constraints||[]).find(r=>r.kind==='energyUnits');
+      if(unitRule){
+        const units=[...selectedIds].reduce((n,id)=>n+(Number(choices.get(id)?.units)||0),0);
+        const redundant=[...selectedIds].some(id=>units-(Number(choices.get(id)?.units)||0)>=unitRule.count);
+        // Energy selections count provided units: confirm only on decline
+        // (0 units) or an exact, non-redundant unit total.
+        if(units>0&&(units<unitRule.count||redundant))$('selection-confirm').disabled=true;
+      }
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
         item.setAttribute('aria-pressed',String(chosen));

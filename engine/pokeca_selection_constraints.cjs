@@ -9,6 +9,17 @@ function allows(candidates,ids,rules=[]){
   if(!rule||typeof rule!=='object')return false;
   if(rule.kind==='distinct')return new Set(chosen.map(c=>c[rule.field])).size===chosen.length;
   if(rule.kind==='maxWhen')return Number.isInteger(rule.max)&&rule.max>=0&&(!chosen.some(c=>c[rule.field]===rule.equals)||chosen.length<=rule.max);
+  if(rule.kind==='energyUnits'){
+   // Energy selections count provided units, not physical cards. A partial
+   // selection below the required units is still buildable; a selection is
+   // illegal only when a chosen card is redundant (the rest already meet
+   // the required units without it).
+   if(!Number.isInteger(rule.count)||rule.count<1)return false;
+   const units=chosen.map(c=>Number(c.units));
+   if(units.some(n=>!Number.isInteger(n)||n<1))return false;
+   const total=units.reduce((s,n)=>s+n,0);
+   return total<rule.count||units.every(n=>total-n<rule.count);
+  }
   return false; // Unknown semantics must fail closed.
  });
 }

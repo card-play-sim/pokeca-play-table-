@@ -7,6 +7,7 @@ on:
       - 'engine/pokeca_online_realtime.cjs'
       - 'tests/online-battle-async.test.cjs'
       - 'tests/online-battle-realtime.test.cjs'
+      - 'tests/optional-effects-selection.test.cjs'
       - 'tests/test_online_battle_browser.py'
       - 'tests/test_online_realtime_browser.py'
       - 'ui/mobile.js'
@@ -33,6 +34,7 @@ jobs:
           node --check ui/mobile.js
           node --test tests/online-battle-async.test.cjs
           node --test tests/online-battle-realtime.test.cjs
+          node --test tests/optional-effects-selection.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
       - uses: actions/setup-python@v5
