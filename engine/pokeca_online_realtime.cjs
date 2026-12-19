@@ -72,21 +72,59 @@ function encodeSignal({ role, sdp, matchId, offerId } = {}) {
   if (text.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_TOO_LARGE');
   return text;
 }
+// Number of ICE candidates carried by an SDP (or a decoded signal).
+// A signal with zero candidates can never connect: ICE has no pair to
+// check. The UI uses this to explain that case instead of leaving the
+// player staring at a permanent "connecting" state.
+function signalCandidates(input) {
+  const sdpText = typeof input === 'string' ? input : input?.sdp?.sdp;
+  if (typeof sdpText !== 'string') return 0;
+  return (sdpText.match(/^a=candidate:/gm) || []).length;
+}
+function tryDecodePayload(payload, expectedRole) {
+  let body;
+  try { body = JSON.parse(fromBase64Url(payload)); } catch { return { error: 'RTC_SIGNAL_PARSE' }; }
+  if (!body || body.format !== SIGNAL_FORMAT) return { error: 'RTC_SIGNAL_FORMAT' };
+  if (body.version !== SIGNAL_VERSION) return { error: 'RTC_SIGNAL_VERSION:' + body.version };
+  if (!['offer', 'answer'].includes(body.role)) return { error: 'RTC_SIGNAL_ROLE' };
+  if (expectedRole && body.role !== expectedRole) return { error: 'RTC_SIGNAL_ROLE_MISMATCH:' + body.role };
+  if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) return { error: 'RTC_SIGNAL_SDP' };
+  return { signal: { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null, offerId: body.offerId || null, candidates: signalCandidates(body.sdp.sdp) } };
+}
+// Players paste whatever the chat app gave them: a full share URL, the
+// bare payload, a payload with line breaks, or a field where an old
+// string still sits next to the new one. Collect every plausible
+// base64url token and adopt the first one (longest first) that fully
+// validates, instead of failing on the whole field.
+function signalPayloadCandidates(text) {
+  const found = new Set();
+  for (const match of text.matchAll(/#rtc=([A-Za-z0-9_-]+)/g)) found.add(match[1]);
+  for (const token of text.split(/\s+/)) {
+    const cleaned = token.replace(/^[^A-Za-z0-9_-]+/, '').replace(/[^A-Za-z0-9_-]+$/, '').replace(/^rtc:/, '');
+    if (cleaned) found.add(cleaned);
+  }
+  // A payload pasted with line breaks inside it: removing all whitespace
+  // rejoins it into one token.
+  const joined = text.replace(/\s+/g, '');
+  for (const match of joined.matchAll(/[A-Za-z0-9_-]{40,}/g)) found.add(match[0]);
+  return [...found].sort((a, b) => b.length - a.length);
+}
 function decodeSignal(text, expectedRole) {
   if (typeof text !== 'string') throw Error('RTC_SIGNAL_TYPE');
-  // Accept a full share URL or a bare payload.
-  const trimmed = text.trim();
-  const fragment = trimmed.match(/#rtc=([A-Za-z0-9_-]+)/);
-  const payload = fragment ? fragment[1] : trimmed.replace(/^rtc:/, '');
-  if (!payload || payload.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_SIZE');
-  let body;
-  try { body = JSON.parse(fromBase64Url(payload)); } catch { throw Error('RTC_SIGNAL_PARSE'); }
-  if (!body || body.format !== SIGNAL_FORMAT) throw Error('RTC_SIGNAL_FORMAT');
-  if (body.version !== SIGNAL_VERSION) throw Error('RTC_SIGNAL_VERSION:' + body.version);
-  if (!['offer', 'answer'].includes(body.role)) throw Error('RTC_SIGNAL_ROLE');
-  if (expectedRole && body.role !== expectedRole) throw Error('RTC_SIGNAL_ROLE_MISMATCH:' + body.role);
-  if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
-  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null, offerId: body.offerId || null };
+  const candidates = signalPayloadCandidates(text);
+  if (!candidates.length) throw Error('RTC_SIGNAL_SIZE');
+  let specificError = null;
+  let oversized = false;
+  for (const payload of candidates) {
+    if (payload.length > MAX_SIGNAL_BYTES) { oversized = true; continue; }
+    const result = tryDecodePayload(payload, expectedRole);
+    if (result.signal) return result.signal;
+    // Keep the most specific failure (a parseable signal with the wrong
+    // role/format explains more than a generic parse failure).
+    if (result.error !== 'RTC_SIGNAL_PARSE' && !specificError) specificError = result.error;
+  }
+  if (specificError) throw Error(specificError);
+  throw Error(oversized ? 'RTC_SIGNAL_SIZE' : 'RTC_SIGNAL_PARSE');
 }
 // Guard for applying a guest answer on the host. Returns a plain-Japanese
 // guidance message when the answer must not be applied, or null when it is
@@ -292,6 +330,6 @@ function createSession({ seat, send, onEvent } = {}) {
 module.exports = {
   SIGNAL_FORMAT, SIGNAL_VERSION, MESSAGE_FORMAT,
   DEFAULT_ICE_SERVERS, buildIceServers,
-  encodeSignal, decodeSignal, signalUrl, answerApplicationError,
+  encodeSignal, decodeSignal, signalUrl, signalCandidates, answerApplicationError,
   createSession, isExtensionOf
 };

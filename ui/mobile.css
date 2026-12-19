@@ -891,6 +891,9 @@ html,body{height:100%;max-height:100%;overflow:hidden}
 .rtc-big{min-height:56px;font-size:15px;font-weight:800}
 .rtc-field{display:block;margin:12px 0;font-size:12px;font-weight:700}
 .rtc-field textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:400;overflow-wrap:anywhere}
+.rtc-field input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:400}
+#rtc-failure{margin:12px 0;border:1px solid #d8a03c;border-radius:10px;padding:10px 12px;background:#fdf3e0}
+#rtc-failure-reason{font-size:13px;margin:0 0 10px}
 .rtc-raw{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff8}
 .rtc-raw summary{cursor:pointer;font-size:12px;color:var(--muted)}
 .rtc-help{font-size:11px;color:var(--muted);line-height:1.6}
