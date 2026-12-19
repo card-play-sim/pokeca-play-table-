@@ -49,9 +49,58 @@ async def new_page(browser, pw, decks):
     return ctx, page, errors
 
 
+async def diagnostics(page):
+    return await page.evaluate("""() => {
+      const q = s => document.querySelector(s);
+      return {
+        sheetOpen: !!q('#sheet')?.open,
+        sheetTitle: q('#sheet-title')?.textContent || '',
+        sheetText: (q('#sheet-content')?.innerText || '').slice(0, 800),
+        referenceButtons: [...document.querySelectorAll('#reference-choice button')].map(b => b.textContent.trim()),
+        endTurnDisabled: q('#end-turn') ? q('#end-turn').disabled : null,
+        toast: q('#toast')?.textContent || '',
+        turn: q('#turn-label')?.textContent || '',
+        realtime: window.PokecaMobile?.onlineRealtime?.debug?.() || null,
+      };
+    }""")
+
+
 async def click(page, sel, timeout=30000):
-    await page.wait_for_selector(sel, timeout=timeout)
+    try:
+        await page.wait_for_selector(sel, timeout=timeout)
+    except Exception as error:
+        raise AssertionError(f"Timed out waiting for {sel}; page state: {await diagnostics(page)}") from error
     await page.click(sel)
+
+
+async def resolve_initial_mulligan(host, guest, timeout_ms=30000):
+    """Resolve the initial mulligan bonus-draw choice on whichever side holds it.
+
+    The player whose opponent mulliganed more often must choose the bonus
+    draw before the first turn can proceed; with a random seed that can be
+    either the guest or the host.
+    """
+    waited = 0
+    while waited <= timeout_ms:
+        resolved = False
+        for page in (guest, host):
+            buttons = page.locator("#reference-choice button", has_text="引き直しにより追加で")
+            if await buttons.count():
+                await buttons.last.click()  # options ascend 0..n; take the full bonus draw
+                resolved = True
+                break
+        if resolved:
+            break
+        if await host.evaluate("!!document.querySelector('#end-turn') && !document.querySelector('#end-turn').disabled"):
+            return
+        await host.wait_for_timeout(100)
+        waited += 100
+    try:
+        await host.wait_for_selector("#end-turn:not([disabled])", timeout=30000)
+    except Exception as error:
+        raise AssertionError(
+            f"Host could not start the first turn; host: {await diagnostics(host)}; guest: {await diagnostics(guest)}"
+        ) from error
 
 
 async def placement(page):
@@ -128,6 +177,7 @@ async def main():
         await host.wait_for_function("document.querySelector('#turn-label').textContent.includes('通信対戦')", timeout=30000)
         label = await host.text_content("#turn-label")
         assert "自分の番" in label, label
+        await resolve_initial_mulligan(host, guest)
 
         # Host ends its turn; the action reaches the guest in realtime.
         await end_turn(host)
