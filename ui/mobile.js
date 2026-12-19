@@ -88,9 +88,17 @@ window.PokecaMobileBuild='263';
     return action;
   }
   let store=null,persistenceReady=false,storageUnavailable=false,saveQueue=Promise.resolve(),saveSequence=0;
+  // An untouched practice board is the app's idle state: it is recreated
+  // identically at boot, so persisting it only leaves a stale save behind
+  // (e.g. after clearing a finished battle). Skip saving it until the
+  // player actually makes a move on it.
+  let idlePracticeSessionId=null;
+  function isIdlePracticeSnapshot(snapshot){const g=snapshot?.game;return !!g&&g.mode==='practice'&&!g.referenceEffectValidation&&snapshot.matchId===idlePracticeSessionId;}
   function saveSession(force=false){
     if(!persistenceReady||!store||(!force&&storageUnavailable))return saveQueue;
-    const snapshot=proResumeSnapshot(),sequence=++saveSequence;
+    const snapshot=proResumeSnapshot();
+    if(isIdlePracticeSnapshot(snapshot)){$('save-status').textContent='自動保存済';$('save-status').title='';$('save-status').classList.remove('save-error');return saveQueue;}
+    const sequence=++saveSequence;
     $('save-status').textContent='保存中';
     const pending=saveQueue.catch(()=>{}).then(()=>store.save(snapshot)).then(()=>{
       if(sequence===saveSequence){storageUnavailable=false;$('save-status').textContent='自動保存済';$('save-status').title='';$('save-status').classList.remove('save-error');}
@@ -1024,13 +1032,21 @@ window.PokecaMobileBuild='263';
     $('interaction-hint').textContent='対戦は終了しています';
   }
   async function clearFinishedBattleData(){
-    let oldMatchId=null;try{oldMatchId=proResumeSnapshot().matchId;}catch{oldMatchId=port.getSessionId();}
     if(rtc?.pc)try{rtc.pc.close();}catch{}
     rtc=null;onlineSession=null;onlineSave();
     selected=null;clearGesture();closeSheet();
     loadLiveGame(Pokeca.createPracticeGame());
+    idlePracticeSessionId=port.getSessionId();
     try{await saveQueue;}catch{}
-    if(store&&oldMatchId&&oldMatchId!==port.getSessionId()){try{await store.remove(oldMatchId);}catch{}}
+    // Remove every valid resume save, not just the current one: loading a
+    // game mints a new session id, so superseded snapshots of this same
+    // battle (e.g. the pre-concede active save) linger and would be
+    // restored at boot, resurrecting the cleared battle.
+    if(store){try{const saves=await store.list();for(const s of saves){if(s.valid!==false){try{await store.remove(s.matchId);}catch{}}}}catch{}}
+    // Always land on the deck list: callers that only close their sheet
+    // would otherwise leave the reset practice board on screen, which
+    // looks like the battle was never cleared.
+    location.hash='';
     render();
   }
   $('battle-result-view').onclick=()=>{resultPanelDismissed=true;render();};
@@ -3073,7 +3089,7 @@ window.PokecaMobileBuild='263';
       };
     }));
     list.append(button('公式コード取り込み',()=>{location.href='deck-code-import.html';}));
-    Pokeca.listPracticeScenarios().forEach(({index,label})=>list.append(button(label+'の実証を準備',async()=>{if(await confirmAction('現在の対戦を保存して、新しい実証盤面を準備します。保存失敗時は先に再開用JSONを書き出してください。')){if(!await protectBeforeNewMatch())return;closeSheet();selected=null;clearGesture();const result=loadLiveGame(Pokeca.createPracticeGame(index));if(result.ok)toast(`実証${index+1}：${label}を準備しました`);else toast(result.errors.join(' / '));}})));
+    Pokeca.listPracticeScenarios().forEach(({index,label})=>list.append(button(label+'の実証を準備',async()=>{if(await confirmAction('現在の対戦を保存して、新しい実証盤面を準備します。保存失敗時は先に再開用JSONを書き出してください。')){if(!await protectBeforeNewMatch())return;closeSheet();selected=null;clearGesture();const result=loadLiveGame(Pokeca.createPracticeGame(index));if(result.ok){idlePracticeSessionId=port.getSessionId();toast(`実証${index+1}：${label}を準備しました`);}else toast(result.errors.join(' / '));}})));
   };
   // ===== Online async battle (file-exchange lockstep) =====
   const ONLINE_STORAGE_KEY='pokeca-online-session';
@@ -3650,11 +3666,11 @@ window.PokecaMobileBuild='263';
     standardReceipts=!config&&Array.isArray(snapshot.uiAIStrategy?.receipts)?clone(snapshot.uiAIStrategy.receipts.filter(r=>r?.schema===1||r?.schema===2).slice(-2000)):[];
     const result=port.restoreSession(snapshot);
     if(result.ok)Pokeca.markLiveCoinGame(game);
-    if(result.ok){if(config)proSession=port.getSessionId();else standardReceiptSession=port.getSessionId();render();onlineReattach();}
+    if(result.ok){idlePracticeSessionId=null;if(config)proSession=port.getSessionId();else standardReceiptSession=port.getSessionId();render();onlineReattach();}
     else{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;standardReceiptSession=previous.standardSession;standardReceipts=previous.standardReceipts;}
     return result;
   }
-  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
+  port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason==='action')idlePracticeSessionId=null;if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
   window.PokecaMobile={...(validationUI?{replayTestAction:action=>dispatchOpponentWithReplay('ai',action,{},port.getSessionId())}:{}),features:{manualOpening:true},prepareForUpdate:async()=>{if(aiPracticeRunning||trainingBusy||!persistenceReady)throw Error('対戦の保存またはAI育成の終了待ち');await saveSession(true);},port,metrics,dispatch,isOpponentBusy:()=>aiPracticeRunning||!!opponentReplay,setAnimationsEnabled:enabled=>{animationsEnabled=!!enabled;},cancelAnimations:()=>{document.getAnimations().forEach(a=>a.cancel());},render,
     onlineRealtime:{
       hostOffer:async pkg=>{onlineSession={pkg,seat:'host',mode:'realtime'};onlineSave();rtcEnsureSession('host');rtc.session.setPackage(pkg);return rtcHostOffer();},
@@ -3684,7 +3700,7 @@ window.PokecaMobileBuild='263';
   const sessionReady=(async()=>{
   try{store=PokecaStorage.createIndexedMatchStore(window.localStorage);const saves=await store.list();if(saves.length){const valid=saves.filter(entry=>entry.valid);if(!valid.length)throw Error('保存データを確認できません（既存データは削除しません）');let failures=[];for(const entry of valid){try{const result=restoreLiveGame(await store.read(entry.matchId));if(!result.ok)throw Error(result.errors.join(' / '));restored=true;break;}catch(error){failures.push(entry.matchId+': '+String(error?.message||error));}}if(!restored)throw Error('保存データの再開に失敗：'+failures.join(' / '));}}
   catch(error){recoveryWarning=error.message;storageUnavailable=true;}
-  if(!restored){const loaded=loadLiveGame(game);if(!loaded.ok)toast(loaded.errors.join(' / '));}
+  if(!restored){const loaded=loadLiveGame(game);if(!loaded.ok)toast(loaded.errors.join(' / '));idlePracticeSessionId=port.getSessionId();}
   persistenceReady=true;
   if(restored&&view().fixedDeckPractice)aiAutoMode=false;
   if(view().referenceEffectValidation){try{window.PokecaReferenceValidationStop=JSON.parse(localStorage.getItem('pokeca-reference-stop:'+port.getSessionId())||'null');}catch{}if(referenceStopped()){aiAutoMode=false;render();}}
