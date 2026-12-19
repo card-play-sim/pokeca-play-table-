@@ -103,6 +103,70 @@ async def resolve_initial_mulligan(host, guest, timeout_ms=30000):
         ) from error
 
 
+async def online_engine_state(page):
+    return await page.evaluate("""() => {
+      const pkg = window.PokecaMobile?.onlineRealtime?.package?.();
+      const snap = window.PokecaMobile?.port?.getSnapshot?.();
+      if (!pkg || !snap) return {ready: false, pkg: !!pkg, snap: !!snap};
+      const seat = pkg && JSON.parse(localStorage.getItem('pokeca-online-session') || 'null')?.seat;
+      const actor = snap.pendingPrizeSelection?.playerId || snap.pendingReferenceChoice?.playerId || snap.turnPlayer;
+      return {
+        ready: true,
+        seat,
+        storedHead: pkg.headHash,
+        storedActions: pkg.actions.length,
+        boardHead: seat ? window.Pokeca.onlineBattle.canonicalHashOfLocal(snap, seat) : null,
+        turnNumber: snap.turnNumber,
+        turnPlayer: snap.turnPlayer,
+        actor,
+        pendingChoice: snap.pendingReferenceChoice?.kind || null,
+        label: document.querySelector('#turn-label')?.textContent || '',
+      };
+    }""")
+
+
+async def wait_online_board(page, head_hash, turn_number, actor="you", timeout=30000):
+    """Wait until a realtime package is actually applied to the board.
+
+    The turn label alone is not a reliable signal: it can still show the
+    pre-match practice board (or the previous turn) after the package
+    arrives. Require the session package head, the live board hash, and
+    the engine actor (pending-choice owner or turn player) to agree.
+    Pass actor=None to only require the board to be applied at the given
+    turn (used before the initial mulligan choice is resolved, when the
+    choice may belong to either side).
+    """
+    try:
+        await page.wait_for_function(
+            """(expected) => {
+              const pkg = window.PokecaMobile?.onlineRealtime?.package?.();
+              const snap = window.PokecaMobile?.port?.getSnapshot?.();
+              const stored = (() => { try { return JSON.parse(localStorage.getItem('pokeca-online-session') || 'null'); } catch { return null; } })();
+              if (!pkg || !snap || !stored?.seat) return false;
+              if (pkg.headHash !== expected.head) return false;
+              if (window.Pokeca.onlineBattle.canonicalHashOfLocal(snap, stored.seat) !== expected.head) return false;
+              if (snap.turnNumber !== expected.turn) return false;
+              if (expected.actor === null) return snap.turnPlayer === 'you';
+              const actor = snap.pendingPrizeSelection?.playerId || snap.pendingReferenceChoice?.playerId || snap.turnPlayer;
+              return actor === expected.actor;
+            }""",
+            arg={"head": head_hash, "turn": turn_number, "actor": actor},
+            timeout=timeout,
+        )
+    except Exception as error:
+        raise AssertionError(
+            f"Realtime package not applied (head={head_hash}, turn={turn_number}, actor={actor}); "
+            f"engine state: {await online_engine_state(page)}; page state: {await diagnostics(page)}"
+        ) from error
+    state = await online_engine_state(page)
+    assert state["boardHead"] == head_hash and state["turnNumber"] == turn_number, state
+    if actor is not None:
+        assert state["actor"] == actor, state
+    assert "通信対戦" in state["label"], state
+    assert ("自分の番" in state["label"]) == (state["turnPlayer"] == "you"), state
+    return state
+
+
 async def placement(page):
     await page.wait_for_selector("#opening-choices .opening-compact-card:not([disabled])", timeout=30000)
     await page.click("#opening-choices .opening-compact-card:not([disabled])")
@@ -174,22 +238,25 @@ async def main():
         await guest.wait_for_selector("#online-deck-list button", timeout=30000)
         await guest.locator("#online-deck-list button").nth(1).click()
         await placement(guest)
-        await host.wait_for_function("document.querySelector('#turn-label').textContent.includes('通信対戦')", timeout=30000)
-        label = await host.text_content("#turn-label")
-        assert "自分の番" in label, label
+        # The host board must show the accepted match at turn 1 with the
+        # host as turn player; the initial mulligan choice may still
+        # belong to either side, so do not require a specific actor yet.
+        guest_pkg = await package(guest)
+        await wait_online_board(host, guest_pkg["headHash"], 1, actor=None)
         await resolve_initial_mulligan(host, guest)
 
         # Host ends its turn; the action reaches the guest in realtime.
         await end_turn(host)
-        await guest.wait_for_function("document.querySelector('#turn-label').textContent.includes('自分の番')", timeout=30000)
         host_pkg = await package(host)
+        await wait_online_board(guest, host_pkg["headHash"], 2)
         guest_pkg = await package(guest)
         assert guest_pkg["headHash"] == host_pkg["headHash"], (guest_pkg["headHash"], host_pkg["headHash"])
         assert len(guest_pkg["actions"]) >= 1
 
         # Guest ends its turn; the host advances to turn 3.
         await end_turn(guest)
-        await host.wait_for_function("document.querySelector('#turn-label').textContent.includes('TURN 3')", timeout=30000)
+        guest_pkg = await package(guest)
+        await wait_online_board(host, guest_pkg["headHash"], 3)
 
         # Disconnect, host records a turn offline, then reconnect resyncs.
         await host.evaluate("window.PokecaMobile.onlineRealtime.disconnect()")
@@ -206,6 +273,7 @@ async def main():
         await guest.wait_for_function(
             "(hash) => window.PokecaMobile.onlineRealtime.package().headHash === hash",
             arg=host_pkg["headHash"], timeout=30000)
+        await wait_online_board(guest, host_pkg["headHash"], 4)
         guest_pkg = await package(guest)
         assert guest_pkg["headHash"] == host_pkg["headHash"]
         assert len(guest_pkg["actions"]) == len(host_pkg["actions"])
