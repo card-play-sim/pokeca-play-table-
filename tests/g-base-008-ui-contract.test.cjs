@@ -46,7 +46,7 @@ test('restore binds only the active policy to the live session and rolls back fa
   const start = source.indexOf('  function restoreLiveGame(snapshot){');
   const stop = source.indexOf('  port=Pokeca.createUIPort', start);
   assert(helpers >= 0 && end > helpers && start >= 0 && stop > start);
-  const create = new Function('port', 'Pokeca', 'clone', 'game', 'render',
+  const create = new Function('port', 'Pokeca', 'clone', 'game', 'render', 'onlineReattach',
     source.slice(helpers, end) + source.slice(start, stop) + `
     return {restoreLiveGame, proResumeSnapshot,
       state: () => ({proConfig, proSession, proReceipts, standardReceiptSession, standardReceipts})};
@@ -69,12 +69,13 @@ test('restore binds only the active policy to the live session and rolls back fa
       }
     };
     const api=create(port, {markLiveCoinGame:()=>events.push('mark')}, structuredClone, {},
-      () => events.push(api.proResumeSnapshot()));
+      () => events.push(api.proResumeSnapshot()),
+      () => events.push('onlineReattach'));
     assert(api.restoreLiveGame(saves[1-mode]).ok);
     events.length=0;
     assert(api.restoreLiveGame(saves[mode]).ok);
     const expected=mode ? {uiAIPro:pro} : {uiAIStrategy:{receipts:standard}};
-    assert.deepEqual(events,['mark',expected], 'correct policy must be available at render time');
+    assert.deepEqual(events,['mark',expected,'onlineReattach'], 'correct policy must be available at render time and online session must reattach after a successful restore');
     const before=api.state();
     assert.equal(before.proSession,mode ? session : null);
     assert.equal(before.standardReceiptSession,mode ? null : session);

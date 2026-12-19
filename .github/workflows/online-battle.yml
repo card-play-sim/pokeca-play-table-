@@ -1,0 +1,48 @@
+name: Online battle (file-exchange lockstep)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'engine/pokeca_online_battle.cjs'
+      - 'tests/online-battle-async.test.cjs'
+      - 'tests/test_online_battle_browser.py'
+      - 'ui/mobile.js'
+      - 'ui/engine.bundle.js'
+      - 'scripts/sync-reference-effects.cjs'
+      - '.github/workflows/online-battle.yml'
+  push:
+    branches: [research/online-battle-20261219]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Online battle engine verification
+        run: |
+          node --check engine/pokeca_online_battle.cjs
+          node --check ui/mobile.js
+          node --test tests/online-battle-async.test.cjs
+          node scripts/sync-reference-effects.cjs --check
+          node scripts/build-pwa-release.cjs --check
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          pip install playwright==1.56.0
+          bash scripts/install-ci-chromium.sh
+      - name: Two-device file exchange in Chromium
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/online-server.log 2>&1 &
+          python tests/test_online_battle_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: online-battle-evidence
+          path: artifacts/online-battle
