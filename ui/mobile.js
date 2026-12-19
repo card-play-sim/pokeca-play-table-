@@ -378,6 +378,7 @@ window.PokecaMobileBuild='263';
   }
   function installTrainingControls(){
     const home=$('deck-home'),confirm=$('deck-home-confirm');if(!home||!confirm)return;
+    const onlineLaunch=button('通信対戦（ファイル交換）',()=>{onlineMenu();});onlineLaunch.id='online-battle-open';home.insertBefore(onlineLaunch,$('deck-home-grid'));
     if(!showAITraining){
       const label=document.createElement('label');label.className='match-ai-choice';
       const title=document.createElement('strong');title.textContent='対戦AIを選ぶ';
@@ -1031,8 +1032,9 @@ window.PokecaMobileBuild='263';
     $('attack-button').title=attackOptions.length?(attackOptions.some(o=>o.enabled)?'ワザを選択':'現在使えるワザはありません'):'ワザが登録されていません';
     $('ability-button').title=abilityOptions.length?(abilityOptions.some(o=>o.enabled)?'特性を選択':'現在使える特性はありません'):'手動で使う特性はありません';
     $('draw-button').disabled=!port.canDispatch('you',{type:'draw',count:1});
-    $('end-turn').disabled=s.turnPlayer==='ai'?(aiPracticeRunning||s.status!=='active'):!port.canDispatch('you',{type:'end_turn'});
-    $('end-turn').textContent=s.turnPlayer==='you'?'番を終える →':aiPracticeRunning?'AI思考中…':aiAutoMode?'AIの番を再開 →':'相手の番を終える →';
+    $('end-turn').disabled=onlineSession?(s.status!=='active'||s.turnPlayer!=='you'||!port.canDispatch('you',{type:'end_turn'})):s.turnPlayer==='ai'?(aiPracticeRunning||s.status!=='active'):!port.canDispatch('you',{type:'end_turn'});
+    $('end-turn').textContent=onlineSession?(s.status==='finished'?'対戦終了':s.turnPlayer==='you'?'番を終える →':'相手の番（ファイル待ち）'):s.turnPlayer==='you'?'番を終える →':aiPracticeRunning?'AI思考中…':aiAutoMode?'AIの番を再開 →':'相手の番を終える →';
+    if(onlineSession)$('turn-label').textContent+=' · 通信対戦';
     $('stadium-name').textContent=s.stadium?s.stadium.name+(s.referenceStadiumPair?'（左右）':''):'スタジアムなし';
     $('stadium-art').innerHTML=stadiumDisplayArt(s);
     $('stadium').classList.toggle('paired-stadium',!!s.referenceStadiumPair);
@@ -1567,8 +1569,9 @@ window.PokecaMobileBuild='263';
     const legal=port.getHandActions('you',selectedEvolution[0]).find(o=>o.action.type==='evolve'&&o.action.targetInstanceId===targetId);
     if(legal)dispatch('you',legal.action);
   }
-  function dispatch(playerId,action){if(opponentReplay)return {ok:false,errors:['相手の行動を表示中です']};if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません');return {ok:false,errors:['相手の番です']};}const result=dispatchWithPlayedCard(playerId,action);
+  function dispatch(playerId,action){if(opponentReplay)return {ok:false,errors:['相手の行動を表示中です']};if(referenceStopped())return {ok:false,errors:['未接続効果のため検証を停止中です']};if(fixedImageBoard)return {ok:false,errors:['画像確認盤面では対戦操作できません']};const before=view();const previousHistoryLength=before.history.length;if(playerId==='you'&&before.turnPlayer!=='you'&&action.type!=='take_prizes'&&!(action.type==='resolve_reference_choice'&&before.pendingReferenceChoice?.playerId==='you')){toast('今は相手の番です。自分のカードは操作できません');return {ok:false,errors:['相手の番です']};}const onlineBeforeHash=onlineSession&&playerId==='you'?Pokeca.onlineBattle.canonicalHashOfLocal(port.getSnapshot(),onlineSession.seat):null;const result=dispatchWithPlayedCard(playerId,action);
     if(!result.ok){referenceStop(result.errors);toast((result.errors || ['操作できません']).map(e=>e==='Action player is not the current turn player'?'今は相手の番です':e).join(' / '));return result;}
+    if(onlineBeforeHash!==null)onlineRecordAction(action,onlineBeforeHash);
     selected=null;highlight();$('interaction-hint').textContent='カードをタップで操作・長押しで拡大';
     if(result.persistenceError)toast('自動保存できませんでした。メニューから再開用JSONを書き出してください');
     if(result.viewError)toast('処理は確定しました。表示を再読み込みしてください');
@@ -1899,6 +1902,10 @@ window.PokecaMobileBuild='263';
   // Opt-in AI practice: legal actions are selected from the existing AI Port,
   // never applied directly to Game State. Manual opponent control remains available.
   let aiAutoMode=true;
+  // Online async battle (file-exchange lockstep). onlineSession holds the
+  // canonical package plus this device's seat ('host'|'guest'); the live
+  // board always shows the local seat as 'you' (guest plays mirrored state).
+  let onlineSession=null;
   const aiPauseKey=()=>'pokeca-ai-paused:'+port.getSessionId();
   function restoreAIAutoMode(){
     if(view().fixedDeckPractice)return false;
@@ -2105,6 +2112,7 @@ window.PokecaMobileBuild='263';
 
   let aiPrizeAutoAttempted=false;
   async function runOpponentPracticeTurn(){
+    if(onlineSession)return;
     if(referenceStopped()||game.status!=='active')return;
     if(aiPracticeRunning||trainingBusy)return;
     if(view().turnPlayer!=='ai'&&view().pendingPrizeSelection?.playerId!=='ai'&&view().pendingReferenceChoice?.playerId!=='ai'){toast('相手の番になってから実行してください');return;}
@@ -2172,6 +2180,7 @@ window.PokecaMobileBuild='263';
   }
   $('concede-match').onclick=async()=>{
     if(concessionInProgress||fixedImageBoard||game.status!=='active')return;
+    if(onlineSession){await onlineConcede();return;}
     concessionInProgress=true;const session=port.getSessionId();
     try{
       if(!await confirmAction('投了してこの対戦を終了しますか？ デッキ一覧に戻ります。'))return;
@@ -2187,7 +2196,7 @@ window.PokecaMobileBuild='263';
     }catch(error){toast('投了・保存処理：'+error.message);}
     finally{concessionInProgress=false;render();}
   };
-  $('end-turn').onclick=async()=>{const s=view();if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
+  $('end-turn').onclick=async()=>{const s=view();if(onlineSession){if(s.turnPlayer!=='you'){toast('相手の番です。対戦ファイルの到着を待ってください');return;}if(await confirmAction('自分の番を終了しますか？'))dispatch('you',{type:'end_turn'});return;}if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
     const result=dispatch(s.turnPlayer,{type:'end_turn'});
     if(result.ok&&aiAutoMode&&s.turnPlayer==='you'&&view().turnPlayer==='ai'&&view().status==='active')void runOpponentPracticeTurn();
   }};
@@ -2955,6 +2964,7 @@ window.PokecaMobileBuild='263';
     list.append(button('固定2デッキ（各60枚）を確認',()=>{void fixedDeckMenu();}));
     }
     list.append(button('対戦ログをダウンロード（JSON）',downloadMatchLog,{disabled:!view().history.length}));
+    list.append(button('通信対戦（ファイル交換）',()=>{closeSheet();onlineMenu();}));
     list.append(button('投了して対戦を終了する',()=>{closeSheet();$('concede-match').click();},{disabled:view().status!=='active'}));
     list.append(button('公式カード画像一覧',()=>{void officialImageGallery().catch(error=>toast(error.message));}));
     list.append(button(animationsEnabled?'アニメーション：オン（タップでオフ）':'アニメーション：オフ（タップでオン）',()=>{animationsEnabled=!animationsEnabled;closeSheet();}));
@@ -2966,8 +2976,8 @@ window.PokecaMobileBuild='263';
       try{if(aiAutoMode)localStorage.removeItem(aiPauseKey());else localStorage.setItem(aiPauseKey(),'off');}catch{}
       closeSheet();toast(aiAutoMode?'AI自動応答を有効にしました':'AI自動応答を無効にしました');
       if(aiAutoMode&&view().turnPlayer==='ai')void runOpponentPracticeTurn();
-    }));
-    list.append(button('相手AIの番を実行（練習版）',()=>{closeSheet();void runOpponentPracticeTurn();},{disabled:view().turnPlayer!=='ai'||aiPracticeRunning}));
+    },{disabled:!!onlineSession}));
+    list.append(button('相手AIの番を実行（練習版）',()=>{closeSheet();void runOpponentPracticeTurn();},{disabled:view().turnPlayer!=='ai'||aiPracticeRunning||!!onlineSession}));
     list.append(button('開発用：架空カードのAI試験対戦',()=>{void startDeveloperDemo();}));
     list.append(button('公式証跡つき参照デッキJSONを開く',()=>{
       openSheet('公式証跡つき参照デッキ', '<p>取込済みの公式参照版IDを指定した2デッキ各60枚のJSONを選んでください。正式採用版の認定とは別の検証対戦です。未対応の印刷版や効果は開始できません。</p><input id="reference-deck-import" type="file" accept="application/json,.json"><p id="reference-import-status" role="status"></p><div id="reference-import-choices" class="menu-list"></div>');
@@ -2997,9 +3007,248 @@ window.PokecaMobileBuild='263';
     list.append(button('公式コード取り込み',()=>{location.href='deck-code-import.html';}));
     Pokeca.listPracticeScenarios().forEach(({index,label})=>list.append(button(label+'の実証を準備',async()=>{if(await confirmAction('現在の対戦を保存して、新しい実証盤面を準備します。保存失敗時は先に再開用JSONを書き出してください。')){if(!await protectBeforeNewMatch())return;closeSheet();selected=null;clearGesture();const result=loadLiveGame(Pokeca.createPracticeGame(index));if(result.ok)toast(`実証${index+1}：${label}を準備しました`);else toast(result.errors.join(' / '));}})));
   };
+  // ===== Online async battle (file-exchange lockstep) =====
+  const ONLINE_STORAGE_KEY='pokeca-online-session';
+  const OB=()=>Pokeca.onlineBattle;
+  function onlineSave(){try{if(onlineSession)localStorage.setItem(ONLINE_STORAGE_KEY,JSON.stringify(onlineSession));else localStorage.removeItem(ONLINE_STORAGE_KEY);}catch{}}
+  function onlineStored(){try{const v=JSON.parse(localStorage.getItem(ONLINE_STORAGE_KEY)||'null');return v&&v.pkg&&['host','guest'].includes(v.seat)?v:null;}catch{return null;}}
+  function onlineNow(){return new Date().toISOString();}
+  function onlineFilename(pkg){return 'pokeca-online-'+pkg.matchId+'-'+pkg.actions.length+'.json';}
+  function onlineSeatPlayer(seat){return seat==='host'?OB().HOST:OB().GUEST;}
+  function onlineRecordAction(action,beforeHash){
+    const ob=OB();
+    if(beforeHash!==onlineSession.pkg.headHash){toast('通信対戦の状態が一致しません。最新の対戦ファイルを取り込み直してください');onlineSession=null;onlineSave();return;}
+    try{
+      const canonicalState=ob.toCanonicalState(port.getSnapshot(),onlineSession.seat);
+      onlineSession={...onlineSession,pkg:ob.appendCanonicalAction(onlineSession.pkg,onlineSeatPlayer(onlineSession.seat),ob.toCanonicalAction(action,onlineSession.seat),canonicalState,onlineNow())};
+      onlineSave();
+      const actor=canonicalState.status==='finished'?null:ob.actorOf(canonicalState);
+      // Defer: choice-sheet handlers close the sheet right after dispatch
+      // returns, which would hide the export prompt opened synchronously.
+      if(canonicalState.status==='finished'){toast('対戦が終了しました。結果を相手に送ってください');setTimeout(()=>onlineExportSheet('対戦終了：結果ファイルを相手に送ってください'),0);}
+      else if(actor!==onlineSeatPlayer(onlineSession.seat))setTimeout(()=>onlineExportSheet('相手の番です。対戦ファイルを相手に送ってください'),0);
+    }catch(error){toast('通信対戦の記録に失敗しました：'+error.message);}
+  }
+  async function onlineConcede(){
+    if(!onlineSession||game.status!=='active')return;
+    if(!await confirmAction('通信対戦を投了しますか？ 投了を記録したファイルを相手に送る必要があります。'))return;
+    try{
+      const ob=OB(),player=onlineSeatPlayer(onlineSession.seat);
+      const canonicalState=ob.toCanonicalState(port.getSnapshot(),onlineSession.seat);
+      ob.applyConcession(canonicalState,player);
+      onlineSession={...onlineSession,pkg:ob.appendCanonicalAction(onlineSession.pkg,player,{type:'concede'},canonicalState,onlineNow())};
+      onlineSave();
+      await onlineLoad(onlineSession.pkg,onlineSession.seat,{protect:false});
+      toast('投了しました。結果ファイルを相手に送ってください');
+      onlineExportSheet('投了しました。結果ファイルを相手に送ってください');
+    }catch(error){toast('投了できません：'+error.message);}
+  }
+  function onlineReattach(){
+    const stored=onlineStored();if(!stored)return;
+    try{
+      const ob=OB();ob.validatePackage(stored.pkg);
+      if(stored.pkg.stage==='invitation')return;
+      if(ob.canonicalHashOfLocal(port.getSnapshot(),stored.seat)!==stored.pkg.headHash)return;
+      // Reload through loadGame so the restored object is not marked as a
+      // live-coin game (online coins must stay on the seeded RNG).
+      const reloaded=port.loadGame(port.getSnapshot());if(!reloaded.ok)return;
+      onlineSession=stored;aiAutoMode=false;render();
+    }catch{}
+  }
+  async function onlineLoad(pkg,seat,{protect=true}={}){
+    const ob=OB();
+    const {game:canonical}=ob.replay(pkg);
+    if(protect&&!await protectBeforeNewMatch())return false;
+    const loaded=port.loadGame(ob.toLocalState(canonical,seat));
+    if(!loaded.ok)throw Error(loaded.errors.join(' / '));
+    if(ob.canonicalHashOfLocal(port.getSnapshot(),seat)!==pkg.headHash)throw Error('盤面の照合に失敗しました');
+    onlineSession={pkg,seat};aiAutoMode=false;onlineSave();
+    selected=null;clearGesture();closeSheet();render();
+    location.hash='#battle';
+    return true;
+  }
+  async function onlineRoute(pkg,seat){
+    const ob=OB();
+    const {nextActor,finished,winner}=ob.replay(pkg);
+    onlineSession={pkg,seat};onlineSave();
+    if(finished){
+      await onlineLoad(pkg,seat);
+      toast(winner===onlineSeatPlayer(seat)?'通信対戦：あなたの勝ちです':'通信対戦：相手の勝ちです');
+      return;
+    }
+    if(ob.seatOf(nextActor)===seat){
+      await onlineLoad(pkg,seat);
+      toast('あなたの番です');
+    }else{
+      onlineWaitingSheet(pkg,seat);
+    }
+  }
+  function onlineStatusLine(pkg,seat){
+    try{
+      const {game,nextActor,finished,winner}=OB().replay(pkg);
+      if(finished)return '対戦終了：'+(winner===onlineSeatPlayer(seat)?'あなたの勝ち':'相手の勝ち');
+      return 'ターン'+game.turnNumber+'・'+(OB().seatOf(nextActor)===seat?'あなたの番':'相手の番（ファイル待ち）')+'・'+pkg.actions.length+'手';
+    }catch(error){return '状態を確認できません：'+error.message;}
+  }
+  function onlineExportSheet(message){
+    if(!onlineSession)return;
+    const pkg=onlineSession.pkg,seat=onlineSession.seat;
+    openSheet('通信対戦ファイル',`<p>${esc(message)}</p><p>${esc(onlineStatusLine(pkg,seat))}</p><div class="menu-list"><button type="button" id="online-share" class="primary">ファイルを共有（LINEなど）</button><button type="button" id="online-download">ファイルをダウンロード</button><button type="button" id="online-view">盤面を見る</button></div><p>相手がこのファイルを取り込んで手を打つと、続きのファイルが戻ってきます。</p>`);
+    $('online-download').onclick=()=>{downloadJSON(pkg,onlineFilename(pkg));toast('対戦ファイルのダウンロードを開始しました');};
+    $('online-share').onclick=async()=>{
+      try{
+        const file=new File([JSON.stringify(pkg,null,2)],onlineFilename(pkg),{type:'application/json'});
+        if(!navigator.share||!navigator.canShare?.({files:[file]})){downloadJSON(pkg,onlineFilename(pkg));toast('ファイル共有非対応のためダウンロードしました');return;}
+        await navigator.share({files:[file],title:'ポケカ通信対戦ファイル'});
+      }catch(error){if(error?.name!=='AbortError')toast('共有できません：'+error.message);}
+    };
+    $('online-view').onclick=async()=>{try{await onlineLoad(pkg,seat);if(OB().seatOf(OB().replay(pkg).nextActor)!==seat&&pkg.stage==='playing')toast('相手の番です。盤面の確認のみできます');}catch(error){toast(error.message);}};
+  }
+  function onlineWaitingSheet(pkg,seat){
+    openSheet('通信対戦',`<p>相手の番です。対戦ファイルを相手に送ってください。相手から続きのファイルを受け取ったら取り込んでください。</p><p>${esc(onlineStatusLine(pkg,seat))}</p><div class="menu-list"><button type="button" id="online-wait-export" class="primary">対戦ファイルを送る</button><button type="button" id="online-wait-view">盤面を見る</button><button type="button" id="online-wait-import">続きのファイルを取り込む</button></div>`);
+    $('online-wait-view').onclick=async()=>{try{await onlineLoad(pkg,seat);toast('相手の番です。盤面の確認のみできます');}catch(error){toast(error.message);}};
+    $('online-wait-import').onclick=()=>onlineImportSheet();
+    $('online-wait-export').onclick=()=>{onlineSession={pkg,seat};onlineSave();onlineExportSheet('現在の対戦ファイルを相手に送ってください');};
+  }
+  function onlineMenu(){
+    const stored=onlineSession||onlineStored();
+    const status=stored?`<p>進行中：${esc(stored.pkg.decks.host.name)} 対 ${esc(stored.pkg.decks.guest?.name||'（相手の参加待ち）')}／あなたは${stored.seat==='host'?'ホスト':'ゲスト'}</p><p>${esc(stored.pkg.stage==='invitation'?'相手の参加待ちです。招待ファイルを相手に送ってください':onlineStatusLine(stored.pkg,stored.seat))}</p>`:'<p>ファイルの送り合いだけで、離れた相手と対戦できます。サーバーは使いません。</p>';
+    openSheet('通信対戦（ファイル交換）',`${status}<div class="menu-list">${stored?'<button type="button" id="online-resume" class="primary">進行中の対戦を開く</button>':''}<button type="button" id="online-create">新しく対戦を作る（ホスト）</button><button type="button" id="online-import">対戦ファイルを取り込む</button>${stored?'<button type="button" id="online-discard">進行中の通信対戦を破棄する</button>':''}</div><p>手順：ホストが対戦ファイルを作って相手に送る→相手が取り込んでデッキと配置を決める→交互にファイルを受け渡しながら手を打つ。</p>`);
+    if(stored)$('online-resume').onclick=async()=>{try{if(stored.pkg.stage==='invitation'){onlineSession=stored;onlineSave();onlineExportSheet('招待ファイルを相手に送ってください');}else await onlineRoute(stored.pkg,stored.seat);}catch(error){toast(error.message);}};
+    $('online-create').onclick=()=>onlineCreateHost();
+    $('online-import').onclick=()=>onlineImportSheet();
+    if(stored)$('online-discard').onclick=async()=>{if(!await confirmAction('進行中の通信対戦を破棄しますか？ 相手との対戦は続けられなくなります。'))return;onlineSession=null;onlineSave();toast('通信対戦を破棄しました');closeSheet();};
+  }
+  async function onlineDeckSpec(deck){
+    const {cards,plans}=await window.PokecaSavedDecks.loadCatalog();
+    const diagnosis=window.PokecaSavedDecks.diagnoseDeck(deck,cards,plans);
+    if(diagnosis.issues.length)throw Error(deck.name+'：未対応カードがあります（'+diagnosis.issues.map(i=>i.name).join('／')+'）');
+    const entries=window.PokecaSavedDecks.matchEntries(deck,cards,plans);
+    return resolveStadiumHalves({decks:[{id:deck.id,name:deck.name,cards:entries}]}).decks[0];
+  }
+  function onlineDeckPicker(title,onPick){
+    const decks=window.PokecaSavedDecks.read().decks;
+    openSheet(title,'<p>対戦に使う保存済みデッキを選んでください。</p><div class="menu-list" id="online-deck-list"></div><p id="online-deck-status" role="status"></p>');
+    const list=$('online-deck-list');
+    if(!decks.length){$('online-deck-status').textContent='保存済みデッキがありません。先にデッキを作成してください。';return;}
+    for(const deck of decks){
+      list.append(button(deck.name+'（'+window.PokecaSavedDecks.total(deck)+'/60枚）',async()=>{
+        try{$('online-deck-status').textContent='デッキを確認中…';const spec=await onlineDeckSpec(deck);await onPick(spec);}
+        catch(error){$('online-deck-status').textContent='このデッキは使えません：'+error.message;}
+      }));
+    }
+  }
+  function onlinePlacementSheet({title,seven,mulligans,summary},onDone){
+    let activeId=null;const benchIds=new Set();let mode='active';
+    const openingActiveAllowed=c=>c.kind==='pokemon'&&(c.basic===true||Pokeca.getReferenceEffectRecord(c)?.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
+    openSheet(title,`<div id="opening-compact"><section class="opening-order-row"><strong>${esc(summary)}</strong></section><p class="opening-mulligans">引き直し：自分${mulligans.you} / 相手${mulligans.ai}</p><div class="opening-zones" role="group" aria-label="配置先"><button type="button" id="opening-mode-active" aria-pressed="true"><strong>バトル場</strong><span id="opening-active-name">未選択</span></button><button type="button" id="opening-mode-bench" aria-pressed="false"><strong>ベンチ</strong><span id="opening-bench-count">0 / 5匹</span></button></div><p id="opening-hint" role="status"></p><div id="opening-choices" class="opening-compact-grid" aria-label="最初の7枚"></div><div class="opening-compact-footer"><button type="button" id="opening-clear">やり直す</button><button type="button" id="opening-start" class="primary" disabled>配置を確定</button></div></div>`);
+    const list=$('opening-choices');
+    const tiles=seven.map(card=>{
+      const basic=card.kind==='pokemon'&&card.basic===true;
+      const tile=document.createElement('button');
+      tile.type='button';tile.className='opening-compact-card';tile.dataset.openingCard=card.id;
+      tile.innerHTML='<span class="opening-compact-art">'+cardArt(card)+'</span><span class="opening-compact-name">'+esc(card.name)+'</span><span class="opening-compact-position"></span>';
+      tile.onclick=()=>{
+        if(mode==='active'?!openingActiveAllowed(card):!basic)return;
+        if(mode==='active'){if(activeId===card.id)activeId=null;else{benchIds.delete(card.id);activeId=card.id;mode='bench';}}
+        else if(benchIds.has(card.id))benchIds.delete(card.id);
+        else if(benchIds.size<5){if(activeId===card.id)activeId=null;benchIds.add(card.id);}
+        paint();
+      };
+      list.append(tile);return {card,basic,tile};
+    });
+    const paint=()=>{
+      $('opening-mode-active').setAttribute('aria-pressed',String(mode==='active'));
+      $('opening-mode-bench').setAttribute('aria-pressed',String(mode==='bench'));
+      $('opening-active-name').textContent=seven.find(c=>c.id===activeId)?.name||'未選択';
+      $('opening-bench-count').textContent=benchIds.size+' / 5匹';
+      $('opening-hint').textContent=mode==='active'?'バトル場に出すカードをタップ':'ベンチに出すカードをタップ（任意）';
+      for(const {card,basic,tile} of tiles){
+        const position=activeId===card.id?'バトル場':benchIds.has(card.id)?'ベンチ':'';
+        tile.dataset.position=position;
+        tile.disabled=(mode==='active'?!openingActiveAllowed(card):!basic)||(mode==='bench'&&!benchIds.has(card.id)&&benchIds.size>=5);
+        tile.setAttribute('aria-label',card.name+'、'+(position||(basic?'配置可能':'配置不可')));
+        tile.setAttribute('aria-pressed',String(!!position));
+        tile.querySelector('.opening-compact-position').textContent=position||(basic?'配置可能':'');
+      }
+      $('opening-start').disabled=!activeId;
+    };
+    $('opening-mode-active').onclick=()=>{mode='active';paint();};
+    $('opening-mode-bench').onclick=()=>{mode='bench';paint();};
+    $('opening-clear').onclick=()=>{activeId=null;benchIds.clear();mode='active';paint();};
+    $('opening-start').onclick=()=>{if(activeId)onDone({active:activeId,bench:[...benchIds]});};
+    paint();
+  }
+  function onlineCreateHost(){
+    onlineDeckPicker('通信対戦：自分のデッキ',async spec=>{
+      const ob=OB();
+      const seed=crypto.getRandomValues(new Uint32Array(1))[0]>>>0;
+      openSheet('通信対戦：先攻・後攻','<p>先攻・後攻を決めてください。</p><div class="menu-list"><button type="button" id="online-first-host">自分が先攻</button><button type="button" id="online-first-guest">相手が先攻</button><button type="button" id="online-first-random">ランダム（コイントス）</button></div>');
+      const choose=firstPlayer=>{
+        try{
+          const draft={decks:{host:ob.canonicalDeck(spec)},seed,firstPlayer};
+          const preview=ob.previewOpening(draft,'host');
+          onlinePlacementSheet({title:'通信対戦：配置',seven:preview.seven,mulligans:preview.mulligans,summary:'開始順：'+(firstPlayer===ob.HOST?'自分が先攻':'相手が先攻')},placement=>{
+            try{
+              const pkg=ob.createInvitation({hostDeck:spec,seed,firstPlayer,hostPlacement:placement,matchId:'online-'+seed.toString(36)+'-'+Date.now().toString(36),now:onlineNow()});
+              onlineSession={pkg,seat:'host'};onlineSave();
+              onlineExportSheet('招待ファイルができました。対戦相手に送ってください');
+            }catch(error){toast('対戦を作れません：'+error.message);}
+          });
+        }catch(error){toast('対戦を作れません：'+error.message);}
+      };
+      $('online-first-host').onclick=()=>choose(ob.HOST);
+      $('online-first-guest').onclick=()=>choose(ob.GUEST);
+      $('online-first-random').onclick=()=>choose(ob.setupRng(seed)()<0.5?ob.HOST:ob.GUEST);
+    });
+  }
+  function onlineImportSheet(){
+    openSheet('通信対戦ファイルを取り込む','<p>相手から受け取った対戦ファイル（JSON）を選んでください。</p><input id="online-import-file" type="file" accept="application/json,.json"><p id="online-import-status" role="status"></p>');
+    $('online-import-file').onchange=async e=>{
+      const status=$('online-import-status');
+      try{
+        const file=e.target.files?.[0];if(!file)return;
+        if(file.size>2*1024*1024)throw Error('ファイルが大きすぎます');
+        const pkg=JSON.parse(await file.text());
+        OB().validatePackage(pkg);
+        await onlineImported(pkg);
+      }catch(error){status.textContent='取り込めません：'+error.message;}
+    };
+  }
+  async function onlineImported(pkg){
+    const ob=OB();
+    if(pkg.stage==='invitation'){onlineGuestAccept(pkg);return;}
+    const stored=onlineStored();
+    if(stored&&stored.pkg.matchId===pkg.matchId){
+      if(pkg.actions.length<stored.pkg.actions.length)throw Error('受け取ったファイルが手元の対戦より古いです');
+      if(pkg.actions.length===stored.pkg.actions.length&&stored.pkg.headHash&&pkg.headHash!==stored.pkg.headHash)throw Error('対戦の記録が食い違っています。最新のファイルを送り合って確認してください');
+      await onlineRoute(pkg,stored.seat);return;
+    }
+    openSheet('通信対戦：席の確認',`<p>この対戦ファイルを受け取りました。あなたはどちらですか？</p><p>${esc(pkg.decks.host.name)} 対 ${esc(pkg.decks.guest.name)}・${pkg.actions.length}手</p><div class="menu-list"><button type="button" id="online-seat-host">ホスト（対戦を作った側）</button><button type="button" id="online-seat-guest">ゲスト（招待を受けた側）</button></div>`);
+    $('online-seat-host').onclick=()=>onlineRoute(pkg,'host').catch(error=>toast(error.message));
+    $('online-seat-guest').onclick=()=>onlineRoute(pkg,'guest').catch(error=>toast(error.message));
+  }
+  function onlineGuestAccept(pkg){
+    const ob=OB();
+    openSheet('通信対戦への招待',`<p>相手のデッキ：${esc(pkg.decks.host.name)}</p><p>開始順：${pkg.firstPlayer===ob.HOST?'相手が先攻':'あなたが先攻'}</p><div class="menu-list"><button type="button" id="online-accept" class="primary">デッキを選んで参加する</button></div>`);
+    $('online-accept').onclick=()=>{
+      onlineDeckPicker('通信対戦：自分のデッキ',async spec=>{
+        try{
+          const preview=ob.previewOpening(pkg,'guest',ob.canonicalDeck(spec));
+          onlinePlacementSheet({title:'通信対戦：配置',seven:preview.seven,mulligans:{you:preview.mulligans.ai,ai:preview.mulligans.you},summary:'開始順：'+(pkg.firstPlayer===ob.HOST?'相手が先攻':'あなたが先攻')},async placement=>{
+            try{
+              const started=ob.acceptInvitation(pkg,{guestDeck:spec,guestPlacement:placement,now:onlineNow()});
+              onlineSession={pkg:started,seat:'guest'};onlineSave();
+              await onlineRoute(started,'guest');
+            }catch(error){toast('参加できません：'+error.message);}
+          });
+        }catch(error){toast('参加できません：'+error.message);}
+      });
+    };
+  }
   function loadLiveGame(snapshot){
     const result=port.loadGame(snapshot);
-    if(result.ok)Pokeca.markLiveCoinGame(game);
+    if(result.ok){Pokeca.markLiveCoinGame(game);if(onlineSession){onlineSession=null;onlineSave();}}
     return result;
   }
   function restoreLiveGame(snapshot){
@@ -3013,7 +3262,7 @@ window.PokecaMobileBuild='263';
     standardReceipts=!config&&Array.isArray(snapshot.uiAIStrategy?.receipts)?clone(snapshot.uiAIStrategy.receipts.filter(r=>r?.schema===1||r?.schema===2).slice(-2000)):[];
     const result=port.restoreSession(snapshot);
     if(result.ok)Pokeca.markLiveCoinGame(game);
-    if(result.ok){if(config)proSession=port.getSessionId();else standardReceiptSession=port.getSessionId();render();}
+    if(result.ok){if(config)proSession=port.getSessionId();else standardReceiptSession=port.getSessionId();render();onlineReattach();}
     else{proConfig=previous.config;proSession=previous.session;proReceipts=previous.receipts;standardReceiptSession=previous.standardSession;standardReceipts=previous.standardReceipts;}
     return result;
   }
