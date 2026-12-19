@@ -862,3 +862,9 @@ html,body{height:100%;max-height:100%;overflow:hidden}
   .turnbar #game-note{display:none}
   .turnbar #match-log-download,.turnbar #concede-match{min-height:24px;height:24px;line-height:18px}
 }
+.deck-pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.deck-pick-art{flex:0 0 46px;width:46px;height:64px;display:grid;place-items:center;border-radius:6px;background:var(--surface-muted,#eef3ee);overflow:hidden}
+.deck-pick-art img{width:100%;height:100%;object-fit:contain}
+.deck-pick-text{display:grid;gap:2px;min-width:0}
+.deck-pick-text strong{font-size:14px;overflow-wrap:anywhere}
+.deck-pick-meta{font-size:11px;color:var(--muted,#5c6f64);overflow-wrap:anywhere}
