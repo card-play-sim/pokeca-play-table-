@@ -1,12 +1,15 @@
 """Online async battle (file-exchange lockstep) in real Chromium.
 
 Two browser contexts act as host and guest devices: host creates an
-invitation file, guest accepts it, both exchange turn files through the
-actual UI (download -> file input), play turns, and the guest reloads
-mid-match to verify session reattach. Requires an HTTP server for the
+invitation, guest accepts it, both exchange the continuation mainly as
+copy-paste strings through the actual UI (send sheet -> paste import),
+with the save-as-data fallback covered once, play turns, and the guest
+reloads mid-match to verify session reattach. Broken strings must be
+rejected without advancing the battle. Requires an HTTP server for the
 repository root (POKECA_TEST_URL, default http://127.0.0.1:8765).
 """
 import asyncio
+import base64
 import json
 import os
 import subprocess
@@ -191,6 +194,47 @@ async def download_via(page, sel, name):
     return str(path)
 
 
+def decode_code(code):
+    assert code.startswith("POKECA-BATTLE-1:"), code[:60]
+    body = code.split(":", 1)[1]
+    return json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+
+
+async def read_code(page):
+    """Read the copy-paste continuation string from the send sheet."""
+    await page.wait_for_selector("#online-code-out", timeout=30000)
+    text = await page.locator("#sheet-content").inner_text()
+    assert "相手に送る文字列" in text, text[:400]
+    assert "文字列をコピーする" in text, text[:400]
+    code = await page.input_value("#online-code-out")
+    decode_code(code)  # must round-trip to a package
+    await click(page, "#online-code-copy")
+    note = await page.locator("#online-code-note").inner_text()
+    assert "コピー" in note, note
+    return code
+
+
+async def paste_import(page, code):
+    await open_online_import(page)
+    await page.fill("#online-code-in", code)
+    await click(page, "#online-code-import")
+
+
+async def download_data(page, name):
+    """Use the fallback save-as-data route inside the collapsed section."""
+    await page.evaluate(
+        "()=>{const d=document.querySelector('#sheet-content details.rtc-raw');if(d)d.open=true;}"
+    )
+    return await download_via(page, "#online-download", name)
+
+
+async def set_import_file(page, path):
+    await page.evaluate(
+        "()=>{const d=document.querySelector('#sheet-content details.rtc-raw');if(d)d.open=true;}"
+    )
+    await page.set_input_files("#online-import-file", path)
+
+
 async def placement(page):
     await page.wait_for_selector("#opening-choices .opening-compact-card:not([disabled])", timeout=30000)
     await page.click("#opening-choices .opening-compact-card:not([disabled])")
@@ -203,7 +247,7 @@ async def end_turn(page):
     await page.click("#end-turn")
     await page.wait_for_selector("#confirm-dialog[open]", timeout=10000)
     await page.click("#confirm-ok")
-    await page.wait_for_selector("#online-download", timeout=30000)
+    await page.wait_for_selector("#online-code-out", timeout=30000)
 
 
 async def main():
@@ -219,39 +263,60 @@ async def main():
         await host.locator("#online-deck-list button").first.click()
         await click(host, "#online-first-host")
         await placement(host)
-        inv = await download_via(host, "#online-download", "invitation.json")
-        # Guest accepts and returns the started package.
+        inv_code = await read_code(host)
+        # Guest accepts the invitation by pasting the string.
         _, guest, gerr = await new_page(browser, pw, decks)
         await click(guest, "#online-battle-open")
         await click(guest, "#online-import")
-        await guest.set_input_files("#online-import-file", inv)
+        # Broken or unrelated strings are rejected with a plain reason and
+        # do not advance the battle.
+        await guest.fill("#online-code-in", "これは対戦の文字列ではない")
+        await click(guest, "#online-code-import")
+        await guest.wait_for_function(
+            "()=>document.querySelector('#online-import-status')?.textContent.includes('取り込めません')",
+            timeout=10000,
+        )
+        await guest.fill("#online-code-in", inv_code[: len(inv_code) // 2])
+        await click(guest, "#online-code-import")
+        await guest.wait_for_function(
+            "()=>document.querySelector('#online-import-status')?.textContent.includes('取り込めません')",
+            timeout=10000,
+        )
+        assert await guest.locator("#online-accept").count() == 0
+        await guest.fill("#online-code-in", inv_code)
+        await click(guest, "#online-code-import")
         await click(guest, "#online-accept")
         await guest.wait_for_selector("#online-deck-list button", timeout=30000)
         await guest.locator("#online-deck-list button").nth(1).click()
         await placement(guest)
         # If the host mulliganed more often, the guest first resolves the
-        # bonus-draw choice; recording it opens the export sheet directly.
+        # bonus-draw choice; recording it opens the send sheet directly.
         if await resolve_mulligan_choice(guest, "!!document.querySelector('#online-wait-export')"):
-            await guest.wait_for_selector("#online-download", timeout=30000)
+            await guest.wait_for_selector("#online-code-out", timeout=30000)
         else:
+            # The waiting sheet must make both next actions obvious.
+            wait_text = await guest.locator("#sheet-content").inner_text()
+            assert "対戦の続きを送る" in wait_text, wait_text[:400]
+            assert "対戦の続きを取り込む" in wait_text, wait_text[:400]
             await click(guest, "#online-wait-export")
-        acc = await download_via(guest, "#online-download", "accepted.json")
-        # Host imports and ends its turn.
-        await open_online_import(host)
-        await host.set_input_files("#online-import-file", acc)
-        await wait_online_turn(host, json.loads(Path(acc).read_text())["headHash"], 1)
+        acc_code = await read_code(guest)
+        # Host imports the pasted string and ends its turn.
+        await paste_import(host, acc_code)
+        await wait_online_turn(host, decode_code(acc_code)["headHash"], 1)
         # If the guest mulliganed more often, the host resolves the
         # bonus-draw choice before the first turn can be played.
         await resolve_mulligan_choice(host, "!!document.querySelector('#end-turn') && !document.querySelector('#end-turn').disabled")
         await end_turn(host)
-        f2 = await download_via(host, "#online-download", "after-host.json")
-        # Guest imports and ends its turn.
-        await open_online_import(guest)
-        await guest.set_input_files("#online-import-file", f2)
-        await wait_online_turn(guest, json.loads(Path(f2).read_text())["headHash"], 2)
+        f2_code = await read_code(host)
+        # Guest imports the pasted string and ends its turn.
+        await paste_import(guest, f2_code)
+        await wait_online_turn(guest, decode_code(f2_code)["headHash"], 2)
         await end_turn(guest)
-        f3 = await download_via(guest, "#online-download", "after-guest.json")
+        f3_code = await read_code(guest)
+        # The save-as-data fallback produces the same package.
+        f3 = await download_data(guest, "after-guest.json")
         pkg = json.loads(Path(f3).read_text())
+        assert pkg["headHash"] == decode_code(f3_code)["headHash"]
         assert len(pkg["actions"]) >= 2, pkg["actions"]
         assert pkg["stage"] == "playing"
         # Guest reloads: the online session must reattach.
@@ -262,7 +327,7 @@ async def main():
         await click(host, "#menu-open")
         await host.locator("#practice-menu button", has_text="通信対戦").click()
         await click(host, "#online-import")
-        await host.set_input_files("#online-import-file", f3)
+        await set_import_file(host, f3)
         await wait_online_turn(host, json.loads(Path(f3).read_text())["headHash"], 3)
         assert not herr, herr
         assert not gerr, gerr
