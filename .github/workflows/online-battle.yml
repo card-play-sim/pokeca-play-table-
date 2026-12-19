@@ -7,8 +7,15 @@ on:
       - 'engine/pokeca_online_realtime.cjs'
       - 'tests/online-battle-async.test.cjs'
       - 'tests/online-battle-realtime.test.cjs'
+      - 'tests/optional-effects-selection.test.cjs'
+      - 'tests/return-energy-spread-selection.test.cjs'
+      - 'tests/online-battle-realtime-guest-ko.test.cjs'
+      - 'tests/online-battle-seat-symmetry.test.cjs'
+      - 'engine/pokeca_reference_effect_runtime.cjs'
+      - 'engine/pokeca_selection_constraints.cjs'
       - 'tests/test_online_battle_browser.py'
       - 'tests/test_online_realtime_browser.py'
+      - 'tests/test_online_rtc_ui_browser.py'
       - 'ui/mobile.js'
       - 'ui/engine.bundle.js'
       - 'scripts/sync-reference-effects.cjs'
@@ -33,6 +40,10 @@ jobs:
           node --check ui/mobile.js
           node --test tests/online-battle-async.test.cjs
           node --test tests/online-battle-realtime.test.cjs
+          node --test tests/optional-effects-selection.test.cjs
+          node --test tests/return-energy-spread-selection.test.cjs
+          node --test tests/online-battle-realtime-guest-ko.test.cjs
+          node --test tests/online-battle-seat-symmetry.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
       - uses: actions/setup-python@v5
@@ -47,6 +58,7 @@ jobs:
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/online-server.log 2>&1 &
           python tests/test_online_battle_browser.py
           python tests/test_online_realtime_browser.py
+          python tests/test_online_rtc_ui_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

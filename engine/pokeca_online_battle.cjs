@@ -124,6 +124,12 @@ function buildCanonicalGame(pkg) {
     });
   } catch (error) { throw Error('ONLINE_MATCH_CREATE:' + error.message); }
   if (!built.ok) throw Error('ONLINE_MATCH_CREATE:' + (built.stage || 'failed'));
+  // Online lockstep must be seat-symmetric: both seats choose their prize
+  // positions manually, so a guest KO recorded on the mirrored local game
+  // (guest = 'you', pending prize selection) replays identically in the
+  // canonical game (guest = 'ai'). Without this, canonical replay auto-takes
+  // the prizes and the hash chain diverges.
+  built.game.onlineSeatSymmetric = true;
   return built.game;
 }
 // Load through the same UIPort path the live UI uses (audit + refresh), so
