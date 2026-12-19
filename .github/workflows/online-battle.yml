@@ -13,6 +13,8 @@ on:
       - 'tests/online-battle-seat-symmetry.test.cjs'
       - 'tests/online-battle-cursed-bomb.test.cjs'
       - 'tests/online-battle-ko-paths.test.cjs'
+      - 'tests/online-battle-deck-name-privacy.test.cjs'
+      - 'tests/test_online_deck_name_privacy_browser.py'
       - 'engine/pokeca_reference_effect_runtime.cjs'
       - 'engine/pokeca_selection_constraints.cjs'
       - 'tests/test_online_battle_browser.py'
@@ -54,6 +56,7 @@ jobs:
           node --test tests/online-battle-seat-symmetry.test.cjs
           node --test tests/online-battle-cursed-bomb.test.cjs
           node --test tests/online-battle-ko-paths.test.cjs
+          node --test tests/online-battle-deck-name-privacy.test.cjs
           node --test tests/deck-representative.test.cjs
           node --test tests/stadium-beach-bowl-effects.test.cjs
           node scripts/sync-reference-effects.cjs --check
@@ -72,6 +75,7 @@ jobs:
           python tests/test_online_realtime_browser.py
           python tests/test_online_rtc_ui_browser.py
           python tests/test_deck_picker_images_browser.py
+          python tests/test_online_deck_name_privacy_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
