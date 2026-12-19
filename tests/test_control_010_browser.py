@@ -14,6 +14,13 @@ async def main():
   async def ready():await page.wait_for_function('window.PokecaUpdateStatus?.state==="ready"&&window.PokecaImageRegistryStatus?.state==="ready"&&document.getElementById("save-status").textContent==="自動保存済"',timeout=60000)
   async def snap():return await page.evaluate('PokecaMobile.port.getSnapshot()')
   async def off():
+   # The battle header is static HTML whose visibility only depends on the
+   # battle route having been applied; on slow published-site loads (service
+   # worker swap, busy runners) that can lag behind loadGame. Wait for the
+   # menu button explicitly with a longer budget so a slow route/render is
+   # not mistaken for a missing control; a genuinely absent menu still
+   # fails here.
+   await page.locator('#menu-open').wait_for(state='visible',timeout=60000)
    await page.locator('#menu-open').tap();toggle=page.get_by_role('button',name='AI自動応答：オン（タップでオフ）',exact=True)
    if await toggle.count():await toggle.tap()
    else:await page.locator('#sheet-close').tap()
