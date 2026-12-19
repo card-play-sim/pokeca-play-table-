@@ -40,7 +40,13 @@
     if(typeof engine?.createMatchFromVerifiedDecks!=='function')throw Error('対戦エンジン未接続');
     const you=expand(manifest.decks[0],records,'you',options);
     const ai=expand(manifest.decks[1],records,'ai',options);
-    const result=engine.createMatchFromVerifiedDecks({you,ai,maxOpeningAttempts:100,autoBenchBasics:true,...(options.rng?{rng:options.rng}:{}),...(options.firstPlayer?{firstPlayer:options.firstPlayer}:{})});
+    const result=engine.createMatchFromVerifiedDecks({you,ai,maxOpeningAttempts:100,autoBenchBasics:true,startingBench:{ai:[]},...(options.rng?{rng:options.rng}:{}),...(options.firstPlayer?{firstPlayer:options.firstPlayer}:{})});
+    // The AI places its opening by role (main line, prize risk, hand-entry
+    // triggers) instead of benching every Basic it can.
+    if(result?.ok&&typeof engine.applyOpeningPlacement==='function'){
+      const side=result.game?.players?.find(p=>p.id==='ai');
+      if(side)engine.applyOpeningPlacement(side,ai,result.game.turnPlayer==='ai');
+    }
     // An opening board can be valid even when the effect catalog cannot read its
     // official print IDs. Verify the first actionable turn before exposing it to UI.
     if(result?.ok&&typeof engine.getLegalActions==='function'){
