@@ -3317,22 +3317,27 @@ function requests(g,actor,card,effect){
  if(m==='DISCARD_ONE_SELF_ENERGY_ATTACK')cardRequest('energy',card.energyCards||[],1,1);
  if(m==='ATTACK_RETURN_DEFENDER_ENERGY'){
   const pool=effect.plan.stage!==undefined&&record(o.active)?.facts.stage!==effect.plan.stage?[]:(o.active.energyCards||[]).filter(c=>selectedAttachmentUnits(o.active,c,effect.plan)>0);
-  cardRequest('energy',pool.map(c=>({...c,units:selectedAttachmentUnits(o.active,c,effect.plan)})),0,Math.min(effect.plan.count,pool.length));
-  if(pool.length)out.at(-1).constraints=[{kind:'energyUnits',count:effect.plan.count,error:'INVALID_DEFENDER_ENERGY_RETURN'}];
+  const total=pool.reduce((n,c)=>n+selectedAttachmentUnits(o.active,c,effect.plan),0);
+  cardRequest('energy',pool.map(c=>({...c,selectionUnits:selectedAttachmentUnits(o.active,c,effect.plan)})),0,Math.min(effect.plan.count,pool.length));
+  if(pool.length)out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:Math.min(effect.plan.count,total),optional:true,error:'INVALID_DEFENDER_ENERGY_RETURN'}];
  }
  if(m==='ATTACK_DISCARD_SELECTED_OPPONENT_TOOLS'){const pool=opponentToolPool(o);cardRequest('tools',pool,0,Math.min(effect.plan.limit,pool.length));}
  if(m==='ATTACK_DISCARD_ENERGY_EFFECT'){
   const plan=effect.plan,eligible=(card.energyCards||[]).filter(c=>selectedAttachmentUnits(card,c,plan)>0);
-  const possible=!plan.optional||eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0)>=plan.count;
-  cardRequest('energy',possible?eligible.map(c=>({...c,units:selectedAttachmentUnits(card,c,plan)})):[],plan.optional?0:Math.min(1,eligible.length),possible?Math.min(plan.count,eligible.length):0);
-  if(possible&&eligible.length)out.at(-1).constraints=[{kind:'energyUnits',count:plan.count,error:'INVALID_ENERGY_EFFECT_SELECTION'}];
+  const total=eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0);
+  const possible=!plan.optional||total>=plan.count;
+  cardRequest('energy',possible?eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,plan)})):[],plan.optional?0:Math.min(1,eligible.length),possible?Math.min(plan.count,eligible.length):0);
+  if(possible)out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:plan.optional?plan.count:Math.min(plan.count,total),optional:plan.optional===true,error:'INVALID_ENERGY_EFFECT_SELECTION'}];
  }
  if(['ATTACK_DISCARD_MULTIPLE_SELF_ENERGY','ATTACK_RETURN_SELF_ENERGY'].includes(m)||m==='ATTACK_SPREAD_DAMAGE'&&Number.isInteger(effect.plan.discardAttached)){
   // Printed Energy "個" can be supplied by one physical multi-unit Energy card.
   const eligible=(card.energyCards||[]).filter(energy=>
     selectedAttachmentUnits(card,energy,effect.plan)>0);
-  cardRequest('energy',eligible,Math.min(1,eligible.length),
-    Math.min((m==='ATTACK_SPREAD_DAMAGE'?effect.plan.discardAttached:effect.plan.count),eligible.length));
+  const total=eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,effect.plan),0);
+  const wanted=m==='ATTACK_SPREAD_DAMAGE'?effect.plan.discardAttached:effect.plan.count;
+  cardRequest('energy',eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,effect.plan)})),Math.min(1,eligible.length),
+    Math.min(wanted,eligible.length));
+  out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:Math.min(wanted,total),optional:false,error:'REDUNDANT_SELF_ENERGY_DISCARD_SELECTION'}];
  }
  if(['ATTACK_DISCARD_DEFENDER_ENERGY','ATTACK_COIN_DISCARD_DEFENDER_ENERGY'].includes(m)){
   const plan=effect.plan;
@@ -3485,11 +3490,11 @@ function requests(g,actor,card,effect){
   const plan=effect.plan,eligible=(card.energyCards||[]).filter(c=>selectedAttachmentUnits(card,c,plan)>0);
   if(plan.optional){
    const possible=eligible.reduce((n,c)=>n+selectedAttachmentUnits(card,c,plan),0)>=plan.count;
-   cardRequest('energy',possible?eligible.map(c=>({...c,units:selectedAttachmentUnits(card,c,plan)})):[],0,possible?Math.min(plan.count,eligible.length):0);
-   if(possible)out.at(-1).constraints=[{kind:'energyUnits',count:plan.count,error:'RETURN_ENERGY_EXACT_UNITS'}];
+   cardRequest('energy',possible?eligible.map(c=>({...c,selectionUnits:selectedAttachmentUnits(card,c,plan)})):[],0,possible?Math.min(plan.count,eligible.length):0);
+   if(possible)out.at(-1).constraints=[{kind:'exactUnits',field:'selectionUnits',target:plan.count,optional:true,error:'RETURN_ENERGY_EXACT_UNITS'}];
    cardRequest('returnTarget',o.bench,0,Math.min(1,o.bench.length));
-   // The bench target is required exactly when energy is returned; couple
-   // the two selections so a legal UI choice cannot mismatch the engine.
+   // Returning Energy requires naming the Bench target; declining requires
+   // none. Without this dependency the UI could confirm an unmatched pair.
    if(o.bench.length)out.at(-1).dependencies=[{kind:'countFromSelection',key:'energy',threshold:1,count:1}];
   }else cardRequest('returnTarget',opp,1,1);
  }
@@ -9133,16 +9138,15 @@ function allows(candidates,ids,rules=[]){
   if(!rule||typeof rule!=='object')return false;
   if(rule.kind==='distinct')return new Set(chosen.map(c=>c[rule.field])).size===chosen.length;
   if(rule.kind==='maxWhen')return Number.isInteger(rule.max)&&rule.max>=0&&(!chosen.some(c=>c[rule.field]===rule.equals)||chosen.length<=rule.max);
-  if(rule.kind==='energyUnits'){
-   // Energy selections count provided units, not physical cards. A partial
-   // selection below the required units is still buildable; a selection is
-   // illegal only when a chosen card is redundant (the rest already meet
-   // the required units without it).
-   if(!Number.isInteger(rule.count)||rule.count<1)return false;
-   const units=chosen.map(c=>Number(c.units));
-   if(units.some(n=>!Number.isInteger(n)||n<1))return false;
-   const total=units.reduce((s,n)=>s+n,0);
-   return total<rule.count||units.every(n=>total-n<rule.count);
+  // Exact Energy-unit selection: a set is a legal prefix while its units are
+  // still below the target, and a legal final set once it reaches the target
+  // with every card necessary (multi-unit Energy counts by units, not cards).
+  if(rule.kind==='exactUnits'){
+   if(!Number.isInteger(rule.target)||rule.target<0)return false;
+   const units=chosen.map(c=>c[rule.field]);
+   if(units.some(n=>!Number.isFinite(n)||n<0))return false;
+   const sum=units.reduce((s,n)=>s+n,0);
+   return sum<rule.target||units.every(n=>sum-n<rule.target);
   }
   return false; // Unknown semantics must fail closed.
  });

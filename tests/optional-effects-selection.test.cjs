@@ -163,7 +163,7 @@ function setupHunt(seed, { ko = false } = {}) {
   assert((targetReq.dependencies || []).some(d => d.kind === 'countFromSelection' && d.key === 'energy'),
     'return target is coupled to the energy selection');
   const energyReq = pump.requests.find(r => r.key === 'energy');
-  assert((energyReq.constraints || []).some(c => c.kind === 'energyUnits'), 'energy selection carries the unit constraint');
+  assert((energyReq.constraints || []).some(c => c.kind === 'exactUnits'), 'energy selection carries the unit constraint');
   const deckBefore = you.deck.length;
   const action = { ...pump.action, selections: { energy: energies.map(idOf), returnTarget: [idOf(benchMon)] } };
   const used = port.dispatch('you', action);
