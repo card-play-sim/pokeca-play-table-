@@ -433,7 +433,7 @@ window.PokecaMobileBuild='263';
       // Keep every saved identity visible. Eligibility and composition uniqueness
       // govern starting training, not whether a saved deck appears in the picker.
       const rows=saved.read().decks.map(d=>{
-        const row={id:d.id,name:String(d.name||'名称未設定'),total:saved.total(d),art:saved.cover(d,cards)?.url||'ui/card-back.svg',deck:null,signature:null,reason:''};
+        const row={id:d.id,name:String(d.name||'名称未設定'),total:saved.total(d),art:saved.representative(d,cards,plans)?.url||'ui/card-back.svg',deck:null,signature:null,reason:''};
         try{
           const entries=saved.matchEntries(d,cards,plans);
           if(entries.some(e=>plans.get(String(e.referenceOfficialCardId))?.facts?.combinedStadium))throw Error('複合スタジアムはデッキ専用AIから育成してください');
@@ -529,7 +529,7 @@ window.PokecaMobileBuild='263';
     try{
       const saved=window.PokecaSavedDecks,{cards,plans}=await saved.loadCatalog();await window.PokecaDeckStorage.refresh();if(!dialog.open)return;
       const savedRows=saved.read().decks;
-      const rows=collectTrainingDecks(saved,cards,plans,deckTraining,aiTraining.deckSignature).map((r,i)=>({...r,id:savedRows[i].id,total:saved.total(savedRows[i]),art:saved.cover(savedRows[i],cards)?.url||'ui/card-back.svg'}));
+      const rows=collectTrainingDecks(saved,cards,plans,deckTraining,aiTraining.deckSignature).map((r,i)=>({...r,id:savedRows[i].id,total:saved.total(savedRows[i]),art:saved.representative(savedRows[i],cards,plans)?.url||'ui/card-back.svg'}));
       const ready=rows.map((r,i)=>({...r,index:i})).filter(r=>r.deck);
       const unique=[...new Map(ready.map(r=>[r.signature,r])).values()];
       const unavailable=rows.filter(r=>!r.deck);
@@ -3205,19 +3205,50 @@ window.PokecaMobileBuild='263';
     const entries=window.PokecaSavedDecks.matchEntries(deck,cards,plans);
     return resolveStadiumHalves({decks:[{id:deck.id,name:deck.name,cards:entries}]}).decks[0];
   }
+  function deckPickArt(card){
+    // Resolve through the verified image registry first, then the catalog
+    // URL deck-home already uses. A missing or broken image leaves the
+    // button fully usable with its name and count.
+    const print={officialCardId:card.id,name:card.name,set:card.pack,cardNumber:card.number};
+    const src=window.PokecaImageResolver?.resolvePreview(print)||card.url||'';
+    if(!src)return null;
+    const img=document.createElement('img');
+    img.src=src;img.alt=card.name;img.loading='lazy';img.draggable=false;
+    img.onerror=()=>{img.remove();};
+    return img;
+  }
   function onlineDeckPicker(title,onPick){
-    const decks=window.PokecaSavedDecks.read().decks;
+    const saved=window.PokecaSavedDecks;
+    const decks=saved.read().decks;
     openSheet(title,'<p>対戦に使うデッキを押してください。押すと次の画面へ進みます。</p><div class="menu-list" id="online-deck-list"></div><p id="online-deck-status" role="status"></p>');
     const list=$('online-deck-list');
     if(!decks.length){$('online-deck-status').textContent='保存済みデッキがありません。先にデッキを作成してください。';return;}
+    const artSlots=[];
     for(const deck of decks){
-      const deckButton=button(deck.name+'（'+window.PokecaSavedDecks.total(deck)+'/60枚）',async()=>{
+      const pick=document.createElement('button');
+      pick.type='button';pick.className='deck-pick rtc-big';
+      pick.innerHTML='<span class="deck-pick-art" aria-hidden="true"></span><span class="deck-pick-text"><strong>'+esc(deck.name)+'</strong><span class="deck-pick-meta">'+saved.total(deck)+'/60枚</span></span>';
+      pick.onclick=async()=>{
         try{for(const b of list.querySelectorAll('button'))b.disabled=true;$('online-deck-status').textContent='「'+deck.name+'」を確認中…';const spec=await onlineDeckSpec(deck);await onPick(spec);}
         catch(error){for(const b of list.querySelectorAll('button'))b.disabled=false;$('online-deck-status').textContent='このデッキは使えません：'+error.message;}
-      });
-      deckButton.classList.add('rtc-big');
-      list.append(deckButton);
+      };
+      list.append(pick);
+      artSlots.push({deck,art:pick.querySelector('.deck-pick-art'),meta:pick.querySelector('.deck-pick-meta')});
     }
+    // Representative art is decorative: fill it in once the catalog is
+    // ready, without delaying or blocking deck selection. One retry covers
+    // transient fetch failures on busy devices.
+    const fillArt=attempt=>saved.loadCatalog().then(({cards,plans})=>{
+      for(const {deck,art,meta} of artSlots){
+        if(!art.isConnected)continue;
+        const rep=saved.representative(deck,cards,plans);
+        if(!rep)continue;
+        const img=deckPickArt(rep);
+        if(img)art.append(img);
+        meta.textContent=saved.total(deck)+'/60枚・代表：'+rep.name;
+      }
+    }).catch(()=>{if(attempt<1)setTimeout(()=>fillArt(attempt+1),800);});
+    fillArt(0);
   }
   function onlinePlacementSheet({title,seven,mulligans,summary},onDone){
     let activeId=null;const benchIds=new Set();let mode='active';

@@ -18,6 +18,78 @@
     }
     return rows(deck).map(([id]) => cards.get(id) || cards.archive?.get(id)).find(Boolean);
   }
+  // Fallback damage reading used only when the engine estimate is unavailable
+  // (e.g. unit tests without the bundle). The browser path prefers
+  // Pokeca.printedDamageEstimate so picker and AI judge damage identically.
+  function fallbackDamage(attack) {
+    const raw = String(attack?.damage ?? '').normalize('NFKC').replace(/[−－]/g,'-').trim();
+    const parsed = /^(\d+)([×x+\-])?$/.exec(raw);
+    if (!parsed) return 0;
+    const base = Number(parsed[1]);
+    if (parsed[2] === '×' || parsed[2] === 'x') return base * 3;
+    if (parsed[2] === '-') return Math.round(base * 0.7);
+    return base;
+  }
+  // Representative card for deck pickers: the deck's main axis. Evolution
+  // lines are grouped through plan facts (evolvesFrom), each line is scored
+  // by its strongest estimated attack damage times the square root of its
+  // copy investment, and the winning line is represented by its highest
+  // evolution stage. A user-chosen cover card always wins. Without plans
+  // this degrades to cover() so callers can use it unconditionally.
+  function representative(deck,cards,plans,estimateDamage) {
+    if (deck.cards?.[deck.coverCardId] > 0) {
+      const selected = cards.get(deck.coverCardId) || cards.archive?.get(deck.coverCardId);
+      if (selected) return selected;
+    }
+    if (!plans) return cover(deck,cards);
+    const estimate = typeof estimateDamage === 'function' ? estimateDamage
+      : (typeof window !== 'undefined' && window.Pokeca?.printedDamageEstimate)
+        ? attack => window.Pokeca.printedDamageEstimate(attack).damage
+        : fallbackDamage;
+    const entries = [];
+    for (const [id,count] of rows(deck)) {
+      const card = cards.get(id) || cards.archive?.get(id);
+      const record = plans.get(String(id));
+      if (!card || !record || record.category !== 'pokemon') continue;
+      const power = Math.max(0, ...(record.attacks || []).map(attack => {
+        try { return Number(estimate(attack)) || 0; } catch (_) { return fallbackDamage(attack); }
+      }));
+      entries.push({id:String(id),card,count,power,
+        stage:Number(record.facts?.stage) || 0,
+        name:record.deckName || card.name,
+        evolvesFrom:record.facts?.evolvesFrom || null});
+    }
+    if (!entries.length) return cover(deck,cards);
+    const byName = new Map(entries.map(entry => [entry.name,entry]));
+    const rootOf = entry => {
+      let current = entry;
+      const seen = new Set([current.name]);
+      while (current.evolvesFrom && byName.has(current.evolvesFrom) && !seen.has(current.evolvesFrom)) {
+        current = byName.get(current.evolvesFrom);
+        seen.add(current.name);
+      }
+      return current.name;
+    };
+    const lines = new Map();
+    for (const entry of entries) {
+      const root = rootOf(entry);
+      const line = lines.get(root) || {root,copies:0,power:0,members:[]};
+      line.copies += entry.count;
+      line.power = Math.max(line.power,entry.power);
+      line.members.push(entry);
+      lines.set(root,line);
+    }
+    const ranked = [...lines.values()].map(line => ({
+      ...line,
+      score: line.power * Math.sqrt(line.copies),
+      face: [...line.members].sort((a,b) =>
+        b.stage - a.stage || b.power - a.power || b.count - a.count ||
+        a.name.localeCompare(b.name,'ja'))[0],
+    })).sort((a,b) =>
+      b.score - a.score || b.power - a.power || b.copies - a.copies ||
+      a.root.localeCompare(b.root,'ja'));
+    return ranked[0].face.card;
+  }
   function plansFrom(base,extensions) {
     const plans = new Map();
     for (const record of [...base.records,...extensions.records]) {
@@ -32,14 +104,27 @@
     }
     return plans;
   }
-  async function loadCatalog() {
-    const importer = window.PokecaDeckCodeImport;
-    const [cards,response,extensionResponse] = await Promise.all([
-      importer.loadCatalog(), fetch('./data/reference-effects/plans.json'),
-      fetch('./data/effect-extensions/compiled.json')
-    ]);
-    if (!response.ok || !extensionResponse.ok) throw Error('対戦用の公式カード情報を読み込めません。');
-    return {cards,plans:plansFrom(await response.json(),await extensionResponse.json())};
+  let catalogPromise = null;
+  function loadCatalog() {
+    // Share one in-flight load between concurrent callers (pickers, battle
+    // starts), but clear the slot as soon as it settles so the next caller
+    // fetches fresh catalog data. Pinning the first load for the whole
+    // session would hide later data changes (and breaks tests that replay
+    // historical catalog states by intercepting the data requests).
+    if (!catalogPromise) {
+      catalogPromise = (async () => {
+        const importer = window.PokecaDeckCodeImport;
+        const [cards,response,extensionResponse] = await Promise.all([
+          importer.loadCatalog(), fetch('./data/reference-effects/plans.json'),
+          fetch('./data/effect-extensions/compiled.json')
+        ]);
+        if (!response.ok || !extensionResponse.ok) throw Error('対戦用の公式カード情報を読み込めません。');
+        return {cards,plans:plansFrom(await response.json(),await extensionResponse.json())};
+      })();
+      const clear = () => { catalogPromise = null; };
+      catalogPromise.then(clear,clear);
+    }
+    return catalogPromise;
   }
   function connectionError(id,card,record) {
     if (!record) return 'NO_EFFECT_PLAN';
@@ -211,5 +296,5 @@
     if (!basics) throw Error('たねポケモンを1枚以上入れてください。');
     return entries;
   }
-  window.PokecaSavedDecks = {key,read,rows,blocked,total,basicEnergy,cover,plansFrom,loadCatalog,connectionError,refreshBlockedPrints,diagnoseDeck,diagnosisReason,diagnosticText,auditIJCoverage,compositionError,matchEntries};
+  window.PokecaSavedDecks = {key,read,rows,blocked,total,basicEnergy,cover,representative,plansFrom,loadCatalog,connectionError,refreshBlockedPrints,diagnoseDeck,diagnosisReason,diagnosticText,auditIJCoverage,compositionError,matchEntries};
 })();
