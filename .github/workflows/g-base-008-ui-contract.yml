@@ -36,6 +36,8 @@ on:
       - 'tests/test_reference_match_browser.py'
       - 'tests/test_g_base_008_browser.py'
       - 'tests/test_control_002_browser.py'
+      - 'tests/test_telepath_energy_browser.py'
+      - 'tests/telepath-energy-drop-ui.test.cjs'
       - 'tests/browser_opening.py'
       - 'tests/control-002-opening.test.cjs'
       - 'tests/first-player-draw.test.cjs'
@@ -138,6 +140,7 @@ jobs:
               6)
                 python tests/test_ui_control_008_browser.py
                 python tests/test_control_002_browser.py
+                python tests/test_telepath_energy_browser.py
                 python tests/test_g_base_008_browser.py
                 ;;
               7)
