@@ -16,7 +16,7 @@ jobs:
       - name: Check strategy syntax
         run: node --check engine/pokeca_ai_strategy.cjs
       - name: Verify self-attachment draw order and protection boundaries
-        run: node tests/ai-self-attach-draw-order-20261208.cjs
+        run: node tests/ai-self-attach-draw-order.test.cjs
   match:
     needs: regression
     runs-on: ubuntu-latest

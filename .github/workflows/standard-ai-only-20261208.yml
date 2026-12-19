@@ -25,7 +25,7 @@ jobs:
           node --check ui/mobile.js
           node tests/ai-standard-only.test.cjs
           node tests/ai-training.test.cjs
-          node tests/ai-attachment-evolution-value-20261208.cjs
+          node tests/ai-attachment-evolution-value.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check

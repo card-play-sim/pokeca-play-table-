@@ -22,9 +22,9 @@ jobs:
           git diff --exit-code f7fba0ec23bcade65a86c041a6611fab94857c36 -- engine tests data scripts ui index.html sw.js
           node --check engine/pokeca_ai_port.cjs
           node --check engine/pokeca_ai_strategy.cjs
-          node tests/ai-self-attach-draw-order-20261208.cjs
-          node tests/ai-tree-terminal-priority-20261208.cjs
-          node tests/ai-repeated-energy-cycle-guard-20261208.cjs
+          node tests/ai-self-attach-draw-order.test.cjs
+          node tests/ai-tree-terminal-priority.test.cjs
+          node tests/ai-repeated-energy-cycle-guard.test.cjs
           node tests/ai-benchmark-observable-harness.test.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs

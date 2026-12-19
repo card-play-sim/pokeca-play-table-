@@ -21,7 +21,7 @@ jobs:
           test "$(git rev-parse origin/main)" = c3e59b670e834775108d563ae63a5832b39ce802
           git diff --exit-code 81a86a4dfb0657f5b87861dc879abe097cb8e501 -- engine/pokeca_ai_strategy.cjs
           node --check engine/pokeca_ai_strategy.cjs
-          node tests/ai-self-attach-draw-order-20261208.cjs
+          node tests/ai-self-attach-draw-order.test.cjs
           node scripts/sync-reference-effects.cjs
           node scripts/build-pwa-release.cjs
           node scripts/build-pwa-release.cjs --check
