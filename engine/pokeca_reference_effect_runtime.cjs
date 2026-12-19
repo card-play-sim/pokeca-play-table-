@@ -193,7 +193,7 @@ function abilityEnabled(g,card,ability=null){
  return true;
 }
 function matchesNamedType(g,card,plan){
- const r=record(card);return !!r&&(!plan.name||r.name===plan.name)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.holderType||effectiveTypes(g,card).includes(plan.holderType));
+ const r=record(card);return !!r&&(!plan.name||r.name===plan.name)&&(!plan.team||r.name.startsWith(plan.team+'の'))&&(!plan.holderType||effectiveTypes(g,card).includes(plan.holderType))&&(plan.stage===undefined||r.facts.stage===plan.stage);
 }
 function typedEnergyEffects(g,card,mode){
  const types=effectiveTypes(g,card);
@@ -3184,7 +3184,7 @@ function stadiumActiveRequests(g,actor){
   case 'lightningRecover':{const pool=p.discard.filter(c=>basicEnergy(c)&&c.energyType==='雷');return request('cards',pool,1,Math.min(plan.amount,pool.length));}
   case 'greatTree':return greatTreeRequests(g,actor);
   case 'fossilBench':{const {pool,max}=fossilStadiumSelection(g,p,plan);return request('cards',pool,0,max,true);}
-  case 'basicBench':{const pool=p.deck.filter(c=>c.kind==='pokemon'&&record(c).facts.basic);return request('cards',pool,0,Math.min(plan.amount,pool.length),true);}
+  case 'basicBench':{const pool=p.deck.filter(c=>c.kind==='pokemon'&&record(c).facts.basic&&(!plan.excludeRule||!record(c).facts.rulePokemon));return request('cards',pool,0,Math.min(plan.amount,pool.length,benchLimit(g,p)-p.bench.length),true);}
   case 'marnieSearch':{const pool=p.deck.filter(c=>c.kind==='pokemon'&&record(c).name.startsWith('マリィの'));return request('cards',pool,0,Math.min(plan.amount,pool.length),true);}
   case 'waterSwitch':return request('bench',p.bench.filter(c=>effectiveTypes(g,c).includes('水')),1,1);
   case 'handTop':return request('cards',p.hand,1,1);
@@ -3499,7 +3499,7 @@ function onBench(g,p,card,fromHand){
  if(p.turnLimits?.referenceSwapAbilityNames)delete p.turnLimits.referenceSwapAbilityNames[id(card)];
  for(const key of Object.keys(p.turnLimits?.abilityUses||{}))if(key.startsWith(id(card)+':'))delete p.turnLimits.abilityUses[key];
  card.entryWindow=fromHand?g.referenceActionSequence+1:-1;
- if(stadium(g)==='RUINS'&&record(card).facts.basic&&!effectiveTypes(g,card).includes('悪'))counters(g,p.id,card,2,{sourceType:'STADIUM'});
+ if(stadium(g)==='RUINS'&&g.turnPlayer===p.id&&record(card).facts.basic&&!effectiveTypes(g,card).includes('悪'))counters(g,p.id,card,2,{sourceType:'STADIUM'});
 }
 function moveChosen(g,p,zone,ids,destination,reveal=true){
  assert(Array.isArray(ids)&&new Set(ids).size===ids.length,'DUPLICATE_ZONE_SELECTION');
