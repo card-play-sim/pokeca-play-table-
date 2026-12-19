@@ -767,6 +767,10 @@ window.PokecaMobileBuild='263';
       [/Attack energy cost is not satisfied|Insufficient Energy|Missing required .* Energy/i,'ワザに必要なエネルギーが足りません'],
       [/Selected hand card does not exist|Hand card not found/i,'選択した手札が見つかりません'],
       [/Normal energy attachment/i,'エネルギーをつけられません'],
+      [/RETURN_ENERGY_TARGET_MISMATCH/i,'エネルギーをもどす場合は、ダメージを与える相手のベンチポケモンを選んでください'],
+      [/RETURN_ENERGY_EXACT_UNITS|INSUFFICIENT_SELECTED_ENERGY_UNITS|REDUNDANT_SELF_ENERGY|INVALID_ENERGY_EFFECT_SELECTION/i,'エネルギーは合計で必要な個数ぶん選んでください'],
+      [/RETURN_ENERGY_NOT_ATTACHED|INVALID_SELF_ENERGY_SELECTION/i,'選んだエネルギーがついていません'],
+      [/INVALID_REFERENCE_SELECTION|INVALID_SELECTION|INVALID_DEPENDENT_SELECTION/i,'選択内容を確認してください'],
       [/No legal|Illegal action|Action is not legal/i,'この操作はできません']
     ];
     for(const [pattern,label] of known)if(pattern.test(msg))return label;
@@ -1287,8 +1291,9 @@ window.PokecaMobileBuild='263';
       const opponentAttachments=attachments.length>0&&attachments.every(f=>f?.owner.id==='ai');
       const hammer=opponentAttachments&&playedCardSource('you',action)?.name==='クラッシュハンマー';
       const akamatsuHand=request.key==='toHand'&&playedCardSource('you',action)?.name==='アカマツ';
-      const selectionHint=akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):null;
-      const stepTitle=akamatsuHand?'手札に加えるエネルギーを選ぶ':counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':title;
+      const unitsRule=(request.constraints||[]).find(r=>r.kind==='exactUnits');
+      const selectionHint=akamatsuHand?(action.selections?.cards?.length===2?'選んだエネルギーは手札に加えます。もう1枚はポケモンにつけます。':'選んだエネルギーは手札に加えます。'):unitsRule?`合計${unitsRule.target}個ぶんのエネルギーを選ぶ${unitsRule.optional?'・選ばなければ追加効果なし':''}`:null;
+      const stepTitle=akamatsuHand?'手札に加えるエネルギーを選ぶ':counterMove&&request.key==='source'?'ダメカンを取り除くポケモン':counterMove&&request.key==='target'?'ダメカンをのせるポケモン':hammer?'トラッシュする相手のエネルギーを選ぶ':opponentAttachments?'相手のポケモンについているカードを選ぶ':request.key==='returnTarget'?'ダメージを与える相手のベンチポケモンを選ぶ':title;
       const choices=await selectCards({title:stepTitle,min:request.min,max:request.max,constraints:request.constraints,
         candidates:eligibility,visible:visual||fieldCards||eligibility,boardTargets:fieldOnly,attachmentGrid,attachmentPreview,selectionHint,attachmentHint:hammer?'コインがオモテなら、選んだエネルギーをトラッシュします。':null,
         privateDeck:!!visual||(!fieldOnly&&eligibility.length>0&&!eligibility.every(c=>c.containerId))});
@@ -1407,11 +1412,14 @@ window.PokecaMobileBuild='263';
     openSheet(title,compact?`<div id="deck-selection-panel" class="${grouped?'attachment-owner-panel':boardTargets?'board-target-panel'+(attachmentGrid?' attachment-grid-panel':''):counterPreview?'counter-count-panel':''}"><div class="deck-selection-summary"><strong>${max===0?'カードを確認':range}</strong><span id="deck-selection-count" aria-live="polite">選択中 0 / ${max}</span><small>${selectionHint?esc(selectionHint):counterPreview?'移動するダメカンの個数を選ぶ':grouped?(attachmentHint||'装着先のポケモンを確認して、カードを選ぶ・長押しで拡大'):boardTargets?'場の位置・ダメカン・現在の装着を確認・長押しで拡大':'薄いカードは選択不可・長押しで拡大'}</small>${attachmentPreview?'<div class="selection-attachment-preview"><span class="selection-attachment-art">'+selectionArt(attachmentPreview)+'</span><strong>つけるカード：'+esc(attachmentPreview.name)+'</strong></div>':''}</div>${grid}${counterPreview?'<div id="counter-move-preview" aria-live="polite"></div>':''}${footer}</div>`:grid+footer);
     addHandReview();
     sheet.addEventListener('close',cancel);
+    const unitsRule=(constraints||[]).find(r=>r.kind==='exactUnits');
     function update(){
-      $('selection-count').textContent=selectedIds.size+'/'+max;
-      if(compact)$('deck-selection-count').textContent=counterPreview?'選択中 '+([...selectedIds][0]||'0')+'個':'選択中 '+selectedIds.size+' / '+max;
+      const chosenUnits=unitsRule?[...selectedIds].reduce((n,id)=>n+(Number(choices.get(id)?.[unitsRule.field])||0),0):0;
+      $('selection-count').textContent=unitsRule?chosenUnits+'/'+unitsRule.target+'個ぶん':selectedIds.size+'/'+max;
+      if(compact)$('deck-selection-count').textContent=counterPreview?'選択中 '+([...selectedIds][0]||'0')+'個':unitsRule?'選択中 '+chosenUnits+' / '+unitsRule.target+'個ぶん':'選択中 '+selectedIds.size+' / '+max;
       if(counterPreview)$('counter-move-preview').innerHTML=counterMovePreview(counterPreview,[...selectedIds][0]);
-      $('selection-confirm').disabled=selectedIds.size<min;
+      const unitsComplete=!unitsRule||(unitsRule.optional&&chosenUnits===0)||(chosenUnits>=unitsRule.target&&[...selectedIds].every(id=>chosenUnits-(Number(choices.get(id)?.[unitsRule.field])||0)<unitsRule.target));
+      $('selection-confirm').disabled=selectedIds.size<min||!unitsComplete;
       for(const item of $('selection-cards').querySelectorAll('button')){
         const id=item.dataset.selectionId,chosen=selectedIds.has(id);
         item.setAttribute('aria-pressed',String(chosen));
