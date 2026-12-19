@@ -25,7 +25,9 @@ async def main():
   for deck in (0,1):
    print('START manual deck '+str(deck),flush=True)
    # Pick reproducible real shuffles with a mulligan, multiple Basics and an evolution.
-   seed=await page.evaluate('''async deck=>{const manifest=await(await fetch('data/fixed-test-decks.json')).json();for(let seed=1;seed<2000;seed++){let n=seed;const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};const r=Pokeca.createReferenceValidationMatch(manifest,{firstDeck:deck,rng,startingBench:{you:[]}}),p=r.game.players[0],hand=[p.active,...p.hand];if(r.mulligans.you>0&&r.mulligans.you>=r.mulligans.ai&&hand.filter(c=>c.basic).length>=2&&hand.some(c=>c.kind==='pokemon'&&!c.basic))return seed;}throw Error('No opening fixture');}''',deck)
+   # The first player's hand includes the first turn-start draw; judge the
+   # opening fixture from the original seven opening cards only.
+   seed=await page.evaluate('''async deck=>{const manifest=await(await fetch('data/fixed-test-decks.json')).json();for(let seed=1;seed<2000;seed++){let n=seed;const rng=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};const r=Pokeca.createReferenceValidationMatch(manifest,{firstDeck:deck,rng,startingBench:{you:[]}}),p=r.game.players[0],drawn=new Set(r.game.history.filter(h=>h.type==='draw'&&h.details?.playerId==='you').flatMap(h=>h.details.cardIds||[])),hand=[p.active,...p.hand.filter(c=>!drawn.has(c.id))];if(hand.length===7&&r.mulligans.you>0&&r.mulligans.you>=r.mulligans.ai&&hand.filter(c=>c.basic).length>=2&&hand.some(c=>c.kind==='pokemon'&&!c.basic))return seed;}throw Error('No opening fixture');}''',deck)
    for bench_count in (0,1):
     before=await snap()
     await page.evaluate('seed=>{Math.random=()=>seed/4294967296}',seed)
@@ -51,7 +53,10 @@ async def main():
     await page.wait_for_function('id=>PokecaMobile.port.getSnapshot().players[0].active.id===id',arg=b)
     await page.wait_for_function('PokecaMobile.port.getSnapshot().pendingReferenceChoice?.playerId!=="ai"')
     started=await snap();you,ai=started['players'];assert you['active']['id']==b
-    assert len(you['bench'])==bench_count,{'expected':bench_count,'bench':you['bench'],'status':await page.locator('#opening-status').count(),'hand':len(you['hand'])};assert len(you['hand'])==6-bench_count
+    # Validation matches put you first, so the hand also holds the first
+    # turn-start draw: seven opening cards minus placed Pokemon plus one draw.
+    assert started['turnPlayer']=='you' and started['turnNumber']==1
+    assert len(you['bench'])==bench_count,{'expected':bench_count,'bench':you['bench'],'status':await page.locator('#opening-status').count(),'hand':len(you['hand'])};assert len(you['hand'])==7-bench_count
     assert ai['active'] and ai['active']['basic'];assert len(ai['bench'])<=5
     assert started['referenceEffectValidation']['sourceDeckIds'][0]==('kangaskhan-meowth-fixed' if deck==0 else 'dragapult-fixed')
     for player in started['players']:
