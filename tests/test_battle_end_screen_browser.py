@@ -21,6 +21,7 @@ async () => {
   g.turnNumber = 9; g.turnPlayer = 'ai'; g.history = []; g.effectStates = [];
   g.status = 'finished'; g.winner = 'you';
   g.players[0].prizes = 0; g.players[0].prizeCards = [];
+  g.players[0].discard = [g.players[0].deck.pop()];
   const loaded = PokecaMobile.port.loadGame(g);
   if (!loaded.ok || loaded.viewError) throw Error(JSON.stringify(loaded));
   PokecaMobile.render();
@@ -108,6 +109,18 @@ async def main():
         after = await snap(page)
         assert after['history'] == before['history'] and after['status'] == 'finished'
         assert not await page.locator('#sheet').evaluate('el => el.open')
+
+        # Viewing stays allowed after dismissing the panel: the trash opens
+        # and shows its cards without changing the finished state.
+        await page.locator('[data-zone-owner="you"][data-zone="discard"]').tap()
+        await page.wait_for_function('document.querySelector("#sheet").open')
+        assert 'トラッシュ' in await page.locator('#sheet-title').inner_text()
+        assert await page.locator('#sheet-content [data-gallery-card-id]').count() == 1
+        await page.locator('#sheet-close').tap()
+        await page.wait_for_function('!document.querySelector("#sheet").open')
+        after_view = await snap(page)
+        assert after_view['history'] == before['history'] and after_view['status'] == 'finished'
+
         await page.locator('#battle-result-reopen').tap()
         await page.locator('#battle-result').wait_for(state='visible', timeout=5000)
 
