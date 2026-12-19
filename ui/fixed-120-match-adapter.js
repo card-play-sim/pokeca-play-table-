@@ -45,7 +45,8 @@
     // triggers) instead of benching every Basic it can.
     if(result?.ok&&typeof engine.applyOpeningPlacement==='function'){
       const side=result.game?.players?.find(p=>p.id==='ai');
-      if(side)engine.applyOpeningPlacement(side,ai,result.game.turnPlayer==='ai');
+      const drawnIds=(result.game?.history||[]).filter(h=>h.type==='draw'&&h.details?.playerId==='ai').flatMap(h=>h.details.cardIds||[]);
+      if(side)engine.applyOpeningPlacement(side,ai,result.game.turnPlayer==='ai',drawnIds);
     }
     // An opening board can be valid even when the effect catalog cannot read its
     // official print IDs. Verify the first actionable turn before exposing it to UI.

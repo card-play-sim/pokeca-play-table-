@@ -7,8 +7,13 @@ for(const firstDeck of [0,1]){
  let tested=false,mulligan=false;
  for(let seed=1;seed<=300;seed++){
   const make=choices=>E.createReferenceValidationMatch(manifest,{firstDeck,rng:rng(seed),startingBench:{you:[]},...choices});
-  const preview=make({});assert(preview.ok);const p=preview.game.players[0],hand=[p.active,...p.hand],basics=hand.filter(c=>c.kind==='pokemon'&&c.basic);
+  const preview=make({});assert(preview.ok);const p=preview.game.players[0];
+  // The first player's hand includes the first turn-start draw; the opening
+  // seven are the hand minus that drawn card.
+  const drawnIds=new Set(preview.game.history.filter(h=>h.type==='draw'&&h.details?.playerId==='you').flatMap(h=>h.details.cardIds||[]));
+  const hand=[p.active,...p.hand.filter(c=>!drawnIds.has(c.id))],basics=hand.filter(c=>c.kind==='pokemon'&&c.basic);
   assert.equal(hand.length,7);assert.equal(p.bench.length,0);
+  assert.equal(p.hand.length,7,'first player holds six opening cards plus the turn-start draw');
   if(preview.mulligans.you>0){mulligan=true;assert(basics.length);const diff=preview.mulligans.you-preview.mulligans.ai;assert.equal(preview.game.pendingReferenceChoice?.options.length||0,diff?Math.abs(diff)+1:0);}
   if(basics.length<2||!hand.some(c=>c.kind==='pokemon'&&!c.basic))continue;
   const active=basics[1].id,bench=basics[0].id;

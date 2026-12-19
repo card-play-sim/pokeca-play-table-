@@ -295,10 +295,15 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
 // create games through the generic setup helper instead of the reference
 // adapter. Returns false and leaves the side untouched when the choice
 // cannot be validated.
-function applyOpeningPlacement(side,deckCards,goingFirst){
- if(!side?.active||side.bench?.length||side.hand?.length!==6||!Array.isArray(deckCards))return false;
+function applyOpeningPlacement(side,deckCards,goingFirst,drawnCardIds=[]){
+ if(!side?.active||side.bench?.length||!Array.isArray(side.hand)||!Array.isArray(deckCards))return false;
+ // A side that went first already holds its first turn-start draw; placement
+ // is decided from the original seven opening cards only.
+ const drawn=new Set(drawnCardIds);
+ const openingHand=side.hand.filter(c=>!drawn.has(c.id));
+ if(openingHand.length!==6)return false;
  const flat=c=>c.kind==='pokemon'&&c.facts?{...c,...c.facts}:c;
- const seven=[side.active,...side.hand].map(flat);
+ const seven=[side.active,...openingHand].map(flat);
  const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||(c.abilities||[]).some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
  const choice=chooseOpeningPlacement(seven,deckProfile(deckCards.map(flat)),goingFirst,activeAllowed);
  if(!choice)return false;
@@ -310,7 +315,7 @@ function applyOpeningPlacement(side,deckCards,goingFirst){
  const original=new Map([side.active,...side.hand].map(c=>[c.id,c]));
  const asPokemon=c=>({...original.get(c.id),cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});
  side.active=asPokemon(active);side.bench=bench.map(asPokemon);
- side.hand=seven.filter(c=>!ids.has(c.id)).map(c=>original.get(c.id));
+ side.hand=[...seven.filter(c=>!ids.has(c.id)).map(c=>original.get(c.id)),...side.hand.filter(c=>drawn.has(c.id))];
  return true;
 }
 

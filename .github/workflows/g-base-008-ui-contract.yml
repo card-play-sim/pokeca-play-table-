@@ -38,6 +38,7 @@ on:
       - 'tests/test_control_002_browser.py'
       - 'tests/browser_opening.py'
       - 'tests/control-002-opening.test.cjs'
+      - 'tests/first-player-draw.test.cjs'
       - 'engine/pokeca_selection_constraints.cjs'
       - 'tests/fixtures/g-base-008-browser.js'
       - 'sw.js'
@@ -60,6 +61,7 @@ jobs:
         run: |
           node --test tests/g-base-008-ui-contract.test.cjs
           node tests/control-002-opening.test.cjs
+          node tests/first-player-draw.test.cjs
           node tests/table-components.test.cjs
           node tests/control-005-effect-matrix.test.cjs
           node tests/control-006-abilities.test.cjs
