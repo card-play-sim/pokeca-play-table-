@@ -1125,6 +1125,11 @@ window.PokecaMobileBuild='263';
       const paired=port.getHandOptions('you',selected).find(o=>o.ok&&o.requests?.some(r=>r.key==='stadiumPartner'));
       if(paired){void resolveOption(paired);return true;}
     }
+    // Placement options can carry effect selections (e.g. Telepath Psychic
+    // Energy searches the deck when attached). Dispatching the bare action
+    // would silently resolve them with an empty selection, so route those
+    // options through the same request resolution as the hand menu.
+    if(option.requests?.length){selected=null;highlight();void resolveOption(option);return true;}
     const r=dispatch('you',option.action);if(r.ok){selected=null;highlight();}return r.ok;
   }
   function pointerStart(e,el){if(e.button!==0)return;suppressClick=0;
