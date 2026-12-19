@@ -179,7 +179,7 @@ async def open_online_import(page):
         await click(page, "#online-battle-open")
     else:
         await click(page, "#menu-open")
-        await page.locator("#practice-menu button", has_text="通信対戦（ファイル交換）").click()
+        await page.locator("#practice-menu button", has_text="通信対戦").click()
     await click(page, "#online-import")
 
 
@@ -260,7 +260,7 @@ async def main():
         # Host imports the guest's file from the battle menu.
         await close_sheet(host)
         await click(host, "#menu-open")
-        await host.locator("#practice-menu button", has_text="通信対戦（ファイル交換）").click()
+        await host.locator("#practice-menu button", has_text="通信対戦").click()
         await click(host, "#online-import")
         await host.set_input_files("#online-import-file", f3)
         await wait_online_turn(host, json.loads(Path(f3).read_text())["headHash"], 3)
