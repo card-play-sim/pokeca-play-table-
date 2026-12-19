@@ -9237,12 +9237,48 @@ function deckProfile(cards) {
   return profile;
 }
 
+// Opening roles are derived from card data and the registered deck profile,
+// never from card names. An ability whose verified text fires when the card
+// is played from hand to the Bench (the runtime's abilityOrigin entry rule)
+// loses that trigger if the card is placed during setup, so such basics stay
+// in hand unless no other Basic can start.
+function openingRole(c,profile){
+ const name=c.species||c.name;
+ const abilities=c.abilities||[];
+ const entry=abilities.some(a=>String(a.text||'').replace(/\s+/g,'').includes('このカードを手札からベンチに出したとき')
+  ||String(a.plan?.mechanic||'').startsWith('ABILITY_ENTRY')||/_ENTRY$/.test(String(a.plan?.mechanic||''))
+  ||a.plan?.fromHand===true||a.plan?.trigger==='PLAY_FROM_HAND');
+ const activeEntry=abilities.some(a=>a.plan?.origin==='activeEntry'||a.plan?.origin==='namedActiveEntry');
+ const plans=abilities.map(a=>a.plan).filter(Boolean);
+ const support=plans.some(p=>p.mechanic==='ADRENA_BRAIN'&&!p.ownRocket)
+  ||plans.some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic))
+  ||plans.some(p=>p.mechanic==='BENCH_NON_RULE_PROTECTION');
+ // Best attack damage reachable from this Basic through its evolution line
+ // (itself plus up to two evolution steps) in the registered deck.
+ const routes=[...(profile.planningRoutes||[]),...(profile.attackRoutes||[])];
+ const damageOf=n=>Math.max(0,...routes.filter(r=>r.name===n).flatMap(r=>(r.attacks||[]).map(a=>Number(a.damage)||0)));
+ let lineDamage=damageOf(name);
+ const next=[...new Set(routes.filter(r=>r.from===name).map(r=>r.name))];
+ for(const n of next)lineDamage=Math.max(lineDamage,damageOf(n));
+ for(const n of next)for(const m of routes.filter(r=>r.from===n))lineDamage=Math.max(lineDamage,damageOf(m.name));
+ // Rank the line against the deck's strongest line and its copy investment,
+ // so a draw-engine line does not outrank the main attacker line as starter.
+ const deckBest=Math.max(0,...routes.flatMap(r=>(r.attacks||[]).map(a=>Number(a.damage)||0)));
+ const evolutions=profile.evolutionLines?.[name]||0;
+ const lineScore=lineDamage>=120?18+(deckBest?12*lineDamage/deckBest:0)+2*Math.min(6,evolutions)
+  :lineDamage>0?14*lineDamage/120+2*Math.min(6,evolutions):0;
+ return {entry,activeEntry,support,lineDamage,lineScore,strongLine:lineDamage>=120,anyLine:lineDamage>0,
+  evolutions,prize:c.prizeCount??1};
+}
+
 function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind==='pokemon'&&c.basic===true){
  const name=c=>c.species||c.name;
  const plans=c=>(c.abilities||[]).map(a=>a.plan).filter(Boolean);
- const routes=profile.attackRoutes||[], supply=profile.energy||{};
- const copies=c=>profile.evolutionLines?.[name(c)]||0;
- const leads=c=>routes.some(r=>r.attacks?.length&&(r.name===name(c)||r.from===name(c)||routes.some(m=>m.from===name(c)&&m.name===r.from)));
+ const supply=profile.energy||{};
+ const roles=new Map(hand.map(c=>[c,openingRole(c,profile)]));
+ const role=c=>roles.get(c);
+ const copies=c=>role(c).evolutions;
+ const leads=c=>role(c).strongLine;
  const lock=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='ITEM_LOCK'&&a.cost?.length===0);
  const quick=c=>Math.max(0,...(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=1&&a.cost.every(t=>t==='C'||t==='無色'||hand.some(e=>e.kind==='energy'&&!e.isSpecial&&e.energyType===t))).map(a=>Number(a.damage)||0));
  const counter=c=>plans(c).some(p=>p.mechanic==='ADRENA_BRAIN'&&!p.ownRocket);
@@ -9250,31 +9286,46 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
  const counterEngine=(profile.openingRoles?.counter||0)>0&&((profile.openingRoles?.checkup||0)>0||(profile.openingRoles?.control||0)>0);
  const repeat=c=>plans(c).some(p=>['RECON','DASH','HAND_LIMIT_DRAW_ABILITY','ABILITY_DRAW_CARDS'].includes(p.mechanic));
  const shield=c=>plans(c).some(p=>p.mechanic==='BENCH_NON_RULE_PROTECTION');
-  const entry=c=>plans(c).some(p=>String(p.mechanic||'').startsWith('ABILITY_ENTRY')||p.fromHand===true||p.trigger==='PLAY_FROM_HAND');
+ const entry=c=>role(c).entry;
  const usefulEvolution=c=>hand.some(x=>x.kind==='pokemon'&&x.evolvesFrom===name(c));
- const prize=c=>c.prizeCount??1;
- const activeScore=c=>Math.min(c.hp||0,220)*0.16-(prize(c)-1)*19+
-  (goingFirst?0:lock(c)?100:Math.min(52,quick(c)*0.65))+
-  (leads(c)&&!copies(c)?18:0)-(copies(c)&&hand.some(x=>x!==c&&activeAllowed(x))?15:0)-
-  (entry(c)?20:0)-(counter(c)||repeat(c)||shield(c)?15:0);
- const active=hand.filter(activeAllowed).sort((a,b)=>activeScore(b)-activeScore(a))[0];
+ const prize=c=>role(c).prize;
+ // The Active spot goes to a one-prize main-line Basic that can evolve and
+ // attack early. Two-prize Basics, support engines, and hand-entry triggers
+ // are worth more alive on the Bench or still in hand than exposed first.
+ const activeScore=c=>{
+  const r=role(c);
+  let s=Math.min(c.hp||0,220)*0.10-(r.prize-1)*55;
+  s+=r.lineScore;
+  if(usefulEvolution(c))s+=5;
+  if(r.entry)s-=70;
+  if(r.activeEntry)s-=45;
+  if(r.support)s-=25;
+  s-=(c.retreatCost||0)*5;
+  if(!goingFirst)s+=lock(c)?90:Math.min(40,quick(c)*0.5);
+  return s;
+ };
+ const active=hand.filter(activeAllowed).sort((a,b)=>activeScore(b)-activeScore(a)||role(b).lineDamage-role(a).lineDamage||role(a).prize-role(b).prize||(b.hp||0)-(a.hp||0))[0];
  if(!active)return null;
  const remaining=hand.filter(c=>c!==active&&c.kind==='pokemon'&&c.basic===true);
  const selected=[], count=c=>[active,...selected].filter(x=>name(x)===name(c)).length;
  function score(c){
-  const n=count(c),evolution=copies(c),main=leads(c);
+  const r=role(c),n=count(c),evolution=copies(c),main=leads(c);
+  // Setup placement never triggers a hand-entry ability, and the Basic can
+  // still be benched from hand on the first turn before the opponent's first
+  // attack, so entry Basics are never placed during setup.
+  if(r.entry)return -1000;
   let s=0;
   if(evolution)s=Math.max(s,n===0?(main?85:64)+(usefulEvolution(c)?12:0):n===1&&evolution>=2?(main?72:48):0);
   if(!evolution&&main)s=Math.max(s,n===0?72:n===1?54:0);
+  if(!evolution&&!main&&r.lineDamage>=60)s=Math.max(s,n===0?66:n===1?40:0);
   if(counter(c))s=Math.max(s,n===0?(counterEngine?76:68):n===1&&(supply['悪']||0)>=2?(counterEngine?74:57):0);
   if(control(c)&&counterEngine&&!n)s=Math.max(s,74);
   // An uncovered necessary line in the opening hand is exposed to future
   // hand disruption. Secure it without treating all duplicate basics as useful.
-  if(!n&&!entry(c)&&(evolution||repeat(c)||counter(c)&&counterEngine)&&hand.filter(x=>name(x)===name(c)).length===1)s+=6;
+  if(!n&&(evolution||repeat(c)||counter(c)&&counterEngine)&&hand.filter(x=>name(x)===name(c)).length===1)s+=6;
   if(repeat(c))s=Math.max(s,n===0?76:0);
   if(!goingFirst&&lock(c)&&!n)s=Math.max(s,33);
   if(quick(c)>=50&&!n)s=Math.max(s,50);
-  if(entry(c))s-=45;
    if(shield(c)&&!main&&!evolution)s-=85;
   if(prize(c)>1&&!main&&!evolution&&!repeat(c))s-=18;
   return s;
@@ -9289,11 +9340,41 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
   if(selected.length===4&&best.s<(reservedEntry?86:72))break;
   if(best.s<45&&!selected.length){
    // Keep a reserve against an opening knockout, even without a mature role.
-   ranked.sort((a,b)=>(prize(a.c)-prize(b.c))||Number(entry(a.c))-Number(entry(b.c))||(b.c.hp||0)-(a.c.hp||0));
+   // Entry Basics stay in hand: they can be benched with their trigger on
+   // the first turn, before the opponent's first attack can end the game.
+   const reserves=ranked.filter(x=>!entry(x.c));
+   if(!reserves.length)break;
+   reserves.sort((a,b)=>(prize(a.c)-prize(b.c))||(b.c.hp||0)-(a.c.hp||0));
+   const chosen=reserves[0].c;selected.push(chosen);remaining.splice(remaining.indexOf(chosen),1);
+   continue;
   }
   const chosen=ranked[0].c;selected.push(chosen);remaining.splice(remaining.indexOf(chosen),1);
  }
  return {activeId:active.id||active.cardId,benchIds:selected.map(c=>c.id||c.cardId)};
+}
+
+// Apply the role-based opening choice to a freshly created side whose Bench
+// is still empty (Active plus six hand cards). Used by match adapters that
+// create games through the generic setup helper instead of the reference
+// adapter. Returns false and leaves the side untouched when the choice
+// cannot be validated.
+function applyOpeningPlacement(side,deckCards,goingFirst){
+ if(!side?.active||side.bench?.length||side.hand?.length!==6||!Array.isArray(deckCards))return false;
+ const flat=c=>c.kind==='pokemon'&&c.facts?{...c,...c.facts}:c;
+ const seven=[side.active,...side.hand].map(flat);
+ const activeAllowed=c=>c.kind==='pokemon'&&(c.basic===true||(c.abilities||[]).some(a=>a.plan?.mechanic==='PASSIVE_OPENING_ACTIVE_EXCEPTION'));
+ const choice=chooseOpeningPlacement(seven,deckProfile(deckCards.map(flat)),goingFirst,activeAllowed);
+ if(!choice)return false;
+ const byId=new Map(seven.map(c=>[c.id,c]));
+ const active=byId.get(choice.activeId),bench=choice.benchIds.map(id=>byId.get(id));
+ if(!active||!activeAllowed(active)||bench.length>5||bench.some(c=>!c||c.kind!=='pokemon'||c.basic!==true))return false;
+ const ids=new Set([active.id,...bench.map(c=>c.id)]);
+ if(ids.size!==bench.length+1)return false;
+ const original=new Map([side.active,...side.hand].map(c=>[c.id,c]));
+ const asPokemon=c=>({...original.get(c.id),cardId:c.id,damage:0,enteredTurn:0,energyCards:[],energies:[]});
+ side.active=asPokemon(active);side.bench=bench.map(asPokemon);
+ side.hand=seven.filter(c=>!ids.has(c.id)).map(c=>original.get(c.id));
+ return true;
 }
 
 // Rank concrete own-board routes rather than assigning a fixed role to a
@@ -12230,7 +12311,7 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };
 
 },"pokeca_effect_data":function(require,module,exports){
@@ -13853,4 +13934,4 @@ function createUIPort({getGame, setGame, onChange = () => {}, onSessionChange = 
 }
 module.exports = {createUIPort};
 
-}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,publicTerminalSafety:req('pokeca_ai_port').publicTerminalSafety,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();
+}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,publicTerminalSafety:req('pokeca_ai_port').publicTerminalSafety,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};})();

@@ -17,7 +17,13 @@ function expand(deck,records,owner){
 function createMatch(youDeck,aiDeck,records,engine,options={}){
  if(typeof engine?.createMatchFromVerifiedDecks!=='function')throw Error('ENGINE_NOT_CONNECTED');
  const you=expand(youDeck,records,'you'),ai=expand(aiDeck,records,'ai');
- const result=engine.createMatchFromVerifiedDecks({you,ai,maxOpeningAttempts:100,autoBenchBasics:true,...(options.rng?{rng:options.rng}:{}),...(options.firstPlayer?{firstPlayer:options.firstPlayer}:{})});
+ const result=engine.createMatchFromVerifiedDecks({you,ai,maxOpeningAttempts:100,autoBenchBasics:true,startingBench:{ai:[]},...(options.rng?{rng:options.rng}:{}),...(options.firstPlayer?{firstPlayer:options.firstPlayer}:{})});
+ // The AI places its opening by role (main line, prize risk, hand-entry
+ // triggers) instead of benching every Basic it can.
+ if(result?.ok&&typeof engine.applyOpeningPlacement==='function'){
+  const side=result.game?.players?.find(p=>p.id==='ai');
+  if(side)engine.applyOpeningPlacement(side,ai,result.game.turnPlayer==='ai');
+ }
  if(result?.ok&&typeof engine.getLegalActions==='function'){
   const actions=engine.getLegalActions(result.game,result.game.turnPlayer);
   if(!Array.isArray(actions?.actions))return {ok:false,stage:'legal_actions',errors:['LEGAL_ACTIONS_UNAVAILABLE']};

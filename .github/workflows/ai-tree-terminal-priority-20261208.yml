@@ -17,8 +17,8 @@ jobs:
         run: node --check engine/pokeca_ai_strategy.cjs
       - name: Verify terminal attack priority and prior draw order
         run: |
-          node tests/ai-self-attach-draw-order-20261208.cjs
-          node tests/ai-tree-terminal-priority-20261208.cjs
+          node tests/ai-self-attach-draw-order.test.cjs
+          node tests/ai-tree-terminal-priority.test.cjs
           node tests/ai-benchmark-observable-harness.test.cjs
   match:
     needs: regression

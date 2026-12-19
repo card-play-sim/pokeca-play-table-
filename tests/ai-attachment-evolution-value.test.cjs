@@ -13,10 +13,24 @@ assert.equal(knownEvolutionAttachmentGain(own,basic,water,power),0);
 assert.equal(knownEvolutionAttachmentGain(own,other,fire,power),0);
 assert.equal(knownEvolutionAttachmentGain({...own,hand:[fire]},basic,fire,power),0);
 assert.equal(knownEvolutionAttachmentGain(own,{...basic,energyCards:[fire]},fire,power),0);
+// Since PR #442, preparation value follows the continuous objective
+// priorities from objectiveFor, not the phase label: setup value declines
+// as finish pressure rises but never drops to zero, because a lost attacker
+// makes development necessary again. strategyFor always supplies the
+// objective, so the test does the same. Priorities below mirror
+// objectiveFor outputs for a non-operational board (setup) and an
+// operational board at two prizes (finish).
 const strategy={phase:'setup',deck:'evolution',profile:{energy:{'炎':8,'水':8}}};
-const rank=(cardIndex,target,phase='setup')=>preparationRank({},own,{}, {type:'attach_energy',cardIndex,target},{...strategy,phase},runtime);
-assert(rank(0,0)>rank(1,0));
-assert(rank(0,0)>rank(0,'active'));
-assert.equal(rank(1,0),0);
-assert.equal(rank(0,0,'finish'),0);
+const rank=(cardIndex,target,priorities)=>preparationRank({},own,{}, {type:'attach_energy',cardIndex,target},{...strategy,objective:{priorities}},runtime);
+const setupPriorities={setup:0.75,exchange:0.2,finish:0.05};
+const finishPriorities={setup:0.19,exchange:0.45,finish:0.36};
+assert(rank(0,0,setupPriorities)>rank(1,0,setupPriorities));
+assert(rank(0,0,setupPriorities)>rank(0,'active',setupPriorities));
+assert.equal(rank(1,0,setupPriorities),0);
+// In finish, attaching to a Bench Basic whose evolution is in hand prepares
+// a concrete closing attacker, so it retains value; the wrong energy type
+// still gains nothing, and finish pressure never raises the value.
+assert(rank(0,0,finishPriorities)>0);
+assert(rank(0,0,finishPriorities)<=rank(0,0,setupPriorities));
+assert.equal(rank(1,0,finishPriorities),0);
 console.log('ATTACHMENT_EVOLUTION_VALUE_PASS');
