@@ -131,27 +131,39 @@ async def main():
         await page.locator('#sheet-close').tap()
         await page.wait_for_function('!document.querySelector("#sheet").open')
 
-        # Clearing data erases the finished match; reload must not restore it.
-        # The deck list must be shown afterwards: leaving the reset practice
-        # board on screen looks like the data was never cleared.
+        # Clearing data erases the finished match and lands on an empty
+        # board: no cards anywhere, no practice board, and a reload must
+        # not restore the finished match or the practice board.
         await page.locator('#battle-result-clear').tap()
         await page.locator('#confirm-dialog').wait_for(state='visible', timeout=5000)
         await page.locator('#confirm-ok').tap()
-        await page.wait_for_function('location.hash===""')
-        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
-        assert not await page.locator('#app').is_visible()
+        await page.wait_for_function('location.hash==="#battle"')
+        await page.locator('#empty-board').wait_for(state='visible', timeout=5000)
+        assert await page.locator('#app').is_visible()
+        assert await page.locator('#turn-label').inner_text() == '盤面は空です'
+        assert await page.locator('#hand-count').inner_text() == '0枚'
+        assert await page.locator('#self-hand [data-card-id]').count() == 0
+        assert await page.locator('#self-active [data-card-id]').count() == 0
+        assert await page.locator('#opponent-active [data-card-id]').count() == 0
+        assert await page.locator('#self-bench [data-card-id]').count() == 0
+        assert await page.locator('#opponent-bench [data-card-id]').count() == 0
+        assert await page.locator('#concede-match').is_disabled()
+        assert await page.locator('#end-turn').is_disabled()
         cleared = await page.evaluate('''async () => {
           const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
           const saves = await store.list();
-          return {status: PokecaMobile.port.getSnapshot().status,
-                  finishedSaves: saves.filter(s => s.status === 'finished').length,
+          return {finishedSaves: saves.filter(s => s.status === 'finished').length,
                   totalSaves: saves.length,
                   online: localStorage.getItem('pokeca-online-session')};
         }''')
-        assert cleared['status'] == 'active', cleared
         assert cleared['finishedSaves'] == 0, cleared
         assert cleared['totalSaves'] == 0, cleared
         assert cleared['online'] is None, cleared
+        # The empty board panel leads back to the deck list.
+        await page.locator('#empty-board-home').tap()
+        await page.wait_for_function('location.hash===""')
+        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
+        assert not await page.locator('#app').is_visible()
         await page.reload(wait_until='domcontentloaded', timeout=60000)
         await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
         await page.wait_for_timeout(1000)
@@ -160,16 +172,39 @@ async def main():
         reloaded = await page.evaluate('''async () => {
           const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
           const saves = await store.list();
-          return {status: PokecaMobile.port.getSnapshot().status,
-                  finishedSaves: saves.filter(s => s.status === 'finished').length,
+          return {finishedSaves: saves.filter(s => s.status === 'finished').length,
                   totalSaves: saves.length};
         }''')
-        assert reloaded['status'] == 'active', reloaded
         assert reloaded['finishedSaves'] == 0, reloaded
         assert reloaded['totalSaves'] == 0, reloaded
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
-        await page.wait_for_function('PokecaMobile.port.getSnapshot().status==="active"')
+        await page.locator('#empty-board').wait_for(state='visible', timeout=10000)
         assert not await page.locator('#battle-result').is_visible()
+        assert await page.locator('#self-hand [data-card-id]').count() == 0
+
+        # The practice board opens only when explicitly chosen, and the
+        # play menu can clear it back to the empty board.
+        await page.locator('#empty-board-practice').tap()
+        await page.locator('#empty-board').wait_for(state='hidden', timeout=5000)
+        assert await page.locator('#self-hand [data-card-id]').count() > 0
+        await page.locator('#menu-open').tap()
+        await page.wait_for_function('document.querySelector("#sheet").open')
+        await page.locator('#practice-menu button', has_text='盤面をクリア（空にする）').tap()
+        await page.locator('#confirm-dialog').wait_for(state='visible', timeout=5000)
+        await page.locator('#confirm-ok').tap()
+        await page.locator('#empty-board').wait_for(state='visible', timeout=5000)
+        assert await page.locator('#self-hand [data-card-id]').count() == 0
+        await page.reload(wait_until='domcontentloaded', timeout=60000)
+        await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
+        await page.wait_for_timeout(1000)
+        await page.locator('#empty-board').wait_for(state='visible', timeout=10000)
+        assert await page.locator('#self-hand [data-card-id]').count() == 0
+        recleared = await page.evaluate('''async () => {
+          const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
+          const saves = await store.list();
+          return {totalSaves: saves.length};
+        }''')
+        assert recleared['totalSaves'] == 0, recleared
 
         # --- Single-player concede: result panel stays on the board ---
         await page.evaluate(SETUP_ACTIVE)
@@ -226,7 +261,7 @@ async def main():
         await page.wait_for_function('!document.querySelector("#sheet").open')
 
         # Clearing from the online menu while the battle screen is open must
-        # also land on the deck list, not on the reset practice board.
+        # also land on the empty board, not on the reset practice board.
         await page.goto(URL + '/?validation=1#battle', wait_until='domcontentloaded', timeout=60000)
         await page.wait_for_function('window.PokecaMobile&&PokecaImageRegistryStatus.state==="ready"', timeout=60000)
         online = await page.evaluate(SETUP_ONLINE_GUEST)
@@ -244,9 +279,10 @@ async def main():
         await page.locator('#online-discard').tap()
         await page.locator('#confirm-dialog').wait_for(state='visible', timeout=5000)
         await page.locator('#confirm-ok').tap()
-        await page.wait_for_function('location.hash===""')
-        await page.locator('#deck-home').wait_for(state='visible', timeout=5000)
-        assert not await page.locator('#app').is_visible()
+        await page.wait_for_function('location.hash==="#battle"')
+        await page.locator('#empty-board').wait_for(state='visible', timeout=5000)
+        assert await page.locator('#app').is_visible()
+        assert await page.locator('#self-hand [data-card-id]').count() == 0
         menu_cleared = await page.evaluate('''async () => {
           const store = PokecaStorage.createIndexedMatchStore(window.localStorage);
           const saves = await store.list();
