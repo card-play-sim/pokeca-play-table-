@@ -183,4 +183,38 @@ function policyAction(pkg) {
   console.log('PASS extension check');
 }
 
+// --- Turn 1 state before/after the initial mulligan choice ------------------
+// The browser test waits for the accepted match at turn 1 before resolving
+// the initial mulligan bonus-draw choice. Pin the reachable states: right
+// after accept the canonical game is turn 1 with the first player (host)
+// as turnPlayer, and a pending MULLIGAN choice (when the mulligan counts
+// differ) may belong to either side without changing turnPlayer. Resolving
+// the choice clears it, keeps turnPlayer on the first player, and advances
+// the head hash; the host board hash must track the package head at each
+// step.
+{
+  let sawHostChoice = false, sawGuestChoice = false, sawNoChoice = false;
+  for (let seed = 1; seed <= 60 && !(sawHostChoice && sawGuestChoice && sawNoChoice); seed++) {
+    const pkg = startedPackage(seed);
+    const { game, nextActor } = OB.replay(pkg);
+    assert.equal(game.turnNumber, 1, 'turn 1 after accept, seed ' + seed);
+    assert.equal(game.turnPlayer, OB.HOST, 'first player is turnPlayer, seed ' + seed);
+    assert.equal(OB.canonicalHashOfLocal(game, 'host'), pkg.headHash, 'host board hash tracks head, seed ' + seed);
+    const choice = game.pendingReferenceChoice;
+    if (!choice) { sawNoChoice = true; continue; }
+    assert.equal(choice.kind, 'MULLIGAN', 'only the mulligan choice is pending, seed ' + seed);
+    assert.equal(nextActor, choice.playerId, 'choice owner is the next actor, seed ' + seed);
+    if (choice.playerId === OB.HOST) sawHostChoice = true; else sawGuestChoice = true;
+    const resolved = OB.applyCanonicalAction(pkg, choice.playerId, { type: 'resolve_reference_choice', drawCount: 0 });
+    const after = OB.replay(resolved).game;
+    assert.equal(after.pendingReferenceChoice, undefined, 'choice cleared, seed ' + seed);
+    assert.equal(after.turnNumber, 1, 'still turn 1 after resolving, seed ' + seed);
+    assert.equal(after.turnPlayer, OB.HOST, 'turnPlayer unchanged by resolving, seed ' + seed);
+    assert.notEqual(resolved.headHash, pkg.headHash, 'head advances on resolve, seed ' + seed);
+    assert.equal(OB.canonicalHashOfLocal(after, 'host'), resolved.headHash, 'host board hash tracks resolved head, seed ' + seed);
+  }
+  assert.ok(sawHostChoice && sawGuestChoice && sawNoChoice, 'all mulligan distributions covered');
+  console.log('PASS turn 1 mulligan-choice state transitions');
+}
+
 console.log('PASS online realtime protocol');

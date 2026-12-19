@@ -134,7 +134,16 @@ async def wait_online_board(page, head_hash, turn_number, actor="you", timeout=3
     the engine actor (pending-choice owner or turn player) to agree.
     Pass actor=None to only require the board to be applied at the given
     turn (used before the initial mulligan choice is resolved, when the
-    choice may belong to either side).
+    choice may belong to either side). At that point the engine state is
+    turn 1 with the first player as turnPlayer and, when the mulligan
+    counts differ, a pending MULLIGAN choice owned by either side; the
+    turnPlayer does not change while that choice is unresolved.
+
+    The None case is sent to the page as the string sentinel "any":
+    Playwright's wait_for_function argument serialization turns a null
+    object value into undefined, so an `expected.actor === null` check
+    in the page would never match and the wait would time out even
+    though the board state already satisfies the condition.
     """
     try:
         await page.wait_for_function(
@@ -146,11 +155,11 @@ async def wait_online_board(page, head_hash, turn_number, actor="you", timeout=3
               if (pkg.headHash !== expected.head) return false;
               if (window.Pokeca.onlineBattle.canonicalHashOfLocal(snap, stored.seat) !== expected.head) return false;
               if (snap.turnNumber !== expected.turn) return false;
-              if (expected.actor === null) return snap.turnPlayer === 'you';
+              if (expected.actor === 'any') return snap.turnPlayer === 'you';
               const actor = snap.pendingPrizeSelection?.playerId || snap.pendingReferenceChoice?.playerId || snap.turnPlayer;
               return actor === expected.actor;
             }""",
-            arg={"head": head_hash, "turn": turn_number, "actor": actor},
+            arg={"head": head_hash, "turn": turn_number, "actor": "any" if actor is None else actor},
             timeout=timeout,
         )
     except Exception as error:
