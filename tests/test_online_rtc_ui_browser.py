@@ -80,6 +80,8 @@ async def main():
         await host.locator("#online-deck-list button").first.click()
         await click(host, "#rtc-first-host")
         await placement(host)
+        await host.wait_for_selector("#rtc-next", timeout=30000)
+        await host.locator(".rtc-raw summary").click()
         await host.wait_for_selector("#rtc-out", timeout=30000)
         offer1 = await host.input_value("#rtc-out")
         assert len(offer1) > 100, offer1[:80]
@@ -107,6 +109,8 @@ async def main():
         await click(guest, "#rtc-join")
         await guest.fill("#rtc-join-in", offer1)
         await click(guest, "#rtc-join-go")
+        await guest.wait_for_selector("#rtc-next", timeout=30000)
+        await guest.locator(".rtc-raw summary").click()
         await guest.wait_for_selector("#rtc-out", timeout=30000)
         answer1 = await guest.input_value("#rtc-out")
         assert len(answer1) > 100, answer1[:80]
@@ -120,12 +124,15 @@ async def main():
         await click(host, "#online-realtime")
         assert await host.locator("#rtc-discard").count() == 1, "discard button on realtime menu after reload"
         await click(host, "#rtc-reconnect")
+        await host.wait_for_selector("#rtc-next", timeout=30000)
+        await host.locator(".rtc-raw summary").click()
         await host.wait_for_selector("#rtc-out", timeout=30000)
         offer2 = await host.input_value("#rtc-out")
         assert offer2 != offer1, "reconnect regenerated the offer"
 
         # Applying the stale answer yields Japanese guidance, not a raw
         # RTCPeerConnection state error.
+        await click(host, "#rtc-next")
         await host.fill("#rtc-in", answer1)
         await click(host, "#rtc-apply")
         await host.wait_for_function(

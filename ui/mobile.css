@@ -862,3 +862,16 @@ html,body{height:100%;max-height:100%;overflow:hidden}
   .turnbar #game-note{display:none}
   .turnbar #match-log-download,.turnbar #concede-match{min-height:24px;height:24px;line-height:18px}
 }
+
+/* Online battle: one clear action per step, fields never overlap labels. */
+.rtc-steps{display:flex;gap:8px;list-style:none;margin:0 0 12px;padding:0}
+.rtc-steps li{flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12px;background:#fff8}
+.rtc-steps li.now{border-color:var(--green);background:#deeee2;color:var(--ink);font-weight:800}
+.rtc-big{min-height:56px;font-size:15px;font-weight:800}
+.rtc-field{display:block;margin:12px 0;font-size:12px;font-weight:700}
+.rtc-field textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:400;overflow-wrap:anywhere}
+.rtc-raw{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff8}
+.rtc-raw summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.rtc-help{font-size:11px;color:var(--muted);line-height:1.6}
+#rtc-waiting{font-size:13px;line-height:1.7}
+#rtc-note{font-size:12px;line-height:1.6}
