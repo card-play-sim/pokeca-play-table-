@@ -2044,11 +2044,15 @@ function inspectedHandCandidate(c,plan){
   (plan.maxHp===undefined||printed.facts.hp<=plan.maxHp);
  return plan.filter==='any'||plan.filter==='itemTool'&&['item','tool'].includes(category)||plan.filter===category;
 }
-function attachedMovePool(p,o,card,plan){
+function attachedMovePool(p,o,card,plan,guardTurn=null){
+ // Attack-sourced moves cannot touch a Pokemon protected from attack
+ // effects this turn; guardTurn is the current turn for attacks, null for
+ // abilities and trainers (their effects are not attack effects).
+ const guarded=c=>guardTurn!==null&&c?.referenceProtection?.opponentTurn===guardTurn;
  const sources=plan.source==='self'?[card]:plan.source==='opponentActive'?[o.active]:plan.source==='opponentField'?field(o):plan.source==='ownBench'?p.bench:field(p);
- const targets=plan.target==='self'?[card]:plan.target==='ownActive'?[p.active]:plan.target==='ownBench'?p.bench:plan.target==='opponentBench'?o.bench:plan.target==='opponentOther'?field(o):field(p);
- const pool=sources.filter(c=>c&&targets.some(t=>t&&t!==c)).flatMap(c=>(c.energyCards||[]).filter(e=>!plan.basic||basicEnergy(e)).map(e=>({...e,containerId:id(c),moveUnits:energyUnits({...c,energyCards:[e]}).filter(u=>!plan.type||u.includes(plan.type)).length}))).filter(e=>e.moveUnits>0||plan.anyCount&&!plan.type);
- return {pool,targets:targets.filter(Boolean)};
+ const targets=(plan.target==='self'?[card]:plan.target==='ownActive'?[p.active]:plan.target==='ownBench'?p.bench:plan.target==='opponentBench'?o.bench:plan.target==='opponentOther'?field(o):field(p)).filter(t=>t&&!guarded(t));
+ const pool=sources.filter(c=>c&&!guarded(c)&&targets.some(t=>t!==c)).flatMap(c=>(c.energyCards||[]).filter(e=>!plan.basic||basicEnergy(e)).map(e=>({...e,containerId:id(c),moveUnits:energyUnits({...c,energyCards:[e]}).filter(u=>!plan.type||u.includes(plan.type)).length}))).filter(e=>e.moveUnits>0||plan.anyCount&&!plan.type);
+ return {pool,targets};
 }
 function selectedAttachmentUnits(card,energy,plan){
  const units=energyUnits({...card,energyCards:[energy]});
@@ -2359,7 +2363,7 @@ function requests(g,actor,card,effect){
   }
  }
  if(m==='MASS_ATTACHED_ENERGY_MOVE'){
-  const plan=effect.plan,{pool,targets}=attachedMovePool(p,o,card,plan);
+  const plan=effect.plan,{pool,targets}=attachedMovePool(p,o,card,plan,card.attacks?.some(a=>a.effectId===effect.effectId)?g.turnNumber:null);
   const max=Math.min(plan.count??pool.length,pool.length),min=plan.anyCount?0:plan.count===null?max:plan.optional?0:Math.min(1,max);
   cardRequest('energy',pool,min,max);
   if(!['self','ownActive'].includes(plan.target)){
@@ -2858,7 +2862,7 @@ function verifyRequests(g,actor,card,effect,action){
  }
  if(m==='TRAINER_TYPED_SPLIT_RECOVER')assert(selected(action,'pokemon').length+selected(action,'energy').length>0,'RECOVERY_SELECTION_REQUIRED');
  if(m==='MASS_ATTACHED_ENERGY_MOVE'){
-  const plan=effect.plan,{pool}=attachedMovePool(p,opponent(g,actor),card,plan),chosen=selected(action,'energy').map(i=>pool.find(e=>id(e)===i));
+  const plan=effect.plan,{pool}=attachedMovePool(p,opponent(g,actor),card,plan,action.type==='attack_turn'?g.turnNumber:null),chosen=selected(action,'energy').map(i=>pool.find(e=>id(e)===i));
   assert(chosen.every(Boolean),'INVALID_MOVE_ENERGY');
   if(plan.anyCount){assert(chosen.length<=pool.length,'MOVE_COUNT_EXCEEDED');}
   else if(plan.count===null)assert(chosen.length===pool.length,'ALL_MOVE_ENERGY_REQUIRED');
@@ -2896,7 +2900,8 @@ function verifyRequests(g,actor,card,effect,action){
 function abilityOrigin(a){
  const text=String(a.text||'').replace(/\s+/g,'');
  if(a.plan?.selfBenchOnly)return {zones:['BENCH'],entry:false};
- if(text.startsWith('このポケモンは、ベンチにいるかぎり'))return {zones:['BENCH'],entry:false};
+ if(text.startsWith('このポケモンは、ベンチにいるかぎり')||text.startsWith('このポケモンがベンチにいるかぎり'))return {zones:['BENCH'],entry:false};
+ if(text.startsWith('このポケモンがバトル場にいるかぎり')||text.startsWith('このポケモンは、バトル場にいるかぎり'))return {zones:['ACTIVE'],entry:false};
  if(a.plan?.origin==='hand'||text.includes('このカードが手札にあり'))return {zones:['HAND'],entry:false};
  if(text.includes('このカードを手札からベンチに出したとき'))return {zones:['BENCH'],entry:true};
  if(a.plan?.origin==='benchReturn')return {zones:['BENCH'],entry:false};
@@ -3398,11 +3403,11 @@ function preflight(g,actor,action){
   }else {
    const card=p.hand.find(c=>id(c)===action.cardId),r=record(card);assert(card&&r,'HAND_CARD_MISSING');requirePlan(card,{name:r.name,plan:r.mainPlan});
    assert(!aceSpecHandLocked(g,actor,card),'ACE_SPEC_HAND_LOCKED');
-   if(action.type==='attach_tool')assert(!activeTrainerLocked(g,actor,'tool')&&card.kind==='tool'&&field(p).some(c=>id(c)===action.targetInstanceId&&(c.tools||[]).length<toolCapacity(g,c)),'TOOL_ATTACHMENT_NOT_ALLOWED');
-   if(action.type==='play_item')assert(card.cardType==='ITEM'&&!itemLocked(g,actor),'ITEM_NOT_ALLOWED');
+   if(action.type==='attach_tool'){assert(!activeTrainerLocked(g,actor,'tool'),'TOOL_LOCKED');assert(card.kind==='tool'&&field(p).some(c=>id(c)===action.targetInstanceId&&(c.tools||[]).length<toolCapacity(g,c)),'TOOL_ATTACHMENT_NOT_ALLOWED');}
+   if(action.type==='play_item'){assert(card.cardType==='ITEM','ITEM_NOT_ALLOWED');assert(!itemLocked(g,actor),'ITEM_LOCKED');}
    if(action.type==='play_supporter')assert(!g.referenceSupporterLock?.some(x=>x.playerId===actor&&x.turnNumber===g.turnNumber),'SUPPORTER_LOCKED_THIS_TURN');
    if(action.type==='play_supporter')assert(card.cardType==='SUPPORTER'&&(g.turnNumber!==1||r.mainPlan.mechanic==='SUPPORTER_FIRST_TURN_DISCARD_HAND_DRAW'||r.mainPlan.firstTurnAllowed===true)&&!p.turnLimits?.supporterUsed,'SUPPORTER_NOT_ALLOWED');
-   if(action.type==='play_stadium')assert(!activeTrainerLocked(g,actor,'stadium')&&stadiumPlacementAllowed(g,card,r.mainPlan,record(g.stadium)?.name),'STADIUM_NOT_ALLOWED');
+   if(action.type==='play_stadium'){assert(!activeTrainerLocked(g,actor,'stadium'),'STADIUM_LOCKED');assert(stadiumPlacementAllowed(g,card,r.mainPlan,record(g.stadium)?.name),'STADIUM_NOT_ALLOWED');}
    const m=r.mainPlan.mechanic;
    if(m==='TRAINER_PRIZE_AGREEMENT'){assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');prizeLayout(p);prizeLayout(o);}
    if(m==='TRAINER_PRIZE_HAND_SWAP'){assert(!g.pendingPrizeSelection,'PRIZE_SELECTION_PENDING');assert(hiddenPrizeOptions(o).length||o.hand.length,'NO_PRIZE_OR_HAND_TO_INSPECT');}
@@ -5419,8 +5424,7 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
   }
   case 'MASS_ATTACHED_ENERGY_MOVE':{
    if(action.type==='attack_turn'&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
-   if(plan.source.startsWith('opponent')&&o.active.referenceProtection?.opponentTurn===g.turnNumber)break;
-   const {pool,targets}=attachedMovePool(p,o,card,plan);
+   const {pool,targets}=attachedMovePool(p,o,card,plan,action.type==='attack_turn'?g.turnNumber:null);
    if(plan.switchBeforeMove){assert(p.bench.includes(card)&&p.active,'ENTRY_SWITCH_REQUIRED');chooseBenchSwitch(g,actor,p,id(card));}
    for(const [i,ident] of ids('energy').entries()){
     const entry=pool.find(c=>id(c)===ident),source=find(g,entry?.containerId)?.card;
@@ -6707,11 +6711,11 @@ function completeAction(g,actor,option){
  }
  if(m==='SWITCH_SELF_ATTACK'&&effect.plan.optional&&p.bench.length)action.targetIds=[id(p.bench[0])];
  if(m==='MASS_ATTACHED_ENERGY_MOVE'&&effect.plan.anyCount){
-  const {pool}=attachedMovePool(p,opponent(g,actor),card,effect.plan);
+  const {pool}=attachedMovePool(p,opponent(g,actor),card,effect.plan,action.type==='attack_turn'?g.turnNumber:null);
   action.selections||={};action.selections.energy=pool.map(id);
  }
  if(m==='MASS_ATTACHED_ENERGY_MOVE'&&effect.plan.count!==null){
-  const plan=effect.plan,{pool,targets}=attachedMovePool(p,opponent(g,actor),card,plan);
+  const plan=effect.plan,{pool,targets}=attachedMovePool(p,opponent(g,actor),card,plan,action.type==='attack_turn'?g.turnNumber:null);
   const chosen=[];let covered=0;
   for(const c of [...pool].sort((a,b)=>b.moveUnits-a.moveUnits)){if(covered>=plan.count)break;chosen.push(c);covered+=c.moveUnits;}
   action.selections||={};action.selections.energy=chosen.map(id);
@@ -7102,6 +7106,16 @@ function statuses(g){
  for(const p of g.players)if(p.referenceEndHandDiscard?.turn===g.turnNumber)out.push({id:'reference-end-hand-discard-'+p.id,short:'番の終わりに手札確認',label:'手札5枚以上なら全トラッシュ',scope:'PLAYER',playerId:p.id,sourceCard:'ネリネ',sourceEffect:'サポート',start:'カード使用時',duration:'この番の終わり',removal:'番終了時に解決',condition:'手札5枚以上',description:'この番の終わりに手札が5枚以上あるなら、すべてトラッシュする'});
  for(const p of g.players)if(p.referencePoisonRetreatLock?.turn===g.turnNumber)out.push({id:'reference-poison-retreat-lock-'+p.id,short:'どくならにげられない',label:'どくのポケモンはにげられない',scope:'PLAYER',playerId:p.id,sourceCard:'ホミカの演奏',sourceEffect:'サポート',start:'次の相手の番',duration:'この番の終わりまで',removal:'番終了時',condition:'にげる時点でどく',description:'この番、どくのポケモンはにげられない'});
  for(const state of g.referenceItemLock||[])if(g.turnNumber===state.turnNumber)out.push({id:'reference-item-lock-'+state.playerId,short:'グッズ不可',label:'グッズ使用不可',scope:'PLAYER',playerId:state.playerId,sourceCard:'スボミー',sourceEffect:'むずむずかふん',start:'前の番のワザ解決時',duration:'この番の終わりまで',removal:'期限終了',condition:'このプレイヤーの番',description:'手札からグッズを出して使えない'});
+ for(const p of g.players){
+  const holder=opponent(g,p.id).active;
+  if(!holder)continue;
+  for(const a of enabledAbilities(g,holder)){
+   if(a.plan.mechanic!=='PASSIVE_ACTIVE_TRAINER_LOCK')continue;
+   const locked=a.plan.stadiumOnly?['スタジアムを出せない']:a.plan.itemsOnly?['グッズを使えない']:['グッズを使えない','どうぐをつけられない'];
+   const label=locked.join('・');
+   out.push({id:'reference-active-trainer-lock-'+p.id+'-'+a.effectId,short:label,label,scope:'PLAYER',playerId:p.id,sourceCard:record(holder).name,sourceEffect:a.name,start:'相手のバトルポケモンがバトル場にいる間',duration:'相手のバトルポケモンがバトル場にいるかぎり',removal:'相手のバトルポケモンがバトル場を離れる',condition:'相手の特性がはたらいている間',description:'手札から'+label});
+  }
+ }
  if(g.referenceTrainerCoinGate?.turn===g.turnNumber)out.push({id:'reference-trainer-coin-gate',short:'トレーナーズ使用前にコイン',label:'ウラなら使わずトラッシュ',scope:'PLAYER',playerId:g.referenceTrainerCoinGate.target,sourceCard:'ガマゲロゲ',sourceEffect:'ゆさぶるこぶし',duration:'この番の終わりまで',description:'手札からトレーナーズを使う前にコインを投げる'});
  const lockNames={attack:'ワザ使用不可',evolve:'手札からの進化不可',stadium:'手札からスタジアム不可',specialEnergy:'手札から特殊エネルギー装着不可'};
  for(const p of g.players)for(const [key,turn] of Object.entries(p.referenceHandActionLocks||{}))if(turn>=g.turnNumber)out.push({id:'reference-hand-action-lock-'+p.id+'-'+key,short:lockNames[key],label:lockNames[key],scope:'PLAYER',playerId:p.id,sourceCard:'前の番のワザ',sourceEffect:'行動制限',start:'ワザ解決時',duration:'対象の番の終わりまで',removal:'期限終了',condition:'対象の番',description:lockNames[key]});
