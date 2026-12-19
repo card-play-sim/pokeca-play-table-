@@ -92,6 +92,11 @@ async def setup_steps(page, place=True):
 
 
 async def download_via(page, sel, name):
+    # The save-as-data fallback sits inside a collapsed details block in
+    # the copy-paste-first export sheet; open it before clicking.
+    await page.evaluate(
+        "()=>{const d=document.querySelector('#sheet-content details.rtc-raw');if(d)d.open=true;}"
+    )
     async with page.expect_download(timeout=30000) as dl:
         await page.click(sel)
     path = OUT / name
@@ -156,7 +161,7 @@ async def main():
         assert HOST_NAME not in picker, f"guest deck picker must not show the host deck name: {picker}"
         await guest.locator("#online-deck-list button").first.click()
         await setup_steps(guest)
-        await guest.wait_for_selector("#online-download", timeout=30000)
+        await guest.wait_for_selector("#online-download", state="attached", timeout=30000)
         acc = await download_via(guest, "#online-download", "accepted.json")
         acc_text = Path(acc).read_text()
         assert HOST_NAME not in acc_text and GUEST_NAME not in acc_text, "accepted file must not carry deck names"
