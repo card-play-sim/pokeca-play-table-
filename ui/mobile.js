@@ -1237,8 +1237,8 @@ window.PokecaMobileBuild='263';
         const b=button(label,()=>{void resolveOption(option);},{disabled:!check});
         if(kind==='ability')b.dataset.actionKind='ability';
         b.dataset.actionType=option.action.type;container.append(b);
-        if(!check&&kind==='ability'){
-          const reasons={BENCH_FULL:'ベンチに空きがありません',COLORLESS_MEGA_IN_PLAY_REQUIRED:'場に無色タイプのメガシンカexが必要です'};
+        if(!check){
+          const reasons={BENCH_FULL:'ベンチに空きがありません',COLORLESS_MEGA_IN_PLAY_REQUIRED:'場に無色タイプのメガシンカexが必要です',ITEM_LOCKED:'相手の効果でグッズを使えません',TOOL_LOCKED:'相手の効果でどうぐをつけられません',STADIUM_LOCKED:'相手の効果でスタジアムを出せません'};
           const reason=option.errors?.find(code=>Object.hasOwn(reasons,code));
           if(reason){
             const hint=document.createElement('small');
