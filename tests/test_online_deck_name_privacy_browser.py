@@ -74,6 +74,11 @@ async def placement(page):
 
 
 async def download_via(page, sel, name):
+    # The save-as-data fallback sits inside a collapsed details block in
+    # the copy-paste-first export sheet; open it before clicking.
+    await page.evaluate(
+        "()=>{const d=document.querySelector('#sheet-content details.rtc-raw');if(d)d.open=true;}"
+    )
     async with page.expect_download(timeout=30000) as dl:
         await page.click(sel)
     path = OUT / name
@@ -151,7 +156,7 @@ async def main():
         await guest.locator("#online-deck-list button").first.click()
         await placement(guest)
         if await resolve_mulligan_choice(guest, "!!document.querySelector('#online-wait-export')"):
-            await guest.wait_for_selector("#online-download", timeout=30000)
+            await guest.wait_for_selector("#online-download", state="attached", timeout=30000)
         else:
             await click(guest, "#online-wait-export")
         acc = await download_via(guest, "#online-download", "accepted.json")
