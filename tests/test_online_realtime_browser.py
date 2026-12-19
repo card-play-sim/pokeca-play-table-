@@ -222,11 +222,23 @@ async def main():
         await host.locator("#online-deck-list button").first.click()
         await click(host, "#rtc-first-host")
         await placement(host)
+        # Wizard step 1: only the send actions are shown; step 2 stays hidden.
+        await host.wait_for_selector("#rtc-next", timeout=30000)
+        assert await host.locator("#rtc-step2").is_hidden()
+        await host.locator(".rtc-raw summary").click()
         await host.wait_for_selector("#rtc-out", timeout=30000)
         offer = await host.input_value("#rtc-out")
         assert len(offer) > 100, offer[:80]
         # The invite sheet must offer session discard while a session exists.
         assert await host.locator("#rtc-discard").count() == 1, "discard button on host invite sheet"
+        assert await host.locator("#rtc-regenerate").count() == 1, "regenerate button on host invite sheet"
+        await click(host, "#rtc-next")
+        assert await host.locator("#rtc-step2").is_visible()
+        assert await host.locator("#rtc-step1").is_hidden()
+        # The paste field sits below its label without overlapping it.
+        label_box = await host.locator("label.rtc-field", has=host.locator("#rtc-in")).bounding_box()
+        field_box = await host.locator("#rtc-in").bounding_box()
+        assert label_box and field_box and field_box["y"] >= label_box["y"] and field_box["width"] > 200, (label_box, field_box)
 
         # Guest pastes the offer and produces the answer payload.
         await click(guest, "#online-battle-open")
@@ -234,6 +246,9 @@ async def main():
         await click(guest, "#rtc-join")
         await guest.fill("#rtc-join-in", offer)
         await click(guest, "#rtc-join-go")
+        await guest.wait_for_selector("#rtc-next", timeout=30000)
+        assert await guest.locator("#rtc-step2").is_hidden()
+        await guest.locator(".rtc-raw summary").click()
         await guest.wait_for_selector("#rtc-out", timeout=30000)
         answer = await guest.input_value("#rtc-out")
         assert len(answer) > 100, answer[:80]
