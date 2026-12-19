@@ -58,6 +58,10 @@ function policyAction(pkg) {
   assert.equal(decoded.sdp.sdp, sdp.sdp);
   assert.equal(decoded.matchId, 'rtc-test-1');
   assert.equal(RT.decodeSignal(RT.signalUrl('https://example.invalid/app/#old', payload), 'offer').role, 'offer');
+  // offerId identifies one invitation generation and survives the roundtrip.
+  const withOffer = RT.decodeSignal(RT.encodeSignal({ role: 'answer', sdp: { type: 'answer', sdp: sdp.sdp }, matchId: 'rtc-test-1', offerId: 'offer-gen-7' }), 'answer');
+  assert.equal(withOffer.offerId, 'offer-gen-7');
+  assert.equal(decoded.offerId, null, 'legacy payloads without offerId still decode');
   assert.equal(RT.decodeSignal('  ' + payload + '  ', 'offer').role, 'offer');
   assert.throws(() => RT.decodeSignal(payload, 'answer'), /RTC_SIGNAL_ROLE_MISMATCH/);
   assert.throws(() => RT.decodeSignal('not-a-signal!!!'), /RTC_SIGNAL/);
@@ -127,16 +131,39 @@ function policyAction(pkg) {
   console.log('PASS tampered action rejection');
 }
 
-// --- Illegal remote action rejected ------------------------------------------
+// --- Stale / double answer application guard ---------------------------------
+// Applying an answer when the PeerConnection is not in have-local-offer
+// (double import, regenerated invitation) must produce Japanese guidance,
+// never a raw RTCPeerConnection state error.
 {
-  const { host, guest } = pair();
+  const base = { signalingState: 'have-local-offer', expectedMatchId: 'm1', signalMatchId: 'm1', expectedOfferId: 'gen-2', signalOfferId: 'gen-2' };
+  assert.equal(RT.answerApplicationError(base), null, 'current answer may be applied');
+  for (const state of ['stable', 'have-remote-offer', 'closed', 'new']) {
+    const message = RT.answerApplicationError({ ...base, signalingState: state });
+    assert.ok(message && message.includes('古い招待'), 'state ' + state + ' yields guidance');
+    assert.ok(!/[A-Za-z]{4,}/.test(message.replace('招待', '')), 'guidance is plain Japanese: ' + message);
+  }
+  assert.ok(RT.answerApplicationError({ ...base, signalOfferId: 'gen-1' }).includes('古い招待'), 'stale offer generation rejected');
+  assert.ok(RT.answerApplicationError({ ...base, signalOfferId: null }).includes('古い招待'), 'answer without generation rejected when one is expected');
+  assert.ok(RT.answerApplicationError({ ...base, signalMatchId: 'other-match' }).includes('別の対戦'), 'other-match answer rejected');
+  console.log('PASS stale answer application guard');
+}
+
+// --- Illegal remote action rejected ------------------------------------------
+// Replay failures surface as RTC_ACTION_REJECTED error events plus a sync
+// re-request; they must not vanish silently or crash the channel handler.
+{
+  const { host, guest, events } = pair();
   const pkg = startedPackage(6006);
   host.setPackage(pkg); guest.setPackage(pkg);
   host.onConnected(); guest.onConnected();
   const { nextActor } = OB.replay(pkg);
   const entry = { seq: 1, player: nextActor, action: { type: 'attack', attackId: 'nonexistent-attack' }, hashAfter: 'x' };
   const receiver = nextActor === OB.HOST ? guest : host;
-  assert.throws(() => receiver.receive(JSON.stringify({ format: RT.MESSAGE_FORMAT, version: 1, kind: 'action', entry })), /ONLINE_ILLEGAL_ACTION|ONLINE_ACTOR_MISMATCH|RTC_/);
+  const receiverEvents = nextActor === OB.HOST ? events.guest : events.host;
+  receiver.receive(JSON.stringify({ format: RT.MESSAGE_FORMAT, version: 1, kind: 'action', entry }));
+  assert.ok(receiverEvents.some(e => e.type === 'error' && e.code === 'RTC_ACTION_REJECTED'), 'illegal action reported as sync error');
+  assert.equal(receiver.package().actions.length, 0, 'illegal action not adopted');
   console.log('PASS illegal action rejection');
 }
 

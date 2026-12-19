@@ -1631,8 +1631,8 @@ function awardTrainerPrizeBonus(g,actor){
  const base=target.prizeCount??1,pending=g.pendingPrizeSelection;
  assert(Number.isInteger(base)&&base>=0&&base<=3,'TRAINER_PRIZE_BASE_INVALID');
  assert(Array.isArray(p.prizeCards)&&p.prizes===p.prizeCards.length,'TRAINER_PRIZE_PHYSICAL_REQUIRED');
- assert(!pending||pending.playerId===actor,'TRAINER_PRIZE_PENDING_OTHER_PLAYER');
- const count=Math.min(candidate.amount,Math.max(0,p.prizeCards.length-(pending?.count||0)-base));
+ const ownPending=(pending?.playerId===actor?pending.count:0)+(g.pendingPrizeSelectionQueue?.find(q=>q.playerId===actor)?.count||0);
+ const count=Math.min(candidate.amount,Math.max(0,p.prizeCards.length-ownPending-base));
  if(!count)return;
  const ids=takeReferencePrizes(g,p,count);
  event(g,actor,'ADD_STATE',{mechanic:candidate.intrinsic?'ATTACK_EXTRA_PRIZE':'TRAINER_ATTACK_PRIZE_BONUS',targetInstanceId:candidate.targetId,sourceOfficialCardId:candidate.sourceOfficialCardId,extraPrizes:count,cardIds:ids,privateTo:actor});
@@ -1663,8 +1663,10 @@ function activeKnockoutPrizeBonus(g,defender,recipient,knockedOut){
 function takeReferencePrizes(g,p,count){
  const actor=p.id;
  const ids=[];
- if(g.manualPrizeSelection&&actor==='you'){
-  p.prizeSlots||=p.prizeCards.map(id);g.pendingPrizeSelection||={playerId:actor,count:0};g.pendingPrizeSelection.count+=count;
+ if(g.manualPrizeSelection&&(actor==='you'||g.onlineSeatSymmetric)){
+  p.prizeSlots||=p.prizeCards.map(id);g.pendingPrizeSelection||={playerId:actor,count:0};
+  if(g.pendingPrizeSelection.playerId===actor)g.pendingPrizeSelection.count+=count;
+  else{g.pendingPrizeSelectionQueue||=[];let queued=g.pendingPrizeSelectionQueue.find(q=>q.playerId===actor);if(!queued){queued={playerId:actor,count:0};g.pendingPrizeSelectionQueue.push(queued);}queued.count+=count;}
  }else{
   for(let i=0;i<count;i++){
    const c=p.prizeCards.shift();ids.push(id(c));p.hand.push(c);
@@ -3000,7 +3002,7 @@ function handAttachBenchRequests(g,actor,card,holder){
  if(!handAttachBenchTriggered(g,card,holder))return [];
  const p=player(g,actor),plan=record(card).mainPlan;
  const candidates=p.deck.filter(c=>c.kind==='pokemon'&&record(c)?.facts.basic&&record(c).facts.types.includes(plan.energyType));
- return [{key:'cards',kind:'CARD',min:0,max:Math.max(0,Math.min(plan.limit,benchLimit(g,p)-p.bench.length,candidates.length)),candidates:copy(candidates.map(c=>({...c,basic:true,stage:0}))),...(actor==='you'?{inspection:{privateTo:actor,cards:copy(p.deck)}}:{})}];
+ return [{key:'cards',kind:'CARD',min:0,max:Math.max(0,Math.min(plan.limit,benchLimit(g,p)-p.bench.length,candidates.length)),candidates:copy(candidates.map(c=>({...c,basic:true,stage:0}))),...((actor==='you'||g.onlineSeatSymmetric)?{inspection:{privateTo:actor,cards:copy(p.deck)}}:{})}];
 }
 function verifyHandAttachBench(g,actor,card,holder,action){
  if(record(card)?.mainPlan?.mechanic!=='ENERGY_HAND_ATTACH_BASIC_BENCH')return;
@@ -3179,7 +3181,7 @@ function requests(g,actor,card,effect){
   cardRequest(key,list,min,max);
   out.at(-1).hiddenUntilActivation=true;
   if(!scope)out.at(-1).unorderedDeckSearch=true;
-  if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
+  if(actor==='you'||g.onlineSeatSymmetric)out.at(-1).inspection={privateTo:actor,cards:copy(deckWindow(p.deck,scope))};
  };
  if(m==='MASS_COIN_OUTCOME'&&effect.plan.healTarget){
   const pool=own.filter(c=>c.damage>0),n=Math.min(1,pool.length);
@@ -3387,7 +3389,7 @@ function requests(g,actor,card,effect){
   const pool=o.hand.filter(c=>c.kind==='energy'),n=Math.min(1,pool.length);
   cardRequest('opponentEnergy',pool,n,n);
   out.at(-1).hiddenUntilActivation=true;
-  if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
+  if(actor==='you'||g.onlineSeatSymmetric)out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
   cardRequest('opponentHolder',opp,n,n);
   out.at(-1).hiddenUntilActivation=true;
  }
@@ -3398,7 +3400,7 @@ function requests(g,actor,card,effect){
    plan.all?pool.length:Math.min(plan.limit,pool.length);
   cardRequest('opponentCards',pool,plan.optional?0:count,count);
   out.at(-1).hiddenUntilActivation=true;
-  if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
+  if(actor==='you'||g.onlineSeatSymmetric)out.at(-1).inspection={privateTo:actor,cards:copy(o.hand)};
  }
  if(m==='MASS_EFFECT_SEQUENCE'){
   const first=effect.plan.steps[0];
@@ -3667,7 +3669,7 @@ function requests(g,actor,card,effect){
  if(m==='DECK_ORDER_SELECT'){
   const plan=effect.plan,deck=(plan.side==='own'?p:o).deck,count=Math.min(plan.count,deck.length),pool=plan.search?deck:deck.slice(0,count);
   if(plan.search)deckRequest('cards',pool,count,count);
-  else {cardRequest('cards',pool,count,count);if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(pool)};}
+  else {cardRequest('cards',pool,count,count);if(actor==='you'||g.onlineSeatSymmetric)out.at(-1).inspection={privateTo:actor,cards:copy(pool)};}
   if(plan.peekShuffle&&count)add('peekShuffle','CARD',[{id:'shuffle',name:'山札を切る'},{id:'keep',name:'そのままにする'}],1,1);
  }
  if(m==='SUPPORTER_ORDERED_BOTTOM_DRAW')cardRequest('cards',p.hand.filter(c=>id(c)!==id(card)),effect.plan.count,effect.plan.count);
@@ -3711,7 +3713,7 @@ function requests(g,actor,card,effect){
   add('mode','CARD',[{id:'top',name:'好きな順で山札の上へ'},{id:'bottom',name:'切って山札の下へ'}],1,1);
   cardRequest('cards',pool,0,pool.length);
   out.at(-1).dependencies=[{kind:'countWhenSelected',key:'mode',value:'top',count:pool.length}];
-  if(actor==='you')out.at(-1).inspection={privateTo:actor,cards:copy(pool)};
+  if(actor==='you'||g.onlineSeatSymmetric)out.at(-1).inspection={privateTo:actor,cards:copy(pool)};
  }
  if(m==='TRAINER_RETURN_OPPONENT_ENERGY')cardRequest('energy',opp.flatMap(c=>c.energyCards||[]),1,1);
  if(m==='TRAINER_SWITCH_MOVE_ENERGY'){
@@ -4020,7 +4022,7 @@ function greatTreeRequests(g,actor){
  const out=[{key:'treeTarget',kind:'CARD',min:0,max:1,candidates:copy(targets)}];
  for(const [i,target] of targets.entries()){
   const first=p.deck.filter(c=>greatTreeEvolutionMatches(target,c,1)),key='treeFirst'+i;
-  out.push({key,kind:'CARD',min:0,max:Math.min(1,first.length),candidates:copy(first),dependencies:[{kind:'requiresSelection',key:'treeTarget',value:id(target)}],...(actor==='you'?{inspection:{privateTo:actor,cards:copy(p.deck)}}:{})});
+  out.push({key,kind:'CARD',min:0,max:Math.min(1,first.length),candidates:copy(first),dependencies:[{kind:'requiresSelection',key:'treeTarget',value:id(target)}],...((actor==='you'||g.onlineSeatSymmetric)?{inspection:{privateTo:actor,cards:copy(p.deck)}}:{})});
   for(const [j,one] of first.entries()){
    const second=p.deck.filter(c=>greatTreeEvolutionMatches(one,c,2));
    if(second.length)out.push({key:'treeSecond'+i+'_'+j,kind:'CARD',min:0,max:1,candidates:copy(second),dependencies:[{kind:'requiresSelection',key,value:id(one)}]});
@@ -4098,7 +4100,7 @@ function stadiumCanUse(g,actor){
 function stadiumActiveRequests(g,actor){
  const plan=stadiumActivePlan(g),p=player(g,actor);
  if(!plan||!stadiumCanUse(g,actor))return [];
- const request=(key,pool,min,max,inspect=false)=>[{key,kind:'CARD',min,max,candidates:copy(pool),...(inspect&&actor==='you'?{inspection:{privateTo:actor,cards:copy(p.deck)}}:{})}];
+ const request=(key,pool,min,max,inspect=false)=>[{key,kind:'CARD',min,max,candidates:copy(pool),...(inspect&&(actor==='you'||g.onlineSeatSymmetric)?{inspection:{privateTo:actor,cards:copy(p.deck)}}:{})}];
  switch(plan.mode){
   case 'psychicDraw':return request('discard',p.hand.filter(c=>c.kind==='energy'),1,1);
   case 'discardDraw':return request('discard',p.hand,plan.cost,plan.cost);
@@ -5680,7 +5682,7 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
    if(p.hand.length===plan.threshold){
     const count=Math.min(plan.count,p.prizeCards.length),taken=takeReferencePrizes(g,p,count);
     event(g,actor,'ADD_STATE',{mechanic:m,prizesTaken:count,cardIds:taken,privateTo:actor});
-    if(g.pendingPrizeSelection?.playerId===actor){g.referenceHandResetAfterPrize={actor,turn:g.turnNumber};break;}
+    if(g.pendingPrizeSelection?.playerId===actor||g.pendingPrizeSelectionQueue?.some(q=>q.playerId===actor)){g.referenceHandResetAfterPrize={actor,turn:g.turnNumber};break;}
    }
    resetHand(g,p,0);
    if(p.prizes===0){g.status='finished';g.winner=actor;}
@@ -7283,12 +7285,12 @@ function afterAction(g,before,actor,action){
    for(const key of Object.keys(side.referencePrizeTakenByTurn))if(Number(key)<turn-3)delete side.referencePrizeTakenByTurn[key];
   }
  }
- if(g.referenceHandResetAfterPrize&&!g.pendingPrizeSelection&&action.type==='take_prizes'){
+ if(g.referenceHandResetAfterPrize&&action.type==='take_prizes'&&g.referenceHandResetAfterPrize.actor===actor&&g.pendingPrizeSelection?.playerId!==actor&&!g.pendingPrizeSelectionQueue?.some(q=>q.playerId===actor)){
   const pending=g.referenceHandResetAfterPrize;delete g.referenceHandResetAfterPrize;
   assert(pending.actor===actor&&pending.turn===before.turnNumber,'HAND_RESET_PRIZE_ACTOR_MISMATCH');
   resetHand(g,player(g,pending.actor),0);
  }
- if(g.referenceSimultaneousKnockout&&(action.type==='take_prizes'||action.type==='resolve_reference_choice'))finishSimultaneousKnockouts(g);
+ if(g.referenceSimultaneousKnockout&&(action.type==='take_prizes'||action.type==='resolve_reference_choice'||(!g.pendingPrizeSelection&&!g.pendingReferenceChoice)))finishSimultaneousKnockouts(g);
  retainEvolutionConfusion(g,before);
  for(const p of g.players)for(const c of p.bench)if(c.referenceExtraStatuses||c.referencePoisonCounters||c.statusConditionInfo?.referenceConfusionCounters!==undefined)clearSpecialConditions(c);
  if(record(before.stadium)?.mainPlan?.mechanic==='STADIUM_ZERO_AREA')g.referenceZeroOwner=before.stadiumOwner;
@@ -7527,7 +7529,7 @@ function completeAction(g,actor,option){
    // Select costs solely from visible own hand; private deck order/contents
    // cannot affect which resource is discarded to initiate a search.
    const source=p.hand.find(c=>id(c)===action.cardId),sourcePlan=source&&record(source)?.mainPlan;
-   if(actor==='ai'&&['discard','discardCost'].includes(r.key)&&!r.hiddenUntilActivation&&
+   if(actor==='ai'&&!g.onlineSeatSymmetric&&['discard','discardCost'].includes(r.key)&&!r.hiddenUntilActivation&&
       sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('DISCARD')&&
       candidates.every(c=>p.hand.some(h=>id(h)===id(c)))){
     const value=require('./pokeca_ai_strategy').discardResourceCost;
@@ -7538,7 +7540,7 @@ function completeAction(g,actor,option){
    const stadiumSearch=action.type==='use_stadium'&&stadiumActivePlan(g)?.mode==='marnieSearch';
    const developmentSearch=r.unorderedDeckSearch&&sourcePlan?.commands?.includes('SEARCH_DECK')&&sourcePlan.commands.includes('ADD_TO_HAND')&&
       candidates.every(c=>['pokemon','energy'].includes(c.kind));
-   if(actor==='ai'&&r.key==='cards'&&(stadiumSearch||developmentSearch)){
+   if(actor==='ai'&&!g.onlineSeatSymmetric&&r.key==='cards'&&(stadiumSearch||developmentSearch)){
     const roster=field(p),discarded=new Set([...(action.selections?.discard||[]),...(action.selections?.discardCost||[])]);
     const held=p.hand.filter(c=>!discarded.has(id(c))&&id(c)!==id(source));
     const profile=p.strategyDeckProfile||{},routes=profile.attackRoutes||[];
@@ -7591,7 +7593,7 @@ function completeAction(g,actor,option){
  // AI completion of a legally initiated typed whole-deck evolution search.
  // This is the resolver boundary: no identities or exact deck counts are
  // returned to policy. Manual selections and non-evolution routes unchanged.
- if(actor==='ai'&&action.type==='use_ability'&&m==='MASS_ENERGY_ROUTE'){
+ if(actor==='ai'&&!g.onlineSeatSymmetric&&action.type==='use_ability'&&m==='MASS_ENERGY_ROUTE'){
   const plan=effect.plan;
   if(plan.origin==='evolve'&&plan.zone==='deck'&&plan.target==='own'&&plan.team&&plan.type&&plan.multi&&plan.limit>=2&&
      plan.commands?.join(',')==='SEARCH_DECK,ATTACH_ENERGY,SHUFFLE_DECK'&&
@@ -7750,7 +7752,7 @@ function validateGame(g){
   const cards=trainerCoinPairIds(g,choice.playerId,choice.base),proof=g.history.findLast(h=>h.turnNumber===g.turnNumber&&h.player===choice.playerId&&h.details?.mechanic==='ATTACK_TRAINER_COIN_GATE'&&h.details.command==='COIN_FLIP');
   assert(choice.playerId===g.turnPlayer&&trainerCoinActive(g,choice.playerId)&&choice.turn===g.turnNumber&&proof?.details.heads===true&&proof.details.trainerType===choice.base.type&&JSON.stringify(proof.details.cardIds)===JSON.stringify(cards)&&JSON.stringify(choice)===JSON.stringify(trainerCoinChoice(g,choice.playerId,choice.base)),'INVALID_TRAINER_COIN_CHOICE');
  }
- if(g.referenceHandResetAfterPrize){const h=g.referenceHandResetAfterPrize;assert(h.actor===g.turnPlayer&&h.turn===g.turnNumber&&g.pendingPrizeSelection?.playerId===h.actor&&g.referenceAttackTurnPending===h.actor,'INVALID_HAND_RESET_AFTER_PRIZE_STATE');}
+ if(g.referenceHandResetAfterPrize){const h=g.referenceHandResetAfterPrize;assert(h.actor===g.turnPlayer&&h.turn===g.turnNumber&&(g.pendingPrizeSelection?.playerId===h.actor||g.pendingPrizeSelectionQueue?.some(q=>q.playerId===h.actor))&&g.referenceAttackTurnPending===h.actor,'INVALID_HAND_RESET_AFTER_PRIZE_STATE');}
  for(const {card} of inPlay(g))if(card.statusConditionInfo?.referenceConfusionCounters!==undefined)assert(g.players.some(p=>p.active===card)&&card.statusCondition==='CONFUSED'&&card.statusConditionInfo.referenceConfusionCounters===8,'INVALID_MODIFIED_CONFUSION_STATE');
  if(choice?.kind==='COIN_POST_SELECTION'){
   const {p,source,effect}=postCoinSource(g,choice);
@@ -12594,6 +12596,12 @@ function buildCanonicalGame(pkg) {
     });
   } catch (error) { throw Error('ONLINE_MATCH_CREATE:' + error.message); }
   if (!built.ok) throw Error('ONLINE_MATCH_CREATE:' + (built.stage || 'failed'));
+  // Online lockstep must be seat-symmetric: both seats choose their prize
+  // positions manually, so a guest KO recorded on the mirrored local game
+  // (guest = 'you', pending prize selection) replays identically in the
+  // canonical game (guest = 'ai'). Without this, canonical replay auto-takes
+  // the prizes and the hash chain diverges.
+  built.game.onlineSeatSymmetric = true;
   return built.game;
 }
 // Load through the same UIPort path the live UI uses (audit + refresh), so
@@ -12883,11 +12891,15 @@ function fromBase64Url(payload) {
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
-function encodeSignal({ role, sdp, matchId } = {}) {
+function encodeSignal({ role, sdp, matchId, offerId } = {}) {
   if (!['offer', 'answer'].includes(role)) throw Error('RTC_SIGNAL_ROLE');
   if (!sdp || sdp.type !== role || typeof sdp.sdp !== 'string' || !sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
   const body = { format: SIGNAL_FORMAT, version: SIGNAL_VERSION, role, sdp: { type: sdp.type, sdp: sdp.sdp } };
   if (matchId) body.matchId = String(matchId);
+  // offerId identifies one invitation generation: an answer created for an
+  // older offer (regenerated invitation, double import) must be rejected
+  // with guidance instead of a raw RTCPeerConnection state error.
+  if (offerId) body.offerId = String(offerId);
   const text = toBase64Url(JSON.stringify(body));
   if (text.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_TOO_LARGE');
   return text;
@@ -12906,7 +12918,24 @@ function decodeSignal(text, expectedRole) {
   if (!['offer', 'answer'].includes(body.role)) throw Error('RTC_SIGNAL_ROLE');
   if (expectedRole && body.role !== expectedRole) throw Error('RTC_SIGNAL_ROLE_MISMATCH:' + body.role);
   if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
-  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null };
+  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null, offerId: body.offerId || null };
+}
+// Guard for applying a guest answer on the host. Returns a plain-Japanese
+// guidance message when the answer must not be applied, or null when it is
+// safe to call setRemoteDescription. Applying an answer outside
+// 'have-local-offer' (double import, stale invitation) otherwise throws a
+// raw English RTCPeerConnection state error.
+function answerApplicationError({ signalingState, expectedMatchId, signalMatchId, expectedOfferId, signalOfferId } = {}) {
+  if (signalMatchId && expectedMatchId && signalMatchId !== expectedMatchId) {
+    return 'この応答は別の対戦への応答です。現在の招待リンクに対する応答を取り込んでください';
+  }
+  if (expectedOfferId && signalOfferId !== expectedOfferId) {
+    return 'この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください';
+  }
+  if (signalingState !== 'have-local-offer') {
+    return 'この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください';
+  }
+  return null;
 }
 function signalUrl(baseUrl, payload) {
   return String(baseUrl).replace(/#.*$/, '') + '#rtc=' + payload;
@@ -12936,6 +12965,7 @@ function createSession({ seat, send, onEvent } = {}) {
   let pkg = null;
   let connected = false;
   let peerHello = null;
+  let lastFailedSyncHead = null;
 
   const transmit = message => {
     const text = JSON.stringify({ format: MESSAGE_FORMAT, version: 1, ...message });
@@ -12977,7 +13007,16 @@ function createSession({ seat, send, onEvent } = {}) {
     if (!entry || entry.seq !== pkg.actions.length + 1) { requestSync(); return; }
     const player = entry.player;
     if (player !== (seat === 'host' ? OB.GUEST : OB.HOST)) throw Error('RTC_ACTION_ACTOR');
-    const next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    let next;
+    try {
+      next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    } catch (error) {
+      // A replay failure (e.g. ONLINE_HASH_MISMATCH) must surface as a sync
+      // error and trigger a resync, never vanish silently.
+      emit({ type: 'error', code: 'RTC_ACTION_REJECTED', message: error.message });
+      requestSync();
+      return;
+    }
     const applied = next.actions[next.actions.length - 1];
     if (applied.hashAfter !== entry.hashAfter) { emit({ type: 'error', code: 'RTC_HASH_MISMATCH' }); requestSync(); return; }
     adoptPackage(next, 'remote-action');
@@ -13035,7 +13074,13 @@ function createSession({ seat, send, onEvent } = {}) {
           if (seat !== 'host') throw Error('RTC_ACCEPT_SEAT');
           OB.validatePackage(message.pkg);
           if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
-          OB.replay(message.pkg);
+          try {
+            OB.replay(message.pkg);
+          } catch (error) {
+            emit({ type: 'error', code: 'RTC_SYNC_REJECTED', message: error.message });
+            requestSync();
+            return;
+          }
           adoptPackage(message.pkg, 'accept');
           transmit(helloOf());
           return;
@@ -13050,7 +13095,18 @@ function createSession({ seat, send, onEvent } = {}) {
             emit({ type: 'invitation', pkg: clone(pkg) });
             return;
           }
-          OB.replay(message.pkg);
+          try {
+            OB.replay(message.pkg);
+          } catch (error) {
+            emit({ type: 'error', code: 'RTC_SYNC_REJECTED', message: error.message });
+            // Ask once per failing head; re-requesting the identical chain
+            // would loop. A new head (peer moved on) may retry.
+            if (message.pkg.headHash !== lastFailedSyncHead) {
+              lastFailedSyncHead = message.pkg.headHash;
+              requestSync();
+            }
+            return;
+          }
           if (pkg && pkg.stage !== 'invitation' && !isExtensionOf(pkg, message.pkg)) {
             if (isExtensionOf(message.pkg, pkg)) { sendSync(); return; }
             emit({ type: 'error', code: 'RTC_DIVERGED' }); return;
@@ -13068,7 +13124,7 @@ function createSession({ seat, send, onEvent } = {}) {
 module.exports = {
   SIGNAL_FORMAT, SIGNAL_VERSION, MESSAGE_FORMAT,
   DEFAULT_ICE_SERVERS, buildIceServers,
-  encodeSignal, decodeSignal, signalUrl,
+  encodeSignal, decodeSignal, signalUrl, answerApplicationError,
   createSession, isExtensionOf
 };
 
@@ -13606,6 +13662,8 @@ function attack(game, playerId, attackIndex = 0, cardData = {}) {
 }
 // All effect commands finish before knockout/prize resolution. This also handles Benched targets.
 function resolveKnockouts(game, attackingPlayerId) {
+  const simultaneousKnockout = game.referenceEffectValidation && game.players.every(d => [d.active, ...d.bench].some(p => p && Number.isFinite(Number(p.hp)) && (p.damage || 0) >= Number(p.hp)));
+  if (simultaneousKnockout) game.referenceSimultaneousKnockout = true;
   for (const defender of game.players) {
     const recipient = game.players.find(p => p.id !== defender.id);
     const knockedOut = [defender.active, ...defender.bench].filter(p => p && Number.isFinite(Number(p.hp)) && (p.damage || 0) >= Number(p.hp));
@@ -13628,12 +13686,19 @@ function resolveKnockouts(game, attackingPlayerId) {
         throw Error('Invalid knockout prizeCount');
       const prizeCount = basePrizeCount + extraPrizes;
       const prizeCardIds = [];
-      if (prizeCount > 0 && game.manualPrizeSelection && recipient.id === 'you' && Array.isArray(recipient.prizeCards)) {
+      if (prizeCount > 0 && game.manualPrizeSelection && (recipient.id === 'you' || game.onlineSeatSymmetric) && Array.isArray(recipient.prizeCards)) {
         // Defer only the human's prize choice. Preserve physical cards in their zone.
         // prizeSlots is a positional map; taking a card leaves a null hole.
         recipient.prizeSlots ||= recipient.prizeCards.map(cardId);
         game.pendingPrizeSelection ||= {playerId:recipient.id,count:0};
-        game.pendingPrizeSelection.count += Math.min(prizeCount,recipient.prizeCards.length-game.pendingPrizeSelection.count);
+        if (game.pendingPrizeSelection.playerId === recipient.id) {
+          game.pendingPrizeSelection.count += Math.min(prizeCount, recipient.prizeCards.length - game.pendingPrizeSelection.count);
+        } else {
+          game.pendingPrizeSelectionQueue ||= [];
+          let queuedPrizeSelection = game.pendingPrizeSelectionQueue.find(q => q.playerId === recipient.id);
+          if (!queuedPrizeSelection) { queuedPrizeSelection = {playerId:recipient.id,count:0}; game.pendingPrizeSelectionQueue.push(queuedPrizeSelection); }
+          queuedPrizeSelection.count += Math.min(prizeCount, recipient.prizeCards.length - queuedPrizeSelection.count);
+        }
       } else if (Array.isArray(recipient.prizeCards)) {
         for (let i = 0; i < prizeCount; i++) {
           const prize = recipient.prizeCards.shift();
@@ -13648,12 +13713,12 @@ function resolveKnockouts(game, attackingPlayerId) {
         cardId: pokemon.cardId || pokemon.id, attachedEnergyCardIds: energy.map(cardId),
         prizeCount, prizeCardIds, prizeCardId: prizeCardIds[0] || null});
     }
-    if (knockedOut.length && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {
+    if (knockedOut.length && !simultaneousKnockout && !(game.referenceEffectValidation && require("./pokeca_reference_effect_runtime").knockoutBatchDeferred(game))) {
       if(game.referenceEffectValidation&&!defender.active&&defender.bench.length>1)game.pendingReferenceChoice={kind:'PROMOTE',playerId:defender.id,options:defender.bench.map(cardId)};
       else if(game.referenceEffectValidation&&!defender.active&&defender.bench.length===1)
         require('./pokeca_reference_effect_runtime').promoteReferenceBench(game,defender,0);
       else defender.active ||= defender.bench.shift() || null;
-      if ((!defender.active&&!defender.bench.length&&!game.pendingReferenceChoice) || (!game.pendingPrizeSelection&&recipient.prizes===0)) {game.status='finished';game.winner=recipient.id;delete game.pendingPrizeSelection;}
+      if ((!defender.active&&!defender.bench.length&&!game.pendingReferenceChoice) || (!game.pendingPrizeSelection&&recipient.prizes===0)) {game.status='finished';game.winner=recipient.id;delete game.pendingPrizeSelection;delete game.pendingPrizeSelectionQueue;}
     }
   }
   Effects.refresh(game);
@@ -13675,9 +13740,17 @@ function takeSelectedPrizes(game,playerId,slots){
   }
   p.prizes=p.prizeCards.length;
   delete game.pendingPrizeSelection;
+  if (Array.isArray(game.pendingPrizeSelectionQueue) && game.pendingPrizeSelectionQueue.length) {
+    game.pendingPrizeSelection = game.pendingPrizeSelectionQueue.shift();
+    if (!game.pendingPrizeSelectionQueue.length) delete game.pendingPrizeSelectionQueue;
+  }
   record(game,'prize_selected',{playerId,slots,prizeCount:slots.length,prizeCardIds:ids});
   const opponent=opponentOf(game,playerId);
-  if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}
+  if(!game.pendingPrizeSelection && !(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true)){
+    if(!p.prizes && !opponent.prizes){game.status='finished';game.winner=null;}
+    else if(!(game.referenceEffectValidation && game.referenceSimultaneousKnockout === true) && (!p.prizes||(!opponent.active&&!game.pendingReferenceChoice))){game.status='finished';game.winner=playerId;}
+    else if(!opponent.prizes){game.status='finished';game.winner=opponent.id;}
+  }
   return {prizeCount:slots.length};
 }
 function effectAttack(game, playerId, action) {

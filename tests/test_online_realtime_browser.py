@@ -225,6 +225,8 @@ async def main():
         await host.wait_for_selector("#rtc-out", timeout=30000)
         offer = await host.input_value("#rtc-out")
         assert len(offer) > 100, offer[:80]
+        # The invite sheet must offer session discard while a session exists.
+        assert await host.locator("#rtc-discard").count() == 1, "discard button on host invite sheet"
 
         # Guest pastes the offer and produces the answer payload.
         await click(guest, "#online-battle-open")
@@ -286,6 +288,21 @@ async def main():
         guest_pkg = await package(guest)
         assert guest_pkg["headHash"] == host_pkg["headHash"]
         assert len(guest_pkg["actions"]) == len(host_pkg["actions"])
+
+        # Discarding from the realtime menu clears the saved session and
+        # the PeerConnection after confirmation.
+        await click(host, "#battle-home")
+        await host.wait_for_selector("#online-battle-open", timeout=30000)
+        await click(host, "#online-battle-open")
+        await click(host, "#online-realtime")
+        assert await host.locator("#rtc-discard").count() == 1, "discard button on realtime menu"
+        await click(host, "#rtc-discard")
+        await host.wait_for_selector("#confirm-dialog[open]", timeout=30000)
+        await click(host, "#confirm-ok")
+        await host.wait_for_function(
+            "localStorage.getItem('pokeca-online-session') === null", timeout=30000)
+        assert await host.evaluate("window.PokecaMobile.onlineRealtime.package()") is None
+        assert await host.evaluate("window.PokecaMobile.onlineRealtime.debug()") is None
         assert not herr, herr
         assert not gerr, gerr
         await browser.close()
