@@ -15,6 +15,7 @@ on:
       - 'tests/online-battle-ko-paths.test.cjs'
       - 'tests/online-battle-deck-name-privacy.test.cjs'
       - 'tests/test_online_deck_name_privacy_browser.py'
+      - 'tests/poison-checkup.test.cjs'
       - 'engine/pokeca_reference_effect_runtime.cjs'
       - 'engine/pokeca_selection_constraints.cjs'
       - 'tests/test_online_battle_browser.py'
@@ -56,6 +57,7 @@ jobs:
           node --test tests/online-battle-cursed-bomb.test.cjs
           node --test tests/online-battle-ko-paths.test.cjs
           node --test tests/online-battle-deck-name-privacy.test.cjs
+          node --test tests/poison-checkup.test.cjs
           node --test tests/deck-representative.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
