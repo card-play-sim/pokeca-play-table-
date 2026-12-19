@@ -1033,8 +1033,8 @@ window.PokecaMobileBuild='263';
     $('ability-button').title=abilityOptions.length?(abilityOptions.some(o=>o.enabled)?'特性を選択':'現在使える特性はありません'):'手動で使う特性はありません';
     $('draw-button').disabled=!port.canDispatch('you',{type:'draw',count:1});
     $('end-turn').disabled=onlineSession?(s.status!=='active'||s.turnPlayer!=='you'||!port.canDispatch('you',{type:'end_turn'})):s.turnPlayer==='ai'?(aiPracticeRunning||s.status!=='active'):!port.canDispatch('you',{type:'end_turn'});
-    $('end-turn').textContent=onlineSession?(s.status==='finished'?'対戦終了':s.turnPlayer==='you'?'番を終える →':'相手の番（ファイル待ち）'):s.turnPlayer==='you'?'番を終える →':aiPracticeRunning?'AI思考中…':aiAutoMode?'AIの番を再開 →':'相手の番を終える →';
-    if(onlineSession)$('turn-label').textContent+=' · 通信対戦';
+    $('end-turn').textContent=onlineSession?(s.status==='finished'?'対戦終了':s.turnPlayer==='you'?'番を終える →':onlineSession.mode==='realtime'?'相手の番（接続中）':'相手の番（ファイル待ち）'):s.turnPlayer==='you'?'番を終える →':aiPracticeRunning?'AI思考中…':aiAutoMode?'AIの番を再開 →':'相手の番を終える →';
+    if(onlineSession)$('turn-label').textContent+=' · 通信対戦'+(onlineSession.mode==='realtime'?'（'+rtcStatusText()+'）':'');
     $('stadium-name').textContent=s.stadium?s.stadium.name+(s.referenceStadiumPair?'（左右）':''):'スタジアムなし';
     $('stadium-art').innerHTML=stadiumDisplayArt(s);
     $('stadium').classList.toggle('paired-stadium',!!s.referenceStadiumPair);
@@ -2196,7 +2196,7 @@ window.PokecaMobileBuild='263';
     }catch(error){toast('投了・保存処理：'+error.message);}
     finally{concessionInProgress=false;render();}
   };
-  $('end-turn').onclick=async()=>{const s=view();if(onlineSession){if(s.turnPlayer!=='you'){toast('相手の番です。対戦ファイルの到着を待ってください');return;}if(await confirmAction('自分の番を終了しますか？'))dispatch('you',{type:'end_turn'});return;}if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
+  $('end-turn').onclick=async()=>{const s=view();if(onlineSession){if(s.turnPlayer!=='you'){toast(onlineSession.mode==='realtime'?'相手の番です。相手の手を待ってください':'相手の番です。対戦ファイルの到着を待ってください');return;}if(await confirmAction('自分の番を終了しますか？'))dispatch('you',{type:'end_turn'});return;}if(s.turnPlayer==='ai'&&aiAutoMode){if(!aiPracticeRunning)void runOpponentPracticeTurn();return;}if(s.turnPlayer==='ai'&&aiPracticeRunning)return;if(await confirmAction((s.turnPlayer==='you'?'自分':'相手')+'の番を終了しますか？')){
     const result=dispatch(s.turnPlayer,{type:'end_turn'});
     if(result.ok&&aiAutoMode&&s.turnPlayer==='you'&&view().turnPlayer==='ai'&&view().status==='active')void runOpponentPracticeTurn();
   }};
@@ -3023,6 +3023,11 @@ window.PokecaMobileBuild='263';
       onlineSession={...onlineSession,pkg:ob.appendCanonicalAction(onlineSession.pkg,onlineSeatPlayer(onlineSession.seat),ob.toCanonicalAction(action,onlineSession.seat),canonicalState,onlineNow())};
       onlineSave();
       const actor=canonicalState.status==='finished'?null:ob.actorOf(canonicalState);
+      if(onlineSession.mode==='realtime'){
+        rtcSendLocal();
+        if(canonicalState.status==='finished')toast('対戦が終了しました');
+        return;
+      }
       // Defer: choice-sheet handlers close the sheet right after dispatch
       // returns, which would hide the export prompt opened synchronously.
       if(canonicalState.status==='finished'){toast('対戦が終了しました。結果を相手に送ってください');setTimeout(()=>onlineExportSheet('対戦終了：結果ファイルを相手に送ってください'),0);}
@@ -3031,7 +3036,7 @@ window.PokecaMobileBuild='263';
   }
   async function onlineConcede(){
     if(!onlineSession||game.status!=='active')return;
-    if(!await confirmAction('通信対戦を投了しますか？ 投了を記録したファイルを相手に送る必要があります。'))return;
+    if(!await confirmAction(onlineSession.mode==='realtime'?'通信対戦を投了しますか？':'通信対戦を投了しますか？ 投了を記録したファイルを相手に送る必要があります。'))return;
     try{
       const ob=OB(),player=onlineSeatPlayer(onlineSession.seat);
       const canonicalState=ob.toCanonicalState(port.getSnapshot(),onlineSession.seat);
@@ -3039,6 +3044,7 @@ window.PokecaMobileBuild='263';
       onlineSession={...onlineSession,pkg:ob.appendCanonicalAction(onlineSession.pkg,player,{type:'concede'},canonicalState,onlineNow())};
       onlineSave();
       await onlineLoad(onlineSession.pkg,onlineSession.seat,{protect:false});
+      if(onlineSession.mode==='realtime'){rtcSendLocal();toast('投了しました');return;}
       toast('投了しました。結果ファイルを相手に送ってください');
       onlineExportSheet('投了しました。結果ファイルを相手に送ってください');
     }catch(error){toast('投了できません：'+error.message);}
@@ -3052,7 +3058,9 @@ window.PokecaMobileBuild='263';
       // Reload through loadGame so the restored object is not marked as a
       // live-coin game (online coins must stay on the seeded RNG).
       const reloaded=port.loadGame(port.getSnapshot());if(!reloaded.ok)return;
-      onlineSession=stored;aiAutoMode=false;render();
+      onlineSession=stored;aiAutoMode=false;
+      if(stored.mode==='realtime'){rtcEnsureSession(stored.seat);rtc.session.setPackage(stored.pkg);}
+      render();
     }catch{}
   }
   async function onlineLoad(pkg,seat,{protect=true}={}){
@@ -3062,7 +3070,7 @@ window.PokecaMobileBuild='263';
     const loaded=port.loadGame(ob.toLocalState(canonical,seat));
     if(!loaded.ok)throw Error(loaded.errors.join(' / '));
     if(ob.canonicalHashOfLocal(port.getSnapshot(),seat)!==pkg.headHash)throw Error('盤面の照合に失敗しました');
-    onlineSession={pkg,seat};aiAutoMode=false;onlineSave();
+    onlineSession={pkg,seat,mode:onlineSession?.mode||'file'};aiAutoMode=false;onlineSave();
     selected=null;clearGesture();closeSheet();render();
     location.hash='#battle';
     return true;
@@ -3070,7 +3078,7 @@ window.PokecaMobileBuild='263';
   async function onlineRoute(pkg,seat){
     const ob=OB();
     const {nextActor,finished,winner}=ob.replay(pkg);
-    onlineSession={pkg,seat};onlineSave();
+    onlineSession={pkg,seat,mode:onlineSession?.mode||'file'};onlineSave();
     if(finished){
       await onlineLoad(pkg,seat);
       toast(winner===onlineSeatPlayer(seat)?'通信対戦：あなたの勝ちです':'通信対戦：相手の勝ちです');
@@ -3113,8 +3121,9 @@ window.PokecaMobileBuild='263';
   function onlineMenu(){
     const stored=onlineSession||onlineStored();
     const status=stored?`<p>進行中：${esc(stored.pkg.decks.host.name)} 対 ${esc(stored.pkg.decks.guest?.name||'（相手の参加待ち）')}／あなたは${stored.seat==='host'?'ホスト':'ゲスト'}</p><p>${esc(stored.pkg.stage==='invitation'?'相手の参加待ちです。招待ファイルを相手に送ってください':onlineStatusLine(stored.pkg,stored.seat))}</p>`:'<p>ファイルの送り合いだけで、離れた相手と対戦できます。サーバーは使いません。</p>';
-    openSheet('通信対戦（ファイル交換）',`${status}<div class="menu-list">${stored?'<button type="button" id="online-resume" class="primary">進行中の対戦を開く</button>':''}<button type="button" id="online-create">新しく対戦を作る（ホスト）</button><button type="button" id="online-import">対戦ファイルを取り込む</button>${stored?'<button type="button" id="online-discard">進行中の通信対戦を破棄する</button>':''}</div><p>手順：ホストが対戦ファイルを作って相手に送る→相手が取り込んでデッキと配置を決める→交互にファイルを受け渡しながら手を打つ。</p>`);
-    if(stored)$('online-resume').onclick=async()=>{try{if(stored.pkg.stage==='invitation'){onlineSession=stored;onlineSave();onlineExportSheet('招待ファイルを相手に送ってください');}else await onlineRoute(stored.pkg,stored.seat);}catch(error){toast(error.message);}};
+    openSheet('通信対戦（ファイル交換）',`${status}<div class="menu-list">${stored?'<button type="button" id="online-resume" class="primary">進行中の対戦を開く</button>':''}<button type="button" id="online-realtime">リアルタイム対戦（直接接続）</button><button type="button" id="online-create">新しく対戦を作る（ホスト）</button><button type="button" id="online-import">対戦ファイルを取り込む</button>${stored?'<button type="button" id="online-discard">進行中の通信対戦を破棄する</button>':''}</div><p>手順：ホストが対戦ファイルを作って相手に送る→相手が取り込んでデッキと配置を決める→交互にファイルを受け渡しながら手を打つ。</p>`);
+    if(stored)$('online-resume').onclick=async()=>{try{if(stored.mode==='realtime'){rtcMenu();return;}if(stored.pkg.stage==='invitation'){onlineSession=stored;onlineSave();onlineExportSheet('招待ファイルを相手に送ってください');}else await onlineRoute(stored.pkg,stored.seat);}catch(error){toast(error.message);}};
+    $('online-realtime').onclick=()=>rtcMenu();
     $('online-create').onclick=()=>onlineCreateHost();
     $('online-import').onclick=()=>onlineImportSheet();
     if(stored)$('online-discard').onclick=async()=>{if(!await confirmAction('進行中の通信対戦を破棄しますか？ 相手との対戦は続けられなくなります。'))return;onlineSession=null;onlineSave();toast('通信対戦を破棄しました');closeSheet();};
@@ -3246,6 +3255,192 @@ window.PokecaMobileBuild='263';
       });
     };
   }
+  // ===== Online realtime battle (WebRTC P2P, manual signaling) =====
+  const RT=()=>Pokeca.onlineRealtime;
+  const RTC_TURN_KEY='pokeca-rtc-turn';
+  let rtc=null; // {pc, channel, session, status, seat}
+  function rtcTurnConfig(){try{return JSON.parse(localStorage.getItem(RTC_TURN_KEY)||'null');}catch{return null;}}
+  function rtcStatusText(){
+    if(!rtc)return '未接続';
+    return {connecting:'接続中…',connected:'接続中（対戦できます）',disconnected:'切断中（再接続できます）',failed:'接続できませんでした'}[rtc.status]||rtc.status;
+  }
+  function rtcEnsureSession(seat){
+    if(rtc&&rtc.seat===seat)return rtc;
+    const session=RT().createSession({seat,send:text=>{
+      if(rtc?.channel?.readyState==='open')rtc.channel.send(text);
+    },onEvent:rtcOnEvent});
+    rtc={pc:null,channel:null,session,status:'disconnected',seat};
+    if(onlineSession?.pkg)session.setPackage(onlineSession.pkg);
+    return rtc;
+  }
+  function rtcSendLocal(){
+    if(!rtc||!onlineSession)return;
+    try{
+      if(rtc.channel?.readyState==='open')rtc.session.localPackageUpdated(onlineSession.pkg);
+      else{rtc.session.setPackage(onlineSession.pkg);toast('未接続のため手は端末に記録しました。再接続すると相手と同期します');}
+    }catch(error){toast('送信できません：'+error.message);}
+  }
+  async function rtcOnEvent(event){
+    try{
+      if(event.type==='status'){if(rtc)rtc.status=event.status==='connected'?'connected':'disconnected';render();return;}
+      if(event.type==='error'){toast('通信対戦の同期エラー：'+event.code+'。ファイル交換で続きを送り合うこともできます');return;}
+      if(event.type==='invitation'){onlineSession={pkg:event.pkg,seat:'guest',mode:'realtime'};onlineSave();rtcGuestAccept(event.pkg);return;}
+      if(event.type==='package'||event.type==='ready'){
+        const seat=rtc.seat;
+        onlineSession={pkg:event.pkg,seat,mode:'realtime'};onlineSave();
+        if(event.pkg.stage==='playing'||event.pkg.stage==='finished'){
+          const current=onlineSession.pkg;
+          await onlineLoad(current,seat,{protect:false});
+          if(event.reason==='accept')toast('相手が参加しました。対戦開始です');
+          else if(event.reason==='remote-action')toast('相手の手が届きました');
+          else if(event.reason==='sync')toast('対戦の同期が完了しました');
+        }
+      }
+    }catch(error){toast('通信対戦エラー：'+error.message);}
+  }
+  function rtcWireChannel(channel){
+    rtc.channel=channel;
+    channel.onopen=()=>{rtc.status='connected';rtc.session.onConnected();render();};
+    channel.onclose=()=>{rtc.status='disconnected';rtc.session.onDisconnected();toast('相手との接続が切れました。再接続できます');render();};
+    channel.onerror=()=>{if(rtc)rtc.status='failed';render();};
+    channel.onmessage=event=>{try{rtc.session.receive(String(event.data));}catch(error){toast('受信データを確認できません：'+error.message);}};
+  }
+  function rtcNewPeer(seat){
+    rtcEnsureSession(seat);
+    if(rtc.pc)try{rtc.pc.close();}catch{}
+    const pc=new RTCPeerConnection({iceServers:RT().buildIceServers(rtcTurnConfig())});
+    rtc.pc=pc;rtc.channel=null;rtc.status='connecting';
+    pc.onconnectionstatechange=()=>{
+      if(!rtc||rtc.pc!==pc)return;
+      if(pc.connectionState==='failed'){rtc.status='failed';toast('直接接続できませんでした。回線によっては中継（TURN）設定が必要です。ファイル交換も使えます');render();}
+      if(pc.connectionState==='disconnected'){rtc.status='disconnected';render();}
+    };
+    pc.ondatachannel=event=>rtcWireChannel(event.channel);
+    return pc;
+  }
+  async function rtcGatheredDescription(pc){
+    if(pc.iceGatheringState!=='complete'){
+      await Promise.race([
+        new Promise(resolve=>{const check=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',check);resolve();}};pc.addEventListener('icegatheringstatechange',check);}),
+        new Promise(resolve=>setTimeout(resolve,6000))
+      ]);
+    }
+    return pc.localDescription;
+  }
+  async function rtcHostOffer(){
+    const pc=rtcNewPeer('host');
+    rtcWireChannel(pc.createDataChannel('pokeca-online'));
+    await pc.setLocalDescription(await pc.createOffer());
+    const description=await rtcGatheredDescription(pc);
+    return RT().encodeSignal({role:'offer',sdp:description,matchId:onlineSession?.pkg?.matchId});
+  }
+  async function rtcHostApplyAnswer(text){
+    if(!rtc?.pc)throw Error('先に接続情報を作ってください');
+    const signal=RT().decodeSignal(text,'answer');
+    await rtc.pc.setRemoteDescription(signal.sdp);
+  }
+  async function rtcGuestAnswer(text){
+    const signal=RT().decodeSignal(text,'offer');
+    const pc=rtcNewPeer('guest');
+    await pc.setRemoteDescription(signal.sdp);
+    await pc.setLocalDescription(await pc.createAnswer());
+    const description=await rtcGatheredDescription(pc);
+    return RT().encodeSignal({role:'answer',sdp:description,matchId:signal.matchId});
+  }
+  function rtcSignalSheet({title,body,payload,applyLabel,onApply}){
+    const url=RT().signalUrl(location.href,payload);
+    openSheet(title,`<p>${esc(body)}</p><p>接続状態：<span id="rtc-status">${esc(rtcStatusText())}</span></p><div class="menu-list"><button type="button" id="rtc-share" class="primary">接続リンクを共有（LINEなど）</button><button type="button" id="rtc-copy">接続情報をコピー</button></div><label>接続情報（相手に送る）<textarea id="rtc-out" rows="4" readonly>${esc(payload)}</textarea></label><label>相手から受け取った接続情報<textarea id="rtc-in" rows="4" placeholder="ここに貼り付け"></textarea></label><div class="menu-list"><button type="button" id="rtc-apply" class="primary">${esc(applyLabel)}</button><button type="button" id="rtc-close">盤面に戻る</button></div><p id="rtc-note" role="status"></p><p>リンクを開くか、接続情報を貼り付けて送り合うと繋がります。回線によっては直接繋がらない場合があります。その場合はファイル交換をお使いください。</p>`);
+    $('rtc-copy').onclick=async()=>{try{await navigator.clipboard.writeText(payload);toast('接続情報をコピーしました');}catch{$('rtc-out').select();toast('コピーできないため、テキストを選択しました');}};
+    $('rtc-share').onclick=async()=>{
+      try{
+        if(!navigator.share){await navigator.clipboard.writeText(url);toast('共有リンクをコピーしました');return;}
+        await navigator.share({title:'ポケカ通信対戦（リアルタイム）',text:'リアルタイム通信対戦の招待です。リンクを開いて接続してください。',url});
+      }catch(error){if(error?.name!=='AbortError')toast('共有できません：'+error.message);}
+    };
+    $('rtc-apply').onclick=async()=>{
+      try{$('rtc-note').textContent='接続しています…';await onApply($('rtc-in').value);$('rtc-note').textContent='相手の応答を取り込みました。接続を待っています…';}
+      catch(error){$('rtc-note').textContent='取り込めません：'+error.message;}
+    };
+    $('rtc-close').onclick=()=>closeSheet();
+  }
+  function rtcHostCreate(){
+    onlineDeckPicker('リアルタイム対戦：自分のデッキ',async spec=>{
+      const ob=OB();
+      const seed=crypto.getRandomValues(new Uint32Array(1))[0]>>>0;
+      openSheet('リアルタイム対戦：先攻・後攻','<p>先攻・後攻を決めてください。</p><div class="menu-list"><button type="button" id="rtc-first-host">自分が先攻</button><button type="button" id="rtc-first-guest">相手が先攻</button><button type="button" id="rtc-first-random">ランダム（コイントス）</button></div>');
+      const choose=firstPlayer=>{
+        try{
+          const draft={decks:{host:ob.canonicalDeck(spec)},seed,firstPlayer};
+          const preview=ob.previewOpening(draft,'host');
+          onlinePlacementSheet({title:'リアルタイム対戦：配置',seven:preview.seven,mulligans:preview.mulligans,summary:'開始順：'+(firstPlayer===ob.HOST?'自分が先攻':'相手が先攻')},async placement=>{
+            try{
+              const pkg=ob.createInvitation({hostDeck:spec,seed,firstPlayer,hostPlacement:placement,matchId:'online-'+seed.toString(36)+'-'+Date.now().toString(36),now:onlineNow()});
+              onlineSession={pkg,seat:'host',mode:'realtime'};onlineSave();
+              rtcEnsureSession('host');rtc.session.setPackage(pkg);
+              const payload=await rtcHostOffer();
+              rtcSignalSheet({title:'リアルタイム対戦：招待',body:'接続リンクを相手に送ってください。相手から応答が返ってきたら、下の欄に貼り付けて「応答を取り込む」を押してください。',payload,applyLabel:'応答を取り込む',onApply:text=>rtcHostApplyAnswer(text)});
+            }catch(error){toast('対戦を作れません：'+error.message);}
+          });
+        }catch(error){toast('対戦を作れません：'+error.message);}
+      };
+      $('rtc-first-host').onclick=()=>choose(ob.HOST);
+      $('rtc-first-guest').onclick=()=>choose(ob.GUEST);
+      $('rtc-first-random').onclick=()=>choose(ob.setupRng(seed)()<0.5?ob.HOST:ob.GUEST);
+    });
+  }
+  function rtcGuestJoin(prefill=''){
+    openSheet('リアルタイム対戦に参加','<p>ホストから受け取った接続リンクまたは接続情報を貼り付けてください。</p><label>接続情報<textarea id="rtc-join-in" rows="4" placeholder="ここに貼り付け"></textarea></label><div class="menu-list"><button type="button" id="rtc-join-go" class="primary">応答を作る</button></div><p id="rtc-join-note" role="status"></p>');
+    if(prefill)$('rtc-join-in').value=prefill;
+    $('rtc-join-go').onclick=async()=>{
+      try{
+        $('rtc-join-note').textContent='応答を作っています…';
+        const payload=await rtcGuestAnswer($('rtc-join-in').value);
+        rtcSignalSheet({title:'リアルタイム対戦：応答',body:'この応答をホストに送り返してください。ホストが取り込むと接続されます。接続後は招待が届きます。',payload,applyLabel:'ホストの接続情報を取り込む',onApply:async()=>{throw Error('応答をホストに送ってください。接続は自動で始まります');}});
+      }catch(error){$('rtc-join-note').textContent='参加できません：'+error.message;}
+    };
+  }
+  function rtcGuestAccept(pkg){
+    const ob=OB();
+    openSheet('リアルタイム対戦への招待',`<p>相手のデッキ：${esc(pkg.decks.host.name)}</p><p>開始順：${pkg.firstPlayer===ob.HOST?'相手が先攻':'あなたが先攻'}</p><div class="menu-list"><button type="button" id="rtc-accept" class="primary">デッキを選んで参加する</button></div>`);
+    $('rtc-accept').onclick=()=>{
+      onlineDeckPicker('リアルタイム対戦：自分のデッキ',async spec=>{
+        try{
+          const preview=ob.previewOpening(pkg,'guest',ob.canonicalDeck(spec));
+          onlinePlacementSheet({title:'リアルタイム対戦：配置',seven:preview.seven,mulligans:{you:preview.mulligans.ai,ai:preview.mulligans.you},summary:'開始順：'+(pkg.firstPlayer===ob.HOST?'相手が先攻':'あなたが先攻')},async placement=>{
+            try{
+              const started=ob.acceptInvitation(pkg,{guestDeck:spec,guestPlacement:placement,now:onlineNow()});
+              onlineSession={pkg:started,seat:'guest',mode:'realtime'};onlineSave();
+              rtc.session.setPackage(started);rtc.session.announce();
+              await onlineLoad(started,'guest',{protect:false});
+              toast('対戦開始です');
+            }catch(error){toast('参加できません：'+error.message);}
+          });
+        }catch(error){toast('参加できません：'+error.message);}
+      });
+    };
+  }
+  async function rtcReconnect(){
+    if(!onlineSession||onlineSession.mode!=='realtime')return;
+    const seat=onlineSession.seat;
+    rtcEnsureSession(seat);rtc.session.setPackage(onlineSession.pkg);
+    if(seat==='host'){
+      const payload=await rtcHostOffer();
+      rtcSignalSheet({title:'リアルタイム対戦：再接続',body:'新しい接続リンクを相手に送ってください。相手の応答を取り込むと再接続し、対戦の続きが同期されます。',payload,applyLabel:'応答を取り込む',onApply:text=>rtcHostApplyAnswer(text)});
+    }else{
+      rtcGuestJoin();
+    }
+  }
+  function rtcMenu(){
+    const stored=onlineSession||onlineStored();
+    const realtimeStored=stored&&stored.mode==='realtime'?stored:null;
+    const status=realtimeStored?`<p>進行中：${esc(realtimeStored.pkg.decks.host.name)} 対 ${esc(realtimeStored.pkg.decks.guest?.name||'（相手の参加待ち）')}／あなたは${realtimeStored.seat==='host'?'ホスト':'ゲスト'}</p><p>接続状態：${esc(rtcStatusText())}</p>`:'<p>相手と直接つないで、その場で手を送り合えます。サーバーは使いません。</p>';
+    openSheet('通信対戦（リアルタイム）',`${status}<div class="menu-list">${realtimeStored?'<button type="button" id="rtc-resume" class="primary">進行中の対戦を開く</button><button type="button" id="rtc-reconnect">再接続する</button>':''}<button type="button" id="rtc-create">新しく対戦を作る（ホスト）</button><button type="button" id="rtc-join">招待を受けて参加する</button>${realtimeStored?'<button type="button" id="rtc-discard">進行中の通信対戦を破棄する</button>':''}</div><p>手順：ホストが接続リンクを作って相手に送る→相手が開いて応答を返す→ホストが応答を取り込むと接続→デッキと配置を決めて対戦開始。</p><p>回線によっては直接繋がらない場合があります。その場合はファイル交換をお使いください。</p>`);
+    if(realtimeStored)$('rtc-resume').onclick=async()=>{try{onlineSession=realtimeStored;rtcEnsureSession(realtimeStored.seat);rtc.session.setPackage(realtimeStored.pkg);await onlineLoad(realtimeStored.pkg,realtimeStored.seat);}catch(error){toast(error.message);}};
+    if(realtimeStored)$('rtc-reconnect').onclick=()=>{onlineSession=realtimeStored;rtcReconnect().catch(error=>toast(error.message));};
+    $('rtc-create').onclick=()=>rtcHostCreate();
+    $('rtc-join').onclick=()=>rtcGuestJoin();
+    if(realtimeStored)$('rtc-discard').onclick=async()=>{if(!await confirmAction('進行中の通信対戦を破棄しますか？ 相手との対戦は続けられなくなります。'))return;if(rtc?.pc)try{rtc.pc.close();}catch{}rtc=null;onlineSession=null;onlineSave();toast('通信対戦を破棄しました');closeSheet();};
+  }
   function loadLiveGame(snapshot){
     const result=port.loadGame(snapshot);
     if(result.ok){Pokeca.markLiveCoinGame(game);if(onlineSession){onlineSession=null;onlineSave();}}
@@ -3267,7 +3462,19 @@ window.PokecaMobileBuild='263';
     return result;
   }
   port=Pokeca.createUIPort({getGame:()=>game,setGame:next=>{game=next;},onChange:change=>{if(change.reason!=='action'){$('app').classList.remove('preparing-match');if(opponentReplay)clearOpponentReplay(opponentReplay);for(const owner of playedCards.keys())clearPlayedCard(owner);if(change.reason==='restore')aiAutoMode=restoreAIAutoMode();else if(view().fixedDeckPractice)aiAutoMode=false;selected=null;clearGesture();closeSheet();}render();},onSessionChange:()=>{void saveSession().catch(error=>toast('保存失敗：'+error.message+'。再開用JSONを書き出してください'));}});
-  window.PokecaMobile={...(validationUI?{replayTestAction:action=>dispatchOpponentWithReplay('ai',action,{},port.getSessionId())}:{}),features:{manualOpening:true},prepareForUpdate:async()=>{if(aiPracticeRunning||trainingBusy||!persistenceReady)throw Error('対戦の保存またはAI育成の終了待ち');await saveSession(true);},port,metrics,dispatch,isOpponentBusy:()=>aiPracticeRunning||!!opponentReplay,setAnimationsEnabled:enabled=>{animationsEnabled=!!enabled;},cancelAnimations:()=>{document.getAnimations().forEach(a=>a.cancel());},render};
+  window.PokecaMobile={...(validationUI?{replayTestAction:action=>dispatchOpponentWithReplay('ai',action,{},port.getSessionId())}:{}),features:{manualOpening:true},prepareForUpdate:async()=>{if(aiPracticeRunning||trainingBusy||!persistenceReady)throw Error('対戦の保存またはAI育成の終了待ち');await saveSession(true);},port,metrics,dispatch,isOpponentBusy:()=>aiPracticeRunning||!!opponentReplay,setAnimationsEnabled:enabled=>{animationsEnabled=!!enabled;},cancelAnimations:()=>{document.getAnimations().forEach(a=>a.cancel());},render,
+    onlineRealtime:{
+      hostOffer:async pkg=>{onlineSession={pkg,seat:'host',mode:'realtime'};onlineSave();rtcEnsureSession('host');rtc.session.setPackage(pkg);return rtcHostOffer();},
+      guestAnswer:text=>rtcGuestAnswer(text),
+      hostApplyAnswer:text=>rtcHostApplyAnswer(text),
+      guestAccept:async(pkg,guestDeckSpec,placement)=>{const started=OB().acceptInvitation(pkg,{guestDeck:guestDeckSpec,guestPlacement:placement,now:onlineNow()});onlineSession={pkg:started,seat:'guest',mode:'realtime'};onlineSave();rtc.session.setPackage(started);rtc.session.announce();await onlineLoad(started,'guest',{protect:false});return started;},
+      status:()=>rtcStatusText(),
+      debug:()=>rtc?.pc?{connectionState:rtc.pc.connectionState,iceConnectionState:rtc.pc.iceConnectionState,iceGatheringState:rtc.pc.iceGatheringState,signalingState:rtc.pc.signalingState,channelState:rtc.channel?.readyState||null}:null,
+      connected:()=>rtc?.channel?.readyState==='open',
+      package:()=>onlineSession?JSON.parse(JSON.stringify(onlineSession.pkg)):null,
+      disconnect:()=>{if(rtc?.pc)rtc.pc.close();},
+      reconnectHost:async()=>{rtcEnsureSession('host');rtc.session.setPackage(onlineSession.pkg);return rtcHostOffer();}
+    }};
   // Import all evidence-backed print images in one operation, independent of deck size.
   // Never modifies cards, saved matches, or print identities.
   window.PokecaImageRegistryStatus={state:'loading'};
@@ -3294,6 +3501,18 @@ window.PokecaMobileBuild='263';
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveSafely();});
   window.addEventListener('pagehide',saveSafely);
   })();
+  // Realtime invite link (#rtc=...): open the join sheet prefilled, or
+  // apply an answer when this device is a host waiting for one.
+  sessionReady.then(async()=>{
+    const match=location.hash.match(/#rtc=([A-Za-z0-9_-]+)/);
+    if(!match)return;
+    try{
+      const signal=RT().decodeSignal(match[1]);
+      if(signal.role==='answer'&&rtc?.pc&&rtc.seat==='host'){await rtcHostApplyAnswer(match[1]);toast('相手の応答を取り込みました。接続を待っています');}
+      else if(signal.role==='offer')rtcGuestJoin(match[1]);
+      else toast('この接続リンクはこの端末では使えません');
+    }catch(error){toast('接続リンクを確認できません：'+error.message);}
+  }).catch(()=>{});
   window.PokecaMobile.refreshDeckAI = deck => {
     const select=$('ai-training-mode');if(!select?.options[3])return;
     let core=null;try{if(deck)core=deckTraining(deck);}catch{}

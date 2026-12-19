@@ -48,14 +48,139 @@ async def new_page(browser, pw, decks):
     return ctx, page, errors
 
 
+async def diagnostics(page):
+    return await page.evaluate("""() => {
+      const q = s => document.querySelector(s);
+      const el = q('#online-wait-export');
+      const stored = (() => { try { return JSON.parse(localStorage.getItem('pokeca-online-session') || 'null'); } catch { return null; } })();
+      return {
+        sheetOpen: !!q('#sheet')?.open,
+        sheetTitle: q('#sheet-title')?.textContent || '',
+        sheetText: (q('#sheet-content')?.innerText || '').slice(0, 800),
+        referenceButtons: [...document.querySelectorAll('#reference-choice button')].map(b => b.textContent.trim()),
+        waitExport: el ? { visible: !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length), disabled: el.disabled } : null,
+        openingStart: q('#opening-start') ? { disabled: q('#opening-start').disabled, text: q('#opening-start').textContent } : null,
+        toast: q('#toast')?.textContent || '',
+        turn: q('#turn-label')?.textContent || '',
+        storedStage: stored?.pkg?.stage || null,
+        storedActions: stored?.pkg?.actions?.length ?? null,
+      };
+    }""")
+
+
 async def click(page, sel, timeout=30000):
-    await page.wait_for_selector(sel, timeout=timeout)
+    try:
+        await page.wait_for_selector(sel, timeout=timeout)
+    except Exception as error:
+        raise AssertionError(f"Timed out waiting for {sel}; page state: {await diagnostics(page)}") from error
     await page.click(sel)
+
+
+async def resolve_mulligan_choice(page, ready_js, timeout=30000):
+    """Resolve the initial mulligan bonus-draw choice when present.
+
+    The player whose opponent mulliganed more often must choose how many
+    extra cards to draw before the first turn can proceed. Depending on the
+    random seed this choice belongs to the guest (before exporting the
+    accepted package) or to the host (after importing it). Returns True
+    when a choice was resolved.
+    """
+    try:
+        await page.wait_for_function(
+            f"(()=>{{const m=[...document.querySelectorAll('#reference-choice button')]"
+            f".some(b=>b.textContent.includes('引き直しにより追加で'));return m||({ready_js});}})()",
+            timeout=timeout,
+        )
+    except Exception as error:
+        raise AssertionError(f"Timed out waiting for mulligan choice or readiness; page state: {await diagnostics(page)}") from error
+    buttons = page.locator("#reference-choice button", has_text="引き直しにより追加で")
+    if await buttons.count():
+        await buttons.last.click()  # options ascend 0..n; take the full bonus draw
+        return True
+    return False
+
+
+async def online_engine_state(page):
+    return await page.evaluate("""() => {
+      const stored = (() => { try { return JSON.parse(localStorage.getItem('pokeca-online-session') || 'null'); } catch { return null; } })();
+      const snap = window.PokecaMobile?.port?.getSnapshot?.();
+      if (!stored?.pkg || !snap) return {ready: false, stored: !!stored?.pkg, snap: !!snap};
+      const actor = snap.pendingPrizeSelection?.playerId || snap.pendingReferenceChoice?.playerId || snap.turnPlayer;
+      return {
+        ready: true,
+        seat: stored.seat,
+        storedHead: stored.pkg.headHash,
+        storedActions: stored.pkg.actions.length,
+        boardHead: window.Pokeca.onlineBattle.canonicalHashOfLocal(snap, stored.seat),
+        turnNumber: snap.turnNumber,
+        turnPlayer: snap.turnPlayer,
+        actor,
+        pendingChoice: snap.pendingReferenceChoice?.kind || null,
+        label: document.querySelector('#turn-label')?.textContent || '',
+      };
+    }""")
+
+
+async def wait_online_turn(page, head_hash, turn_number, actor="you", timeout=30000):
+    """Wait until an imported package is actually applied to the board.
+
+    The turn label alone is not a reliable signal: after the file input
+    fires it can still show the pre-import board (for example the guest's
+    "TURN 1 · 相手の番" while the guest holds the initial mulligan
+    choice), so a label-only wait can read a stale turn. Require the
+    stored package head, the live board hash, and the engine actor
+    (pending-choice owner or turn player) to agree instead.
+    """
+    try:
+        await page.wait_for_function(
+            """(expected) => {
+              const stored = (() => { try { return JSON.parse(localStorage.getItem('pokeca-online-session') || 'null'); } catch { return null; } })();
+              const snap = window.PokecaMobile?.port?.getSnapshot?.();
+              if (!stored?.pkg || !snap) return false;
+              if (stored.pkg.headHash !== expected.head) return false;
+              if (window.Pokeca.onlineBattle.canonicalHashOfLocal(snap, stored.seat) !== expected.head) return false;
+              const actor = snap.pendingPrizeSelection?.playerId || snap.pendingReferenceChoice?.playerId || snap.turnPlayer;
+              return snap.turnNumber === expected.turn && actor === expected.actor;
+            }""",
+            arg={"head": head_hash, "turn": turn_number, "actor": actor},
+            timeout=timeout,
+        )
+    except Exception as error:
+        raise AssertionError(
+            f"Online package not applied (head={head_hash}, turn={turn_number}, actor={actor}); "
+            f"engine state: {await online_engine_state(page)}; page state: {await diagnostics(page)}"
+        ) from error
+    state = await online_engine_state(page)
+    assert state["actor"] == actor and state["turnNumber"] == turn_number, state
+    assert state["boardHead"] == head_hash, state
+    assert "通信対戦" in state["label"], state
+    assert ("自分の番" in state["label"]) == (state["turnPlayer"] == "you"), state
+    return state
 
 
 async def close_sheet(page):
     await page.evaluate("(()=>{const s=document.querySelector('#sheet');if(s&&s.open)s.close();})()")
     await page.wait_for_timeout(200)
+
+
+async def open_online_import(page):
+    """Open the online import sheet from the deck list or the battle menu.
+
+    After resolving an initial mulligan choice the guest is left on the
+    battle view, where the deck-list entry is hidden; the battle menu
+    exposes the same import flow.
+    """
+    await close_sheet(page)
+    deck_entry_visible = await page.evaluate(
+        "()=>{const e=document.querySelector('#online-battle-open');"
+        "return !!(e&&(e.offsetWidth||e.offsetHeight||e.getClientRects().length));}"
+    )
+    if deck_entry_visible:
+        await click(page, "#online-battle-open")
+    else:
+        await click(page, "#menu-open")
+        await page.locator("#practice-menu button", has_text="通信対戦（ファイル交換）").click()
+    await click(page, "#online-import")
 
 
 async def download_via(page, sel, name):
@@ -104,26 +229,26 @@ async def main():
         await guest.wait_for_selector("#online-deck-list button", timeout=30000)
         await guest.locator("#online-deck-list button").nth(1).click()
         await placement(guest)
-        await click(guest, "#online-wait-export")
+        # If the host mulliganed more often, the guest first resolves the
+        # bonus-draw choice; recording it opens the export sheet directly.
+        if await resolve_mulligan_choice(guest, "!!document.querySelector('#online-wait-export')"):
+            await guest.wait_for_selector("#online-download", timeout=30000)
+        else:
+            await click(guest, "#online-wait-export")
         acc = await download_via(guest, "#online-download", "accepted.json")
         # Host imports and ends its turn.
-        await close_sheet(host)
-        await click(host, "#online-battle-open")
-        await click(host, "#online-import")
+        await open_online_import(host)
         await host.set_input_files("#online-import-file", acc)
-        await host.wait_for_function("document.querySelector('#turn-label').textContent.includes('通信対戦')", timeout=30000)
-        label = await host.text_content("#turn-label")
-        assert "自分の番" in label, label
+        await wait_online_turn(host, json.loads(Path(acc).read_text())["headHash"], 1)
+        # If the guest mulliganed more often, the host resolves the
+        # bonus-draw choice before the first turn can be played.
+        await resolve_mulligan_choice(host, "!!document.querySelector('#end-turn') && !document.querySelector('#end-turn').disabled")
         await end_turn(host)
         f2 = await download_via(host, "#online-download", "after-host.json")
         # Guest imports and ends its turn.
-        await close_sheet(guest)
-        await click(guest, "#online-battle-open")
-        await click(guest, "#online-import")
+        await open_online_import(guest)
         await guest.set_input_files("#online-import-file", f2)
-        await guest.wait_for_function("document.querySelector('#turn-label').textContent.includes('通信対戦')", timeout=30000)
-        label = await guest.text_content("#turn-label")
-        assert "自分の番" in label, label
+        await wait_online_turn(guest, json.loads(Path(f2).read_text())["headHash"], 2)
         await end_turn(guest)
         f3 = await download_via(guest, "#online-download", "after-guest.json")
         pkg = json.loads(Path(f3).read_text())
@@ -131,16 +256,14 @@ async def main():
         assert pkg["stage"] == "playing"
         # Guest reloads: the online session must reattach.
         await guest.reload(wait_until="load")
-        await guest.wait_for_function("document.querySelector('#turn-label').textContent.includes('通信対戦')", timeout=30000)
+        await wait_online_turn(guest, pkg["headHash"], 3, actor="ai")
         # Host imports the guest's file from the battle menu.
         await close_sheet(host)
         await click(host, "#menu-open")
         await host.locator("#practice-menu button", has_text="通信対戦（ファイル交換）").click()
         await click(host, "#online-import")
         await host.set_input_files("#online-import-file", f3)
-        await host.wait_for_function("document.querySelector('#turn-label').textContent.includes('TURN 3')", timeout=30000)
-        label = await host.text_content("#turn-label")
-        assert "自分の番" in label and "通信対戦" in label, label
+        await wait_online_turn(host, json.loads(Path(f3).read_text())["headHash"], 3)
         assert not herr, herr
         assert not gerr, gerr
         await browser.close()

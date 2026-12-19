@@ -12808,6 +12808,257 @@ module.exports = {
   appendCanonicalAction, applyCanonicalAction, createStepper, applyConcession
 };
 
+},"pokeca_online_realtime":function(require,module,exports){
+'use strict';
+// Realtime online battle protocol (step 2: WebRTC P2P).
+//
+// Transport-agnostic lockstep session logic on top of pokeca_online_battle.
+// The browser layer owns the RTCPeerConnection and moves JSON messages;
+// this module owns signaling payloads and the message protocol:
+//
+//   hello       { matchId, stage, actions, headHash }   sync handshake
+//   invitation  { pkg }                                  host -> guest
+//   accept      { pkg }                                  guest -> host
+//   action      { entry }                                one canonical action
+//   sync        { pkg }                                  full package resync
+//   sync-request{ actions, headHash }                    ask peer for sync
+//
+// Every received action is applied through the canonical controller and
+// its hashAfter must extend the local hash chain; divergence triggers a
+// sync request instead of corrupting the match. Reconnection reuses the
+// hello handshake: the side with more actions sends a sync package, the
+// other side adopts it only if it is a strict extension of its own chain.
+const OB = require('./pokeca_online_battle');
+
+const SIGNAL_FORMAT = 'pokeca-rtc-signal';
+const SIGNAL_VERSION = 1;
+const MESSAGE_FORMAT = 'pokeca-rtc-message';
+const MAX_SIGNAL_BYTES = 64 * 1024;
+const MAX_MESSAGE_BYTES = 2 * 1024 * 1024;
+
+const DEFAULT_ICE_SERVERS = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+];
+// TURN is optional and user-configured (no TURN server is bundled).
+// turn: { urls, username, credential } as in RTCIceServer.
+function buildIceServers(turn) {
+  const servers = DEFAULT_ICE_SERVERS.map(s => ({ urls: [...s.urls] }));
+  if (turn && (typeof turn.urls === 'string' || Array.isArray(turn.urls))) {
+    const urls = Array.isArray(turn.urls) ? turn.urls : [turn.urls];
+    if (urls.length && urls.every(u => typeof u === 'string' && /^turns?:/.test(u))) {
+      servers.push({ urls, username: String(turn.username || ''), credential: String(turn.credential || '') });
+    }
+  }
+  return servers;
+}
+
+// --- Signaling payloads ----------------------------------------------------
+// Manual signaling without a server: the whole SDP (with gathered ICE
+// candidates) travels as one base64url text the players exchange through
+// a share link, a messenger, or copy & paste.
+function toBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fromBase64Url(payload) {
+  if (typeof payload !== 'string' || !/^[A-Za-z0-9_-]+$/.test(payload)) throw Error('RTC_SIGNAL_ENCODING');
+  const padded = payload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - payload.length % 4) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function encodeSignal({ role, sdp, matchId } = {}) {
+  if (!['offer', 'answer'].includes(role)) throw Error('RTC_SIGNAL_ROLE');
+  if (!sdp || sdp.type !== role || typeof sdp.sdp !== 'string' || !sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
+  const body = { format: SIGNAL_FORMAT, version: SIGNAL_VERSION, role, sdp: { type: sdp.type, sdp: sdp.sdp } };
+  if (matchId) body.matchId = String(matchId);
+  const text = toBase64Url(JSON.stringify(body));
+  if (text.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_TOO_LARGE');
+  return text;
+}
+function decodeSignal(text, expectedRole) {
+  if (typeof text !== 'string') throw Error('RTC_SIGNAL_TYPE');
+  // Accept a full share URL or a bare payload.
+  const trimmed = text.trim();
+  const fragment = trimmed.match(/#rtc=([A-Za-z0-9_-]+)/);
+  const payload = fragment ? fragment[1] : trimmed.replace(/^rtc:/, '');
+  if (!payload || payload.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_SIZE');
+  let body;
+  try { body = JSON.parse(fromBase64Url(payload)); } catch { throw Error('RTC_SIGNAL_PARSE'); }
+  if (!body || body.format !== SIGNAL_FORMAT) throw Error('RTC_SIGNAL_FORMAT');
+  if (body.version !== SIGNAL_VERSION) throw Error('RTC_SIGNAL_VERSION:' + body.version);
+  if (!['offer', 'answer'].includes(body.role)) throw Error('RTC_SIGNAL_ROLE');
+  if (expectedRole && body.role !== expectedRole) throw Error('RTC_SIGNAL_ROLE_MISMATCH:' + body.role);
+  if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
+  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null };
+}
+function signalUrl(baseUrl, payload) {
+  return String(baseUrl).replace(/#.*$/, '') + '#rtc=' + payload;
+}
+
+// --- Session protocol ------------------------------------------------------
+const clone = x => JSON.parse(JSON.stringify(x));
+function isExtensionOf(shorter, longer) {
+  if (shorter.matchId !== longer.matchId) return false;
+  if (shorter.initialHash !== longer.initialHash) return false;
+  if (shorter.actions.length > longer.actions.length) return false;
+  return shorter.actions.every((entry, i) => entry.hashAfter === longer.actions[i].hashAfter);
+}
+
+// createSession({ seat, send, onEvent })
+//   seat: 'host' | 'guest'
+//   send(messageObject): transport hook (data channel in the browser)
+//   onEvent(event): { type:'status'|'package'|'error'|'invitation'|'ready', ... }
+// The session owns the canonical package. Local play still goes through
+// the existing UI dispatch; after the UI records an action into the
+// package (appendCanonicalAction), call localPackageUpdated(pkg) so the
+// new action entry is transmitted.
+function createSession({ seat, send, onEvent } = {}) {
+  if (!['host', 'guest'].includes(seat)) throw Error('RTC_SEAT');
+  if (typeof send !== 'function') throw Error('RTC_SEND');
+  const emit = typeof onEvent === 'function' ? onEvent : () => {};
+  let pkg = null;
+  let connected = false;
+  let peerHello = null;
+
+  const transmit = message => {
+    const text = JSON.stringify({ format: MESSAGE_FORMAT, version: 1, ...message });
+    if (text.length > MAX_MESSAGE_BYTES) throw Error('RTC_MESSAGE_TOO_LARGE');
+    send(text);
+  };
+  const helloOf = () => pkg
+    ? { kind: 'hello', matchId: pkg.matchId, stage: pkg.stage, actions: pkg.actions.length, headHash: pkg.headHash }
+    : { kind: 'hello', matchId: null, stage: 'none', actions: 0, headHash: null };
+
+  function adoptPackage(next, reason) {
+    pkg = clone(next);
+    emit({ type: 'package', pkg: clone(pkg), reason });
+  }
+  function requestSync() { transmit({ kind: 'sync-request', actions: pkg ? pkg.actions.length : 0, headHash: pkg ? pkg.headHash : null }); }
+  function sendSync() { if (pkg) transmit({ kind: 'sync', pkg }); }
+
+  // After (re)connecting, both sides hello; the longer chain wins, a
+  // shorter side adopts only a strict extension, equal-length hash
+  // mismatch is reported as divergence (file exchange remains the
+  // manual recovery path).
+  function reconcile(hello) {
+    peerHello = hello;
+    // Host still at invitation stage: the invitation message itself is
+    // on its way (sent when the host reconciles our hello).
+    if (!pkg && hello.stage === 'invitation') return;
+    if (!pkg && hello.matchId) { requestSync(); return; }
+    if (!pkg) return;
+    if (hello.matchId && hello.matchId !== pkg.matchId) { emit({ type: 'error', code: 'RTC_MATCH_MISMATCH' }); return; }
+    if (pkg.stage === 'invitation' && seat === 'host') { transmit({ kind: 'invitation', pkg }); return; }
+    if (hello.actions > pkg.actions.length) { requestSync(); return; }
+    if (hello.actions < pkg.actions.length) { sendSync(); return; }
+    if (hello.headHash && pkg.headHash && hello.headHash !== pkg.headHash) { emit({ type: 'error', code: 'RTC_DIVERGED' }); return; }
+    emit({ type: 'ready', pkg: clone(pkg) });
+  }
+
+  function receiveAction(entry) {
+    if (!pkg || pkg.stage !== 'playing') throw Error('RTC_NOT_PLAYING');
+    if (!entry || entry.seq !== pkg.actions.length + 1) { requestSync(); return; }
+    const player = entry.player;
+    if (player !== (seat === 'host' ? OB.GUEST : OB.HOST)) throw Error('RTC_ACTION_ACTOR');
+    const next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    const applied = next.actions[next.actions.length - 1];
+    if (applied.hashAfter !== entry.hashAfter) { emit({ type: 'error', code: 'RTC_HASH_MISMATCH' }); requestSync(); return; }
+    adoptPackage(next, 'remote-action');
+  }
+
+  return {
+    seat,
+    package: () => (pkg ? clone(pkg) : null),
+    connected: () => connected,
+    setPackage(next) {
+      if (next) OB.validatePackage(next);
+      pkg = next ? clone(next) : null;
+    },
+    // Host: after createInvitation. Guest: after acceptInvitation.
+    announce() {
+      if (!pkg) throw Error('RTC_NO_PACKAGE');
+      if (pkg.stage === 'invitation') transmit({ kind: 'invitation', pkg });
+      else if (seat === 'guest') transmit({ kind: 'accept', pkg });
+      else transmit(helloOf());
+    },
+    onConnected() {
+      connected = true;
+      emit({ type: 'status', status: 'connected' });
+      transmit(helloOf());
+    },
+    onDisconnected() {
+      connected = false;
+      emit({ type: 'status', status: 'disconnected' });
+    },
+    // Called by the UI after it recorded a local action into the package.
+    localPackageUpdated(next) {
+      OB.validatePackage(next);
+      const before = pkg ? pkg.actions.length : 0;
+      pkg = clone(next);
+      for (let i = before; i < pkg.actions.length; i++) {
+        transmit({ kind: 'action', entry: pkg.actions[i] });
+      }
+    },
+    receive(text) {
+      if (typeof text !== 'string' || text.length > MAX_MESSAGE_BYTES) throw Error('RTC_MESSAGE_SIZE');
+      let message;
+      try { message = JSON.parse(text); } catch { throw Error('RTC_MESSAGE_PARSE'); }
+      if (!message || message.format !== MESSAGE_FORMAT) throw Error('RTC_MESSAGE_FORMAT');
+      switch (message.kind) {
+        case 'hello': reconcile(message); return;
+        case 'invitation': {
+          if (seat !== 'guest') throw Error('RTC_INVITATION_SEAT');
+          OB.validatePackage(message.pkg);
+          if (message.pkg.stage !== 'invitation') throw Error('RTC_INVITATION_STAGE');
+          pkg = clone(message.pkg);
+          emit({ type: 'invitation', pkg: clone(pkg) });
+          return;
+        }
+        case 'accept': {
+          if (seat !== 'host') throw Error('RTC_ACCEPT_SEAT');
+          OB.validatePackage(message.pkg);
+          if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          OB.replay(message.pkg);
+          adoptPackage(message.pkg, 'accept');
+          transmit(helloOf());
+          return;
+        }
+        case 'action': receiveAction(message.entry); return;
+        case 'sync-request': sendSync(); return;
+        case 'sync': {
+          OB.validatePackage(message.pkg);
+          if (message.pkg.stage === 'invitation') {
+            if (seat !== 'guest') throw Error('RTC_INVITATION_SEAT');
+            pkg = clone(message.pkg);
+            emit({ type: 'invitation', pkg: clone(pkg) });
+            return;
+          }
+          OB.replay(message.pkg);
+          if (pkg && pkg.stage !== 'invitation' && !isExtensionOf(pkg, message.pkg)) {
+            if (isExtensionOf(message.pkg, pkg)) { sendSync(); return; }
+            emit({ type: 'error', code: 'RTC_DIVERGED' }); return;
+          }
+          adoptPackage(message.pkg, 'sync');
+          transmit(helloOf());
+          return;
+        }
+        default: throw Error('RTC_MESSAGE_KIND:' + message.kind);
+      }
+    }
+  };
+}
+
+module.exports = {
+  SIGNAL_FORMAT, SIGNAL_VERSION, MESSAGE_FORMAT,
+  DEFAULT_ICE_SERVERS, buildIceServers,
+  encodeSignal, decodeSignal, signalUrl,
+  createSession, isExtensionOf
+};
+
 },"pokeca_effect_data":function(require,module,exports){
 module.exports={"dataset":{"schemaVersion":"0.1","dataset":"effect-analysis-proof-01","records":[{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"45164","cardId":"pcg-jp-45164","cardName":"ケルディオ","cardNumber":"SV5K 018/071","regulationMark":"H","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/45164/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"クイックドロー","cost":["水"],"damage":"20","text":"自分の山札を2枚引く。"}]},"effects":[{"effectId":"pcg-jp-45164_attack_quick-draw","source":{"type":"ATTACK","name":"クイックドロー"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"SELF","zone":"DECK"},"commands":[{"order":1,"command":"DAMAGE","amount":20,"target":"OPPONENT_ACTIVE","source":"ATTACK_PRINTED_DAMAGE"},{"order":2,"command":"DRAW","amount":2,"player":"SELF","sourceText":"自分の山札を2枚引く。"}],"duration":{"type":"IMMEDIATE"},"status":"validated"}],"commandsUsed":["DAMAGE","DRAW"],"analysis":{"status":"validated","unresolved":[]},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"50623","cardId":"pcg-jp-50623","cardName":"ラプラス","cardNumber":"M6a 011/103","regulationMark":"J","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/50623/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"のせておよぐ","cost":["無色"],"damage":null,"text":"自分の山札からサポートを1枚選び、相手に見せて、手札に加える。そして山札を切る。"}]},"effects":[{"effectId":"pcg-jp-50623_attack_nosete-oyogu","source":{"type":"ATTACK","name":"のせておよぐ"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"SELF","zone":"DECK","filter":[{"field":"cardType","operator":"EQUALS","value":"SUPPORTER"}],"min":1,"max":1},"commands":[{"order":1,"command":"SEARCH_DECK","player":"SELF","zone":"DECK","filter":[{"field":"cardType","operator":"EQUALS","value":"SUPPORTER"}],"min":1,"max":1,"resultRef":"selected_supporter"},{"order":2,"command":"REVEAL","cardsRef":"selected_supporter","toPlayer":"OPPONENT"},{"order":3,"command":"ADD_TO_HAND","cardsRef":"selected_supporter","player":"SELF","fromZone":"DECK","toZone":"HAND"},{"order":4,"command":"SHUFFLE_DECK","player":"SELF"}],"duration":{"type":"IMMEDIATE"},"status":"validated"}],"commandsUsed":["SEARCH_DECK","REVEAL","ADD_TO_HAND","SHUFFLE_DECK"],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":true,"added":["ADD_TO_HAND"],"reason":"RETURN_TO_HANDは既存領域から手札へ『戻す』意味であり、山札検索で選んだカードを山札から手札へ移動する処理に流用すると移動元と意味が曖昧になるため。"}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"45159","cardId":"pcg-jp-45159","cardName":"ワニノコ","cardNumber":"SV5K 013/071","regulationMark":"H","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/45159/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"かじりつく","cost":["水"],"damage":"10","text":"次の相手の番、このワザを受けたポケモンは、にげられない。"}]},"effects":[{"effectId":"pcg-jp-45159_attack_kajiritsuku","source":{"type":"ATTACK","name":"かじりつく"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"OPPONENT","selector":"ATTACK_RECIPIENT","tracking":{"type":"POKEMON_INSTANCE_ID","bindAs":"attack_recipient"}},"commands":[{"order":1,"command":"DAMAGE","amount":10,"targetRef":"attack_recipient","source":"ATTACK_PRINTED_DAMAGE"},{"order":2,"command":"ADD_STATE","targetRef":"attack_recipient","state":{"stateType":"RETREAT_PROHIBITED","scope":"RETREAT_ACTION_ONLY","blocks":["RETREAT"],"doesNotBlock":["SWITCH","FORCE_SWITCH"]},"duration":{"type":"OPPONENT_NEXT_TURN","startsAt":{"event":"ATTACK_EFFECT_RESOLVED"},"activeDuring":{"turnPlayer":"OPPONENT","occurrence":"NEXT"},"endsAt":{"event":"END_OF_TURN","turnPlayer":"OPPONENT","occurrence":"NEXT"},"remove":{"command":"REMOVE_STATE","stateType":"RETREAT_PROHIBITED","targetRef":"attack_recipient"}}}],"duration":{"type":"MIXED","immediateCommands":[1],"statefulCommands":[2]},"status":"validated"}],"commandsUsed":["DAMAGE","ADD_STATE","REMOVE_STATE"],"stateDefinitionsUsed":[{"stateType":"RETREAT_PROHIBITED","meaning":"対象ポケモンはルール上の『にげる』を実行できない。","scope":"RETREAT_ACTION_ONLY","explicitlyNotEquivalentTo":["SWITCH_PROHIBITED"]}],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":false,"added":[],"changed":[]},"stateDefinitionChange":{"required":true,"added":["RETREAT_PROHIBITED"],"reason":"ADD_STATE/REMOVE_STATEは既存命令で足りるが、『にげられない』をSWITCH禁止と混同しないため、カード非依存の共通状態型が必要。"}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"50384","cardId":"pcg-jp-50384","cardName":"ヤミラミ","cardNumber":"M6 046/076","regulationMark":"J","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/50384/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"attacks":[{"name":"ふきつなめ","cost":["悪","無色"],"damage":null,"text":"相手のポケモン1匹に、ダメカンを5個のせる。"}]},"effects":[{"effectId":"pcg-jp-50384_attack_fukitsuname","source":{"type":"ATTACK","name":"ふきつなめ"},"timing":{"phase":"ATTACK_RESOLUTION","window":"RESOLVE_ATTACK"},"condition":[],"usageLimit":{"type":"ATTACK_RULES"},"mandatory":true,"target":{"player":"OPPONENT","zone":"IN_PLAY","pokemonScope":"ANY_OPPONENT_POKEMON","allowedPositions":["ACTIVE","BENCH"],"min":1,"max":1,"selection":"PLAYER_CHOICE"},"commands":[{"order":1,"command":"PLACE_DAMAGE_COUNTERS","target":{"player":"OPPONENT","pokemonScope":"ANY_OPPONENT_POKEMON","allowedPositions":["ACTIVE","BENCH"],"selectionCount":1},"counterCount":5,"damageEquivalent":50,"executionAuthority":{"canonicalQuantity":"counterCount","canonicalValue":5,"damageEquivalentIsInformational":true},"damagePipeline":{"usesDamageCommand":false,"usesAttackDamageCalculation":false,"applyWeakness":false,"applyResistance":false,"applyDamageModifiers":false,"blockedByPreventDamageOnly":false}}],"duration":{"type":"IMMEDIATE"},"status":"validated"}],"commandsUsed":["PLACE_DAMAGE_COUNTERS"],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":false,"added":[],"changed":[]},"commonDefinitionChange":{"required":false,"added":[],"changed":[]}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true,"damageVsDamageCountersSeparated":true}},{"schemaVersion":"0.1","parserVersion":"0.1","officialCardId":"50639","cardId":"pcg-jp-50639","cardName":"ピカチュウ","cardNumber":"M6a 027/103","regulationMark":"J","source":{"inputDataset":"検証済み423件版","officialPageUrl":"https://www.pokemon-card.com/card-search/details.php/card/50639/regu/XY","catalogVerificationStatus":"verified","readback":"passed","jsonValidation":"passed","officialPageReparse":"passed"},"officialText":{"abilities":[{"name":"みをかくす","text":"このポケモンは、ベンチにいるかぎり、相手のポケモンからワザのダメージや効果を受けない。"}]},"effects":[{"effectId":"pcg-jp-50639_ability_miwokakusu","source":{"type":"ABILITY","name":"みをかくす"},"timing":{"phase":"CONTINUOUS","window":"ALWAYS_CHECK"},"condition":[{"left":"SOURCE_POKEMON_ZONE","operator":"EQUALS","right":"BENCH"}],"usageLimit":{"type":"NONE"},"mandatory":true,"target":{"selector":"SOURCE_POKEMON","tracking":{"type":"POKEMON_INSTANCE_ID","bindAs":"source_pokemon"}},"commands":[{"order":1,"command":"PREVENT_DAMAGE","targetRef":"source_pokemon","sourceFilter":{"controller":"OPPONENT","sourceType":"POKEMON","actionType":"ATTACK"},"damagePipeline":{"prevents":["DAMAGE"],"doesNotAutomaticallyPrevent":["PLACE_DAMAGE_COUNTERS"]}},{"order":2,"command":"PREVENT_EFFECT","targetRef":"source_pokemon","sourceFilter":{"controller":"OPPONENT","sourceType":"POKEMON","actionType":"ATTACK"},"effectScope":"EFFECTS_APPLIED_TO_TARGET_POKEMON","examplesOfCoveredEffectClasses":["PLACE_DAMAGE_COUNTERS","STATUS_CONDITION","ENERGY_MANIPULATION","ZONE_MOVEMENT","OTHER_ATTACK_EFFECT_APPLIED_TO_TARGET"],"doesNotPrevent":["ATTACK_DAMAGE"],"nonAttackSourcesExcluded":["SUPPORTER","ITEM","STADIUM"]}],"duration":{"type":"WHILE_CONDITION_TRUE","condition":{"left":"SOURCE_POKEMON_ZONE","operator":"EQUALS","right":"BENCH"},"deactivatesWhenConditionFalse":true},"status":"validated"}],"commandsUsed":["PREVENT_DAMAGE","PREVENT_EFFECT"],"analysis":{"status":"validated","unresolved":[],"commandSetChange":{"required":true,"added":["PREVENT_EFFECT"],"changed":[],"reason":"PREVENT_DAMAGEはDAMAGE経路だけを防止するため、『ワザの効果を受けない』をPLACE_DAMAGE_COUNTERS等を含めて正確に表現するには、ワザ効果そのものの適用を対象単位で防止する汎用命令が必要。"},"commonDefinitionChange":{"required":false,"added":[],"changed":[]}},"validation":{"schemaValid":true,"officialTextVerified":true,"officialTextMappingVerified":true,"engineReadable":true,"damageAndAttackEffectsSeparated":true,"damageAndDamageCountersSeparated":true}}]},"commandSet":{"schemaVersion":"0.1","commandSetVersion":"0.1","status":"proof-5-confirmed","commands":[{"name":"DRAW","origin":"v0.1-base"},{"name":"SEARCH_DECK","origin":"v0.1-base"},{"name":"SHUFFLE_DECK","origin":"v0.1-base"},{"name":"REVEAL","origin":"v0.1-base"},{"name":"DAMAGE","origin":"v0.1-base"},{"name":"PLACE_DAMAGE_COUNTERS","origin":"v0.1-base"},{"name":"MOVE_DAMAGE_COUNTERS","origin":"v0.1-base"},{"name":"HEAL","origin":"v0.1-base"},{"name":"ATTACH_ENERGY","origin":"v0.1-base"},{"name":"MOVE_ENERGY","origin":"v0.1-base"},{"name":"DISCARD","origin":"v0.1-base"},{"name":"RETURN_TO_HAND","origin":"v0.1-base"},{"name":"RETURN_TO_DECK","origin":"v0.1-base"},{"name":"SWITCH","origin":"v0.1-base"},{"name":"FORCE_SWITCH","origin":"v0.1-base"},{"name":"STATUS_CONDITION","origin":"v0.1-base"},{"name":"MODIFY_DAMAGE","origin":"v0.1-base"},{"name":"PREVENT_DAMAGE","origin":"v0.1-base"},{"name":"MODIFY_RETREAT_COST","origin":"v0.1-base"},{"name":"TAKE_PRIZE","origin":"v0.1-base"},{"name":"COIN_FLIP","origin":"v0.1-base"},{"name":"ABILITY_TRIGGER","origin":"v0.1-base"},{"name":"ADD_STATE","origin":"v0.1-base"},{"name":"REMOVE_STATE","origin":"v0.1-base"},{"name":"ADD_TO_HAND","origin":"proof-02-added","meaning":"指定されたカードを指定元ゾーンから手札へ加える。RETURN_TO_HANDの意味は変更しない。"},{"name":"PREVENT_EFFECT","origin":"proof-05-added","meaning":"sourceFilterに一致する効果が対象へ適用されることを防止する。PREVENT_DAMAGEとは独立。"}],"separationRules":{"DAMAGE_vs_PLACE_DAMAGE_COUNTERS":"strictly_separate","PREVENT_DAMAGE_vs_PREVENT_EFFECT":"strictly_separate","PREVENT_DAMAGE_doesNotAutomaticallyPrevent":["PLACE_DAMAGE_COUNTERS"]}},"stateDefinitions":{"schemaVersion":"0.1","stateDefinitionVersion":"0.1","states":[{"stateType":"RETREAT_PROHIBITED","origin":"proof-03-added","scope":"RETREAT_ACTION_ONLY","meaning":"対象ポケモンはルール上の「にげる」を実行できない。","blocks":["RETREAT"],"doesNotBlock":["SWITCH","FORCE_SWITCH"],"tracking":"POKEMON_INSTANCE_ID","removalCommand":"REMOVE_STATE"}]},"schema":{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"effect_schema_v0_1.json","title":"Pokeca Effect Analysis Schema v0.1","type":"object","required":["schemaVersion","dataset","records"],"properties":{"schemaVersion":{"const":"0.1"},"dataset":{"type":"string"},"records":{"type":"array","items":{"type":"object","required":["schemaVersion","parserVersion","officialCardId","cardId","officialText","effects","commandsUsed","analysis","validation"],"properties":{"schemaVersion":{"const":"0.1"},"parserVersion":{"type":"string"},"officialCardId":{"type":"string","minLength":1},"cardId":{"type":"string","minLength":1},"officialText":{"type":"object"},"effects":{"type":"array","items":{"type":"object","required":["effectId","source","commands","duration","status"],"properties":{"effectId":{"type":"string"},"source":{"type":"object"},"timing":{"type":"object"},"condition":{"type":"array"},"usageLimit":{"type":"object"},"mandatory":{"type":"boolean"},"target":{"type":"object"},"commands":{"type":"array","items":{"type":"object","required":["order","command"],"properties":{"order":{"type":"integer","minimum":1},"command":{"enum":["DRAW","SEARCH_DECK","SHUFFLE_DECK","REVEAL","DAMAGE","PLACE_DAMAGE_COUNTERS","MOVE_DAMAGE_COUNTERS","HEAL","ATTACH_ENERGY","MOVE_ENERGY","DISCARD","RETURN_TO_HAND","RETURN_TO_DECK","SWITCH","FORCE_SWITCH","STATUS_CONDITION","MODIFY_DAMAGE","PREVENT_DAMAGE","MODIFY_RETREAT_COST","TAKE_PRIZE","COIN_FLIP","ABILITY_TRIGGER","ADD_STATE","REMOVE_STATE","ADD_TO_HAND","PREVENT_EFFECT"]}},"additionalProperties":true}},"duration":{"type":"object"},"status":{"enum":["unparsed","needs_review","parsed","validated"]}},"additionalProperties":true}},"commandsUsed":{"type":"array","items":{"enum":["DRAW","SEARCH_DECK","SHUFFLE_DECK","REVEAL","DAMAGE","PLACE_DAMAGE_COUNTERS","MOVE_DAMAGE_COUNTERS","HEAL","ATTACH_ENERGY","MOVE_ENERGY","DISCARD","RETURN_TO_HAND","RETURN_TO_DECK","SWITCH","FORCE_SWITCH","STATUS_CONDITION","MODIFY_DAMAGE","PREVENT_DAMAGE","MODIFY_RETREAT_COST","TAKE_PRIZE","COIN_FLIP","ABILITY_TRIGGER","ADD_STATE","REMOVE_STATE","ADD_TO_HAND","PREVENT_EFFECT"]},"uniqueItems":true},"analysis":{"type":"object","required":["status","unresolved"],"properties":{"status":{"enum":["unparsed","needs_review","parsed","validated"]},"unresolved":{"type":"array"}},"additionalProperties":true},"validation":{"type":"object","required":["schemaValid","officialTextVerified","officialTextMappingVerified","engineReadable"],"properties":{"schemaValid":{"type":"boolean"},"officialTextVerified":{"type":"boolean"},"officialTextMappingVerified":{"type":"boolean"},"engineReadable":{"type":"boolean"}},"additionalProperties":true}},"additionalProperties":true}}},"additionalProperties":true,"engineReadableRules":{"required":["schemaValid == true","officialTextVerified == true","officialTextMappingVerified == true","analysis.unresolved is empty","analysis.status == validated","all commands are defined in effect_command_set_v0_1.json","all referenced common states are defined in effect_state_definitions_v0_1.json","command order is deterministic"],"stopExecutionWhen":["engineReadable != true","analysis.unresolved is not empty","analysis.status is unparsed or needs_review","unknown/undefined command is encountered","unknown/undefined state is encountered"]}}};
 },"pokeca_effect_interpreter":function(require,module,exports){
@@ -14428,4 +14679,4 @@ function createUIPort({getGame, setGame, onChange = () => {}, onSessionChange = 
 }
 module.exports = {createUIPort};
 
-}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,publicTerminalSafety:req('pokeca_ai_port').publicTerminalSafety,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter,onlineBattle:req('pokeca_online_battle')};})();
+}},cache={};function req(name){name=name.replace(/^\.\//,'').replace(/\.js$/,'');if(cache[name])return cache[name].exports;const m={exports:{}};cache[name]=m;defs[name](req,m,m.exports);return m.exports;}window.Pokeca={markLiveCoinGame:req("pokeca_reference_effect_runtime").markLiveCoinGame,resolveReferenceRequest:req("pokeca_selection_constraints").resolve,isSelectionAllowed:req("pokeca_selection_constraints").allows,createReferenceValidationMatch:req('pokeca_reference_validation_adapter').create,getReferenceEffectCoverage:()=>req('pokeca_reference_effect_runtime').coverage(),getReferenceEffectCatalog:(options={})=>JSON.parse(JSON.stringify(options.includeExtensions?req('pokeca_reference_effect_runtime').fullCatalog:req('pokeca_reference_effect_data'))),getReferenceEffectRecord:card=>{const r=req('pokeca_reference_effect_runtime').record(card);return r?JSON.parse(JSON.stringify(r)):null;},createUIPort:req('pokeca_ui_port').createUIPort,createPracticeGame:req('pokeca_practice_game').createPracticeGame,listPracticeScenarios:req('pokeca_practice_game').listPracticeScenarios,getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,publicTerminalSafety:req('pokeca_ai_port').publicTerminalSafety,chooseAndDispatch:req('pokeca_ai_port').chooseAndDispatch,runAITurn:req('pokeca_ai_turn').runAITurn,chooseBaseline:req('pokeca_ai_baseline_policy').chooseBaseline,choosePreparationCandidate:req('pokeca_ai_baseline_policy').choosePreparationCandidate,chooseStandardCandidate:req('pokeca_ai_baseline_policy').chooseStandardCandidate,chooseStrategicCandidate:req('pokeca_ai_strategy').chooseStrategicCandidate,chooseTacticalCandidate:req('pokeca_ai_strategy').chooseTacticalCandidate,chooseTeacherProCandidate:req('pokeca_ai_strategy').chooseTeacherProCandidate,getStrategicDecisionReceipt:req('pokeca_ai_strategy').getStrategicDecisionReceipt,applyOpeningPlacement:req('pokeca_ai_strategy').applyOpeningPlacement,createMatchFromVerifiedDecks:req('pokeca_match_setup').createMatchFromVerifiedDecks,createDemoMatch:req('pokeca_demo_match').createDemoMatch,createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter,onlineBattle:req('pokeca_online_battle'),onlineRealtime:req('pokeca_online_realtime')};})();
