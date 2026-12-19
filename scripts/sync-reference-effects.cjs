@@ -105,7 +105,9 @@ replaceOnceOrPresent(
 // Restore the previously verified AI gateway on every regeneration, including after main updates.
 put('pokeca_ai_port',fs.readFileSync('engine/pokeca_ai_port.cjs','utf8'));
 put('pokeca_online_battle',fs.readFileSync('engine/pokeca_online_battle.cjs','utf8'));
-replaceOnceOrPresent("createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};","createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter,onlineBattle:req('pokeca_online_battle')};");
+put('pokeca_online_realtime',fs.readFileSync('engine/pokeca_online_realtime.cjs','utf8'));
+if(!bundle.includes("onlineBattle:req('pokeca_online_battle')"))replaceOnceOrPresent("createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter};","createDeckImportAdapter:req('pokeca_deck_import').createDeckImportAdapter,onlineBattle:req('pokeca_online_battle')};");
+if(!bundle.includes("onlineRealtime:req('pokeca_online_realtime')"))replaceOnceOrPresent("onlineBattle:req('pokeca_online_battle')};","onlineBattle:req('pokeca_online_battle'),onlineRealtime:req('pokeca_online_realtime')};");
 replaceOnceOrPresent("getLegalActions:req('pokeca_ai_port').getLegalActions,","getLegalActions:req('pokeca_ai_port').getLegalActions,getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,");
 replaceOnceOrPresent("getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,","getAIPolicyOptions:req('pokeca_ai_port').getAIPolicyOptions,publicTerminalSafety:req('pokeca_ai_port').publicTerminalSafety,");
 // Preserve pending simultaneous-KO prize transaction and defer terminal resolution to the reference runtime.

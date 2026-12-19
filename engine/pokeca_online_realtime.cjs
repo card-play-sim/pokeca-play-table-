@@ -1,0 +1,249 @@
+'use strict';
+// Realtime online battle protocol (step 2: WebRTC P2P).
+//
+// Transport-agnostic lockstep session logic on top of pokeca_online_battle.
+// The browser layer owns the RTCPeerConnection and moves JSON messages;
+// this module owns signaling payloads and the message protocol:
+//
+//   hello       { matchId, stage, actions, headHash }   sync handshake
+//   invitation  { pkg }                                  host -> guest
+//   accept      { pkg }                                  guest -> host
+//   action      { entry }                                one canonical action
+//   sync        { pkg }                                  full package resync
+//   sync-request{ actions, headHash }                    ask peer for sync
+//
+// Every received action is applied through the canonical controller and
+// its hashAfter must extend the local hash chain; divergence triggers a
+// sync request instead of corrupting the match. Reconnection reuses the
+// hello handshake: the side with more actions sends a sync package, the
+// other side adopts it only if it is a strict extension of its own chain.
+const OB = require('./pokeca_online_battle');
+
+const SIGNAL_FORMAT = 'pokeca-rtc-signal';
+const SIGNAL_VERSION = 1;
+const MESSAGE_FORMAT = 'pokeca-rtc-message';
+const MAX_SIGNAL_BYTES = 64 * 1024;
+const MAX_MESSAGE_BYTES = 2 * 1024 * 1024;
+
+const DEFAULT_ICE_SERVERS = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+];
+// TURN is optional and user-configured (no TURN server is bundled).
+// turn: { urls, username, credential } as in RTCIceServer.
+function buildIceServers(turn) {
+  const servers = DEFAULT_ICE_SERVERS.map(s => ({ urls: [...s.urls] }));
+  if (turn && (typeof turn.urls === 'string' || Array.isArray(turn.urls))) {
+    const urls = Array.isArray(turn.urls) ? turn.urls : [turn.urls];
+    if (urls.length && urls.every(u => typeof u === 'string' && /^turns?:/.test(u))) {
+      servers.push({ urls, username: String(turn.username || ''), credential: String(turn.credential || '') });
+    }
+  }
+  return servers;
+}
+
+// --- Signaling payloads ----------------------------------------------------
+// Manual signaling without a server: the whole SDP (with gathered ICE
+// candidates) travels as one base64url text the players exchange through
+// a share link, a messenger, or copy & paste.
+function toBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fromBase64Url(payload) {
+  if (typeof payload !== 'string' || !/^[A-Za-z0-9_-]+$/.test(payload)) throw Error('RTC_SIGNAL_ENCODING');
+  const padded = payload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - payload.length % 4) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function encodeSignal({ role, sdp, matchId } = {}) {
+  if (!['offer', 'answer'].includes(role)) throw Error('RTC_SIGNAL_ROLE');
+  if (!sdp || sdp.type !== role || typeof sdp.sdp !== 'string' || !sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
+  const body = { format: SIGNAL_FORMAT, version: SIGNAL_VERSION, role, sdp: { type: sdp.type, sdp: sdp.sdp } };
+  if (matchId) body.matchId = String(matchId);
+  const text = toBase64Url(JSON.stringify(body));
+  if (text.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_TOO_LARGE');
+  return text;
+}
+function decodeSignal(text, expectedRole) {
+  if (typeof text !== 'string') throw Error('RTC_SIGNAL_TYPE');
+  // Accept a full share URL or a bare payload.
+  const trimmed = text.trim();
+  const fragment = trimmed.match(/#rtc=([A-Za-z0-9_-]+)/);
+  const payload = fragment ? fragment[1] : trimmed.replace(/^rtc:/, '');
+  if (!payload || payload.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_SIZE');
+  let body;
+  try { body = JSON.parse(fromBase64Url(payload)); } catch { throw Error('RTC_SIGNAL_PARSE'); }
+  if (!body || body.format !== SIGNAL_FORMAT) throw Error('RTC_SIGNAL_FORMAT');
+  if (body.version !== SIGNAL_VERSION) throw Error('RTC_SIGNAL_VERSION:' + body.version);
+  if (!['offer', 'answer'].includes(body.role)) throw Error('RTC_SIGNAL_ROLE');
+  if (expectedRole && body.role !== expectedRole) throw Error('RTC_SIGNAL_ROLE_MISMATCH:' + body.role);
+  if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
+  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null };
+}
+function signalUrl(baseUrl, payload) {
+  return String(baseUrl).replace(/#.*$/, '') + '#rtc=' + payload;
+}
+
+// --- Session protocol ------------------------------------------------------
+const clone = x => JSON.parse(JSON.stringify(x));
+function isExtensionOf(shorter, longer) {
+  if (shorter.matchId !== longer.matchId) return false;
+  if (shorter.initialHash !== longer.initialHash) return false;
+  if (shorter.actions.length > longer.actions.length) return false;
+  return shorter.actions.every((entry, i) => entry.hashAfter === longer.actions[i].hashAfter);
+}
+
+// createSession({ seat, send, onEvent })
+//   seat: 'host' | 'guest'
+//   send(messageObject): transport hook (data channel in the browser)
+//   onEvent(event): { type:'status'|'package'|'error'|'invitation'|'ready', ... }
+// The session owns the canonical package. Local play still goes through
+// the existing UI dispatch; after the UI records an action into the
+// package (appendCanonicalAction), call localPackageUpdated(pkg) so the
+// new action entry is transmitted.
+function createSession({ seat, send, onEvent } = {}) {
+  if (!['host', 'guest'].includes(seat)) throw Error('RTC_SEAT');
+  if (typeof send !== 'function') throw Error('RTC_SEND');
+  const emit = typeof onEvent === 'function' ? onEvent : () => {};
+  let pkg = null;
+  let connected = false;
+  let peerHello = null;
+
+  const transmit = message => {
+    const text = JSON.stringify({ format: MESSAGE_FORMAT, version: 1, ...message });
+    if (text.length > MAX_MESSAGE_BYTES) throw Error('RTC_MESSAGE_TOO_LARGE');
+    send(text);
+  };
+  const helloOf = () => pkg
+    ? { kind: 'hello', matchId: pkg.matchId, stage: pkg.stage, actions: pkg.actions.length, headHash: pkg.headHash }
+    : { kind: 'hello', matchId: null, stage: 'none', actions: 0, headHash: null };
+
+  function adoptPackage(next, reason) {
+    pkg = clone(next);
+    emit({ type: 'package', pkg: clone(pkg), reason });
+  }
+  function requestSync() { transmit({ kind: 'sync-request', actions: pkg ? pkg.actions.length : 0, headHash: pkg ? pkg.headHash : null }); }
+  function sendSync() { if (pkg) transmit({ kind: 'sync', pkg }); }
+
+  // After (re)connecting, both sides hello; the longer chain wins, a
+  // shorter side adopts only a strict extension, equal-length hash
+  // mismatch is reported as divergence (file exchange remains the
+  // manual recovery path).
+  function reconcile(hello) {
+    peerHello = hello;
+    // Host still at invitation stage: the invitation message itself is
+    // on its way (sent when the host reconciles our hello).
+    if (!pkg && hello.stage === 'invitation') return;
+    if (!pkg && hello.matchId) { requestSync(); return; }
+    if (!pkg) return;
+    if (hello.matchId && hello.matchId !== pkg.matchId) { emit({ type: 'error', code: 'RTC_MATCH_MISMATCH' }); return; }
+    if (pkg.stage === 'invitation' && seat === 'host') { transmit({ kind: 'invitation', pkg }); return; }
+    if (hello.actions > pkg.actions.length) { requestSync(); return; }
+    if (hello.actions < pkg.actions.length) { sendSync(); return; }
+    if (hello.headHash && pkg.headHash && hello.headHash !== pkg.headHash) { emit({ type: 'error', code: 'RTC_DIVERGED' }); return; }
+    emit({ type: 'ready', pkg: clone(pkg) });
+  }
+
+  function receiveAction(entry) {
+    if (!pkg || pkg.stage !== 'playing') throw Error('RTC_NOT_PLAYING');
+    if (!entry || entry.seq !== pkg.actions.length + 1) { requestSync(); return; }
+    const player = entry.player;
+    if (player !== (seat === 'host' ? OB.GUEST : OB.HOST)) throw Error('RTC_ACTION_ACTOR');
+    const next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    const applied = next.actions[next.actions.length - 1];
+    if (applied.hashAfter !== entry.hashAfter) { emit({ type: 'error', code: 'RTC_HASH_MISMATCH' }); requestSync(); return; }
+    adoptPackage(next, 'remote-action');
+  }
+
+  return {
+    seat,
+    package: () => (pkg ? clone(pkg) : null),
+    connected: () => connected,
+    setPackage(next) {
+      if (next) OB.validatePackage(next);
+      pkg = next ? clone(next) : null;
+    },
+    // Host: after createInvitation. Guest: after acceptInvitation.
+    announce() {
+      if (!pkg) throw Error('RTC_NO_PACKAGE');
+      if (pkg.stage === 'invitation') transmit({ kind: 'invitation', pkg });
+      else if (seat === 'guest') transmit({ kind: 'accept', pkg });
+      else transmit(helloOf());
+    },
+    onConnected() {
+      connected = true;
+      emit({ type: 'status', status: 'connected' });
+      transmit(helloOf());
+    },
+    onDisconnected() {
+      connected = false;
+      emit({ type: 'status', status: 'disconnected' });
+    },
+    // Called by the UI after it recorded a local action into the package.
+    localPackageUpdated(next) {
+      OB.validatePackage(next);
+      const before = pkg ? pkg.actions.length : 0;
+      pkg = clone(next);
+      for (let i = before; i < pkg.actions.length; i++) {
+        transmit({ kind: 'action', entry: pkg.actions[i] });
+      }
+    },
+    receive(text) {
+      if (typeof text !== 'string' || text.length > MAX_MESSAGE_BYTES) throw Error('RTC_MESSAGE_SIZE');
+      let message;
+      try { message = JSON.parse(text); } catch { throw Error('RTC_MESSAGE_PARSE'); }
+      if (!message || message.format !== MESSAGE_FORMAT) throw Error('RTC_MESSAGE_FORMAT');
+      switch (message.kind) {
+        case 'hello': reconcile(message); return;
+        case 'invitation': {
+          if (seat !== 'guest') throw Error('RTC_INVITATION_SEAT');
+          OB.validatePackage(message.pkg);
+          if (message.pkg.stage !== 'invitation') throw Error('RTC_INVITATION_STAGE');
+          pkg = clone(message.pkg);
+          emit({ type: 'invitation', pkg: clone(pkg) });
+          return;
+        }
+        case 'accept': {
+          if (seat !== 'host') throw Error('RTC_ACCEPT_SEAT');
+          OB.validatePackage(message.pkg);
+          if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
+          OB.replay(message.pkg);
+          adoptPackage(message.pkg, 'accept');
+          transmit(helloOf());
+          return;
+        }
+        case 'action': receiveAction(message.entry); return;
+        case 'sync-request': sendSync(); return;
+        case 'sync': {
+          OB.validatePackage(message.pkg);
+          if (message.pkg.stage === 'invitation') {
+            if (seat !== 'guest') throw Error('RTC_INVITATION_SEAT');
+            pkg = clone(message.pkg);
+            emit({ type: 'invitation', pkg: clone(pkg) });
+            return;
+          }
+          OB.replay(message.pkg);
+          if (pkg && pkg.stage !== 'invitation' && !isExtensionOf(pkg, message.pkg)) {
+            if (isExtensionOf(message.pkg, pkg)) { sendSync(); return; }
+            emit({ type: 'error', code: 'RTC_DIVERGED' }); return;
+          }
+          adoptPackage(message.pkg, 'sync');
+          transmit(helloOf());
+          return;
+        }
+        default: throw Error('RTC_MESSAGE_KIND:' + message.kind);
+      }
+    }
+  };
+}
+
+module.exports = {
+  SIGNAL_FORMAT, SIGNAL_VERSION, MESSAGE_FORMAT,
+  DEFAULT_ICE_SERVERS, buildIceServers,
+  encodeSignal, decodeSignal, signalUrl,
+  createSession, isExtensionOf
+};

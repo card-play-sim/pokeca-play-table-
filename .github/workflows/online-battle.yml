@@ -1,17 +1,20 @@
-name: Online battle (file-exchange lockstep)
+name: Online battle (file-exchange and realtime lockstep)
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - 'engine/pokeca_online_battle.cjs'
+      - 'engine/pokeca_online_realtime.cjs'
       - 'tests/online-battle-async.test.cjs'
+      - 'tests/online-battle-realtime.test.cjs'
       - 'tests/test_online_battle_browser.py'
+      - 'tests/test_online_realtime_browser.py'
       - 'ui/mobile.js'
       - 'ui/engine.bundle.js'
       - 'scripts/sync-reference-effects.cjs'
       - '.github/workflows/online-battle.yml'
   push:
-    branches: [research/online-battle-20261219]
+    branches: [research/online-battle-20261219, research/online-battle-realtime-20261219]
 permissions:
   contents: read
 jobs:
@@ -26,8 +29,10 @@ jobs:
       - name: Online battle engine verification
         run: |
           node --check engine/pokeca_online_battle.cjs
+          node --check engine/pokeca_online_realtime.cjs
           node --check ui/mobile.js
           node --test tests/online-battle-async.test.cjs
+          node --test tests/online-battle-realtime.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
       - uses: actions/setup-python@v5
@@ -41,6 +46,7 @@ jobs:
         run: |
           python -m http.server 8765 --bind 127.0.0.1 >/tmp/online-server.log 2>&1 &
           python tests/test_online_battle_browser.py
+          python tests/test_online_realtime_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
