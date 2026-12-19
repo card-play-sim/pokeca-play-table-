@@ -11,6 +11,8 @@ on:
       - 'tests/return-energy-spread-selection.test.cjs'
       - 'tests/online-battle-realtime-guest-ko.test.cjs'
       - 'tests/online-battle-seat-symmetry.test.cjs'
+      - 'tests/online-battle-cursed-bomb.test.cjs'
+      - 'tests/online-battle-ko-paths.test.cjs'
       - 'engine/pokeca_reference_effect_runtime.cjs'
       - 'engine/pokeca_selection_constraints.cjs'
       - 'tests/test_online_battle_browser.py'
@@ -44,6 +46,8 @@ jobs:
           node --test tests/return-energy-spread-selection.test.cjs
           node --test tests/online-battle-realtime-guest-ko.test.cjs
           node --test tests/online-battle-seat-symmetry.test.cjs
+          node --test tests/online-battle-cursed-bomb.test.cjs
+          node --test tests/online-battle-ko-paths.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
       - uses: actions/setup-python@v5
