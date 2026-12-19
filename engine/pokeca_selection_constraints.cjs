@@ -9,6 +9,16 @@ function allows(candidates,ids,rules=[]){
   if(!rule||typeof rule!=='object')return false;
   if(rule.kind==='distinct')return new Set(chosen.map(c=>c[rule.field])).size===chosen.length;
   if(rule.kind==='maxWhen')return Number.isInteger(rule.max)&&rule.max>=0&&(!chosen.some(c=>c[rule.field]===rule.equals)||chosen.length<=rule.max);
+  // Exact Energy-unit selection: a set is a legal prefix while its units are
+  // still below the target, and a legal final set once it reaches the target
+  // with every card necessary (multi-unit Energy counts by units, not cards).
+  if(rule.kind==='exactUnits'){
+   if(!Number.isInteger(rule.target)||rule.target<0)return false;
+   const units=chosen.map(c=>c[rule.field]);
+   if(units.some(n=>!Number.isFinite(n)||n<0))return false;
+   const sum=units.reduce((s,n)=>s+n,0);
+   return sum<rule.target||units.every(n=>sum-n<rule.target);
+  }
   return false; // Unknown semantics must fail closed.
  });
 }
