@@ -59,11 +59,15 @@ function fromBase64Url(payload) {
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return new TextDecoder().decode(bytes);
 }
-function encodeSignal({ role, sdp, matchId } = {}) {
+function encodeSignal({ role, sdp, matchId, offerId } = {}) {
   if (!['offer', 'answer'].includes(role)) throw Error('RTC_SIGNAL_ROLE');
   if (!sdp || sdp.type !== role || typeof sdp.sdp !== 'string' || !sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
   const body = { format: SIGNAL_FORMAT, version: SIGNAL_VERSION, role, sdp: { type: sdp.type, sdp: sdp.sdp } };
   if (matchId) body.matchId = String(matchId);
+  // offerId identifies one invitation generation: an answer created for an
+  // older offer (regenerated invitation, double import) must be rejected
+  // with guidance instead of a raw RTCPeerConnection state error.
+  if (offerId) body.offerId = String(offerId);
   const text = toBase64Url(JSON.stringify(body));
   if (text.length > MAX_SIGNAL_BYTES) throw Error('RTC_SIGNAL_TOO_LARGE');
   return text;
@@ -82,7 +86,24 @@ function decodeSignal(text, expectedRole) {
   if (!['offer', 'answer'].includes(body.role)) throw Error('RTC_SIGNAL_ROLE');
   if (expectedRole && body.role !== expectedRole) throw Error('RTC_SIGNAL_ROLE_MISMATCH:' + body.role);
   if (!body.sdp || body.sdp.type !== body.role || typeof body.sdp.sdp !== 'string' || !body.sdp.sdp.includes('m=application')) throw Error('RTC_SIGNAL_SDP');
-  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null };
+  return { role: body.role, sdp: { type: body.sdp.type, sdp: body.sdp.sdp }, matchId: body.matchId || null, offerId: body.offerId || null };
+}
+// Guard for applying a guest answer on the host. Returns a plain-Japanese
+// guidance message when the answer must not be applied, or null when it is
+// safe to call setRemoteDescription. Applying an answer outside
+// 'have-local-offer' (double import, stale invitation) otherwise throws a
+// raw English RTCPeerConnection state error.
+function answerApplicationError({ signalingState, expectedMatchId, signalMatchId, expectedOfferId, signalOfferId } = {}) {
+  if (signalMatchId && expectedMatchId && signalMatchId !== expectedMatchId) {
+    return 'この応答は別の対戦への応答です。現在の招待リンクに対する応答を取り込んでください';
+  }
+  if (expectedOfferId && signalOfferId !== expectedOfferId) {
+    return 'この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください';
+  }
+  if (signalingState !== 'have-local-offer') {
+    return 'この応答は取り込み済みか、古い招待への応答です。新しい招待を作り直してください';
+  }
+  return null;
 }
 function signalUrl(baseUrl, payload) {
   return String(baseUrl).replace(/#.*$/, '') + '#rtc=' + payload;
@@ -112,6 +133,7 @@ function createSession({ seat, send, onEvent } = {}) {
   let pkg = null;
   let connected = false;
   let peerHello = null;
+  let lastFailedSyncHead = null;
 
   const transmit = message => {
     const text = JSON.stringify({ format: MESSAGE_FORMAT, version: 1, ...message });
@@ -153,7 +175,16 @@ function createSession({ seat, send, onEvent } = {}) {
     if (!entry || entry.seq !== pkg.actions.length + 1) { requestSync(); return; }
     const player = entry.player;
     if (player !== (seat === 'host' ? OB.GUEST : OB.HOST)) throw Error('RTC_ACTION_ACTOR');
-    const next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    let next;
+    try {
+      next = OB.applyCanonicalAction(pkg, player, entry.action, entry.at || null);
+    } catch (error) {
+      // A replay failure (e.g. ONLINE_HASH_MISMATCH) must surface as a sync
+      // error and trigger a resync, never vanish silently.
+      emit({ type: 'error', code: 'RTC_ACTION_REJECTED', message: error.message });
+      requestSync();
+      return;
+    }
     const applied = next.actions[next.actions.length - 1];
     if (applied.hashAfter !== entry.hashAfter) { emit({ type: 'error', code: 'RTC_HASH_MISMATCH' }); requestSync(); return; }
     adoptPackage(next, 'remote-action');
@@ -211,7 +242,13 @@ function createSession({ seat, send, onEvent } = {}) {
           if (seat !== 'host') throw Error('RTC_ACCEPT_SEAT');
           OB.validatePackage(message.pkg);
           if (!pkg || message.pkg.matchId !== pkg.matchId) throw Error('RTC_MATCH_MISMATCH');
-          OB.replay(message.pkg);
+          try {
+            OB.replay(message.pkg);
+          } catch (error) {
+            emit({ type: 'error', code: 'RTC_SYNC_REJECTED', message: error.message });
+            requestSync();
+            return;
+          }
           adoptPackage(message.pkg, 'accept');
           transmit(helloOf());
           return;
@@ -226,7 +263,18 @@ function createSession({ seat, send, onEvent } = {}) {
             emit({ type: 'invitation', pkg: clone(pkg) });
             return;
           }
-          OB.replay(message.pkg);
+          try {
+            OB.replay(message.pkg);
+          } catch (error) {
+            emit({ type: 'error', code: 'RTC_SYNC_REJECTED', message: error.message });
+            // Ask once per failing head; re-requesting the identical chain
+            // would loop. A new head (peer moved on) may retry.
+            if (message.pkg.headHash !== lastFailedSyncHead) {
+              lastFailedSyncHead = message.pkg.headHash;
+              requestSync();
+            }
+            return;
+          }
           if (pkg && pkg.stage !== 'invitation' && !isExtensionOf(pkg, message.pkg)) {
             if (isExtensionOf(message.pkg, pkg)) { sendSync(); return; }
             emit({ type: 'error', code: 'RTC_DIVERGED' }); return;
@@ -244,6 +292,6 @@ function createSession({ seat, send, onEvent } = {}) {
 module.exports = {
   SIGNAL_FORMAT, SIGNAL_VERSION, MESSAGE_FORMAT,
   DEFAULT_ICE_SERVERS, buildIceServers,
-  encodeSignal, decodeSignal, signalUrl,
+  encodeSignal, decodeSignal, signalUrl, answerApplicationError,
   createSession, isExtensionOf
 };
