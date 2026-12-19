@@ -11,6 +11,9 @@ const basicTypes=['草','炎','水','雷','超','闘','悪','鋼'];
 const unresolved=new Set();
 const passive=new Set(['PASSIVE_ACTIVE_HIT_DISCARD_ENERGY','PASSIVE_ACTIVE_KO_ENERGY_ROUTE','PASSIVE_TEAM_KO_ENERGY_RETURN','PASSIVE_HIT_NAMED_BENCH','PASSIVE_OPENING_ACTIVE_EXCEPTION','PASSIVE_DECK_DISCARD_REACTION','PASSIVE_ATTACK_KO_RETURN_POKEMON','PASSIVE_KO_SEARCH','PASSIVE_BASIC_ENERGY_MULTIPLIER','PASSIVE_OPPONENT_HAND_EVOLUTION_COUNTERS','PASSIVE_ACTIVE_POKEMON_HAND_LOCK','PASSIVE_ACE_SPEC_HAND_LOCK','PASSIVE_OPPONENT_ACTIVE_HEAL_LOCK','PASSIVE_TERA_NAMED_COST','PASSIVE_BENCH_ATTACK_BOOST','PASSIVE_RETREAT_COIN','PASSIVE_WEAKNESS_MULTIPLIER','PASSIVE_TRAINER_EFFECT_IMMUNITY','PASSIVE_OPPONENT_RETURN_LOCK','PASSIVE_MIGHTY_SOUL_ENTRY_RESTRICTION','PASSIVE_ROTOM_TOOL_CAP','PASSIVE_FIELD_DUAL_TYPE','PASSIVE_SYNC_TYPES','PASSIVE_NAMED_TEAM_COST','PASSIVE_STAGE_TWO_BENCH_SUPPRESSION','PASSIVE_MIN_DAMAGE_IMMUNITY','PASSIVE_COUNTER_MOVE_PREVENTION','PASSIVE_HAND_ENERGY_REACTION','PASSIVE_ACTIVE_KNOCKOUT_COIN_PRIZE','PASSIVE_EVOLUTION_ATTACKS','PASSIVE_OPPONENT_SWITCH_REACTION','PASSIVE_TEAM_ATTACK_PROTECTION','PASSIVE_CHECKUP_POISON_BOOST','PASSIVE_CHECKUP_BURN_BOOST','PASSIVE_STATUS_IMMUNITY','PASSIVE_ATTACK_PRIZE_REDUCTION','PASSIVE_RULE_ABILITY_SUPPRESSION','PASSIVE_ALTERNATE_EVOLUTION','PASSIVE_ATTACK_PRIZE_BONUS','PASSIVE_EARLY_ATTACK','PASSIVE_EARLY_EVOLUTION','PASSIVE_STADIUM_REPEAT_ATTACK','PASSIVE_SELF_KNOCKOUT_ABILITY_SUPPRESSION','PASSIVE_CHECKUP_COUNTERS','PASSIVE_CHECKUP_SLEEP_HEAL','PASSIVE_OPPONENT_EFFECT_IMMUNITY','PASSIVE_COIN_DAMAGE_GUARD','PASSIVE_COIN_KO_SURVIVAL','PASSIVE_ACTIVE_HIT_RETALIATION','PASSIVE_IGNORE_ACTIVE_DEFENSE','PASSIVE_FULL_HP_SURVIVAL','SKYLINE','FAIRY_ZONE','BENCH_NON_RULE_PROTECTION','BENCH_DAMAGE_PROTECTION','PASSIVE_INCOMING_ATTACK_DAMAGE_REDUCTION','PASSIVE_CONTEXT_ATTACK_GATE','PASSIVE_ROCKET_TEAM_ATTACK_GATE','ACTIVE_OPPONENT_ABILITY_SUPPRESSION','PASSIVE_TYPED_ATTACK_IMMUNITY','PASSIVE_NAMED_PRIZE_DISCOUNT','PASSIVE_CONTEXT_COST_DISCOUNT','PASSIVE_TEAM_ATTACK_BOOST','PASSIVE_EMPTY_ENERGY_RETREAT','PASSIVE_TYPED_TEAM_RETREAT','PASSIVE_OPPONENT_RETREAT_INCREASE','PASSIVE_DYNAMIC_MAX_HP','PASSIVE_CONDITIONAL_RETREAT','PASSIVE_CONDITIONAL_DAMAGE','PASSIVE_ENERGY_TEAM_REDUCTION','PASSIVE_OPPONENT_ATTACK_REDUCTION','PASSIVE_ACTIVE_TRAINER_LOCK','PASSIVE_TEAM_MAX_HP']);
 const functions=()=>({Effects:require('./pokeca_effect_service'),Core:require('./pokeca_engine_core')});
+// Planning-only damage estimate shared with the AI strategy module; the
+// bundle resolves extensionless names while Node needs the .cjs suffix.
+function strategyDamageEstimate(attack){try{return require('./pokeca_ai_strategy.cjs').printedDamageEstimate(attack);}catch(_){return require('./pokeca_ai_strategy').printedDamageEstimate(attack);}}
 function current(card){return card?.evolutionCards?.length?card.evolutionCards.at(-1):card;}
 function fossilInPlay(card){return !!card?.referenceFossilBase&&!card.evolutionCards?.length;}
 function fossilFieldRecord(r){
@@ -6660,7 +6663,7 @@ function completeAction(g,actor,option){
     // Only demand for actual printed, single-type attacks is counted.
     const need=c=>{
      const units=energyUnits(c).filter(u=>u.includes(plan.type)).length;
-     const cost=Math.max(0,...(record(c)?.attacks||[]).filter(a=>a.cost?.length&&a.cost.every(t=>t===plan.type)&&Number(a.damage)>0&&!a.plan?.costOverride).map(a=>a.cost.length));
+     const cost=Math.max(0,...(record(c)?.attacks||[]).filter(a=>a.cost?.length&&a.cost.every(t=>t===plan.type)&&strategyDamageEstimate(a).damage>0&&!a.plan?.costOverride).map(a=>a.cost.length));
      return Math.max(0,cost-units);
     };
     const allocations=[];

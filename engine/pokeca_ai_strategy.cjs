@@ -6,6 +6,132 @@ const prizes = card => card?.prizeCount ?? 1;
 const colorless = type => type === '無色' || type === 'C';
 const field = side => [side.active, ...side.bench].filter(Boolean);
 
+// Printed damage is a planning estimate only. Symbol notations ("70×",
+// "200+", "250-") and text-only damage are converted to the damage a
+// typical midgame board produces, so main-attacker routes are not silently
+// dropped by numeric parsing (Number("70×") is NaN). Actual battle damage
+// still comes from the reference runtime's exact preview. The estimate is
+// derived from the notation and the plan's mechanic class, never from card
+// names. Typical counts are midgame expectations: coin flips use their
+// mathematical expectation, count-based damage uses a typical count.
+// damage-estimate-block:start (tests slice this block together with publicWeightedBoard)
+const TYPICAL_COUNTS={fieldBasic:3,bothActiveEnergy:4,teamEnergy:5,bothTeamEnergy:8,ownEnergy:3,opponentEnergy:3,
+ bench:3,counters:3,hand:4,handSubset:2,prizesTaken:2,opponentEx:2,retreat:1.5,rare:1,field:4,discard:3,default:2};
+function typicalCount(metric,overrides){
+ const t={...TYPICAL_COUNTS,...(overrides||{})},m=String(metric||'');
+ if(m==='fieldBasic')return t.fieldBasic;
+ if(m==='bothActiveEnergy')return t.bothActiveEnergy;
+ if(m==='bothTeamEnergy')return t.bothTeamEnergy;
+ if(/NamedTeamEnergy$/.test(m))return 3;
+ if(m==='opponentTeamEnergy')return 3;
+ if(/TeamEnergy$/.test(m))return t.teamEnergy;
+ if(m==='ownEnergy'||m==='ownAttachedBasicCards')return t.ownEnergy;
+ if(m==='opponentEnergy')return t.opponentEnergy;
+ if(m==='opponentRetreat')return t.retreat;
+ if(/Counters?$/.test(m))return t.counters;
+ if(/PrizesTaken$/.test(m))return t.prizesTaken;
+ if(/^opponent.*Ex(V)?Count$/.test(m))return t.opponentEx;
+ if(/Hand(Trainer|Energy)Count$/.test(m))return t.handSubset;
+ if(/Hand$/.test(m))return t.hand;
+ if(/Prism|Named|NameContains|TeamName|BenchMega|BenchNamed|BenchNameContains|AttachedSpecial|BenchMaxHp|DiscardNamed|DiscardPrism|DiscardSupporter|DamagedNameContains/.test(m))return t.rare;
+ if(/Bench/.test(m))return /StageTwo/.test(m)?1:t.bench;
+ if(/Discard/.test(m))return t.discard;
+ if(m==='ownPokemon')return t.field;
+ return t.default;
+}
+function subtractTypical(metric,overrides){
+ if(metric==='ownCounters')return 2;
+ if(metric==='opponentEnergy')return 2;
+ return typicalCount(metric,overrides);
+}
+const estimateCache=new WeakMap();
+function printedDamageEstimate(attack,options={}){
+ if(!attack||typeof attack!=='object')return {damage:0,kind:'none',base:0};
+ if(Number.isFinite(attack.damage)&&attack.damageKind)return {damage:attack.damage,kind:attack.damageKind,base:attack.damage};
+ if(!options.typical&&estimateCache.has(attack))return estimateCache.get(attack);
+ const plan=attack.plan||{},text=String(attack.text||'');
+ const raw=attack.damage==null?'':String(attack.damage).normalize('NFKC').replace(/[−－]/g,'-').trim();
+ const parsed=/^(\d+)([×x+\-])?$/.exec(raw);
+ const cap=v=>Math.max(0,Math.min(350,Math.round(v)));
+ const typical=metric=>typicalCount(metric,options.typical);
+ const textScaled=()=>{
+  const s=/数×(\d+)ダメージ/.exec(text);if(!s)return null;
+  const unit=Number(s[1]);
+  const count=/おたがいのベンチ/.test(text)?6:/ベンチ/.test(text)?3:/ダメカン/.test(text)?3:/エネルギー/.test(text)?3:/ポケモンex/.test(text)?2:2;
+  return unit*count;
+ };
+ const textFixed=()=>{const s=/(\d+)ダメージ/.exec(text);return s?Number(s[1]):null;};
+ let result;
+ if(!parsed||Number(parsed[1])===0){
+  // Text-only damage (blank or printed 0): only when the plan deals damage.
+  result={damage:0,kind:parsed?'fixed':'none',base:0};
+  if(plan.commands?.includes('DAMAGE')){
+   if(plan.mechanic==='ATTACK_ZONE_DISCARD_DAMAGE'&&Number.isFinite(plan.unit))
+    result={damage:cap(plan.unit*Math.min(plan.limit??2,2)),kind:'null-fixed',base:0};
+   const scaled=result.damage?null:textScaled();
+   if(scaled!=null)result={damage:cap(scaled),kind:'null-fixed',base:0};
+   else{const fixed=textFixed();if(fixed!=null)result={damage:cap(fixed),kind:'null-fixed',base:0};}
+  }
+ }else{
+  const base=Number(parsed[1]),sign=parsed[2]||'',unit=Number.isFinite(plan.unit)?plan.unit:null,mech=plan.mechanic||'';
+  if(!sign)result={damage:cap(base),kind:'fixed',base};
+  else if(sign==='-'){
+   const sub=unit!=null?unit*subtractTypical(plan.metric,options.typical):base*0.3;
+   result={damage:cap(base-sub),kind:'minus',base};
+  }else if(sign==='+'){
+   let add=0;
+   if(Array.isArray(plan.bonuses)&&Number.isFinite(plan.flips)){
+    const n=plan.flips;
+    for(let k=0;k<=n;k++){let c=1;for(let i=0;i<k;i++)c=c*(n-i)/(i+1);add+=c*Math.pow(.5,n)*(plan.bonuses[k]||0);}
+   }else if(Number.isFinite(plan.bonus))add=plan.bonus*0.5;
+   else if(mech==='ATTACK_STATUS_BONUS_DAMAGE'&&Number.isFinite(plan.statusUnit))add=plan.statusUnit*0.5;
+   else if(mech==='ATTACK_NAMED_SUPPORTER_REVEAL_BONUS'&&unit!=null)add=unit*0.3;
+   else if(mech==='SELF_COUNTER_DAMAGE')add=(plan.perCounter??unit??0)*2;
+   else if(mech==='FIXED_COIN_HITS'&&unit!=null)add=unit*(plan.flips||1)*0.5;
+   else if(mech==='COIN_UNTIL_TAILS_DAMAGE'&&unit!=null)add=unit;
+   else if(mech==='BENCH_COUNT_DAMAGE'&&unit!=null)add=unit*3;
+   else if(mech==='MASS_MILL_COUNT_DAMAGE'&&unit!=null)add=unit*0.75;
+   else if(mech==='ATTACK_DISCARD_BENCH_ENERGY_BONUS'&&unit!=null)add=unit*Math.min(plan.maxDiscard??2,2)*0.75;
+   else if(mech==='ATTACK_PREVIOUS_PRIZE_BONUS'&&unit!=null)add=unit*0.7;
+   else if(mech==='ATTACK_PRIOR_DAMAGE_BONUS')add=60;
+   else if(mech==='ATTACK_ZONE_DISCARD_DAMAGE'&&unit!=null)add=plan.mode==='optionalDeckTop'?unit*Math.min(plan.limit??10,10)*0.7:unit*Math.min(plan.limit??2,2);
+   else if(unit!=null)add=unit*typical(plan.metric);
+   else if(mech==='MOON_RONDO')add=textScaled()??0;
+   else if(mech==='COMBO'){const s=/数×(\d+)ダメージ追加/.exec(text);add=s?Number(s[1]):0;}
+   else{const s=textScaled();if(s!=null)add=s;else{const f=/(\d+)ダメージ追加/.exec(text);add=f?Number(f[1])*0.5:0;}}
+   result={damage:cap(base+add),kind:'plus',base};
+  }else{
+   let value;
+   if(mech==='FIXED_COIN_HITS'&&unit!=null)value=unit*(plan.flips||1)*0.5;
+   else if(mech==='COIN_UNTIL_TAILS_DAMAGE'&&unit!=null)value=unit;
+   else if(mech==='MASS_COIN_OUTCOME'&&unit!=null)value=unit*(plan.flips||1)*0.5;
+   else if(mech==='MASS_COUNT_COIN_DAMAGE'&&unit!=null)value=unit*typical(plan.metric)*0.5;
+   else if(mech==='ATTACK_ATTACHED_ENERGY_COINS'&&unit!=null)value=unit*((attack.cost?.length||0)+1)*0.5;
+   else if(mech==='ATTACK_DISCARD_FIELD_BASIC'&&unit!=null)value=unit*typicalCount('fieldBasic',options.typical);
+   else if(mech==='MASS_ENERGY_COUNT_DISCARD'&&unit!=null)value=unit*Math.min(plan.limit??3,3)*0.85;
+   else if(mech==='SELF_COUNTER_DAMAGE')value=(plan.perCounter??unit??base)*2;
+   else if(mech==='ATTACK_STATUS_BONUS_DAMAGE'&&Number.isFinite(plan.statusUnit))value=plan.statusUnit*0.5;
+   else if(mech==='ATTACK_ZONE_DISCARD_DAMAGE'&&unit!=null)value=unit*(plan.mode==='optionalNamedSupporterDamage'?1:Math.min(plan.limit??2,2));
+   else if(mech==='ATTACK_TAKEN_PRIZES_DAMAGE'&&unit!=null)value=unit*2;
+   else if(mech==='MASS_MILL_COUNT_DAMAGE'&&unit!=null)value=unit*0.75;
+   else if(mech==='ATTACK_RECYCLE_BASIC_ENERGY'&&unit!=null)value=unit*3;
+   else if((mech==='ATTACK_BOTTOM_REVEAL_COUNT'||mech==='ATTACK_PRISM_REVEAL_COUNT')&&unit!=null)value=unit;
+   else if(mech==='EX_COUNT_DAMAGE')value=textScaled()??base*2;
+   else if(mech==='SWITCH_SELF_ATTACK'&&unit!=null)value=unit*3;
+   else if(unit!=null)value=unit*typical(plan.metric);
+   else value=textScaled()??base*2;
+   result={damage:cap(value),kind:'times',base};
+  }
+ }
+ if(!options.typical)estimateCache.set(attack,result);
+ return result;
+}
+// Heavier attacks start later, so opening line value discounts by cost.
+// The 120 main-attacker threshold itself is unchanged.
+const estimateCostFactor=cost=>cost<=2?1:cost===3?0.95:cost===4?0.88:0.78;
+const attackEstimate=a=>a?.damageKind&&Number.isFinite(a.damage)?{damage:a.damage,kind:a.damageKind}:printedDamageEstimate(a);
+// damage-estimate-block:end
+
 function deckProfile(cards) {
   const profile = { size: cards.length, basics: 0, evolutions: 0, fastBasics: 0, energyCount: 0, energy: {}, evolutionLines: {}, attackRoutes: [], planningRoutes: [], pokemonCopies: {}, openingRoles: {counter:0,checkup:0,control:0} };
   for (const card of cards) {
@@ -20,13 +146,13 @@ function deckProfile(cards) {
     if(card.abilities?.some(a=>a.plan?.mechanic==='PASSIVE_CHECKUP_COUNTERS'))profile.openingRoles.checkup++;
     if(card.attacks?.some(a=>a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&a.cost?.length===1))profile.openingRoles.control++;
     const route={name:card.species||card.name,from:card.evolvesFrom||null,stage:card.stage??(card.basic?0:1),
-      tera:card.teraBenchProtection===true,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:[...a.cost],damage:Number(a.damage)}))};
+      tera:card.teraBenchProtection===true,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=5&&printedDamageEstimate(a).damage>=120&&!a.plan?.costOverride).map(a=>{const e=printedDamageEstimate(a);return {cost:[...a.cost],damage:e.damage,damageKind:e.kind};})};
     if(route.name&&!profile.attackRoutes.some(x=>JSON.stringify(x)===JSON.stringify(route)))profile.attackRoutes.push(route);
-    const planning={name:route.name,from:route.from,stage:route.stage,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&/^\d+$/.test(String(a.damage))&&Number(a.damage)>0&&!a.plan?.costOverride).map(a=>({cost:[...a.cost],damage:Number(a.damage),...(a.plan?.mechanic?{plan:{mechanic:a.plan.mechanic}}:{})}))};
+    const planning={name:route.name,from:route.from,stage:route.stage,attacks:(card.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=5&&printedDamageEstimate(a).damage>0&&!a.plan?.costOverride).map(a=>{const e=printedDamageEstimate(a);return {cost:[...a.cost],damage:e.damage,damageKind:e.kind,...(a.plan?.mechanic?{plan:{mechanic:a.plan.mechanic}}:{})};})};
     if(planning.name&&!profile.planningRoutes.some(x=>JSON.stringify(x)===JSON.stringify(planning)))profile.planningRoutes.push(planning);
     if (card.basic) {
       profile.basics++;
-      if (card.attacks?.some(a => Array.isArray(a.cost) && a.cost.length <= 1 && Number(a.damage) > 0)) profile.fastBasics++;
+      if (card.attacks?.some(a => Array.isArray(a.cost) && a.cost.length <= 1 && printedDamageEstimate(a).damage > 0)) profile.fastBasics++;
     } else if (card.evolvesFrom) {
       profile.evolutions++;
       profile.evolutionLines[card.evolvesFrom] = (profile.evolutionLines[card.evolvesFrom] || 0) + 1;
@@ -37,7 +163,7 @@ function deckProfile(cards) {
     const print=String(c.validationReference?.officialCardId??c.officialCardId??'');
     if(!print)continue;
     if(!counts.has(print))counts.set(print,{print,kind:c.kind,name:c.species||c.name,basic:!!c.basic,
-      from:c.evolvesFrom,energyType:c.energyType,hp:c.hp,power:Math.max(0,...(c.attacks||[]).map(a=>Number(a.damage)||0)),count:0});
+      from:c.evolvesFrom,energyType:c.energyType,hp:c.hp,power:Math.max(0,...(c.attacks||[]).map(a=>printedDamageEstimate(a).damage)),count:0});
     counts.get(print).count++;
   }
   if(cards.length===60&&[...counts.values()].reduce((n,c)=>n+c.count,0)===60)
@@ -64,14 +190,17 @@ function openingRole(c,profile){
  // Best attack damage reachable from this Basic through its evolution line
  // (itself plus up to two evolution steps) in the registered deck.
  const routes=[...(profile.planningRoutes||[]),...(profile.attackRoutes||[])];
- const damageOf=n=>Math.max(0,...routes.filter(r=>r.name===n).flatMap(r=>(r.attacks||[]).map(a=>Number(a.damage)||0)));
+ // Line value uses the damage estimate discounted by attack cost, so a
+ // conditional or heavy attack does not outrank a reliable main line.
+ const factored=a=>Math.round(attackEstimate(a).damage*estimateCostFactor(a.cost?.length??0));
+ const damageOf=n=>Math.max(0,...routes.filter(r=>r.name===n).flatMap(r=>(r.attacks||[]).map(factored)));
  let lineDamage=damageOf(name);
  const next=[...new Set(routes.filter(r=>r.from===name).map(r=>r.name))];
  for(const n of next)lineDamage=Math.max(lineDamage,damageOf(n));
  for(const n of next)for(const m of routes.filter(r=>r.from===n))lineDamage=Math.max(lineDamage,damageOf(m.name));
  // Rank the line against the deck's strongest line and its copy investment,
  // so a draw-engine line does not outrank the main attacker line as starter.
- const deckBest=Math.max(0,...routes.flatMap(r=>(r.attacks||[]).map(a=>Number(a.damage)||0)));
+ const deckBest=Math.max(0,...routes.flatMap(r=>(r.attacks||[]).map(factored)));
  const evolutions=profile.evolutionLines?.[name]||0;
  const lineScore=lineDamage>=120?18+(deckBest?12*lineDamage/deckBest:0)+2*Math.min(6,evolutions)
   :lineDamage>0?14*lineDamage/120+2*Math.min(6,evolutions):0;
@@ -88,7 +217,7 @@ function chooseOpeningPlacement(hand,profile,goingFirst,activeAllowed=c=>c.kind=
  const copies=c=>role(c).evolutions;
  const leads=c=>role(c).strongLine;
  const lock=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='ITEM_LOCK'&&a.cost?.length===0);
- const quick=c=>Math.max(0,...(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=1&&a.cost.every(t=>t==='C'||t==='無色'||hand.some(e=>e.kind==='energy'&&!e.isSpecial&&e.energyType===t))).map(a=>Number(a.damage)||0));
+ const quick=c=>Math.max(0,...(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=1&&a.cost.every(t=>t==='C'||t==='無色'||hand.some(e=>e.kind==='energy'&&!e.isSpecial&&e.energyType===t))).map(a=>printedDamageEstimate(a).damage));
  const counter=c=>plans(c).some(p=>p.mechanic==='ADRENA_BRAIN'&&!p.ownRocket);
  const control=c=>(c.attacks||[]).some(a=>a.plan?.mechanic==='RETREAT_LOCK_ATTACK'&&a.cost?.length===1);
  const counterEngine=(profile.openingRoles?.counter||0)>0&&((profile.openingRoles?.checkup||0)>0||(profile.openingRoles?.control||0)>0);
@@ -221,17 +350,20 @@ function strategicRoutePlan(own,profile,runtime,prior){
    }
    let best=null;
    for(const route of paths)for(const attack of route.attacks||[]){
-     if(!Array.isArray(attack.cost)||attack.cost.length>4||attack.plan?.costOverride||!/^\d+$/.test(String(attack.damage))||Number(attack.damage)<=0||
+     const estimate=attackEstimate(attack);
+     if(!Array.isArray(attack.cost)||attack.cost.length>5||attack.plan?.costOverride||estimate.damage<=0||
        ['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(attack.plan?.mechanic))continue;
      const need=missing(attack.cost,units);
      const unavailable=attack.cost.filter(t=>!colorless(t)&&!supply[t]&&!units.some(u=>u.includes(t))).length;
      const delay=Math.max(route.steps,need);
-     const score=Math.min(350,Number(attack.damage))/(1+.45*delay+.22*route.steps+.25*Number(!route.held)+.7*unavailable)
+     // Symbol-notation estimates are discounted slightly so an equally
+     // strong fixed attack is preferred as the development target.
+     const score=Math.min(350,estimate.damage)*(estimate.kind==='fixed'?1:0.9)/(1+.45*delay+.22*route.steps+.25*Number(!route.held)+.7*unavailable)
        *(0.7+0.3*hp(c)/Math.max(1,c.hp)) + Math.min(12,units.length*3);
      // Prior intent only breaks close comparisons. It is validated against
      // a current own-board route; it cannot introduce any legal action.
      const retained=typeof prior?.destination==='string'&&prior.destination.length<=100&&prior.destination===route.name;
-     const row={targetId:id(c),species:name(c),destination:route.name,steps:route.steps,missingEnergy:need,damage:Number(attack.damage),knownStages:route.held,score:score*(retained?1.05:1)};
+     const row={targetId:id(c),species:name(c),destination:route.name,steps:route.steps,missingEnergy:need,damage:estimate.damage,knownStages:route.held,score:score*(retained?1.05:1)};
      if(!best||row.score>best.score)best=row;
    }
    if(best)rows.push(best);
@@ -282,7 +414,7 @@ function attackPotential(card, added = [], energySupply = {}, resolvedUnits) {
       else scarcity += energySupply[type] ? 2 / Math.sqrt(energySupply[type]) : 1.5;
     }
     const missing = typed.length - matched + Math.max(0, move.cost.length - typed.length - (units.length - matched));
-    const damage = Number(move.damage) || (move.plan ? 20 : 0);
+    const damage = printedDamageEstimate(move).damage || (move.plan ? 20 : 0);
     best = Math.max(best, Math.min(damage, 300) / (1 + missing * 0.7 + scarcity * 0.1));
   }
   return best;
@@ -958,9 +1090,13 @@ function readiness(c,resolveUnits){
  const e=energy(c,resolveUnits);
  let value=0,unknown=e.unknown,ready=false;
  for(const a of c.attacks){
+  const estimate=attackEstimate(a);
   if(!Array.isArray(a.cost)||!a.cost.every(t=>types.has(t)||colorless(t))||
-     !/^\d+$/.test(String(a.damage))||a.plan?.costOverride){unknown=true;continue;}
-  const missing=deficit(a.cost,e.units),power=clamp(Number(a.damage)/300,0,1);
+     estimate.kind==='none'||a.plan?.costOverride){unknown=true;continue;}
+  // Symbol-notation attacks contribute their estimated value but stay
+  // "unknown" so evolution credit remains conservative.
+  if(estimate.kind!=='fixed')unknown=true;
+  const missing=deficit(a.cost,e.units),power=clamp(estimate.damage/300,0,1);
   value=Math.max(value,power/(1+missing)**2);
   if(!missing&&power>0)ready=true;
  }
@@ -1008,18 +1144,18 @@ function objectiveFor(p,{profile=p.strategyDeckProfile,resolveUnits,opponent}={}
  const live=[p.active,...(p.bench||[])].filter(c=>c&&c.hp>(c.damage||0));
  const visible=[...live,...(p.hand||[]).filter(c=>c.kind==='pokemon'),...(p.discard||[]).filter(c=>c.kind==='pokemon')];
  const ordinary=a=>Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&
-   !a.plan?.costOverride&&/^[0-9]+$/.test(String(a.damage))&&Number(a.damage)>0&&
+   !a.plan?.costOverride&&attackEstimate(a).damage>0&&
    !['ITEM_LOCK','RETREAT_LOCK_ATTACK'].includes(a.plan?.mechanic);
  const known=(profile?.size===60?profile.planningRoutes||profile.attackRoutes||[]:[]).flatMap(r=>r.attacks||[]).filter(ordinary);
  const visibleAttacks=visible.flatMap(c=>c.attacks||[]).filter(ordinary);
- const peak=Math.max(0,...known.map(a=>Number(a.damage)),...visibleAttacks.map(a=>Number(a.damage)));
+ const peak=Math.max(0,...known.map(a=>attackEstimate(a).damage),...visibleAttacks.map(a=>attackEstimate(a).damage));
  const threshold=peak>0?Math.min(120,Math.ceil(peak*.7)):Infinity;
  const payable=(c,a)=>{
   const e=energy(c,resolveUnits);
   return Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&!a.plan?.costOverride&&
    !deficit(a.cost,e.units);
  };
- const readyCount=live.filter(c=>(c.attacks||[]).some(a=>ordinary(a)&&Number(a.damage)>=threshold&&payable(c,a))).length;
+ const readyCount=live.filter(c=>(c.attacks||[]).some(a=>ordinary(a)&&attackEstimate(a).damage>=threshold&&payable(c,a))).length;
  // A pure control deck can be operational without a main damage attack;
  // an item-lock opener in a deck with a known damage route is not completion.
  const controlReady=peak===0&&live.some(c=>(c.attacks||[]).some(a=>
@@ -1067,7 +1203,7 @@ function routeValue(p,q,resolveUnits){
  const e=energy(p.active,resolveUnits);
  let damage=0;
  if(!e.unknown)for(const a of p.active.attacks||[]){
-  if(Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&!deficit(a.cost,e.units)&&/^\d+$/.test(String(a.damage))&&!a.plan?.costOverride)damage=Math.max(damage,Number(a.damage));
+  if(Array.isArray(a.cost)&&a.cost.every(t=>types.has(t)||colorless(t))&&!deficit(a.cost,e.units)&&!a.plan?.costOverride)damage=Math.max(damage,attackEstimate(a).damage);
  }
  const remaining=Math.max(1,q.active.hp-q.active.damage);
  const prize=Math.min(p.prizes,q.active.prizeCount??1);
@@ -1920,7 +2056,7 @@ function supportDeploymentNeeded(g,own,enemy,card,runtime){
    if(!p||!near(a.cost,units)&&!p.costOverride)continue;
    let damage=0;
    if(p.mechanic==='ATTACK_SPLASH_DAMAGE')damage=p.benchDamage;
-   else if(p.mechanic==='ACTIVE_AND_BENCH_DAMAGE')damage=Number(a.damage);
+   else if(p.mechanic==='ACTIVE_AND_BENCH_DAMAGE')damage=printedDamageEstimate(a).damage;
    else if(p.mechanic==='ATTACK_SPLASH_OWN_BENCH')continue;
    else if(['ATTACK_COIN_PER_TARGET','ATTACK_OPTIONAL_TYPED_BENCH_SPREAD','ATTACK_RETURN_ENERGY_SPREAD'].includes(p.mechanic))damage=p.amount;
    else if(p.mechanic==='ATTACK_NAMED_STADIUM_SPREAD')damage=p.amount; // a future stadium is possible, not certain
@@ -2134,7 +2270,7 @@ function chooseMainAttackAttachment(input,normal,runtime,expired){
   const visible=field(own).concat(own.hand.filter(c=>c.kind==='pokemon'));
   const descriptor=c=>({name:name(c),from:c.evolvesFrom||null,stage:c.stage??(c.basic?0:1),
     tera:runtime.record(c)?.facts?.teraBenchProtection===true,
-    attacks:(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=4&&Number(a.damage)>=120&&!a.plan?.costOverride).map(a=>({cost:a.cost,damage:Number(a.damage)}))});
+    attacks:(c.attacks||[]).filter(a=>Array.isArray(a.cost)&&a.cost.length<=5&&printedDamageEstimate(a).damage>=120&&!a.plan?.costOverride).map(a=>({cost:a.cost,damage:printedDamageEstimate(a).damage}))});
   const routes=visible.map(descriptor).concat(own.strategyDeckProfile?.attackRoutes||[]);
   const jam=runtime.record(g.stadium)?.mainPlan?.mechanic==='JAMMING';
   const discount=tools=>jam?0:(tools||[]).reduce((n,t)=>{const p=runtime.record(t)?.mainPlan;return n+(p?.mechanic==='TOOL_TERA_ANY_COST_DISCOUNT'?p.amount:0)},0);
@@ -3119,5 +3255,5 @@ function chooseTeacherProCandidate(input,{expired,evaluate,onProgress,onEvaluate
   return safe;
 }
 
-module.exports = { strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
+module.exports = { strategicRoutePlan, avoidRedundantControlAttachment, getStrategicDecisionReceipt, strategicDecisionSummary, preserveItemLockAttack, supportDeploymentNeeded, conserveProtectionBench, counterDevelopment, earlyCounterExposure, discardResourceCost, chooseOpeningPlacement, openingRole, applyOpeningPlacement, choosePublicNextTurnSafety, chooseTeacherProCandidate, deckProfile, strategyFor, attackPotential, printedDamageEstimate, knownEvolutionAttachmentGain, preparationRank, publicExchange, choosePublicReplacement,
   chooseStrategicCandidate, chooseTacticalCandidate, choosePublicCopyCandidate, developmentContext, developmentBonus, reserveBeforeAttack, chooseBenchSearchOrder, chooseEnergyMoveRetreat, chooseTreeCandidate, repeatedEnergyMoveGain, filterRepeatedEnergyMoves, chooseRepeatedEnergyLookahead, diverseTreeBranches, chooseEarlyPreparationCandidate, visibleDevelopmentValue, chooseDevelopmentRoute, chooseRetreatExchange, projectAttackEnergy, afterDamage, chooseFieldEnergyAttack };

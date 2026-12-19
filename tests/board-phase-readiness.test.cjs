@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const {strategyFor,preparationRank}=require('../engine/pokeca_ai_strategy.cjs');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../engine/pokeca_ai_strategy.cjs'),'utf8');
 const start=source.indexOf('const publicWeightedBoard=(()=>{'),end=source.indexOf('function weightedEvaluator',start);
-const evalBoard=vm.runInNewContext(source.slice(start,end)+'\npublicWeightedBoard');
+const estStart=source.indexOf('// damage-estimate-block:start'),estEnd=source.indexOf('// damage-estimate-block:end');
+const evalBoard=vm.runInNewContext(source.slice(estStart,estEnd)+'\n'+source.slice(start,end)+'\npublicWeightedBoard');
 const energy=t=>({kind:'energy',energyType:t});
 const card=(id,damage,cost,attached=[],mechanic='VANILLA_DAMAGE')=>({id,kind:'pokemon',name:id,species:id,hp:200,damage:0,basic:true,energyCards:attached.map(energy),attacks:[{damage,cost,plan:{mechanic}}]});
 const lock=card('control',10,[],[],'ITEM_LOCK'),weak=card('support',40,['超'],['超']),main=card('main',200,['超','炎'],['超']),ready=card('main',200,['超','炎'],['超','炎']);
