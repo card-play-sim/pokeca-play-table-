@@ -9,6 +9,7 @@ on:
       - 'tests/online-battle-realtime.test.cjs'
       - 'tests/optional-effects-selection.test.cjs'
       - 'tests/return-energy-spread-selection.test.cjs'
+      - 'tests/energy-move-jammer-check.test.cjs'
       - 'tests/online-battle-realtime-guest-ko.test.cjs'
       - 'tests/online-battle-seat-symmetry.test.cjs'
       - 'tests/online-battle-cursed-bomb.test.cjs'
@@ -52,6 +53,7 @@ jobs:
           node --test tests/online-battle-realtime.test.cjs
           node --test tests/optional-effects-selection.test.cjs
           node --test tests/return-energy-spread-selection.test.cjs
+          node --test tests/energy-move-jammer-check.test.cjs
           node --test tests/online-battle-realtime-guest-ko.test.cjs
           node --test tests/online-battle-seat-symmetry.test.cjs
           node --test tests/online-battle-cursed-bomb.test.cjs
