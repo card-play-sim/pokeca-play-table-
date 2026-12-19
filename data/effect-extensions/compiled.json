@@ -1245,6 +1245,80 @@
       }
     },
     {
+      "officialCardId": "44964",
+      "name": "ボウルタウン",
+      "deckName": "ボウルタウン",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/44964",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV3/044964_T_BOURUTAUN.jpg",
+      "category": "stadium",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "おたがいのプレイヤーは、自分の番ごとに1回、自分の山札からたねポケモン（「ルールを持つポケモン」をのぞく）を1枚選び、ベンチに出してよい。そして山札を切る。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/44964.json",
+        "sha256": "ac031741f1f8a55fb85054725dba7c910a1b18eb6f8dbca585cf6dd3bb8f3ba7",
+        "htmlSha256": "ac031741f1f8a55fb85054725dba7c910a1b18eb6f8dbca585cf6dd3bb8f3ba7",
+        "textSha256": "2537d631770221f22a0b88258b9bbe0685b3fda0e9bc60df843f3f8d921931c8"
+      },
+      "mainPlan": {
+        "mechanic": "STADIUM_ACTIVE",
+        "mode": "basicBench",
+        "commands": [
+          "SEARCH_DECK",
+          "BENCH_FROM_ZONE",
+          "SHUFFLE_DECK"
+        ],
+        "amount": 1,
+        "excludeRule": true
+      }
+    },
+    {
+      "officialCardId": "44967",
+      "name": "ビーチコート",
+      "deckName": "ビーチコート",
+      "set": "OFFICIAL_PAGE_REFERENCE",
+      "cardNumber": "",
+      "officialPageUrl": "https://www.pokemon-card.com/card-search/details.php/card/44967",
+      "imageSourceUrl": "https://www.pokemon-card.com/assets/images/card_images/large/SV3a/044967_T_BICHIKOTO.jpg",
+      "category": "stadium",
+      "deckPrintAdopted": false,
+      "attacks": [],
+      "abilities": [],
+      "rulesText": [],
+      "text": "おたがいのたねポケモン全員のにげるためのエネルギーは、それぞれ1個ぶん少なくなる。",
+      "facts": {
+        "prizeCount": 1,
+        "rulePokemon": false,
+        "teraBenchProtection": false
+      },
+      "source": {
+        "kind": "saved-official-extension",
+        "path": "data/effect-extensions/evidence/44967.json",
+        "sha256": "acdf3454c7cc02b007d92efa3e8501f8275e7731078d037e88b57d671da63e43",
+        "htmlSha256": "acdf3454c7cc02b007d92efa3e8501f8275e7731078d037e88b57d671da63e43",
+        "textSha256": "be0460345c8c4ccbd915d4c43be558f56e04315fe805097889f8dc28da3e6992"
+      },
+      "mainPlan": {
+        "mechanic": "STADIUM_FILTERED_RETREAT",
+        "commands": [
+          "MODIFY_RETREAT_COST"
+        ],
+        "stage": 0,
+        "free": false,
+        "amount": 1
+      }
+    },
+    {
       "officialCardId": "45396",
       "name": "ヌオー",
       "deckName": "ヌオー",
@@ -385394,36 +385468,6 @@
         "sha256": "1938ae6fb0ae1837b3bbbf90702ae442d9dae78d2a15972734bac2742474c49b",
         "htmlSha256": "1938ae6fb0ae1837b3bbbf90702ae442d9dae78d2a15972734bac2742474c49b",
         "textSha256": "f3be46a3cd418f4b759c2046d145ec9f4827a77a0b74adc64c9448ad7fdf2ff0"
-      }
-    },
-    {
-      "officialCardId": "44964",
-      "name": "ボウルタウン",
-      "category": "stadium",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "おたがいのプレイヤーは、自分の番ごとに1回、自分の山札からたねポケモン（「ルールを持つポケモン」をのぞく）を1枚選び、ベンチに出してよい。そして山札を切る。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/44964.json",
-        "sha256": "ac031741f1f8a55fb85054725dba7c910a1b18eb6f8dbca585cf6dd3bb8f3ba7",
-        "htmlSha256": "ac031741f1f8a55fb85054725dba7c910a1b18eb6f8dbca585cf6dd3bb8f3ba7",
-        "textSha256": "2537d631770221f22a0b88258b9bbe0685b3fda0e9bc60df843f3f8d921931c8"
-      }
-    },
-    {
-      "officialCardId": "44967",
-      "name": "ビーチコート",
-      "category": "stadium",
-      "status": "BLOCKED",
-      "reason": "UNSUPPORTED_EFFECT_PATTERN",
-      "text": "おたがいのたねポケモン全員のにげるためのエネルギーは、それぞれ1個ぶん少なくなる。",
-      "source": {
-        "kind": "saved-official-extension",
-        "path": "data/effect-extensions/evidence/44967.json",
-        "sha256": "acdf3454c7cc02b007d92efa3e8501f8275e7731078d037e88b57d671da63e43",
-        "htmlSha256": "acdf3454c7cc02b007d92efa3e8501f8275e7731078d037e88b57d671da63e43",
-        "textSha256": "be0460345c8c4ccbd915d4c43be558f56e04315fe805097889f8dc28da3e6992"
       }
     },
     {

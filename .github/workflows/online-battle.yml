@@ -24,6 +24,7 @@ on:
       - 'tests/test_online_realtime_browser.py'
       - 'tests/test_online_rtc_ui_browser.py'
       - 'tests/deck-representative.test.cjs'
+      - 'tests/stadium-beach-bowl-effects.test.cjs'
       - 'tests/test_deck_picker_images_browser.py'
       - 'ui/mobile.js'
       - 'ui/mobile.css'
@@ -63,6 +64,7 @@ jobs:
           node --test tests/online-battle-deck-name-privacy.test.cjs
           node --test tests/poison-checkup.test.cjs
           node --test tests/deck-representative.test.cjs
+          node --test tests/stadium-beach-bowl-effects.test.cjs
           node scripts/sync-reference-effects.cjs --check
           node scripts/build-pwa-release.cjs --check
       - uses: actions/setup-python@v5
