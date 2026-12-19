@@ -2984,11 +2984,15 @@ function inspectedHandCandidate(c,plan){
   (plan.maxHp===undefined||printed.facts.hp<=plan.maxHp);
  return plan.filter==='any'||plan.filter==='itemTool'&&['item','tool'].includes(category)||plan.filter===category;
 }
-function attachedMovePool(p,o,card,plan){
+function attachedMovePool(p,o,card,plan,guardTurn=null){
+ // Attack-sourced moves cannot touch a Pokemon protected from attack
+ // effects this turn; guardTurn is the current turn for attacks, null for
+ // abilities and trainers (their effects are not attack effects).
+ const guarded=c=>guardTurn!==null&&c?.referenceProtection?.opponentTurn===guardTurn;
  const sources=plan.source==='self'?[card]:plan.source==='opponentActive'?[o.active]:plan.source==='opponentField'?field(o):plan.source==='ownBench'?p.bench:field(p);
- const targets=plan.target==='self'?[card]:plan.target==='ownActive'?[p.active]:plan.target==='ownBench'?p.bench:plan.target==='opponentBench'?o.bench:plan.target==='opponentOther'?field(o):field(p);
- const pool=sources.filter(c=>c&&targets.some(t=>t&&t!==c)).flatMap(c=>(c.energyCards||[]).filter(e=>!plan.basic||basicEnergy(e)).map(e=>({...e,containerId:id(c),moveUnits:energyUnits({...c,energyCards:[e]}).filter(u=>!plan.type||u.includes(plan.type)).length}))).filter(e=>e.moveUnits>0||plan.anyCount&&!plan.type);
- return {pool,targets:targets.filter(Boolean)};
+ const targets=(plan.target==='self'?[card]:plan.target==='ownActive'?[p.active]:plan.target==='ownBench'?p.bench:plan.target==='opponentBench'?o.bench:plan.target==='opponentOther'?field(o):field(p)).filter(t=>t&&!guarded(t));
+ const pool=sources.filter(c=>c&&!guarded(c)&&targets.some(t=>t!==c)).flatMap(c=>(c.energyCards||[]).filter(e=>!plan.basic||basicEnergy(e)).map(e=>({...e,containerId:id(c),moveUnits:energyUnits({...c,energyCards:[e]}).filter(u=>!plan.type||u.includes(plan.type)).length}))).filter(e=>e.moveUnits>0||plan.anyCount&&!plan.type);
+ return {pool,targets};
 }
 function selectedAttachmentUnits(card,energy,plan){
  const units=energyUnits({...card,energyCards:[energy]});
@@ -3299,7 +3303,7 @@ function requests(g,actor,card,effect){
   }
  }
  if(m==='MASS_ATTACHED_ENERGY_MOVE'){
-  const plan=effect.plan,{pool,targets}=attachedMovePool(p,o,card,plan);
+  const plan=effect.plan,{pool,targets}=attachedMovePool(p,o,card,plan,card.attacks?.some(a=>a.effectId===effect.effectId)?g.turnNumber:null);
   const max=Math.min(plan.count??pool.length,pool.length),min=plan.anyCount?0:plan.count===null?max:plan.optional?0:Math.min(1,max);
   cardRequest('energy',pool,min,max);
   if(!['self','ownActive'].includes(plan.target)){
@@ -3798,7 +3802,7 @@ function verifyRequests(g,actor,card,effect,action){
  }
  if(m==='TRAINER_TYPED_SPLIT_RECOVER')assert(selected(action,'pokemon').length+selected(action,'energy').length>0,'RECOVERY_SELECTION_REQUIRED');
  if(m==='MASS_ATTACHED_ENERGY_MOVE'){
-  const plan=effect.plan,{pool}=attachedMovePool(p,opponent(g,actor),card,plan),chosen=selected(action,'energy').map(i=>pool.find(e=>id(e)===i));
+  const plan=effect.plan,{pool}=attachedMovePool(p,opponent(g,actor),card,plan,action.type==='attack_turn'?g.turnNumber:null),chosen=selected(action,'energy').map(i=>pool.find(e=>id(e)===i));
   assert(chosen.every(Boolean),'INVALID_MOVE_ENERGY');
   if(plan.anyCount){assert(chosen.length<=pool.length,'MOVE_COUNT_EXCEEDED');}
   else if(plan.count===null)assert(chosen.length===pool.length,'ALL_MOVE_ENERGY_REQUIRED');
@@ -6360,8 +6364,7 @@ function applyPlanBody(g,actor,card,effect,action,skipConfusion=false,skipDeclar
   }
   case 'MASS_ATTACHED_ENERGY_MOVE':{
    if(action.type==='attack_turn'&&Number(effect.damage)>0)damage(g,actor,o.active,Number(effect.damage));
-   if(plan.source.startsWith('opponent')&&o.active.referenceProtection?.opponentTurn===g.turnNumber)break;
-   const {pool,targets}=attachedMovePool(p,o,card,plan);
+   const {pool,targets}=attachedMovePool(p,o,card,plan,action.type==='attack_turn'?g.turnNumber:null);
    if(plan.switchBeforeMove){assert(p.bench.includes(card)&&p.active,'ENTRY_SWITCH_REQUIRED');chooseBenchSwitch(g,actor,p,id(card));}
    for(const [i,ident] of ids('energy').entries()){
     const entry=pool.find(c=>id(c)===ident),source=find(g,entry?.containerId)?.card;
@@ -7648,11 +7651,11 @@ function completeAction(g,actor,option){
  }
  if(m==='SWITCH_SELF_ATTACK'&&effect.plan.optional&&p.bench.length)action.targetIds=[id(p.bench[0])];
  if(m==='MASS_ATTACHED_ENERGY_MOVE'&&effect.plan.anyCount){
-  const {pool}=attachedMovePool(p,opponent(g,actor),card,effect.plan);
+  const {pool}=attachedMovePool(p,opponent(g,actor),card,effect.plan,action.type==='attack_turn'?g.turnNumber:null);
   action.selections||={};action.selections.energy=pool.map(id);
  }
  if(m==='MASS_ATTACHED_ENERGY_MOVE'&&effect.plan.count!==null){
-  const plan=effect.plan,{pool,targets}=attachedMovePool(p,opponent(g,actor),card,plan);
+  const plan=effect.plan,{pool,targets}=attachedMovePool(p,opponent(g,actor),card,plan,action.type==='attack_turn'?g.turnNumber:null);
   const chosen=[];let covered=0;
   for(const c of [...pool].sort((a,b)=>b.moveUnits-a.moveUnits)){if(covered>=plan.count)break;chosen.push(c);covered+=c.moveUnits;}
   action.selections||={};action.selections.energy=chosen.map(id);
