@@ -106,9 +106,11 @@
   }
   let catalogPromise = null;
   function loadCatalog() {
-    // The catalog is static app data; share one in-flight load so repeated
-    // pickers and battle starts do not refetch the same large JSON files.
-    // A failed load clears the slot so the next caller can retry.
+    // Share one in-flight load between concurrent callers (pickers, battle
+    // starts), but clear the slot as soon as it settles so the next caller
+    // fetches fresh catalog data. Pinning the first load for the whole
+    // session would hide later data changes (and breaks tests that replay
+    // historical catalog states by intercepting the data requests).
     if (!catalogPromise) {
       catalogPromise = (async () => {
         const importer = window.PokecaDeckCodeImport;
@@ -118,7 +120,9 @@
         ]);
         if (!response.ok || !extensionResponse.ok) throw Error('対戦用の公式カード情報を読み込めません。');
         return {cards,plans:plansFrom(await response.json(),await extensionResponse.json())};
-      })().catch(error => { catalogPromise = null; throw error; });
+      })();
+      const clear = () => { catalogPromise = null; };
+      catalogPromise.then(clear,clear);
     }
     return catalogPromise;
   }
