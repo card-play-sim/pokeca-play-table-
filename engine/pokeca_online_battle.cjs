@@ -81,7 +81,10 @@ function canonicalDeck(deck) {
     Number(a.referenceOfficialCardId) - Number(b.referenceOfficialCardId) ||
     String(a.referenceCombinedHalf || '').localeCompare(String(b.referenceCombinedHalf || '')));
   if (cards.reduce((n, c) => n + c.count, 0) !== 60) throw Error('ONLINE_DECK_TOTAL');
-  return { id: String(deck.id || 'deck'), name: String(deck.name || 'デッキ'), cards };
+  // Deck names often reveal the deck's contents (e.g. the main Pokémon), so
+  // they must never travel to the opponent. Shared packages carry a generic
+  // label only; each device resolves its own deck name locally by deck id.
+  return { id: String(deck.id || 'deck'), name: 'デッキ', cards };
 }
 function deckDigest(deck) { return hashString(stableStringify(canonicalDeck(deck).cards)); }
 
