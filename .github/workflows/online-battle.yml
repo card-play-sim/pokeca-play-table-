@@ -14,6 +14,7 @@ on:
       - 'tests/online-battle-seat-symmetry.test.cjs'
       - 'tests/online-battle-cursed-bomb.test.cjs'
       - 'tests/online-battle-ko-paths.test.cjs'
+      - 'tests/active-ability-scope.test.cjs'
       - 'tests/online-battle-deck-name-privacy.test.cjs'
       - 'tests/test_online_deck_name_privacy_browser.py'
       - 'tests/poison-checkup.test.cjs'
@@ -59,6 +60,7 @@ jobs:
           node --test tests/online-battle-seat-symmetry.test.cjs
           node --test tests/online-battle-cursed-bomb.test.cjs
           node --test tests/online-battle-ko-paths.test.cjs
+          node --test tests/active-ability-scope.test.cjs
           node --test tests/online-battle-deck-name-privacy.test.cjs
           node --test tests/poison-checkup.test.cjs
           node --test tests/deck-representative.test.cjs
